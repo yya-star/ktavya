@@ -1,0 +1,3563 @@
+{
+ "format": "ktav-yad",
+ "version": 1,
+ "generator": "כתב יד • מהדורת כתיבה 1.0",
+ "docId": "dxe9wmjq795l",
+ "saved": "2026-12-05T21:29:43.707Z",
+ "meta": {
+  "title": "ספר בשלושה טורים",
+  "created": "2026-12-05T21:29:42.307Z",
+  "systems": [
+   {
+    "id": "s1",
+    "name": "ביאור",
+    "role": "main",
+    "key": "Mod-1",
+    "markFmt": "paren-heb",
+    "labelFmt": "paren-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.8,
+    "markFont": "",
+    "reset": "none",
+    "edit": "line",
+    "color": "#7a4b12",
+    "open": "{",
+    "close": "}",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s2",
+    "name": "הרחבה",
+    "role": "ext",
+    "key": "Mod-2",
+    "markFmt": "star",
+    "labelFmt": "star",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.75,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#1d5e8c",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s3",
+    "name": "ציונים ומקורות",
+    "role": "source",
+    "key": "Mod-3",
+    "markFmt": "bracket-heb",
+    "labelFmt": "bracket-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "inline",
+    "color": "#5b6b2a",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s4",
+    "name": "הערות שוליים",
+    "role": "foot",
+    "key": "Mod-4",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#6a3d8f",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s5",
+    "name": "הערות סוף",
+    "role": "end",
+    "key": "Mod-5",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": ".",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "panel",
+    "color": "#8f3d3d",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s6",
+    "name": "כותרת צד",
+    "role": "side",
+    "key": "Mod-6",
+    "markFmt": "none",
+    "labelFmt": "none",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#2d6b5e",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   }
+  ],
+  "styles": {
+   "para": {
+    "body": {
+     "name": "גוף",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "next": "body"
+    },
+    "dibur": {
+     "name": "פסקה עם דיבור המתחיל",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 2,
+     "spaceAfter": 4,
+     "next": "dibur"
+    },
+    "seif": {
+     "name": "סעיף (הזחת שורה שנייה)",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": true,
+     "indent2": true,
+     "lead": 1,
+     "spaceAfter": 4,
+     "next": "seif"
+    },
+    "source": {
+     "name": "מקור / ציטוט",
+     "font": "Noto Rashi Hebrew",
+     "size": 11.5,
+     "lh": 1.5,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "indent": 1.5,
+     "next": "body"
+    },
+    "summary": {
+     "name": "סיכום ממורכז",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "center",
+     "lastCenter": true,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 6,
+     "next": "body"
+    },
+    "note": {
+     "name": "גוף הערה",
+     "font": "Frank Ruhl Libre",
+     "size": 10.5,
+     "lh": 1.45,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 0,
+     "next": "note"
+    }
+   },
+   "heading": {
+    "1": {
+     "font": "Frank Ruhl Libre",
+     "size": 22,
+     "deco": "frame",
+     "num": "none",
+     "align": "center"
+    },
+    "2": {
+     "font": "Frank Ruhl Libre",
+     "size": 17,
+     "deco": "lines",
+     "num": "siman",
+     "align": "center"
+    },
+    "3": {
+     "font": "Frank Ruhl Libre",
+     "size": 14.5,
+     "deco": "plain",
+     "num": "seif",
+     "align": "right"
+    },
+    "4": {
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "deco": "underline",
+     "num": "none",
+     "align": "right"
+    }
+   },
+   "chars": {
+    "dibur": {
+     "name": "דיבור המתחיל",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    },
+    "source": {
+     "name": "מקור",
+     "bold": false,
+     "font": "",
+     "scale": 0.82,
+     "paren": false
+    },
+    "quote": {
+     "name": "ציטוט",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "spaced": {
+     "name": "הדגשה במרווח",
+     "bold": false,
+     "font": "",
+     "scale": 1
+    },
+    "rashi": {
+     "name": "כתב רש״י",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "inline_note": {
+     "name": "ביאור משולב",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.82
+    },
+    "lead": {
+     "name": "מילה פותחת",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    }
+   },
+   "headingNumbering": {
+    "hier": false
+   }
+  },
+  "layout": {
+   "template": "regular",
+   "page": {
+    "size": "A4",
+    "w": 210,
+    "h": 297,
+    "top": 20,
+    "bottom": 20,
+    "inner": 22,
+    "outer": 18,
+    "mirror": true,
+    "header": true,
+    "headerText": "auto",
+    "pageNum": "bottom-center",
+    "pageNumFmt": "heb",
+    "firstPage": 1,
+    "headerRule": true
+   },
+   "body": {
+    "columns": 3,
+    "sideWidth": 0.26,
+    "sideGap": 5,
+    "expand": true
+   },
+   "widows": 2,
+   "orphans": 2,
+   "notesGap": 3,
+   "ruleWidth": 0.33,
+   "sections": [
+    {
+     "id": "x1",
+     "title": "ביאור",
+     "systems": [
+      "s1"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x2",
+     "title": "הרחבה",
+     "systems": [
+      "s2"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x3",
+     "title": "מקורות",
+     "systems": [
+      "s3"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x4",
+     "title": "הערות",
+     "systems": [
+      "s4"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x5",
+     "title": "הערות",
+     "systems": [
+      "s5"
+     ],
+     "position": "end",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x6",
+     "title": "כותרות צד",
+     "systems": [
+      "s6"
+     ],
+     "position": "margin",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "review",
+     "title": "בירורים פרטיים",
+     "systems": [],
+     "position": "hidden",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    }
+   ]
+  },
+  "layouts": {},
+  "settings": {
+   "triggers": true,
+   "backspaceMarker": "char",
+   "graphemeDelete": true,
+   "shiftEnter": "break",
+   "reopenMarker": true,
+   "copyNotes": true,
+   "pasteMode": "match",
+   "defaultStyle": "body"
+  },
+  "profiles": [
+   {
+    "id": "full",
+    "name": "ספר מלא",
+    "hide": []
+   }
+  ],
+  "profile": "full"
+ },
+ "doc": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxe9wjarlb1b",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "ספר בשלושה טורים"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wjcdvx1e",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 1 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג1־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג1־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג1־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג1־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjuqly1c",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א1־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjbqq81d",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב1־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wjmvzo1h",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 2 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג2־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג2־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג2־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג2־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjl2161f",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א2־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjvtic1g",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב2־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wj4d6l1k",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 3 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג3־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג3־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג3־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג3־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wji9w81i",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א3־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjp4s41j",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב3־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wjfw8o1n",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 4 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג4־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג4־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג4־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג4־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjnz251l",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א4־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjzrg01m",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב4־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wjp5px1q",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 5 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג5־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג5־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג5־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג5־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wj5upq1o",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א5־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjip7n1p",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב5־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wj6fnm1t",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 6 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג6־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג6־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג6־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג6־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjth111r",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א6־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjvvr51s",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב6־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wj16jk1w",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 7 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג7־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג7־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג7־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג7־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjvr5m1u",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א7־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wjt0ji1v",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב7־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk4mlt1z",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 8 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג8־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג8־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג8־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג8־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkpdvx1x",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א8־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkxi201y",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב8־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk5sl922",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 9 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג9־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג9־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג9־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג9־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkq57t20",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א9־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkg46f21",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב9־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkud7d25",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 10 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג10־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג10־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג10־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג10־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkebdc23",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א10־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk5eh024",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב10־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk0v8v28",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 11 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג11־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג11־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג11־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג11־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk7dan26",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א11־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkcjg527",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב11־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkkjqm2b",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 12 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג12־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג12־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג12־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג12־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkbpwt29",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א12־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkvb442a",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב12־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk4kto2e",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 13 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג13־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג13־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג13־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג13־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkhbh32c",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א13־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wklqpo2d",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב13־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk3lq82h",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 14 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג14־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג14־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג14־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג14־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkcpon2f",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א14־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkhux32g",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב14־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkd83j2k",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 15 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג15־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג15־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג15־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג15־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkdk4w2i",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א15־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk9rpo2j",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב15־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxe9wkod9o2l",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "יחידת כתיבה 16"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk3f1d2o",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 16 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג16־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג16־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג16־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג16־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wke6mt2m",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א16־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkbp8s2n",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב16־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkiu7g2r",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 17 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג17־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג17־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג17־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג17־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkk73t2p",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א17־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkcgc32q",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב17־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkgnrr2u",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 18 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג18־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג18־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג18־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג18־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkqk3d2s",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א18־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk7cjz2t",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב18־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkdom42x",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 19 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג19־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג19־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג19־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג19־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkjux82v",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א19־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkk1kf2w",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב19־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk8mnq30",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 20 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג20־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג20־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג20־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג20־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkxolp2y",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א20־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk4i1i2z",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב20־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkw7d433",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 21 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג21־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג21־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג21־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג21־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkwssh31",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א21־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wki42n32",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב21־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkvjrf36",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 22 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג22־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג22־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג22־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג22־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkj22934",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א22־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkkiwp35",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב22־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk19cg39",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 23 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג23־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג23־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג23־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג23־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkez8o37",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א23־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkuj5l38",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב23־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkdbfm3c",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 24 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג24־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג24־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג24־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג24־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkkffa3a",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א24־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wko4cw3b",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב24־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk4dz73f",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 25 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג25־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג25־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג25־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג25־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkqesk3d",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א25־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkczwl3e",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב25־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkfarv3i",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 26 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג26־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג26־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג26־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג26־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wktmc83g",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א26־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wki0q23h",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב26־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk884c3l",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 27 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג27־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג27־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג27־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג27־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkw9x33j",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א27־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkwbui3k",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב27־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk7pc93o",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 28 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג28־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג28־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג28־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג28־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkku093m",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א28־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk614f3n",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב28־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkhfdp3r",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 29 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג29־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג29־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג29־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג29־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk0vhp3p",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א29־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkn1sb3q",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב29־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkuuoa3u",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 30 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג30־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג30־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג30־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג30־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk66kj3s",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א30־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wklfyr3t",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב30־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxe9wkik8c3v",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "יחידת כתיבה 31"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkjkkf3y",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 31 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג31־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג31־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג31־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג31־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkyzg03w",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א31־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkoikn3x",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב31־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk1lli41",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 32 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג32־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג32־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג32־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג32־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk98yh3z",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א32־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkee2140",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב32־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkkua244",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 33 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג33־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג33־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג33־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג33־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkghsf42",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א33־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkuqhb43",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב33־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk4q4j47",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 34 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג34־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג34־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג34־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג34־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkii0f45",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א34־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkuhlc46",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב34־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wklffz4a",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 35 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג35־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג35־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג35־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג35־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkngrk48",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א35־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkqxcs49",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב35־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wki64a4d",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 36 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג36־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג36־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג36־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג36־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkc7wd4b",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א36־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkc9ik4c",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב36־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk9aa34g",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 37 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג37־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג37־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג37־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג37־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk52lt4e",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א37־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk9od44f",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב37־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkfgrt4j",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 38 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג38־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג38־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג38־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג38־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkwwy34h",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א38־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkn14t4i",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב38־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk1qwc4m",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 39 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג39־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג39־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג39־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג39־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkp1b74k",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א39־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk88nk4l",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב39־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkhjr24p",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 40 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג40־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג40־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג40־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג40־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkd8os4n",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א40־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkt41y4o",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב40־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkhkpu4s",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 41 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג41־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג41־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג41־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג41־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkgqum4q",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א41־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk7cbd4r",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב41־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk3tad4v",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 42 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג42־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג42־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג42־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג42־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkqt3y4t",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א42־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk8hhg4u",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב42־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wk69vm4y",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 43 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג43־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג43־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג43־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג43־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkvgja4w",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א43־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkm3wz4x",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב43־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkiw4w51",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 44 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג44־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג44־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג44־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג44־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkjq2v4z",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א44־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkdgvj50",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב44־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkn5ig54",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 45 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג45־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג45־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג45־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג45־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkxa9552",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א45־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wksgdg53",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב45־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxe9wk7m0f55",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "יחידת כתיבה 46"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wklbos58",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 46 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג46־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג46־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג46־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג46־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wks1do56",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א46־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkvbbe57",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב46־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkds6z5b",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 47 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג47־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג47־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג47־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג47־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wknp7a59",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א47־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk0phl5a",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב47־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkwcif5e",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 48 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג48־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג48־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג48־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג48־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkfddl5c",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א48־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk3xo15d",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב48־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkxliv5h",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 49 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג49־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג49־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג49־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג49־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkxrzq5f",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א49־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkp9qk5g",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב49־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe9wkjh8z5k",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 50 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג50־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג50־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג50־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג50־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wkbttj5i",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א50־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe9wk8kko5j",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב50־10"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "orphans": []
+}

@@ -1,0 +1,11 @@
+# build output
+source/KtavYad.html
+source/windows-exe-go/KtavYad.html
+source/windows-exe-go/*.syso
+*.exe
+*.zip
+node_modules/
+tests/results/
+tests/chrome/out/
+.DS_Store
+Thumbs.db

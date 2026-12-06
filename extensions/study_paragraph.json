@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "study_paragraph",
+  "name": "פסקת לימוד",
+  "action": "paragraph",
+  "style": {
+    "lead": 2,
+    "indent2": true,
+    "lastCenter": true
+  }
+}

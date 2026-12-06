@@ -1,0 +1,336 @@
+// תוספי עורך: מזהים יציבים, מספור, דיבור המתחיל, סל הערות יתומות
+import { Plugin, PluginKey } from 'prosemirror-state'
+import { ReplaceStep } from 'prosemirror-transform'
+import { Decoration, DecorationSet } from 'prosemirror-view'
+import { isHistoryTransaction } from 'prosemirror-history'
+import { newId, formatNumber, HEADING_FORMATS, LIST_FORMATS, BULLETS } from '../util.js'
+import { app } from '../ctx.js'
+
+// ---------- מזהים יציבים ----------
+const ID_TYPES = new Set(['paragraph', 'heading', 'ordered_list', 'bullet_list', 'blockquote', 'divider', 'page_break', 'toc', 'image', 'note'])
+
+export function fixIds(doc, tr) {
+  const seen = new Set()
+  let changed = false
+  doc.descendants((node, pos) => {
+    if (!ID_TYPES.has(node.type.name)) return true
+    const id = node.attrs.id
+    if (!id || seen.has(id)) {
+      const nid = newId(node.type.name === 'note' ? 'n' : 'b')
+      tr.setNodeMarkup(pos, null, { ...node.attrs, id: nid })
+      seen.add(nid)
+      changed = true
+    } else seen.add(id)
+    return true
+  })
+  return changed
+}
+
+export const idPlugin = new Plugin({
+  key: new PluginKey('ids'),
+  appendTransaction(trs, oldState, newState) {
+    if (!trs.some(t => t.docChanged)) return null
+    const tr = newState.tr
+    if (fixIds(newState.doc, tr)) return tr.setMeta('addToHistory', true)
+    return null
+  },
+})
+
+// ---------- מספור ----------
+export const numKey = new PluginKey('numbering')
+
+// חישוב כל המספורים במסמך: ציוני הערות, כותרות, רשימות
+export function computeNumbering(doc, meta) {
+  const systems = new Map(meta.systems.map(s => [s.id, s]))
+  const counters = {}
+  const labels = new Map()   // nid -> {mark, label, n, sys, parent}
+  const heads = new Map()    // bid -> prefix
+  const order = []           // סדר ההערות במסמך
+  const hc = [0, 0, 0, 0, 0]
+  const hs = meta.styles.heading
+  const hier = meta.styles.headingNumbering && meta.styles.headingNumbering.hier
+
+  function walk(node, parentNote) {
+    node.forEach(child => {
+      if (child.type.name === 'heading') {
+        const lv = child.attrs.level
+        const fmt = hier ? 'hier' : ((hs[lv] && hs[lv].num) || 'none')
+        if (child.attrs.numbered !== false && fmt !== 'none') {
+          hc[lv]++
+          for (let i = lv + 1; i < hc.length; i++) hc[i] = 0
+          const path = hc.slice(1, lv + 1).map(x => x || 1)
+          const pre = HEADING_FORMATS[fmt] ? HEADING_FORMATS[fmt].f(hc[lv], path) : ''
+          if (child.attrs.id) heads.set(child.attrs.id, pre)
+        } else {
+          for (let i = lv + 1; i < hc.length; i++) hc[i] = 0
+        }
+        // איפוס מספור הערות לפי כותרת
+        for (const s of meta.systems) {
+          if (s.reset && s.reset.startsWith('h') && lv <= +s.reset.slice(1)) counters[s.id] = 0
+        }
+      }
+      if (child.type.name === 'note') {
+        const s = systems.get(child.attrs.sys) || { markFmt: 'num', labelFmt: 'num' }
+        const n = (counters[child.attrs.sys] = (counters[child.attrs.sys] || 0) + 1)
+        labels.set(child.attrs.id, {
+          n, sys: child.attrs.sys, parent: parentNote,
+          mark: formatNumber(s.markFmt, n, s.prefix, s.suffix),
+          label: formatNumber(s.labelFmt || s.markFmt, n, s.prefix, s.suffix),
+        })
+        order.push(child.attrs.id)
+        walk(child, child.attrs.id)
+        return
+      }
+      if (!child.isLeaf && !child.isTextblock) walk(child, parentNote)
+      else if (child.isTextblock) walk(child, parentNote)
+    })
+  }
+  walk(doc, null)
+  return { labels, heads, order }
+}
+
+// תוויות לרשימות (לפי מיקום)
+export function listLabels(doc) {
+  const out = []
+  const lastByKind = {}
+  function walkList(node, pos, depth) {
+    if (node.type.name === 'ordered_list') {
+      let n = node.attrs.cont && lastByKind[node.attrs.kind + depth] ? lastByKind[node.attrs.kind + depth] + 1 : (node.attrs.order || 1)
+      const f = LIST_FORMATS[node.attrs.kind] || LIST_FORMATS.decimal
+      node.forEach((item, off) => {
+        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: f(n) })
+        lastByKind[node.attrs.kind + depth] = n
+        n++
+        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
+      })
+      return
+    }
+    if (node.type.name === 'bullet_list') {
+      node.forEach((item, off) => {
+        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: BULLETS[depth % BULLETS.length] })
+        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
+      })
+      return
+    }
+    if (node.type.name === 'blockquote' || node.type.name === 'table' || node.type.name === 'table_row' || node.type.name === 'table_cell' || node.type.name === 'table_header') {
+      node.forEach((c, off) => walkList(c, pos + 1 + off, depth))
+    }
+  }
+  doc.forEach((c, off) => walkList(c, off, 0))
+  return out
+}
+
+// טווח המילים הפותחות של פסקה (בתוך התוכן)
+export function leadRange(node, n, until) {
+  if (!n && !until) return null
+  let text = ''
+  node.forEach(child => { text += child.isText ? child.text : (child.type.name === 'hard_break' ? ' ' : '￼') })
+  if (!text.trim()) return null
+  let end = -1
+  if (until) {
+    const i = text.search(/[.:]/)
+    if (i > 0 && i < 160) end = i + 1
+  }
+  if (end < 0 && n) {
+    let i = 0, words = 0
+    while (i < text.length && /\s/.test(text[i])) i++
+    while (i < text.length && words < n) {
+      while (i < text.length && !/\s/.test(text[i])) i++
+      words++
+      if (words < n) while (i < text.length && /\s/.test(text[i])) i++
+    }
+    end = i
+  }
+  if (end <= 0) return null
+  // המרה ממיקום טקסט למיקום במסמך
+  let tpos = 0, from = null, to = null
+  node.forEach((child, off) => {
+    if (to != null) return
+    const len = child.isText ? child.text.length : 1
+    if (from == null) from = off
+    if (tpos + len >= end) { to = off + (child.isText ? end - tpos : child.nodeSize) }
+    tpos += len
+  })
+  if (to == null) to = node.content.size
+  return { from: 0, to }
+}
+
+export function styleOf(meta, node) {
+  const st = meta.styles.para
+  if (node.type.name === 'paragraph') return st[node.attrs.style || meta.settings.defaultStyle || 'body'] || st.body
+  return null
+}
+
+function blockDecos(node, pos, meta, decos) {
+  if(node.attrs.indent2??styleOf(meta,node)?.indent2)decos.push(Decoration.node(pos,pos+node.nodeSize,{class:'smart-indent'},{lead:true}))
+  const st = styleOf(meta, node)
+  const n = node.attrs.lead != null ? node.attrs.lead : (st && st.lead) || 0
+  const r = leadRange(node, n, node.attrs.leadEnd)
+  if (r && r.to > r.from) decos.push(Decoration.inline(pos + 1 + r.from, pos + 1 + r.to, { class: 'lead' }, { lead: true }))
+  if (node.attrs.dropcap) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'dropcap' }, { lead: true }))
+}
+
+// שינוי טקסט פשוט (הקלדה/מחיקה בתוך פסקה) – אינו משנה מספור
+function simpleTextChange(tr) {
+  if (!tr.steps.length) return false
+  for (let i = 0; i < tr.steps.length; i++) {
+    const st = tr.steps[i]
+    if (!(st instanceof ReplaceStep)) return false
+    if (st.slice.openStart || st.slice.openEnd) return false
+    let onlyText = true
+    st.slice.content.forEach(n => { if (!n.isText) onlyText = false })
+    if (!onlyText) return false
+    if (st.to > st.from) {
+      const d = tr.docs[i]
+      const $a = d.resolve(st.from), $b = d.resolve(st.to)
+      if (!$a.sameParent($b)) return false
+      let bad = false
+      d.nodesBetween(st.from, st.to, (n, p) => { if (p >= st.from && !n.isText) bad = true; return !bad })
+      if (bad) return false
+    }
+  }
+  return true
+}
+
+function buildDecos(doc, meta, num) {
+  const decos = []
+  const lists = listLabels(doc)
+  for (const l of lists) decos.push(Decoration.node(l.pos, l.pos + l.size, { 'data-label': l.label }))
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'heading') {
+      const pre = num.heads.get(node.attrs.id)
+      if (pre) {
+        decos.push(Decoration.widget(pos + 1, () => {
+          const s = document.createElement('span'); s.className = 'hnum'; s.textContent = pre; s.contentEditable = 'false'; return s
+        }, { side: -1, key: 'h' + pre, ignoreSelection: true }))
+      }
+      return false
+    }
+    if (node.type.name === 'paragraph') {
+      const st = styleOf(meta, node)
+      const n = node.attrs.lead != null ? node.attrs.lead : (st && st.lead) || 0
+      const until = node.attrs.leadEnd
+      const r = leadRange(node, n, until)
+      blockDecos(node, pos, meta, decos)
+      return false
+    }
+    if (node.type.name === 'note') return false
+    return true
+  })
+  return DecorationSet.create(doc, decos)
+}
+
+export const numberingPlugin = new Plugin({
+  key: numKey,
+  state: {
+    init(_, state) {
+      if (!app.meta) return { num: { labels: new Map(), heads: new Map(), order: [] }, decos: DecorationSet.empty }
+      const num = computeNumbering(state.doc, app.meta)
+      app.labels = num.labels; app.labelsHeads = num.heads
+      return { num, decos: buildDecos(state.doc, app.meta, num) }
+    },
+    apply(tr, value, old, state) {
+      if (!tr.docChanged && !tr.getMeta('metaChanged')) return value
+      if (!app.meta) return value
+      if (!tr.getMeta('metaChanged') && simpleTextChange(tr)) {
+        // מיפוי הקישוטים ועדכון הדיבור המתחיל רק בפסקאות שהשתנו
+        let decos = value.decos.map(tr.mapping, state.doc)
+        const touched = new Map()
+        tr.steps.forEach((stp, i) => {
+          let from = stp.from, to = stp.from + stp.slice.size
+          for (let j = i + 1; j < tr.steps.length; j++) { from = tr.steps[j].getMap().map(from, -1); to = tr.steps[j].getMap().map(to, 1) }
+          const $f = state.doc.resolve(Math.min(from, state.doc.content.size))
+          for (let d = $f.depth; d > 0; d--) {
+            const nd = $f.node(d)
+            if (nd.type.name === 'paragraph') { touched.set($f.before(d), nd); break }
+            if (nd.type.name === 'note' || nd.type.name === 'heading') break
+          }
+        })
+        for (const [pos, node] of touched) {
+          const old = decos.find(pos, pos + node.nodeSize, spec => spec.lead)
+          if (old.length) decos = decos.remove(old)
+          const add = []
+          blockDecos(node, pos, app.meta, add)
+          if (add.length) decos = decos.add(state.doc, add)
+        }
+        return { num: value.num, decos }
+      }
+      const num = computeNumbering(state.doc, app.meta)
+      app.labels = num.labels; app.labelsHeads = num.heads
+      return { num, decos: buildDecos(state.doc, app.meta, num) }
+    },
+  },
+  props: {
+    decorations(state) { return this.getState(state).decos },
+  },
+  view() {
+    let last = null
+    return {
+      update(view) {
+        const st = numKey.getState(view.state)
+        if (st && st.num !== last) { last = st.num; refreshNoteLabels() }
+      },
+    }
+  },
+})
+
+export function refreshNoteLabels(root = document) {
+  root.querySelectorAll('.nref').forEach(el => {
+    const l = app.labels.get(el.dataset.nid)
+    const lab = el.querySelector(':scope > .nl')
+    if (!lab) return
+    const txt = l ? l.mark : ''
+    const want = txt || '◦'
+    if (lab.textContent !== want) lab.textContent = want
+    if (lab.classList.contains('nomark') !== !txt) lab.classList.toggle('nomark', !txt)
+  })
+}
+
+// ---------- סל הערות יתומות ----------
+export const orphanKey = new PluginKey('orphans')
+
+export const orphanPlugin = new Plugin({
+  key: orphanKey,
+  state: {
+    init(config) { return { bin: (config && config.orphans) || [] } },
+    apply(tr, value, oldState, newState) {
+      const m = tr.getMeta(orphanKey)
+      if (m && m.set) return { bin: m.set }
+      if (!tr.docChanged) return value
+      let bin = value.bin
+      // הערות שחזרו (למשל ע״י ביטול) יוצאות מהסל
+      if (bin.length) {
+        const ids = new Set(bin.map(b => b.id))
+        const present = new Set()
+        newState.doc.descendants(n => { if (n.type.name === 'note' && ids.has(n.attrs.id)) present.add(n.attrs.id); return true })
+        if (present.size) bin = bin.filter(b => !present.has(b.id))
+      }
+      if (tr.getMeta('explicitDelete') || isHistoryTransaction(tr) || tr.getMeta('uiEvent') === 'cut') return bin === value.bin ? value : { bin }
+      // איסוף הערות שנמחקו בעקיפין
+      const removed = []
+      tr.steps.forEach((step, i) => {
+        const d = tr.docs[i]
+        step.getMap().forEach((from, to) => {
+          if (to <= from) return
+          d.nodesBetween(from, to, (node, pos) => {
+            if (node.type.name === 'note') {
+              if (pos >= from && pos + node.nodeSize <= to){removed.push(node);return false}
+              return true
+            }
+            return true
+          })
+        })
+      })
+      if (!removed.length) return bin === value.bin ? value : { bin }
+      const still = new Set()
+      newState.doc.descendants(n => { if (n.type.name === 'note') still.add(n.attrs.id); return true })
+      const lost = removed.filter(n => !still.has(n.attrs.id) && (n.content.size > 0))
+      if (!lost.length) return bin === value.bin ? value : { bin }
+      const now = new Date().toISOString()
+      const add = lost.map(n => ({ id: n.attrs.id, sys: n.attrs.sys, json: n.toJSON(), text: n.textContent.slice(0, 200), time: now }))
+      const unique=[...new Map(add.map(x=>[x.id,x])).values()]
+      setTimeout(() => app.emit('orphans', unique), 0)
+      return { bin: [...bin.filter(b => !add.some(a => a.id === b.id)), ...unique] }
+    },
+  },
+})

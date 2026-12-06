@@ -1,0 +1,490 @@
+// דיאלוגים: הגדרות, פסקה, גופן, גרסאות, טיוטות, ספירה, עזרה
+import { el, clone, MARK_FORMATS, HEADING_FORMATS, newId } from '../util.js'
+import { app } from '../ctx.js'
+import { dialog, confirmDlg, promptDlg, menu } from './dom.js'
+import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, templateLayout, ensureSystemsAssigned } from '../model.js'
+import { commands, shortcutMap, setParaAttrs, effective, eachTextblock, setMarkAttr } from '../commands.js'
+import { keyName } from '../editor/notes.js'
+import { RIBBON } from './ribbon.js'
+import { schema } from '../schema.js'
+import { store } from '../storage.js'
+
+const sel = (opts, val, on) => {
+  const s = el('select', {})
+  for (const [k, n] of opts) s.append(el('option', { value: k }, n))
+  s.value = val == null ? '' : String(val)
+  s.addEventListener('change', () => on(s.value))
+  return s
+}
+const num = (val, on, step = 0.5, min = 0, max = 999) => {
+  const i = el('input', { type: 'number', value: val ?? '', step, min, max })
+  i.addEventListener('change', () => on(i.value === '' ? null : +i.value))
+  return i
+}
+const txt = (val, on, attrs = {}) => { const i = el('input', { type: 'text', value: val || '', ...attrs }); i.addEventListener('change', () => on(i.value)); return i }
+const chk = (val, on, label) => el('label', { style: { display: 'inline-flex', gap: '5px', alignItems: 'center' } }, el('input', { type: 'checkbox', checked: val ? true : null, onchange: e => on(e.target.checked) }), label || '')
+const scope = k => el('span', { class: 'scope ' + (k === 'doc' ? 'doc' : 'me') }, k === 'doc' ? 'נשמר בחיבור' : 'העדפה אישית')
+const row = (label, ctrl, sc) => [el('label', { class: 'l' }, label, sc ? scope(sc) : null), ctrl]
+const fontOpts = [['', '(ברירת מחדל)'], ...FONTS.map(f => [f.id, f.name])]
+const fontOptsReq = FONTS.map(f => [f.id, f.name])
+
+// ===================== הגדרות =====================
+export function settingsDialog(startTab = 'write') {
+  const meta = app.meta
+  const backup = clone({ systems: meta.systems, styles: meta.styles, layout: meta.layout, settings: meta.settings, profiles: meta.profiles, profile: meta.profile })
+  const prefsBackup = clone(app.prefs)
+  let tab = startTab
+  const changed = () => app.metaChanged()
+  const tabs = [['write', 'כתיבה'], ['systems', 'מערכות הערות'], ['styles', 'סגנונות וטיפוגרפיה'], ['layout', 'עימוד ומדורים'], ['keys', 'קיצורי מקלדת'], ['ui', 'ממשק וסרגל']]
+  const d = dialog({
+    title: 'הגדרות',
+    body: (b) => {
+      const head = el('div', { class: 'tabs2' })
+      const content = el('div', {})
+      b.append(head, content)
+      function draw() {
+        head.innerHTML = ''
+        for (const [k, n] of tabs) head.append(el('button', { class: 'tab2' + (tab === k ? ' active' : ''), onclick: () => { tab = k; draw() } }, n))
+        content.innerHTML = ''
+        ;({ write: tWrite, systems: tSystems, styles: tStyles, layout: tLayout, keys: tKeys, ui: tUI })[tab](content, draw)
+      }
+      draw()
+    },
+    buttons: [
+      { label: 'סגירה', cls: 'pri' },
+      { label: 'ביטול כל השינויים מאז הפתיחה', click: () => { Object.assign(meta, clone(backup)); app.prefs = Object.assign(app.prefs, prefsBackup); app.savePrefs(); changed(); app.emit('ribbon') } },
+    ],
+  })
+
+  function tWrite(c) {
+    const S = meta.settings
+    c.append(el('div', { class: 'hint' }, 'הגדרות הכתיבה נשמרות בחיבור עצמו, כך שהן נשמרות גם כשפותחים אותו במחשב אחר.'))
+    c.append(el('div', { class: 'frm' },
+      ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
+      ...row('ציון קיים באותה מילה',chk(S.reopenMarker!==false,v=>{S.reopenMarker=v;changed()},'פתיחה חוזרת באותו קיצור')),
+      ...row('Backspace אחרי ציון', sel([['char', 'מוחק את התו שלפני הציון (ברירת מחדל)'], ['note', 'מוחק את הציון והביאור (ניתן לביטול)']], S.backspaceMarker, v => { S.backspaceMarker = v; changed() }), 'doc'),
+      ...row('מחיקת אות מנוקדת', sel([['1', 'Backspace מוחק אות עם כל ניקודה'], ['0', 'Backspace מוחק סימן ניקוד אחד בכל פעם']], S.graphemeDelete ? '1' : '0', v => { S.graphemeDelete = v === '1'; changed() }), 'doc'),
+      ...row('Shift+Enter', sel([['break', 'שורה חדשה בתוך הפסקה'], ['paragraph', 'פסקה חדשה (כמו Enter)']], S.shiftEnter, v => { S.shiftEnter = v; changed() }), 'doc'),
+      ...row('העתקה והדבקה', chk(S.copyNotes, v => { S.copyNotes = v; changed() }, 'לכלול את תוכן הביאורים בהעתקה'), 'doc'),
+      ...row('הדבקה מבחוץ', sel([['match', 'התאמה לסגנון היעד (ללא גופנים וצבעים)'], ['keep', 'שמירת העיצוב המקורי']], S.pasteMode, v => { S.pasteMode = v; changed() }), 'doc'),
+      ...row('סגנון ברירת מחדל לפסקה', sel(Object.entries(meta.styles.para).filter(([k]) => k !== 'note').map(([k, s]) => [k, s.name]), S.defaultStyle, v => { S.defaultStyle = v; changed() }), 'doc'),
+    ))
+  }
+
+  function tSystems(c, redraw) {
+    c.append(el('div', { class: 'hint' }, 'כל מערכת ממוספרת בנפרד, ומשויכת למדור בעימוד. אותו קיצור פותח וסוגר את הביאור. עריכה: ״חלון צף״, ״בתוך השורה״ (קטן בסוגריים) או ״חלונית תחתונה״ לביאורים ארוכים.'))
+    const t = el('table', { class: 'tbl' })
+    t.append(el('tr', {}, ...['שם', 'תפקיד', 'קיצור', 'ציון בגוף', 'סימון בהערה', 'קידומת/סיומת', 'מוגבה', 'גודל', 'איפוס', 'עריכה', 'צבע', 'פתיחה/סגירה', ''].map(h => el('th', {}, h))))
+    meta.systems.forEach((s, i) => {
+      const fmtOpts = Object.entries(MARK_FORMATS).map(([k, f]) => [k, f.name])
+      const keyIn = el('input', { type: 'text', class: 'keyin', value: keyName(s.key), readonly: true, title: 'לחץ והקש צירוף מקשים; Delete לביטול' })
+      recordKey(keyIn, k => { s.key = k; keyIn.value = keyName(k); changed() })
+      t.append(el('tr', {},
+        el('td', {}, txt(s.name, v => { s.name = v; changed() })),
+        el('td', {}, sel(Object.entries(ROLES), s.role, v => { s.role = v; changed() })),
+        el('td', { style: { width: '90px' } }, keyIn),
+        el('td', {}, sel(fmtOpts, s.markFmt, v => { s.markFmt = v; changed() })),
+        el('td', {}, sel(fmtOpts, s.labelFmt || s.markFmt, v => { s.labelFmt = v; changed() })),
+        el('td', { style: { display: 'flex', gap: '2px' } }, txt(s.prefix, v => { s.prefix = v; changed() }, { style: 'width:34px' }), txt(s.suffix, v => { s.suffix = v; changed() }, { style: 'width:34px' })),
+        el('td', {}, el('input', { type: 'checkbox', checked: s.raise || null, onchange: e => { s.raise = e.target.checked; changed() } })),
+        el('td', {}, num(s.markSize, v => { s.markSize = v || 0.75; changed() }, 0.05, 0.4, 1.5)),
+        el('td', {}, sel([['none', 'רציף'], ['h1', 'בכל כותרת 1'], ['h2', 'בכל כותרת 2'], ['h3', 'בכל כותרת 3']], s.reset, v => { s.reset = v; changed() })),
+        el('td', {}, sel([['line','מתחת לשורה'],['paragraph','מתחת לפסקה'],['popup', 'חלון צף'], ['inline', 'בתוך השורה'], ['panel', 'חלונית תחתונה']], s.edit, v => { s.edit = v; changed() })),
+        el('td', {}, el('input', { type: 'color', value: s.color, onchange: e => { s.color = e.target.value; changed() } })),
+        el('td', { style: { display: 'flex', gap: '2px' } }, txt(s.open, v => { s.open = v.slice(0, 2); changed() }, { style: 'width:30px;text-align:center', title: 'תו פתיחה' }), txt(s.close, v => { s.close = v.slice(0, 2); changed() }, { style: 'width:30px;text-align:center', title: 'תו סגירה' })),
+        el('td', { style: { whiteSpace: 'nowrap' } },
+          el('button', { class: 'btn sm', title: 'הזזה למעלה', onclick: () => { if (i > 0) { meta.systems.splice(i - 1, 0, meta.systems.splice(i, 1)[0]); changed(); redraw() } } }, '▲'),
+          el('button', { class: 'btn sm danger', title: 'מחיקת המערכת (רק אם אין בה הערות)', onclick: async () => {
+            let used = 0
+            app.view.state.doc.descendants(n => { if (n.type.name === 'note' && n.attrs.sys === s.id) used++; return true })
+            if ((app.tab._keys.orphanKey.getState(app.view.state)?.bin||[]).some(b=>JSON.stringify(b.json).includes(JSON.stringify(s.id))))used++;
+            if (used) { app.toast(`במערכת זו ${used} הערות – אי אפשר למחוק. אפשר לשנות לה שם או להסתיר את המדור.`); return }
+            meta.systems.splice(i, 1)
+            for (const sec of meta.layout.sections) sec.systems = sec.systems.filter(x => x !== s.id)
+            changed(); redraw()
+          } }, '✕')),
+      ))
+    })
+    c.append(t)
+    const extra=el('div',{class:'system-detail-grid'})
+    for(const s of meta.systems)extra.append(el('div',{class:'system-detail'},el('b',{},s.name),
+      sel([['after','ציון אחרי המילה'],['before','ציון לפני המילה']],s.markSide||'after',v=>{s.markSide=v;changed()}),
+      chk(s.smartIndent,v=>{s.smartIndent=v;changed()},'הזחת שורה שנייה'),
+      chk(s.lastCenter,v=>{s.lastCenter=v;changed()},'מרכוז אחרונה'),
+      chk(s.raise,v=>{s.raise=v;changed()},'כתב עילי'),
+      sel(fontOpts,s.markFont,v=>{s.markFont=v;changed()})))
+    c.append(extra)
+    c.append(el('div', { style: { marginTop: '8px', display: 'flex', gap: '6px' } },
+      el('button', { class: 'btn', onclick: () => {
+        const id = 's' + Math.random().toString(36).slice(2, 6)
+        const n = meta.systems.length + 1
+        meta.systems.push({ ...clone(meta.systems[0] || {}), id, name: 'מערכת ' + n, role: 'other', key: n <= 9 ? 'Mod-' + n : '', markFmt: 'num', labelFmt: 'num', color: '#555555', open: '', close: '', edit: 'popup' })
+        ensureSystemsAssigned(meta); changed(); redraw()
+      } }, '+ מערכת חדשה')))
+  }
+
+  function tStyles(c, redraw) {
+    const P = meta.styles.para
+    c.append(el('h4', { style: { margin: '4px 0' } }, 'סגנונות פסקה ', scope('doc')))
+    const t = el('table', { class: 'tbl' })
+    t.append(el('tr', {}, ...['שם', 'גופן', 'גודל', 'ריווח', 'יישור', 'שורה אחרונה במרכז', 'הזחת שורה 2', 'מילים מודגשות', 'רווח אחרי', 'הבא'].map(h => el('th', {}, h))))
+    for (const [id, s] of Object.entries(P)) {
+      t.append(el('tr', {},
+        el('td', {}, txt(s.name, v => { s.name = v; changed() })),
+        el('td', {}, sel(fontOptsReq, s.font, v => { s.font = v; changed() })),
+        el('td', {}, num(s.size, v => { s.size = v || 12; changed() })),
+        el('td', {}, num(s.lh, v => { s.lh = v || 1.5; changed() }, 0.05, 1, 3)),
+        el('td', {}, sel([['justify', 'שני הצדדים'], ['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']], s.align, v => { s.align = v; changed() })),
+        el('td', {}, el('input', { type: 'checkbox', checked: s.lastCenter || null, onchange: e => { s.lastCenter = e.target.checked; changed() } })),
+        el('td', {}, el('input', { type: 'checkbox', checked: s.indent2 || null, onchange: e => { s.indent2 = e.target.checked; changed() } })),
+        el('td', {}, num(s.lead, v => { s.lead = v || 0; changed() }, 1, 0, 12)),
+        el('td', {}, num(s.spaceAfter, v => { s.spaceAfter = v || 0; changed() })),
+        el('td', {}, sel(Object.entries(P).map(([k, x]) => [k, x.name]), s.next || id, v => { s.next = v; changed() })),
+      ))
+    }
+    c.append(t)
+    c.append(el('div', { style: { margin: '6px 0 12px' } }, el('button', { class: 'btn sm', onclick: async () => {
+      const name = await promptDlg('סגנון פסקה חדש', 'שם הסגנון:', 'סגנון חדש'); if (!name) return
+      P['u' + Math.random().toString(36).slice(2, 6)] = { ...clone(P.body), name }; changed(); redraw()
+    } }, '+ סגנון פסקה חדש')))
+    c.append(el('h4', { style: { margin: '4px 0' } }, 'כותרות ', scope('doc')))
+    const h = el('table', { class: 'tbl' })
+    h.append(el('tr', {}, ...['רמה', 'גופן', 'גודל', 'עיצוב', 'מספור', 'יישור'].map(x => el('th', {}, x))))
+    for (const lv of [1, 2, 3, 4]) {
+      const s = meta.styles.heading[lv]
+      h.append(el('tr', {},
+        el('td', {}, 'כותרת ' + lv),
+        el('td', {}, sel(fontOptsReq, s.font, v => { s.font = v; changed() })),
+        el('td', {}, num(s.size, v => { s.size = v || 14; changed() })),
+        el('td', {}, sel(Object.entries(HEADING_DECOS), s.deco, v => { s.deco = v; changed() })),
+        el('td', {}, sel(Object.entries(HEADING_FORMATS).filter(([k]) => k !== 'hier').map(([k, f]) => [k, f.name]), s.num, v => { s.num = v; changed() })),
+        el('td', {}, sel([['center', 'מרכז'], ['right', 'ימין'], ['justify', 'שני הצדדים']], s.align, v => { s.align = v; changed() })),
+      ))
+    }
+    c.append(h)
+    c.append(el('div', { style: { margin: '6px 0 12px' } }, chk(meta.styles.headingNumbering.hier, v => { meta.styles.headingNumbering.hier = v; changed() }, 'מספור היררכי לכל הכותרות (1, 1.1, 1.1.1)')))
+    c.append(el('h4', { style: { margin: '4px 0' } }, 'סגנונות תווים ', scope('doc')))
+    const ct = el('table', { class: 'tbl' })
+    ct.append(el('tr', {}, ...['סגנון', 'מודגש', 'גופן', 'קנה מידה'].map(x => el('th', {}, x))))
+    for (const [k, s] of Object.entries(meta.styles.chars)) {
+      ct.append(el('tr', {},
+        el('td', {}, s.name),
+        el('td', {}, el('input', { type: 'checkbox', checked: s.bold || null, onchange: e => { s.bold = e.target.checked; changed() } })),
+        el('td', {}, sel(fontOpts, s.font, v => { s.font = v; changed() })),
+        el('td', {}, num(s.scale, v => { s.scale = v || 1; changed() }, 0.05, 0.5, 2)),
+      ))
+    }
+    c.append(ct)
+  }
+
+  function tLayout(c, redraw) {
+    const L = meta.layout, P = L.page
+    c.append(el('div', { class: 'hint' }, 'כל הגדרות העימוד נשמרות בחיבור. החלפת תבנית שומרת את ההגדרות של התבנית הקודמת, כך שאפשר לחזור אליה.'))
+    const cards = el('div', { class: 'tplcards' })
+    for (const [k, t] of Object.entries(TEMPLATES)) {
+      cards.append(el('div', { class: 'tplcard' + (L.template === k ? ' on' : ''), onclick: () => { app.ui.setTemplate(k); redraw() } },
+        el('div', { class: 'tp-ic' }, { regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[k]), el('div', {}, t.name), el('div', { class: 'tp-d' }, t.desc)))
+    }
+    c.append(cards)
+    c.append(el('div', { class: 'frm' },
+      ...row('שיטת עימוד',sel([['adaptive','רוחב משתנה לפי הטקסט'],['classic','מדורים קלאסיים ברוחב קבוע']],L.body.engine||'adaptive',v=>{L.body.engine=v;changed()})),
+      ...row('משנה ברורה',chk(L.body.expand!==false,v=>{L.body.expand=v;changed()},'הרחבת הפירוש מתחת למדור הקצר')),
+      ...row('חלקו של הטור הימני',num(L.body.pairRatio||.5,v=>{L.body.pairRatio=Math.max(.2,Math.min(.8,v||.5));changed()},.05,.2,.8)),
+      ...row('שורות פתיחה בדף גמרא',num(L.body.crownLines??4,v=>{L.body.crownLines=Math.max(0,Math.min(10,Math.round(v||0)));changed()},1,0,10)),
+      ...row('טורים בעימוד רגיל',sel([['1','טור אחד'],['2','שני טורים'],['3','שלושה טורים']],L.body.columns||1,v=>{L.body.columns=+v;changed()})),
+      ...row('גודל עמוד', sel(Object.keys(PAGE_SIZES).map(k => [k, k]), P.size, v => { const [w, h] = PAGE_SIZES[v]; Object.assign(P, { size: v, w, h }); changed() }), 'doc'),
+      ...row('שוליים (מ״מ): עליון / תחתון', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.top, v => { P.top = v || 0; changed() }), num(P.bottom, v => { P.bottom = v || 0; changed() }))),
+      ...row('שוליים: פנימי (שדרה) / חיצוני', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.inner, v => { P.inner = v || 0; changed() }), num(P.outer, v => { P.outer = v || 0; changed() }))),
+      ...row('עמודים זוגיים ואי-זוגיים', chk(P.mirror, v => { P.mirror = v; changed() }, 'שוליים מראה (פנימי/חיצוני מתחלפים)')),
+      ...row('מספור עמודים', el('div', { style: { display: 'flex', gap: '4px' } },
+        sel([['bottom-center', 'למטה במרכז'], ['bottom-outer', 'למטה בצד החיצוני'], ['top-outer', 'למעלה בכותרת'], ['', 'ללא']], P.pageNum, v => { P.pageNum = v; changed() }),
+        sel([['heb', 'אותיות'], ['num', 'ספרות']], P.pageNumFmt, v => { P.pageNumFmt = v; changed() }),
+        el('span', { class: 'hint', style: { margin: '0 4px' } }, 'מתחיל מ:'), num(P.firstPage || 1, v => { P.firstPage = v || 1; changed() }, 1, 1))),
+      ...row('כותרת רצה', el('div', { style: { display: 'flex', gap: '4px' } },
+        sel([['1', 'מוצגת'], ['0', 'מוסתרת']], P.header ? '1' : '0', v => { P.header = v === '1'; changed() }),
+        sel([['auto', 'הפרק הנוכחי'], ['title', 'שם החיבור']], P.headerText === 'title' ? 'title' : 'auto', v => { P.headerText = v; changed() }),
+        chk(P.headerRule, v => { P.headerRule = v; changed() }, 'קו מתחת'))),
+      ...row('רוחב פירושי צד (חלק מהטור)', num(L.body.sideWidth, v => { L.body.sideWidth = v || 0.26; changed() }, 0.01, 0.1, 0.45)),
+      ...row('שורות יתומות / אלמנות (מינימום)', el('div', { style: { display: 'flex', gap: '4px' } }, num(L.orphans, v => { L.orphans = v || 1; changed() }, 1, 1, 5), num(L.widows, v => { L.widows = v || 1; changed() }, 1, 1, 5))),
+      ...row('רווח בין הגוף להערות (מ״מ)', num(L.notesGap, v => { L.notesGap = v || 0; changed() })),
+      ...row('אורך קו ההפרדה (חלק מהרוחב)', num(L.ruleWidth, v => { L.ruleWidth = v || 0; changed() }, 0.05, 0, 1)),
+    ))
+    c.append(el('h4', { style: { margin: '14px 0 6px' } }, 'מדורים ', scope('doc')))
+    c.append(el('div', { class: 'hint' }, 'כל מדור מקבל מערכת אחת או יותר. מיקום: תחתית העמוד, צד פנימי/חיצוני, שוליים (כותרות צד), סוף החיבור, בתוך הטקסט, או מוסתר. ״רציף״ = ההערות זו אחר זו בפסקה אחת כמו במשנה ברורה.'))
+    L.sections.forEach((s, i) => {
+      const chips = el('div', { class: 'chips' })
+      for (const sy of meta.systems) {
+        chips.append(el('span', { class: 'chip' + (s.systems.includes(sy.id) ? ' on' : ''), onclick: () => {
+          for (const o of L.sections) o.systems = o.systems.filter(x => x !== sy.id)
+          s.systems.push(sy.id); changed(); redraw()
+        } }, sy.name))
+      }
+      c.append(el('div', { class: 'sec-card' },
+        el('div', { class: 'sc-head' }, txt(s.title, v => { s.title = v; changed() }),
+          el('button', { class: 'btn sm', onclick: () => { if (i > 0) { L.sections.splice(i - 1, 0, L.sections.splice(i, 1)[0]); changed(); redraw() } } }, '▲'),
+          el('button', { class: 'btn sm', onclick: () => { if (i < L.sections.length - 1) { L.sections.splice(i + 1, 0, L.sections.splice(i, 1)[0]); changed(); redraw() } } }, '▼'),
+          el('button', { class: 'btn sm danger', onclick: () => { if (s.systems.length) { app.toast('העבר תחילה את המערכות למדור אחר'); return } L.sections.splice(i, 1); changed(); redraw() } }, '✕')),
+        el('div', { style: { margin: '2px 0 6px' } }, el('span', { class: 'hint' }, 'מערכות: '), chips),
+        el('div', { class: 'sec-grid' },
+          el('label', {}, 'מיקום'), sel([['bottom', 'תחתית העמוד'], ['inner', 'צד פנימי'], ['outer', 'צד חיצוני'], ['right', 'צד ימין'], ['left', 'צד שמאל'], ['margin', 'כותרות צד בשוליים'], ['end', 'סוף החיבור'], ['inline', 'בתוך הטקסט בסוגריים'], ['hidden', 'מוסתר']], s.position, v => { s.position = v; changed() }),
+          el('label', {}, 'טורים'), num(s.columns, v => { s.columns = Math.max(1, Math.min(4, v || 1)); changed() }, 1, 1, 4),
+          el('label', {}, 'רוחב'), num(s.widthFrac, v => { s.widthFrac = v || 1; changed() }, 0.05, 0.2, 1),
+          el('label', {}, 'לצד הקודם'), el('input', { type: 'checkbox', checked: s.sideBySide || null, onchange: e => { s.sideBySide = e.target.checked; changed() } }),
+          el('label', {}, 'צורה'), sel([['1', 'רציף'], ['0', 'כל הערה בשורה חדשה']], s.runIn ? '1' : '0', v => { s.runIn = v === '1'; changed() }),
+          el('label', {}, 'גופן'), sel(fontOptsReq, s.font, v => { s.font = v; changed() }),
+          el('label', {}, 'גודל'), num(s.fontSize, v => { s.fontSize = v || 10; changed() }),
+          el('label', {}, 'ריווח'), num(s.lh, v => { s.lh = v || 1.4; changed() }, 0.05, 1, 2.5),
+          el('label', {}, 'כותרת המדור'), el('input', { type: 'checkbox', checked: s.showTitle || null, onchange: e => { s.showTitle = e.target.checked; changed() } }),
+          el('label', {}, 'דיבור המתחיל'), sel([['none', 'ללא'], ['until', 'עד הנקודה'], ['words', 'מילים ראשונות']], s.lead, v => { s.lead = v; changed() }),
+          el('label', {}, 'סימון מודגש'), el('input', { type: 'checkbox', checked: s.labelBold || null, onchange: e => { s.labelBold = e.target.checked; changed() } }),
+          el('label', {}, '״המשך״ בעמוד הבא'), el('input', { type: 'checkbox', checked: s.contMark || null, onchange: e => { s.contMark = e.target.checked; changed() } }),
+        )))
+    })
+    c.append(el('button', { class: 'btn sm', onclick: () => { L.sections.push({ ...clone(templateLayout('regular', []).sections[3]), id: 'x' + newId(), title: 'מדור חדש', systems: [] }); changed(); redraw() } }, '+ מדור חדש'))
+    // פרופילים
+    c.append(el('h4', { style: { margin: '14px 0 6px' } }, 'פרופילי הפקה ', scope('doc')))
+    c.append(el('div', { class: 'hint' }, 'פרופיל מסתיר מדורים בתצוגה ובהדפסה בלבד – התוכן נשאר בקובץ.'))
+    for (const p of meta.profiles) {
+      const chips = el('div', { class: 'chips' })
+      for (const s of L.sections) chips.append(el('span', { class: 'chip' + (p.hide.includes(s.id) ? '' : ' on'), title: 'לחיצה: הצגה/הסתרה', onclick: () => { p.hide = p.hide.includes(s.id) ? p.hide.filter(x => x !== s.id) : [...p.hide, s.id]; changed(); redraw() } }, s.title))
+      c.append(el('div', { class: 'sec-card' }, el('div', { class: 'sc-head' }, el('input', { type: 'radio', name: 'prof', checked: meta.profile === p.id || null, onchange: () => { meta.profile = p.id; changed() } }), txt(p.name, v => { p.name = v; changed() })), chips))
+    }
+    c.append(el('button', { class: 'btn sm', onclick: () => { meta.profiles.push({ id: 'p' + newId(), name: 'דף לשיעור', hide: [] }); changed(); redraw() } }, '+ פרופיל'))
+  }
+
+  function tKeys(c, redraw) {
+    c.append(el('div', { class: 'hint' }, 'לחץ על תא הקיצור והקש צירוף חדש. Delete מבטל את הקיצור. אם הדפדפן תופס צירוף מסוים, הפקודה זמינה תמיד גם בפלטת הפקודות (F2) ובסרגל. קיצורי מערכות ההערות נקבעים בלשונית ״מערכות הערות״.'))
+    const t = el('table', { class: 'tbl' })
+    t.append(el('tr', {}, el('th', {}, 'קבוצה'), el('th', {}, 'פקודה'), el('th', {}, 'קיצור'), el('th', {}, '')))
+    const over = app.prefs.keys
+    for (const cmd of commands.values()) {
+      const cur = cmd.id in over ? over[cmd.id] : cmd.key
+      const inp = el('input', { type: 'text', class: 'keyin', readonly: true, value: keyName(cur || '') })
+      recordKey(inp, k => { over[cmd.id] = k; app.savePrefs(); inp.value = keyName(k); app.emit('ribbon') })
+      t.append(el('tr', {}, el('td', { style: { color: 'var(--muted)' } }, cmd.group), el('td', {}, cmd.name), el('td', { style: { width: '150px' } }, inp),
+        el('td', {}, cmd.id in over ? el('button', { class: 'btn sm', onclick: () => { delete over[cmd.id]; app.savePrefs(); redraw() } }, 'ברירת מחדל') : null)))
+    }
+    c.append(scope('me'), t)
+  }
+
+  function tUI(c, redraw) {
+    const p = app.prefs
+    c.append(el('div', { class: 'frm' },
+      ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
+      ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
+    ))
+    c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'התאמת הסרגל ', scope('me')))
+    c.append(el('div', { class: 'hint' }, 'סמן אילו קבוצות וכפתורים יוצגו, וסדר את הקבוצות בכל לשונית. לחיצה ימנית על כפתור בסרגל מסתירה אותו במהירות.'))
+    const grid = el('div', { class: 'rib-cust' })
+    for (const t of RIBBON) {
+      if (t.id === 'all') continue
+      const order = (p.ribbon.order[t.id] = p.ribbon.order[t.id] && p.ribbon.order[t.id].length ? p.ribbon.order[t.id] : t.groups.map(g => g.id))
+      const gs = [...t.groups].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+      const box = el('div', { class: 'rc-g' }, el('h4', {}, t.name))
+      gs.forEach((g, gi) => {
+        const hidden = p.ribbon.hidden.includes(g.id)
+        const line = el('div', { style: { borderTop: '1px solid #eee', padding: '3px 0' } },
+          el('label', { style: { fontWeight: 600 } }, el('input', { type: 'checkbox', checked: hidden ? null : true, onchange: e => { toggleHidden(g.id, !e.target.checked) } }), g.name),
+          el('button', { class: 'btn sm', style: { marginInlineStart: '6px' }, onclick: () => { const i = order.indexOf(g.id); if (i > 0) { order.splice(i - 1, 0, order.splice(i, 1)[0]); app.savePrefs(); app.emit('ribbon'); redraw() } } }, '▲'),
+          el('div', {}, ...g.items.filter(x => !x.startsWith('@') && x !== '|').map(x => x.split(':')[0]).map(id => {
+            const cmd = commands.get(id); if (!cmd) return null
+            return el('label', {}, el('input', { type: 'checkbox', checked: p.ribbon.hidden.includes(id) ? null : true, onchange: e => toggleHidden(id, !e.target.checked) }), cmd.name)
+          })))
+        box.append(line)
+      })
+      grid.append(box)
+    }
+    c.append(grid)
+    c.append(el('div', { style: { marginTop: '8px' } }, el('button', { class: 'btn', onclick: () => { p.ribbon = { hidden: [], order: {} }; app.savePrefs(); app.emit('ribbon'); redraw() } }, 'שחזור הסרגל לברירת המחדל')))
+    function toggleHidden(id, hide) {
+      p.ribbon.hidden = p.ribbon.hidden.filter(x => x !== id)
+      if (hide) p.ribbon.hidden.push(id)
+      app.savePrefs(); app.emit('ribbon')
+    }
+  }
+  return d
+}
+
+function recordKey(inp, onKey) {
+  inp.addEventListener('click', () => { inp.classList.add('rec'); inp.value = 'הקש צירוף…' })
+  inp.addEventListener('blur', () => inp.classList.remove('rec'))
+  inp.addEventListener('keydown', e => {
+    if (!inp.classList.contains('rec')) return
+    e.preventDefault(); e.stopPropagation()
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return
+    if (e.key === 'Delete' || e.key === 'Backspace') { onKey(''); inp.classList.remove('rec'); return }
+    if (e.key === 'Escape') { inp.classList.remove('rec'); return }
+    let k = e.key.length === 1 ? (e.code.startsWith('Digit') ? e.code.slice(5) : e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key) : e.key
+    if (k === ' ') k = 'Space'
+    const mods = (e.ctrlKey || e.metaKey ? 'Mod-' : '') + (e.altKey ? 'Alt-' : '') + (e.shiftKey ? 'Shift-' : '')
+    onKey(mods + k)
+    inp.classList.remove('rec')
+  })
+}
+
+// ===================== פסקה =====================
+export function paraDialog() {
+  const v = app.view
+  let first = null
+  eachTextblock(v.state, n => { if (!first) first = n })
+  if (!first) { app.toast('הצב את הסמן בפסקה'); return }
+  const a = { ...first.attrs }
+  const tri = val => val == null ? '' : (val ? '1' : '0')
+  const fromTri = s => s === '' ? null : s === '1'
+  const f = {}
+  const st = first.type.name === 'paragraph' ? (app.meta.styles.para[a.style || app.meta.settings.defaultStyle] || app.meta.styles.para.body) : null
+  const eff = k => effective(first, k)
+  const inheritLbl = k => '(לפי הסגנון: ' + (eff(k) === true ? 'כן' : eff(k) === false || eff(k) == null ? 'לא' : eff(k)) + ')'
+  dialog({
+    title: 'הגדרות פסקה', size: 'mid',
+    body: b => {
+      b.append(el('div', { class: 'hint' }, 'שדה ריק = לפי הסגנון. השינוי חל על כל הפסקאות שבבחירה, וניתן לביטול ב-Ctrl+Z.'))
+      b.append(el('div', { class: 'frm' },
+        ...row('סגנון', first.type.name === 'paragraph' ? sel(Object.entries(app.meta.styles.para).filter(([k]) => k !== 'note').map(([k, s]) => [k, s.name]), a.style || 'body', x => { f.style = x === 'body' ? null : x }) : el('span', {}, 'כותרת רמה ' + a.level)),
+        ...row('יישור', sel([['', 'לפי הסגנון'], ['justify', 'שני הצדדים'], ['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']], a.align || '', x => { f.align = x || null })),
+        ...row('שורה אחרונה במרכז', sel([['', 'לפי הסגנון ' + inheritLbl('lastCenter')], ['1', 'כן'], ['0', 'לא']], tri(a.lastCenter), x => { f.lastCenter = fromTri(x) })),
+        ...row('הזחת שורה שנייה', sel([['', 'לפי הסגנון ' + inheritLbl('indent2')], ['1', 'כן – עד תחילת המילה השנייה'], ['0', 'לא']], tri(a.indent2), x => { f.indent2 = fromTri(x) })),
+        ...row('מילים פותחות מודגשות', num(a.lead, x => { f.lead = x }, 1, 0, 12)),
+        ...row('דיבור המתחיל עד נקודה', chk(!!a.leadEnd, x => { f.leadEnd = x ? '.' : null })),
+        ...row('אות פתיחה מוגדלת', chk(!!a.dropcap, x => { f.dropcap = x || null })),
+        ...row('הזחה (em)', num(a.indent, x => { f.indent = x })),
+        ...row('הזחת שורה ראשונה (em)', num(a.firstIndent, x => { f.firstIndent = x }, 0.5, -10, 20)),
+        ...row('רווח לפני / אחרי (נק׳)', el('div', { style: { display: 'flex', gap: '4px' } }, num(a.spaceBefore, x => { f.spaceBefore = x }), num(a.spaceAfter, x => { f.spaceAfter = x }))),
+        ...row('ריווח שורות (מכפיל)', num(a.lineHeight, x => { f.lineHeight = x }, 0.05, 1, 3)),
+        ...row('גופן', sel(fontOpts, a.font || '', x => { f.font = x || null })),
+        ...row('גודל (נק׳)', num(a.size, x => { f.size = x })),
+        ...row('שמור עם הפסקה הבאה', chk(!!a.keepNext, x => { f.keepNext = x || null })),
+      ))
+      b.append(el('div', { class: 'hint', style: { marginTop: '10px' } }, 'כשיש התנגשות: ״שורה אחרונה במרכז״ גוברת על היישור בשורה האחרונה בלבד. הזחת שורה שנייה חלה רק על השורה השנייה, ואינה מוסיפה רווחים לטקסט. בפסקה שממשיכה לעמוד הבא, ממורכזת השורה שמסיימת את הפסקה עצמה.'))
+    },
+    buttons: [{ label: 'החלה', cls: 'pri', click: () => {
+      const tr = v.state.tr
+      eachTextblock(v.state, (n, pos) => {
+        const na = { ...n.attrs }
+        for (const [k, val] of Object.entries(f)) if (k in na) na[k] = val
+        tr.setNodeMarkup(pos, null, na)
+      })
+      v.dispatch(tr); v.focus()
+    } }, { label: 'ביטול' }],
+  })
+}
+
+export function fontDialog() {
+  const fam = el('select', {}); fam.append(el('option', { value: '' }, '(ללא שינוי)'))
+  for (const f of FONTS) fam.append(el('option', { value: f.id }, f.name))
+  const size = el('input', { type: 'number', step: 0.5, min: 6, max: 72 })
+  const prev = el('div', { class: 'ky-doc', style: { border: '1px solid var(--line)', padding: '12px', marginTop: '10px', fontSize: '16pt', background: '#fff', textAlign: 'center' } }, 'בְּרֵאשִׁית בָּרָא – אבגדהוזחטיכלמנסעפצקרשת 123')
+  fam.onchange = () => { prev.style.fontFamily = `"${fam.value}"` }
+  size.oninput = () => { prev.style.fontSize = (size.value || 16) + 'pt' }
+  dialog({ title: 'גופן וגודל', size: 'small', body: el('div', {}, el('div', { class: 'frm' }, ...row('גופן', fam), ...row('גודל (נק׳)', size)), prev), buttons: [{ label: 'החלה על הבחירה', cls: 'pri', click: () => { if (fam.value) setMarkAttr(schema.marks.font, { family: fam.value }); if (size.value) setMarkAttr(schema.marks.size, { pt: +size.value }); app.activeView().focus() } }, { label: 'ביטול' }] })
+}
+
+// ===================== גרסאות =====================
+export async function versionsDialog() {
+  const tab = app.tab
+  let list = []
+  try { list = await store.versions(tab.docId) } catch (e) { app.toast('אחסון הגרסאות אינו זמין בדפדפן זה'); return }
+  const kinds = { manual: 'נקודת שחזור', auto: 'גיבוי אוטומטי', beforeSave: 'לפני שמירה לקובץ', beforeOpen: 'טיוטה לפני פתיחת קובץ', beforeRestore: 'לפני שחזור', beforeImport: 'לפני ייבוא' }
+  dialog({
+    title: 'גרסאות ונקודות שחזור – ' + tab.meta.title, size: 'mid',
+    body: b => {
+      b.append(el('div', { class: 'hint' }, 'הגרסאות נשמרות בדפדפן במחשב זה. שחזור יוצר קודם נקודת שחזור למצב הנוכחי, כך שאפשר תמיד לחזור. ״פתיחה בלשונית״ אינה משנה את המסמך הנוכחי.'))
+      if (!list.length) b.append(el('div', { class: 'ol-empty' }, 'אין עדיין גרסאות. Ctrl+Alt+S שומר נקודת שחזור.'))
+      const t = el('table', { class: 'tbl' })
+      for (const v of [...list].reverse()) {
+        t.append(el('tr', {},
+          el('td', {}, new Date(v.time).toLocaleString('he-IL')),
+          el('td', {}, v.label || ''),
+          el('td', { style: { color: 'var(--muted)' } }, kinds[v.kind] || v.kind),
+          el('td', { style: { color: 'var(--muted)', direction: 'ltr' } }, Math.round(v.size / 1024) + 'KB'),
+          el('td', { style: { whiteSpace: 'nowrap' } },
+            el('button', { class: 'btn sm', onclick: () => { app.file.openVersion(v, false); } }, 'פתיחה בלשונית'),
+            el('button', { class: 'btn sm', onclick: async () => { if (await confirmDlg('שחזור גרסה', 'להחליף את התוכן הנוכחי בגרסה זו? המצב הנוכחי יישמר קודם כנקודת שחזור.', 'שחזור')) app.file.openVersion(v, true) } }, 'שחזור'),
+            el('button', { class: 'btn sm danger', onclick: async (e) => { if (await confirmDlg('מחיקת גרסה', 'למחוק גרסה זו לצמיתות?', 'מחיקה', true)) { await store.deleteVersion(v.vid); e.target.closest('tr').remove() } } }, '✕'))))
+      }
+      b.append(t)
+    },
+    buttons: [{ label: 'שמירת נקודת שחזור עכשיו', cls: 'pri', click: async () => { await app.file.snapshot(); return true } }, { label: 'סגירה' }],
+  })
+}
+
+export async function libraryDialog() {
+  let list = []
+  try { list = await store.allDrafts() } catch (e) { app.toast('אחסון מקומי אינו זמין'); return }
+  list.sort((a, b) => a.modified < b.modified ? 1 : -1)
+  dialog({
+    title: 'חיבורים שמורים בדפדפן (טיוטות)', size: 'mid',
+    body: b => {
+      b.append(el('div', { class: 'hint' }, 'כל חיבור נשמר אוטומטית בדפדפן תוך כדי עבודה. לגיבוי אמיתי שמור גם לקובץ (Ctrl+S) או הורד עותק.'))
+      const t = el('table', { class: 'tbl' })
+      for (const d of list) {
+        t.append(el('tr', {},
+          el('td', { style: { fontWeight: 600 } }, d.title || '(ללא שם)'),
+          el('td', {}, new Date(d.modified).toLocaleString('he-IL')),
+          el('td', { style: { color: d.dirtyFile ? '#9a6200' : 'var(--muted)' } }, d.fileName ? (d.dirtyFile ? 'שינויים שלא נשמרו ל־' : 'שמור ב־') + d.fileName : 'לא נשמר לקובץ'),
+          el('td', { style: { whiteSpace: 'nowrap' } },
+            el('button', { class: 'btn sm', onclick: () => { app.file.openDraft(d.docId) } }, 'פתיחה'),
+            el('button', { class: 'btn sm', onclick: () => app.file.downloadDraft(d) }, 'הורדה'),
+            el('button', { class: 'btn sm danger', onclick: async (e) => { if (await confirmDlg('מחיקת טיוטה', 'למחוק את הטיוטה ״' + d.title + '״ מהדפדפן? אם החיבור פתוח בלשונית, הוא יישמר שוב בשינוי הבא.', 'מחיקה', true)) { await store.deleteDraft(d.docId); e.target.closest('tr').remove() } } }, 'מחיקה'))))
+      }
+      b.append(t)
+      if (!list.length) b.append(el('div', { class: 'ol-empty' }, 'אין טיוטות'))
+    },
+    buttons: [{ label: 'סגירה' }],
+  })
+}
+
+// ===================== ספירה =====================
+export function wordCount() {
+  const doc = app.view.state.doc
+  let bodyText = ''
+  const per = {}
+  doc.descendants((n, pos, parent) => {
+    if (n.type.name === 'note') {
+      const s = n.attrs.sys
+      per[s] = per[s] || { notes: 0, text: '' }
+      per[s].notes++
+      per[s].text += ' ' + directText(n)
+      return true
+    }
+    if (n.isTextblock) { bodyText += ' ' + directText(n) }
+    return true
+  })
+  const wc = t => (t.match(/[^\s￼]+/g) || []).length
+  const cc = t => t.replace(/[\s￼]/g, '').length
+  const t = el('table', { class: 'tbl' })
+  t.append(el('tr', {}, el('th', {}, ''), el('th', {}, 'מילים'), el('th', {}, 'תווים (ללא רווחים)'), el('th', {}, 'הערות')))
+  t.append(el('tr', {}, el('td', {}, 'גוף החיבור'), el('td', {}, wc(bodyText)), el('td', {}, cc(bodyText)), el('td', {}, '')))
+  let tw = wc(bodyText), tc = cc(bodyText)
+  for (const s of app.meta.systems) {
+    const p = per[s.id]; if (!p) continue
+    tw += wc(p.text); tc += cc(p.text)
+    t.append(el('tr', {}, el('td', {}, s.name), el('td', {}, wc(p.text)), el('td', {}, cc(p.text)), el('td', {}, p.notes)))
+  }
+  t.append(el('tr', { style: { fontWeight: 700 } }, el('td', {}, 'סך הכול'), el('td', {}, tw), el('td', {}, tc), el('td', {}, '')))
+  dialog({ title: 'ספירת מילים ותווים', size: 'small', body: t, buttons: [{ label: 'סגירה' }] })
+}
+function directText(n) { let s = ''; n.forEach(c => { if (c.isText) s += c.text; else if (c.type.name === 'note') s += '￼'; else s += ' ' }); return s }
+
+// ===================== עזרה =====================
+export function helpDialog() {
+  const keys = shortcutMap()
+  const t = el('table', { class: 'tbl' })
+  const rows = Object.entries(keys).map(([k, id]) => {
+    const name = id.startsWith('note:') ? 'ביאור: ' + app.sys(id.slice(5)).name + ' (פתיחה וסגירה)' : (commands.get(id) || {}).name
+    return [keyName(k), name, id.startsWith('note:') ? 'הערות' : (commands.get(id) || {}).group]
+  }).sort((a, b) => (a[2] || '').localeCompare(b[2] || ''))
+  for (const [k, n, g] of rows) t.append(el('tr', {}, el('td', { style: { color: 'var(--muted)' } }, g), el('td', {}, n), el('td', { style: { direction: 'ltr', textAlign: 'right', fontFamily: 'monospace' } }, k)))
+  dialog({
+    title: 'עזרה – ״כתב יד״', size: 'mid',
+    body: el('div', {},
+      el('div', { style: { lineHeight: 1.7, marginBottom: '10px' } },
+        el('b', {}, 'עיקרי העבודה: '), 'כותבים בגוף החיבור. כדי להוסיף ביאור, מקישים על קיצור המערכת (למשל Ctrl+1) – גם באמצע מילה – והציון נכנס אחרי המילה השלמה. כותבים את הביאור ומקישים שוב על אותו קיצור או Esc, והסמן חוזר בדיוק למקום שממנו יצאתם. ',
+        'לחיצה על ציון פותחת את הביאור, ולחיצה נוספת סוגרת. בביאור אפשר להוסיף ביאור מקונן. ',
+        el('br'), el('b', {}, 'עימוד: '), 'בתצוגה ״כתיבה לצד העימוד״ (F6) העמודים מתעדכנים תוך כדי כתיבה. לחיצה כפולה על מקום בעמוד מעבירה אליו בעורך. ',
+        el('br'), el('b', {}, 'שמירה: '), 'כל שינוי נשמר מיד בטיוטה בדפדפן. Ctrl+S שומר לקובץ ‎.ktav (פורמט JSON פתוח). Ctrl+Alt+S שומר נקודת שחזור. ',
+        el('br'), el('b', {}, 'פלטת פקודות: '), 'F2 – חיפוש של כל פעולה בשמה, גם פעולות שאינן בסרגל.'),
+      t),
+    buttons: [{ label: 'סגירה' }],
+  })
+}

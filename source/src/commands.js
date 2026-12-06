@@ -1,0 +1,425 @@
+// רישום הפקודות: שם עברי, קבוצה, קיצור ברירת מחדל ופעולה
+import { toggleMark, selectAll as pmSelectAll } from 'prosemirror-commands'
+import { undo, redo } from 'prosemirror-history'
+import { wrapInList, splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list'
+import { TextSelection, NodeSelection } from 'prosemirror-state'
+import { keydownHandler } from 'prosemirror-keymap'
+import { addRowAfter, addColumnAfter, deleteRow, deleteColumn, deleteTable, mergeCells, splitCell, isInTable } from 'prosemirror-tables'
+import { schema } from './schema.js'
+import { app } from './ctx.js'
+import { toggleNote, gotoNote, noteBackspace, graphemeDelete, closeNote, keyName } from './editor/notes.js'
+import { newId } from './util.js'
+
+export const commands = new Map()
+
+function def(id, name, group, run, opts = {}) {
+  commands.set(id, { id, name, group, run, ...opts })
+}
+
+const V = () => app.activeView()
+const run = cmd => () => { const v = V(); return cmd(v.state, v.dispatch, v) }
+const markActive = (state, type) => {
+  const { from, $from, to, empty } = state.selection
+  if (empty) return !!type.isInSet(state.storedMarks || $from.marks())
+  return state.doc.rangeHasMark(from, to, type)
+}
+
+// ----- עיצוב תווים -----
+const M = schema.marks
+for (const [id, name, key, icon] of [
+  ['bold', 'הדגשה', 'Mod-b', '<b>ב</b>'], ['italic', 'נטוי', 'Mod-i', '<i>נ</i>'], ['underline', 'קו תחתון', 'Mod-u', '<u>ק</u>'],
+  ['strike', 'קו חוצה', 'Mod-Shift-x', '<s>ח</s>'], ['sup', 'כתב עילי', 'Mod-.', 'x²'], ['sub', 'כתב תחתי', 'Mod-,', 'x₂'],
+  ['dibur', 'דיבור המתחיל (סגנון תווים)', 'Alt-d', 'ד״ה'], ['source', 'מקור (סגנון תווים)', 'Alt-m', 'מקור'], ['quote', 'ציטוט (סגנון תווים)', 'Alt-q', '״ציטוט״'],
+  ['spaced', 'הדגשה במרווח אותיות', 'Alt-w', 'מ ר ו ו ח'], ['rashi', 'כתב רש״י', 'Alt-r', 'רש״י'], ['inline_note', 'ביאור משולב בגוף', 'Alt-b', '(ביאור)'],
+]) {
+  def('mark_' + id, name, 'תווים', run(toggleMark(M[id])), { key, icon, active: s => markActive(s, M[id]) })
+}
+
+export function setMarkAttr(type, attrs) {
+  const v = V()
+  const { state } = v
+  const { from, to, empty } = state.selection
+  if (empty) { v.dispatch(state.tr.addStoredMark(type.create(attrs))); return true }
+  let tr = state.tr.removeMark(from, to, type)
+  if (attrs) tr = tr.addMark(from, to, type.create(attrs))
+  v.dispatch(tr)
+  return true
+}
+export function removeMarkType(type) {
+  const v = V(); const { from, to } = v.state.selection
+  v.dispatch(v.state.tr.removeMark(from, to, type)); return true
+}
+
+def('clear_format', 'ניקוי עיצוב (תווים ופסקה)', 'תווים', () => {
+  const v = V(); const { state } = v; const { from, to } = state.selection
+  let tr = state.tr
+  for (const m of Object.values(schema.marks)) if (m.name !== 'anchor') tr = tr.removeMark(from, to, m)
+  tr = resetLocalTr(tr, from, to)
+  v.dispatch(tr); return true
+}, { key: 'Mod-Space', icon: '⌫ע' })
+
+def('clear_local', 'איפוס חריגה מקומית בפסקה', 'פסקה', () => {
+  const v = V(); const { from, to } = v.state.selection
+  v.dispatch(resetLocalTr(v.state.tr, from, to)); return true
+}, { icon: '↺¶' })
+
+const LOCAL_KEYS = ['align', 'lastCenter', 'indent2', 'lead', 'leadEnd', 'dropcap', 'indent', 'firstIndent', 'spaceBefore', 'spaceAfter', 'lineHeight', 'font', 'size']
+function resetLocalTr(tr, from, to) {
+  tr.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.isTextblock) {
+      const a = { ...node.attrs }
+      for (const k of LOCAL_KEYS) if (k in a) a[k] = null
+      tr.setNodeMarkup(pos, null, a)
+      return false
+    }
+    return true
+  })
+  return tr
+}
+
+// ----- מאפייני פסקה -----
+export function eachTextblock(state, f) {
+  const { from, to } = state.selection
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name === 'note') return false
+    if (node.isTextblock) { f(node, pos); return false }
+    return true
+  })
+}
+export function setParaAttrs(attrs, toggle = false) {
+  const v = app.view
+  const state = v.state
+  const tr = state.tr
+  let any = false
+  eachTextblock(state, (node, pos) => {
+    const a = { ...node.attrs }
+    for (const [k, val] of Object.entries(attrs)) {
+      if (!(k in a)) continue
+      a[k] = toggle && effective(node, k) === val ? (val === true ? false : null) : val
+    }
+    tr.setNodeMarkup(pos, null, a); any = true
+  })
+  if (any) v.dispatch(tr)
+  v.focus()
+  return any
+}
+// ערך אפקטיבי של מאפיין (מקומי או מהסגנון)
+export function effective(node, key) {
+  if (node.attrs[key] != null) return node.attrs[key]
+  const meta = app.meta
+  if (node.type.name === 'paragraph') {
+    const st = meta.styles.para[node.attrs.style || meta.settings.defaultStyle || 'body'] || meta.styles.para.body
+    return st[key] != null ? st[key] : null
+  }
+  if (node.type.name === 'heading') {
+    const st = meta.styles.heading[node.attrs.level] || {}
+    if (key === 'align') return st.align
+    if (key === 'deco') return node.attrs.deco || st.deco
+  }
+  return null
+}
+function curBlock() {
+  const $f = app.view.state.selection.$from
+  for (let d = $f.depth; d >= 0; d--) if ($f.node(d).isTextblock) return $f.node(d)
+  return null
+}
+
+for (const [al, name, key, icon] of [['right', 'יישור לימין', 'Mod-r', '⇥'], ['center', 'מרכוז', 'Mod-e', '≡'], ['left', 'יישור לשמאל', 'Mod-l', '⇤'], ['justify', 'יישור לשני הצדדים', 'Mod-j', '☰']]) {
+  def('align_' + al, name, 'פסקה', () => setParaAttrs({ align: al }), { key, icon, active: () => { const b = curBlock(); return b && effective(b, 'align') === al } })
+}
+def('last_center', 'שורה אחרונה במרכז', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lastCenter: !(b && effective(b, 'lastCenter')) }) }, { key: 'Mod-Shift-e', icon: '⏚', active: () => { const b = curBlock(); return !!(b && effective(b, 'lastCenter')) } })
+def('indent2', 'הזחת שורה שנייה עד המילה השנייה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ indent2: !(b && effective(b, 'indent2')) }) }, { key: 'Mod-Shift-i', icon: '⤷', active: () => { const b = curBlock(); return !!(b && effective(b, 'indent2')) } })
+def('lead_more', 'דיבור המתחיל: מילה נוספת', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lead: Math.min(12, ((b && effective(b, 'lead')) || 0) + 1) }) }, { key: 'Alt-]', icon: 'ד״ה+' })
+def('lead_less', 'דיבור המתחיל: מילה אחת פחות', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lead: Math.max(0, ((b && effective(b, 'lead')) || 0) - 1) }) }, { key: 'Alt-[', icon: 'ד״ה−' })
+def('lead_until', 'דיבור המתחיל עד הנקודה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ leadEnd: b && b.attrs.leadEnd ? null : '.' }) }, { icon: 'ד״ה.' })
+def('dropcap', 'אות פתיחה מוגדלת', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ dropcap: !(b && b.attrs.dropcap) }) }, { icon: 'א̲' })
+def('indent_more', 'הגדלת הזחה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ indent: ((b && b.attrs.indent) || 0) + 1.5 }) }, { key: 'Mod-]', icon: '→¶' })
+def('indent_less', 'הקטנת הזחה', 'פסקה', () => { const b = curBlock(); const n = ((b && b.attrs.indent) || 0) - 1.5; return setParaAttrs({ indent: n > 0 ? n : null }) }, { key: 'Mod-[', icon: '¶←' })
+def('keep_next', 'שמור עם הפסקה הבאה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ keepNext: !(b && b.attrs.keepNext) }) }, { icon: '⇣¶' })
+for (const [lh, name] of [[1.2, 'ריווח צפוף'], [1.55, 'ריווח רגיל'], [1.9, 'ריווח רחב'], [2.3, 'ריווח כפול']]) {
+  def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setParaAttrs({ lineHeight: lh }), { icon: '↕' + lh })
+}
+
+// ----- סגנונות פסקה וכותרות -----
+export function setStyle(styleId) {
+  const v = app.view
+  const { state } = v
+  const tr = state.tr
+  eachTextblock(state, (node, pos) => {
+    if (/^h[1-4]$/.test(styleId)) {
+      const level = +styleId[1]
+      tr.setNodeMarkup(pos, schema.nodes.heading, { ...pickAttrs(node.attrs, schema.nodes.heading), level, style: null, deco: null })
+    } else {
+      tr.setNodeMarkup(pos, schema.nodes.paragraph, { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId })
+    }
+  })
+  v.dispatch(tr)
+  v.focus()
+  return true
+}
+function pickAttrs(attrs, type) {
+  const out = {}
+  for (const k of Object.keys(type.spec.attrs || {})) if (k in attrs) out[k] = attrs[k]
+  return out
+}
+def('style_body', 'סגנון: גוף', 'סגנונות', () => setStyle('body'), { key: 'Alt-0', icon: 'גוף' })
+def('style_dibur', 'סגנון: פסקה עם דיבור המתחיל', 'סגנונות', () => setStyle('dibur'), { key: 'Alt-9', icon: 'ד״ה' })
+def('style_seif', 'סגנון: סעיף', 'סגנונות', () => setStyle('seif'), { key: 'Alt-8', icon: 'סעיף' })
+def('style_source', 'סגנון: מקור / ציטוט', 'סגנונות', () => setStyle('source'), { key: 'Alt-7', icon: 'מקור' })
+def('style_summary', 'סגנון: סיכום ממורכז', 'סגנונות', () => setStyle('summary'), { icon: 'סיכום' })
+for (const l of [1, 2, 3, 4]) def('h' + l, 'כותרת ' + ['ראשית', 'משנה', 'סעיף', 'קטנה'][l - 1] + ' (רמה ' + l + ')', 'כותרות', () => setStyle('h' + l), { key: 'Alt-' + l, icon: 'כ' + l })
+
+export function setHeadingDeco(deco) {
+  const v = app.view; const tr = v.state.tr; let any = false
+  eachTextblock(v.state, (node, pos) => { if (node.type.name === 'heading') { tr.setNodeMarkup(pos, null, { ...node.attrs, deco }); any = true } })
+  if (any) v.dispatch(tr); else app.toast('הצב את הסמן בכותרת')
+  v.focus(); return any
+}
+def('heading_nonum', 'כותרת ללא מספור (החלפה)', 'כותרות', () => {
+  const v = app.view; const tr = v.state.tr
+  eachTextblock(v.state, (node, pos) => { if (node.type.name === 'heading') tr.setNodeMarkup(pos, null, { ...node.attrs, numbered: node.attrs.numbered === false }) })
+  v.dispatch(tr); return true
+}, { icon: '#̸' })
+
+// ----- רשימות -----
+const inList = state => { const $f = state.selection.$from; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'list_item') return true; return false }
+def('list_bullet', 'רשימת תבליטים', 'רשימות', () => toggleList(schema.nodes.bullet_list, {}), { key: 'Mod-Shift-8', icon: '•≡' })
+def('list_heb', 'רשימה באותיות עבריות', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'heb' }), { key: 'Mod-Shift-7', icon: 'א.≡' })
+def('list_num', 'רשימה ממוספרת', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'decimal' }), { icon: '1.≡' })
+def('list_hebg', 'רשימה א׳ ב׳ ג׳', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'heb-g' }), { icon: 'א׳≡' })
+def('list_restart', 'התחלת מספור מחדש / המשך רשימה קודמת', 'רשימות', () => {
+  const v = app.view; const $f = v.state.selection.$from
+  for (let d = $f.depth; d > 0; d--) {
+    const n = $f.node(d)
+    if (n.type.name === 'ordered_list') { v.dispatch(v.state.tr.setNodeMarkup($f.before(d), null, { ...n.attrs, cont: !n.attrs.cont })); app.toast(n.attrs.cont ? 'המספור מתחיל מחדש' : 'המספור ממשיך מהרשימה הקודמת'); return true }
+  }
+  return false
+}, { icon: '↻1' })
+def('list_sink', 'הורדת רמה ברשימה', 'רשימות', run(sinkListItem(schema.nodes.list_item)), { icon: '→•' })
+def('list_lift', 'העלאת רמה ברשימה', 'רשימות', run(liftListItem(schema.nodes.list_item)), { icon: '•←' })
+function toggleList(type, attrs) {
+  const v = app.view
+  const $f = v.state.selection.$from
+  for (let d = $f.depth; d > 0; d--) {
+    const n = $f.node(d)
+    if (n.type === schema.nodes.ordered_list || n.type === schema.nodes.bullet_list) {
+      if (n.type === type && (!attrs.kind || n.attrs.kind === attrs.kind)) return liftListItem(schema.nodes.list_item)(v.state, v.dispatch)
+      v.dispatch(v.state.tr.setNodeMarkup($f.before(d), type, { ...n.attrs, ...attrs }))
+      return true
+    }
+  }
+  const r = wrapInList(type, attrs)(v.state, v.dispatch)
+  v.focus(); return r
+}
+
+// ----- הוספה -----
+function insertBlock(node) {
+  const v = app.view
+  const { state } = v
+  const $t = state.selection.$to
+  let pos = $t.after(1)
+  const tr = state.tr.insert(pos, node)
+  if (node.isAtom) {
+    const after = pos + node.nodeSize
+    if (after >= tr.doc.content.size || !tr.doc.resolve(after).nodeAfter || !tr.doc.resolve(after).nodeAfter.isTextblock) tr.insert(after, schema.nodes.paragraph.create())
+    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(after + 1, tr.doc.content.size))))
+  }
+  v.dispatch(tr.scrollIntoView()); v.focus()
+  return true
+}
+def('page_break', 'מעבר עמוד', 'הוספה', () => insertBlock(schema.nodes.page_break.create({ id: newId() })), { key: 'Mod-Enter', icon: '⤓עמ׳' })
+def('hard_break', 'שורה חדשה בתוך הפסקה', 'הוספה', () => { const v = V(); v.dispatch(v.state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView()); return true }, { icon: '↵' })
+for (const [k, n] of [['ornament', 'מפריד מעוטר ❦'], ['stars', 'מפריד כוכבים ✻ ✻ ✻'], ['line', 'קו מפריד'], ['double', 'קו כפול']]) {
+  def('divider_' + k, n, 'הוספה', () => insertBlock(schema.nodes.divider.create({ id: newId(), kind: k })), { icon: k === 'ornament' ? '❦' : k === 'stars' ? '✻✻' : k === 'line' ? '—' : '═' })
+}
+def('toc', 'תוכן עניינים', 'הוספה', () => insertBlock(schema.nodes.toc.create({ id: newId() })), { icon: '☷' })
+def('table', 'טבלה', 'הוספה', () => {
+  const cell = () => schema.nodes.table_cell.create(null, schema.nodes.paragraph.create())
+  const row = () => schema.nodes.table_row.create(null, [cell(), cell(), cell()])
+  return insertBlock(schema.nodes.table.create(null, [row(), row(), row()]))
+}, { icon: '▦' })
+def('table_row', 'טבלה: הוספת שורה', 'טבלה', run(addRowAfter), { icon: '▦+ש' })
+def('table_col', 'טבלה: הוספת עמודה', 'טבלה', run(addColumnAfter), { icon: '▦+ע' })
+def('table_delrow', 'טבלה: מחיקת שורה', 'טבלה', run(deleteRow), { icon: '▦−ש' })
+def('table_delcol', 'טבלה: מחיקת עמודה', 'טבלה', run(deleteColumn), { icon: '▦−ע' })
+def('table_merge', 'טבלה: מיזוג תאים', 'טבלה', run(mergeCells), { icon: '▦⊔' })
+def('table_split', 'טבלה: פיצול תא', 'טבלה', run(splitCell), { icon: '▦⊓' })
+def('table_delete', 'טבלה: מחיקת הטבלה', 'טבלה', run(deleteTable), { icon: '▦✕' })
+def('image', 'תמונה', 'הוספה', () => {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return
+    const r = new FileReader()
+    r.onload = () => insertBlock(schema.nodes.image.create({ id: newId(), src: r.result }))
+    r.readAsDataURL(f)
+  }
+  inp.click(); return true
+}, { icon: '🖼' })
+def('tab', 'טאב', 'הוספה', () => { const v = V(); v.dispatch(v.state.tr.insertText('\t')); return true }, { icon: '⇥' })
+
+// ----- הערות -----
+def('note_next', 'ביאור הבא', 'הערות', () => gotoNote(1), { key: 'Alt-PageDown', icon: '▼ב' })
+def('note_prev', 'ביאור קודם', 'הערות', () => gotoNote(-1), { key: 'Alt-PageUp', icon: '▲ב' })
+def('note_next_same', 'ביאור הבא מאותה מערכת', 'הערות', () => gotoNote(1, app.activeInner ? app.activeInner.node.attrs.sys : (app.lastSys || 's1')), { key: 'Alt-Shift-PageDown', icon: '▼=' })
+def('note_prev_same', 'ביאור קודם מאותה מערכת', 'הערות', () => gotoNote(-1, app.activeInner ? app.activeInner.node.attrs.sys : (app.lastSys || 's1')), { key: 'Alt-Shift-PageUp', icon: '▲=' })
+def('note_close', 'חזרה מהביאור לטקסט', 'הערות', () => { if (app.activeInner) { closeNote(app.activeInner); return true } return false }, { icon: '↩' })
+def('note_delete', 'מחיקת הביאור הפתוח (ניתן לביטול)', 'הערות', () => {
+  const nv = app.activeInner
+  if (!nv) { app.toast('פתח ביאור כדי למחוק אותו'); return false }
+  const id = nv.node.attrs.id, outer = nv.outerView
+  closeNote(nv)
+  import('./editor/notes.js').then(m => m.deleteNote(outer, id))
+  return true
+}, { icon: '🗑ב' })
+
+// ----- עריכה -----
+def('undo', 'ביטול', 'עריכה', () => undo(app.view.state, app.view.dispatch), { key: 'Mod-z', icon: '↶' })
+def('redo', 'ביצוע מחדש', 'עריכה', () => redo(app.view.state, app.view.dispatch), { key: 'Mod-y', icon: '↷' })
+def('cut', 'גזירה', 'עריכה', () => { V().focus(); return document.execCommand('cut') }, { icon: '✂' })
+def('copy', 'העתקה', 'עריכה', () => { V().focus(); return document.execCommand('copy') }, { icon: '⎘' })
+def('paste', 'הדבקה', 'עריכה', async () => {
+  V().focus()
+  if (!document.execCommand('paste')) {
+    try { const t = await navigator.clipboard.readText(); const v = V(); v.dispatch(v.state.tr.insertText(t)) } catch (e) { app.toast('הדבקה מהתפריט חסומה בדפדפן – השתמש ב-Ctrl+V') }
+  }
+  return true
+}, { icon: '📋' })
+def('select_all', 'בחירת הכול', 'עריכה', run(pmSelectAll), { icon: '⬚' })
+def('move_up', 'העברת פסקה למעלה (עם הערותיה)', 'עריכה', () => moveBlock(-1), { key: 'Alt-ArrowUp', icon: '⇡¶' })
+def('move_down', 'העברת פסקה למטה (עם הערותיה)', 'עריכה', () => moveBlock(1), { key: 'Alt-ArrowDown', icon: '⇣¶' })
+function moveBlock(dir) {
+  const v = app.view
+  const { state } = v
+  const $f = state.selection.$from
+  if ($f.depth < 1) return false
+  const idx = $f.index(0)
+  const doc = state.doc
+  const other = idx + dir
+  if (other < 0 || other >= doc.childCount) return true
+  const start = $f.before(1), node = doc.child(idx)
+  const off = state.selection.from - start
+  let tr = state.tr.delete(start, start + node.nodeSize)
+  let insertAt
+  if (dir < 0) { insertAt = start - doc.child(other).nodeSize }
+  else { insertAt = start + doc.child(other).nodeSize }
+  tr = tr.insert(insertAt, node)
+  tr.setSelection(TextSelection.near(tr.doc.resolve(insertAt + off)))
+  tr.setMeta('explicitDelete', true)
+  v.dispatch(tr.scrollIntoView())
+  return true
+}
+
+// ----- יישום -----
+def('palette', 'פלטת פקודות', 'יישום', () => app.ui.palette(), { key: 'F2', icon: '⌘' })
+def('find', 'חיפוש', 'סקירה', () => app.ui.find(false), { key: 'Mod-f', icon: '🔍' })
+def('replace', 'חיפוש והחלפה', 'סקירה', () => app.ui.find(true), { key: 'Mod-h', icon: '🔁' })
+def('save', 'שמירה', 'קובץ', () => app.file.save(), { key: 'Mod-s', icon: '💾' })
+def('save_as', 'שמירה בשם', 'קובץ', () => app.file.saveAs(), { key: 'Mod-Shift-s', icon: '💾…' })
+def('open', 'פתיחת קובץ', 'קובץ', () => app.file.open(), { key: 'Mod-o', icon: '📂' })
+def('new', 'חיבור חדש', 'קובץ', () => app.file.newDoc(), { key: 'Alt-n', icon: '📄' })
+def('sample', 'חיבורים לדוגמה', 'קובץ', () => app.file.openSample(), { icon: '📘' })
+def('snapshot', 'שמירת נקודת שחזור (גרסה)', 'קובץ', () => app.file.snapshot(), { key: 'Mod-Alt-s', icon: '📌' })
+def('versions', 'גרסאות ונקודות שחזור', 'קובץ', () => app.ui.versions(), { icon: '🕘' })
+def('library', 'טיוטות ומסמכים שמורים בדפדפן', 'קובץ', () => app.ui.library(), { icon: '🗄' })
+def('export_html', 'ייצוא HTML', 'קובץ', () => app.file.exportAs('html'), { icon: 'HTML' })
+def('export_txt', 'ייצוא טקסט', 'קובץ', () => app.file.exportAs('txt'), { icon: 'TXT' })
+def('export_md', 'ייצוא Markdown', 'קובץ', () => app.file.exportAs('md'), { icon: 'MD' })
+def('export_docx', 'ייצוא Word (DOCX, ניסיוני)', 'קובץ', () => app.file.exportAs('docx'), { icon: 'DOCX' })
+def('print', 'הדפסה / שמירה כ-PDF', 'קובץ', () => app.ui.print(), { key: 'Mod-p', icon: '🖨' })
+def('settings', 'הגדרות', 'יישום', () => app.ui.settings(), { icon: '⚙' })
+def('layout_settings', 'הגדרות עימוד ומדורים', 'פריסה', () => app.ui.settings('layout'), { icon: '▤⚙' })
+def('systems_settings', 'הגדרת מערכות הערות', 'הערות', () => app.ui.settings('systems'), { icon: '❖⚙' })
+def('outline', 'הצגה/הסתרה של חלונית הצד', 'תצוגה', () => app.ui.toggleOutline(), { key: 'Mod-\\', icon: '☰' })
+def('view_notes', 'עריכת ביאורים בנפרד', 'תצוגה', () => app.ui.setView(app.prefs.view === 'notes' ? (app.prefs.prevView || 'write') : 'notes'), { key: 'F8', icon: '❖' })
+def('view_write', 'תצוגת כתיבה', 'תצוגה', () => app.ui.setView('write'), { key: 'F5', icon: '✎' })
+def('view_split', 'כתיבה לצד העימוד', 'תצוגה', () => app.ui.setView('split'), { key: 'F6', icon: '✎▯' })
+def('view_pages', 'תצוגת עמודים', 'תצוגה', () => app.ui.setView('pages'), { key: 'F7', icon: '▯▯' })
+def('zoom_in', 'הגדלת תצוגה', 'תצוגה', () => app.ui.zoom(1), { key: 'Mod-=', icon: '🔍+' })
+def('zoom_out', 'הקטנת תצוגה', 'תצוגה', () => app.ui.zoom(-1), { key: 'Mod--', icon: '🔍−' })
+def('zoom_fit', 'התאמה לרוחב', 'תצוגה', () => app.ui.zoom(0), { icon: '↔' })
+def('focus_mode', 'הסתרת חלוניות (כתיבה ממוקדת)', 'תצוגה', () => app.ui.focusMode(), { key: 'F11', icon: '⛶' })
+def('word_count', 'ספירת מילים ותווים', 'סקירה', () => app.ui.wordCount(), { icon: '#' })
+def('orphans', 'ביאורים שעוגנם נמחק', 'סקירה', () => app.ui.orphans(), { icon: '⚠ב' })
+def('page_prev', 'עמוד קודם', 'תצוגה', () => app.ui.pageStep(-1), { key: 'Alt-ArrowRight', icon: '→עמ' })
+def('page_next', 'עמוד הבא', 'תצוגה', () => app.ui.pageStep(1), { key: 'Alt-ArrowLeft', icon: 'עמ←' })
+def('goto_page', 'קפיצה לעמוד', 'תצוגה', () => app.ui.gotoPage(), { key: 'Mod-g', icon: 'עמ#' })
+def('heading_gallery', 'עיצוב כותרות', 'כותרות', () => app.ui.headingGallery(), { icon: '✦כ' })
+def('para_dialog', 'הגדרות פסקה', 'פסקה', () => app.ui.paraDialog(), { icon: '¶⚙' })
+def('font_dialog', 'גופן וגודל', 'תווים', () => app.ui.fontDialog(), { key: 'Mod-d', icon: 'א⚙' })
+def('help', 'עזרה וקיצורי מקלדת', 'יישום', () => app.ui.help(), { key: 'F1', icon: '?' })
+for(const [id,fn,name,icon] of [['transfer','moveNote','העברת ביאור למערכת','⇄'],['query','addQuery','סימון טעון בירור','?'],['queries','queries','רשימת בירורים','☑'],['extensions','toolsDialog','תוספי כתיבה','◇']])def(id,name,'כלי מחבר',()=>app.ui[fn](),{icon})
+for(const [id,name,icon] of [['backup','גיבוי נייד','⇩'],['restore','שחזור גיבוי','⇧'],['compare','השוואת גרסאות','≍']])def(id,name,'חיבורים',()=>app.ui[id](),{icon})
+for(const [id,name,run,icon] of [
+  ['spread','עמודים זה לצד זה',()=>app.pv.toggleSpread(),'◫'],
+  ['sync_page','סנכרון עם הסמן',()=>app.pv.toggleSync(),'⇄'],
+  ['page_smaller','הקטנת העמודים',()=>app.pv.setZoom(app.pv.state.zoom-.1),'−'],
+  ['page_larger','הגדלת העמודים',()=>app.pv.setZoom(app.pv.state.zoom+.1),'+'],
+  ['fit_pages','התאמת העמוד לרוחב',()=>app.pv.fitWidth(),'↔']
+])def(id,name,'תצוגה',run,{icon})
+for (const t of ['regular', 'mb', 'sa', 'gemara','parallel']) def('tpl_' + t, 'תבנית עימוד: ' + { parallel:'טקסט מקביל',regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא' }[t], 'פריסה', () => app.ui.setTemplate(t), { icon: { parallel:'◧',regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[t] })
+
+// שמות קצרים לכפתורי הסרגל
+for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "גרסאות", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים"})) if (commands.get(k)) commands.get(k).short = v
+
+// ----- קיצורים -----
+export function shortcutMap() {
+  const over = (app.prefs && app.prefs.keys) || {}
+  const map = {}
+  for (const c of commands.values()) {
+    const k = c.id in over ? over[c.id] : c.key
+    if (k) map[k] = c.id
+  }
+  // קיצורי מערכות הערות
+  if (app.meta) for (const s of app.meta.systems) {
+    if (s.key) map[s.key] = 'note:' + s.id
+    // קיצור חלופי (כשהדפדפן תופס Ctrl+ספרה למעבר בין לשוניות)
+    const m = s.key && s.key.match(/^Mod-(\d)$/)
+    if (m && !map['Mod-Shift-' + m[1]]) map['Mod-Shift-' + m[1]] = 'note:' + s.id
+  }
+  return map
+}
+
+let handler = null
+let handlerSig = ''
+export function invalidateKeys() { handler = null }
+export function runCommand(id) {
+  if (id.startsWith('note:')) { app.lastSys = id.slice(5); return toggleNote(id.slice(5))() }
+  const c = commands.get(id)
+  if (!c) return false
+  try { const r = c.run(); app.emit('selection'); return r !== false } catch (e) { console.error(e); app.toast('שגיאה בפקודה: ' + c.name); return false }
+}
+export function handleKey(view, event) {
+  const sig = JSON.stringify((app.prefs && app.prefs.keys) || {}) + (app.meta ? app.meta.systems.map(s => s.key).join() : '')
+  if (!handler || sig !== handlerSig) {
+    const map = shortcutMap()
+    const bindings = {}
+    for (const [k, id] of Object.entries(map)) bindings[k] = () => runCommand(id)
+    handler = keydownHandler(bindings)
+    handlerSig = sig
+  }
+  return handler(view, event)
+}
+
+// מקשי עריכה בסיסיים בעורך הגוף
+export function editingKeys() {
+  const li = schema.nodes.list_item
+  return {
+    'Enter': (state, dispatch) => splitListItem(li)(state, dispatch),
+    'Tab': (state, dispatch) => {
+      if (isInTable(state)) return false
+      if (inList(state)) return sinkListItem(li)(state, dispatch) || true
+      if (dispatch) dispatch(state.tr.insertText('\t'))
+      return true
+    },
+    'Shift-Tab': (state, dispatch) => inList(state) ? (liftListItem(li)(state, dispatch) || true) : false,
+    'Shift-Enter': (state, dispatch) => {
+      if (app.meta.settings.shiftEnter === 'paragraph') return false
+      if (dispatch) dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
+      return true
+    },
+    'Backspace': (state, dispatch, view) => noteBackspace(state, dispatch, view),
+    'Delete': (state, dispatch) => graphemeDelete(state, dispatch),
+  }
+}
+
+export function keyLabel(k) { return keyName(k) }
