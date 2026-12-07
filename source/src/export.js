@@ -73,7 +73,7 @@ function inlineText(node, num, opts) {
   let s = ''
   node.forEach(c => {
     if (c.isText) s += c.text
-    else if (c.type.name === 'note') { const l = num.labels.get(c.attrs.id); s += opts.md ? `[^${c.attrs.id.slice(-6)}]` : (l && l.mark ? l.mark : '') }
+    else if (c.type.name === 'note') { const l = num.labels.get(c.attrs.id); s += opts.md ? `[^${encodeURIComponent(c.attrs.id)}]` : (l && l.mark ? l.mark : '') }
     else if (c.type.name === 'hard_break') s += '\n'
   })
   return s
@@ -86,7 +86,7 @@ function mdInline(node, num) {
       if (c.marks.some(m => m.type.name === 'bold' || m.type.name === 'dibur')) t = `**${t}**`
       if (c.marks.some(m => m.type.name === 'italic')) t = `*${t}*`
       s += t
-    } else if (c.type.name === 'note') s += `[^${c.attrs.id.slice(-6)}]`
+    } else if (c.type.name === 'note') s += `[^${encodeURIComponent(c.attrs.id)}]`
     else if (c.type.name === 'hard_break') s += '  \n'
   })
   return s
@@ -113,7 +113,23 @@ export function exportText(doc, meta, md = false) {
     }
     else if (t === 'page_break') out.push(md ? '\n---\n' : '\f')
     else if (t === 'divider') out.push(md ? '\n***\n' : '❦')
-    else if (t === 'table') { n.forEach(r => { out.push((md ? '| ' : '') + []. concat(...mapChildren(r, c => c.textContent)).join(md ? ' | ' : '\t') + (md ? ' |' : '')) }); out.push('') }
+    else if (t === 'table') {
+      n.forEach((row, offset, index) => {
+        const cells = mapChildren(row, cell => {
+          const parts = []
+          cell.descendants(child => {
+            if (!child.isTextblock) return true
+            parts.push(md ? mdInline(child, num) : inlineText(child, num, {}))
+            return false
+          })
+          const text = parts.join(md ? '<br>' : ' ')
+          return md ? text.replace(/\|/g, '\\|').replace(/\n/g, '<br>') : text
+        })
+        out.push(md ? '| ' + cells.join(' | ') + ' |' : cells.join('\t'))
+        if (md && !index) out.push('| ' + cells.map(() => '---').join(' | ') + ' |')
+      })
+      out.push('')
+    }
     else if (t === 'blockquote') n.forEach(c => block(c, depth))
     else if (t === 'image') out.push('[תמונה]')
   }
@@ -124,7 +140,7 @@ export function exportText(doc, meta, md = false) {
     for (const id of g.ids) {
       const l = num.labels.get(id)
       const content = md ? mdInline(byId.get(id), num) : inlineText(byId.get(id), num, {})
-      out.push(md ? `[^${id.slice(-6)}]: ${content}` : `${l.label || '*'} ${content}`)
+      out.push(md ? `[^${encodeURIComponent(id)}]: ${content}` : `${l.label || '*'} ${content}`)
       if (md) out.push('')
     }
   }

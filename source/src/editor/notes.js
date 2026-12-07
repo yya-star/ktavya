@@ -250,7 +250,15 @@ export class NoteView {
       head.style.setProperty('--nc', s.color)
       const l = app.labels.get(this.node.attrs.id)
       head.innerHTML = `<span class="np-sys"></span><span class="np-lab"></span><span class="np-hint">Esc או ${keyName(s.key)} לחזרה</span>`
-      head.querySelector('.np-sys').textContent = s.name
+      const path = [s.name]
+      let owner = this.outerView
+      while (owner && owner !== app.view) {
+        const parent = openNoteViews().find(n => n.innerView === owner)
+        if (!parent) break
+        path.unshift(app.sys(parent.node.attrs.sys).name)
+        owner = parent.outerView
+      }
+      head.querySelector('.np-sys').textContent = ['גוף החיבור', ...path].join(' › ')
       head.querySelector('.np-lab').textContent = l ? l.label : ''
       const closeBtn = document.createElement('button')
       closeBtn.className = 'np-close'; closeBtn.textContent = '✕'; closeBtn.title = 'סגירה וחזרה לטקסט'

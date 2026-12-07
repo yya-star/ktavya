@@ -113,7 +113,7 @@ export function createNotesDesk(pane) {
     outerRoot() { return app.view }
     sysCfg() { return app.sys(this.node.attrs.sys) }
     close() {}
-    next() { focusSibling(this, 1, 'end') }
+    next() { focusSibling(this, 1, 'end', this.node.attrs.sys) }
     update(node, pos) {
       this.node = node
       const s = this.sysCfg()
@@ -161,9 +161,12 @@ export function createNotesDesk(pane) {
     if (!empty) return false
     return dir > 0 ? $head.pos >= state.doc.content.size - 1 : $head.pos <= 1
   }
-  function visibleCards() { return [...list.querySelectorAll('.desk-card')].map(d => cards.get(d.dataset.nid)).filter(Boolean) }
-  function focusSibling(card, dir, where) {
-    const v = visibleCards(), i = v.indexOf(card), next = v[i + dir]
+  function visibleCards() { return [...list.querySelectorAll('.desk-card:not(.hidden)')].map(d => cards.get(d.dataset.nid)).filter(Boolean) }
+  function focusSibling(card, dir, where, systemId) {
+    const sequence = visibleCards().filter(item => !systemId || item.node.attrs.sys === systemId)
+    const index = sequence.indexOf(card)
+    if (index < 0) return true
+    const next = sequence[index + dir]
     if (!next) return true
     focusCard(next, where)
     return true

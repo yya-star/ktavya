@@ -25,6 +25,9 @@ import { docCSS } from './docstyles.js'
 import { loadPrefs, savePrefs, store, markRunning, parseFile } from './storage.js'
 import { switchTemplate } from './model.js'
 import * as F from './fileops.js'
+import {layoutTrial} from './ui/layoutTrial.js'
+import {proofReview} from './ui/proofReview.js'
+import {bookmarks} from './ui/bookmarks.js'
 import { buildRibbon } from './ui/ribbon.js'
 import { createPageView } from './ui/pageview.js'
 import { createOutline } from './ui/outline.js'
@@ -32,7 +35,7 @@ import { createNotesDesk } from './ui/notesdesk.js'
 import { createFind, findPlugin } from './ui/find.js'
 import { openPalette } from './ui/palette.js'
 import { settingsDialog, paraDialog, fontDialog, versionsDialog, libraryDialog, wordCount, helpDialog } from './ui/dialogs.js'
-import { toast, promptDlg, menu } from './ui/dom.js'
+import { dialog, toast, promptDlg, menu } from './ui/dom.js'
 
 window.__ky = app // לבדיקות
 app.schema = schema
@@ -129,9 +132,17 @@ function boot() {
   app.toast = (m, a, ms) => toast(m, a, ms)
   applyTheme()
 
-  const brand = el('div', { class: 'brand', title: 'כתב יד – מעבד תמלילים תורני' }, 'כְּתַב יָד')
+  const brand = el('div', { class: 'brand', title: 'כתב יד 1.4 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
   const tabsEl = el('div', { class: 'doctabs' })
-  const saveEl = el('span', { class: 'savestate' })
+  const saveEl = el('button', { class: 'savestate',onclick:()=>{
+    const tab=app.tab
+    const time=value=>value ? new Date(value).toLocaleTimeString('he-IL') : 'אין רישום בהפעלה זו'
+    dialog({title:'שמירת החיבור · '+tab.meta.title,size:'small',body:el('div',{},
+      el('p',{},'טיוטה בדפדפן · '+time(tab.lastDraftSave)),
+      el('p',{},(tab.downloaded?'עותק נשלח להורדה · ':'שמירה מאומתת בהפעלה זו · ')+time(tab.lastFileSave)),
+      el('p',{},tab.dirty?'יש עריכה שטרם נשמרה לקובץ':'אין שינויים ממתינים לקובץ')),
+      buttons:[{label:'שמירה בשם',cls:'pri',click:close=>{close();return F.saveAs()}},{label:'היסטוריית החיבור',click:close=>{close();return versionsDialog()}},{label:'סגירה'}]})
+  } })
   const titlebar = el('div', { class: 'titlebar' }, brand, tabsEl,
     saveEl)
   const rtabs = el('div', { class: 'ribbon-tabs' })
@@ -269,13 +280,30 @@ function boot() {
   }
 
   // שורת מצב
+  let countedDoc = null
   const updateStatus = debounce(() => {
     if (!app.view) return
     const doc = app.view.state.doc
-    let words = 0, notes = 0
-    doc.descendants(n => { if (n.isText) words += (n.text.match(/\S+/g) || []).length; if (n.type.name === 'note') notes++; return true })
-    stWords.textContent = words.toLocaleString('he-IL') + ' מילים'
-    stNotes.textContent = notes + ' ביאורים'
+    if (countedDoc !== doc) {
+      countedDoc = doc
+      let words = 0, notes = 0
+      function countText(node) {
+        let text = ''
+        node.forEach(child => {
+          if (child.isText) text += child.text
+          else if (child.type.name === 'note') { notes++; text += ' '; countText(child) }
+          else text += ' '
+        })
+        words += (text.match(/\S+/g) || []).length
+      }
+      doc.descendants(node => {
+        if (!node.isTextblock) return true
+        countText(node)
+        return false
+      })
+      stWords.textContent = words.toLocaleString('he-IL') + ' מילים'
+      stNotes.textContent = notes + ' ביאורים'
+    }
     const $f = app.view.state.selection.$from
     let blk = null
     for (let d = $f.depth; d >= 0; d--) if ($f.node(d).isTextblock) { blk = $f.node(d); break }
@@ -306,7 +334,7 @@ function boot() {
     sideBtn.classList.toggle('on', !!app.prefs.outline)
     for (const [k, b] of Object.entries(viewBtns)) b.classList.toggle('on', k === v)
     paper.style.zoom = app.prefs.zoom
-    app._zoomV.textContent = Math.round(app.prefs.zoom * 100) + '%'
+    app._zoomV.textContent = 'כתיבה ' + Math.round(app.prefs.zoom * 100) + '%'
     if (app.prefs.outline) outline.render()
   }
   function zoom(d) {
@@ -317,7 +345,7 @@ function boot() {
 
   app.applyTheme = applyTheme
   app.ui = {
-    backup,restore,compare,moveNote,addQuery,queries,toolsDialog,
+    layoutTrial,bookmarks,proofReview,backup,restore,compare,moveNote,addQuery,queries,toolsDialog,
     palette: openPalette,
     find: r => find.open(r),
     settings: tab => settingsDialog(tab),
@@ -340,6 +368,7 @@ function boot() {
   // מקשים גלובליים (כשהמיקוד מחוץ לעורך)
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('.ProseMirror, input, textarea, select, .dlg')) return
+    if (document.querySelector('.docx-preview[open]')) return
     if (handleKey(app.view, e)) e.preventDefault()
   })
   app.on('orphans', added => {
@@ -355,9 +384,9 @@ function boot() {
   document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault() })
   document.addEventListener('drop', async e => {
     const f = e.dataTransfer && e.dataTransfer.files[0]
-    if (!f || !/\.(ktav|json|txt|md|html?)$/i.test(f.name)) return
+    if (!f || !/\.(ktav|json|txt|md|html?|docx)$/i.test(f.name)) return
     e.preventDefault()
-    F.openText(await f.text(), f.name)
+    F.openFile(f)
   })
 
   installLineBox(app)

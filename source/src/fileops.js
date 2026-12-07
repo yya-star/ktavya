@@ -1,5 +1,5 @@
 // ניהול חיבורים פתוחים, שמירה, פתיחה, טיוטות וגרסאות
-import { Node as PMNode, DOMParser as PMDOMParser } from 'prosemirror-model'
+import { Node as PMNode, DOMParser as PMDOMParser, DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { schema } from './schema.js'
 import { app } from './ctx.js'
@@ -10,6 +10,7 @@ import { el, newId, debounce } from './util.js'
 import { dialog, confirmDlg, promptDlg, toast } from './ui/dom.js'
 import { exportHTML, exportText, exportDOCX } from './export.js'
 import { closeNote } from './editor/notes.js'
+import { readDocx } from './docx.js'
 import { sampleDoc } from './sample.js'
 
 export function makeTab(doc, meta, opts = {}) {
@@ -146,20 +147,29 @@ export function markChanged() {
 }
 
 // ---------- קבצים ----------
-export async function save() {
+const saving = new WeakSet()
+async function withFileSave(action) {
   const tab = app.tab
-  if (!tab.handle) return saveAs()
+  if (saving.has(tab)) { toast('שמירה כבר מתבצעת בחיבור הזה'); return }
+  saving.add(tab)
+  try { return await action(tab) } finally { saving.delete(tab) }
+}
+export function save() { return withFileSave(saveCurrent) }
+export function saveAs() { return withFileSave(saveCopy) }
+async function saveCurrent(tab) {
+  if (!tab.handle) return saveCopy(tab)
   const revision=tab.revision||0
   tab.state = app.view.state
   const text = JSON.stringify(serializeTab(tab), null, 1)
   try {
-    // גיבוי התוכן הקודם של הקובץ לפני החלפה
-    try {
-      const old = await (await tab.handle.getFile()).text()
-      if (old && old !== tab.lastWritten) await store.addVersion(tab.docId, 'תוכן הקובץ לפני שמירה', old, 'beforeSave')
-    } catch (e) { }
-    const prior=await (await tab.handle.getFile()).text()
-    if(tab.lastWritten!=null && prior!==tab.lastWritten){toast('הקובץ השתנה מחוץ לחלון. בחרו שמירה בשם כדי לשמור עותק.');return}
+    const prior = await (await tab.handle.getFile()).text()
+    if (tab.lastWritten != null && prior !== tab.lastWritten) {
+      toast('הקובץ השתנה מחוץ לעורך. אפשר להוריד את העריכה כעותק נפרד.', [
+        { label: 'הורדת עותק', run: () => downloadText(safeName(tab.meta.title) + '.ktav', text) }
+      ], 9000)
+      return
+    }
+    if (prior) await store.addVersion(tab.docId, 'תוכן הקובץ לפני שמירה', prior, 'beforeSave')
     await writeHandle(tab.handle, text)
     tab.lastWritten = text
     tab.dirty = (tab.revision||0)!==revision
@@ -173,14 +183,19 @@ export async function save() {
   app.emit('tabs'); app.emit('saved')
 }
 
-export async function saveAs() {
-  const tab = app.tab,revision=tab.revision||0
+async function saveCopy(tab) {
+  const revision = tab.revision || 0
   tab.state = app.view.state
   const text = JSON.stringify(serializeTab(tab), null, 1)
   const name = safeName(tab.meta.title) + '.ktav'
   if (canFS()) {
     try {
       const h = await window.showSaveFilePicker({ suggestedName: tab.fileName || name, types: [{ description: 'חיבור כתב יד', accept: { 'application/json': ['.ktav'] } }] })
+      const prior = await (await h.getFile()).text()
+      if (prior) {
+        parseFile(prior)
+        await store.addVersion(tab.docId, 'לפני החלפה בשמירה בשם', prior, 'beforeSave')
+      }
       await writeHandle(h, text)
       tab.handle = h; tab.fileName = h.name; tab.lastWritten = text
       tab.downloaded=false;tab.dirty = (tab.revision||0)!==revision; tab.lastFileSave = new Date()
@@ -190,7 +205,10 @@ export async function saveAs() {
       return
     } catch (e) {
       if (e.name === 'AbortError') return
-      console.warn(e)
+      toast('השמירה בשם נכשלה: ' + e.message, [
+        { label: 'הורדת עותק', run: () => downloadText(name, text) }
+      ], 9000)
+      return
     }
   }
   // דפדפן ללא גישה ישירה לקבצים – הורדה
@@ -210,14 +228,64 @@ export async function open() {
   let file = null, handle = null
   if (canFS() && window.showOpenFilePicker) {
     try {
-      [handle] = await window.showOpenFilePicker({ types: [{ description: 'חיבור כתב יד או טקסט', accept: { 'application/json': ['.ktav', '.json'], 'text/plain': ['.txt', '.md'], 'text/html': ['.html', '.htm'] } }] })
+      [handle] = await window.showOpenFilePicker({ types: [{ description: 'חיבור כתב יד, Word או טקסט', accept: { 'application/json': ['.ktav', '.json'], 'text/plain': ['.txt', '.md'], 'text/html': ['.html', '.htm'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }] })
       file = await handle.getFile()
     } catch (e) { if (e.name === 'AbortError') return; handle = null }
   }
-  if (!file) file = await pickFileInput('.ktav,.json,.txt,.md,.html,.htm')
-  if (!file) return
-  const text = await file.text()
-  await openText(text, file.name, handle)
+  if (!file) file = await pickFileInput('.ktav,.json,.txt,.md,.html,.htm,.docx')
+  if (file) await openFile(file, handle)
+}
+
+export async function openFile(file, handle = null) {
+  if (!/\.docx$/i.test(file.name)) return openText(await file.text(), file.name, handle)
+  try {
+    if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
+    const result = await readDocx(await file.arrayBuffer())
+    previewDocx(file.name, result)
+  } catch (error) {
+    dialog({
+      title: 'לא ניתן לפתוח את מסמך Word',
+      body: el('p', {}, error instanceof RangeError ? 'מבנה קובץ Word אינו תקין.' : error.message),
+      buttons: [{ label: 'סגירה', cls: 'pri' }],
+    })
+  }
+}
+
+function previewDocx(fileName, { doc, counts, warnings }) {
+  const pane = el('dialog', { class: 'docx-preview dlg', 'aria-labelledby': 'docx-preview-title', dir: 'rtl' })
+  const finish = () => pane.close()
+  pane.addEventListener('close', () => pane.remove(), { once: true })
+  const title = el('h2', { id: 'docx-preview-title' }, fileName)
+  const preview = el('div', { class: 'docx-preview-paper' })
+  const serializer = DOMSerializer.fromSchema(schema)
+  const fragment = serializer.serializeFragment(doc.content)
+  const noteList = el('ol', { class: 'docx-note-list' })
+  const noteElements = Array.from(fragment.querySelectorAll('.ky-note'))
+  for (const [index, note] of noteElements.entries()) {
+    const n = index + 1
+    const label = note.dataset.sys === 's4' ? 'הערת שוליים' : 'הערת סיום'
+    const entry = el('li', {}, el('strong', {}, label + ' · '), ...Array.from(note.childNodes))
+    noteList.append(entry)
+    note.replaceWith(el('sup', { title: label + ' ' + n }, n))
+  }
+  preview.append(fragment)
+  if (noteElements.length) preview.append(el('details', { open: true }, el('summary', {}, 'הערות שוליים וסיום'), noteList))
+  const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתב יד.')
+  const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes)
+  const report = warnings.length ? el('details', {}, el('summary', {}, 'שינויים בייבוא'), el('ul', {}, warnings.map(item => el('li', {}, item)))) : null
+  const convert = el('button', { class: 'btn pri', onclick: () => {
+    const name = fileName.replace(/\.docx$/i, '')
+    addTab(makeTab(doc, newDocMeta(name), { dirty: true }))
+    finish()
+    toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתב יד באמצעות Ctrl+S.')
+  } }, 'המרה לעותק כתב יד')
+  pane.append(
+    el('div', { class: 'dlg-head' }, title),
+    el('div', { class: 'dlg-body' }, summary, stats, report, preview),
+    el('div', { class: 'dlg-foot' }, convert, el('button', { class: 'btn', autofocus: true, onclick: finish }, 'סגירה')),
+  )
+  document.body.append(pane)
+  pane.showModal()
 }
 
 export async function openText(text, fileName, handle = null) {
@@ -243,7 +311,11 @@ export async function openText(text, fileName, handle = null) {
       toast('החיבור כבר פתוח עם שינויים – הקובץ נפתח כעותק נפרד', [], 6000)
     } else {
       // מחליפים את תוכן הלשונית בתוכן הקובץ (התוכן הקודם נשמר כגרסה)
-      try { await store.addVersion(existing.docId, 'לפני פתיחה מחדש מהקובץ', JSON.stringify(serializeTab(existing, existing === app.tab ? app.view.state : null)), 'beforeOpen') } catch (e) { }
+      try { await store.addVersion(existing.docId, 'לפני פתיחה מחדש מהקובץ', JSON.stringify(serializeTab(existing, existing === app.tab ? app.view.state : null)), 'beforeOpen') } catch (e) {
+        addTab(makeTab(parsed.doc, parsed.meta, { orphans: parsed.orphans, dirty: true }))
+        toast('הגיבוי נכשל. הקובץ נפתח בעותק חדש כדי לשמור על הלשונית הקודמת.')
+        return
+      }
       const i = app.tabs.indexOf(existing)
       const nt = makeTab(parsed.doc, parsed.meta, { docId, orphans: parsed.orphans, handle, fileName })
       nt.lastWritten=text
@@ -257,7 +329,11 @@ export async function openText(text, fileName, handle = null) {
     try {
       const d = await latestDraft(docId)
       if (d && d.json !== text) await store.addVersion(docId, 'טיוטה לפני פתיחת הקובץ', d.json, 'beforeOpen')
-    } catch (e) { }
+    } catch (e) {
+      docId = newId('d')
+      handle = null
+      toast('לא ניתן היה לגבות את הטיוטה הקודמת. החיבור נפתח בעותק נפרד.')
+    }
   }
   const tab = makeTab(parsed.doc, parsed.meta, { docId, orphans: parsed.orphans, handle, fileName })
   tab.lastWritten = text
@@ -335,7 +411,9 @@ export async function openVersion(v, replace) {
     return
   }
   const tab = app.tab
+  const revision = tab.revision
   await store.addVersion(tab.docId, 'לפני שחזור גרסה', JSON.stringify(serializeTab(tab, app.view.state)), 'beforeRestore')
+  if (app.tab !== tab || tab.revision !== revision) { toast('החיבור השתנה. יש לבחור שוב את הגרסה לשחזור.'); return }
   if (app.activeInner) closeNote(app.activeInner)
   // שחזור כפעולה אחת שאפשר לבטל
   const view = app.view

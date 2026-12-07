@@ -3,9 +3,10 @@ import { el } from '../util.js'
 
 export function dialog({ title, body, buttons = [], size = '', onClose }) {
   const back = el('div', { class: 'dlg-back' })
-  const box = el('div', { class: 'dlg ' + size, role: 'dialog' })
+  const box = el('div', { class: 'dlg ' + size, role: 'dialog', 'aria-modal': 'true', 'aria-label': title })
   const prevFocus = document.activeElement
   const close = (v) => {
+    if (!back.isConnected) return
     back.remove(); document.removeEventListener('keydown', onKey, true); onClose && onClose(v)
     // החזרת המיקוד לעורך
     setTimeout(() => { if (!document.querySelector('.dlg-back') && prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus() }, 0)
@@ -19,10 +20,19 @@ export function dialog({ title, body, buttons = [], size = '', onClose }) {
   if (buttons.length) box.append(foot)
   back.append(box)
   back.addEventListener('mousedown', e => { if (e.target === back) close(null) })
-  function onKey(e) { if (!back.isConnected) { document.removeEventListener('keydown', onKey, true); return } if (back!==[...document.querySelectorAll('.dlg-back')].at(-1))return; if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(null) } }
+  function onKey(e) { if (!back.isConnected) { document.removeEventListener('keydown', onKey, true); return } if (back!==[...document.querySelectorAll('.dlg-back')].at(-1))return; if (e.key === 'Tab') {
+      const items = [...box.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(n => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length)
+      const first = items[0], last = items.at(-1)
+      if (first && (!box.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : last))) {
+        e.preventDefault()
+        const target = e.shiftKey ? last : first
+        target.focus()
+      }
+    }
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(null) } }
   document.addEventListener('keydown', onKey, true)
   document.body.append(back)
-  setTimeout(() => { const f = box.querySelector('input,select,textarea,button.pri'); if (f) f.focus() }, 30)
+  setTimeout(() => { const f = box.querySelector('input,select,textarea,button.pri'); if (box.isConnected) (f || box.querySelector('button'))?.focus() }, 30)
   return { close, box, body: b }
 }
 
@@ -45,18 +55,29 @@ export function promptDlg(title, label, value = '') {
 let openMenu = null
 export function menu(anchor, items, opts = {}) {
   closeMenu()
-  const m = el('div', { class: 'menu' })
+  const m = el('div', { class: 'menu',role:'menu' })
+  const previous = document.activeElement
   for (const it of items) {
     if (it === '-') { m.append(el('div', { class: 'msep' })); continue }
-    const row = el('div', { class: 'mi' + (it.cls ? ' ' + it.cls : ''), style: it.color ? { '--nc': it.color } : null },
+    const row = el('div', { role:'menuitem',tabindex:'-1',class: 'mi' + (it.cls ? ' ' + it.cls : ''), style: it.color ? { '--nc': it.color } : null },
       it.swatch ? el('span', { class: 'swatch' }) : null,
       it.html ? el('span', { html: it.html }) : el('span', {}, it.label),
       it.key ? el('span', { class: 'k' }, it.key) : null)
     row.addEventListener('mousedown', e => { e.preventDefault() })
-    row.addEventListener('click', () => { closeMenu(); it.run && it.run() })
+    row.addEventListener('click', () => { closeMenu();previous?.focus({preventScroll:true});it.run && it.run() })
     m.append(row)
   }
+  const rows = [...m.querySelectorAll('[role=menuitem]')]
+  m.onkeydown = e => {
+    const i = rows.indexOf(document.activeElement)
+    if (e.key === 'Escape') { e.preventDefault();e.stopPropagation();closeMenu();previous?.focus();return }
+    if (e.key === 'Tab') { closeMenu();previous?.focus();return }
+    if (['Enter',' '].includes(e.key)) {e.preventDefault();rows[i]?.click();return}
+    const target = {ArrowDown:i+1,ArrowUp:i-1,Home:0,End:rows.length-1}[e.key]
+    if (target!==undefined && rows.length) {e.preventDefault();rows[(target+rows.length)%rows.length].focus()}
+  }
   document.body.append(m)
+  rows[0]?.focus({preventScroll:true})
   const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, bottom: anchor.y, top: anchor.y }
   const w = m.offsetWidth, h = m.offsetHeight
   let right = window.innerWidth - r.right
@@ -64,7 +85,7 @@ export function menu(anchor, items, opts = {}) {
   m.style.right = Math.max(4, right) + 'px'
   m.style.top = Math.min(r.bottom + 2, window.innerHeight - h - 4) + 'px'
   openMenu = m
-  setTimeout(() => document.addEventListener('mousedown', outside, true), 0)
+  document.addEventListener('mousedown', outside, true)
   function outside(e) { if (!m.contains(e.target)) closeMenu() }
   m._outside = outside
   return m
@@ -75,7 +96,7 @@ export function closeMenu() {
 
 let toastBox = null
 export function toast(msg, actions = [], ms = 4500) {
-  if (!toastBox) { toastBox = el('div', { class: 'toasts' }); document.body.append(toastBox) }
+  if (!toastBox) { toastBox = el('div', { class: 'toasts', 'aria-live': 'polite', 'aria-relevant': 'additions' }); document.body.append(toastBox) }
   const t = el('div', { class: 'toast' }, el('span', {}, msg))
   for (const a of actions) t.append(el('button', { onclick: () => { a.run(); t.remove() } }, a.label))
   toastBox.append(t)

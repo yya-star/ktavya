@@ -33,26 +33,127 @@ export async function restore(){
     app.toast('השחזור הושלם. שמרו עותקים לקובץ לפי הצורך.')
   }catch(e){app.toast('השחזור נעצר: '+e.message)}
 }
-export async function compare(){
-  const t=app.tab, versions=await store.versions(t.docId)
-  if(!versions.length){app.toast('לחצו על נקודת שחזור לפני העריכה כדי לשמור גרסה להשוואה.');return}
-  const current=app.view.state.doc
-  function units(doc){const m=new Map();doc.descendants(n=>{if(n.attrs.id&&(n.isTextblock||n.type.name==='note')){let str='';n.forEach(c=>{if(c.isText)str+=c.text;else if(c.type.name==='note')str+='⁕';else if(c.type.name==='hard_break')str+='\n'});m.set(n.attrs.id,str)}return true});return m}
-  dialog({title:'השוואה לנקודת שחזור',body:host=>{
-    const select=el('select',{class:'rsel'}),report=el('div',{class:'rev-report'})
-    versions.reverse().forEach(v=>select.append(el('option',{value:v.vid},v.label+' · '+new Date(v.time).toLocaleString('he-IL'))))
-    function draw(){
-      const old=units(parseFile(versions.find(v=>v.vid===+select.value).json).doc),now=units(current)
+function comparisonUnits(doc) {
+  const units = new Map()
+  let heading = ''
+  doc.descendants(node => {
+    if (!node.attrs.id || !(node.isTextblock || node.type.name === 'note')) return true
+    let text = ''
+    const children = []
+    node.forEach(child => {
+      if (child.isText) text += child.text
+      else text += child.type.name === 'hard_break' ? '\n' : '⁕'
+      children.push(child.type.name === 'note' ? {anchor:child.attrs.id} : child.toJSON())
+    })
+    if (node.type.name === 'heading') heading = text
+    const kind = node.type.name === 'note' ? 'ביאור' : node.type.name === 'heading' ? 'כותרת' : 'פסקה'
+    units.set(node.attrs.id, {text, label:[kind, heading].filter(Boolean).join(' · '),
+      signature:JSON.stringify([node.type.name,node.attrs,children])})
+    return true
+  })
+  return units
+}
+
+// Find matching word runs in the edited middle. Bound the matrix for very long paragraphs.
+function markedLine(before, after, tag) {
+  const tokens = s => s.match(/\s+|\S+/gu) || []
+  const a = tokens(before), b = tokens(after)
+  let start = 0, tail = 0
+  while (start < Math.min(a.length,b.length) && a[start] === b[start]) start++
+  while (tail < Math.min(a.length,b.length)-start && a[a.length-1-tail] === b[b.length-1-tail]) tail++
+  const x=a.slice(start,a.length-tail), y=b.slice(start,b.length-tail)
+  const line=el('p',{},a.slice(0,start).join(''))
+  const keep=new Set()
+  if (x.length && y.length && x.length*y.length<=160000) {
+    const stride=y.length+1, matrix=new Uint32Array((x.length+1)*stride)
+    for (let i=x.length-1;i>=0;i--) for (let j=y.length-1;j>=0;j--) {
+      const k=i*stride+j
+      matrix[k]=x[i]===y[j]?1+matrix[k+stride+1]:Math.max(matrix[k+stride],matrix[k+1])
+    }
+    let i=0,j=0
+    while (i<x.length && j<y.length) {
+      if (x[i]===y[j]) { keep.add(i);i++;j++ }
+      else if (matrix[(i+1)*stride+j]>=matrix[i*stride+j+1]) i++
+      else j++
+    }
+  }
+  for(let i=0;i<x.length;) {
+    const same=keep.has(i)
+    let end=i+1
+    while(end<x.length && keep.has(end)===same)end++
+    const text=x.slice(i,end).join('')
+    line.append(same?text:el(tag,{},text));i=end
+  }
+  line.append(a.slice(a.length-tail).join(''))
+  return line
+}
+
+export async function compare(selectedId) {
+  const tab = app.tab
+  const current = app.view.state.doc
+  const currentOrphans = JSON.stringify(serializeTab(tab, app.view.state).orphans)
+  const meta = JSON.parse(JSON.stringify(tab.meta))
+  let versions = []
+  try { versions = await store.versions(tab.docId) } catch { app.toast('גרסאות מקומיות אינן זמינות. אפשר להשוות לקובץ.') }
+  if (app.tab !== tab) return
+  const now = comparisonUnits(current)
+  dialog({title:'השוואת גרסאות · ' + meta.title, body:host => {
+    const select = el('select',{class:'rsel','aria-label':'נקודת שחזור להשוואה'})
+    const report = el('div',{class:'rev-report'})
+    const summary = el('p',{role:'status'})
+    const download=el('button',{class:'btn',disabled:true,onclick:()=>downloadText('השוואת גרסאות.txt',meta.title+'\n'+sourceLabel+'\n'+summary.textContent+'\n\n'+report.innerText,'text/plain')},'הורדת דוח השוואה')
+    let sourceLabel=''
+    function draw(parsed) {
+      download.disabled=false
       report.replaceChildren()
-      for(const key of new Set([...old.keys(),...now.keys()])){
-        if(old.get(key)===now.get(key))continue
-        const row=el('section',{},el('b',{},!old.has(key)?'נוסף':!now.has(key)?'הוסר':'נערך'))
-        if(old.has(key))row.append(el('del',{},old.get(key)))
-        if(now.has(key))row.append(el('ins',{},now.get(key)))
+      const old = comparisonUnits(parsed.doc)
+      const oldOrder = [...old.keys()].filter(id => now.has(id))
+      const newOrder = [...now.keys()].filter(id => old.has(id))
+      const orderChanged = oldOrder.some((id,index) => newOrder[index] !== id)
+      let added = 0, removed = 0, changed = 0
+      for (const id of new Set([...old.keys(), ...now.keys()])) {
+        const a = old.get(id), b = now.get(id)
+        if (a && b && a.signature === b.signature) continue
+        const row = el('section', {}, el('strong', {}, (b || a).label))
+        if (!a) { added++; row.append(el('p',{},'נוסף: ',el('ins',{},b.text))) }
+        else if (!b) { removed++; row.append(el('p',{},'הוסר: ',el('del',{},a.text))) }
+        else {
+          changed++
+          if (a.text === b.text) row.append(el('p',{},'השתנו עיצוב, מאפיינים או עוגנים.'), el('p',{},b.text))
+          else row.append(el('small',{},'קודם'),markedLine(a.text,b.text,'del'),el('small',{},'כעת'),markedLine(b.text,a.text,'ins'))
+        }
         report.append(row)
       }
-      if(!report.children.length)report.textContent='הטקסט זהה בשתי הגרסאות.'
+      if (orderChanged) {
+        const index = oldOrder.findIndex((id,i) => id !== newOrder[i])
+        const fragment = unit => unit.label + ' · ' + unit.text.slice(0,80)
+        report.append(el('section',{},el('strong',{},'סדר הקטעים המשותפים השתנה'),
+          el('p',{},'במיקום הראשון שהשתנה הופיע קודם: '+fragment(old.get(oldOrder[index]))),
+          el('p',{},'כעת מופיע: '+fragment(now.get(newOrder[index])))))
+      }
+      const orphansChanged = JSON.stringify(parsed.orphans) !== currentOrphans
+      if (orphansChanged) report.append(el('section',{},el('strong',{},'רשימת הביאורים המנותקים השתנתה')))
+      const fields = {title:'שם החיבור',systems:'מערכות ביאור',styles:'סגנונות',layout:'עימוד',layouts:'תבניות',settings:'הגדרות',profiles:'פרופילי הפקה',profile:'פרופיל פעיל'}
+      const changes = Object.entries(fields).filter(([key])=>JSON.stringify(parsed.meta[key]) !== JSON.stringify(meta[key])).map(([,label])=>label)
+      if (changes.length) report.append(el('section',{},el('strong',{},'הגדרות שהשתנו'),el('p',{},changes.join(' · '))))
+      summary.textContent = 'נוספו ' + added + ' · הוסרו ' + removed + ' · נערכו ' + changed + ' · שינויי הגדרות ' + changes.length
     }
-    select.onchange=draw;host.append(select,report);draw()
+    function drawVersion() {
+      const v = versions.find(v => v.vid === Number(select.value))
+      if (v) { try { sourceLabel=v.label+' · '+new Date(v.time).toLocaleString('he-IL');draw(parseFile(v.json)) } catch(e) { download.disabled=true;summary.textContent=e.message; report.replaceChildren() } }
+    }
+    for (const v of versions.reverse()) select.append(el('option',{value:v.vid},v.label+' · '+new Date(v.time).toLocaleString('he-IL')))
+    if (versions.some(v=>v.vid===selectedId)) select.value=selectedId
+    select.onchange = drawVersion
+    const file = el('button',{class:'btn',onclick:async () => {
+      const f = await pickFileInput('.ktav,.json')
+      if (!f) return
+      try { const parsed = parseFile(await f.text()); select.selectedIndex=-1;sourceLabel=f.name; draw(parsed); summary.prepend(f.name+' · ') }
+      catch(e) { app.toast('ההשוואה נכשלה: '+e.message) }
+    }},'השוואה לקובץ חיבור…')
+    if (versions.length) host.append(select)
+    host.append(file,download,summary,report)
+    if (versions.length) drawVersion()
+    else summary.textContent='בחרו קובץ קודם של החיבור כדי להשוות לעריכה הנוכחית.'
   },buttons:[{label:'סגירה'}]})
 }

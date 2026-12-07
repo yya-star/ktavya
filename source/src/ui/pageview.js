@@ -27,7 +27,10 @@ export function createPageView(pane) {
   const spread = el('button', { class: 'tb-btn', title: 'עמודים זה לצד זה', onclick: () => { app.prefs.spread = !app.prefs.spread; app.savePrefs(); applySpread() } }, '▯▯')
   const sync = el('button', { class: 'tb-btn', title: 'סנכרון: הצג בעמודים את מקום הסמן', onclick: () => { state.sync = !state.sync; sync.classList.toggle('on', state.sync); if (state.sync) revealCaret() } }, '⇄')
   const printB = el('button', { class: 'tb-btn', title: 'הדפסה / PDF', onclick: () => app.ui.print() }, '🖨')
-  head.append(info,issuesEl,zoomV)
+  const pageInput = el('input', { type: 'number', min: 1, step: 1, value: 1, required: true, 'aria-label': 'מספר עמוד' })
+  const jump = el('form', { class: 'page-jump' }, pageInput, el('button', { class: 'tb-btn', type: 'submit' }, 'מעבר לעמוד'))
+  jump.addEventListener('submit', e => { e.preventDefault(); if (state.result && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1) })
+  head.append(info, issuesEl, jump, zoomOut, zoomV, zoomIn, fit, sync)
 
   const state = { zoom: app.prefs.pageZoom || 0.6, result: null, running: false, again: false, sync: false, lastSig: '' }
   function sizeShells(){
@@ -38,7 +41,7 @@ export function createPageView(pane) {
       page.style.transform='scale('+state.zoom+')'
     }
   }
-  function setZoom(z) { state.zoom = Math.max(0.2, Math.min(2.5, Math.round(z * 100) / 100)); sizeShells(); zoomV.textContent = Math.round(state.zoom * 100) + '%'; app.prefs.pageZoom = state.zoom; app.savePrefs() }
+  function setZoom(z) { state.zoom = Math.max(0.2, Math.min(2.5, Math.round(z * 100) / 100)); sizeShells(); zoomV.textContent = 'עמוד ' + Math.round(state.zoom * 100) + '%'; app.prefs.pageZoom = state.zoom; app.savePrefs() }
   function fitWidth() {
     if (!app.meta || pane.clientWidth<60) return
     const w = app.meta.layout.page.w * MM
@@ -53,12 +56,19 @@ export function createPageView(pane) {
     if (state.running) { state.again = true; return }
     state.running = true
     busy.style.display = ''
+    const tab = app.tab
+    const doc = app.view.state.doc
     try {
-      const doc = app.view.state.doc
       const meta = app.meta
       tplSel.value = meta.layout.template
       const scroll = pane.scrollTop
-      const r = await layoutDocument(doc, meta, measureRoot, wrap)
+      const output = document.createElement('div')
+      const r = await layoutDocument(doc, meta, measureRoot, output)
+      if (app.tab !== tab || app.view.state.doc !== doc) {
+        state.again = true
+        return
+      }
+      wrap.replaceChildren(...output.childNodes)
       for(const page of r.els){
         const shell=el('div',{class:'sheet-shell'})
         page.replaceWith(shell);shell.append(page)
@@ -66,6 +76,8 @@ export function createPageView(pane) {
       sizeShells()
       state.result = r
       const n = r.pages.length
+      pageInput.max = n
+      pageInput.value = Math.min(n, Math.max(1, pageInput.valueAsNumber || 1))
       info.textContent = `${n} עמודים · ${TEMPLATES[meta.layout.template].name} · ${meta.layout.page.size}`
       info.title = `מדידה ${Math.round(r.timing.measure)} מ״ש · חלוקה ${Math.round(r.timing.paginate)} מ״ש · בנייה ${Math.round(r.timing.build)} מ״ש`
       const iss = dedupe(r.issues)
@@ -76,16 +88,29 @@ export function createPageView(pane) {
       app.emit('layout', r)
       if (state.sync) revealCaret()
     } catch (e) {
+      if (app.tab !== tab || app.view.state.doc !== doc) {
+        state.again = true
+        return
+      }
       state.result=null;wrap.replaceChildren(el('p',{class:'layout-error'},'לא ניתן להפיק את העמודים: '+e.message));console.error(e)
       info.textContent = 'שגיאה בעימוד: ' + e.message
     } finally {
       busy.style.display = 'none'
       state.running = false
-      if (state.again) { state.again = false; schedule() }
+      if (state.again) { state.again = false; await run(force) }
     }
   }
   function dedupe(list) { const s = new Set(); return list.filter(i => { const k = i.page + i.msg; if (s.has(k)) return false; s.add(k); return true }) }
   const schedule = debounce(run, 650)
+
+  app.on('tab', () => {
+    wrap.replaceChildren()
+    info.textContent = ''
+    issuesEl.textContent = ''
+    state.result = null
+    pageInput.value = 1
+    run()
+  })
 
   // לחיצה כפולה: מעבר לנקודת העריכה המקבילה
   wrap.addEventListener('dblclick', e => {

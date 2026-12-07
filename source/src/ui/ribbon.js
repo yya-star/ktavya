@@ -13,13 +13,13 @@ const M = (menu, icon, items, big = true) => ({ menu, icon, items, big })
 export const RIBBON = [
   { id: 'file', name: 'קובץ', groups: [
     { id: 'f_doc', name: 'חיבור', items: ['new:big', 'open:big', 'save:big', 'save_as:lbl', 'sample:lbl', 'library:lbl'] },
-    { id: 'f_ver', name: 'גרסאות וגיבוי', items: ['snapshot:lbl', 'versions:lbl', 'compare:lbl', 'backup:lbl', 'restore:lbl'] },
-    { id: 'f_out', name: 'הדפסה וייצוא', items: ['print:big', M('ייצוא', '⇪', ['export_docx', 'export_html', 'export_md', 'export_txt'])] },
+    { id: 'f_ver', name: 'גרסאות וגיבוי', items: ['snapshot:lbl', 'versions:lbl', 'backup:lbl', 'restore:lbl'] },
+    { id: 'f_out', name: 'הדפסה וייצוא', items: ['print:big', 'proof_review:lbl', M('ייצוא', '⇪', ['export_docx', 'export_html', 'export_md', 'export_txt'])] },
   ] },
   { id: 'home', name: 'בית', groups: [
     { id: 'h_clip', name: 'לוח', items: ['paste:big', 'cut', 'copy', 'undo', 'redo'] },
     { id: 'h_font', name: 'גופן', items: ['@font', '@size', '|', 'mark_bold', 'mark_italic', 'mark_underline', '@color', '@highlight', M('עוד', '', ['mark_strike', 'mark_sup', 'mark_sub', '-', 'font_dialog', 'clear_format', 'clear_local'], false)] },
-    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', '@lh', 'para_dialog', '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
+    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', '@lh', 'para_dialog', M('העברת פסקה', '', ['move_up', 'move_down'], false), '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
     { id: 'h_style', name: 'סגנון פסקה', items: ['@styles'] },
     { id: 'h_notes', name: 'ביאורים', items: ['@notes'] },
   ] },
@@ -30,7 +30,7 @@ export const RIBBON = [
     { id: 't_div', name: 'מפריד', items: [M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'])] },
   ] },
   { id: 'headings', name: 'כותרות', groups: [
-    { id: 'hd_lv', name: 'רמת כותרת', items: ['h1:big', 'h2:big', 'h3:big', 'h4:big', 'style_body:big', 'heading_nonum:lbl'] },
+    { id: 'hd_lv', name: 'רמת כותרת', items: ['@styles', 'heading_nonum:lbl'] },
     { id: 'hd_num', name: 'מספור כותרות', items: ['@hnum'] },
     { id: 'hd_gal', name: 'עיצוב הכותרת', items: ['@hgallery'] },
   ] },
@@ -46,20 +46,19 @@ export const RIBBON = [
     { id: 'n_cfg', name: 'הגדרה', items: ['systems_settings:big'] },
   ] },
   { id: 'layout', name: 'עימוד ספר', groups: [
-    { id: 'l_tpl', name: 'צורת הדף', items: ['tpl_regular:big', 'tpl_mb:big', 'tpl_sa:big', 'tpl_gemara:big', 'tpl_parallel:big'] },
+    { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'layout_trial:lbl'] },
     { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header'] },
     { id: 'l_more', name: 'מדורים והפקה', items: ['layout_settings:big', '@profile'] },
   ] },
   { id: 'review', name: 'סקירה', groups: [
-    { id: 'r_find', name: 'חיפוש', items: ['find:big', 'replace:big'] },
+    { id: 'r_find', name: 'חיפוש', items: ['find:big'] },
     { id: 'r_author', name: 'בירורים', items: ['query:big', 'queries:big'] },
-    { id: 'r_info', name: 'כלים', items: ['word_count:lbl', 'move_up:lbl', 'move_down:lbl', 'extensions:lbl'] },
+    { id: 'r_info', name: 'כלים', items: ['word_count:lbl', 'bookmarks:lbl', 'extensions:lbl'] },
   ] },
   { id: 'view', name: 'תצוגה', groups: [
-    { id: 'v_mode', name: 'מצב', items: ['view_write:big', 'view_split:big', 'view_pages:big', 'view_notes:big'] },
     { id: 'v_ui', name: 'חלוניות', items: ['outline:big', 'focus_mode:big'] },
     { id: 'v_zoom', name: 'זום', items: ['zoom_out', 'zoom_in', 'zoom_fit', M('עמודים', '', ['page_prev', 'page_next', 'goto_page', '-', 'page_smaller', 'page_larger', 'fit_pages', 'spread', 'sync_page'], false)] },
-    { id: 'v_more', name: 'ממשק', items: ['@theme', 'palette:lbl', 'help:lbl'] },
+    { id: 'v_more', name: 'ממשק', items: ['@density', '@theme', 'palette:lbl', 'help:lbl'] },
   ] },
 ]
 
@@ -75,6 +74,7 @@ export function buildRibbon(tabsEl, bodyEl) {
     tabsEl.append(el('button', { class: 'rtab', title: 'הגדרות', onclick: () => runCommand('settings') }, '⚙ הגדרות'))
   }
   function renderBody() {
+    document.body.classList.toggle('compact-ribbon', prefs.compactRibbon)
     bodyEl.innerHTML = ''
     const t = RIBBON.find(x => x.id === prefs.ribbonTab) || RIBBON[1]
     let groups = t.groups
@@ -157,6 +157,21 @@ const HILITES = ['#fff2a8', '#ffd6a5', '#cdeccd', '#cfe3f7', '#f3d1f0', '#e8e0d0
 
 function special(kind, g) {
   const view = () => app.activeView()
+  if (kind === 'density') {
+    const button = el('button', {
+      class: 'rb lblb' + (app.prefs.compactRibbon ? ' on' : ''),
+      'aria-pressed': String(app.prefs.compactRibbon),
+      title: 'החלפה בין סרגל קומפקטי לסרגל מרווח',
+      onclick: () => {
+        app.prefs.compactRibbon = !app.prefs.compactRibbon
+        app.savePrefs()
+        app.emit('ribbon')
+        document.querySelector('[data-density]')?.focus()
+      },
+      'data-density': 'true',
+    }, 'סרגל קומפקטי')
+    return button
+  }
   if (kind === 'font') {
     const s = el('select', { class: 'rsel', title: 'גופן', 'data-k': 'font' })
     s.append(el('option', { value: '' }, 'גופן…'))
@@ -187,50 +202,29 @@ function special(kind, g) {
     b.addEventListener('click', () => menu(b, [['lh_1_2', 'צפוף 1.2'], ['lh_1_55', 'רגיל 1.55'], ['lh_1_9', 'רחב 1.9'], ['lh_2_3', 'כפול 2.3']].map(([id, n]) => ({ label: n, run: () => runCommand(id) })).concat(['-', { label: 'לפי הסגנון', run: () => import('../commands.js').then(m => m.setParaAttrs({ lineHeight: null })) }])))
     return b
   }
-  if (kind === 'styles') {
-    const wrap = el('div', { style: { display: 'flex', gap: '2px', flexWrap: 'wrap', maxWidth: '360px' } })
-    const st = app.meta ? app.meta.styles.para : {}
-    for (const [id, s] of Object.entries(st)) {
-      if (id === 'note') continue
-      const b = el('button', { class: 'rb', 'data-style': id, title: 'סגנון פסקה: ' + s.name, style: { fontFamily: `"${s.font}"` } }, s.name.split(' ')[0] === 'פסקה' ? 'ד״ה' : s.name.split(' (')[0])
-      b.addEventListener('mousedown', e => e.preventDefault())
-      b.addEventListener('click', () => setStyle(id))
-      wrap.append(b)
-    }
-    for (const l of [1, 2, 3]) {
-      const b = el('button', { class: 'rb', 'data-style': 'h' + l, title: 'כותרת רמה ' + l + ' (Alt+' + l + ')', style: { fontWeight: 700 } }, 'כותרת ' + l)
-      b.addEventListener('mousedown', e => e.preventDefault())
-      b.addEventListener('click', () => setStyle('h' + l))
-      wrap.append(b)
-    }
-    return wrap
+  if (kind === 'styles' || kind === 'template') {
+    const style = kind === 'styles'
+    const label = style ? 'סגנון בגוף החיבור' : 'תבנית עמוד'
+    const select = el('select',{class:'rsel','aria-label':label,'data-k':kind})
+    const entries = style ? [
+      ...Object.entries(app.meta?.styles.para || {}).filter(([k])=>k !== 'note').map(([k,v])=>[k,v.name]),
+      ...[1,2,3,4].map(k=>['h'+k,'כותרת '+k])
+    ] : Object.entries(TEMPLATES).map(([k,v])=>[k,v.name])
+    for (const [id,name] of entries) select.append(el('option',{value:id},name))
+    if (!style) select.value = app.meta?.layout.template || 'mb'
+    select.onchange=()=>style ? setStyle(select.value) : app.ui.setTemplate(select.value)
+    return el('label',{class:'labeled-control'},label,select)
   }
-  if (kind === 'notes') {
-    const wrap = el('div', { style: { display: 'flex', gap: '2px', flexWrap: 'wrap', maxWidth: '400px', alignItems: 'center' } })
-    const systems = app.meta ? app.meta.systems : []
-    const main = el('button', { class: 'rb big', title: 'בחירת סוג ביאור' }, el('span', { class: 'ic' }, '✎'), el('span', { class: 'lbl' }, 'ביאור ▾'))
-    main.addEventListener('mousedown', e => e.preventDefault())
-    main.addEventListener('click', () => menu(main, [
-      ...systems.map(s => ({ label: s.name, key: keyName(s.key), swatch: true, color: s.color, run: () => runCommand('note:' + s.id) })),
-      '-', { label: 'הגדרת מערכות…', run: () => runCommand('systems_settings') }]))
-    wrap.append(main)
-    for (const s of systems.slice(0, 3)) {
-      const b = el('button', { class: 'rb note-btn', style: { '--nc': s.color }, title: s.name + (s.key ? ' (' + keyName(s.key) + ')' : '') + ' – אותו קיצור פותח וסוגר' }, s.name)
-      b.addEventListener('mousedown', e => e.preventDefault())
-      b.addEventListener('click', () => runCommand('note:' + s.id))
-      wrap.append(b)
-    }
-    return wrap
-  }
-  if (kind === 'notesbig') {
-    const wrap = el('div', { style: { display: 'flex', gap: '2px', alignItems: 'stretch' } })
-    for (const s of (app.meta ? app.meta.systems : [])) {
-      const b = el('button', { class: 'rb big note-big', style: { '--nc': s.color }, title: s.name + (s.key ? ' (' + keyName(s.key) + ')' : '') + ' – אותו קיצור פותח וסוגר' }, el('span', { class: 'ic note-dot' }, '●'), el('span', { class: 'lbl' }, s.name), el('span', { class: 'kbd' }, s.key ? keyName(s.key) : ''))
-      b.addEventListener('mousedown', e => e.preventDefault())
-      b.addEventListener('click', () => runCommand('note:' + s.id))
-      wrap.append(b)
-    }
-    return wrap
+  if (kind === 'notes' || kind === 'notesbig') {
+    const systems = app.meta?.systems || []
+    const picker = el('select',{'aria-label':'מערכת לביאור מהיר'})
+    for (const sys of systems) picker.append(el('option',{value:sys.id},sys.name))
+    picker.value = systems.find(s=>s.id===app.prefs.quickNoteSystem)?.id || systems[0]?.id || ''
+    const add = el('button',{class:'rb lblb',disabled:!systems.length},'הוסף ביאור')
+    add.onmousedown=e=>e.preventDefault()
+    add.onclick=()=>runCommand('note:'+picker.value)
+    picker.onchange=()=>{app.prefs.quickNoteSystem=picker.value;app.savePrefs();add.focus()}
+    return el('div',{class:'note-split'},add,picker)
   }
   if (kind === 'hgallery') {
     const wrap = el('div', { class: 'hgal' })
@@ -315,6 +309,7 @@ function updateActive() {
   let cur = null
   for (let d = $f.depth; d >= 0; d--) { const n = $f.node(d); if (n.isTextblock) { cur = n.type.name === 'heading' ? 'h' + n.attrs.level : (n.attrs.style || 'body'); break } }
   document.querySelectorAll('.ribbon [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === cur))
+  document.querySelectorAll('.ribbon select[data-k=styles]').forEach(s => {s.value=cur || '';s.disabled=!!app.activeInner})
   // גופן וגודל נוכחיים
   const marks = state.selection.empty ? (state.storedMarks || state.selection.$from.marks()) : state.selection.$from.marks()
   const fm = marks.find(m => m.type.name === 'font'), sm = marks.find(m => m.type.name === 'size')

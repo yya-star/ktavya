@@ -13,7 +13,7 @@ export const findPlugin = new Plugin({
     apply(tr, v) {
       const m = tr.getMeta(findKey)
       if (m) {
-        const decos = DecorationSet.create(tr.doc, m.hits.filter(h => !h.nid).map((h, i) => Decoration.inline(h.from, h.to, { class: m.hits.indexOf(h) === m.cur ? 'find-cur' : 'find-hit' })))
+        const decos = DecorationSet.create(tr.doc, m.hits.flatMap((h, i) => h.nid ? [] : [Decoration.inline(h.from, h.to, { class: i === m.cur ? 'find-cur' : 'find-hit' })]))
         return { hits: m.hits, cur: m.cur, decos }
       }
       if (tr.docChanged) return { hits: [], cur: -1, decos: v.decos.map(tr.mapping, tr.doc) }
@@ -34,7 +34,8 @@ function normalize(str, o) {
     if (o.nikud && NIK.test(c)) continue
     if (o.punct && PUNCT.test(c)) continue
     if (!o.cs) c = c.toLowerCase()
-    out += c; map.push(i)
+    out += c
+    for (let j = 0; j < c.length; j++) map.push(i)
   }
   return { out, map }
 }
@@ -43,17 +44,23 @@ function normalize(str, o) {
 function segments(doc, withNotes) {
   const segs = []
   function walk(node, pos, nid) {
-    // node הוא צומת עם תוכן מוטבע
     let text = '', posMap = []
+    function flush() {
+      if (text) segs.push({ text, posMap, nid })
+      text = ''
+      posMap = []
+    }
     node.forEach((child, off) => {
       const p = pos + 1 + off
-      if (child.isText) { for (let i = 0; i < child.text.length; i++) { text += child.text[i]; posMap.push(p + i) } }
-      else if (child.type.name === 'note') {
-        text += '￼'; posMap.push(p)
-        if (withNotes) walk(child, p, child.attrs.id)
-      } else { text += ' '; posMap.push(p) }
+      if (child.isText) {
+        text += child.text
+        for (let i = 0; i < child.text.length; i++) posMap.push(p + i)
+      } else {
+        flush()
+        if (withNotes && child.type.name === 'note') walk(child, p, child.attrs.id)
+      }
     })
-    segs.push({ text, posMap, nid, nodePos: pos })
+    flush()
   }
   doc.descendants((node, pos) => {
     if (node.isTextblock) { walk(node, pos, null); return false }
@@ -75,11 +82,11 @@ export function search(doc, q, o) {
     const H = n.out
     const found = []
     if (re) { re.lastIndex = 0; let m; while ((m = re.exec(H))) { if (!m[0].length) { re.lastIndex++; continue } found.push([m.index, m.index + m[0].length]) } }
-    else { let i = H.indexOf(nq); while (i >= 0) { found.push([i, i + nq.length]); i = H.indexOf(nq, i + 1) } }
+    else { let i = H.indexOf(nq); while (i >= 0) { found.push([i, i + nq.length]); i = H.indexOf(nq, i + nq.length) } }
     for (const [a, b] of found) {
       if (o.word) {
         const before = H[a - 1], after = H[b]
-        if ((before && /[\p{L}\p{M}]/u.test(before)) || (after && /[\p{L}\p{M}]/u.test(after))) continue
+        if ((before && /[\p{L}\p{M}\p{N}_]/u.test(before)) || (after && /[\p{L}\p{M}\p{N}_]/u.test(after))) continue
       }
       const fromI = n.map[a], toI = n.map[b - 1]
       // הרחבה לסימני ניקוד שאחרי התו האחרון
@@ -97,35 +104,56 @@ export function search(doc, q, o) {
 export function createFind(pane) {
   const q = el('input', { type: 'text', placeholder: 'חיפוש…' })
   const r = el('input', { type: 'text', placeholder: 'החלפה ב…' })
-  const count = el('span', { class: 'fcount' })
+  const count = el('span', { class: 'fcount', role: 'status' })
   const res = el('div', { class: 'fres' })
   const o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true }
   const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; doSearch() } }), ' ' + label)
   const rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => replaceAll() }, 'החלף הכול'))
+  const toggle = el('button',{class:'btn sm'},'החלפה')
+  function showReplacement(show) {
+    rowR.style.display = show ? '' : 'none'
+    toggle.setAttribute('aria-expanded',String(show))
+  }
+  toggle.onclick = () => {showReplacement(rowR.style.display === 'none');(rowR.style.display === 'none' ? q : r).focus()}
   const box = el('div', { class: 'findbar' },
-    el('div', { class: 'fr' }, q, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => close() }, '✕')),
+    el('div', { class: 'fr' }, q, toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => close() }, '✕')),
     rowR,
     el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), count),
     res)
   pane.append(box)
   let hits = [], cur = -1
-  q.addEventListener('input', debounce(doSearch, 180))
+  let searchedDoc, searchedQuery, invalidPattern = false
+  const refresh = debounce(() => { if (box.classList.contains('open')) ensureCurrent() }, 150)
+  q.addEventListener('input', refresh)
+  app.on('doc', refresh)
+  function ensureCurrent() {
+    if (searchedDoc !== app.view.state.doc || searchedQuery !== q.value) doSearch()
+  }
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1) } if (e.key === 'Escape') close() })
   r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne() } if (e.key === 'Escape') close() })
 
   function doSearch() {
-    hits = search(app.view.state.doc, q.value, o)
+    searchedDoc = app.view.state.doc
+    searchedQuery = q.value
+    invalidPattern = false
+    if (o.regex) {
+      try { new RegExp(q.value) } catch { invalidPattern = true }
+    }
+    q.setAttribute('aria-invalid', String(invalidPattern))
+    hits = invalidPattern ? [] : search(searchedDoc, q.value, o)
     cur = hits.length ? Math.max(0, hits.findIndex(h => h.from >= app.view.state.selection.from)) : -1
     if (cur < 0 && hits.length) cur = 0
     paint()
   }
   function paint() {
-    count.textContent = hits.length ? `${cur + 1} מתוך ${hits.length}` : (q.value ? 'לא נמצא' : '')
+    count.textContent = invalidPattern ? 'ביטוי רגולרי לא תקין' : hits.length ? `${cur + 1} מתוך ${hits.length}` : (q.value ? 'לא נמצא' : '')
     app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur }))
     res.innerHTML = ''
-    hits.slice(0, 200).forEach((h, i) => {
-      const d = el('div', { class: i === cur ? 'cur' : '' }, h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
-      d.onclick = () => { cur = i; paint(); reveal() }
+    const start = Math.max(0, cur - 100)
+    hits.slice(start, start + 200).forEach((h, index) => {
+      const i = start + index
+      const d = el('button', { type: 'button', class: i === cur ? 'cur' : '' }, h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
+      d.onclick = () => { ensureCurrent(); cur = hits.indexOf(h); if (cur >= 0) { paint(); reveal() } }
       res.append(d)
     })
   }
@@ -168,12 +196,14 @@ export function createFind(pane) {
     return pos
   }
   function step(d) {
+    ensureCurrent()
     if (!hits.length) doSearch()
     if (!hits.length) return
     cur = (cur + d + hits.length) % hits.length
     paint(); reveal()
   }
   function replaceOne() {
+    ensureCurrent()
     if (cur < 0 || !hits[cur]) { step(1); return }
     const h = hits[cur]
     const v = app.view
@@ -187,6 +217,7 @@ export function createFind(pane) {
     if (cur >= 0) reveal()
   }
   function replaceAll() {
+    ensureCurrent()
     if (!hits.length) doSearch()
     if (!hits.length) return
     const v = app.view
@@ -202,7 +233,7 @@ export function createFind(pane) {
   }
   function open(withReplace) {
     box.classList.add('open')
-    rowR.style.display = withReplace ? '' : 'none'
+    showReplacement(withReplace)
     const sel = app.view.state.selection
     if (!sel.empty && sel.to - sel.from < 60) q.value = app.view.state.doc.textBetween(sel.from, sel.to)
     q.focus(); q.select()

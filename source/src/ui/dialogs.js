@@ -62,6 +62,10 @@ export function settingsDialog(startTab = 'write') {
     c.append(el('div', { class: 'frm' },
       ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
       ...row('ציון קיים באותה מילה',chk(S.reopenMarker!==false,v=>{S.reopenMarker=v;changed()},'פתיחה חוזרת באותו קיצור')),
+      ...row('ביאור חדש וריק', chk(S.keepEmptyNotes, v => {
+        S.keepEmptyNotes = v
+        changed()
+      }, 'לשמור את הציון להשלמה מאוחרת'), 'doc'),
       ...row('Backspace אחרי ציון', sel([['char', 'מוחק את התו שלפני הציון (ברירת מחדל)'], ['note', 'מוחק את הציון והביאור (ניתן לביטול)']], S.backspaceMarker, v => { S.backspaceMarker = v; changed() }), 'doc'),
       ...row('מחיקת אות מנוקדת', sel([['1', 'Backspace מוחק אות עם כל ניקודה'], ['0', 'Backspace מוחק סימן ניקוד אחד בכל פעם']], S.graphemeDelete ? '1' : '0', v => { S.graphemeDelete = v === '1'; changed() }), 'doc'),
       ...row('Shift+Enter', sel([['break', 'שורה חדשה בתוך הפסקה'], ['paragraph', 'פסקה חדשה (כמו Enter)']], S.shiftEnter, v => { S.shiftEnter = v; changed() }), 'doc'),
@@ -270,6 +274,11 @@ export function settingsDialog(startTab = 'write') {
   function tUI(c, redraw) {
     const p = app.prefs
     c.append(el('div', { class: 'frm' },
+      ...row('צפיפות הסרגל', chk(p.compactRibbon, v => {
+        p.compactRibbon = v
+        app.savePrefs()
+        app.emit('ribbon')
+      }, 'כפתורים קומפקטיים'), 'me'),
       ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
       ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
     ))
@@ -286,7 +295,7 @@ export function settingsDialog(startTab = 'write') {
         const line = el('div', { style: { borderTop: '1px solid #eee', padding: '3px 0' } },
           el('label', { style: { fontWeight: 600 } }, el('input', { type: 'checkbox', checked: hidden ? null : true, onchange: e => { toggleHidden(g.id, !e.target.checked) } }), g.name),
           el('button', { class: 'btn sm', style: { marginInlineStart: '6px' }, onclick: () => { const i = order.indexOf(g.id); if (i > 0) { order.splice(i - 1, 0, order.splice(i, 1)[0]); app.savePrefs(); app.emit('ribbon'); redraw() } } }, '▲'),
-          el('div', {}, ...g.items.filter(x => !x.startsWith('@') && x !== '|').map(x => x.split(':')[0]).map(id => {
+          el('div', {}, ...g.items.filter(x => typeof x === 'string' && !x.startsWith('@') && x !== '|').map(x => x.split(':')[0]).map(id => {
             const cmd = commands.get(id); if (!cmd) return null
             return el('label', {}, el('input', { type: 'checkbox', checked: p.ribbon.hidden.includes(id) ? null : true, onchange: e => toggleHidden(id, !e.target.checked) }), cmd.name)
           })))
@@ -383,11 +392,13 @@ export function fontDialog() {
 export async function versionsDialog() {
   const tab = app.tab
   let list = []
-  try { list = await store.versions(tab.docId) } catch (e) { app.toast('אחסון הגרסאות אינו זמין בדפדפן זה'); return }
+  try { list = await store.versions(tab.docId) } catch (e) { app.toast('אחסון הגרסאות אינו זמין בדפדפן זה'); return app.ui.compare() }
+  if (app.tab !== tab) return
   const kinds = { manual: 'נקודת שחזור', auto: 'גיבוי אוטומטי', beforeSave: 'לפני שמירה לקובץ', beforeOpen: 'טיוטה לפני פתיחת קובץ', beforeRestore: 'לפני שחזור', beforeImport: 'לפני ייבוא' }
   dialog({
-    title: 'גרסאות ונקודות שחזור – ' + tab.meta.title, size: 'mid',
-    body: b => {
+    title: 'היסטוריית החיבור · ' + tab.meta.title, size: 'mid',
+    body: (b,close) => {
+      b.append(el('button',{class:'btn',onclick:()=>app.ui.compare()},'השוואה לקובץ או לגרסה'))
       b.append(el('div', { class: 'hint' }, 'הגרסאות נשמרות בדפדפן במחשב זה. שחזור יוצר קודם נקודת שחזור למצב הנוכחי, כך שאפשר תמיד לחזור. ״פתיחה בלשונית״ אינה משנה את המסמך הנוכחי.'))
       if (!list.length) b.append(el('div', { class: 'ol-empty' }, 'אין עדיין גרסאות. Ctrl+Alt+S שומר נקודת שחזור.'))
       const t = el('table', { class: 'tbl' })
@@ -398,8 +409,9 @@ export async function versionsDialog() {
           el('td', { style: { color: 'var(--muted)' } }, kinds[v.kind] || v.kind),
           el('td', { style: { color: 'var(--muted)', direction: 'ltr' } }, Math.round(v.size / 1024) + 'KB'),
           el('td', { style: { whiteSpace: 'nowrap' } },
-            el('button', { class: 'btn sm', onclick: () => { app.file.openVersion(v, false); } }, 'פתיחה בלשונית'),
-            el('button', { class: 'btn sm', onclick: async () => { if (await confirmDlg('שחזור גרסה', 'להחליף את התוכן הנוכחי בגרסה זו? המצב הנוכחי יישמר קודם כנקודת שחזור.', 'שחזור')) app.file.openVersion(v, true) } }, 'שחזור'),
+            el('button',{class:'btn sm',onclick:()=>app.ui.compare(v.vid)},'הצגת שינויים'),
+            el('button', { class: 'btn sm', onclick: () => { close();app.file.openVersion(v, false); } }, 'פתיחה בלשונית'),
+            el('button', { class: 'btn sm', onclick: async () => { if (await confirmDlg('שחזור גרסה', 'להחליף את התוכן הנוכחי בגרסה זו? המצב הנוכחי יישמר קודם כנקודת שחזור.', 'שחזור') && app.tab===tab) {close();app.file.openVersion(v,true).catch(e=>app.toast('השחזור נכשל: '+e.message))} } }, 'שחזור'),
             el('button', { class: 'btn sm danger', onclick: async (e) => { if (await confirmDlg('מחיקת גרסה', 'למחוק גרסה זו לצמיתות?', 'מחיקה', true)) { await store.deleteVersion(v.vid); e.target.closest('tr').remove() } } }, '✕'))))
       }
       b.append(t)

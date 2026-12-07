@@ -319,7 +319,10 @@ def('open', 'פתיחת קובץ', 'קובץ', () => app.file.open(), { key: 'Mo
 def('new', 'חיבור חדש', 'קובץ', () => app.file.newDoc(), { key: 'Alt-n', icon: '📄' })
 def('sample', 'חיבורים לדוגמה', 'קובץ', () => app.file.openSample(), { icon: '📘' })
 def('snapshot', 'שמירת נקודת שחזור (גרסה)', 'קובץ', () => app.file.snapshot(), { key: 'Mod-Alt-s', icon: '📌' })
-def('versions', 'גרסאות ונקודות שחזור', 'קובץ', () => app.ui.versions(), { icon: '🕘' })
+def('layout_trial','ניסיון עימוד','פריסה',()=>app.ui.layoutTrial(),{icon:'▤'})
+def('proof_review','בדיקת חיבור לפני הפקה','סקירה',()=>app.ui.proofReview(),{icon:'✓'})
+def('bookmarks','סימניות בחיבור','סקירה',()=>app.ui.bookmarks(),{icon:'⌑'})
+def('versions', 'היסטוריית החיבור', 'קובץ', () => app.ui.versions(), { icon: '🕘' })
 def('library', 'טיוטות ומסמכים שמורים בדפדפן', 'קובץ', () => app.ui.library(), { icon: '🗄' })
 def('export_html', 'ייצוא HTML', 'קובץ', () => app.file.exportAs('html'), { icon: 'HTML' })
 def('export_txt', 'ייצוא טקסט', 'קובץ', () => app.file.exportAs('txt'), { icon: 'TXT' })
@@ -359,7 +362,7 @@ for(const [id,name,run,icon] of [
 for (const t of ['regular', 'mb', 'sa', 'gemara','parallel']) def('tpl_' + t, 'תבנית עימוד: ' + { parallel:'טקסט מקביל',regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא' }[t], 'פריסה', () => app.ui.setTemplate(t), { icon: { parallel:'◧',regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[t] })
 
 // שמות קצרים לכפתורי הסרגל
-for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "גרסאות", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים"})) if (commands.get(k)) commands.get(k).short = v
+for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "היסטוריה", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים"})) if (commands.get(k)) commands.get(k).short = v
 
 // ----- קיצורים -----
 export function shortcutMap() {

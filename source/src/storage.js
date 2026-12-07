@@ -4,7 +4,7 @@ import { schema } from './schema.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from './model.js'
 import { clone, hashString } from './util.js'
 
-export const GENERATOR = 'כתב יד • מהדורת כתיבה 1.0'
+export const GENERATOR = 'כתב יד • מהדורת כתיבה 1.4'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {
@@ -172,7 +172,7 @@ export function loadPrefs() {
   let p = {}
   try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') } catch (e) { }
   return {
-    view: 'write', zoom: 1, pageZoom: 0.6, outline: true, theme: 'light', ribbonTab: 'home',
+    view: 'write', zoom: 1, pageZoom: 0.6, outline: true, theme: 'light', ribbonTab: 'home', compactRibbon: true,
     ribbon: { hidden: [], order: [] }, keys: {}, openTabs: [], activeTab: null, spread: false, outlineTab: 'struct',
     ...p,
   }
@@ -222,6 +222,7 @@ export function pickFileInput(accept) {
   return new Promise(resolve => {
     const inp = document.createElement('input')
     inp.type = 'file'; inp.accept = accept
+    inp.oncancel = () => resolve(null)
     inp.onchange = () => resolve(inp.files[0] || null)
     inp.click()
   })
