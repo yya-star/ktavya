@@ -1,4 +1,4 @@
-// סכמת המסמך של ״כתב יד״
+// סכמת המסמך של ״כתביא״
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 

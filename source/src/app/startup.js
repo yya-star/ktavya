@@ -26,6 +26,25 @@ export class Startup {
     this.startAutosave()
     if (!this.restored || this.fresh) this.caretToEnd()
     app.ready = true
+    this.openFromLauncher()
+  }
+
+  // ‎?open=<n>: המפעיל של Windows כתב את הקובץ שנפתח בלחיצה כפולה ל־open/<n>.js (ראו windows-exe-go/main.go)
+  openFromLauncher() {
+    const id = new URLSearchParams(location.search).get('open')
+    if (!id || !/^[0-9a-z]+$/.test(id)) return
+    history.replaceState(null, '', location.pathname)
+    const s = document.createElement('script')
+    s.src = 'open/' + id + '.js'
+    s.onload = () => {
+      const o = window.__kyOpen; window.__kyOpen = null; s.remove()
+      if (!o || !o.b64) return
+      const bin = atob(o.b64), bytes = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+      F.openFile(new File([bytes], o.name || 'חיבור.ktav')).catch(e => toast('לא ניתן לפתוח את הקובץ: ' + (e.message || e)))
+    }
+    s.onerror = () => { s.remove(); toast('הקובץ שנבחר לפתיחה לא נמצא.') }
+    document.head.append(s)
   }
 
   async restoreTabs() {

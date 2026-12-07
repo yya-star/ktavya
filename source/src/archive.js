@@ -10,7 +10,7 @@ export async function backup(){
     const books=[]
     for(const [id,json] of drafts){const versions=await store.versions(id);books.push({json,versions:versions.map(v=>({json:v.json,label:v.label,time:v.time}))})}
     const date=new Date().toISOString()
-    downloadText('כתב יד — גיבוי '+date.slice(0,10)+'.kybackup',JSON.stringify({format:'ktav-library',version:1,date,books}))
+    downloadText('כתביא — גיבוי '+date.slice(0,10)+'.kybackup',JSON.stringify({format:'ktav-library',version:1,date,books}))
     app.toast('נשלח להורדה גיבוי של '+books.length+' חיבורים, כולל גרסאות. בדקו את תיקיית ההורדות.')
   }catch(e){app.toast('יצירת הגיבוי נכשלה: '+e.message)}
 }

@@ -94,7 +94,7 @@ export class Workspace {
 
   installZoomGestures() {
     window.addEventListener('wheel', e => this.onWheel(e), { passive: false })
-    // Ctrl+0 / Ctrl+= / Ctrl+- של הדפדפן עצמו לא יגדילו את הממשק: הפקודות של כתב יד מטפלות בהם
+    // Ctrl+0 / Ctrl+= / Ctrl+- של הדפדפן עצמו לא יגדילו את הממשק: הפקודות של כתביא מטפלות בהם
     window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['=', '+', '-', '0'].includes(e.key) && !e.defaultPrevented) { e.preventDefault(); this.zoom(e.key === '0' ? 0 : e.key === '-' ? -1 : 1) } })
   }
 }

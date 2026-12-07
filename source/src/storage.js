@@ -4,7 +4,7 @@ import { schema } from './schema.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from './model.js'
 import { clone, hashString } from './util.js'
 
-export const GENERATOR = 'כתב יד • מהדורת כתיבה 2.0'
+export const GENERATOR = 'כתביא 2.1'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {
@@ -33,7 +33,7 @@ export function parseFile(text) {
   if (data.format !== 'ktav-yad') {
     // ניסיון ייבוא מפורמטים אחרים
     if (data.type === 'doc' && data.content) data = { format: 'ktav-yad', version: 1, doc: data, meta: {} }
-    else throw new FileError('זה אינו קובץ ״כתב יד״ (חסר השדה format).')
+    else throw new FileError('זה אינו קובץ ״כתביא״ (חסר השדה format).')
   }
   const warnings = []
   if (data.version > FORMAT_VERSION) throw new FileError('הקובץ נוצר בגרסה חדשה יותר של התוכנה (' + data.version + '). ייתכן שחלק מהמידע לא יוצג.')

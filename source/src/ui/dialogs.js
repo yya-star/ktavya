@@ -543,7 +543,7 @@ export function helpDialog() {
   }).sort((a, b) => (a[2] || '').localeCompare(b[2] || ''))
   for (const [k, n, g] of rows) t.append(el('tr', {}, el('td', { style: { color: 'var(--muted)' } }, g), el('td', {}, n), el('td', { style: { direction: 'ltr', textAlign: 'right', fontFamily: 'monospace' } }, k)))
   dialog({
-    title: 'עזרה – ״כתב יד״', size: 'mid',
+    title: 'עזרה – ״כתביא״', size: 'mid',
     body: el('div', {},
       el('div', { style: { lineHeight: 1.7, marginBottom: '10px' } },
         el('b', {}, 'עיקרי העבודה: '), 'כותבים בגוף החיבור. כדי להוסיף ביאור, מקישים על קיצור המערכת (למשל Ctrl+1) – גם באמצע מילה – והציון נכנס אחרי המילה השלמה. כותבים את הביאור ומקישים שוב על אותו קיצור או Esc, והסמן חוזר בדיוק למקום שממנו יצאתם. ',

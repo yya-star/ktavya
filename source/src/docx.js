@@ -181,7 +181,7 @@ export async function readDocx(buffer) {
       if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8) }
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
-    if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתב יד יש ארבע רמות כותרת).')
+    if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתביא יש ארבע רמות כותרת).')
     // כיוון: פסקה בלי bidi שכולה לועזית היא משמאל לימין
     const bidiEl = child(props, 'bidi') || child(child(style, 'pPr'), 'bidi')
     const bidi = bidiEl && !['0', 'false', 'off'].includes(attr(bidiEl, 'val'))
@@ -232,7 +232,7 @@ export async function readDocx(buffer) {
       if (color && /^[0-9a-f]{6}$/i.test(color) && !/^0{6}$/.test(color)) marks.push(schema.marks.color.create({ color: '#' + color.toLowerCase() }))
       const hl = attr(child(props, 'highlight'), 'val')
       if (hl && HIGHLIGHTS[hl]) marks.push(schema.marks.highlight.create({ color: HIGHLIGHTS[hl] }))
-      // בכותרות ובהערות הגופן והגודל באים מהסגנון של כתב יד
+      // בכותרות ובהערות הגופן והגודל באים מהסגנון של כתביא
       if (!inNote && !curHeading) {
         const f = runFont(props); if (f && f !== baseFont) marks.push(schema.marks.font.create({ family: f }))
         const z = runSize(props); if (z && z !== baseSize && z >= 5 && z <= 72) marks.push(schema.marks.size.create({ pt: z }))
@@ -293,7 +293,7 @@ export async function readDocx(buffer) {
           if (num) numInfo.set(p, num)
           return p
         }
-        // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק בכתב יד)
+        // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק בכתביא)
         const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
         const before = out.length
         let run = []

@@ -1,4 +1,4 @@
-// ״כתב יד״ – נקודת הכניסה. מרכיבה את הממשק מתוך המחלקות שבתיקיות ui/, editor/ ו־app/.
+// ״כתביא״ – נקודת הכניסה. מרכיבה את הממשק מתוך המחלקות שבתיקיות ui/, editor/ ו־app/.
 import { app } from './ctx.js'
 import { newId } from './util.js'
 import { schema } from './schema.js'

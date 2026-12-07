@@ -15,7 +15,7 @@ const li = (...content) => S.nodes.list_item.create(null, [p({}, ...content)])
 const LONG = 'כאשר ביאור מתארך, מנוע העימוד מחשב מחדש את חלוקת העמודים: הוא מקצה לגוף פחות שורות, מוסיף למדור את השורות הדרושות, ואם עדיין אין מקום – ממשיך את הביאור בעמוד הבא, בלי לדלג על קטע ובלי לכפול אותו. ההחלטה מתקבלת בגבולות שורה בלבד, כך ששבירת השורות והיישור זהים בעמוד ובזרם המקורי. '
 
 export function sampleDoc() {
-  const meta = newDocMeta('חיבור לדוגמה – כתב יד')
+  const meta = newDocMeta('חיבור לדוגמה – כתביא')
   const nA = S.nodes.note.create({ id: newId('n'), sys: 's1' }, [S.text('גם להערה אפשר להוסיף הערה. זו הערת מקור מקוננת'), n('s3', 'ראה עזרה (F1) ← עיקרי העבודה.'), S.text(' – והיא ממוספרת בסדרה שלה.')])
   const anchorId = newId('n')
   const blocks = [

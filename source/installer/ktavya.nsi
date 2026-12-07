@@ -1,0 +1,106 @@
+﻿; כתביא – קובץ התקנה ל־Windows (NSIS 3).
+; בנייה (גם ב־Linux):  makensis -DVERSION=2.1 -DAPPEXE=<נתיב ל־Ktavya.exe> -DOUTFILE=<פלט> ktavya.nsi
+; התקנה למשתמש הנוכחי בלבד (בלי הרשאות מנהל): %LOCALAPPDATA%\Programs\Ktavya
+Unicode true
+!ifndef VERSION
+  !define VERSION "0.0"
+!endif
+!ifndef APPEXE
+  !define APPEXE "Ktavya.exe"
+!endif
+!ifndef OUTFILE
+  !define OUTFILE "Ktavya-Setup-${VERSION}.exe"
+!endif
+!define APPNAME "כתביא"
+!define APPNAME_EN "Ktavya"
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ktavya"
+!define PROGID "Ktavya.Document"
+
+Name "${APPNAME} ${VERSION}"
+OutFile "${OUTFILE}"
+InstallDir "$LOCALAPPDATA\Programs\Ktavya"
+InstallDirRegKey HKCU "Software\Ktavya" "InstallDir"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+BrandingText "${APPNAME} ${VERSION}"
+
+VIProductVersion "${VERSION}.0.0"
+VIAddVersionKey /LANG=1037 "ProductName" "${APPNAME_EN}"
+VIAddVersionKey /LANG=1037 "FileDescription" "${APPNAME_EN} Setup"
+VIAddVersionKey /LANG=1037 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=1037 "ProductVersion" "${VERSION}"
+VIAddVersionKey /LANG=1037 "LegalCopyright" " "
+
+!include "MUI2.nsh"
+!define MUI_ICON "..\windows-exe-go\ktavya.ico"
+!define MUI_UNICON "..\windows-exe-go\ktavya.ico"
+!define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "ברוכים הבאים להתקנת ${APPNAME}"
+!define MUI_WELCOMEPAGE_TEXT "${APPNAME} – מעבד תמלילים תורני.$\r$\n$\r$\nגרסה ${VERSION}. ההתקנה למשתמש הנוכחי ואינה דורשת הרשאות מנהל.$\r$\n$\r$\nלהפעלה נדרש דפדפן Edge או Chrome (Edge מותקן בכל Windows 10/11).$\r$\n$\r$\nלחצו 'הבא' כדי להמשיך."
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Ktavya.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "הפעלת ${APPNAME} עכשיו"
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Hebrew"
+
+Section "${APPNAME} (חובה)" SecMain
+  SectionIn RO
+  SetOutPath "$INSTDIR"
+  File "/oname=Ktavya.exe" "${APPEXE}"
+  File "/oname=Ktavya.ico" "..\windows-exe-go\ktavya.ico"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "Software\Ktavya" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME} (${APPNAME_EN})"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\Ktavya.exe"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "${APPNAME_EN}"
+  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  ; תפריט התחל
+  CreateShortcut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\Ktavya.exe" "" "$INSTDIR\Ktavya.exe" 0
+SectionEnd
+
+Section "קיצור דרך בשולחן העבודה" SecDesktop
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\Ktavya.exe" "" "$INSTDIR\Ktavya.exe" 0
+SectionEnd
+
+Section "פתיחת קובצי ‎.ktav בלחיצה כפולה" SecAssoc
+  WriteRegStr HKCU "Software\Classes\.ktav" "" "${PROGID}"
+  WriteRegStr HKCU "Software\Classes\${PROGID}" "" "חיבור ${APPNAME}"
+  WriteRegStr HKCU "Software\Classes\${PROGID}\DefaultIcon" "" "$INSTDIR\Ktavya.ico"
+  WriteRegStr HKCU "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
+  WriteRegStr HKCU "Software\Ktavya" "Assoc" "1"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "קובצי התוכנה, קיצור דרך בתפריט התחל ורישום להסרה."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "סמל ${APPNAME} על שולחן העבודה."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} "חיבורים שנשמרו (גם בגרסאות 'כתב יד' הקודמות) ייפתחו ב־${APPNAME} בלחיצה כפולה."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Section "Uninstall"
+  Delete "$INSTDIR\Ktavya.exe"
+  Delete "$INSTDIR\Ktavya.ico"
+  Delete "$INSTDIR\Uninstall.exe"
+  RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\${APPNAME}.lnk"
+  Delete "$DESKTOP\${APPNAME}.lnk"
+  ReadRegStr $0 HKCU "Software\Classes\.ktav" ""
+  StrCmp $0 "${PROGID}" 0 +2
+    DeleteRegKey HKCU "Software\Classes\.ktav"
+  DeleteRegKey HKCU "Software\Classes\${PROGID}"
+  DeleteRegKey HKCU "${UNINSTKEY}"
+  DeleteRegKey HKCU "Software\Ktavya"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  ; החיבורים והטיוטות אינם נמחקים: הם נשמרים בדפדפן ובקובצי ‎.ktav של המשתמש.
+SectionEnd

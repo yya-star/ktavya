@@ -7,13 +7,13 @@ import { versionsDialog } from './dialogs.js'
 import { dialog, promptDlg } from './dom.js'
 import * as F from '../fileops.js'
 
-export const APP_VERSION = '2.0'
+export const APP_VERSION = '2.1'
 
 export class TitleBar {
   constructor() {
     this.tabsEl = el('div', { class: 'doctabs' })
     this.saveEl = el('button', { class: 'savestate', onclick: () => this.showSaveInfo() })
-    const brand = el('div', { class: 'brand', title: `כתב יד ${APP_VERSION} – מעבד תמלילים תורני` }, 'כְּתַב יָד')
+    const brand = el('div', { class: 'brand', title: `כתביא ${APP_VERSION} – מעבד תמלילים תורני` }, 'כתביא')
     const newTabBtn = el('button', { class: 'newtab', title: 'חיבור חדש (Alt+N)', onclick: () => runCommand('new') }, '+')
     // סרגל גישה מהירה: תמיד גלוי ליד הלשוניות (כמו בגרסה הראשונה)
     const qbtn = (cmd, ic, title) => el('button', { class: 'tb-btn', title, onclick: () => runCommand(cmd) }, ic)
@@ -45,7 +45,7 @@ export class TitleBar {
     const n = await promptDlg('שם החיבור', 'שם החיבור:', t.meta.title)
     if (!n) return
     t.meta.title = n
-    if (t === app.tab) { F.markChanged(); document.title = n + ' – כתב יד' }
+    if (t === app.tab) { F.markChanged(); document.title = n + ' – כתביא' }
     this.renderTabs()
   }
 

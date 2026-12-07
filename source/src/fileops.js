@@ -63,7 +63,7 @@ export function switchTab(tab) {
   app.prefs.activeTab = tab.docId
   app.savePrefs()
   app.emit('tabs'); app.emit('tab'); app.emit('meta'); app.emit('doc')
-  document.title = tab.meta.title + ' – כתב יד'
+  document.title = tab.meta.title + ' – כתביא'
 }
 
 export async function closeTab(tab) {
@@ -200,7 +200,7 @@ async function saveCopy(tab) {
   const name = safeName(tab.meta.title) + '.ktav'
   if (canFS()) {
     try {
-      const h = await window.showSaveFilePicker({ suggestedName: tab.fileName || name, types: [{ description: 'חיבור כתב יד', accept: { 'application/json': ['.ktav'] } }] })
+      const h = await window.showSaveFilePicker({ suggestedName: tab.fileName || name, types: [{ description: 'חיבור כתביא', accept: { 'application/json': ['.ktav'] } }] })
       const prior = await (await h.getFile()).text()
       if (prior) {
         parseFile(prior)
@@ -238,7 +238,7 @@ export async function open() {
   let file = null, handle = null
   if (canFS() && window.showOpenFilePicker) {
     try {
-      [handle] = await window.showOpenFilePicker({ types: [{ description: 'חיבור כתב יד, Word או טקסט', accept: { 'application/json': ['.ktav', '.json'], 'text/plain': ['.txt', '.md'], 'text/html': ['.html', '.htm'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }] })
+      [handle] = await window.showOpenFilePicker({ types: [{ description: 'חיבור כתביא, Word או טקסט', accept: { 'application/json': ['.ktav', '.json'], 'text/plain': ['.txt', '.md'], 'text/html': ['.html', '.htm'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }] })
       file = await handle.getFile()
     } catch (e) { if (e.name === 'AbortError') return; handle = null }
   }
@@ -280,15 +280,15 @@ function previewDocx(fileName, { doc, counts, warnings, title: docTitle }) {
   }
   preview.append(fragment)
   if (noteElements.length) preview.append(el('details', { open: true }, el('summary', {}, 'הערות שוליים וסיום'), noteList))
-  const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתב יד.')
+  const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתביא.')
   const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes + (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : '') + (counts.images ? ' · תמונות: ' + counts.images : '') + (counts.pageBreaks ? ' · מעברי עמוד: ' + counts.pageBreaks : ''))
   const report = warnings.length ? el('details', {}, el('summary', {}, 'שינויים בייבוא'), el('ul', {}, warnings.map(item => el('li', {}, item)))) : null
   const convert = el('button', { class: 'btn pri', onclick: () => {
     const name = docTitle || fileName.replace(/\.docx$/i, '')
     addTab(makeTab(doc, newDocMeta(name), { dirty: true }))
     finish()
-    toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתב יד באמצעות Ctrl+S.')
-  } }, 'המרה לעותק כתב יד')
+    toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתביא באמצעות Ctrl+S.')
+  } }, 'המרה לעותק כתביא')
   pane.append(
     el('div', { class: 'dlg-head' }, title),
     el('div', { class: 'dlg-body' }, summary, stats, report, preview),
@@ -372,7 +372,7 @@ function importPlain(text, fileName, ext) {
   }
   const meta = newDocMeta(title)
   addTab(makeTab(doc, meta, { dirty: true }))
-  toast(`יובא כחיבור חדש: ${title}. שמור אותו כקובץ ״כתב יד״ (Ctrl+S).`)
+  toast(`יובא כחיבור חדש: ${title}. שמור אותו כקובץ ״כתביא״ (Ctrl+S).`)
 }
 
 export async function newDoc() {
