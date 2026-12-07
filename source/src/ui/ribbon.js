@@ -13,7 +13,7 @@ const M = (menu, icon, items, big = true) => ({ menu, icon, items, big })
 export const RIBBON = [
   { id: 'file', name: 'קובץ', groups: [
     { id: 'f_doc', name: 'חיבור', items: ['new:big', 'open:big', 'save:big', 'save_as:lbl', 'sample:lbl', 'library:lbl'] },
-    { id: 'f_ver', name: 'גרסאות וגיבוי', items: ['snapshot:lbl', 'versions:lbl', 'backup:lbl', 'restore:lbl'] },
+    { id: 'f_ver', name: 'גרסאות וגיבוי', items: ['snapshot:lbl', 'versions:lbl', 'compare:lbl', 'backup:lbl', 'restore:lbl'] },
     { id: 'f_out', name: 'הדפסה וייצוא', items: ['print:big', 'proof_review:lbl', M('ייצוא', '⇪', ['export_docx', 'export_html', 'export_md', 'export_txt'])] },
   ] },
   { id: 'home', name: 'בית', groups: [
@@ -30,7 +30,7 @@ export const RIBBON = [
     { id: 't_div', name: 'מפריד', items: [M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'])] },
   ] },
   { id: 'headings', name: 'כותרות', groups: [
-    { id: 'hd_lv', name: 'רמת כותרת', items: ['@styles', 'heading_nonum:lbl'] },
+    { id: 'hd_lv', name: 'רמת כותרת', items: ['h1:big', 'h2:big', 'h3:big', 'h4:big', 'style_body:big', 'heading_nonum:lbl'] },
     { id: 'hd_num', name: 'מספור כותרות', items: ['@hnum'] },
     { id: 'hd_gal', name: 'עיצוב הכותרת', items: ['@hgallery'] },
   ] },
@@ -46,16 +46,17 @@ export const RIBBON = [
     { id: 'n_cfg', name: 'הגדרה', items: ['systems_settings:big'] },
   ] },
   { id: 'layout', name: 'עימוד ספר', groups: [
-    { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'layout_trial:lbl'] },
+    { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl'] },
     { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header'] },
     { id: 'l_more', name: 'מדורים והפקה', items: ['layout_settings:big', '@profile'] },
   ] },
   { id: 'review', name: 'סקירה', groups: [
-    { id: 'r_find', name: 'חיפוש', items: ['find:big'] },
+    { id: 'r_find', name: 'חיפוש', items: ['find:big', 'replace:big'] },
     { id: 'r_author', name: 'בירורים', items: ['query:big', 'queries:big'] },
     { id: 'r_info', name: 'כלים', items: ['word_count:lbl', 'bookmarks:lbl', 'extensions:lbl'] },
   ] },
   { id: 'view', name: 'תצוגה', groups: [
+    { id: 'v_mode', name: 'מצב', items: ['view_write:big', 'view_split:big', 'view_pages:big', 'view_notes:big'] },
     { id: 'v_ui', name: 'חלוניות', items: ['outline:big', 'focus_mode:big'] },
     { id: 'v_zoom', name: 'זום', items: ['zoom_out', 'zoom_in', 'zoom_fit', M('עמודים', '', ['page_prev', 'page_next', 'goto_page', '-', 'page_smaller', 'page_larger', 'fit_pages', 'spread', 'sync_page'], false)] },
     { id: 'v_more', name: 'ממשק', items: ['@density', '@theme', 'palette:lbl', 'help:lbl'] },

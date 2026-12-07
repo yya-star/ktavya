@@ -8,7 +8,8 @@ import { addRowAfter, addColumnAfter, deleteRow, deleteColumn, deleteTable, merg
 import { schema } from './schema.js'
 import { app } from './ctx.js'
 import { toggleNote, gotoNote, noteBackspace, graphemeDelete, closeNote, keyName } from './editor/notes.js'
-import { newId } from './util.js'
+import { newId, el } from './util.js'
+import { dialog } from './ui/dom.js'
 
 export const commands = new Map()
 
@@ -327,7 +328,7 @@ def('library', 'טיוטות ומסמכים שמורים בדפדפן', 'קוב�
 def('export_html', 'ייצוא HTML', 'קובץ', () => app.file.exportAs('html'), { icon: 'HTML' })
 def('export_txt', 'ייצוא טקסט', 'קובץ', () => app.file.exportAs('txt'), { icon: 'TXT' })
 def('export_md', 'ייצוא Markdown', 'קובץ', () => app.file.exportAs('md'), { icon: 'MD' })
-def('export_docx', 'ייצוא Word (DOCX, ניסיוני)', 'קובץ', () => app.file.exportAs('docx'), { icon: 'DOCX' })
+def('export_docx', 'ייצוא Word (DOCX)', 'קובץ', () => app.file.exportAs('docx'), { icon: 'DOCX' })
 def('print', 'הדפסה / שמירה כ-PDF', 'קובץ', () => app.ui.print(), { key: 'Mod-p', icon: '🖨' })
 def('settings', 'הגדרות', 'יישום', () => app.ui.settings(), { icon: '⚙' })
 def('layout_settings', 'הגדרות עימוד ומדורים', 'פריסה', () => app.ui.settings('layout'), { icon: '▤⚙' })
@@ -359,10 +360,26 @@ for(const [id,name,run,icon] of [
   ['page_larger','הגדלת העמודים',()=>app.pv.setZoom(app.pv.state.zoom+.1),'+'],
   ['fit_pages','התאמת העמוד לרוחב',()=>app.pv.fitWidth(),'↔']
 ])def(id,name,'תצוגה',run,{icon})
+def('chapter_tpl', 'תבנית לפרק זה (מהכותרת הנוכחית)', 'פריסה', () => {
+  const v = app.view, at = v.state.selection.from
+  let hpos = null, hnode = null
+  v.state.doc.forEach((n, pos) => { if (pos <= at && n.type.name === 'heading') { hpos = pos; hnode = n } })
+  if (hnode == null) { app.toast('הציבו את הסמן בפרק שמתחיל בכותרת, ואז בחרו תבנית לפרק.'); return }
+  const names = { doc: 'כמו החיבור (ביטול)', regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא', parallel: 'טקסט מקביל' }
+  dialog({ title: 'תבנית לפרק: ' + (hnode.textContent || 'כותרת'), size: 'small', body: (host, close) => {
+    host.append(el('p', {}, 'הפרק מתחיל בעמוד חדש ומעומד בתבנית שנבחרה, עד הכותרת הבאה שיש לה תבנית משלה. גודל העמוד והשוליים נשארים של החיבור.'))
+    const row = el('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } })
+    for (const [id, name] of Object.entries(names)) row.append(el('button', { class: 'btn' + ((hnode.attrs.tpl || 'doc') === id ? ' pri' : ''), onclick: () => {
+      close(); v.dispatch(v.state.tr.setNodeMarkup(hpos, null, { ...hnode.attrs, tpl: id === 'doc' ? null : id }))
+      app.toast(id === 'doc' ? 'הפרק חוזר לתבנית החיבור' : 'הפרק יעומד בתבנית ' + name)
+    } }, name))
+    host.append(row)
+  }, buttons: [{ label: 'סגירה' }] })
+}, { icon: '▤¶' })
 for (const t of ['regular', 'mb', 'sa', 'gemara','parallel']) def('tpl_' + t, 'תבנית עימוד: ' + { parallel:'טקסט מקביל',regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא' }[t], 'פריסה', () => app.ui.setTemplate(t), { icon: { parallel:'◧',regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[t] })
 
 // שמות קצרים לכפתורי הסרגל
-for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "היסטוריה", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים"})) if (commands.get(k)) commands.get(k).short = v
+for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "היסטוריה", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים", "chapter_tpl": "תבנית לפרק"})) if (commands.get(k)) commands.get(k).short = v
 
 // ----- קיצורים -----
 export function shortcutMap() {

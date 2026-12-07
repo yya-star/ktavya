@@ -457,7 +457,7 @@ export async function exportAs(fmt) {
     })
     dialog({
       title: 'ייצוא ל-Word (ניסיוני)', size: 'mid',
-      body: el('div', {}, el('div', { class: 'hint' }, 'בחר לכל מערכת הערות כיצד תופיע בקובץ Word. התוכן בחיבור עצמו אינו משתנה. תמונות מוחלפות כרגע בציון [תמונה].'), el('div', { class: 'frm' }, ...rows.flat(),
+      body: el('div', {}, el('div', { class: 'hint' }, 'בחר לכל מערכת הערות כיצד תופיע בקובץ Word. התוכן בחיבור עצמו אינו משתנה. תמונות מקומיות מוטמעות בקובץ, טבלאות שומרות שורת כותרת חוזרת, ונוספים כותרת עליונה ומספרי עמודים לפי הגדרות העימוד.'), el('div', { class: 'frm' }, ...rows.flat(),
         el('label', { class: 'l' }, 'גופנים'), el('label', {}, el('input', { type: 'checkbox', checked: true, onchange: e => { mapFonts = e.target.checked } }), ' המרה לגופני Windows (FrankRuehl, David)'))),
       buttons: [{ label: 'ייצוא', cls: 'pri', click: () => {
         const { blob, report } = exportDOCX(doc, tab.meta, { modes, mapFonts })

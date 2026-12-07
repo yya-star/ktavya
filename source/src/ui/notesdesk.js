@@ -60,7 +60,10 @@ function headingFor(doc, pos) {
 export function createNotesDesk(pane) {
   const head = el('div', { class: 'desk-head' })
   const list = el('div', { class: 'desk-list' })
-  pane.append(head, list)
+  const side = el('div', { class: 'desk-body', 'aria-label': 'גוף החיבור' })
+  const main = el('div', { class: 'desk-main' }, list, side)
+  pane.append(head, main)
+  let dragId = null
   const filt = { sys: app.prefs.deskSys || '', q: '', empty: false }
   const cards = new Map() // id -> card
   let selfChange = false
@@ -78,6 +81,25 @@ export function createNotesDesk(pane) {
       this.headEl = el('div', { class: 'desk-card-head' })
       this.mount = el('div', { class: 'desk-editor' })
       this.dom.append(this.headEl, this.ctxEl, this.mount)
+      // גרירה לשינוי סדר: התוכן עובר בין הביאורים של אותה מערכת, הציונים נשארים במקומם
+      this.dom.addEventListener('dragstart', e => { if (!e.target.closest?.('.desk-grip')) { e.preventDefault(); return } dragId = this.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', this.id); this.dom.classList.add('dragging') })
+      this.dom.addEventListener('dragend', () => { dragId = null; this.dom.classList.remove('dragging'); list.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')) })
+      this.dom.addEventListener('dragover', e => {
+        const from = dragId && cards.get(dragId)
+        if (!from || from === this || from.node.attrs.sys !== this.node.attrs.sys) return
+        e.preventDefault(); e.dataTransfer.dropEffect = 'move'
+        const r = this.dom.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2
+        this.dom.classList.toggle('drop-after', after); this.dom.classList.toggle('drop-before', !after)
+      })
+      this.dom.addEventListener('dragleave', () => this.dom.classList.remove('drop-before', 'drop-after'))
+      this.dom.addEventListener('drop', e => {
+        const from = dragId && cards.get(dragId)
+        this.dom.classList.remove('drop-before', 'drop-after')
+        if (!from || from === this || from.node.attrs.sys !== this.node.attrs.sys) return
+        e.preventDefault()
+        const r = this.dom.getBoundingClientRect()
+        reorder(from.id, this.id, e.clientY > r.top + r.height / 2)
+      })
       this.ctxEl.addEventListener('mousedown', e => { e.preventDefault(); gotoBody(this.id) })
       const card = this
       const keys = keydownHandler({
@@ -94,14 +116,15 @@ export function createNotesDesk(pane) {
         'Escape': () => { gotoBody(card.id); return true },
       })
       const base = keydownHandler(baseKeymap)
+      const order = keydownHandler({ 'Alt-ArrowUp': () => { moveBy(card, -1); return true }, 'Alt-ArrowDown': () => { moveBy(card, 1); return true } })
       this.innerView = new EditorView(this.mount, {
-        state: EditorState.create({ doc: node, plugins: [new Plugin({ props: { handleKeyDown: (v, e) => app.handleKey(v, e) || keys(v, e) || base(v, e) } })] }),
+        state: EditorState.create({ doc: node, plugins: [new Plugin({ props: { handleKeyDown: (v, e) => order(v, e) || app.handleKey(v, e) || keys(v, e) || base(v, e) } })] }),
         dispatchTransaction: tr => this.dispatchInner(tr),
         nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
         attributes: { class: 'note-editor ky-doc', dir: 'rtl', spellcheck: 'false', 'data-sys': node.attrs.sys, 'data-note-id': this.id },
         handleTextInput: (view, from, to, text) => app.triggerInput(view, text),
         handleDOMEvents: {
-          focus: () => { app.activeInner = card; this.dom.classList.add('cur'); app.emit('selection'); return false },
+          focus: () => { app.activeInner = card; this.dom.classList.add('cur'); showBody(card.id); app.emit('selection'); return false },
           blur: () => { this.dom.classList.remove('cur'); return false },
         },
         handlePaste: app.handlePaste,
@@ -122,6 +145,7 @@ export function createNotesDesk(pane) {
       const c = context(app.view.state.doc, pos)
       this.headEl.innerHTML = ''
       this.headEl.append(
+        el('span', { class: 'desk-grip', draggable: 'true', title: 'גרירה לשינוי הסדר בתוך המערכת (או Alt+חץ למעלה/למטה)' }, '⋮⋮'),
         el('span', { class: 'desk-sys' }, s.name),
         el('span', { class: 'desk-lab' }, lab ? lab.label : ''),
         c.heading ? el('span', { class: 'desk-h' }, c.heading) : null,
@@ -187,6 +211,74 @@ export function createNotesDesk(pane) {
     v.focus()
   }
 
+
+  // ---------- שינוי סדר ----------
+  // הסדר של ביאורים נקבע לפי מקום הציון בגוף. "הזזה" מעבירה את תוכן הביאור למקום אחר ברצף של אותה מערכת,
+  // ושאר התכנים זזים מקום אחד. הציונים בגוף לא זזים. כל ההזזה היא צעד אחד ב־Undo.
+  function reorder(fromId, toId, after) {
+    const doc = app.view.state.doc
+    const sys = cards.get(fromId).node.attrs.sys
+    const slots = bodyNotes(doc).filter(x => x.node.attrs.sys === sys)
+    const ids = slots.map(x => x.node.attrs.id)
+    const i = ids.indexOf(fromId)
+    let j = ids.indexOf(toId)
+    if (i < 0 || j < 0) return
+    const contents = slots.map(x => x.node.content)
+    const [moved] = contents.splice(i, 1)
+    if (j > i) j--
+    contents.splice(after ? j + 1 : j, 0, moved)
+    const tr = app.view.state.tr
+    for (let k = slots.length - 1; k >= 0; k--) {
+      if (contents[k] === slots[k].node.content) continue
+      const { pos, node } = slots[k]
+      tr.replaceWith(pos + 1, pos + node.nodeSize - 1, contents[k])
+    }
+    if (!tr.docChanged) return
+    const target = ids[contents.indexOf(moved)]
+    app.view.dispatch(tr)
+    render()
+    const c = cards.get(target)
+    if (c) setTimeout(() => focusCard(c, 'end'), 0)
+    app.toast('סדר הביאורים עודכן. Ctrl+Z מבטל.')
+  }
+  function moveBy(card, dir) {
+    const seq = bodyNotes(app.view.state.doc).filter(x => x.node.attrs.sys === card.node.attrs.sys).map(x => x.node.attrs.id)
+    const i = seq.indexOf(card.id), j = i + dir
+    if (i < 0 || j < 0 || j >= seq.length) return
+    reorder(card.id, seq[j], dir > 0)
+  }
+
+  // ---------- הגוף לצד השולחן ----------
+  let bodyOn = app.prefs.deskBody !== false, bodyDoc = null
+  function drawBody() {
+    const doc = app.view.state.doc
+    if (bodyDoc === doc) return
+    bodyDoc = doc
+    side.innerHTML = ''
+    const inline = (node, host) => node.forEach(c => {
+      if (c.isText) host.append(c.text)
+      else if (c.type.name === 'hard_break') host.append(el('br'))
+      else if (c.type.name === 'note') {
+        const lab = app.labels.get(c.attrs.id), s = app.sys(c.attrs.sys)
+        const ref = el('sup', { class: 'desk-ref', 'data-nid': c.attrs.id, title: s.name + ' – לחיצה לעריכה', style: { '--nc': s.color } }, lab ? (lab.mark || lab.label || '•') : '•')
+        ref.addEventListener('click', () => { const card = cards.get(c.attrs.id); if (card && !card.dom.classList.contains('hidden')) focusCard(card, 'end') })
+        host.append(ref)
+      } else host.append(c.textContent)
+    })
+    doc.forEach(n => {
+      if (n.isTextblock) { const p = el(n.type.name === 'heading' ? 'h4' : 'p', {}); inline(n, p); side.append(p) }
+      else n.descendants(c => { if (c.isTextblock) { const p = el('p', { class: 'sub' }); inline(c, p); side.append(p); return false } return true })
+    })
+  }
+  function showBody(id) {
+    if (!bodyOn) return
+    drawBody()
+    side.querySelectorAll('.desk-ref.cur').forEach(x => x.classList.remove('cur'))
+    const ref = id && side.querySelector('.desk-ref[data-nid="' + CSS.escape(id) + '"]')
+    if (ref) { ref.classList.add('cur'); const p = ref.parentElement; const top = p.offsetTop - side.clientHeight / 3; side.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }) }
+  }
+  function setBody(on) { bodyOn = on; app.prefs.deskBody = on; app.savePrefs(); main.classList.toggle('with-body', on); if (on) { bodyDoc = null; showBody(app.activeInner?.isDesk ? app.activeInner.id : null) } }
+
   // ---------- כותרת השולחן: סינון והוספה ----------
   function renderHead() {
     head.innerHTML = ''
@@ -201,6 +293,7 @@ export function createNotesDesk(pane) {
     const count = el('span', { class: 'desk-count' })
     head.append(el('b', { class: 'desk-title' }, '❖ שולחן הביאורים'), sel, q, empty, count,
       el('span', { class: 'desk-hint' }, 'Tab / Ctrl+Enter – לביאור הבא · Esc – למקום בגוף · ' + keyName('F8') + ' – חזרה לכתיבה'),
+      el('label', { class: 'desk-chk', title: 'הצגת גוף החיבור לצד הביאורים' }, el('input', { type: 'checkbox', checked: bodyOn || null, onchange: e => setBody(e.target.checked) }), 'הגוף לצד'),
       el('button', { class: 'btn', onclick: () => gotoBody(app.activeInner?.isDesk ? app.activeInner.id : null) }, 'חזרה לגוף'))
     head._count = count
   }
@@ -234,6 +327,8 @@ export function createNotesDesk(pane) {
       list.append(c.dom)
     }
     applyFilter()
+    main.classList.toggle('with-body', bodyOn)
+    if (bodyOn) { bodyDoc = null; showBody(app.activeInner?.isDesk ? app.activeInner.id : null) }
   }
   // שינוי בחיבור שלא בא מהשולחן (ביטול, עריכה בגוף, החלפת לשונית) – מעדכנים
   const refresh = debounce(() => {
@@ -247,7 +342,8 @@ export function createNotesDesk(pane) {
       iv.focus()
     }
   }, 60)
-  app.on('doc', () => { if (!selfChange) refresh() })
+  const bodyRefresh = debounce(() => { if (active && bodyOn) { bodyDoc = null; showBody(app.activeInner?.isDesk ? app.activeInner.id : null) } }, 400)
+  app.on('doc', () => { if (!selfChange) refresh(); else bodyRefresh() })
   app.on('meta', () => { if (active) render() })
   app.on('tab', () => { for (const c of cards.values()) c.destroy(); cards.clear(); if (active) render() })
 

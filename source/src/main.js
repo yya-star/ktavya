@@ -132,7 +132,7 @@ function boot() {
   app.toast = (m, a, ms) => toast(m, a, ms)
   applyTheme()
 
-  const brand = el('div', { class: 'brand', title: 'כתב יד 1.4 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
+  const brand = el('div', { class: 'brand', title: 'כתב יד 1.5 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
   const tabsEl = el('div', { class: 'doctabs' })
   const saveEl = el('button', { class: 'savestate',onclick:()=>{
     const tab=app.tab

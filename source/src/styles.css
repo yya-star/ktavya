@@ -373,7 +373,7 @@ body:not(.theme-dark):not(.theme-sepia){--panel:#fafaf7;--paper:#fffefb;--bg:#ed
 .desk-chk{display:flex;gap:4px;align-items:center}
 .desk-count{color:var(--muted);font-variant-numeric:tabular-nums}
 .desk-hint{color:var(--muted);font-size:11.5px;margin-inline-start:auto}
-.desk-list{flex:1;overflow:auto;padding:14px 18px 40vh;display:flex;flex-direction:column;gap:10px;align-items:center}
+.desk-main{flex:1;display:flex;min-height:0}.desk-list{flex:1;overflow:auto;padding:14px 18px 40vh;display:flex;flex-direction:column;gap:10px;align-items:center}
 .desk-empty{color:var(--muted);padding:40px;font-size:15px}
 .desk-card{width:min(860px,100%);background:var(--paper,#fffdf8);border:1px solid #d8d9cd;border-inline-start:4px solid var(--nc);border-radius:6px;box-shadow:0 1px 4px #1c312410}
 .desk-card.cur{box-shadow:0 2px 14px #1c312430;border-color:var(--nc)}
@@ -462,3 +462,10 @@ body:not(.theme-dark):not(.theme-sepia){--panel:#fafaf7;--paper:#fffefb;--bg:#ed
 .bookmark-row{display:flex;align-items:center;gap:8px;margin-block:6px;flex-wrap:wrap}
 .bookmark-row input,.bookmark-row span{flex:1;min-width:8em}
 .menu .mi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;background:var(--acc-soft)}
+
+.flow-bodybox,.flow-notesbox{display:flow-root;min-width:0}.flow-notesbox>.flow-band:first-child:not(.flow-titles){background:linear-gradient(#96928c,#96928c) no-repeat top right/33% .5pt;padding-top:1.2mm}.flow-notesbox>.flow-bottom:first-child{border-top:0}.flow-probe{position:absolute;visibility:hidden;inset-inline:0}
+.desk-body{display:none;width:min(44%,560px);overflow:auto;border-inline-start:1px solid var(--line);background:var(--paper,#fffdf8);padding:18px 22px 40vh;font:16px/1.75 "Frank Ruhl Libre",serif;color:#333}
+.desk-main.with-body .desk-body{display:block}.desk-body h4{font-size:17px;text-align:center;margin:14px 0 6px}.desk-body p{margin:0 0 .6em;text-align:justify}.desk-body p.sub{font-size:.92em;color:#555}
+.desk-ref{color:var(--nc);font-weight:700;cursor:pointer;padding:0 1px;border-radius:3px}.desk-ref.cur{background:color-mix(in srgb,var(--nc) 25%,transparent);outline:1px solid var(--nc)}
+.desk-grip{cursor:grab;color:#9a9a8a;user-select:none;letter-spacing:-2px;padding-inline-end:2px}.desk-card.dragging{opacity:.45}.desk-card.drop-before{box-shadow:0 -3px 0 var(--acc)}.desk-card.drop-after{box-shadow:0 3px 0 var(--acc)}
+.ProseMirror [data-tpl]::before{content:"▤ פרק בתבנית: " attr(data-tpl-name);display:block;font:600 11px var(--ui-font);color:var(--acc);border-top:1px dashed var(--acc);padding-top:3px;margin-bottom:4px;text-align:start}

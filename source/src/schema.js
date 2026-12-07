@@ -83,12 +83,13 @@ export const schema = new Schema({
     },
     heading: {
       content: 'inline*', group: 'block', defining: true,
-      attrs: { ...blockAttrs, level: { default: 1 }, deco: { default: null }, numbered: { default: true }, subtitle: { default: null } },
-      parseDOM: [1, 2, 3, 4, 5, 6].map(l => ({ tag: 'h' + l, getAttrs: d => ({ ...parseBlockAttrs(d), level: Math.min(l, 4) }) })),
+      attrs: { ...blockAttrs, level: { default: 1 }, deco: { default: null }, numbered: { default: true }, subtitle: { default: null }, tpl: { default: null } },
+      parseDOM: [1, 2, 3, 4, 5, 6].map(l => ({ tag: 'h' + l, getAttrs: d => ({ ...parseBlockAttrs(d), level: Math.min(l, 4), tpl: d.getAttribute('data-tpl') || null }) })),
       toDOM(node) {
         const a = blockDomAttrs(node)
         a.class += ' hd hd' + node.attrs.level + (node.attrs.deco ? ' deco-' + node.attrs.deco : '')
         if (node.attrs.numbered === false) a['data-nonum'] = '1'
+        if (node.attrs.tpl) { a['data-tpl'] = node.attrs.tpl; a['data-tpl-name'] = { regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא', parallel: 'טקסט מקביל', doc: 'חזרה לתבנית החיבור' }[node.attrs.tpl] || node.attrs.tpl }
         return ['h' + node.attrs.level, a, 0]
       },
     },

@@ -25,6 +25,15 @@ export function measureIndent(p,apply=true) {
     w=(rect.right-second.right)/zoom-parseFloat(style.paddingRight||0)-parseFloat(style.borderRightWidth||0)
     if(w>rect.width/zoom*.65)w=0
   }
+  // פסקה של שתי שורות עם "אחרונה במרכז": השורה השנייה היא גם השורה הממורכזת.
+  // ההזחה דוחפת את המרכוז הצידה ובטור צר השניים מתנגשים, לכן המרכוז גובר והשורה מתמרכזת על כל הרוחב.
+  if(w>0 && style.textAlignLast==='center'){
+    const prev=p.style.getPropertyValue('--ky-indent')
+    p.style.setProperty('--ky-indent','0px')
+    const h=p.getBoundingClientRect().height/zoom-parseFloat(style.paddingTop||0)-parseFloat(style.paddingBottom||0)
+    if(prev)p.style.setProperty('--ky-indent',prev);else p.style.removeProperty('--ky-indent')
+    if(h<lh*2.5)w=0
+  }
   const width=Math.max(0,w||0);if(apply)p.style.setProperty('--ky-indent',width+'px');return width
 }
 export function installTypography(app) {

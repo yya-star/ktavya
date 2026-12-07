@@ -7,6 +7,7 @@ import { schema } from '../schema.js'
 import { computeNumbering, listLabels, leadRange, styleOf } from '../editor/plugins.js'
 import { MM, gematria, formatNumber } from '../util.js'
 import { docCSS } from '../docstyles.js'
+import { templateLayout, ensureSystemsAssigned } from '../model.js'
 
 const PT = 96 / 72
 
@@ -804,7 +805,22 @@ function runInClone(st, la, lb) {
 export async function layoutDocument(doc, meta, measureRoot, pagesRoot) {
   if(meta.layout.body.engine !== 'classic'){
     const {adaptiveLayout}=await import('./adaptive.js')
-    return adaptiveLayout(doc,meta,measureRoot,pagesRoot)
+    const segs=chapterSegments(doc,meta)
+    if(segs.length<2)return adaptiveLayout(doc,meta,measureRoot,pagesRoot)
+    // תבנית שונה לפרק: כל פרק מתחיל בעמוד חדש ומעומד בתבנית שלו, ומספור העמודים ממשיך
+    const start=performance.now(),all=[],issues=[],ledger=[]
+    let style=null
+    for(const s of segs){
+      const tmp=document.createElement('div')
+      const r=await adaptiveLayout(doc,s.meta,measureRoot,tmp,{range:[s.from,s.to],pageOffset:all.length})
+      if(!style)style=tmp.querySelector(':scope > style')
+      all.push(...r.pages);issues.push(...r.issues);ledger.push(...r.ledger)
+    }
+    const headPages=new Map()
+    all.forEach((p,i)=>{for(const h of p.querySelectorAll('h1,h2,h3,h4'))if(!headPages.has(h.dataset.bid))headPages.set(h.dataset.bid,i)})
+    for(const x of all.flatMap(p=>[...p.querySelectorAll('.tocp')]))x.textContent=headPages.has(x.dataset.target)?pageLabel(meta,headPages.get(x.dataset.target)):''
+    pagesRoot.replaceChildren(...(style?[style]:[]),...all)
+    return {pages:all,els:all,issues,timing:{measure:performance.now()-start,paginate:0,build:0},ledger}
   }
   const t0 = performance.now()
   const M = await measure(doc, meta, measureRoot)
@@ -815,4 +831,21 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot) {
   const els = buildPages(meta, M, pages, pagesRoot)
   const t3 = performance.now()
   return { M, pages, els, timing: { measure: t1 - t0, paginate: t2 - t1, build: t3 - t2 }, issues: M.issues }
+}
+
+// פרקים בתבנית משלהם: כותרת עם המאפיין tpl פותחת קטע חדש. 'doc' חוזר לתבנית החיבור.
+export function segmentMeta(meta, tpl) {
+  if (!tpl || tpl === 'doc' || tpl === meta.layout.template) return meta
+  const m = JSON.parse(JSON.stringify(meta))
+  const saved = meta.layouts && meta.layouts[tpl]
+  m.layout = saved ? JSON.parse(JSON.stringify(saved)) : templateLayout(tpl, meta.systems)
+  m.layout.page = JSON.parse(JSON.stringify(meta.layout.page))
+  m.layout.body.engine = meta.layout.body.engine
+  ensureSystemsAssigned(m)
+  return m
+}
+export function chapterSegments(doc, meta) {
+  const segs = [{ from: 0, tpl: null }]
+  doc.forEach((n, pos, i) => { if (n.type.name === 'heading' && n.attrs.tpl && i > 0) segs.push({ from: i, tpl: n.attrs.tpl }); else if (n.type.name === 'heading' && n.attrs.tpl && i === 0) segs[0].tpl = n.attrs.tpl })
+  return segs.map((s, k) => ({ ...s, to: k + 1 < segs.length ? segs[k + 1].from : doc.childCount, meta: segmentMeta(meta, s.tpl) }))
 }
