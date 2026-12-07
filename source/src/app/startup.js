@@ -1,4 +1,4 @@
-// טעינה בפתיחת התוכנה: שחזור הלשוניות מהטיוטות, חיבור חדש פעיל, ושמירה אוטומטית לקובץ
+// טעינה בפתיחת התוכנה: שחזור הלשוניות מהטיוטות, מיקוד בחיבור האחרון (או חיבור חדש לפי העדפה), ושמירה אוטומטית לקובץ
 import { app } from '../ctx.js'
 import { store, parseFile } from '../storage.js'
 import { versionsDialog } from '../ui/dialogs.js'
@@ -14,10 +14,13 @@ export class Startup {
   async run() {
     await this.restoreTabs()
     if (!app.tabs.length) await this.newTab()
-    // בפתיחת התוכנה: חיבור חדש וריק פעיל (החיבורים הקודמים נשארים בלשוניות). חיבור ריק קיים משמש שוב.
-    if (app.prefs.startNew !== false && this.restored) this.fresh = this.findFreshTab() || await this.newTab()
-    const active = this.fresh || app.tabs.find(t => t.docId === app.prefs.activeTab) || app.tabs[0]
+    // 2.4: בפתיחה ממשיכים בחיבור האחרון (הלשונית שהייתה פעילה). חיבור חדש וריק בפתיחה הוא העדפה (prefs.startNew === true);
+    // אז מוצגת הודעה עם כפתור חזרה לחיבור האחרון, כדי שלא ייראה כאילו הטיוטה נעלמה. חיבור ריק קיים משמש שוב.
+    const last = app.tabs.find(t => t.docId === app.prefs.activeTab) || app.tabs.at(-1)
+    if (app.prefs.startNew === true && this.restored) this.fresh = this.findFreshTab() || await this.newTab()
+    const active = this.fresh || last || app.tabs[0]
     F.switchTab(active)
+    if (this.fresh && last && last !== this.fresh && !this.prevRun) toast('החיבורים הקודמים פתוחים בלשוניות.', [{ label: 'חזרה ל"' + (last.meta.title || 'החיבור האחרון') + '"', run: () => F.switchTab(last) }], 7000)
     app.prefs.openTabs = app.tabs.map(t => t.docId); app.savePrefs()
     if (this.prevRun && this.restored) toast('התוכנה לא נסגרה כראוי בפעם הקודמת – שוחזרו ' + this.restored + ' חיבורים מהטיוטה האוטומטית.', [{ label: 'גרסאות', run: () => versionsDialog() }], 9000)
     try { await store.allDrafts(); store.available = true } catch (e) { store.available = false }

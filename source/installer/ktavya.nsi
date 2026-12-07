@@ -1,5 +1,5 @@
 ﻿; כתביא – קובץ התקנה ל־Windows (NSIS 3).
-; בנייה (גם ב־Linux):  makensis -DVERSION=2.1 -DAPPEXE=<נתיב ל־Ktavya.exe> -DOUTFILE=<פלט> ktavya.nsi
+; בנייה (גם ב־Linux):  makensis -DVERSION=2.4 -DAPPEXE=<נתיב ל־Ktavya.exe> -DOUTFILE=<פלט> ktavya.nsi
 ; התקנה למשתמש הנוכחי בלבד (בלי הרשאות מנהל): %LOCALAPPDATA%\Programs\Ktavya
 Unicode true
 !ifndef VERSION
@@ -32,6 +32,9 @@ VIAddVersionKey /LANG=1037 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1037 "LegalCopyright" " "
 
 !include "MUI2.nsh"
+!include "Sections.nsh"
+!include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !define MUI_ICON "..\windows-exe-go\ktavya.ico"
 !define MUI_UNICON "..\windows-exe-go\ktavya.ico"
 !define MUI_ABORTWARNING
@@ -52,6 +55,12 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" " "
 Section "${APPNAME} (חובה)" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
+  ; 2.4: בשדרוג – המפעיל של הגרסה הקודמת עשוי לפעול עדיין (הוא ממתין עד 20 שניות כדי להגדיל את החלון).
+  ; סוגרים רק אותו (Ktavya.exe), לא את הדפדפן: החלון הפתוח והטיוטות לא נפגעים.
+  nsExec::Exec 'taskkill /IM Ktavya.exe /F'
+  Pop $0
+  Sleep 300
+  ClearErrors
   File "/oname=Ktavya.exe" "${APPEXE}"
   File "/oname=Ktavya.ico" "..\windows-exe-go\ktavya.ico"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -65,6 +74,9 @@ Section "${APPNAME} (חובה)" SecMain
   WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
+  IntFmt $0 "0x%08X" $0
+  WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" "$0"
   ; תפריט התחל
   CreateShortcut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\Ktavya.exe" "" "$INSTDIR\Ktavya.exe" 0
 SectionEnd
@@ -75,10 +87,15 @@ SectionEnd
 
 Section "פתיחת קובצי ‎.ktav בלחיצה כפולה" SecAssoc
   WriteRegStr HKCU "Software\Classes\.ktav" "" "${PROGID}"
+  ; 2.4: גם ברשימת "פתח באמצעות", כדי שאפשר יהיה לבחור בכתביא אם Windows שמר בחירה אחרת
+  WriteRegStr HKCU "Software\Classes\.ktav\OpenWithProgids" "${PROGID}" ""
+  WriteRegStr HKCU "Software\Classes\${PROGID}" "FriendlyTypeName" "חיבור ${APPNAME}"
   WriteRegStr HKCU "Software\Classes\${PROGID}" "" "חיבור ${APPNAME}"
   WriteRegStr HKCU "Software\Classes\${PROGID}\DefaultIcon" "" "$INSTDIR\Ktavya.ico"
   WriteRegStr HKCU "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
   WriteRegStr HKCU "Software\Ktavya" "Assoc" "1"
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\SupportedTypes" ".ktav" ""
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -88,19 +105,44 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} "חיבורים שנשמרו (גם בגרסאות 'כתב יד' הקודמות) ייפתחו ב־${APPNAME} בלחיצה כפולה."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
+; 2.4: בשדרוג נשמרות הבחירות של ההתקנה הקודמת (קיצור דרך בשולחן העבודה, שיוך ‎.ktav).
+; הקובץ נכתב תמיד לאותה תיקייה, ולכן כתובת ה־HTML (%LOCALAPPDATA%\KtavYad-Studio\KtavYad.html) לא משתנה והטיוטות שבדפדפן נשארות.
+Function .onInit
+  ReadRegStr $0 HKCU "Software\Ktavya" "InstallDir"
+  ${If} $0 != ""
+    ${IfNot} ${FileExists} "$DESKTOP\${APPNAME}.lnk"
+      !insertmacro UnselectSection ${SecDesktop}
+    ${EndIf}
+    ReadRegStr $1 HKCU "Software\Ktavya" "Assoc"
+    ${If} $1 != "1"
+      !insertmacro UnselectSection ${SecAssoc}
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 Section "Uninstall"
+  nsExec::Exec 'taskkill /IM Ktavya.exe /F'
+  Pop $0
   Delete "$INSTDIR\Ktavya.exe"
   Delete "$INSTDIR\Ktavya.ico"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   Delete "$DESKTOP\${APPNAME}.lnk"
+  ; שיוך ‎.ktav: מוחקים רק את מה שכתביא רשם (אם ‎.ktav כבר שויך לתוכנה אחרת – לא נוגעים בשיוך שלה)
+  DeleteRegValue HKCU "Software\Classes\.ktav\OpenWithProgids" "${PROGID}"
+  DeleteRegKey /ifempty HKCU "Software\Classes\.ktav\OpenWithProgids"
   ReadRegStr $0 HKCU "Software\Classes\.ktav" ""
-  StrCmp $0 "${PROGID}" 0 +2
-    DeleteRegKey HKCU "Software\Classes\.ktav"
+  ${If} $0 == "${PROGID}"
+    DeleteRegValue HKCU "Software\Classes\.ktav" ""
+  ${EndIf}
+  DeleteRegKey /ifempty HKCU "Software\Classes\.ktav"
   DeleteRegKey HKCU "Software\Classes\${PROGID}"
+  DeleteRegKey HKCU "Software\Classes\Applications\Ktavya.exe"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Ktavya"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; החיבורים והטיוטות אינם נמחקים: הם נשמרים בדפדפן ובקובצי ‎.ktav של המשתמש.
+  ; גם %LOCALAPPDATA%\KtavYad-Studio נשאר (משמש גם את הקובץ הנייד Ktavya-X.Y.exe). מוחקים רק קובצי פתיחה זמניים.
+  RMDir /r "$LOCALAPPDATA\KtavYad-Studio\open"
 SectionEnd

@@ -288,13 +288,14 @@ export async function readDocx(buffer) {
     const allRows = table.getElementsByTagNameNS(table.namespaceURI, 'tr')
     if (!rows.length || allRows.length !== rows.length) return null
     const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
-    if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
     for (const tag of ['vMerge','hMerge','gridBefore','gridAfter','sdt','customXml','ins','del']) {
       if (table.getElementsByTagNameNS(table.namespaceURI, tag).length) return null
     }
     // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
+    // (2.4: הבדיקה הייתה לפני הגדרת widthOf וזרקה שגיאה בכל טבלה)
+    if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
     const nodes = grid.map((cells,index) => {
       const header = child(child(rows[index], 'trPr'), 'tblHeader')
       const cellType = header && !['false','0','off'].includes(attr(header,'val')) ? schema.nodes.table_header : schema.nodes.table_cell

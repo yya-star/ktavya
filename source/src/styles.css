@@ -604,3 +604,14 @@ section.titlepage.tp-full{border-top:3px double #6b4a22;border-bottom:3px double
 .page section.titlepage.tp-frame{border:4px double #6b4a22;padding:9% 8%}
 .page section.titlepage.tp-gate{padding:50% 28% 22%}
 .page section.titlepage.tp-full{border-top:3px double #6b4a22;border-bottom:3px double #6b4a22;padding:6% 4%}
+
+/* 2.4: רוחב חלונית הצד משתנה בגרירה (ui/workspace.js › installSideResizer) */
+.outline{width:var(--side-w,270px)}
+.side-resizer{flex:none;width:6px;margin-inline:-3px;cursor:col-resize;touch-action:none;background:transparent;position:relative;z-index:5}
+.side-resizer:hover,.side-resizer:focus-visible,body.side-resizing .side-resizer{background:var(--acc2)}
+.side-resizer.hidden{display:none}
+body.side-resizing,body.side-resizing *{cursor:col-resize!important;user-select:none}
+body.side-resizing .outline{transition:none}
+body.focus .side-resizer{display:none}
+@media(max-width:1000px){.main[style*="--side-w"] .outline{max-width:none}}
+@media(max-width:900px){.side-resizer{display:none}}

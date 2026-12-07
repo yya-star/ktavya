@@ -4,7 +4,7 @@ import { schema } from './schema.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from './model.js'
 import { clone, hashString } from './util.js'
 
-export const GENERATOR = 'כתביא 2.3'
+export const GENERATOR = 'כתביא 2.4'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {
@@ -173,7 +173,7 @@ export function loadPrefs() {
   try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') } catch (e) { }
   return {
     view: 'write', zoom: 1, pageZoom: 0.6, outline: true, theme: 'light', ribbonTab: 'home', compactRibbon: true,
-    ribbon: { hidden: [], order: [] }, keys: {}, openTabs: [], activeTab: null, startNew: true, autosaveMin: 5, spread: false, outlineTab: 'struct',
+    ribbon: { hidden: [], order: [] }, keys: {}, openTabs: [], activeTab: null, startNew: false, autosaveMin: 5, spread: false, outlineTab: 'struct',
     ...p,
   }
 }

@@ -138,7 +138,7 @@ export class FindBar {
       el('option', { value: 'doc' }, 'בחיבור הנוכחי'), el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'), el('option', { value: 'all' }, 'גם בחיבורים השמורים בדפדפן'))
     const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; this.doSearch() } }), ' ' + label)
     this.rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'החלף הכול'))
-    this.toggle = el('button', { class: 'btn sm' }, 'החלפה')
+    this.toggle = el('button', { class: 'btn sm ftoggle', title: 'הצגת שורת ההחלפה (Ctrl+H)', 'aria-expanded': 'false' }, 'החלפה ▾')
     this.toggle.onclick = () => { this.showReplacement(this.rowR.style.display === 'none'); (this.rowR.style.display === 'none' ? q : r).focus() }
     this.box = el('div', { class: 'findbar' },
       el('div', { class: 'fr' }, q, this.toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => this.step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => this.step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => this.close() }, '✕')),
@@ -151,6 +151,7 @@ export class FindBar {
   showReplacement(show) {
     this.rowR.style.display = show ? '' : 'none'
     this.toggle.setAttribute('aria-expanded', String(show))
+    this.toggle.textContent = show ? 'החלפה ▴' : 'החלפה ▾'
   }
 
   ensureCurrent() {
@@ -321,12 +322,16 @@ export class FindBar {
     this.doSearch()
   }
 
+  // 2.4: Ctrl+F פותח את השורה; אם היא כבר פתוחה עם החלפה – ההחלפה נשארת. Ctrl+H חושף את שורת ההחלפה
+  // ושומר את השאילתה (כשיש כבר מה לחפש, הסמן עובר לשדה ההחלפה).
   open(withReplace) {
+    const wasOpen = this.box.classList.contains('open')
     this.box.classList.add('open')
-    this.showReplacement(withReplace)
+    if (withReplace || !wasOpen) this.showReplacement(!!withReplace)
     const sel = app.view.state.selection, q = this.q
-    if (!sel.empty && sel.to - sel.from < 60) q.value = app.view.state.doc.textBetween(sel.from, sel.to)
-    q.focus(); q.select()
+    const picked = !sel.empty && sel.to - sel.from < 60
+    if (picked) q.value = app.view.state.doc.textBetween(sel.from, sel.to)
+    if (withReplace && wasOpen && q.value && !picked) { this.r.focus(); this.r.select() } else { q.focus(); q.select() }
     this.doSearch()
   }
 

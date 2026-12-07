@@ -360,8 +360,9 @@ function moveBlock(dir) {
 
 // ----- יישום -----
 def('palette', 'פלטת פקודות', 'יישום', () => app.ui.palette(), { key: 'F2', icon: '⌘' })
-def('find', 'חיפוש', 'סקירה', () => app.ui.find(false), { key: 'Mod-f', icon: '🔍' })
-def('replace', 'חיפוש והחלפה', 'סקירה', () => app.ui.find(true), { key: 'Mod-h', icon: '🔁' })
+def('find', 'חיפוש והחלפה', 'סקירה', () => app.ui.find(false), { key: 'Mod-f', icon: '🔍', desc: 'חיפוש בחיבור; הכפתור "החלפה" בשורת החיפוש פותח את שורת ההחלפה (גם Ctrl+H)' })
+def('notes_side', 'כפתורי הוספת ביאור בצד ימין של הסרגל', 'יישום', () => { app.prefs.notesSide = app.prefs.notesSide === 'right' ? 'left' : 'right'; app.savePrefs(); app.emit('ribbon'); return true }, { icon: '⇥', active: () => app.prefs.notesSide === 'right' })
+def('replace', 'החלפה', 'סקירה', () => app.ui.find(true), { key: 'Mod-h', icon: '🔁' })
 def('save', 'שמירה', 'קובץ', () => app.file.save(), { key: 'Mod-s', icon: '💾' })
 def('save_as', 'שמירה בשם', 'קובץ', () => app.file.saveAs(), { key: 'Mod-Shift-s', icon: '💾…' })
 def('open', 'פתיחת קובץ', 'קובץ', () => app.file.open(), { key: 'Mod-o', icon: '📂' })

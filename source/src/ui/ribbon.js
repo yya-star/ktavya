@@ -61,7 +61,7 @@ export const RIBBON = [
     { id: 'p_more', name: 'עמוד מלא וניקוי', items: ['fill_page:lbl', M('ניקוי ליטוש', '⌫', ['pl_clear', 'pl_clear_all'], false)] },
   ] },
   { id: 'review', name: 'סקירה', groups: [
-    { id: 'r_find', name: 'חיפוש', items: ['find:big', 'replace:big'] },
+    { id: 'r_find', name: 'חיפוש', items: ['find:big'] },  // 2.4: כפתור אחד; ההחלפה נפתחת מתוך שורת החיפוש (Ctrl+H נשאר)
     { id: 'r_author', name: 'בירורים', items: ['query:big', 'queries:big'] },
     { id: 'r_info', name: 'כלים', items: ['word_count:lbl', 'bookmarks:lbl', 'extensions:lbl'] },
   ] },
@@ -96,6 +96,8 @@ export function buildRibbon(tabsEl, bodyEl) {
     }
     const order = (prefs.ribbon.order && prefs.ribbon.order[t.id]) || []
     groups = [...groups].sort((a, b) => { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) })
+    // 2.4: כפתורי הוספת ביאור בצד ימין של הסרגל (prefs.notesSide = 'right'); ברירת המחדל: במקומם הרגיל
+    if (prefs.notesSide === 'right') groups = [...groups.filter(isNotesGroup), ...groups.filter(g => !isNotesGroup(g))]
     for (const g of groups) {
       if (prefs.ribbon.hidden.includes(g.id)) continue
       const body = el('div', { class: 'rgroup-body' })
@@ -113,6 +115,12 @@ export function buildRibbon(tabsEl, bodyEl) {
   app.on('ribbon', () => { renderTabs(); renderBody() })
   return { renderBody }
 }
+
+const isNotesGroup = g => g.items.some(it => it === '@notes' || it === '@notesbig')
+export function setNotesSide(side) { app.prefs.notesSide = side; app.savePrefs(); app.emit('ribbon') }
+const notesSideItem = () => app.prefs.notesSide === 'right'
+  ? { label: 'כפתורי הביאורים במקומם הרגיל (שמאל)', run: () => setNotesSide('left') }
+  : { label: 'כפתורי הביאורים בצד ימין של הסרגל', run: () => setNotesSide('right') }
 
 function cmdButton(id, mode, groupId) {
   const c = commands.get(id)
@@ -236,7 +244,9 @@ function special(kind, g) {
     add.onmousedown=e=>e.preventDefault()
     add.onclick=()=>runCommand('note:'+picker.value)
     picker.onchange=()=>{app.prefs.quickNoteSystem=picker.value;app.savePrefs();add.focus()}
-    return el('div',{class:'note-split'},add,picker)
+    const split = el('div',{class:'note-split'},add,picker)
+    split.addEventListener('contextmenu', e => { e.preventDefault(); menu({ x: e.clientX, y: e.clientY }, [notesSideItem(), { label: 'התאמת הסרגל…', run: () => app.ui.settings('ui') }]) })
+    return split
   }
   if (kind === 'hgallery') {
     const wrap = el('div', { class: 'hgal' })

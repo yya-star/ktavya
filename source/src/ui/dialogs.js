@@ -336,7 +336,8 @@ export function settingsDialog(startTab = 'write') {
       }, 'כפתורים קומפקטיים'), 'me'),
       ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
       ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
-      ...row('בפתיחת התוכנה', sel([['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)'], ['0', 'המשך בחיבור האחרון']], p.startNew !== false ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
+      ...row('כפתורי הוספת ביאור', sel([['left', 'במקומם הרגיל (בצד שמאל של הסרגל)'], ['right', 'בצד ימין של הסרגל']], p.notesSide === 'right' ? 'right' : 'left', v => { p.notesSide = v; app.savePrefs(); app.emit('ribbon') }), 'me'),
+      ...row('בפתיחת התוכנה', sel([['0', 'המשך בחיבור האחרון (ברירת מחדל)'], ['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)']], p.startNew === true ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
       ...row('שמירה אוטומטית לקובץ', sel([['0', 'כבויה (רק טיוטה בדפדפן)'], ['1', 'כל דקה'], ['2', 'כל 2 דקות'], ['5', 'כל 5 דקות'], ['10', 'כל 10 דקות'], ['15', 'כל 15 דקות']], String(p.autosaveMin ?? 5), v => { p.autosaveMin = +v; app.savePrefs() }), 'me'),
     ))
     c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'התאמת הסרגל ', scope('me')))

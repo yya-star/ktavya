@@ -1,6 +1,7 @@
 // כתביא – מפעיל לווינדוס: שומר את התוכנה בתיקייה קבועה ופותח אותה בחלון יישום של Edge/Chrome.
 // קובץ שמועבר בשורת הפקודה (לחיצה כפולה על ‎.ktav אחרי ההתקנה) נפתח בתוכנה:
 // המפעיל כותב אותו לקובץ open/<n>.js ליד ה־HTML ומעביר ?open=<n>, והתוכנה טוענת אותו (app/startup.js).
+// החלון נפתח על כל המסך (maximize_windows.go).
 // התיקייה נשארת KtavYad-Studio כדי שהטיוטות וההגדרות מגרסאות קודמות יישמרו.
 package main
 
@@ -72,9 +73,11 @@ func main() {
 		filepath.Join(os.Getenv("ProgramFiles(x86)"), `Google\Chrome\Application\chrome.exe`),
 		filepath.Join(os.Getenv("LOCALAPPDATA"), `Google\Chrome\Application\chrome.exe`),
 	}
+	before := snapshotWindows()
 	for _, c := range cands {
 		if _, err := os.Stat(c); err == nil {
-			if exec.Command(c, "--app="+url).Start() == nil {
+			if exec.Command(c, "--app="+url, "--start-maximized").Start() == nil {
+				maximizeNew(before)
 				return
 			}
 		}
