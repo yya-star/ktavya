@@ -27,9 +27,8 @@ export const RIBBON = [
     { id: 't_para', name: 'צורת הפסקה', items: ['indent2:big', 'last_center:big', 'dropcap:big'] },
     { id: 't_lead', name: 'דיבור המתחיל', items: ['lead_more:lbl', 'lead_less:lbl', 'lead_until:lbl'] },
     { id: 't_chars', name: 'סגנון לטקסט מסומן', items: ['mark_dibur:lbl', 'mark_source:lbl', 'mark_quote:lbl', 'mark_spaced:lbl', 'mark_rashi:lbl', 'mark_inline_note:lbl'] },
-    { id: 't_br', name: 'סוגריים וסגנונות', items: ['brackets:big', 'styles_pane:lbl', 'style_by_word:lbl'] },
-    { id: 't_txt', name: 'טקסט עברי', items: ['text_tools:big', 'special_chars:lbl'] },
-    { id: 't_div', name: 'מפריד', items: [M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'])] },
+    { id: 't_br', name: 'סוגריים וסגנון לפי מילה', items: ['brackets:big', 'style_by_word:lbl'] },
+    { id: 't_txt', name: 'טקסט עברי', items: ['text_tools:big', 'special_chars:lbl', M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'], false)] },
   ] },
   { id: 'headings', name: 'כותרות', groups: [
     { id: 'hd_lv', name: 'רמת כותרת', items: ['h1:big', 'h2:big', 'h3:big', 'h4:big', 'style_body:big', 'heading_nonum:lbl'] },
@@ -37,7 +36,7 @@ export const RIBBON = [
     { id: 'hd_gal', name: 'עיצוב הכותרת', items: ['@hgallery'] },
   ] },
   { id: 'insert', name: 'הוספה', groups: [
-    { id: 'i_obj', name: 'תוכן', items: ['table:big', 'image:big', 'toc:big', 'title_page:big'] },
+    { id: 'i_obj', name: 'תוכן', items: ['table:big', 'image:big', 'toc:big', M('דף שער', '📖', ['title_page_plain', 'title_page_frame', 'title_page_gate', 'title_page_full'])] },
     { id: 'i_img', name: 'תמונה מסומנת', items: ['image_props:lbl', 'image_crop:lbl', 'image_caption:lbl', 'image_wrap:lbl', M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false)] },
     { id: 'i_struct', name: 'מבנה', items: ['page_break:lbl', 'hard_break:lbl', 'special_chars:lbl', M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'], false)] },
     { id: 'i_tbl', name: 'טבלה קיימת', items: [M('שורות ועמודות', '▦', ['table_row', 'table_col', 'table_delrow', 'table_delcol', '-', 'table_merge', 'table_split', '-', 'table_delete'])] },
@@ -46,19 +45,20 @@ export const RIBBON = [
     { id: 'n_add', name: 'ביאור חדש', items: ['@notesbig'] },
     { id: 'n_desk', name: 'עבודה על ביאורים', items: ['view_notes:big', 'transfer:lbl', 'note_delete:lbl', 'orphans:lbl'] },
     { id: 'n_nav', name: 'מעבר', items: ['note_prev:lbl', 'note_next:lbl', M('לפי מערכת', '', ['note_prev_same', 'note_next_same'], false)] },
+    { id: 'n_edit', name: 'צורת הכתיבה', items: [M('כתיבת ביאורים', '✎', ['note_edit_line', 'note_edit_paragraph', 'note_edit_inline', 'note_edit_popup', 'note_edit_panel'])] },
     { id: 'n_cfg', name: 'הגדרה', items: ['systems_settings:big'] },
   ] },
   { id: 'layout', name: 'עימוד ספר', groups: [
     { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl'] },
     { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header'] },
-    { id: 'l_press', name: 'ספר לדפוס', items: ['title_page:lbl', 'print_press:lbl', 'fill_page:lbl'] },
+    { id: 'l_press', name: 'ספר לדפוס', items: [M('דף שער', '📖', ['title_page_plain', 'title_page_frame', 'title_page_gate', 'title_page_full'], false), 'print_press:lbl', 'fill_page:lbl'] },
     { id: 'l_more', name: 'מדורים והפקה', items: ['layout_settings:big', '@profile'] },
   ] },
   { id: 'polish', name: 'ליטוש עמוד', groups: [
     { id: 'p_flow', name: 'מעבר עמוד', items: ['pl_break:big', 'pl_lock:big', 'pl_unlock:lbl'] },
     { id: 'p_keep', name: 'שמירה יחד', items: ['pl_keep:lbl', 'pl_keepnext:lbl', 'pl_nudge:lbl', 'pl_unnudge:lbl'] },
     { id: 'p_fit', name: 'התאמת פסקה', items: ['pl_fit_less:big', 'pl_fit_more:big', 'pl_tighter:lbl', 'pl_looser:lbl', 'pl_track0:lbl'] },
-    { id: 'p_more', name: 'עמוד מלא', items: ['fill_page:lbl', 'pl_clear:lbl', M('ניקוי', '⌫', ['pl_clear', 'pl_clear_all'], false)] },
+    { id: 'p_more', name: 'עמוד מלא וניקוי', items: ['fill_page:lbl', M('ניקוי ליטוש', '⌫', ['pl_clear', 'pl_clear_all'], false)] },
   ] },
   { id: 'review', name: 'סקירה', groups: [
     { id: 'r_find', name: 'חיפוש', items: ['find:big', 'replace:big'] },
@@ -120,8 +120,8 @@ function cmdButton(id, mode, groupId) {
   if (app.prefs.ribbon.hidden.includes(id)) return null
   const keys = shortcutMap()
   const k = Object.entries(keys).find(([, v]) => v === id)
-  const title = c.name + (k ? '  (' + keyName(k[0]) + ')' : '')
-  const b = el('button', { class: 'rb' + (mode === 'big' ? ' big' : ''), title, 'data-cmd': id })
+  const title = c.name + (k ? '  (' + keyName(k[0]) + ')' : '') + (c.desc ? '\n' + c.desc : '')
+  const b = el('button', { class: 'rb' + (mode === 'big' ? ' big' : ''), title, 'aria-label': c.name, 'data-cmd': id })
   if (mode === 'big') b.append(el('span', { class: 'ic', html: c.icon || '•' }), el('span', { class: 'lbl' }, c.short || shortName(c.name)))
   else if (mode === 'lbl') { b.classList.add('lblb'); b.append(el('span', { class: 'ic-s', html: c.icon || '' }), el('span', { class: 'lbl' }, c.short || shortName(c.name))) }
   else b.innerHTML = c.icon || c.name
@@ -149,7 +149,8 @@ function menuButton(it, g) {
     if (id === '-') return '-'
     const c = commands.get(id); if (!c) return null
     const k = Object.entries(keys).find(([, v]) => v === id)
-    return { html: '<span class="mi-ic">' + (c.icon || '') + '</span> ' + c.name.replace(/^טבלה: /, ''), key: k ? keyName(k[0]) : '', run: () => runCommand(id) }
+    const on = c.active ? (() => { try { return !!c.active(app.view.state) } catch { return false } })() : false
+    return { html: '<span class="mi-ic">' + (on ? '✓' : (c.icon || '')) + '</span> ' + c.name.replace(/^(טבלה|עריכת ביאורים): /, ''), title: c.desc || '', key: k ? keyName(k[0]) : '', run: () => runCommand(id) }
   }).filter(Boolean)))
   return b
 }

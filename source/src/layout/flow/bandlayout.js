@@ -8,6 +8,7 @@
 import {FootLayout} from './footlayout.js'
 import {Stream, elem, px, countLines} from './stream.js'
 import {measureIndent} from '../typography.js'
+import {MM} from '../../util.js'
 
 const NOTE_LANES=['right','left','bottom']
 const EMPTY=()=>new Stream([])
@@ -62,7 +63,10 @@ export class BandLayout extends FootLayout {
     return true
   }
 
-  // גמרא ושולחן ערוך: כתר, ואז רצועות של צד־גוף־צד עד שהגוף של העמוד נגמר
+  // גמרא ושולחן ערוך (מ־2.3): כתר, ואז פירושי הצד כטורים צפים משני צדי הגוף, והגוף זורם ביניהם.
+  // הדפדפן עצמו שובר את שורות הגוף סביב הטורים, ולכן כשפירוש נגמר הגוף מתרחב בדיוק מהשורה הבאה
+  // (בלי מדרגה של רצועה חדשה, בלי חיתוך מחדש של הפירוש ובלי שורות יתומות של פירוש מתחת לגוף).
+  // כשהגוף של העמוד נגמר והפירושים ארוכים ממנו, הם נחתכים בגובה סוף הגוף וממשיכים מתחתיו ברוחב מלא.
   around(B,S,led){
     const L=this.L,[s0,s1]=this.sides(S),ratio=L.body.sideWidth||.26
     if(this.template==='gemara'&&B.pending&&s0.pending&&s1.pending){
@@ -75,14 +79,40 @@ export class BandLayout extends FootLayout {
         else this.vTail=h.row.getBoundingClientRect().bottom
       }
     }
-    for(let guard=0;B.pending&&guard<12;guard++){
-      const cap=this.room()-1;if(cap<14)break
-      const streams=[],widths=[]
-      if(s0.pending){streams.push(s0);widths.push(ratio)}
-      streams.push(B);widths.push(Math.max(.16,1-ratio*((s0.pending?1:0)+(s1.pending?1:0))))
-      if(s1.pending){streams.push(s1);widths.push(ratio)}
-      if(!this.band(streams,widths,streams.length>1?'flow-sides':'flow-body',cap,led))break
+    if(!B.pending)return
+    const top=this.vTail,cap=this.room()-1;if(cap<14)return
+    const gap=3*MM,sw=Math.round(Math.max(40,(this.g.cw-2*gap)*Math.min(.42,ratio)))
+    const box=elem('div','flow-wrap');this.body.append(box)
+    const sides=[]
+    ;[s0,s1].forEach((s,i)=>{
+      if(!s.pending)return
+      const f=elem('div','flow-side '+(i?'side-b':'side-a'));f.style.width=px(sw);box.append(f)
+      const x={s,f,i,save:s.fork(),l:[],wk:'wrap|'+sw+'|'+i}
+      s.consume(f,cap,x.l,Infinity,top,x.wk)
+      if(!x.l.length){f.remove();return}
+      sides.push(x)
+    })
+    // הגוף: בלי מטמון גבהים, כי רוחב השורות תלוי בטורים הצפים
+    const bl=[],c=Stream.cache;Stream.cache=null
+    try{B.consume(box,cap,bl,Infinity,top)}finally{Stream.cache=c}
+    const pcs=[...box.children].filter(x=>x.classList.contains('flow-piece'))
+    if(!B.pending&&pcs.length&&sides.length){
+      const yb=pcs.at(-1).getBoundingClientRect().bottom
+      const lh=Math.max(...sides.map(x=>parseFloat(getComputedStyle(x.f.querySelector('.flow-note')||x.f).lineHeight)||16))
+      const over=sides.map(x=>x.f.getBoundingClientRect().bottom-yb)
+      // פירוש שגולש מעט (עד 4 שורות) נשאר בטור שלו; גלישה גדולה ממשיכה מתחת לגוף ברוחב מלא
+      // ובלי מקום מתחת לגוף (פחות מ־5 שורות) – אין טעם בשורה רחבה אחת; הפירוש ממשיך בטור שלו
+      if(Math.max(...over)>4*lh+1&&this.colTop+this.g.ch-yb>5*lh)sides.forEach((x,j)=>{
+        if(over[j]<=1)return
+        x.f.replaceChildren();x.s.i=x.save.i;x.s.k=x.save.k;x.l=[]
+        x.s.consume(x.f,yb-top,x.l,Infinity,top,x.wk)
+        x.f.style.minHeight=px(yb-top)
+      })
     }
+    for(const x of sides)led.push(...x.l)
+    led.push(...bl)
+    if(!box.children.length){box.remove();return}
+    this.vTail=Math.max(top,box.getBoundingClientRect().bottom)
   }
 
   // הפירושים שנשארו ממשיכים מתחת לגוף: זוג מאוזן, ואז הארוך לרוחב מלא
@@ -90,8 +120,10 @@ export class BandLayout extends FootLayout {
     const [s0,s1]=this.sides(S)
     const top=()=>this.vTail
     const end=this.colTop+limit
-    if(s0.pending&&s1.pending&&end-top()>14)this.band([s0,s1],[1,1],'flow-pair',end-top()-1,led)
-    for(const s of [s0,s1])if(s.pending&&end-top()>14)this.band([s],[1],'flow-wide',end-top()-1,led,false)
+    // מתחת לגוף (מ־2.3): לא פותחים המשך רחב של פירוש בפחות משלוש שורות
+    const min=this.body.querySelector('.flow-wrap .flow-piece')?48:14
+    if(s0.pending&&s1.pending&&end-top()>min)this.band([s0,s1],[1,1],'flow-pair',end-top()-1,led)
+    for(const s of [s0,s1])if(s.pending&&end-top()>min)this.band([s],[1],'flow-wide',end-top()-1,led,false)
   }
 
   // מקביל: כל פסקה עם הביאורים הימניים שלה בשורה אחת
@@ -191,18 +223,17 @@ export class BandLayout extends FootLayout {
       // בודקים בקטע האחרון של הבלוק, ברוחב הנתיב שלו, אם המילה הבאה הייתה נכנסת לאותה שורה
       const pc=this.pieces.filter(p=>p.el.dataset.flowId===it.rec.key).at(-1)
       if(pc){
-        const lane=pc.el.parentElement,ends=it.rec.ends,a=ends.indexOf(+pc.el.dataset.from)
-        const probe=elem('div','flow-probe');probe.style.width=px(lane.clientWidth);lane.append(probe)
-        const lines=z=>{const f=it.rec.render(ends[a],ends[z]);probe.replaceChildren(f);for(const x of f.querySelectorAll('.smart-indent'))measureIndent(x);return countLines(f)}
+        const ends=it.rec.ends,a=ends.indexOf(+pc.el.dataset.from)
+        // הקטע נמדד במקומו (מ־2.3), כי ליד טור צף רוחב השורות משתנה
+        const lines=z=>{const f=it.rec.render(ends[a],ends[z]);pc.el.replaceWith(f);for(const x of f.querySelectorAll('.smart-indent'))measureIndent(x);const n=countLines(f);f.replaceWith(pc.el);return n}
         const here=lines(best.e)
         if(a>=0&&a<best.e&&lines(best.e+1)===here){
           let lo=a+1,hi=best.e-1,ok=null
           while(lo<=hi){const mid=(lo+hi)>>1;if(lines(mid)<here){ok=mid;lo=mid+1}else hi=mid-1}
-          probe.remove()
           if(ok!=null)best={bi:best.bi,e:ok}
           else if(a===start&&start===0&&best.bi>cur.bi)best={bi:best.bi-1,e:this.lastEnd(best.bi-1)}
           else if(a>start)best={bi:best.bi,e:a}
-        }else probe.remove()
+        }
       }
     }
     if(best.bi>cur.bi&&items[best.bi].heading&&best.e===this.lastEnd(best.bi)){

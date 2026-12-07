@@ -258,17 +258,30 @@ def('image_crop', 'חיתוך תמונה', 'הוספה', withImage((m, s) => imp
 def('image_caption', 'כיתוב לתמונה', 'הוספה', withImage((m, s) => m.ImageView.caption(app.view, s.pos)), { icon: '🖼א' })
 def('image_wrap', 'עטיפת טקסט סביב התמונה', 'הוספה', withImage((m, s) => m.ImageView.setAttrs(app.view, s.pos, { wrap: s.node.attrs.wrap === 'around' ? 'none' : 'around', align: s.node.attrs.align === 'center' ? 'right' : s.node.attrs.align })), { icon: '▤' })
 for (const [k, n] of [['para', 'עם הפסקה'], ['top', 'בראש העמוד'], ['bottom', 'בתחתית העמוד']]) def('image_anchor_' + k, 'עיגון תמונה: ' + n, 'הוספה', withImage((m, s) => m.ImageView.setAttrs(app.view, s.pos, { anchor: k })), { icon: k === 'para' ? '¶' : k === 'top' ? '⤒' : '⤓' })
-// דף שער (מ־2.2): עמוד שלם במרכז, בלי כותרת רצה ומספר עמוד
-def('title_page', 'דף שער', 'הוספה', () => {
-  const v = app.view, P = (text, size, extra = {}) => schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
+// דף שער (מ־2.2); תבניות שער (מ־2.3): פשוט, מסגרת קלאסית, שער גמרא, שער מלא. כשהסמן בתוך שער – מחליפים את צורתו
+export const TITLE_LOOKS = [['plain', 'שער פשוט', '📖'], ['frame', 'שער במסגרת קלאסית', '🖼'], ['gate', 'שער גמרא (עמודים וקשת)', '⛩'], ['full', 'שער מלא: מחבר, הסכמות ושנה', '📜']]
+function titlePage(look) {
+  const v = app.view, $p = v.state.selection.$from
+  for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.name === 'title_page') {
+    v.dispatch(v.state.tr.setNodeMarkup($p.before(d), null, { ...$p.node(d).attrs, look })); v.focus(); app.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)[1]); return true
+  }
+  const P = (text, size, extra = {}) => schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
   const t = app.meta?.title && app.meta.title !== 'חיבור חדש' ? app.meta.title : 'שם הספר'
-  const node = schema.nodes.title_page.create({ id: newId() }, [P(t, 36, { spaceAfter: 18 }), P('על ענייני…', 16, { spaceAfter: 36 }), P('חובר על ידי', 13), P('שם המחבר', 18, { spaceAfter: 48 }), P('מקום · שנת תשפ״ז', 13)])
-  const $p = v.state.selection.$from
+  const content = {
+    plain: () => [P(t, 36, { spaceAfter: 18 }), P('על ענייני…', 16, { spaceAfter: 36 }), P('חובר על ידי', 13), P('שם המחבר', 18, { spaceAfter: 48 }), P('מקום · שנת תשפ״ז', 13)],
+    frame: () => [P('ספר', 15, { spaceAfter: 4 }), P(t, 38, { spaceAfter: 14 }), P('❦', 16, { spaceAfter: 14 }), P('על ענייני…', 16, { spaceAfter: 30 }), P('חוברו ונערכו בעזה״י', 13), P('על ידי', 13), P('שם המחבר', 18, { spaceAfter: 40 }), P('מקום', 13), P('שנת תשפ״ז לפ״ק', 13)],
+    gate: () => [P('ספר', 16, { spaceAfter: 2 }), P(t, 40, { spaceAfter: 12 }), P('על ענייני…', 15, { spaceAfter: 10 }), P('עם פירושים וחידושים', 13, { spaceAfter: 26 }), P('חוברו על ידי', 12), P('שם המחבר', 17, { spaceAfter: 30 }), P('נדפס בשנת', 12), P('תשפ״ז לפ״ק', 14)],
+    full: () => [P('ספר', 15), P(t, 38, { spaceAfter: 10 }), P('והוא חיבור על…', 15, { spaceAfter: 6 }), P('בו יבוארו…', 13, { spaceAfter: 18 }), P('❦  ❦  ❦', 13, { spaceAfter: 18 }), P('חוברו ונערכו בעזה״י על ידי', 13), P('שם המחבר', 19, { spaceAfter: 6 }), P('בן לאאמו״ר…', 12, { spaceAfter: 20 }), P('ונלוו אליו הסכמות גדולי ישראל שליט״א', 13, { spaceAfter: 30 }), P('יוצא לאור על ידי…', 12), P('מקום · שנת תשפ״ז לפ״ק', 13)],
+  }[look]()
+  const node = schema.nodes.title_page.create({ id: newId(), look }, content)
   const pos = $p.depth === 0 ? $p.pos : $p.before(1)
   const tr = v.state.tr.insert(pos, node)
-  tr.setSelection(TextSelection.create(tr.doc, pos + 2, pos + 2 + node.firstChild.content.size))
+  const first = look === 'plain' ? 0 : 1, at = pos + 1 + [...Array(first).keys()].reduce((a, i) => a + node.child(i).nodeSize, 0)
+  tr.setSelection(TextSelection.create(tr.doc, at + 1, at + 1 + node.child(first).content.size))
   v.dispatch(tr.scrollIntoView()); v.focus(); return true
-}, { icon: '📖' })
+}
+def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon: '📖' })
+for (const [k, n, ic] of TITLE_LOOKS) def('title_page_' + k, n, 'הוספה', () => titlePage(k), { icon: ic, desc: 'מוסיף דף שער בצורה זו. כשהסמן בתוך דף שער קיים – מחליף את צורתו בלי לגעת בטקסט' })
 // ליטוש עמוד (מ־2.2)
 const PL = f => () => import('./ui/polish.js').then(m => f(m.Polish))
 const plActive = k => st => { const $f = st.selection.$from; return $f.depth >= 1 && !!$f.node(1).attrs[k] }
@@ -287,6 +300,9 @@ def('pl_unlock', 'שחרור כל הנעילות', 'ליטוש', PL(P => P.unloc
 def('pl_clear', 'ניקוי הליטוש מהפסקה', 'ליטוש', PL(P => P.clear(false)), { icon: '⌫' })
 def('pl_clear_all', 'ניקוי הליטוש מכל החיבור', 'ליטוש', PL(P => P.clear(true)), { icon: '⌫⌫' })
 def('fill_page', 'מילוי עמודים (בלי רווח בין הגוף לביאורים)', 'ליטוש', () => { app.meta.layout.fillPage = app.meta.layout.fillPage === false; app.metaChanged(); app.toast(app.meta.layout.fillPage === false ? 'מילוי עמודים כבוי' : 'מילוי עמודים פועל'); return true }, { icon: '▤', active: () => app.meta?.layout.fillPage !== false })
+// מ־2.3: צורת העריכה האחידה של כל הביאורים (חוץ ממערכת שנבחרה לה צורה משלה)
+for (const [k, n, ic] of [['line', 'עריכת ביאורים: שורה מתחת לשורה', '⤓'], ['paragraph', 'עריכת ביאורים: מתחת לפסקה', '¶'], ['inline', 'עריכת ביאורים: מסגרת בתוך הטקסט', '▭'], ['popup', 'עריכת ביאורים: חלון צף', '◳'], ['panel', 'עריכת ביאורים: חלונית תחתונה', '▁']])
+  def('note_edit_' + k, n, 'הערות', () => { app.meta.settings.noteEdit = k; app.metaChanged(); app.view.dispatch(app.view.state.tr); app.toast(n.replace('עריכת ביאורים: ', 'הביאורים נכתבים עכשיו: ')); return true }, { icon: ic, active: () => (app.meta?.settings.noteEdit || 'line') === k, desc: 'כל סוגי הביאורים נפתחים לכתיבה בצורה הזו (הערות שוליים וכותרות צד נשארות בחלון צף). המיקום בעמוד המודפס לא משתנה' })
 def('print_press', 'הפקה לדפוס (PDF)', 'קובץ', () => import('./ui/press.js').then(m => m.PressDialog.open()), { icon: '🖶' })
 def('tab', 'טאב', 'הוספה', () => { const v = V(); v.dispatch(v.state.tr.insertText('\t')); return true }, { icon: '⇥' })
 
@@ -484,3 +500,41 @@ export function editingKeys() {
 
 export function keyLabel(k) { return keyName(k) }
 for (const [k, v] of Object.entries({ dir_rtl: 'ימין לשמאל', dir_ltr: 'שמאל לימין', dir_auto: 'כיוון אוטומטי', brackets: 'עיצוב סוגריים', styles_pane: 'חלונית סגנונות', style_by_word: 'סגנון לפי מילה', text_tools: 'כלי טקסט', special_chars: 'תווים מיוחדים' })) if (commands.get(k)) commands.get(k).short = v
+
+// מ־2.3: הסבר קצר לכל כפתור חשוב, שמוצג כשמרחפים עליו בסרגל ובתפריטים
+const DESC = {
+  indent2: 'השורה השנייה ואילך של הפסקה נכנסות פנימה, כמו בספרי קודש',
+  last_center: 'השורה האחרונה של הפסקה במרכז',
+  dropcap: 'אות או מילה ראשונה גדולה בתחילת הפסקה',
+  lead_more: 'מוסיף מילה לדיבור המתחיל (מודגש בתחילת הביאור)',
+  lead_less: 'מוריד מילה מהדיבור המתחיל',
+  lead_until: 'הדיבור המתחיל נמשך עד הנקודה הראשונה',
+  brackets: 'הקטנה, סגנון או הדגשה לסוגריים ולתוכן שבתוכם, בכל החיבור או במסומן',
+  style_by_word: 'מחיל סגנון על כל הפסקאות שמתחילות במילה מסוימת (למשל "סעיף")',
+  text_tools: 'הסרת טעמים או ניקוד, גרשיים ומקף עבריים, ניקוי רווחים',
+  special_chars: 'מקף, גרש, גרשיים, סוף פסוק, נון הפוכה, ר"ת נפוצים ועוד',
+  styles_pane: 'כל סגנונות הפסקה והתו בלחיצה אחת, עם תצוגה מקדימה',
+  view_notes: 'כל הביאורים ככרטיסים, עם הגוף לצד; שינוי סדר בגרירה',
+  transfer: 'מעביר את הביאור שבסמן למערכת אחרת (למשל מביאור להערה)',
+  orphans: 'ביאורים שהציון שלהם נמחק מהגוף',
+  systems_settings: 'שם, קיצור, צורת הציון, צבע וצורת העריכה של כל מערכת ביאורים',
+  chapter_tpl: 'הפרק שבסמן מתחיל בעמוד חדש ומעומד בתבנית אחרת (למשל גמרא בתוך ספר רגיל)',
+  layout_trial: 'השוואה מהירה של החיבור בכמה תבניות עימוד',
+  layout_settings: 'מדורים, מיקום הביאורים, רוחב פירושי הצד, שורות פתיחה בגמרא, יתומות ואלמנות',
+  print_press: 'PDF בגודל העמוד המדויק, עם גלישה, סימני חיתוך וגופנים מוטמעים',
+  fill_page: 'הגוף ממשיך עד הביאורים, בלי רווח ריק באמצע העמוד',
+  pl_break: 'הפסקה או הכותרת שבסמן מתחילה בעמוד חדש',
+  pl_lock: 'העמוד שבו הסמן נגמר תמיד באותו מקום, גם כשממשיכים לכתוב לפניו',
+  pl_keep: 'הפסקה לא מתפצלת בין שני עמודים',
+  pl_keepnext: 'הפסקה נשארת באותו עמוד עם הפסקה שאחריה',
+  pl_nudge: 'כשהפסקה מתפצלת בסוף עמוד, עוד שורה עוברת לעמוד הבא',
+  pl_fit_less: 'צמצום קל של ריווח האותיות עד שהפסקה קצרה בשורה',
+  pl_fit_more: 'ריווח קל של האותיות עד שהפסקה ארוכה בשורה',
+  snapshot: 'שומר נקודה שאפשר לחזור אליה בכל עת',
+  compare: 'השוואה בין גרסה שמורה לגרסה הנוכחית',
+  backup: 'קובץ אחד עם כל החיבורים והטיוטות, להעברה למחשב אחר',
+  proof_review: 'מעבר על הערות עימוד ובעיות לפני הדפסה',
+  query: 'מסמן מקום שצריך לברר אחר כך',
+  palette: 'חיפוש כל פקודה בתוכנה לפי שם (F2)',
+}
+for (const [k, v] of Object.entries(DESC)) { const c = commands.get(k); if (c && !c.desc) c.desc = v }

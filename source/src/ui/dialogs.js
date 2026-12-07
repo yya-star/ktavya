@@ -4,7 +4,7 @@ import { app } from '../ctx.js'
 import { dialog, confirmDlg, promptDlg, menu } from './dom.js'
 import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, templateLayout, ensureSystemsAssigned } from '../model.js'
 import { commands, shortcutMap, setParaAttrs, effective, eachTextblock, setMarkAttr } from '../commands.js'
-import { keyName } from '../editor/notes.js'
+import { keyName, NOTE_EDIT_MODES } from '../editor/notes.js'
 import { RIBBON } from './ribbon.js'
 import { schema } from '../schema.js'
 import { store } from '../storage.js'
@@ -107,9 +107,10 @@ export function settingsDialog(startTab = 'write') {
         changed()
       }, 'לשמור את הציון להשלמה מאוחרת'), 'doc'),
       ...row('ביאור מתחת לשורה', chk(S.keepNotesOpen !== false, v => { S.keepNotesOpen = v; changed() }, 'נשאר פתוח כשחוזרים לכתוב בגוף (נסגר ב־Esc, באותו קיצור או ב־✕)'), 'doc'),
-      ...row('אופן עריכת הביאורים', el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-        el('button', { class: 'btn sm', onclick: () => { meta.systems.slice(0, 3).forEach(x => { x.edit = 'line' }); changed(); app.toast('שלוש המערכות הראשונות נפתחות עכשיו מתחת לשורה') } }, 'מתחת לשורה – שלוש הראשונות'),
-        el('button', { class: 'btn sm', onclick: () => { meta.systems.forEach(x => { x.edit = 'line' }); changed(); app.toast('כל המערכות נפתחות עכשיו מתחת לשורה') } }, 'מתחת לשורה – כל המערכות')), 'doc'),
+      ...row('צורת העריכה של הביאורים', sel(NOTE_EDIT_MODES, S.noteEdit || 'line', v => { S.noteEdit = v; changed() }), 'doc'),
+      ...row('', el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
+        el('span', { class: 'hint' }, 'כל המערכות נכתבות באותה צורה, חוץ ממערכת שנבחרה לה צורה משלה (במערכות הביאור › עריכה). המיקום בעמוד המודפס לא משתנה.'),
+        el('button', { class: 'btn sm', onclick: () => { meta.systems.forEach(x => { if (!['foot', 'side'].includes(x.role)) x.edit = 'default' }); changed(); app.toast('כל הביאורים (חוץ מהערות שוליים וכותרות צד) נכתבים עכשיו בצורה האחידה') } }, 'איחוד כל המערכות לצורה האחידה')), 'doc'),
       ...row('Backspace אחרי ציון', sel([['char', 'מוחק את התו שלפני הציון (ברירת מחדל)'], ['note', 'מוחק את הציון והביאור (ניתן לביטול)']], S.backspaceMarker, v => { S.backspaceMarker = v; changed() }), 'doc'),
       ...row('מחיקת אות מנוקדת', sel([['1', 'Backspace מוחק אות עם כל ניקודה'], ['0', 'Backspace מוחק סימן ניקוד אחד בכל פעם']], S.graphemeDelete ? '1' : '0', v => { S.graphemeDelete = v === '1'; changed() }), 'doc'),
       ...row('Shift+Enter', sel([['break', 'שורה חדשה בתוך הפסקה'], ['paragraph', 'פסקה חדשה (כמו Enter)']], S.shiftEnter, v => { S.shiftEnter = v; changed() }), 'doc'),
@@ -120,7 +121,7 @@ export function settingsDialog(startTab = 'write') {
   }
 
   function tSystems(c, redraw) {
-    c.append(el('div', { class: 'hint' }, 'כל מערכת ממוספרת בנפרד, ומשויכת למדור בעימוד. אותו קיצור פותח וסוגר את הביאור. עריכה: ״חלון צף״, ״בתוך השורה״ (קטן בסוגריים) או ״חלונית תחתונה״ לביאורים ארוכים.'))
+    c.append(el('div', { class: 'hint' }, 'כל מערכת ממוספרת בנפרד, ומשויכת למדור בעימוד. אותו קיצור פותח וסוגר את הביאור. עריכה: ״כמו כולם״ משתמש בצורה האחידה שבהגדרות › כתיבה; אפשר לבחור למערכת צורה משלה.'))
     const t = el('table', { class: 'tbl' })
     t.append(el('tr', {}, ...['שם', 'תפקיד', 'קיצור', 'ציון בגוף', 'סימון בהערה', 'קידומת/סיומת', 'מוגבה', 'גודל', 'איפוס', 'עריכה', 'צבע', 'פתיחה/סגירה', ''].map(h => el('th', {}, h))))
     meta.systems.forEach((s, i) => {
@@ -137,7 +138,7 @@ export function settingsDialog(startTab = 'write') {
         el('td', {}, el('input', { type: 'checkbox', checked: s.raise || null, onchange: e => { s.raise = e.target.checked; s.markPos = s.raise ? 'super' : 'base'; changed(); redraw() } })),
         el('td', {}, num(s.markSize, v => { s.markSize = v || 0.75; changed() }, 0.05, 0.4, 1.5)),
         el('td', {}, sel([['none', 'רציף'], ['h1', 'בכל כותרת 1'], ['h2', 'בכל כותרת 2'], ['h3', 'בכל כותרת 3']], s.reset, v => { s.reset = v; changed() })),
-        el('td', {}, sel([['line','מתחת לשורה'],['paragraph','מתחת לפסקה'],['popup', 'חלון צף'], ['inline', 'בתוך השורה'], ['panel', 'חלונית תחתונה']], s.edit, v => { s.edit = v; changed() })),
+        el('td', {}, sel([['default', 'כמו כולם (אחיד)'], ['line','מתחת לשורה'],['paragraph','מתחת לפסקה'],['popup', 'חלון צף'], ['inline', 'מסגרת בתוך הטקסט'], ['panel', 'חלונית תחתונה']], s.edit || 'default', v => { s.edit = v; changed() })),
         el('td', {}, el('input', { type: 'color', value: s.color, onchange: e => { s.color = e.target.value; changed() } })),
         el('td', { style: { display: 'flex', gap: '2px' } }, txt(s.open, v => { s.open = v.slice(0, 2); changed() }, { style: 'width:30px;text-align:center', title: 'תו פתיחה' }), txt(s.close, v => { s.close = v.slice(0, 2); changed() }, { style: 'width:30px;text-align:center', title: 'תו סגירה' })),
         el('td', { style: { whiteSpace: 'nowrap' } },

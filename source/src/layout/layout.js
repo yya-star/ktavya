@@ -806,7 +806,7 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
     const {adaptiveLayout}=await import('./adaptive.js')
     const segs=chapterSegments(doc,meta)
     const {PageFinish}=await import('./flow/pagefinish.js')
-    if(segs.length<2){const r=await adaptiveLayout(doc,meta,measureRoot,pagesRoot,{stale:opts.stale,progress:opts.progress});PageFinish.runningHeads(r.pages,meta);return r}
+    if(segs.length<2){const r=await adaptiveLayout(doc,meta,measureRoot,pagesRoot,{stale:opts.stale,progress:opts.progress,reuse:opts.reuse});PageFinish.runningHeads(r.pages,meta);return r}
     // תבנית שונה לפרק: כל פרק מתחיל בעמוד חדש ומעומד בתבנית שלו, ומספור העמודים ממשיך
     const start=performance.now(),all=[],issues=[],ledger=[]
     let style=null

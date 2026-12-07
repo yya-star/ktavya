@@ -49,7 +49,7 @@ export function createPageView(pane) {
   }
   placeInfo()
 
-  const state = { zoom: app.prefs.pageZoom || 0.6, result: null, running: false, again: false, sync: false, lastSig: '' }
+  const state = { zoom: app.prefs.pageZoom || 0.6, result: null, running: false, again: false, sync: false, lastSig: '', reuse: {} }
   function sizeShells(){
     for(const shell of wrap.querySelectorAll(':scope > .sheet-shell')){
       const page=shell.firstElementChild
@@ -81,7 +81,7 @@ export function createPageView(pane) {
       tplSel.value = meta.layout.template
       const scroll = pane.scrollTop
       const output = document.createElement('div')
-      const r = await layoutDocument(doc, meta, measureRoot, output, { stale: () => app.tab !== tab || app.view.state.doc !== doc, progress: n => { busy.textContent = `מעמד… ${n} עמ׳` } })
+      const r = await layoutDocument(doc, meta, measureRoot, output, { stale: () => app.tab !== tab || app.view.state.doc !== doc, progress: n => { busy.textContent = `מעמד… ${n} עמ׳` }, reuse: state.reuse })
       if (app.tab !== tab || app.view.state.doc !== doc) {
         state.again = true
         return

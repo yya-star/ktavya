@@ -21,6 +21,6 @@ const puppeteer=require('puppeteer-core'),fs=require('fs')
     const n=await p.evaluate(()=>document.querySelectorAll('#T-out article.page').length)
     for(let i=0;i<Math.min(n,8);i++){const el=(await p.$$('#T-out article.page'))[i];await el.screenshot({path:`${shot}-${i}.png`})}
   }
-  if(errs.length)console.log('ERRORS',errs.slice(0,10))
+  if(errs.length)console.log('ERRORS',errs.slice(0,+(process.env.NERR||10)))
   await b.close()
 })()

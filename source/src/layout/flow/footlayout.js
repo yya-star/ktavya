@@ -9,8 +9,9 @@ const NOTE_LANES=['right','left','bottom']
 const ALL_LANES=['right','left','bottom','margin']
 
 export class FootLayout {
-  constructor(flow,groups,{L,sections,issues,cols=1,yieldTo=null}){
-    Object.assign(this,{flow,L,sections,issues,cols,yieldTo})
+  constructor(flow,groups,{L,sections,issues,cols=1,yieldTo=null,resume=null}){
+    Object.assign(this,{flow,L,sections,issues,cols,yieldTo,resume})
+    this.pageLog=[]                                 // מ־2.3: מצב הזרימה בתחילת כל עמוד, לעימוד חוזר מהעמוד שהשתנה
     this.items=[]                                   // רצף הגוף: {rec,gi,heading} / {break:true} / ביאורי סוף {end:true}
     this.laneRecs={right:[],left:[],bottom:[],margin:[]}
     groups.forEach((gr,gi)=>{
@@ -166,8 +167,10 @@ export class FootLayout {
   async run(){
     const flow=this.flow
     let t0=performance.now()
+    if(this.resume)this.restore(this.resume)
     while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)||this.carry.length){
       if(this.yieldTo&&performance.now()-t0>30){await this.yieldTo();t0=performance.now()}
+      const snap=this.snapshot()
       while(this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
       this.startPage()
       const fl0=this.hasFloats?[[...this.pageFloats],[...this.deferred]]:null
@@ -201,7 +204,30 @@ export class FootLayout {
       else if(this.notes.children.length)this.notes.style.marginTop='auto'
       else this.notes.remove()
       this.advance(best,stopAtBreak,led,placed)
+      this.pageLog.push({snap,dep:this.depGi(snap.ledger)})
     }
+  }
+
+  // עימוד חוזר (מ־2.3): בזמן הכתיבה העמודים שלפני השינוי לא מעומדים שוב.
+  // snapshot – המצב בתחילת עמוד; depGi – הקבוצה המאוחרת ביותר שהעמוד תלוי בה (מה שצויר בו, והבלוקים שאחריו שנבדקו)
+  snapshot(){
+    return {cur:{...this.cur},lanes:Object.fromEntries(ALL_LANES.map(x=>[x,[this.lanes[x].i,this.lanes[x].k]])),carry:[...this.carry],ledger:this.flow.ledger.length,issues:this.issues.length}
+  }
+  depGi(from){
+    if(!this.giKey){this.giKey=new Map();for(const it of this.items)if(it.rec)this.giKey.set(it.rec.key,it.gi);for(const l of ALL_LANES)for(const r of this.laneRecs[l])this.giKey.set(r.key,r.gi)}
+    let dep=-1
+    for(const [key] of this.flow.ledger.slice(from)){const gi=this.giKey.get(key);if(gi!=null&&gi>dep)dep=gi}
+    for(let j=this.cur.bi;j<=this.cur.bi+2&&j<this.items.length;j++)if(this.items[j].gi!=null&&this.items[j].gi>dep)dep=this.items[j].gi
+    if(this.cur.bi+2>=this.items.length)dep=Infinity
+    return dep
+  }
+  restore({snap,pages,ledger,issues,log}){
+    const flow=this.flow
+    for(const p of pages){flow.stage.append(p);flow.pages.push(p)}
+    flow.col=flow.stage
+    flow.ledger.push(...ledger);this.issues.push(...issues);this.pageLog=log
+    this.cur={...snap.cur};this.carry=[...snap.carry]
+    for(const x of ALL_LANES){this.lanes[x].i=snap.lanes[x][0];this.lanes[x].k=snap.lanes[x][1]}
   }
 
   // המקום שנשאר ריק בעמוד אחרי הגוף והביאורים (בזמן בדיקה, כשהביאורים צמודים לגוף)

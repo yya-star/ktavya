@@ -13,6 +13,7 @@ import {BandLayout} from './flow/bandlayout.js'
 import {PageFinish} from './flow/pagefinish.js'
 import {ImageFigure} from '../editor/figure.js'
 
+let fontsReady=false
 export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   const pageOff=opts.pageOffset||0,range=opts.range||[0,Infinity]
   const start=performance.now(), L=meta.layout,template=L.template
@@ -33,13 +34,17 @@ export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   const stage=elem('div','flow-stage');measureRoot.append(stage)
   await loadImages(doc)
   await document.fonts.ready
+  // מ־2.3: כל הגופנים נטענים לפני המדידה הראשונה. קודם גופן שעוד לא שימש (למשל רש״י בפירושי הצד)
+  // נמדד בגופן חלופי, ואחרי שנטען הטקסט בעמוד זז מהמקום שנמדד
+  if(!fontsReady){await Promise.all([...document.fonts].map(f=>f.status==='unloaded'?f.load().catch(()=>{}):null));fontsReady=true}
 
   const cols=template==='regular'?Math.max(1,Math.min(3,L.body.columns||1)):1
   // מ־2.0 הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
   const byGroup=L.body.notesPlace==='group'&&template!=='mb'&&!(template==='regular'&&cols===1)
   Stream.widows=Math.max(1,L.widows||2)
   const flow=new PageFlow({meta,stage,pageOff,lanes:byGroup?cols:1})
-  flow.newColumn()
+  const resume=byGroup?null:Reuse.plan(opts.reuse,doc,meta,groups,pageOff,range,tocEntries)
+  if(!resume)flow.newColumn()
   const cache=new Map(),widows=Stream.widows
   Stream.cache=cache
   // הפסקה קצרה לדפדפן: מחזירים אחריה את מצב המדידה של העימוד הזה, ובודקים שהחיבור לא השתנה
@@ -51,8 +56,11 @@ export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   }:null
   try{
     if(byGroup)new GroupLayout(flow,groups,{L,sections,template}).run()
-    else if(template==='mb'||template==='regular')await new FootLayout(flow,groups,{L,sections,issues,cols,yieldTo}).run()
-    else await new BandLayout(flow,groups,{L,sections,issues,template,yieldTo}).run()
+    else{
+      const eng=template==='mb'||template==='regular'?new FootLayout(flow,groups,{L,sections,issues,cols,yieldTo,resume}):new BandLayout(flow,groups,{L,sections,issues,template,yieldTo,resume})
+      await eng.run()
+      Reuse.keep(opts.reuse,{doc,meta,groups,pageOff,range,tocEntries,eng,flow,issues})
+    }
   }finally{Stream.cache=null}
 
   checkCoverage(flow.ledger,records.expected)
@@ -61,7 +69,7 @@ export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   PageFinish.titlePages(pages)
   pagesRoot.replaceChildren(style.cloneNode(true),...pages)
   const t=performance.now()
-  return {pages,els:pages,issues,timing:{measure:t-start,paginate:0,build:0},ledger:flow.ledger}
+  return {pages,els:pages,issues,timing:{measure:t-start,paginate:0,build:0,reused:resume?resume.pages.length:0},ledger:flow.ledger}
 }
 
 // כל התמונות חייבות להיות מוטמעות ולהיטען לפני המדידה
@@ -92,4 +100,34 @@ function fillTocPages(pages,stage,meta,pageOff){
   const headPages=new Map()
   pages.forEach((p,i)=>{for(const h of p.querySelectorAll('h1,h2,h3,h4'))if(!headPages.has(h.dataset.bid))headPages.set(h.dataset.bid,pageOff+i)})
   for(const x of stage.querySelectorAll('.tocp'))x.textContent=headPages.has(x.dataset.target)?pageLabel(meta,headPages.get(x.dataset.target)):''
+}
+
+// עימוד חוזר בזמן הכתיבה (מ־2.3). reuse הוא אובייקט שחלונית העמודים שומרת בין עימוד לעימוד.
+// אם ההגדרות זהות והבלוקים שבראש החיבור לא השתנו (ProseMirror שומר את אותם צמתים), העמודים
+// שתלויים רק בבלוקים שלפני השינוי משוכפלים מהעימוד הקודם, והעימוד ממשיך מהמצב שנשמר בתחילת העמוד הבא.
+const Reuse={
+  sig(meta,pageOff,range,tocEntries,doc){
+    let toc=false;doc.forEach(n=>{if(n.type.name==='toc')toc=true})
+    return JSON.stringify([meta,pageOff,range,toc?tocEntries:0])
+  },
+  plan(reuse,doc,meta,groups,pageOff,range,tocEntries){
+    const prev=reuse?.last
+    if(!prev||prev.sig!==Reuse.sig(meta,pageOff,range,tocEntries,doc))return null
+    const n=Math.min(doc.childCount,prev.kids.length)
+    let i0=0;while(i0<n&&doc.child(i0)===prev.kids[i0])i0++
+    if(i0===doc.childCount&&i0===prev.kids.length)i0=Infinity
+    // הקבוצה הראשונה שהשתנתה
+    let c=groups.findIndex(g=>g.bi!=null&&g.bi>=i0);if(c<0)c=i0===Infinity?Infinity:groups.length
+    if(c!==Infinity&&c>prev.groups)c=prev.groups
+    let p=0;while(p<prev.log.length&&prev.log[p].dep<c)p++
+    p=Math.min(p,prev.log.length-1)
+    if(p<1)return null
+    const s=prev.log[p].snap
+    return {snap:s,pages:prev.pages.slice(0,p).map(x=>{const c=x.cloneNode(true);c.querySelectorAll('.page-num-tag').forEach(t=>t.remove());return c}),ledger:prev.ledger.slice(0,s.ledger),issues:prev.issues.slice(0,s.issues),log:prev.log.slice(0,p)}
+  },
+  keep(reuse,{doc,meta,groups,pageOff,range,tocEntries,eng,flow,issues}){
+    if(!reuse)return
+    const kids=[];doc.forEach(k=>kids.push(k))
+    reuse.last={sig:Reuse.sig(meta,pageOff,range,tocEntries,doc),kids,groups:groups.length,log:eng.pageLog,pages:[...flow.pages],ledger:[...flow.ledger],issues:[...issues]}
+  }
 }

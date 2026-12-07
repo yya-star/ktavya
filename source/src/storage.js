@@ -4,7 +4,7 @@ import { schema } from './schema.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from './model.js'
 import { clone, hashString } from './util.js'
 
-export const GENERATOR = 'כתביא 2.2'
+export const GENERATOR = 'כתביא 2.3'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {

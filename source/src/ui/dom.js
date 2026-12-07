@@ -63,6 +63,7 @@ export function menu(anchor, items, opts = {}) {
       it.swatch ? el('span', { class: 'swatch' }) : null,
       it.html ? el('span', { html: it.html }) : el('span', {}, it.label),
       it.key ? el('span', { class: 'k' }, it.key) : null)
+    if (it.title) row.title = it.title
     row.addEventListener('mousedown', e => { e.preventDefault() })
     row.addEventListener('click', () => { closeMenu();previous?.focus({preventScroll:true});it.run && it.run() })
     m.append(row)

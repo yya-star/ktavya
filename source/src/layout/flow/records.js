@@ -105,7 +105,7 @@ export class FlowRecords {
       }
       // דף שער: עמוד משלו
       if(type==='title_page')brk()
-      const g={body:[this.record(block,null,pos,float)],right:[],left:[],bottom:[],margin:[],heading:type==='heading'}
+      const g={body:[this.record(block,null,pos,float)],right:[],left:[],bottom:[],margin:[],heading:type==='heading',bi}
       float=null
       if(type==='image'&&(block.attrs.anchor==='top'||block.attrs.anchor==='bottom'))g.pageFloat=block.attrs.anchor
       if(block.attrs.keepTogether)g.keep=true

@@ -25,11 +25,11 @@ export const ROLES = {
 
 export function defaultSystems() {
   return [
-    { id: 's1', name: 'ביאור', role: 'main', key: 'Mod-1', markFmt: 'paren-heb', labelFmt: 'paren-heb', prefix: '', suffix: '', raise: false, markSize: 0.8, markFont: '', reset: 'none', edit: 'line', color: '#7a4b12', open: '{', close: '}', lead: 'words', leadN: 0 },
-    { id: 's2', name: 'הרחבה', role: 'ext', key: 'Mod-2', markFmt: 'star', labelFmt: 'star', prefix: '', suffix: '', raise: true, markSize: 0.75, markFont: '', reset: 'none', edit: 'popup', color: '#1d5e8c', open: '', close: '', lead: 'words', leadN: 0 },
-    { id: 's3', name: 'ציונים ומקורות', role: 'source', key: 'Mod-3', markFmt: 'bracket-heb', labelFmt: 'bracket-heb', prefix: '', suffix: '', raise: false, markSize: 0.7, markFont: '', reset: 'none', edit: 'inline', color: '#5b6b2a', open: '', close: '', lead: 'words', leadN: 0 },
+    { id: 's1', name: 'ביאור', role: 'main', key: 'Mod-1', markFmt: 'paren-heb', labelFmt: 'paren-heb', prefix: '', suffix: '', raise: false, markSize: 0.8, markFont: '', reset: 'none', edit: 'default', color: '#7a4b12', open: '{', close: '}', lead: 'words', leadN: 0 },
+    { id: 's2', name: 'הרחבה', role: 'ext', key: 'Mod-2', markFmt: 'star', labelFmt: 'star', prefix: '', suffix: '', raise: true, markSize: 0.75, markFont: '', reset: 'none', edit: 'default', color: '#1d5e8c', open: '', close: '', lead: 'words', leadN: 0 },
+    { id: 's3', name: 'ציונים ומקורות', role: 'source', key: 'Mod-3', markFmt: 'bracket-heb', labelFmt: 'bracket-heb', prefix: '', suffix: '', raise: false, markSize: 0.7, markFont: '', reset: 'none', edit: 'default', color: '#5b6b2a', open: '', close: '', lead: 'words', leadN: 0 },
     { id: 's4', name: 'הערות שוליים', role: 'foot', key: 'Mod-4', markFmt: 'num', labelFmt: 'num', prefix: '', suffix: '', raise: true, markSize: 0.7, markFont: '', reset: 'none', edit: 'popup', color: '#6a3d8f', open: '', close: '', lead: 'words', leadN: 0 },
-    { id: 's5', name: 'הערות סוף', role: 'end', key: 'Mod-5', markFmt: 'num', labelFmt: 'num', prefix: '', suffix: '.', raise: true, markSize: 0.7, markFont: '', reset: 'none', edit: 'panel', color: '#8f3d3d', open: '', close: '', lead: 'words', leadN: 0 },
+    { id: 's5', name: 'הערות סוף', role: 'end', key: 'Mod-5', markFmt: 'num', labelFmt: 'num', prefix: '', suffix: '.', raise: true, markSize: 0.7, markFont: '', reset: 'none', edit: 'default', color: '#8f3d3d', open: '', close: '', lead: 'words', leadN: 0 },
     { id: 's6', name: 'כותרת צד', role: 'side', key: 'Mod-6', markFmt: 'none', labelFmt: 'none', prefix: '', suffix: '', raise: false, markSize: 0.7, markFont: '', reset: 'none', edit: 'popup', color: '#2d6b5e', open: '', close: '', lead: 'words', leadN: 0 },
   ]
 }
@@ -154,6 +154,7 @@ export function templateLayout(tpl, systems) {
 export function defaultSettings() {
   return {
     triggers: true,               // תווי פתיחה וסגירה
+    noteEdit: 'line',             // מ־2.3: צורת העריכה האחידה לכל הביאורים (line|paragraph|inline|popup|panel)
     backspaceMarker: 'char',      // char | note
     graphemeDelete: true,
     shiftEnter: 'break',          // break | paragraph

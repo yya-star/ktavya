@@ -2,6 +2,7 @@
 // contenteditable. Text selection and note transactions remain native to ProseMirror.
 import {Plugin,PluginKey} from 'prosemirror-state'
 import {Decoration,DecorationSet} from 'prosemirror-view'
+import {editMode} from './notes.js'
 const gapKey=new PluginKey('writing-gap')
 export const gapPlugin=new Plugin({
   key:gapKey,
@@ -20,7 +21,7 @@ export const gapPlugin=new Plugin({
 })
 export function installLineBox(app){
   app.on('noteOpen',nv=>{
-    if(nv.outerView!==app.view||!['line','paragraph'].includes(nv.sysCfg().edit))return
+    if(nv.outerView!==app.view||!['line','paragraph'].includes(editMode(nv.sysCfg())))return
     const v=nv.outerView,box=nv.box,marker=nv.dom
     const paragraph=marker.closest('p,h1,h2,h3,h4')
     if(!paragraph||!box)return
@@ -33,7 +34,7 @@ export function installLineBox(app){
       if(old)old.style.display='none'
       const $p=v.state.doc.resolve(nv.getPos())
       let pos=$p.end()
-      if(nv.sysCfg().edit==='line'){
+      if(editMode(nv.sysCfg())==='line'){
         const start=nv.getPos()+nv.node.nodeSize
         const y=v.coordsAtPos(nv.getPos(),1).bottom
         const tolerance=parseFloat(getComputedStyle(paragraph).lineHeight)*.5

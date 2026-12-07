@@ -156,9 +156,10 @@ export const schema = new Schema({
     },
     // דף שער (מ־2.2): עמוד שלם, התוכן במרכז, בלי כותרת רצה ומספר עמוד
     title_page: {
-      content: 'paragraph+', group: 'block', defining: true, isolating: true, attrs: { id: { default: null } },
-      parseDOM: [{ tag: 'section.titlepage', getAttrs: d => ({ id: d.getAttribute('data-bid') }) }],
-      toDOM(node) { return ['section', { class: 'titlepage', 'data-bid': node.attrs.id }, 0] },
+      // look (מ־2.3): צורת השער – plain פשוט, frame מסגרת קלאסית, gate שער גמרא (עמודים וקשת), full שער מלא
+      content: 'paragraph+', group: 'block', defining: true, isolating: true, attrs: { id: { default: null }, look: { default: 'plain' } },
+      parseDOM: [{ tag: 'section.titlepage', getAttrs: d => ({ id: d.getAttribute('data-bid'), look: d.getAttribute('data-look') || 'plain' }) }],
+      toDOM(node) { const lk = node.attrs.look || 'plain'; return ['section', { class: 'titlepage' + (lk !== 'plain' ? ' tp-' + lk : ''), 'data-bid': node.attrs.id, ...(lk !== 'plain' ? { 'data-look': lk } : {}) }, 0] },
     },
     ...tn,
     text: { group: 'inline' },

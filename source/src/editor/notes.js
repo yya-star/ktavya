@@ -143,6 +143,14 @@ function findNoteViewByInner(inner) {
   for (const nv of openViews) if (nv.innerView === inner) return nv
   return null
 }
+// מ־2.3: צורת העריכה של מערכת. 'default' (או ריק) = הצורה האחידה שנבחרה בהגדרות לכל הביאורים
+export const NOTE_EDIT_MODES = [['line', 'שורה מתחת לשורה (כמו Ctrl+1)'], ['paragraph', 'מתחת לפסקה'], ['inline', 'מסגרת בתוך הטקסט'], ['popup', 'חלון צף'], ['panel', 'חלונית תחתונה']]
+export function editMode(s) {
+  const m = s && s.edit
+  if (m && m !== 'default') return m
+  const d = app.meta?.settings?.noteEdit
+  return NOTE_EDIT_MODES.some(x => x[0] === d) ? d : 'line'
+}
 export function openNoteViews() { return [...openViews] }
 
 // מקשים בתוך עורך ההערה
@@ -193,7 +201,7 @@ export class NoteView {
   outerRoot() { return app.view }
   sysCfg() { return app.sys(this.node.attrs.sys) }
   render() {
-    const sig = this.node.attrs.sys + '|' + (app.labels.get(this.node.attrs.id) || {}).mark + '|' + this.node.textContent + '|' + !!this.innerView + '|' + JSON.stringify(app.sys(this.node.attrs.sys))
+    const sig = this.node.attrs.sys + '|' + (app.labels.get(this.node.attrs.id) || {}).mark + '|' + this.node.textContent + '|' + !!this.innerView + '|' + JSON.stringify(app.sys(this.node.attrs.sys)) + '|' + editMode(this.sysCfg())
     if (sig === this._sig) return
     this._sig = sig
     const s = this.sysCfg()
@@ -201,14 +209,14 @@ export class NoteView {
     this.dom.dataset.nid = this.node.attrs.id
     this.dom.style.setProperty('--nc', s.color || '#777')
     this.dom.classList.toggle('raise', !!s.raise)
-    this.dom.classList.toggle('inlinemode', s.edit === 'inline')
+    this.dom.classList.toggle('inlinemode', editMode(s) === 'inline')
     const l = app.labels.get(this.node.attrs.id)
     const txt = l ? l.mark : ''
     this.labelEl.textContent = txt || '◦'
     this.labelEl.classList.toggle('nomark', !txt)
     const text = this.node.textContent
     this.dom.title = s.name + (text ? ': ' + text.slice(0, 300) : ' (ריקה)')
-    if (s.edit === 'inline' && !this.innerView) {
+    if (editMode(s) === 'inline' && !this.innerView) {
       this.previewEl.textContent = text ? '(' + text + ')' : ''
       this.previewEl.style.display = text ? '' : 'none'
     } else {
@@ -219,7 +227,7 @@ export class NoteView {
   }
   // "ביאור נשאר פתוח": עורך שמתחת לשורה לא נסגר כשחוזרים לכתוב בגוף, רק ב־Esc, באותו קיצור או ב־✕
   get keptOpen() {
-    return app.meta?.settings?.keepNotesOpen !== false && ['line', 'paragraph'].includes(this.sysCfg().edit) && this.outerView === app.view
+    return app.meta?.settings?.keepNotesOpen !== false && ['line', 'paragraph'].includes(editMode(this.sysCfg())) && this.outerView === app.view
   }
   selectNode() {
     this.dom.classList.add('ProseMirror-selectednode')
@@ -232,7 +240,7 @@ export class NoteView {
   }
   open() {
     const s = this.sysCfg()
-    const mode = s.edit || 'popup'
+    const mode = editMode(s)
     // רק עורך אחד מתחת לשורה בכל פעם: סוגרים ביאור שנשאר פתוח
     for (const other of [...openViews]) if (other !== this && other.outerView === this.outerView && other.keptOpen) other.close()
     if (app.pendingReturn && app.pendingReturn.id === this.node.attrs.id) {
