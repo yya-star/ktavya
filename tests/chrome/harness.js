@@ -8,6 +8,10 @@ const puppeteer=require('puppeteer-core'),fs=require('fs')
   if(process.env.KEEP)await p.evaluateOnNewDocument(k=>{window.KEEP=k},process.env.KEEP);
   if(process.env.NPARA)await p.evaluateOnNewDocument(k=>{window.NPARA=+k},process.env.NPARA);
   if(process.env.SHORT)await p.evaluateOnNewDocument(()=>{window.SHORT=1});
+  if(process.env.SEED)await p.evaluateOnNewDocument(k=>{window.SEED=k},process.env.SEED);
+  if(process.env.HEAD)await p.evaluateOnNewDocument(k=>{window.HEAD=k},process.env.HEAD);
+  if(process.env.V)await p.evaluateOnNewDocument(k=>{window.V=k},process.env.V);
+  if(process.env.DROP)await p.evaluateOnNewDocument(k=>{window.DROP=k},process.env.DROP);
   if(process.env.TPL)await p.evaluateOnNewDocument(k=>{window.TPL=k},process.env.TPL);
   await p.goto('file://'+html);await new Promise(r=>setTimeout(r,2500))
   const code=fs.readFileSync(scen,'utf8')

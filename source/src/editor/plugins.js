@@ -7,7 +7,7 @@ import { newId, formatNumber, HEADING_FORMATS, LIST_FORMATS, BULLETS } from '../
 import { app } from '../ctx.js'
 
 // ---------- מזהים יציבים ----------
-const ID_TYPES = new Set(['paragraph', 'heading', 'ordered_list', 'bullet_list', 'blockquote', 'divider', 'page_break', 'toc', 'image', 'note'])
+const ID_TYPES = new Set(['paragraph', 'heading', 'ordered_list', 'bullet_list', 'blockquote', 'divider', 'page_break', 'toc', 'image', 'title_page', 'note'])
 
 export function fixIds(doc, tr) {
   const seen = new Set()

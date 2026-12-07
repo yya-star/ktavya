@@ -162,7 +162,15 @@ export function countLines(frag){
   const t=frag.firstElementChild;if(!t)return 0
   const range=document.createRange();range.selectNodeContents(t)
   const height=parseFloat(getComputedStyle(t).lineHeight)||16
-  const ys=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>(r.top+r.bottom)/2).sort((a,b)=>a-b)
+  // פסקה עם תמונה צפה (מ־2.2): סופרים רק שורות טקסט, בלי התמונה והכיתוב
+  const rects=t.classList.contains('has-float')?textRects(t):[...range.getClientRects()]
+  const ys=rects.filter(r=>r.width>0&&r.height>0).map(r=>(r.top+r.bottom)/2).sort((a,b)=>a-b)
   let n=0,last=-Infinity;for(const y of ys)if(y-last>height*.55){n++;last=y}
   return n
+}
+
+function textRects(t){
+  const out=[],w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT),r=document.createRange()
+  let n;while((n=w.nextNode())){if(n.parentElement.closest('figure'))continue;r.selectNodeContents(n);out.push(...r.getClientRects())}
+  return out
 }

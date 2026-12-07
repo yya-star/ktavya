@@ -8,6 +8,7 @@ import { computeNumbering, listLabels, leadRange, styleOf } from '../editor/plug
 import { MM, gematria, formatNumber } from '../util.js'
 import { docCSS } from '../docstyles.js'
 import { templateLayout, ensureSystemsAssigned } from '../model.js'
+import { ImageFigure } from '../editor/figure.js'
 
 const PT = 96 / 72
 
@@ -86,11 +87,7 @@ export function makeSerializer(ctx) {
       return { dom: d }
     },
     page_break(node) { const d = document.createElement('div'); d.className = 'pagebreak'; d.dataset.bid = node.attrs.id; return { dom: d } },
-    image(node) {
-      const f = document.createElement('figure'); f.className = 'img al-' + node.attrs.align; f.dataset.bid = node.attrs.id
-      const i = document.createElement('img'); i.src = node.attrs.src; i.style.width = node.attrs.width + '%'
-      f.append(i); return { dom: f }
-    },
+    image(node) { return DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs)) },
   }
   ser = new DOMSerializer(o, marks)
   return ser
@@ -808,7 +805,8 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
   if(meta.layout.body.engine !== 'classic'){
     const {adaptiveLayout}=await import('./adaptive.js')
     const segs=chapterSegments(doc,meta)
-    if(segs.length<2)return adaptiveLayout(doc,meta,measureRoot,pagesRoot,{stale:opts.stale,progress:opts.progress})
+    const {PageFinish}=await import('./flow/pagefinish.js')
+    if(segs.length<2){const r=await adaptiveLayout(doc,meta,measureRoot,pagesRoot,{stale:opts.stale,progress:opts.progress});PageFinish.runningHeads(r.pages,meta);return r}
     // תבנית שונה לפרק: כל פרק מתחיל בעמוד חדש ומעומד בתבנית שלו, ומספור העמודים ממשיך
     const start=performance.now(),all=[],issues=[],ledger=[]
     let style=null
@@ -821,6 +819,7 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
     const headPages=new Map()
     all.forEach((p,i)=>{for(const h of p.querySelectorAll('h1,h2,h3,h4'))if(!headPages.has(h.dataset.bid))headPages.set(h.dataset.bid,i)})
     for(const x of all.flatMap(p=>[...p.querySelectorAll('.tocp')]))x.textContent=headPages.has(x.dataset.target)?pageLabel(meta,headPages.get(x.dataset.target)):''
+    PageFinish.runningHeads(all,meta)
     pagesRoot.replaceChildren(...(style?[style]:[]),...all)
     return {pages:all,els:all,issues,timing:{measure:performance.now()-start,paginate:0,build:0},ledger}
   }

@@ -259,11 +259,12 @@ export function settingsDialog(startTab = 'write') {
         el('span', { class: 'hint', style: { margin: '0 4px' } }, 'מתחיל מ:'), num(P.firstPage || 1, v => { P.firstPage = v || 1; changed() }, 1, 1))),
       ...row('כותרת רצה', el('div', { style: { display: 'flex', gap: '4px' } },
         sel([['1', 'מוצגת'], ['0', 'מוסתרת']], P.header ? '1' : '0', v => { P.header = v === '1'; changed() }),
-        sel([['auto', 'הפרק הנוכחי'], ['title', 'שם החיבור']], P.headerText === 'title' ? 'title' : 'auto', v => { P.headerText = v; changed() }),
+        sel([['auto', 'הפרק הנוכחי'], ['book', 'שם הספר בעמוד ימני, הפרק בשמאלי'], ['title', 'שם החיבור']], ['title', 'book'].includes(P.headerText) ? P.headerText : 'auto', v => { P.headerText = v; changed() }),
         chk(P.headerRule, v => { P.headerRule = v; changed() }, 'קו מתחת'))),
       ...row('רוחב פירושי צד (חלק מהטור)', num(L.body.sideWidth, v => { L.body.sideWidth = v || 0.26; changed() }, 0.01, 0.1, 0.45)),
       ...row('שורות יתומות / אלמנות (מינימום)', el('div', { style: { display: 'flex', gap: '4px' } }, num(L.orphans, v => { L.orphans = v || 1; changed() }, 1, 1, 5), num(L.widows, v => { L.widows = v || 1; changed() }, 1, 1, 5))),
       ...row('רווח בין הגוף להערות (מ״מ)', num(L.notesGap, v => { L.notesGap = v || 0; changed() })),
+      ...row('מילוי עמודים', chk(L.fillPage !== false, v => { L.fillPage = v; changed() }, 'בלי רווח ריק בין הגוף לביאורים (ביאור אחרון רשאי להתחיל בעמוד הבא)')),
       ...row('אורך קו ההפרדה (חלק מהרוחב)', num(L.ruleWidth, v => { L.ruleWidth = v || 0; changed() }, 0.05, 0, 1)),
     ))
     c.append(el('h4', { style: { margin: '14px 0 6px' } }, 'מדורים ', scope('doc')))

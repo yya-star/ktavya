@@ -10,6 +10,8 @@ import {PageFlow} from './flow/pageflow.js'
 import {FootLayout} from './flow/footlayout.js'
 import {GroupLayout} from './flow/grouplayout.js'
 import {BandLayout} from './flow/bandlayout.js'
+import {PageFinish} from './flow/pagefinish.js'
+import {ImageFigure} from '../editor/figure.js'
 
 export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   const pageOff=opts.pageOffset||0,range=opts.range||[0,Infinity]
@@ -56,6 +58,7 @@ export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   checkCoverage(flow.ledger,records.expected)
   const pages=flow.pages
   fillTocPages(pages,stage,meta,pageOff)
+  PageFinish.titlePages(pages)
   pagesRoot.replaceChildren(style.cloneNode(true),...pages)
   const t=performance.now()
   return {pages,els:pages,issues,timing:{measure:t-start,paginate:0,build:0},ledger:flow.ledger}
@@ -70,6 +73,7 @@ async function loadImages(doc){
     const img = new Image()
     img.src = src
     try { await img.decode() } catch { throw Error('תמונה בחיבור אינה ניתנת לטעינה. בדקו את קובץ התמונה לפני ההפקה') }
+    ImageFigure.sizes.set(src, [img.naturalWidth, img.naturalHeight])
   }))
 }
 
@@ -77,7 +81,7 @@ async function loadImages(doc){
 function checkCoverage(ledger,expected){
   const ends=new Map()
   for(const [id,from,to] of ledger){
-    if((ends.get(id)||0)!==from||to<=from)throw Error('פער ברצף הקטעים בעימוד')
+    if((ends.get(id)||0)!==from||to<=from)throw Object.assign(Error('פער ברצף הקטעים בעימוד'),{detail:[id,ends.get(id)||0,from,to]})
     ends.set(id,to)
   }
   for(const [id,to] of expected)if(ends.get(id)!==to)throw Error('יחידה חסרה בעימוד')

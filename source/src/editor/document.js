@@ -14,6 +14,7 @@ import { gapPlugin } from './linebox.js'
 import { MetadataStep } from './metastep.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
+import { ImageView } from './imageview.js'
 import { findPlugin } from '../ui/find.js'
 import { bidiPlugin } from './bidi.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
@@ -35,6 +36,7 @@ export class DocumentEditor {
       numberingPlugin,
       orphanPlugin,
       findPlugin, gapPlugin, bidiPlugin,
+      new Plugin({ props: ImageView.props() }),
     ]
   }
 
@@ -60,7 +62,7 @@ export class DocumentEditor {
     })
   }
 
-  static nodeViews() { return { note: (n, v, g) => new NoteView(n, v, g) } }
+  static nodeViews() { return { note: (n, v, g) => new NoteView(n, v, g), image: (n, v, g) => new ImageView(n, v, g) } }
 
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)
   install() {

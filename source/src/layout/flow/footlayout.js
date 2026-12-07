@@ -15,7 +15,7 @@ export class FootLayout {
     this.laneRecs={right:[],left:[],bottom:[],margin:[]}
     groups.forEach((gr,gi)=>{
       if(gr.break){this.items.push({break:true});return}
-      if(gr.body.length)this.items.push({rec:gr.body[0],gi,heading:gr.heading})
+      if(gr.body.length)this.items.push({rec:gr.body[0],gi,heading:gr.heading,float:gr.pageFloat,keep:gr.keep,keepNext:gr.keepNext,nudge:gr.nudge})
       else for(const r of gr.bottom)this.items.push({rec:r,gi,end:true})
       if(gr.body.length)for(const lane of ALL_LANES)for(const r of gr[lane])this.laneRecs[lane].push(r)
     })
@@ -23,6 +23,10 @@ export class FootLayout {
     this.widows=Math.max(1,L.widows||2);this.orphans=Math.max(1,L.orphans||2);this.notesGap=(L.notesGap??3)*MM
     this.cur={bi:0,k:0}                             // מיקום הגוף: בלוק וחיתוך
     this.body=null;this.notes=null;this.pieces=[];this.colTop=0
+    // תמונות בראש העמוד או בתחתיתו (מ־2.2): pageFloats בעמוד הנוכחי, deferred נדחו לעמוד הבא, carry נדחו מעמוד קודם
+    this.hasFloats=this.items.some(x=>x.float)
+    this.fillPage=L.fillPage!==false;this.relaxed=false
+    this.pageFloats=[];this.deferred=[];this.carry=[];this.floatKey=null
   }
 
   get g(){return this.flow.g}
@@ -43,7 +47,7 @@ export class FootLayout {
   bodyPieces(cut){
     const out=[],cur=this.cur
     for(let b=cur.bi;b<=cut.bi&&b<this.items.length;b++){
-      const it=this.items[b];if(it.break)continue
+      const it=this.items[b];if(it.break||it.float)continue
       const from=b===cur.bi?cur.k:0,last=it.rec.ends.length-1,to=b===cut.bi?cut.e:last
       if(to>from)out.push({b,it,from,to,full:to===last})
     }
@@ -93,11 +97,34 @@ export class FootLayout {
     if(!r.pending&&!l.pending&&bt.pending){const rm=roomIn(host,limit)-1;if(rm>8)fillIn([bt],[1],'flow-bottom',rm)}
   }
 
+  // תמונות העמוד: קודם אלה שנדחו מעמוד קודם, ואחריהן אלה שעוגנו בעמוד
+  renderFloats(){
+    const list=[...this.carry,...this.pageFloats],key=list.join(',')
+    if(key===this.floatKey)return
+    this.floatKey=key;this.ftop.replaceChildren();this.fbot.replaceChildren()
+    for(const i of list){const r=this.items[i].rec;(this.items[i].float==='bottom'?this.fbot:this.ftop).append(r.render(r.ends[0],r.ends.at(-1)))}
+  }
+  // רק תמונות שהחיתוך עבר אותן שייכות לעמוד (או נדחו ממנו); השאר ייבדקו שוב בעמוד הבא
+  keepFloats(best){
+    const done=i=>best&&(i<best.bi||(i===best.bi&&best.e>=this.lastEnd(i)))
+    this.pageFloats=this.pageFloats.filter(done);this.deferred=this.deferred.filter(done)
+  }
+  commitFloats(){
+    const list=[...this.carry,...this.pageFloats]
+    for(const i of list){const r=this.items[i].rec;this.flow.ledger.push([r.key,r.ends[0],r.ends.at(-1)])}
+    this.carry=this.deferred;this.deferred=[];this.pageFloats=[];this.floatKey=null
+    return list.length
+  }
+
   // מצב בדיקה: גוף עד החיתוך + ביאורים שעוגנו בו. ok אם הגוף נכנס וכל ביאור חדש התחיל בעמוד (שתי שורות לפחות או כולו)
   test(cut){
     const {g,notes,colTop}=this
     const ps=this.renderBody(cut)
-    const bodyBottom=!ps.length?colTop:this.cols>1?this.body.getBoundingClientRect().bottom:ps.at(-1).el.getBoundingClientRect().bottom
+    if(this.hasFloats)this.renderFloats()   // לפני המדידה: תמונה בראש העמוד דוחפת את הגוף למטה
+    let bodyBottom=!ps.length?colTop:this.cols>1?this.body.getBoundingClientRect().bottom:ps.at(-1).el.getBoundingClientRect().bottom
+    if(this.hasFloats){
+      for(const b of [this.ftop,this.fbot])if(b.children.length)bodyBottom=Math.max(bodyBottom,b.getBoundingClientRect().bottom)
+    }
     if(bodyBottom-colTop>g.ch+.5)return {ok:false}
     const endOff=this.endOffset(cut)
     const S={},need={}
@@ -121,13 +148,14 @@ export class FootLayout {
       if(base.k>0&&base.i<n&&st.i===base.i&&st.k===base.k)return false
       if(n<=base.i)continue
       if(st.i>=n)continue
-      if(st.i<n-1)return false
+      if(st.i<n-1){if(this.relaxed&&st.i===n-2&&(st.k>0||st.i>base.i))continue;return false}
       // הביאור האחרון שעוגן התחיל בעמוד? (בלי ביאור שהתחיל כבר בעמוד קודם)
-      if(st.k===0)return false
+      // מילוי עמוד (מ־2.2): בניסיון השני מותר לביאור האחרון להתחיל בעמוד הבא
+      if(st.k===0){if(this.relaxed)continue;return false}
       if(!(base.i===n-1&&base.k>0)){
         const key=st.records[n-1].key
         const els=[...root.querySelectorAll('.flow-piece')].filter(x=>x.dataset.flowId===key)
-        if(!els.length||els.reduce((a,x)=>a+countLines(x),0)<2)return false
+        if(!els.length||els.reduce((a,x)=>a+countLines(x),0)<(this.relaxed?1:2))return false
       }
     }
     return true
@@ -138,24 +166,53 @@ export class FootLayout {
   async run(){
     const flow=this.flow
     let t0=performance.now()
-    while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)){
+    while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)||this.carry.length){
       if(this.yieldTo&&performance.now()-t0>30){await this.yieldTo();t0=performance.now()}
       while(this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
       this.startPage()
+      const fl0=this.hasFloats?[[...this.pageFloats],[...this.deferred]]:null
       let {best,stopAtBreak}=this.findCut()
       if(best)best=this.adjustCut(best)
-      const bestRes=best?this.test(best):null
+      if(this.hasFloats)this.keepFloats(best)
+      let bestRes=best?this.test(best):null
+      // מילוי עמוד (מ־2.2): נשאר רווח ריק בין הגוף לביאורים? ניסיון שני שבו הביאור האחרון רשאי להתחיל בשורה אחת
+      // או בעמוד הבא, כדי שהגוף ימשיך עד הביאורים. מתקבל רק אם הוא ממלא יותר
+      if(best&&bestRes.ok&&this.fillPage&&!this.atEnd(best)){
+        const free=this.freeSpace()
+        if(free>this.lineH()*0.8){
+          const keep={best,bestRes,stopAtBreak,fl:this.hasFloats?[[...this.pageFloats],[...this.deferred]]:null}
+          if(fl0){this.pageFloats=[...fl0[0]];this.deferred=[...fl0[1]]}
+          this.relaxed=true
+          let r2=null,b2=this.findCut()
+          if(b2.best){const bb=this.adjustCut(b2.best);if(this.hasFloats)this.keepFloats(bb);r2=this.test(bb);if(r2.ok&&this.freeSpace()<free-1){best=bb;bestRes=r2;stopAtBreak=b2.stopAtBreak}else r2=null}
+          this.relaxed=false
+          if(!r2){best=keep.best;stopAtBreak=keep.stopAtBreak;if(keep.fl){this.pageFloats=keep.fl[0];this.deferred=keep.fl[1]}bestRes=this.test(best)}
+        }
+      }
       let led
       if(best&&bestRes.ok){led=bestRes.led;this.commitLanes(bestRes.S)}
       else ({best,led}=this.fallback(best))
       this.commitBody()
+      let placed=0
+      if(this.hasFloats){this.keepFloats(best);this.renderFloats();placed=this.commitFloats()}
       flow.ledger.push(...led)
       this.placeMargin(best)
-      if(this.notes.children.length)this.notes.style.marginTop='auto'
+      if(this.hasFloats&&this.fbot.children.length){this.fbot.style.marginTop='auto';if(this.notes.children.length)this.notes.style.marginTop=px(this.notesGap)}
+      else if(this.notes.children.length)this.notes.style.marginTop='auto'
       else this.notes.remove()
-      this.advance(best,stopAtBreak,led)
+      this.advance(best,stopAtBreak,led,placed)
     }
   }
+
+  // המקום שנשאר ריק בעמוד אחרי הגוף והביאורים (בזמן בדיקה, כשהביאורים צמודים לגוף)
+  freeSpace(){
+    const n=this.notes,b=this.pieces.at(-1)?.el
+    let bottom=n.children.length?n.getBoundingClientRect().bottom:b?b.getBoundingClientRect().bottom:this.colTop
+    if(this.hasFloats&&this.fbot.children.length)bottom=Math.max(bottom,this.fbot.getBoundingClientRect().bottom)
+    return this.colTop+this.g.ch-bottom
+  }
+  lineH(){const t=this.pieces[0]?.el.firstElementChild;return t?parseFloat(getComputedStyle(t).lineHeight)||24:24}
+  atEnd(best){return best.bi>=this.items.length-1&&best.e>=this.lastEnd(Math.min(best.bi,this.items.length-1))||this.isBreak(best.bi+1)&&best.e>=this.lastEnd(best.bi)}
 
   commitBody(){for(const p of this.pieces)this.flow.ledger.push([p.it.rec.key,p.it.rec.ends[p.from],p.it.rec.ends[p.to]])}
 
@@ -164,7 +221,9 @@ export class FootLayout {
     const flow=this.flow
     if(!(flow.pages.length===1&&!flow.col.children.length))flow.newPage()
     Object.assign(flow.col.style,{display:'flex',flexDirection:'column'})
-    this.body=elem('div','flow-bodybox');this.notes=elem('div','flow-notesbox');flow.col.append(this.body,this.notes)
+    this.body=elem('div','flow-bodybox');this.notes=elem('div','flow-notesbox')
+    if(this.hasFloats){this.ftop=elem('div','flow-floats top');this.fbot=elem('div','flow-floats bottom');flow.col.append(this.ftop,this.body,this.fbot,this.notes);this.floatKey=null}
+    else flow.col.append(this.body,this.notes)
     // עימוד רגיל ב־2–3 טורים (מ־2.0): הגוף בטורים מאוזנים, הביאורים ברוחב מלא בתחתית
     if(this.cols>1){this.body.classList.add('flow-cols');Object.assign(this.body.style,{columnCount:String(this.cols),columnGap:'4mm',columnFill:'balance'})}
     this.pieces=[];this.colTop=flow.col.getBoundingClientRect().top
@@ -176,7 +235,15 @@ export class FootLayout {
     for(let b=this.cur.bi;b<this.items.length;b++){
       if(this.items[b].break){stopAtBreak=true;break}
       const last=this.lastEnd(b)
+      if(this.items[b].float){
+        // תמונה בראש העמוד או בתחתיתו: נכנסת – בעמוד הזה; לא נכנסת – לעמוד הבא, והטקסט ממשיך כאן
+        this.pageFloats.push(b)
+        if(this.test({bi:b,e:last}).ok||(!best&&!this.carry.length&&!this.pageFloats.slice(0,-1).length)){best={bi:b,e:last};continue}
+        this.pageFloats.pop();this.deferred.push(b);best={bi:b,e:last};continue
+      }
       if(this.test({bi:b,e:last}).ok){best={bi:b,e:last};continue}
+      // פסקה שלא מתפצלת (ליטוש עמוד): עוברת כולה לעמוד הבא, אלא אם היא בראש העמוד
+      if(this.items[b].keep&&b>this.cur.bi)break
       let lo=(b===this.cur.bi?this.cur.k:0)+1,hi=last-1,found=null
       while(lo<=hi){const mid=(lo+hi)>>1;if(this.test({bi:b,e:mid}).ok){found=mid;lo=mid+1}else hi=mid-1}
       if(found!=null)best={bi:b,e:found}
@@ -210,9 +277,10 @@ export class FootLayout {
       if(e<=start){if(best.bi>cur.bi)best={bi:best.bi-1,e:this.lastEnd(best.bi-1)}}
       else best={bi:best.bi,e}
     }
+    if(best&&items[best.bi].nudge>0)best=this.nudgeCut(best)
     if(best&&best.bi>cur.bi){
       const b0=best.bi
-      if(items[b0].heading&&best.e===this.lastEnd(b0)){
+      if((items[b0].heading||items[b0].keepNext)&&best.e===this.lastEnd(b0)){
         const nxt=b0+1
         if(nxt<items.length&&!items[nxt].break)best={bi:b0-1,e:this.lastEnd(b0-1)}
       }
@@ -220,11 +288,28 @@ export class FootLayout {
     return best
   }
 
+  // ליטוש עמוד (מ־2.2): הפסקה האחרונה בעמוד מעבירה לעמוד הבא את מספר השורות שנבחר
+  nudgeCut(best){
+    const {items,cur}=this,it=items[best.bi],start=best.bi===cur.bi?cur.k:0
+    if(best.e<=start)return best
+    const probe=elem('div','flow-probe');this.body.append(probe)
+    if(this.cols>1)probe.style.width=px((this.body.clientWidth-(this.cols-1)*4*MM)/this.cols)
+    const lines=(a,z)=>{const f=it.rec.render(it.rec.ends[a],it.rec.ends[z]);probe.replaceChildren(f);for(const x of f.querySelectorAll('.smart-indent'))measureIndent(x);return countLines(f)}
+    const target=lines(start,best.e)-it.nudge
+    let e=start
+    if(target>0){let lo=start+1,hi=best.e-1;while(lo<=hi){const mid=(lo+hi)>>1;if(lines(start,mid)<=target){e=mid;lo=mid+1}else hi=mid-1}}
+    probe.remove()
+    if(e>start)return {bi:best.bi,e}
+    return best.bi>cur.bi?{bi:best.bi-1,e:this.lastEnd(best.bi-1)}:best
+  }
+
   // אין חיתוך תקין בעמוד: המשך ביאורים בלבד, או כפייה של קטע אחד עם דיווח
   fallback(best){
     const {items,cur,g,notes,flow}=this
     let led
     const carried=NOTE_LANES.some(x=>this.lanes[x].pending)
+    // עמוד שיש בו רק תמונות שנדחו
+    if(!best&&cur.bi>=items.length&&!carried&&!this.lanes.margin.pending&&this.carry.length){this.renderBody({bi:cur.bi,e:0});return {best:{bi:cur.bi,e:0},led:[]}}
     if(carried&&cur.bi<items.length&&!best){
       // עמוד שכולו המשך ביאורים: אין מקום לשורת גוף עם תחילת הביאורים שלה
       this.renderBody({bi:cur.bi,e:cur.k});notes.style.marginTop='0'
@@ -274,10 +359,10 @@ export class FootLayout {
     ms.stop=ms.records.length
   }
 
-  advance(best,stopAtBreak,led){
+  advance(best,stopAtBreak,led,placed=0){
     const before=this.cur,items=this.items
     if(best.bi<items.length){const last=this.lastEnd(best.bi);this.cur=best.e>=last?{bi:best.bi+1,k:0}:{bi:best.bi,k:best.e}}
     if(stopAtBreak&&this.cur.bi<items.length&&this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
-    if(before.bi===this.cur.bi&&before.k===this.cur.k&&!led.length&&!this.pieces.length)throw Error('העימוד נתקע: קטע אינו נכנס לעמוד')
+    if(before.bi===this.cur.bi&&before.k===this.cur.k&&!led.length&&!this.pieces.length&&!placed)throw Error('העימוד נתקע: קטע אינו נכנס לעמוד')
   }
 }

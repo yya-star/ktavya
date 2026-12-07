@@ -213,28 +213,54 @@ export function createPageView(pane) {
   app.on('selection', debounce(() => { if (state.sync && !pane.classList.contains('hidden')) revealCaret() }, 300))
 
   // הדפסה: אותו חישוב עימוד, ללא זום
-  async function print() {
+  // opts (מ־2.2, הפקה לדפוס): bleed – גלישה במ״מ, marks – סימני חיתוך ופרטי עמוד בשוליים, from/to – טווח עמודים
+  async function print(opts = {}) {
     while (state.running) await new Promise(r => setTimeout(r, 50))
     await run(true)
+    while (state.running) await new Promise(r => setTimeout(r, 50))
     if(!state.result){app.toast('ההפקה נעצרה. פרטי התקלה מופיעים בתצוגת הספר.');return}
     let root = document.getElementById('print-root')
     if (!root) { root = el('div', { id: 'print-root' }); document.body.append(root) }
     root.innerHTML = ''
     const P = app.meta.layout.page
-    const st = el('style', {}, `@page{size:${P.w}mm ${P.h}mm;margin:0}`)
+    const bleed = Math.max(0, +opts.bleed || 0), slug = opts.marks ? 12 : 0, off = bleed + slug
+    const W = P.w + 2 * off, H = P.h + 2 * off
+    const st = el('style', {}, `@page{size:${W}mm ${H}mm;margin:0}`)
     root.append(st)
+    const pages = []
     for (const n of wrap.children) {
       if (n.tagName === 'STYLE') { root.append(n.cloneNode(true)); continue }
       if(!n.matches('.sheet-shell,.page'))continue
-      const c = (n.matches('.sheet-shell')?n.firstElementChild:n).cloneNode(true)
+      pages.push(n.matches('.sheet-shell')?n.firstElementChild:n)
+    }
+    const from = Math.max(1, opts.from || 1), to = Math.min(pages.length, opts.to || pages.length)
+    pages.slice(from - 1, to).forEach((src, k) => {
+      const c = src.cloneNode(true)
       c.style.transform=''
-      // Printer drivers round page sizes to whole points. Leave the final
-      // millimetre to the driver; all content coordinates remain unchanged.
-      c.style.height=(P.h-1.5)+'mm';c.style.overflow='visible'
       c.querySelectorAll('.page-num-tag').forEach(x => x.remove())
       c.classList.remove('flash')
-      root.append(c)
-    }
+      if (!off) {
+        // Printer drivers round page sizes to whole points. Leave the final
+        // millimetre to the driver; all content coordinates remain unchanged.
+        c.style.height=(P.h-1.5)+'mm';c.style.overflow='visible'
+        root.append(c); return
+      }
+      // גיליון לדפוס: העמוד במרכז, גלישה סביבו, וסימני חיתוך מחוץ לגלישה
+      const sheet = el('div', { class: 'press-sheet', style: { width: W + 'mm', height: (H - 1.5) + 'mm' } })
+      Object.assign(c.style, { position: 'absolute', top: off + 'mm', right: off + 'mm', margin: '0', boxShadow: 'none', overflow: 'visible' })
+      sheet.append(c)
+      if (opts.marks) {
+        const L = 8, gap = Math.max(bleed, 2)
+        const line = (x, y, w, h) => sheet.append(el('div', { class: 'crop-mark', style: { left: x + 'mm', top: y + 'mm', width: w + 'mm', height: h + 'mm' } }))
+        for (const x of [off, off + P.w]) for (const y of [off, off + P.h]) {
+          const sx = x === off ? -1 : 1, sy = y === off ? -1 : 1
+          line(sx < 0 ? x - gap - L : x + gap, y, L, 0)   // אופקי
+          line(x, sy < 0 ? y - gap - L : y + gap, 0, L)   // אנכי
+        }
+        sheet.append(el('div', { class: 'press-info', style: { top: (slug / 2 - 1.5) + 'mm', right: off + 'mm' } }, `${app.meta.title || ''} · עמוד ${from + k} · ${P.w}×${P.h} מ״מ${bleed ? ' · גלישה ' + bleed + ' מ״מ' : ''}`))
+      }
+      root.append(sheet)
+    })
     setTimeout(() => window.print(), 100)
   }
 

@@ -126,9 +126,17 @@ body.theme-dark .pages-head { background: rgba(46, 43, 39, .95) }
 .ky-doc td, .ky-doc th { border: 1px solid #999; padding: 3px 6px; vertical-align: top }
 .ky-doc td p, .ky-doc th p { margin: 0; text-align: start }
 .ky-doc .selectedCell { background: var(--sel) }
-.ky-doc figure.img { margin: .6em 0; text-align: center }
-.ky-doc figure.img.al-right { text-align: right } .ky-doc figure.img.al-left { text-align: left }
-.ky-doc figure.img img { max-width: 100% }
+/* תמונות (מ־2.2): הרוחב על ה־figure, חיתוך בתיבה עם aspect-ratio, עטיפה בציפה, כיתוב מתחת */
+.ky-doc figure.img { margin: .6em auto; position: relative; box-sizing: border-box; max-width: 100% }
+.ky-doc figure.img.al-right { margin-right: 0; margin-left: auto } .ky-doc figure.img.al-left { margin-left: 0; margin-right: auto }
+.ky-doc figure.img .imgbox { position: relative; width: 100% }
+.ky-doc figure.img .imgbox.crop { overflow: hidden }
+.ky-doc figure.img .imgbox > img { display: block; width: 100%; height: auto; max-width: 100% }
+.ky-doc figure.img .imgbox.crop > img { max-width: none }
+.ky-doc figure.img figcaption { text-align: center; font-size: .82em; line-height: 1.35; margin-top: .3em; color: #333 }
+.ky-doc figure.img.wrap { float: right; margin: .15em 0 .3em 1em; clear: both }
+.ky-doc figure.img.wrap.al-left { float: left; margin: .15em 1em .3em 0 }
+.ky-doc p.has-float { text-indent: 0 }
 .ky-doc hr.dv { border: none; margin: .8em 0; text-align: center; height: auto }
 .ky-doc hr.dv-line { border-top: 1px solid #555; width: 40%; margin: 1em auto }
 .ky-doc hr.dv-double { border-top: 3px double #555; width: 50%; margin: 1em auto }
@@ -531,3 +539,56 @@ body.theme-dark .pages-foot{background:rgba(46,43,39,.95)}
 /* 2.0: עימוד בטורים וגמרא/שו"ע עם ביאורים בתחתית */
 .flow-cols>.flow-span{column-span:all}.flow-cols>.flow-piece h1,.flow-cols>.flow-piece h2,.flow-cols>.flow-piece h3,.flow-cols>.flow-piece h4{break-after:avoid}.flow-band>.lane-body:not(:first-child){border-inline-start:1px solid #d4ccbc;padding-inline-start:1.5mm}.flow-band>.lane-body:not(:last-child){border-inline-end:1px solid #d4ccbc;padding-inline-end:1.5mm}
 .text-tools .tt-rule{display:flex;gap:6px;align-items:flex-start;padding:3px 0}.text-tools .tt-rule b{font-weight:600}.special-chars h4{margin:10px 0 4px;font-size:12px;color:var(--muted)}.special-chars .sc-row{display:flex;flex-wrap:wrap;gap:4px}.special-chars .sc{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 6px}.special-chars .sc-ch{font:20px "Frank Ruhl Libre",serif;line-height:1.2}.special-chars .sc-n{font-size:10px;color:var(--muted)}
+
+/* ---- 2.2: תמונות בעורך ---- */
+.ky-doc figure.img-ed { cursor: default; user-select: none; outline-offset: 2px }
+.ky-doc figure.img-ed.ProseMirror-selectednode { outline: 2px solid var(--acc, #8a5a1c) }
+.ky-doc figure.img-ed .ih { display: none; position: absolute; width: 10px; height: 10px; background: #fff; border: 1.5px solid var(--acc, #8a5a1c); border-radius: 2px; z-index: 3; touch-action: none }
+.ky-doc figure.img-ed.ProseMirror-selectednode .ih { display: block }
+.ky-doc figure.img-ed .ih-ne { top: -6px; right: -6px; cursor: nesw-resize } .ky-doc figure.img-ed .ih-nw { top: -6px; left: -6px; cursor: nwse-resize }
+.ky-doc figure.img-ed .ih-se { bottom: -6px; right: -6px; cursor: nwse-resize } .ky-doc figure.img-ed .ih-sw { bottom: -6px; left: -6px; cursor: nesw-resize }
+.ky-doc figure.img-ed .ih-e { top: calc(50% - 5px); right: -6px; cursor: ew-resize } .ky-doc figure.img-ed .ih-w { top: calc(50% - 5px); left: -6px; cursor: ew-resize }
+.ky-doc figure.img-ed[data-size]::after { content: attr(data-size); position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.65); color: #fff; font: 12px system-ui; padding: 1px 6px; border-radius: 3px }
+.ky-doc figure.img-ed .img-badge { position: absolute; top: 4px; right: 4px; background: rgba(138,90,28,.85); color: #fff; font: 11px system-ui; padding: 1px 6px; border-radius: 3px }
+.ky-doc .img-bar { position: absolute; bottom: calc(100% + 6px); right: 0; display: flex; gap: 2px; background: var(--panel, #fff); border: 1px solid var(--line, #ccc); border-radius: 6px; padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 5; white-space: nowrap; font: 13px system-ui; text-indent: 0 }
+.ky-doc .img-bar button { border: 0; background: transparent; padding: 3px 7px; border-radius: 4px; cursor: pointer; color: inherit; font: inherit }
+.ky-doc .img-bar button:hover { background: rgba(138,90,28,.12) } .ky-doc .img-bar button.on { background: rgba(138,90,28,.22) }
+.dlg.wide { width: min(940px, 96vw) }
+.imgd { display: grid; grid-template-columns: 340px 1fr; gap: 16px }
+.imgd-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; font-size: 13px }
+.imgd-row > span { color: var(--muted, #666) }
+.imgd h4 { margin: 12px 0 4px }
+.imgd-crop { position: relative; display: inline-block; max-width: 100%; user-select: none; line-height: 0; background: #eee }
+.imgd-crop img { max-width: 100%; max-height: 240px; display: block }
+.crop-rect { position: absolute; outline: 9999px solid rgba(0,0,0,.45); border: 1.5px dashed #fff; overflow: visible }
+.imgd-crop { overflow: hidden }
+.crop-h { position: absolute; background: #fff; border: 1px solid #8a5a1c; touch-action: none }
+.crop-cropT, .crop-cropB { left: calc(50% - 14px); width: 28px; height: 8px; cursor: ns-resize } .crop-cropT { top: -5px } .crop-cropB { bottom: -5px }
+.crop-cropR, .crop-cropL { top: calc(50% - 14px); height: 28px; width: 8px; cursor: ew-resize } .crop-cropR { right: -5px } .crop-cropL { left: -5px }
+.imgd-cropn { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; font-size: 13px }
+.imgd-prev { border: 1px solid var(--line, #ccc); padding: 14px; background: #fff; color: #222; max-height: 520px; overflow: auto; font-family: "Frank Ruhl Libre", serif; font-size: 15px; line-height: 1.6; text-align: justify }
+/* עמודים: תמונות בראש העמוד ובתחתיתו, דף שער */
+.flow-floats { display: flow-root } .flow-floats.top:not(:empty) { margin-bottom: 4mm } .flow-floats.bottom:not(:empty) { margin-top: 4mm }
+.flow-floats figure.img { margin-top: 0; margin-bottom: 0 }
+section.titlepage { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box }
+.ky-doc section.titlepage { border: 1px dashed #c9b88f; border-radius: 6px; padding: 2em 1em; margin: 1em 0; min-height: 22em; position: relative }
+.ky-doc section.titlepage::before { content: 'דף שער'; position: absolute; top: -.7em; right: 1em; background: var(--paper, #fff); color: #9a7a3a; font: 11px system-ui; padding: 0 6px }
+.page section.titlepage { border: 0; padding: 0; margin: 0; min-height: 0 }
+.page section.titlepage::before { display: none }
+
+/* הפקה לדפוס (מ־2.2) */
+.press-sheet { position: relative; overflow: hidden; background: #fff; break-after: page; page-break-after: always }
+.press-sheet:last-child { break-after: auto; page-break-after: auto }
+.press-sheet .crop-mark { position: absolute; border-top: .25pt solid #000; border-left: .25pt solid #000 }
+.press-sheet .press-info { position: absolute; font: 7pt system-ui, sans-serif; color: #000; direction: rtl }
+@media print { #print-root .press-sheet .page { box-shadow: none } }
+/* ליטוש עמוד בעורך (מ־2.2): סימנים בלבד, בלי שינוי במידות */
+.ProseMirror [data-break], .ProseMirror [data-keep], .ProseMirror [data-nudge], .ProseMirror [data-track] { position: relative }
+.ProseMirror [data-break] { box-shadow: 0 -2px 0 -1px #b8862f }
+.ProseMirror [data-break]::before, .ProseMirror [data-nudge]::after, .ProseMirror [data-track]::after, .ProseMirror [data-keep]::after { position: absolute; font: 10px system-ui, sans-serif; color: #9a6a20; background: var(--paper, #fffefb); padding: 0 4px; border-radius: 3px; pointer-events: none; white-space: nowrap; text-indent: 0; letter-spacing: 0; word-spacing: 0 }
+.ProseMirror [data-break="page"]::before { content: '⤒ עמוד חדש'; top: -8px; left: 0 }
+.ProseMirror [data-break="lock"]::before { content: '🔒 עמוד נעול'; top: -8px; left: 0 }
+.ProseMirror [data-keep] { border-inline-start: 2px dotted rgba(184,134,47,.6); padding-inline-start: 0 }
+.ProseMirror [data-nudge]::after { content: '↧' attr(data-nudge); left: -26px; top: 0 }
+.ProseMirror [data-track]::after { content: '↔' attr(data-track); left: -30px; bottom: 0 }
+.ProseMirror [data-keep]:not([data-nudge]):not([data-track])::after { content: '⊟'; left: -16px; top: 0 }

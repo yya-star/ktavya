@@ -1,6 +1,7 @@
 // Read only the Word XML parts used by the importer.
 import { schema } from './schema.js'
 import { newId } from './util.js'
+import { ImageFigure } from './editor/figure.js'
 
 const wordNamespaces = [
   'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
@@ -81,6 +82,7 @@ function zipParts(buffer) {
 
 // תמונות מהמסמך (מ־2.0): קשרי word/_rels/document.xml.rels → קובצי media → כתובת data
 const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' }
+export const imageSizes = new Map()
 async function readImages(read) {
   const rels = await read('word/_rels/document.xml.rels').catch(() => null)
   const out = new Map()
@@ -95,7 +97,11 @@ async function readImages(read) {
       if (!bytes) continue
       let bin = ''
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
-      out.set(r.getAttribute('Id'), 'data:' + mime + ';base64,' + btoa(bin))
+      const src = 'data:' + mime + ';base64,' + btoa(bin)
+      out.set(r.getAttribute('Id'), src)
+      // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
+      const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null
+      if (f) { out.set(r.getAttribute('Id'), f.src); imageSizes.set(f.src, [f.natW, f.natH]) }
     } catch { }
   }
   return out
@@ -117,6 +123,7 @@ export async function readDocx(buffer) {
   const [main, styles, footnotes, endnotes, numbering] = await Promise.all(
     ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml')),
   )
+  imageSizes.clear()
   const images = await readImages(read), title = await readTitle(read)
   // רוחב אזור הטקסט (לחישוב רוחב התמונות באחוזים)
   const sect = main && Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')).at(-1)
@@ -164,6 +171,7 @@ export async function readDocx(buffer) {
   const warnings = new Set()
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 }
+  const captions = new Set()
   const line = () => schema.nodes.hard_break.create()
   const text = value => schema.text(value)
   function paragraphInfo(p) {
@@ -191,7 +199,9 @@ export async function readDocx(buffer) {
     const firstIndent = first > 60 ? Math.round(first / 240 * 10) / 10 : null
     const pbb = child(props, 'pageBreakBefore')
     const pageBefore = !!pbb && !['0', 'false', 'off'].includes(attr(pbb, 'val'))
-    return { level: Math.min(level, 4), align, num, dir, firstIndent, pageBefore }
+    const kl = child(props, 'keepLines'), keepTogether = !!kl && !['0', 'false', 'off'].includes(attr(kl, 'val')) || null
+    const caption = /^caption$|^כיתוב/i.test(attr(child(style, 'name'), 'val') || styleId || '')
+    return { level: Math.min(level, 4), align, num, dir, firstIndent, pageBefore, keepTogether, caption }
   }
   function inline(node, marks = [], inNote = false) {
     if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || word(node, 'del') || word(node, 'moveFrom') || word(node, 'delText')) return []
@@ -209,7 +219,21 @@ export async function readDocx(buffer) {
         const cx = +(node.getElementsByTagNameNS('*', 'extent')[0]?.getAttribute('cx') || 0)
         const width = cx ? Math.max(10, Math.min(100, Math.round(cx / textW * 100))) : 60
         counts.images = (counts.images || 0) + 1
-        return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), src, width }) }]
+        // מ־2.2: חיתוך, עטיפה, עיגון לראש/תחתית העמוד וכיתוב (descr)
+        const a = { id: newId(), src, width }
+        const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
+        if (rect) for (const [k, n] of [['cropL', 'l'], ['cropT', 't'], ['cropR', 'r'], ['cropB', 'b']]) { const v = +(rect.getAttribute(n) || 0) / 1000; if (v > 0 && v < 90) a[k] = Math.round(v * 10) / 10 }
+        const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+        if (anchor) {
+          const vAl = anchor.getElementsByTagNameNS('*', 'positionV')[0]?.getElementsByTagNameNS('*', 'align')[0]?.textContent
+          const hAl = anchor.getElementsByTagNameNS('*', 'positionH')[0]?.getElementsByTagNameNS('*', 'align')[0]?.textContent
+          if (hAl === 'left' || hAl === 'right' || hAl === 'center') a.align = hAl
+          if ((vAl === 'top' || vAl === 'bottom') && anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) a.anchor = vAl
+          else if (anchor.getElementsByTagNameNS('*', 'wrapSquare')[0] || anchor.getElementsByTagNameNS('*', 'wrapTight')[0]) { a.wrap = 'around'; if (a.align === 'center') a.align = 'right' }
+          const d = anchor.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr'); if (d) a.caption = d
+        }
+        const sz = imageSizes.get(src); if (sz && sz[0]) { a.natW = sz[0]; a.natH = sz[1] }
+        return [{ split: 'image', node: schema.nodes.image.create(a) }]
       }
       warnings.add(inNote ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.' : 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.')
       return [text('[תמונה או אובייקט]')]
@@ -285,11 +309,12 @@ export async function readDocx(buffer) {
   function blocks(parent) {
     return Array.from(parent.children).flatMap(node => {
       if (word(node, 'p')) {
-        const { level, align, num, dir, firstIndent, pageBefore } = paragraphInfo(node)
+        const { level, align, num, dir, firstIndent, pageBefore, keepTogether, caption } = paragraphInfo(node)
         const make = content => {
-          const attrs = { id: newId(), align, dir, firstIndent }
+          const attrs = { id: newId(), align, dir, firstIndent, keepTogether }
           if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           const p = schema.nodes.paragraph.create(attrs, content)
+          if (caption) captions.add(p)
           if (num) numInfo.set(p, num)
           return p
         }
@@ -326,6 +351,16 @@ export async function readDocx(buffer) {
     return 'decimal'
   }
   const counters = new Map()
+  // פסקה בסגנון "כיתוב" מיד אחרי תמונה הופכת לכיתוב של התמונה
+  function mergeCaptions(nodes) {
+    const out = []
+    for (const n of nodes) {
+      const prev = out.at(-1)
+      if (captions.has(n) && prev?.type.name === 'image' && !prev.attrs.caption && n.textContent.length < 300) { out[out.length - 1] = prev.type.create({ ...prev.attrs, caption: n.textContent.trim() }); continue }
+      out.push(n)
+    }
+    return out
+  }
   function groupLists(nodes) {
     const out = []
     let i = 0
@@ -370,7 +405,7 @@ export async function readDocx(buffer) {
     }
     return lists
   }
-  const content = groupLists(blocks(body))
+  const content = groupLists(mergeCaptions(blocks(body)))
   const doc = schema.nodes.doc.createChecked(null, content.length ? content : [schema.nodes.paragraph.create()])
   return { doc, counts, warnings: [...warnings], title }
 }

@@ -14,7 +14,7 @@ export const RIBBON = [
   { id: 'file', name: 'קובץ', groups: [
     { id: 'f_doc', name: 'חיבור', items: ['new:big', 'open:big', 'save:big', 'save_as:lbl', 'sample:lbl', 'library:lbl'] },
     { id: 'f_ver', name: 'גרסאות וגיבוי', items: ['snapshot:lbl', 'versions:lbl', 'compare:lbl', 'backup:lbl', 'restore:lbl'] },
-    { id: 'f_out', name: 'הדפסה וייצוא', items: ['print:big', 'proof_review:lbl', M('ייצוא', '⇪', ['export_docx', 'export_html', 'export_md', 'export_txt'])] },
+    { id: 'f_out', name: 'הדפסה וייצוא', items: ['print:big', 'print_press:big', 'proof_review:lbl', M('ייצוא', '⇪', ['export_docx', 'export_html', 'export_md', 'export_txt'])] },
   ] },
   { id: 'home', name: 'בית', groups: [
     { id: 'h_clip', name: 'לוח', items: ['paste:big', 'cut', 'copy', 'undo', 'redo'] },
@@ -37,7 +37,8 @@ export const RIBBON = [
     { id: 'hd_gal', name: 'עיצוב הכותרת', items: ['@hgallery'] },
   ] },
   { id: 'insert', name: 'הוספה', groups: [
-    { id: 'i_obj', name: 'תוכן', items: ['table:big', 'image:big', 'toc:big'] },
+    { id: 'i_obj', name: 'תוכן', items: ['table:big', 'image:big', 'toc:big', 'title_page:big'] },
+    { id: 'i_img', name: 'תמונה מסומנת', items: ['image_props:lbl', 'image_crop:lbl', 'image_caption:lbl', 'image_wrap:lbl', M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false)] },
     { id: 'i_struct', name: 'מבנה', items: ['page_break:lbl', 'hard_break:lbl', 'special_chars:lbl', M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'], false)] },
     { id: 'i_tbl', name: 'טבלה קיימת', items: [M('שורות ועמודות', '▦', ['table_row', 'table_col', 'table_delrow', 'table_delcol', '-', 'table_merge', 'table_split', '-', 'table_delete'])] },
   ] },
@@ -50,7 +51,14 @@ export const RIBBON = [
   { id: 'layout', name: 'עימוד ספר', groups: [
     { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl'] },
     { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header'] },
+    { id: 'l_press', name: 'ספר לדפוס', items: ['title_page:lbl', 'print_press:lbl', 'fill_page:lbl'] },
     { id: 'l_more', name: 'מדורים והפקה', items: ['layout_settings:big', '@profile'] },
+  ] },
+  { id: 'polish', name: 'ליטוש עמוד', groups: [
+    { id: 'p_flow', name: 'מעבר עמוד', items: ['pl_break:big', 'pl_lock:big', 'pl_unlock:lbl'] },
+    { id: 'p_keep', name: 'שמירה יחד', items: ['pl_keep:lbl', 'pl_keepnext:lbl', 'pl_nudge:lbl', 'pl_unnudge:lbl'] },
+    { id: 'p_fit', name: 'התאמת פסקה', items: ['pl_fit_less:big', 'pl_fit_more:big', 'pl_tighter:lbl', 'pl_looser:lbl', 'pl_track0:lbl'] },
+    { id: 'p_more', name: 'עמוד מלא', items: ['fill_page:lbl', 'pl_clear:lbl', M('ניקוי', '⌫', ['pl_clear', 'pl_clear_all'], false)] },
   ] },
   { id: 'review', name: 'סקירה', groups: [
     { id: 'r_find', name: 'חיפוש', items: ['find:big', 'replace:big'] },
@@ -276,7 +284,7 @@ function special(kind, g) {
   }
   if (kind === 'header') {
     const s = el('select', { class: 'rsel', title: 'כותרת רצה' })
-    for (const [k, n] of [['auto', 'כותרת רצה: הפרק הנוכחי'], ['title', 'כותרת רצה: שם החיבור'], ['none', 'ללא כותרת רצה']]) s.append(el('option', { value: k }, n))
+    for (const [k, n] of [['auto', 'כותרת רצה: הפרק הנוכחי'], ['book', 'כותרת רצה: שם הספר / הפרק'], ['title', 'כותרת רצה: שם החיבור'], ['none', 'ללא כותרת רצה']]) s.append(el('option', { value: k }, n))
     const P = app.meta ? app.meta.layout.page : {}
     s.value = P.header === false ? 'none' : (P.headerText || 'auto')
     s.addEventListener('change', () => { if (s.value === 'none') P.header = false; else { P.header = true; P.headerText = s.value } app.metaChanged() })
@@ -305,7 +313,7 @@ function updateActive() {
   const state = app.activeView().state
   document.querySelectorAll('.ribbon [data-cmd]').forEach(b => {
     const c = commands.get(b.dataset.cmd)
-    if (c && c.active) { try { b.classList.toggle('on', !!c.active(c.group === 'פסקה' ? v.state : state)) } catch (e) { } }
+    if (c && c.active) { try { b.classList.toggle('on', !!c.active((c.group === 'פסקה' || c.group === 'ליטוש') ? v.state : state)) } catch (e) { } }
   })
   // סגנון פסקה נוכחי
   const $f = v.state.selection.$from

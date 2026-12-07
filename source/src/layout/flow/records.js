@@ -13,17 +13,23 @@ export class FlowRecords {
   }
 
   // רשומה: מפתח, נקודות חיתוך אפשריות, ו־render(from,to) שמצייר קטע
-  record(n,sec=null,absolute=0){
+  // float: תמונה בעטיפת טקסט (מ־2.2) שמצוירת בתחילת הקטע הראשון של הפסקה
+  record(n,sec=null,absolute=0,float=null){
     const key=n.attrs.id||'unit-'+(++this.seq),ends=boundaries(n)
     this.expected.set(key,ends.at(-1))
-    return {key,ends,note:!!sec,render:(from,to)=>this.render(n,sec,absolute,ends.at(-1),key,from,to)}
+    return {key,ends,note:!!sec,attrs:n.attrs,render:(from,to)=>this.render(n,sec,absolute,ends.at(-1),key,from,to,float)}
   }
 
-  render(n,sec,absolute,max,key,from,to){
+  render(n,sec,absolute,max,key,from,to,float=null){
     const box=elem('div','flow-piece')
     Object.assign(box.dataset,{flowId:key,from:String(from),to:String(to)})
     const part=n.inlineContent?n.content.cut(Math.min(from,n.content.size),Math.min(to,n.content.size)):n.content
-    box.append(Bidi.isolateDOM(sec?this.renderNote(n,sec,max,from,to,part):this.renderBlock(n,absolute,max,from,to,part)))
+    const el=sec?this.renderNote(n,sec,max,from,to,part):this.renderBlock(n,absolute,max,from,to,part)
+    if(float&&!from){
+      // התמונה צפה בתחילת הפסקה, והקטע גבוה לפחות כמוה
+      const fig=this.ser.serializeNode(float);el.prepend(fig);el.classList.add('has-float');box.classList.add('flow-float')
+    }
+    box.append(Bidi.isolateDOM(el))
     return box
   }
 
@@ -82,10 +88,29 @@ export class FlowRecords {
   // קבוצה לכל בלוק בטווח: {body,right,left,bottom,margin,heading}; מעבר עמוד = {break:true}; ביאורי סוף בקבוצה אחרונה
   groups(range=[0,Infinity]){
     const groups=[],endRecords=[]
-    this.doc.forEach((block,pos,bi)=>{
-      if(bi<range[0]||bi>=range[1])return
-      if(block.type.name==='page_break'){groups.push({break:true});return}
-      const g={body:[this.record(block,null,pos)],right:[],left:[],bottom:[],margin:[],heading:block.type.name==='heading'}
+    const kids=[];this.doc.forEach((block,pos,bi)=>kids.push([block,pos,bi]))
+    const brk=()=>{if(groups.length&&!groups.at(-1).break)groups.push({break:true})}
+    let float=null
+    for(let j=0;j<kids.length;j++){
+      const [block,pos,bi]=kids[j]
+      if(bi<range[0]||bi>=range[1])continue
+      const type=block.type.name
+      if(type==='page_break'){groups.push({break:true});continue}
+      // ליטוש עמוד (מ־2.2): פסקה שמתחילה בעמוד חדש
+      if(block.attrs.breakBefore)brk()
+      // תמונה בעטיפת טקסט נצמדת לפסקה שאחריה
+      if(type==='image'&&block.attrs.wrap==='around'&&block.attrs.anchor==='para'){
+        const nx=kids[j+1]
+        if(nx&&nx[2]<range[1]&&nx[0].isTextblock&&!nx[0].attrs.breakBefore){float=block;continue}
+      }
+      // דף שער: עמוד משלו
+      if(type==='title_page')brk()
+      const g={body:[this.record(block,null,pos,float)],right:[],left:[],bottom:[],margin:[],heading:type==='heading'}
+      float=null
+      if(type==='image'&&(block.attrs.anchor==='top'||block.attrs.anchor==='bottom'))g.pageFloat=block.attrs.anchor
+      if(block.attrs.keepTogether)g.keep=true
+      if(block.attrs.keepNext&&type!=='heading')g.keepNext=true
+      if(block.attrs.nudge)g.nudge=block.attrs.nudge
       const gi=groups.length
       block.descendants((n,off)=>{
         if(n.type.name!=='note')return true
@@ -97,7 +122,8 @@ export class FlowRecords {
         g[this.laneFor(s)].push(r)
         return true
       });groups.push(g)
-    })
+      if(type==='title_page'&&j+1<kids.length)groups.push({break:true})
+    }
     if(endRecords.length)groups.push({body:[],right:[],left:[],margin:[],bottom:endRecords})
     return groups
   }

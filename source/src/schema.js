@@ -1,6 +1,7 @@
 // סכמת המסמך של ״כתביא״
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
+import { ImageFigure, IMAGE_DEFAULTS } from './editor/figure.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
@@ -21,6 +22,11 @@ const blockAttrs = {
   font: { default: null },
   size: { default: null },       // pt
   dir: { default: null },        // rtl | ltr | auto (מ־1.9; ריק = לפי החיבור)
+  // ליטוש עמוד (מ־2.2)
+  breakBefore: { default: null },  // 'page' – מתחיל בעמוד חדש; 'lock' – נעילת העמוד הקודם (העמוד הבא מתחיל כאן)
+  keepTogether: { default: null }, // הפסקה לא מתפצלת בין עמודים
+  nudge: { default: null },        // מספר שורות שעוברות לעמוד הבא כשהפסקה מתפצלת בסוף עמוד
+  track: { default: null },        // ריווח אותיות באלפיות em (שלילי = צמצום)
 }
 
 function blockDomAttrs(node, extra = {}) {
@@ -43,6 +49,12 @@ function blockDomAttrs(node, extra = {}) {
   if (a.dropcap) attrs['data-dropcap'] = '1'
   if (a.keepNext) attrs['data-keepnext'] = '1'
   if (a.dir) attrs.dir = a.dir
+  if (a.track) s.push('letter-spacing:' + (a.track / 1000) + 'em', 'word-spacing:' + (a.track / 500) + 'em')
+  if (s.length) attrs.style = s.join(';')
+  if (a.breakBefore) attrs['data-break'] = a.breakBefore
+  if (a.keepTogether) attrs['data-keep'] = '1'
+  if (a.nudge) attrs['data-nudge'] = String(a.nudge)
+  if (a.track) attrs['data-track'] = String(a.track)
   return attrs
 }
 
@@ -61,6 +73,10 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-indent2')) out.indent2 = dom.getAttribute('data-indent2') === '1'
   if (dom.getAttribute('data-lead')) out.lead = +dom.getAttribute('data-lead')
   if (['rtl', 'ltr', 'auto'].includes(dom.getAttribute('dir'))) out.dir = dom.getAttribute('dir')
+  if (dom.getAttribute('data-break')) out.breakBefore = dom.getAttribute('data-break')
+  if (dom.getAttribute('data-keep')) out.keepTogether = true
+  if (dom.getAttribute('data-nudge')) out.nudge = +dom.getAttribute('data-nudge')
+  if (dom.getAttribute('data-track')) out.track = +dom.getAttribute('data-track')
   return out
 }
 
@@ -134,9 +150,15 @@ export const schema = new Schema({
     },
     image: {
       group: 'block', atom: true, draggable: true,
-      attrs: { id: { default: null }, src: { default: '' }, width: { default: 60 }, align: { default: 'center' }, caption: { default: '' } },
-      parseDOM: [{ tag: 'img[src]', getAttrs: d => ({ src: d.getAttribute('src') }) }],
-      toDOM(node) { return ['figure', { 'data-bid': node.attrs.id, class: 'img al-' + node.attrs.align }, ['img', { src: node.attrs.src, style: 'width:' + node.attrs.width + '%' }]] },
+      attrs: { id: { default: null }, src: { default: '' }, ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])) },
+      parseDOM: [{ tag: 'figure.img', getAttrs: d => ImageFigure.parse(d) }, { tag: 'img[src]', getAttrs: d => ImageFigure.parse(d) }],
+      toDOM(node) { return ImageFigure.spec(node.attrs) },
+    },
+    // דף שער (מ־2.2): עמוד שלם, התוכן במרכז, בלי כותרת רצה ומספר עמוד
+    title_page: {
+      content: 'paragraph+', group: 'block', defining: true, isolating: true, attrs: { id: { default: null } },
+      parseDOM: [{ tag: 'section.titlepage', getAttrs: d => ({ id: d.getAttribute('data-bid') }) }],
+      toDOM(node) { return ['section', { class: 'titlepage', 'data-bid': node.attrs.id }, 0] },
     },
     ...tn,
     text: { group: 'inline' },

@@ -56,6 +56,10 @@ export function exportHTML(doc, meta, opts = {}) {
   }
   const css = docCSS(meta, '.ky-doc') + `
 body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#fff}
+.ky-doc figure.img{margin:.6em auto;position:relative;max-width:100%}.ky-doc figure.img.al-right{margin-right:0;margin-left:auto}.ky-doc figure.img.al-left{margin-left:0;margin-right:auto}
+.ky-doc figure.img .imgbox{position:relative;width:100%}.ky-doc figure.img .imgbox.crop{overflow:hidden}.ky-doc figure.img .imgbox>img{display:block;width:100%;height:auto}
+.ky-doc figure.img figcaption{text-align:center;font-size:.82em;margin-top:.3em}.ky-doc figure.img.wrap{float:right;margin:.15em 0 .3em 1em}.ky-doc figure.img.wrap.al-left{float:left;margin:.15em 1em .3em 0}
+.ky-doc section.titlepage{min-height:60vh;display:flex;flex-direction:column;justify-content:center;page-break-after:always;border-bottom:1px solid #ccc;margin-bottom:2em}
 .ky-doc .nmark{font-weight:700;text-decoration:none;color:#7a4b12;font-size:.8em;vertical-align:super;line-height:0}
 .ky-doc section.notes{border-top:1px solid #999;margin-top:2em;font-size:.88em}
 .ky-doc section.notes h2{font-size:1.1em}
@@ -130,8 +134,8 @@ export function exportText(doc, meta, md = false) {
       })
       out.push('')
     }
-    else if (t === 'blockquote') n.forEach(c => block(c, depth))
-    else if (t === 'image') out.push('[תמונה]')
+    else if (t === 'blockquote' || t === 'title_page') n.forEach(c => block(c, depth))
+    else if (t === 'image') out.push(n.attrs.caption ? '[תמונה: ' + n.attrs.caption + ']' : '[תמונה]')
   }
   doc.forEach(n => block(n))
   for (const g of groups) {
@@ -239,6 +243,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     const r = []
     if (opts2.style) r.push(`<w:pStyle w:val="${opts2.style}"/>`)
     if (a.keepNext || node.type.name === 'heading') r.push('<w:keepNext/>')
+    if (a.keepTogether) r.push('<w:keepLines/>')
+    if (a.breakBefore) r.push('<w:pageBreakBefore/>')
     if (opts2.num) r.push(`<w:numPr><w:ilvl w:val="${opts2.num.ilvl}"/><w:numId w:val="${opts2.num.numId}"/></w:numPr>`)
     r.push(a.dir === 'ltr' ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
     const sa = a.spaceAfter != null ? a.spaceAfter : st ? st.spaceAfter : 6
@@ -289,7 +295,8 @@ export function exportDOCX(doc, meta, opts = {}) {
       node.forEach(c => { if (words >= lead) return; if (c.isText) { const m = c.text.match(/\S+\s*/g) || []; let k = 0; for (const w of m) { if (words >= lead) break; k += w.length; words++ } leadTo = pos + k } pos += c.nodeSize })
     }
     const font = node.attrs.font || st.font, size = node.attrs.size || st.size
-    return `<w:p>${pPr(node, { indent: extraInd, num })}${prefix ? textRun(prefix + ' ', [], { font, size, bold: true }) : ''}${inline(node, { font, size }, leadTo)}</w:p>`
+    const fl = takeFloat()
+    return `<w:p>${pPr(node, { indent: extraInd, num })}${fl}${prefix ? textRun(prefix + ' ', [], { font, size, bold: true }) : ''}${inline(node, { font, size }, leadTo)}</w:p>`
   }
   function block(n, depth = 0) {
     const t = n.type.name
@@ -297,7 +304,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'heading') {
       const h = meta.styles.heading[n.attrs.level] || {}
       const pre = num.heads.get(n.attrs.id)
-      return `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${pre ? textRun(pre + ' ', [], { font: h.font, size: h.size, bold: true }) : ''}${inline(n, { font: h.font, size: h.size, bold: true })}</w:p>`
+      const fl = takeFloat()
+      return `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${pre ? textRun(pre + ' ', [], { font: h.font, size: h.size, bold: true }) : ''}${inline(n, { font: h.font, size: h.size, bold: true })}</w:p>`
     }
     if (t === 'ordered_list' || t === 'bullet_list') {
       // מספור אוטומטי אמיתי של Word (numbering.xml): הרשימה נשארת ממוספרת גם כשעורכים אותה ב־Word
@@ -315,6 +323,12 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'divider') return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
     if (t === 'toc') return `<w:p><w:pPr><w:bidi/></w:pPr><w:fldSimple w:instr=" TOC \\o &quot;1-4&quot; \\h "><w:r><w:t>תוכן עניינים – יש לעדכן בוורד (F9)</w:t></w:r></w:fldSimple></w:p>`
     if (t === 'image') return image(n)
+    // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
+    if (t === 'title_page') {
+      let out = '', i = 0
+      n.forEach(c => { let x = para(c); if (i++ === 0) x = x.replace('<w:pPr>', `<w:pPr>${n === doc.firstChild ? '' : '<w:pageBreakBefore/>'}`).replace(/<w:spacing w:before="\d+"/, `<w:spacing w:before="${Math.round((pg.h - pg.top - pg.bottom) * 56.7 * 0.28)}"`); out += x })
+      return out + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+    }
     if (t === 'table') {
       let s = '<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + ['top', 'start', 'bottom', 'end', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:color="888888"/>`).join('') + '</w:tblBorders></w:tblPr>'
       // שורת כותרת חוזרת בכל עמוד, ושורה לא נשברת באמצע
@@ -350,25 +364,45 @@ export function exportDOCX(doc, meta, opts = {}) {
     } catch (e) { }
     return [4, 3]
   }
+  // תמונה בעטיפת טקסט נכנסת לתחילת הפסקה שאחריה (מ־2.2)
+  let floatRun = ''
+  function takeFloat() { const f = floatRun; floatRun = ''; return f }
   function image(n) {
-    const m = /^data:image\/(png|jpe?g|gif);base64,(.*)$/i.exec(n.attrs.src || '')
-    const jc = { right: 'start', left: 'end', center: 'center' }[n.attrs.align] || 'center'
+    const a = n.attrs
+    const m = /^data:image\/(png|jpe?g|gif);base64,(.*)$/i.exec(a.src || '')
+    const jc = { right: 'start', left: 'end', center: 'center' }[a.align] || 'center'
     if (!m) return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun('[תמונה]', [], {})}</w:p>`
     const type = m[1].toLowerCase().replace('jpg', 'jpeg'), bin = atob(m[2]), bytes = new Uint8Array(bin.length)
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
     const k = media.length + 1, ext = type === 'jpeg' ? 'jpg' : type
     media.push({ name: `image${k}.${ext}`, bytes, rid: 'rIdImg' + k, ext, type })
-    const [pw, ph] = imgSize(bytes, type)
+    let [pw, ph] = imgSize(bytes, type)
+    // חיתוך: srcRect באלפיות אחוז, והיחס לפי החלק שנשאר
+    const cl = +a.cropL || 0, cr = +a.cropR || 0, ct = +a.cropT || 0, cb = +a.cropB || 0
+    const crop = cl || cr || ct || cb ? `<a:srcRect l="${Math.round(cl * 1000)}" t="${Math.round(ct * 1000)}" r="${Math.round(cr * 1000)}" b="${Math.round(cb * 1000)}"/>` : ''
+    pw = (pw || 4) * (100 - cl - cr) / 100; ph = (ph || 3) * (100 - ct - cb) / 100
     const textW = (pg.w - pg.inner - pg.outer) * 36000 // EMU
-    const cx = Math.round(textW * Math.min(100, Math.max(5, n.attrs.width || 60)) / 100), cy = Math.round(cx * (ph || 3) / (pw || 4))
-    const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(media.at(-1).name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`
-    let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${k}" name="תמונה ${k}"/>${pic}</wp:inline></w:drawing></w:r></w:p>`
-    if (n.attrs.caption) s += `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption, [], { size: 10 })}</w:p>`
-    return s
+    const cx = Math.round(textW * Math.min(100, Math.max(5, a.width || 60)) / 100), cy = Math.round(cx * ph / pw)
+    const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(media.at(-1).name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${k}"/>${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`
+    const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
+    const capP = a.caption ? `<w:p><w:pPr><w:pStyle w:val="Caption"/><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(a.caption, [], { size: 10 })}</w:p>` : ''
+    // עיגון לראש או לתחתית העמוד: תמונה צפה ביחס לשוליים, הטקסט מעליה ומתחתיה
+    if (a.anchor === 'top' || a.anchor === 'bottom') {
+      const h = { right: 'right', left: 'left', center: 'center' }[a.align] || 'center'
+      return `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/><wp:docPr id="${k}" name="תמונה ${k}"${a.caption ? ` descr="${X(a.caption)}"` : ''}/>${pic}</wp:anchor></w:drawing></w:r></w:p>` + capP
+    }
+    if (a.wrap === 'around') {
+      const h = a.align === 'left' ? 'left' : 'right'
+      floatRun = `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="57150" distL="114300" distR="114300" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="bothSides"/><wp:docPr id="${k}" name="תמונה ${k}"${a.caption ? ` descr="${X(a.caption)}"` : ''}/>${pic}</wp:anchor></w:drawing></w:r>`
+      return ''
+    }
+    let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline ${WP}><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${k}" name="תמונה ${k}"/>${pic}</wp:inline></w:drawing></w:r></w:p>`
+    return s + capP
   }
   const pg = meta.layout.page
   let body = ''
   doc.forEach(n => { body += block(n) })
+  if (floatRun) body += `<w:p>${takeFloat()}</w:p>`
   // סדרות הערות בסוף
   for (const g of groups) {
     const ids = g.ids.filter(id => modeOf(g.sys.id) === 'end')
@@ -406,7 +440,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   if (headerText || numTop) { headParts.push(['header1.xml', 'header', hfPart('hdr', headerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['header2.xml', 'header', hfPart('hdr', headerP('start')), 'even']) }
   if (hasNum && !numTop) { headParts.push(['footer1.xml', 'footer', hfPart('ftr', footerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['footer2.xml', 'footer', hfPart('ftr', footerP('start')), 'even']) }
   const hfRefs = headParts.map(([f, kind, , type], i) => `<w:${kind}Reference w:type="${type}" r:id="rIdHF${i + 1}"/>`).join('')
-  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top - (pg.headerGap ?? pg.top / 2)))}" w:footer="${tw(Math.max(4, pg.footerGap ?? pg.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/><w:bidi/></w:sectPr>`
+  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top - (pg.headerGap ?? pg.top / 2)))}" w:footer="${tw(Math.max(4, pg.footerGap ?? pg.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/>${doc.firstChild?.type.name === 'title_page' ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`
@@ -429,6 +463,7 @@ export function exportDOCX(doc, meta, opts = {}) {
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${X(mf(body0.font))}" w:hAnsi="${X(mf(body0.font))}" w:cs="${X(mf(body0.font))}"/><w:sz w:val="${body0.size * 2}"/><w:szCs w:val="${body0.size * 2}"/><w:rtl/><w:lang w:bidi="he-IL"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:widowControl/><w:bidi/><w:jc w:val="both"/></w:pPr></w:style>
 ${[1, 2, 3, 4].map(l => `<w:style w:type="paragraph" w:styleId="Heading${l}"><w:name w:val="heading ${l}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:jc w:val="${H[l].align === 'right' ? 'start' : 'center'}"/><w:outlineLvl w:val="${l - 1}"/></w:pPr><w:rPr><w:rFonts w:ascii="${X(mf(H[l].font))}" w:hAnsi="${X(mf(H[l].font))}" w:cs="${X(mf(H[l].font))}"/><w:b/><w:bCs/><w:sz w:val="${H[l].size * 2}"/><w:szCs w:val="${H[l].size * 2}"/></w:rPr></w:style>`).join('')}
+<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="200"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="EndnoteText"><w:name w:val="endnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>

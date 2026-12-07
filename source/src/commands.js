@@ -247,15 +247,47 @@ def('table_merge', 'טבלה: מיזוג תאים', 'טבלה', run(mergeCells),
 def('table_split', 'טבלה: פיצול תא', 'טבלה', run(splitCell), { icon: '▦⊓' })
 def('table_delete', 'טבלה: מחיקת הטבלה', 'טבלה', run(deleteTable), { icon: '▦✕' })
 def('image', 'תמונה', 'הוספה', () => {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'
-  inp.onchange = () => {
-    const f = inp.files[0]; if (!f) return
-    const r = new FileReader()
-    r.onload = () => insertBlock(schema.nodes.image.create({ id: newId(), src: r.result }))
-    r.readAsDataURL(f)
-  }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true
+  inp.onchange = () => { if (inp.files.length) import('./editor/imageview.js').then(m => m.ImageView.insertFiles(app.view, inp.files)) }
   inp.click(); return true
 }, { icon: '🖼' })
+// תמונה מסומנת (מ־2.2)
+const withImage = f => () => import('./editor/imageview.js').then(m => { const s = m.ImageView.selected(); if (!s) { app.toast('סמנו תמונה (לחיצה עליה)'); return } f(m, s) })
+def('image_props', 'מאפייני תמונה', 'הוספה', withImage((m, s) => import('./ui/imagedlg.js').then(d => d.ImageDialog.open(app.view, s.pos))), { icon: '🖼⚙' })
+def('image_crop', 'חיתוך תמונה', 'הוספה', withImage((m, s) => import('./ui/imagedlg.js').then(d => d.ImageDialog.open(app.view, s.pos, 'crop'))), { icon: '✂' })
+def('image_caption', 'כיתוב לתמונה', 'הוספה', withImage((m, s) => m.ImageView.caption(app.view, s.pos)), { icon: '🖼א' })
+def('image_wrap', 'עטיפת טקסט סביב התמונה', 'הוספה', withImage((m, s) => m.ImageView.setAttrs(app.view, s.pos, { wrap: s.node.attrs.wrap === 'around' ? 'none' : 'around', align: s.node.attrs.align === 'center' ? 'right' : s.node.attrs.align })), { icon: '▤' })
+for (const [k, n] of [['para', 'עם הפסקה'], ['top', 'בראש העמוד'], ['bottom', 'בתחתית העמוד']]) def('image_anchor_' + k, 'עיגון תמונה: ' + n, 'הוספה', withImage((m, s) => m.ImageView.setAttrs(app.view, s.pos, { anchor: k })), { icon: k === 'para' ? '¶' : k === 'top' ? '⤒' : '⤓' })
+// דף שער (מ־2.2): עמוד שלם במרכז, בלי כותרת רצה ומספר עמוד
+def('title_page', 'דף שער', 'הוספה', () => {
+  const v = app.view, P = (text, size, extra = {}) => schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
+  const t = app.meta?.title && app.meta.title !== 'חיבור חדש' ? app.meta.title : 'שם הספר'
+  const node = schema.nodes.title_page.create({ id: newId() }, [P(t, 36, { spaceAfter: 18 }), P('על ענייני…', 16, { spaceAfter: 36 }), P('חובר על ידי', 13), P('שם המחבר', 18, { spaceAfter: 48 }), P('מקום · שנת תשפ״ז', 13)])
+  const $p = v.state.selection.$from
+  const pos = $p.depth === 0 ? $p.pos : $p.before(1)
+  const tr = v.state.tr.insert(pos, node)
+  tr.setSelection(TextSelection.create(tr.doc, pos + 2, pos + 2 + node.firstChild.content.size))
+  v.dispatch(tr.scrollIntoView()); v.focus(); return true
+}, { icon: '📖' })
+// ליטוש עמוד (מ־2.2)
+const PL = f => () => import('./ui/polish.js').then(m => f(m.Polish))
+const plActive = k => st => { const $f = st.selection.$from; return $f.depth >= 1 && !!$f.node(1).attrs[k] }
+def('pl_break', 'התחלה בעמוד חדש', 'ליטוש', PL(P => P.toggle('breakBefore', 'page')), { icon: '⤒', active: st => { const $f = st.selection.$from; return $f.depth >= 1 && $f.node(1).attrs.breakBefore === 'page' } })
+def('pl_keep', 'לא לפצל את הפסקה בין עמודים', 'ליטוש', PL(P => P.toggle('keepTogether', true)), { icon: '⊟', active: plActive('keepTogether') })
+def('pl_keepnext', 'צמודה לפסקה הבאה', 'ליטוש', PL(P => P.toggle('keepNext', true)), { icon: '⇣', active: plActive('keepNext') })
+def('pl_nudge', 'העברת שורה לעמוד הבא', 'ליטוש', PL(P => P.nudge(1)), { icon: '↧', active: plActive('nudge') })
+def('pl_unnudge', 'החזרת שורה לעמוד', 'ליטוש', PL(P => P.nudge(-1)), { icon: '↥' })
+def('pl_tighter', 'צמצום אותיות', 'ליטוש', PL(P => P.track(-3)), { icon: '→←', active: st => { const $f = st.selection.$from; return $f.depth >= 1 && $f.node(1).attrs.track < 0 } })
+def('pl_looser', 'ריווח אותיות', 'ליטוש', PL(P => P.track(3)), { icon: '←→', active: st => { const $f = st.selection.$from; return $f.depth >= 1 && $f.node(1).attrs.track > 0 } })
+def('pl_track0', 'ריווח רגיל', 'ליטוש', PL(P => P.track(0)), { icon: '↔' })
+def('pl_fit_less', 'צמצום עד חיסכון שורה', 'ליטוש', PL(P => P.fit(-1)), { icon: '⇥⇤' })
+def('pl_fit_more', 'ריווח עד שורה נוספת', 'ליטוש', PL(P => P.fit(1)), { icon: '⇤⇥' })
+def('pl_lock', 'נעילת העמוד', 'ליטוש', PL(P => P.lockPage()), { icon: '🔒' })
+def('pl_unlock', 'שחרור כל הנעילות', 'ליטוש', PL(P => P.unlockAll()), { icon: '🔓' })
+def('pl_clear', 'ניקוי הליטוש מהפסקה', 'ליטוש', PL(P => P.clear(false)), { icon: '⌫' })
+def('pl_clear_all', 'ניקוי הליטוש מכל החיבור', 'ליטוש', PL(P => P.clear(true)), { icon: '⌫⌫' })
+def('fill_page', 'מילוי עמודים (בלי רווח בין הגוף לביאורים)', 'ליטוש', () => { app.meta.layout.fillPage = app.meta.layout.fillPage === false; app.metaChanged(); app.toast(app.meta.layout.fillPage === false ? 'מילוי עמודים כבוי' : 'מילוי עמודים פועל'); return true }, { icon: '▤', active: () => app.meta?.layout.fillPage !== false })
+def('print_press', 'הפקה לדפוס (PDF)', 'קובץ', () => import('./ui/press.js').then(m => m.PressDialog.open()), { icon: '🖶' })
 def('tab', 'טאב', 'הוספה', () => { const v = V(); v.dispatch(v.state.tr.insertText('\t')); return true }, { icon: '⇥' })
 
 // ----- הערות -----
@@ -387,7 +419,7 @@ def('chapter_tpl', 'תבנית לפרק זה (מהכותרת הנוכחית)', '
 for (const t of ['regular', 'mb', 'sa', 'gemara','parallel']) def('tpl_' + t, 'תבנית עימוד: ' + { parallel:'טקסט מקביל',regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא' }[t], 'פריסה', () => app.ui.setTemplate(t), { icon: { parallel:'◧',regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[t] })
 
 // שמות קצרים לכפתורי הסרגל
-for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "היסטוריה", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים", "chapter_tpl": "תבנית לפרק"})) if (commands.get(k)) commands.get(k).short = v
+for (const [k, v] of Object.entries({"save_as": "שמירה בשם", "sample": "דוגמאות", "library": "טיוטות", "snapshot": "נקודת שחזור", "versions": "היסטוריה", "focus_mode": "כתיבה ממוקדת", "word_count": "ספירת מילים", "orphans": "ביאורים מנותקים", "note_delete": "מחיקת הביאור", "note_prev": "ביאור קודם", "note_next": "ביאור הבא", "systems_settings": "מערכות הביאור", "layout_settings": "הגדרות עימוד", "page_break": "מעבר עמוד", "hard_break": "שורה בתוך פסקה", "lead_more": "מילה נוספת", "lead_less": "מילה פחות", "lead_until": "עד הנקודה", "indent2": "הזחת שורה שנייה", "last_center": "אחרונה במרכז", "dropcap": "אות פתיחה", "print": "הדפסה / PDF", "heading_nonum": "ללא מספור", "palette": "פקודות F2", "help": "עזרה", "move_up": "פסקה למעלה", "move_down": "פסקה למטה", "transfer": "העברה למערכת", "view_write": "כתיבה", "view_split": "כתיבה ועימוד", "view_pages": "עמודים", "view_notes": "שולחן הביאורים", "outline": "חלונית צד", "compare": "השוואת גרסאות", "backup": "גיבוי נייד", "restore": "שחזור גיבוי", "query": "טעון בירור", "queries": "רשימת בירורים", "extensions": "תוספים", "chapter_tpl": "תבנית לפרק", "title_page": "דף שער", "pl_break": "עמוד חדש", "pl_keep": "לא לפצל", "pl_keepnext": "צמודה לבאה", "pl_nudge": "שורה לעמוד הבא", "pl_unnudge": "שורה בחזרה", "pl_tighter": "צמצום", "pl_looser": "ריווח", "pl_track0": "ריווח רגיל", "pl_fit_less": "חיסכון שורה", "pl_fit_more": "הוספת שורה", "pl_lock": "נעילת עמוד", "pl_unlock": "שחרור נעילות", "pl_clear": "ניקוי", "fill_page": "מילוי עמודים", "print_press": "הפקה לדפוס", "image_props": "מאפייני תמונה", "image_crop": "חיתוך", "image_caption": "כיתוב", "image_wrap": "עטיפת טקסט"})) if (commands.get(k)) commands.get(k).short = v
 
 // ----- קיצורים -----
 export function shortcutMap() {
