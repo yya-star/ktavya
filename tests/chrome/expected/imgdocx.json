@@ -1,0 +1,77 @@
+{
+ "out": [
+  [
+   "paragraph",
+   "שם הספר",
+   ""
+  ],
+  [
+   "page_break",
+   "",
+   ""
+  ],
+  [
+   "paragraph",
+   "פתיחה",
+   ""
+  ],
+  [
+   "image",
+   50,
+   "center",
+   "none",
+   "para",
+   "כיתוב רגיל",
+   "0/0/0/0",
+   400
+  ],
+  [
+   "image",
+   30,
+   "left",
+   "around",
+   "para",
+   "צפה",
+   "0/0/0/0",
+   400
+  ],
+  [
+   "paragraph",
+   "פסקה שעוטפת את התמונה",
+   ""
+  ],
+  [
+   "image",
+   60,
+   "center",
+   "none",
+   "top",
+   "",
+   "20/0/0/10",
+   400
+  ],
+  [
+   "paragraph",
+   "פסקה שלא מתפצלת",
+   true
+  ],
+  [
+   "page_break",
+   "",
+   ""
+  ],
+  [
+   "paragraph",
+   "פסקה בעמוד חדש",
+   ""
+  ]
+ ],
+ "counts": {
+  "footnotes": 0,
+  "endnotes": 0,
+  "tables": 0,
+  "pageBreaks": 1,
+  "images": 3
+ },
+ "warnings": []
+}

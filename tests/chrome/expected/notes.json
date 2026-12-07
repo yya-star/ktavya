@@ -1,0 +1,165 @@
+{
+ "popup": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 8
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": true,
+  "crumb": [
+   "גוף החיבור › ביאור",
+   "גוף החיבור › ביאור › הרחבה"
+  ],
+  "nested": {
+   "outer": "חיצוניפנימי",
+   "kids": 2,
+   "count": 2
+  }
+ },
+ "line": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 8
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": true,
+  "crumb": [
+   "גוף החיבור › ביאור",
+   "גוף החיבור › ביאור › הרחבה"
+  ],
+  "nested": {
+   "outer": "חיצוניפנימי",
+   "kids": 2,
+   "count": 2
+  }
+ },
+ "inline": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 8
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": true,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוניפנימי",
+   "kids": 2,
+   "count": 2
+  }
+ },
+ "paragraph": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 8
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": true,
+  "crumb": [
+   "גוף החיבור › ביאור",
+   "גוף החיבור › ביאור › הרחבה"
+  ],
+  "nested": {
+   "outer": "חיצוניפנימי",
+   "kids": 2,
+   "count": 2
+  }
+ },
+ "panel": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 8
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": true,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוניפנימי",
+   "kids": 2,
+   "count": 2
+  }
+ },
+ "nav": {
+  "a1": "ב3",
+  "a2": "ב9",
+  "a3": "ב3",
+  "afterDel": [
+   "ב9",
+   "ב14"
+  ],
+  "afterUndo": [
+   "ב3",
+   "ב9",
+   "ב14"
+  ]
+ }
+}

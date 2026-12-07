@@ -1,0 +1,44 @@
+{
+ "pasted": [
+  600,
+  300,
+  "data:image/png;"
+ ],
+ "selected": true,
+ "bar": "⇥ ↔ ⇤ עטיפה עיגון חיתוך כיתוב ⋯ ✕",
+ "widthAfterDrag": 77.5,
+ "afterWrap": [
+  "around",
+  "right"
+ ],
+ "dialog": true,
+ "preview": true,
+ "afterDialog": [
+  10,
+  20,
+  "כיתוב מהדיאלוג"
+ ],
+ "undoable": true,
+ "polish": [
+  "page",
+  true,
+  1,
+  -3
+ ],
+ "polishDom": [
+  "page",
+  "1",
+  "\"⤒ עמוד חדש\""
+ ],
+ "cleared": [
+  null,
+  null
+ ],
+ "press": [
+  1,
+  1,
+  "@page{size:240mm 327mm;margin:0}",
+  8,
+  "חיבור חדש · עמוד 1 · 210×297 מ״מ · גלישה 3 מ״מ"
+ ]
+}

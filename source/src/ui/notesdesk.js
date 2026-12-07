@@ -109,7 +109,9 @@ class Card {
     })
     const base = keydownHandler(baseKeymap)
     const order = keydownHandler({ 'Alt-ArrowUp': () => { desk.moveBy(this, -1); return true }, 'Alt-ArrowDown': () => { desk.moveBy(this, 1); return true } })
-    return (v, e) => order(v, e) || app.handleKey(v, e) || keys(v, e) || base(v, e)
+    // 2.5: Ctrl+Enter בכרטיס = לביאור הבא (כמו שכתוב בשולחן). קודם הקיצור הכללי "מעבר עמוד" תפס אותו ראשון
+    const deskFirst = keydownHandler({ 'Mod-Enter': () => desk.focusSibling(this, 1, 'end') })
+    return (v, e) => order(v, e) || deskFirst(v, e) || app.handleKey(v, e) || keys(v, e) || base(v, e)
   }
 
   // גרירה לשינוי סדר: התוכן עובר בין הביאורים של אותה מערכת, הציונים נשארים במקומם

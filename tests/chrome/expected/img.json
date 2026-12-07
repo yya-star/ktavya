@@ -1,0 +1,99 @@
+{
+ "n": 6,
+ "issues": [],
+ "pages": [
+  {
+   "pg": "0",
+   "head": "-",
+   "num": "-",
+   "title": true,
+   "figs": [],
+   "beside": 0,
+   "over": false
+  },
+  {
+   "pg": "1",
+   "head": "פרק ראשון",
+   "num": "ב",
+   "title": false,
+   "figs": [
+    [
+     "wrap",
+     225,
+     192,
+     "כיתוב לתמונה",
+     ""
+    ]
+   ],
+   "beside": 8,
+   "over": false
+  },
+  {
+   "pg": "2",
+   "head": "פרק ראשון",
+   "num": "ג",
+   "title": false,
+   "figs": [
+    [
+     "top",
+     321,
+     241,
+     "",
+     ""
+    ],
+    [
+     "bottom",
+     257,
+     231,
+     "",
+     "crop"
+    ]
+   ],
+   "beside": 0,
+   "over": false
+  },
+  {
+   "pg": "3",
+   "head": "פרק ראשון",
+   "num": "ד",
+   "title": false,
+   "figs": [
+    [
+     "top",
+     514,
+     386,
+     "",
+     ""
+    ]
+   ],
+   "beside": 0,
+   "over": false
+  },
+  {
+   "pg": "4",
+   "head": "פרק שני",
+   "num": "ה",
+   "title": false,
+   "figs": [
+    [
+     "top",
+     514,
+     386,
+     "",
+     ""
+    ]
+   ],
+   "beside": 0,
+   "over": false
+  },
+  {
+   "pg": "5",
+   "head": "פרק שני",
+   "num": "ו",
+   "title": false,
+   "figs": [],
+   "beside": 0,
+   "over": false
+  }
+ ]
+}

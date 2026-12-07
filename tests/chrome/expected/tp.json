@@ -1,0 +1,23 @@
+{
+ "inserted": [
+  "plain",
+  "frame",
+  "gate",
+  "full"
+ ],
+ "changed": "gate",
+ "editorClass": "titlepage tp-gate",
+ "pages": 6,
+ "pageLooks": [
+  "-",
+  "titlepage tp-gate",
+  "titlepage tp-frame",
+  "titlepage tp-gate",
+  "titlepage tp-full",
+  "-"
+ ],
+ "toDOM": "{\"class\":\"titlepage tp-gate\",\"data-bid=ID\",\"data-look\":\"gate\"}",
+ "defaults": "s1:line s2:line s3:line s4:popup s5:line s6:popup",
+ "afterInline": "s1:inline s2:inline s3:inline s4:popup s5:inline s6:popup",
+ "active": true
+}

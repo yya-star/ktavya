@@ -1,4 +1,6 @@
 # בדיקות Chrome (מ־1.5)
+**מ־2.5: הרצה אחת של הכול:** `node run-all.js /tmp/ky.html` (אפשר `--jobs=4`, `--only=notes,files`). כל תוצאה מושווית ל־`expected/<שם>.json`; PASS/FAIL/NEW לכל בדיקה, ובכישלון השורות שהשתנו ונתיב לתוצאה המלאה. אחרי שינוי מכוון: `--only=<שם> --update` (ולכתוב ב־STATUS מה השתנה). יציאה 0 = הכול עבר. Chrome אחר: `CHROME=<נתיב>`. docxout צריך python3 עם python-docx ו־LibreOffice (אחרת SKIP בתוצאה).
+
 דרושים Node.js ו־Chrome. בתיקייה זו: `npm i puppeteer-core@23`, ואז:
 
     python ../../source/build.py /tmp/ky.html
@@ -27,3 +29,9 @@
 - `docxtbl.js`: ייבוא Word עם טבלה רגילה וטבלה עם תאים ממוזגים לרוחב, דרך התצוגה המקדימה ועד העורך (`ok: true`). ב־2.3 נכשל בשגיאת widthOf.
 - `ui24.js`: שינוי רוחב חלונית הצד (גרירה, מינימום, חצים, לחיצה כפולה), כפתורי ביאורים בצד ימין, חיפוש והחלפה בכפתור אחד.
 - `startup.js` (לא תרחיש; מריצים ישירות): `node startup.js /tmp/ky.html` – פותח, יוצר 3 חיבורים, טוען מחדש ובודק שהחיבור האחרון פעיל; אחר כך startNew=true ובודק חיבור חדש + כפתור החזרה.
+
+## מ־2.5 (סבב רגרסיה, ראו docs/REGRESSION.md)
+- `run-all.js`: מריץ את כל הבדיקות (56) ומשווה לתוצאות הצפויות ב־`expected/`.
+- `cmds.js` כל פקודה רשומה; `ribbon.js` מלאי הסרגל ופריטים שמפנים לפקודה חסרה; `notes.js` ביאורים בכל 5 צורות העריכה; `desk2.js` שולחן הביאורים; `review.js` סימניות, גרסאות, בדיקת חיבור, ניסיון עימוד, חיפוש והחלפה; `ui.js` ממשק בלחיצות; `editing.js` עריכה, טבלאות, רשימות, תוכן עניינים, תווים מיוחדים; `files.js` שמירה ופתיחה (File System Access מדומה), טיוטות, גיבוי, ייצוא; `settings.js` כל הגדרה; `compat.js` קבצים מכל גרסה (`../fixtures/compat.json`, נוצר ב־`compat-make.js` בכל גרסה ישנה).
+- `docxreal.js` קובצי Word אמיתיים מ־`../fixtures/` (window.FIX); `docxout.js` + `docxcheck.py` ייצוא Word נבדק ב־python-docx וב־LibreOffice.
+- `keys.js` (סקריפט node): כל קיצור במקלדת אמיתית מול הפקודה עצמה.

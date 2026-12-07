@@ -1,3 +1,5 @@
+**מ־2.5:** הבדיקה המלאה לפני כל הפצה היא `node tests/chrome/run-all.js <KtavYad.html>` (Chrome + puppeteer-core; פרטים ב־tests/chrome/README.md). הרתמה שלמטה (WebKitGTK) היא מגרסה 1.0.
+
 # בדיקה חוזרת
 מתיקיית ההפצה הריצו ב־Linux את bash tests/run.sh. כדי לבדוק עותק HTML אחר מעבירים לו נתיב כפרמטר. דרושים GTK3, WebKitGTK 4.1 ו־JavaScriptCore התואם, Xorg עם דרייבר dummy, XTest, xauth, Python 3.9 ומעלה ו־PyMuPDF. הדרישות הללו שייכות לרתמת בדיקות Linux בלבד. התסריט משתמש בתיקיית בדיקה חדשה ולא פותח חיבורים אישיים. שמות הקבצים והדוגמאות לא תלויים בהתקנה מסביב ל־HTML.
 

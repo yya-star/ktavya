@@ -1,0 +1,270 @@
+{
+ "lo-footnotes.docx": {
+  "read": {
+   "blocks": [
+    "paragraph מסמך pandoc",
+    "heading1 כותרת",
+    "paragraph פסקה עם הערת שולייםטקסט ההערה הראשונה. ועוד אחתהערה שנייה עם",
+    "ordered_list:decimal:1 ראשון",
+    "ordered_list:decimal:1:cont שנימקונן",
+    "table"
+   ],
+   "tables": [
+    [
+     [
+      "H:א",
+      "H:ב"
+     ],
+     [
+      "1",
+      "2"
+     ]
+    ]
+   ],
+   "notes": [
+    "s4:טקסט ההערה הראשונה.",
+    "s4:הערה שנייה עם הדגשה."
+   ],
+   "images": 0,
+   "breaks": 0
+  },
+  "warnings": [],
+  "title": "מסמך pandoc",
+  "counts": {
+   "footnotes": 2,
+   "endnotes": 0,
+   "tables": 1,
+   "lists": 3
+  },
+  "errorDialog": null,
+  "preview": true,
+  "newTab": 1,
+  "editorSame": true
+ },
+ "lo.docx": {
+  "read": {
+   "blocks": [
+    "heading1 כותרת ראשית",
+    "heading2 כותרת שנייה",
+    "paragraph פסקה עם מודגש, נטוי, קו תחתון וכחול וקישור.",
+    "ordered_list:decimal:3 אחדשנייםתת אתת בשלושה",
+    "bullet_list::1 תבליט",
+    "table",
+    "paragraph טקסט אחרי הטבלה",
+    "image",
+    "page_break",
+    "paragraph עמוד חדש"
+   ],
+   "tables": [
+    [
+     [
+      "כותרת א",
+      "כותרת ב",
+      "כותרת ג"
+     ],
+     [
+      "ממוזג לגובה",
+      "ב1",
+      "ג1"
+     ],
+     [
+      "",
+      "ממוזג לרוחב*2"
+     ]
+    ]
+   ],
+   "notes": [],
+   "images": 1,
+   "breaks": 1
+  },
+  "warnings": [
+   "טקסט הקישורים נשמר. כתובות הקישור לא יובאו.",
+   "תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו."
+  ],
+  "title": "מסמך LibreOffice",
+  "counts": {
+   "footnotes": 0,
+   "endnotes": 0,
+   "tables": 1,
+   "images": 1,
+   "pageBreaks": 1,
+   "lists": 3
+  },
+  "errorDialog": null,
+  "preview": true,
+  "newTab": 1,
+  "editorSame": true
+ },
+ "pandoc.docx": {
+  "read": {
+   "blocks": [
+    "paragraph מסמך pandoc",
+    "heading1 כותרת",
+    "paragraph פסקה עם הערת שולייםטקסט ההערה הראשונה. ועוד אחתהערה שנייה עם",
+    "ordered_list:decimal:2 ראשוןשנימקונן",
+    "table"
+   ],
+   "tables": [
+    [
+     [
+      "H:א",
+      "H:ב"
+     ],
+     [
+      "1",
+      "2"
+     ]
+    ]
+   ],
+   "notes": [
+    "s4:טקסט ההערה הראשונה.",
+    "s4:הערה שנייה עם הדגשה."
+   ],
+   "images": 0,
+   "breaks": 0
+  },
+  "warnings": [],
+  "title": "מסמך pandoc",
+  "counts": {
+   "footnotes": 2,
+   "endnotes": 0,
+   "tables": 1,
+   "lists": 2
+  },
+  "errorDialog": null,
+  "preview": true,
+  "newTab": 1,
+  "editorSame": true
+ },
+ "pydocx.docx": {
+  "read": {
+   "blocks": [
+    "heading1 כותרת ראשית",
+    "heading2 כותרת משנה",
+    "heading4 רמה חמש",
+    "paragraph פסקה רגילה עם הדגשה ונטוי ואדום",
+    "ordered_list:decimal:2 פריט ראשוןפריט שני",
+    "bullet_list::2 תבליט אתבליט ב",
+    "paragraph English only paragraph.",
+    "table",
+    "paragraph לפני מעבר עמוד",
+    "page_break",
+    "paragraph אחרי מעבר עמוד",
+    "image",
+    "table",
+    "image",
+    "paragraph סוף המסמך"
+   ],
+   "tables": [
+    [
+     [
+      "ת00",
+      "ממוזג לרוחב*2"
+     ],
+     [
+      "ממוזג לגובה",
+      "ת11",
+      "ת12"
+     ],
+     [
+      "",
+      "ת21",
+      "ת22"
+     ]
+    ],
+    [
+     [
+      "תמונה בתא:",
+      "[תמונה מתחת לטבלה]"
+     ]
+    ]
+   ],
+   "notes": [],
+   "images": 2,
+   "breaks": 1
+  },
+  "warnings": [
+   "כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתביא יש ארבע רמות כותרת).",
+   "תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.",
+   "תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה."
+  ],
+  "title": "מסמך בדיקה python-docx",
+  "counts": {
+   "footnotes": 0,
+   "endnotes": 0,
+   "tables": 2,
+   "pageBreaks": 1,
+   "images": 2,
+   "lists": 2
+  },
+  "errorDialog": null,
+  "preview": true,
+  "newTab": 1,
+  "editorSame": true
+ },
+ "word.docx": {
+  "read": {
+   "blocks": [
+    "heading1 כותרת מבנה",
+    "paragraph שגיאתכתיב עם סימנייה",
+    "paragraph פסקה בתוך פקד תוכן",
+    "paragraph לפני פקד בשורה אחרי",
+    "paragraph שדה: טקסט הקישור וקישור קישור רגיל",
+    "paragraph שינויים: נוסף סוף",
+    "paragraph תג חכם XML מותאם",
+    "paragraph תיבה: טקסט בתיבה אחרי התיבה",
+    "paragraph הערהטקסט הערת השוליים בגוף",
+    "paragraph נוסחה: a+b",
+    "paragraph תא חיצוני",
+    "table",
+    "paragraph ",
+    "table",
+    "paragraph אחרי הטבלאות",
+    "paragraph סוף פרק",
+    "page_break",
+    "paragraph פרק חדש",
+    "paragraph סוף"
+   ],
+   "tables": [
+    [
+     [
+      "טבלה פנימית"
+     ]
+    ],
+    [
+     [
+      "H:גבוה",
+      "H:ב1"
+     ],
+     [
+      "",
+      "ב2"
+     ]
+    ]
+   ],
+   "notes": [
+    "s4:טקסט הערת השוליים"
+   ],
+   "images": 0,
+   "breaks": 1
+  },
+  "warnings": [
+   "טקסט הקישורים נשמר. כתובות הקישור לא יובאו.",
+   "הטקסט של תיבות טקסט יובא במקומן כטקסט רגיל.",
+   "נוסחאות יובאו כטקסט רגיל.",
+   "טבלה מורכבת הומרה לפסקאות לפי סדר התאים. יש לבדוק את המבנה לאחר הייבוא.",
+   "תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו."
+  ],
+  "title": "מסמך בדיקה python-docx",
+  "counts": {
+   "footnotes": 1,
+   "endnotes": 0,
+   "tables": 2,
+   "pageBreaks": 1
+  },
+  "errorDialog": null,
+  "preview": true,
+  "newTab": 1,
+  "editorSame": true
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "total": 10,
+ "count": "10 ביאורים",
+ "bySys": [
+  5,
+  1
+ ],
+ "searchNikud": true,
+ "onlyEmpty": 0,
+ "editWritten": true,
+ "undone": true,
+ "tab": 1,
+ "ctrlEnter": 2,
+ "shiftTab": 1,
+ "body": [
+  true,
+  true
+ ],
+ "esc": "write"
+}

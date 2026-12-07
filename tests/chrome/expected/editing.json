@@ -1,0 +1,79 @@
+{
+ "keys": {
+  "b": true,
+  "i": true,
+  "u": true,
+  "marks": [
+   "bold",
+   "italic",
+   "underline"
+  ],
+  "z": true,
+  "afterUndo": [
+   "bold",
+   "italic"
+  ],
+  "y": true,
+  "afterRedo": [
+   "bold",
+   "italic",
+   "underline"
+  ]
+ },
+ "table": {
+  "inserted": [
+   3,
+   3,
+   3
+  ],
+  "row": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "col": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "delrow": [
+   4,
+   4,
+   4
+  ],
+  "delcol": [
+   3,
+   3,
+   3
+  ],
+  "deleted": null
+ },
+ "toc": {
+  "node": true,
+  "text": "תוכן הענייניםפרק אאסעיף בא"
+ },
+ "special": {
+  "buttons": 4,
+  "inserted": true
+ },
+ "spell": [
+  "true",
+  "false"
+ ],
+ "outline": {
+  "items": 2,
+  "jumped": true
+ },
+ "stylesPane": {
+  "items": 1,
+  "result": "heading2"
+ },
+ "lists": {
+  "list_num": "ordered_list:decimal:2",
+  "list_heb": "ordered_list:heb:2",
+  "list_hebg": "ordered_list:heb-g:2",
+  "list_bullet": "bullet_list::2"
+ }
+}

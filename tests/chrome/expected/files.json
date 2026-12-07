@@ -1,0 +1,86 @@
+{
+ "saveAs": {
+  "written": true,
+  "generator": true,
+  "format": "ktav-yad",
+  "eq": true,
+  "fileName": "בדיקה.ktav",
+  "toast": true
+ },
+ "save": {
+  "changed": true,
+  "has": true,
+  "dirty": false
+ },
+ "external": {
+  "kept": true,
+  "toast": true
+ },
+ "autosave": {
+  "written": true,
+  "dirty": false,
+  "prefDefault": 5
+ },
+ "reopen": {
+  "newTab": 1,
+  "eq": true,
+  "systems": true,
+  "title": "מחברת כתיבה"
+ },
+ "plain": {
+  "a.txt": {
+   "tab": 1,
+   "types": [
+    "paragraph",
+    "paragraph"
+   ],
+   "text": "שורה ראשונהשורה שנייה"
+  },
+  "b.md": {
+   "tab": 1,
+   "types": [
+    "heading",
+    "paragraph",
+    "paragraph"
+   ],
+   "text": "כותרתפסקה **מודגשת**- פריט"
+  },
+  "c.html": {
+   "tab": 1,
+   "types": [
+    "heading",
+    "paragraph"
+   ],
+   "text": "כותרתפסקה מודגשת"
+  }
+ },
+ "corrupt": {
+  "title": "לא ניתן לפתוח את הקובץ",
+  "salvaged": true
+ },
+ "drafts": {
+  "n": true,
+  "dialogRows": true
+ },
+ "backup": {
+  "downloaded": true
+ },
+ "exports": {
+  "html": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "txt": [
+   true,
+   true
+  ],
+  "md": [
+   false,
+   true,
+   true,
+   true
+  ]
+ }
+}

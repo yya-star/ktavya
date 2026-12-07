@@ -1,5 +1,5 @@
 ﻿; כתביא – קובץ התקנה ל־Windows (NSIS 3).
-; בנייה (גם ב־Linux):  makensis -DVERSION=2.4 -DAPPEXE=<נתיב ל־Ktavya.exe> -DOUTFILE=<פלט> ktavya.nsi
+; בנייה (גם ב־Linux):  makensis -DVERSION=2.5 -DAPPEXE=<נתיב ל־Ktavya.exe> -DOUTFILE=<פלט> ktavya.nsi
 ; התקנה למשתמש הנוכחי בלבד (בלי הרשאות מנהל): %LOCALAPPDATA%\Programs\Ktavya
 Unicode true
 !ifndef VERSION

@@ -11,6 +11,7 @@ const decoder = new TextDecoder()
 const word = (node, name) => node?.localName === name && wordNamespaces.includes(node.namespaceURI)
 const child = (node, name) => Array.from(node?.children || []).find(item => word(item, name))
 const attr = (node, name) => node?.getAttributeNS(node.namespaceURI, name)
+const MATH_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
 const maxPartSize = 16 * 1024 * 1024
 
 function zipParts(buffer) {
@@ -154,7 +155,8 @@ export async function readDocx(buffer) {
     if (!word(n, 'num')) continue
     const starts = new Map()
     for (const o of n.children) if (word(o, 'lvlOverride')) { const so = child(o, 'startOverride'); if (so) starts.set(+attr(o, 'ilvl'), +attr(so, 'val')) }
-    numDefs.set(attr(n, 'numId'), { levels: abstracts.get(attr(child(n, 'abstractNumId'), 'val')) || new Map(), starts })
+    const abs = attr(child(n, 'abstractNumId'), 'val')
+    numDefs.set(attr(n, 'numId'), { abs, levels: abstracts.get(abs) || new Map(), starts })
   }
   const numInfo = new WeakMap()
   const body = child(main, 'body')
@@ -204,6 +206,13 @@ export async function readDocx(buffer) {
     return { level: Math.min(level, 4), align, num, dir, firstIndent, pageBefore, keepTogether, caption }
   }
   function inline(node, marks = [], inNote = false) {
+    // 2.5: mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
+    if (node.localName === 'AlternateContent') {
+      const alt = Array.from(node.children).find(c => c.localName === 'Choice') || Array.from(node.children).find(c => c.localName === 'Fallback')
+      return alt ? Array.from(alt.children).flatMap(c => inline(c, marks, inNote)) : []
+    }
+    // 2.5: נוסחה (OMML) – הטקסט שלה נשמר כטקסט רגיל
+    if (node.localName === 't' && node.namespaceURI === MATH_NS) { warnings.add('נוסחאות יובאו כטקסט רגיל.'); return node.textContent ? [schema.text(node.textContent, marks)] : [] }
     if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || word(node, 'del') || word(node, 'moveFrom') || word(node, 'delText')) return []
     if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
     if (word(node, 'tab')) return [text('\t')]
@@ -234,6 +243,13 @@ export async function readDocx(buffer) {
         }
         const sz = imageSizes.get(src); if (sz && sz[0]) { a.natW = sz[0]; a.natH = sz[1] }
         return [{ split: 'image', node: schema.nodes.image.create(a) }]
+      }
+      // 2.5: תיבת טקסט – הטקסט שלה נכנס במקומה (קודם: ציון "[תמונה או אובייקט]", ולעתים פעמיים)
+      const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]
+      if (box) {
+        warnings.add('הטקסט של תיבות טקסט יובא במקומן כטקסט רגיל.')
+        const paras = Array.from(box.getElementsByTagNameNS(box.namespaceURI, 'p'))
+        return paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, marks, inNote)])
       }
       warnings.add(inNote ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.' : 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.')
       return [text('[תמונה או אובייקט]')]
@@ -288,24 +304,33 @@ export async function readDocx(buffer) {
     const allRows = table.getElementsByTagNameNS(table.namespaceURI, 'tr')
     if (!rows.length || allRows.length !== rows.length) return null
     const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
-    for (const tag of ['vMerge','hMerge','gridBefore','gridAfter','sdt','customXml','ins','del']) {
+    for (const tag of ['hMerge','gridBefore','gridAfter','sdt','customXml','ins','del']) {
       if (table.getElementsByTagNameNS(table.namespaceURI, tag).length) return null
     }
+    // 2.5: תא ממוזג לגובה (vMerge) – הטקסט נשאר בתא העליון, ובשורות שמתחתיו תא ריק (קודם כל הטבלה פורקה לפסקאות)
+    const vCont = cell => { const m = child(child(cell, 'tcPr'), 'vMerge'); return !!m && attr(m, 'val') !== 'restart' }
+    if (table.getElementsByTagNameNS(table.namespaceURI, 'vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
     // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     // (2.4: הבדיקה הייתה לפני הגדרת widthOf וזרקה שגיאה בכל טבלה)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
+    const after = []
     const nodes = grid.map((cells,index) => {
       const header = child(child(rows[index], 'trPr'), 'tblHeader')
       const cellType = header && !['false','0','off'].includes(attr(header,'val')) ? schema.nodes.table_header : schema.nodes.table_cell
       return schema.nodes.table_row.createChecked(null,cells.map(cell => {
-        const paragraphs = blocks(cell).filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs,n.content))
+        const inner = vCont(cell) ? [] : blocks(cell)
+        // 2.5: תמונה בתוך תא (תא בכתביא מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון. קודם נעלמה בלי הודעה.
+        const pics = inner.filter(n => n.type.name === 'image')
+        if (pics.length) { after.push(...pics); warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.') }
+        const paragraphs = inner.filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs,n.content))
+        if (pics.length) paragraphs.push(schema.nodes.paragraph.create({ id: newId() }, schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')))
         return cellType.createAndFill(span(cell) > 1 ? { colspan: span(cell) } : null, paragraphs)
       }))
     })
     counts.tables++
-    return schema.nodes.table.createChecked(null,nodes)
+    return [schema.nodes.table.createChecked(null,nodes), ...after]
   }
   function blocks(parent) {
     return Array.from(parent.children).flatMap(node => {
@@ -336,7 +361,7 @@ export async function readDocx(buffer) {
       }
       if (word(node, 'tbl')) {
         const table = simpleTable(node)
-        if (table) return [table]
+        if (table) return table
         warnings.add('טבלה מורכבת הומרה לפסקאות לפי סדר התאים. יש לבדוק את המבנה לאחר הייבוא.')
       }
       if (word(node, 'sectPr') || word(node, 'del')) return []
@@ -380,7 +405,10 @@ export async function readDocx(buffer) {
     while (i < to) {
       const first = numInfo.get(run[i])
       if (first.ilvl < lvl) break
-      const kind = kindOf(first.numId, lvl), key = first.numId + ':' + lvl
+      // 2.5: ב־Word כמה מופעי מספור (numId) של אותה הגדרה (abstractNum) ממשיכים מונה אחד, אלא אם יש startOverride
+      const fdef = numDefs.get(first.numId)
+      const kind = kindOf(first.numId, lvl), key = (fdef?.abs != null ? 'a' + fdef.abs : 'n' + first.numId) + ':' + lvl
+      const restart = !!fdef?.starts.has(lvl) && !counters.has('n' + first.numId + ':' + lvl)
       const items = []
       while (i < to) {
         const info = numInfo.get(run[i])
@@ -398,10 +426,10 @@ export async function readDocx(buffer) {
       if (kind === 'bullet') lists.push(schema.nodes.bullet_list.create({ id: newId() }, listItems))
       else {
         const def = numDefs.get(first.numId), start = def?.starts.get(lvl) ?? def?.levels.get(lvl)?.start ?? 1
-        const seen = counters.get(key)
+        const seen = counters.get(key) && !restart
         lists.push(schema.nodes.ordered_list.create({ id: newId(), kind, order: start, cont: !!seen }, listItems))
       }
-      counters.set(key, true)
+      counters.set(key, true); counters.set('n' + first.numId + ':' + lvl, true)
       counts.lists = (counts.lists || 0) + 1
     }
     return lists

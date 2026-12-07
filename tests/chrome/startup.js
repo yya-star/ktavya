@@ -2,7 +2,7 @@
 const puppeteer=require('puppeteer-core')
 ;(async()=>{
   const html=process.argv[2]
-  const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files'],headless:true,userDataDir:'/tmp/ud-'+Date.now()})
+  const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files'],headless:true,userDataDir:'/tmp/ud-'+Date.now()})
   const p=await b.newPage();await p.setViewport({width:1400,height:1000})
   const errs=[];p.on('pageerror',e=>errs.push(String(e)))
   const w=ms=>new Promise(r=>setTimeout(r,ms))
