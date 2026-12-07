@@ -132,7 +132,7 @@ function boot() {
   app.toast = (m, a, ms) => toast(m, a, ms)
   applyTheme()
 
-  const brand = el('div', { class: 'brand', title: 'כתב יד 1.5 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
+  const brand = el('div', { class: 'brand', title: 'כתב יד 1.6 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
   const tabsEl = el('div', { class: 'doctabs' })
   const saveEl = el('button', { class: 'savestate',onclick:()=>{
     const tab=app.tab
@@ -143,8 +143,14 @@ function boot() {
       el('p',{},tab.dirty?'יש עריכה שטרם נשמרה לקובץ':'אין שינויים ממתינים לקובץ')),
       buttons:[{label:'שמירה בשם',cls:'pri',click:close=>{close();return F.saveAs()}},{label:'היסטוריית החיבור',click:close=>{close();return versionsDialog()}},{label:'סגירה'}]})
   } })
-  const titlebar = el('div', { class: 'titlebar' }, brand, tabsEl,
-    saveEl)
+  // סרגל גישה מהירה: תמיד גלוי ליד הלשוניות (כמו בגרסה הראשונה)
+  const qbtn = (cmd, ic, title) => el('button', { class: 'tb-btn', title, onclick: () => runCommand(cmd) }, ic)
+  const newTabBtn = el('button', { class: 'newtab', title: 'חיבור חדש (Alt+N)', onclick: () => runCommand('new') }, '+')
+  const qa = el('div', { class: 'qa', role: 'toolbar', 'aria-label': 'גישה מהירה' },
+    qbtn('open', '📂', 'פתיחה (Ctrl+O)'), qbtn('save', '💾', 'שמירה (Ctrl+S)'), el('span', { class: 'qa-sep' }),
+    qbtn('undo', '↶', 'ביטול (Ctrl+Z)'), qbtn('redo', '↷', 'ביצוע מחדש (Ctrl+Y)'), el('span', { class: 'qa-sep' }),
+    saveEl, qbtn('help', '?', 'עזרה'))
+  const titlebar = el('div', { class: 'titlebar' }, brand, tabsEl, newTabBtn, qa)
   const rtabs = el('div', { class: 'ribbon-tabs' })
   const ribbon = el('div', { class: 'ribbon' })
   const outlinePane = el('div', { class: 'outline' })
@@ -273,10 +279,10 @@ function boot() {
     if (!store.available) { cls = 'err'; txt = '⚠ אין שמירה בדפדפן – שמור לקובץ' }
     else if (t.draftDirty) { txt = 'שומר טיוטה…' }
     else if (t.dirty) { cls = 'warn'; txt = 'טיוטה נשמרה ' + (t.lastDraftSave ? t.lastDraftSave.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '') + ' · לא נשמר לקובץ' }
-    else { cls = 'ok'; txt = t.downloaded ? 'עותק נשלח להורדה' : t.fileName ? 'נפתח או נשמר · ' + t.fileName : 'טיוטה מקומית' }
+    else { cls = 'ok'; txt = t.downloaded ? 'עותק נשלח להורדה ✓' : t.fileName ? 'נשמר ✓' : 'טיוטה מקומית ✓'; if (t.fileName) saveEl.dataset.file = t.fileName }
     saveEl.className = 'savestate ' + cls
     saveEl.textContent = txt
-    saveEl.title = 'טיוטה נשמרת אוטומטית בדפדפן. Ctrl+S שומר לקובץ.'
+    saveEl.title = (t.fileName ? 'קובץ: ' + t.fileName + '\n' : '') + 'טיוטה נשמרת אוטומטית בדפדפן. Ctrl+S שומר לקובץ. לחיצה – פרטי שמירה.'
   }
 
   // שורת מצב

@@ -15,7 +15,7 @@ export function createPageView(pane) {
   document.body.append(measureRoot)
   pane.append(head, busy, wrap)
 
-  const info = el('span', {})
+  const info = el('span', { class: 'info' })
   const tplSel = el('select', { class: 'rsel', title: 'תבנית עימוד' })
   for (const [k, t] of Object.entries(TEMPLATES)) tplSel.append(el('option', { value: k }, t.name))
   tplSel.addEventListener('change', () => app.ui.setTemplate(tplSel.value))
@@ -28,9 +28,9 @@ export function createPageView(pane) {
   const sync = el('button', { class: 'tb-btn', title: 'סנכרון: הצג בעמודים את מקום הסמן', onclick: () => { state.sync = !state.sync; sync.classList.toggle('on', state.sync); if (state.sync) revealCaret() } }, '⇄')
   const printB = el('button', { class: 'tb-btn', title: 'הדפסה / PDF', onclick: () => app.ui.print() }, '🖨')
   const pageInput = el('input', { type: 'number', min: 1, step: 1, value: 1, required: true, 'aria-label': 'מספר עמוד' })
-  const jump = el('form', { class: 'page-jump' }, pageInput, el('button', { class: 'tb-btn', type: 'submit' }, 'מעבר לעמוד'))
+  const jump = el('form', { class: 'page-jump' }, pageInput, el('button', { class: 'tb-btn', type: 'submit', title: 'מעבר לעמוד' }, '↵'))
   jump.addEventListener('submit', e => { e.preventDefault(); if (state.result && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1) })
-  head.append(info, issuesEl, jump, zoomOut, zoomV, zoomIn, fit, sync)
+  head.append(tplSel, info, issuesEl, jump, zoomOut, zoomV, zoomIn, fit, spread, sync, printB)
 
   const state = { zoom: app.prefs.pageZoom || 0.6, result: null, running: false, again: false, sync: false, lastSig: '' }
   function sizeShells(){
@@ -41,7 +41,7 @@ export function createPageView(pane) {
       page.style.transform='scale('+state.zoom+')'
     }
   }
-  function setZoom(z) { state.zoom = Math.max(0.2, Math.min(2.5, Math.round(z * 100) / 100)); sizeShells(); zoomV.textContent = 'עמוד ' + Math.round(state.zoom * 100) + '%'; app.prefs.pageZoom = state.zoom; app.savePrefs() }
+  function setZoom(z) { state.zoom = Math.max(0.2, Math.min(2.5, Math.round(z * 100) / 100)); sizeShells(); zoomV.textContent = Math.round(state.zoom * 100) + '%'; app.prefs.pageZoom = state.zoom; app.savePrefs() }
   function fitWidth() {
     if (!app.meta || pane.clientWidth<60) return
     const w = app.meta.layout.page.w * MM
