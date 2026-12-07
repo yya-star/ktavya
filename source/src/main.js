@@ -30,6 +30,7 @@ import { openExamples } from './examples.js'
 import { backup, restore, compare } from './archive.js'
 import { moveNote, addQuery, queries } from './workbench.js'
 import { installTools, toolsDialog } from './extensions/tools.js'
+import { BracketsDialog } from './ui/brackets.js'
 import { Startup } from './app/startup.js'
 import { GlobalEvents } from './app/globalevents.js'
 
@@ -111,6 +112,8 @@ class KtavYadApp {
       headingGallery: () => { app.prefs.ribbonTab = 'headings'; app.savePrefs(); app.emit('ribbon') },
       setTemplate: t => { switchTemplate(app.meta, t); app.metaChanged(); toast('תבנית העימוד: ' + TEMPLATE_NAMES[t] + '. התוכן לא השתנה.'); toSplit() },
       restoreOrphan: F.restoreOrphan, dropOrphan: F.dropOrphan,
+      brackets: () => BracketsDialog.open(),
+      stylesPane: find => outline.show('styles', find === 'find'),
     }
     app.file = { save: F.save, saveAs: F.saveAs, open: F.open, newDoc: F.newDoc, openSample: openExamples, snapshot: F.snapshot, exportAs: F.exportAs, openVersion: F.openVersion, openDraft: F.openDraft, downloadDraft: F.downloadDraft, openText: F.openText }
   }

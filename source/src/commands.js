@@ -360,6 +360,12 @@ for(const [id,name,run,icon] of [
   ['page_larger','הגדלת העמודים',()=>app.pv.setZoom(app.pv.state.zoom+.1),'+'],
   ['fit_pages','התאמת העמוד לרוחב',()=>app.pv.fitWidth(),'↔']
 ])def(id,name,'תצוגה',run,{icon})
+def('dir_rtl', 'פסקה מימין לשמאל (Ctrl+Shift ימני)', 'פסקה', () => setParaAttrs({ dir: null }), { icon: '⁋←' })
+def('dir_ltr', 'פסקה משמאל לימין (Ctrl+Shift שמאלי)', 'פסקה', () => setParaAttrs({ dir: 'ltr' }), { icon: '→¶' })
+def('dir_auto', 'כיוון הפסקה לפי האות הראשונה', 'פסקה', () => setParaAttrs({ dir: 'auto' }), { icon: '⇄¶' })
+def('brackets', 'עיצוב סוגריים (הקטנה או סגנון, בכל החיבור)', 'עיצוב', () => app.ui.brackets(), { icon: '( )' })
+def('styles_pane', 'חלונית סגנונות', 'סגנונות', () => app.ui.stylesPane(), { icon: '¶', key: 'Alt-Shift-s' })
+def('style_by_word', 'החלת סגנון לפי מילה (למשל "סעיף")', 'סגנונות', () => app.ui.stylesPane('find'), { icon: '¶🔎' })
 def('chapter_tpl', 'תבנית לפרק זה (מהכותרת הנוכחית)', 'פריסה', () => {
   const v = app.view, at = v.state.selection.from
   let hpos = null, hnode = null
@@ -443,3 +449,4 @@ export function editingKeys() {
 }
 
 export function keyLabel(k) { return keyName(k) }
+for (const [k, v] of Object.entries({ dir_rtl: 'ימין לשמאל', dir_ltr: 'שמאל לימין', dir_auto: 'כיוון אוטומטי', brackets: 'עיצוב סוגריים', styles_pane: 'חלונית סגנונות', style_by_word: 'סגנון לפי מילה' })) if (commands.get(k)) commands.get(k).short = v

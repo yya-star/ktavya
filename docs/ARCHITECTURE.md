@@ -23,6 +23,8 @@
 | editor/document, editor/paste | DocumentEditor: העורך הראשי ועסקאותיו; PasteFilters: הדבקה, העתקה ופתיחת ביאור בהקלדה |
 | ui/titlebar, ui/statusbar, ui/workspace, ui/notepanel | TitleBar (לשוניות, גישה מהירה, מצב שמירה), StatusBar, Workspace (חלוניות, תצוגות, זום וצביטה), NotePanel |
 | ui/ribbon, ui/dialogs, ui/outline, ui/find | רצועה, הגדרות, ניווט, וחיפוש (FindBar) בגוף ובביאורים |
+| editor/textops, ui/brackets, ui/stylespane | TextScanner (זוגות סוגריים, החלת סגנון לפי חיפוש), BracketsDialog, StylesPane (מ־1.9) |
+| editor/bidi | Bidi: בידוד רצפים לועזיים בעורך (קישוטים) ובעמודים (isolateDOM), מקשי כיוון כמו ב־Word (מ־1.9) |
 | ui/notesdesk | NotesDesk ו־Card: שולחן הביאורים, הגוף לצד, שינוי סדר תוכן בין ביאורים |
 | docx, export | ייבוא DOCX; ייצוא DOCX (תמונות, כותרות עליונות, מספרי עמודים), HTML, TXT, Markdown |
 | ui/bookmarks, ui/layoutTrial, ui/proofReview | סימניות, ניסיון עימוד, בדיקת חיבור לפני הפקה (מ־1.4) |

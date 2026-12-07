@@ -20,6 +20,7 @@ const blockAttrs = {
   keepNext: { default: null },
   font: { default: null },
   size: { default: null },       // pt
+  dir: { default: null },        // rtl | ltr | auto (מ־1.9; ריק = לפי החיבור)
 }
 
 function blockDomAttrs(node, extra = {}) {
@@ -41,6 +42,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.lead != null) attrs['data-lead'] = String(a.lead)
   if (a.dropcap) attrs['data-dropcap'] = '1'
   if (a.keepNext) attrs['data-keepnext'] = '1'
+  if (a.dir) attrs.dir = a.dir
   return attrs
 }
 
@@ -58,6 +60,7 @@ function parseBlockAttrs(dom) {
   if (st && st.textAlignLast === 'center') out.lastCenter = true
   if (dom.getAttribute('data-indent2')) out.indent2 = dom.getAttribute('data-indent2') === '1'
   if (dom.getAttribute('data-lead')) out.lead = +dom.getAttribute('data-lead')
+  if (['rtl', 'ltr', 'auto'].includes(dom.getAttribute('dir'))) out.dir = dom.getAttribute('dir')
   return out
 }
 
@@ -185,6 +188,12 @@ export const schema = new Schema({
       attrs: { pt: {} },
       parseDOM: [{ tag: 'span[data-size]', getAttrs: d => ({ pt: +d.getAttribute('data-size') }) }],
       toDOM(m) { return ['span', { 'data-size': m.attrs.pt, style: 'font-size:' + m.attrs.pt + 'pt' }, 0] },
+    },
+    // הקטנה/הגדלה יחסית לגודל הטקסט (למשל סוגריים ותוכנם, מ־1.9)
+    scale: {
+      attrs: { pct: { default: 85 } },
+      parseDOM: [{ tag: 'span[data-scale]', getAttrs: d => ({ pct: +d.getAttribute('data-scale') || 85 }) }],
+      toDOM(m) { return ['span', { 'data-scale': m.attrs.pct, style: 'font-size:' + m.attrs.pct + '%' }, 0] },
     },
     // סגנונות תווים תורניים
     dibur: { parseDOM: [{ tag: 'span.cs-dibur' }], toDOM() { return ['span', { class: 'cs-dibur' }, 0] } },

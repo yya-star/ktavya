@@ -500,3 +500,30 @@ body.focus .side-handle{display:none}
 .paper-foot .pf-rule{width:33%;border-top:1px solid #9b8f7c;margin-bottom:6px}
 .pf-row{display:flex;gap:6px;padding:1px 4px;border-radius:4px;cursor:pointer}.pf-row:hover{background:var(--acc-soft)}
 .pf-lab{font-weight:700;min-width:1.4em}.pf-text{flex:1;text-align:justify}
+/* 1.9: מקום לעורך ביאור מתחת לשורה – צף ולא שובר שורה, כדי שהשורה שמעליו תישאר מיושרת לשני הצדדים */
+.ky-doc .writing-gap{display:block;float:right;width:100%;clear:none}
+/* 1.9: חלונית סגנונות */
+.sty-sec{font-size:11.5px;color:var(--muted);margin:10px 4px 4px;font-weight:700}
+.sty-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin:2px 0;cursor:pointer;color:inherit}
+.sty-item:hover{border-color:var(--acc2);background:var(--acc-soft)}
+.sty-item.cur{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.sty-item kbd{font:11px system-ui;color:var(--muted)}
+.sty-tools{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.sty-find{display:grid;gap:5px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.sty-find input,.sty-find select{width:100%;box-sizing:border-box}
+.sty-opts{display:flex;gap:10px;font-size:12px;flex-wrap:wrap}
+.chk{display:inline-flex;gap:4px;align-items:center}
+/* 1.9: דיאלוג סוגריים */
+.brackets-dlg{display:grid;gap:8px}
+.br-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.br-row .l{min-width:72px;font-weight:600}
+.system-detail .sd-l{font-size:11.5px;color:var(--muted);margin-top:3px}
+/* 1.9: שורת מידע בתחתית חלונית העמודים */
+.pages-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:center;padding:2px 10px;background:rgba(250,248,244,.95);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+body.theme-dark .pages-foot{background:rgba(46,43,39,.95)}
+.pages-foot .issues{color:#a35a00;cursor:pointer}
+.pages-head .tpl-sel{max-width:120px}
+/* 1.9: חיפוש בהגדרות */
+.set-search{width:100%;box-sizing:border-box;margin-bottom:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.set-h{display:flex;gap:8px;align-items:center;font-size:14px;margin:12px 0 4px;color:var(--acc)}
+.set-cmds{display:flex;flex-wrap:wrap;gap:4px}

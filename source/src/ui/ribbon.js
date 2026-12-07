@@ -19,14 +19,15 @@ export const RIBBON = [
   { id: 'home', name: 'בית', groups: [
     { id: 'h_clip', name: 'לוח', items: ['paste:big', 'cut', 'copy', 'undo', 'redo'] },
     { id: 'h_font', name: 'גופן', items: ['@font', '@size', '|', 'mark_bold', 'mark_italic', 'mark_underline', '@color', '@highlight', M('עוד', '', ['mark_strike', 'mark_sup', 'mark_sub', '-', 'font_dialog', 'clear_format', 'clear_local'], false)] },
-    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', '@lh', 'para_dialog', M('העברת פסקה', '', ['move_up', 'move_down'], false), '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
-    { id: 'h_style', name: 'סגנון פסקה', items: ['@styles'] },
+    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', '@lh', 'para_dialog', M('העברת פסקה', '', ['move_up', 'move_down'], false), M('כיוון', '', ['dir_rtl', 'dir_ltr', 'dir_auto'], false), '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
+    { id: 'h_style', name: 'סגנון פסקה', items: ['@styles', 'styles_pane:lbl'] },
     { id: 'h_notes', name: 'ביאורים', items: ['@notes'] },
   ] },
   { id: 'torah', name: 'עיצוב תורני', groups: [
     { id: 't_para', name: 'צורת הפסקה', items: ['indent2:big', 'last_center:big', 'dropcap:big'] },
     { id: 't_lead', name: 'דיבור המתחיל', items: ['lead_more:lbl', 'lead_less:lbl', 'lead_until:lbl'] },
     { id: 't_chars', name: 'סגנון לטקסט מסומן', items: ['mark_dibur:lbl', 'mark_source:lbl', 'mark_quote:lbl', 'mark_spaced:lbl', 'mark_rashi:lbl', 'mark_inline_note:lbl'] },
+    { id: 't_br', name: 'סוגריים וסגנונות', items: ['brackets:big', 'styles_pane:lbl', 'style_by_word:lbl'] },
     { id: 't_div', name: 'מפריד', items: [M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'])] },
   ] },
   { id: 'headings', name: 'כותרות', groups: [
@@ -57,7 +58,7 @@ export const RIBBON = [
   ] },
   { id: 'view', name: 'תצוגה', groups: [
     { id: 'v_mode', name: 'מצב', items: ['view_write:big', 'view_split:big', 'view_pages:big', 'view_notes:big'] },
-    { id: 'v_ui', name: 'חלוניות', items: ['outline:big', 'focus_mode:big'] },
+    { id: 'v_ui', name: 'חלוניות', items: ['outline:big', 'styles_pane:big', 'focus_mode:big'] },
     { id: 'v_zoom', name: 'זום', items: ['zoom_out', 'zoom_in', 'zoom_fit', M('עמודים', '', ['page_prev', 'page_next', 'goto_page', '-', 'page_smaller', 'page_larger', 'fit_pages', 'spread', 'sync_page'], false)] },
     { id: 'v_more', name: 'ממשק', items: ['@density', '@theme', 'palette:lbl', 'help:lbl'] },
   ] },

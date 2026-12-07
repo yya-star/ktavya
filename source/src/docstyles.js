@@ -42,6 +42,25 @@ export function docCSS(meta, scope = '.ky-doc') {
   for (const s of meta.systems) {
     out.push(`.nref[data-sys="${s.id}"]{--nc:${s.color}}`)
     out.push(`.nref[data-sys="${s.id}"] > .nl{font-size:${s.markSize || 0.75}em${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}}`)
+    // מיקום הציון (מ־1.9): גובה, רווח מהמילה, הדגשה וצבע בעמוד
+    const m = markPlacement(s)
+    out.push(`.nref[data-sys="${s.id}"]{padding-inline-start:${m.gap}} .nref[data-sys="${s.id}"] > .nl{vertical-align:${m.va};font-weight:${m.weight}}`)
+    out.push(`${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`)
   }
+  // כיווניות (מ־1.9)
+  const bidi = meta.settings.bidi || 'smart'
+  out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)
+  if (bidi === 'auto') out.push(['p', 'h1', 'h2', 'h3', 'h4', 'li'].map(t => `${scope} ${t}:not([dir])`).join(',') + '{unicode-bidi:plaintext}')
   return out.join('\n')
+}
+
+export const MARK_POSITIONS = [['base', 'על השורה'], ['super', 'כתב עילי'], ['half', 'מוגבה מעט'], ['sub', 'כתב תחתי']]
+export const MARK_GAPS = [['attached', 'צמוד למילה'], ['thin', 'רווח דק'], ['space', 'רווח רגיל']]
+// הגדרות מיקום הציון של מערכת (ברירות המחדל שומרות על המראה הקודם)
+export function markPlacement(s) {
+  const pos = s.markPos || (s.raise ? 'super' : 'base')
+  const va = { base: 'baseline', super: 'super', half: '.3em', sub: 'sub' }[pos] || 'baseline'
+  const gap = { attached: '0', thin: '.08em', space: '.25em' }[s.markGap || 'thin']
+  const pgap = { attached: '0', thin: '.06em', space: '.25em' }[s.markGap || 'thin']
+  return { pos, va, gap, pgap, weight: s.markBold === false ? 400 : 700 }
 }

@@ -1,0 +1,11 @@
+__ky.ui.settings()
+await new Promise(r=>setTimeout(r,300))
+const s=document.querySelector('.set-search');s.value='שוליים';s.dispatchEvent(new Event('input'))
+await new Promise(r=>setTimeout(r,200))
+const heads=[...document.querySelectorAll('.set-h')].map(x=>x.firstChild.textContent)
+const rows=[...document.querySelectorAll('.set-sec label.l:not([hidden])')].map(x=>x.textContent)
+s.value='ציון';s.dispatchEvent(new Event('input'));await new Promise(r=>setTimeout(r,200))
+const rows2=[...document.querySelectorAll('.set-sec label.l:not([hidden])')].map(x=>x.textContent)
+const cmds=[...document.querySelectorAll('.set-cmds button')].map(x=>x.textContent)
+const qa=[...document.querySelectorAll('.qa .tb-btn')].map(x=>x.textContent).join(' ')
+return {heads,rows,rows2,cmds,qa}

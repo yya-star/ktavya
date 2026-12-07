@@ -103,8 +103,10 @@ export function geometry(meta, pageIndex) {
   const odd = (pageIndex + (P.firstPage || 1)) % 2 === 1
   // ספר עברי: עמוד אי-זוגי הוא עמוד שמאלי, השדרה בצד ימין
   const spineRight = odd
-  const mR = (P.mirror ? (spineRight ? P.inner : P.outer) : P.inner) * MM
-  const mL = (P.mirror ? (spineRight ? P.outer : P.inner) : P.outer) * MM
+  // תוספת כריכה (gutter) נוספת לשוליים הפנימיים (מ־1.9)
+  const inner = P.inner + (P.gutter || 0)
+  const mR = (P.mirror ? (spineRight ? inner : P.outer) : inner) * MM
+  const mL = (P.mirror ? (spineRight ? P.outer : inner) : P.outer) * MM
   const cw = pw - mR - mL
   const ch = ph - P.top * MM - P.bottom * MM
   return { pw, ph, mR, mL, cw, ch, top: P.top * MM, bottom: P.bottom * MM, odd, spineRight }

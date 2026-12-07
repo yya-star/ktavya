@@ -39,7 +39,8 @@ export function installLineBox(app){
         const tolerance=parseFloat(getComputedStyle(paragraph).lineHeight)*.5
         let lo=start,hi=pos
         while(lo<hi){const mid=Math.floor((lo+hi)/2);if(v.coordsAtPos(mid,1).bottom<=y+tolerance)lo=mid+1;else hi=mid}
-        pos=lo
+        // העוגן בתוך השורה של הציון (ולא בתחילת השורה הבאה): המקום הצף נכנס מתחתיה והשורה נשארת מיושרת
+        pos=Math.max(start,lo-1)
         // A decoration cannot sit inside an adjacent atomic annotation.
         const hit=v.state.doc.resolve(pos)
         if(hit.parent.type.name==='note')pos=hit.after()

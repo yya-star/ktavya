@@ -30,7 +30,24 @@ export function createPageView(pane) {
   const pageInput = el('input', { type: 'number', min: 1, step: 1, value: 1, required: true, 'aria-label': 'מספר עמוד' })
   const jump = el('form', { class: 'page-jump' }, pageInput, el('button', { class: 'tb-btn', type: 'submit', title: 'מעבר לעמוד' }, '↵'))
   jump.addEventListener('submit', e => { e.preventDefault(); if (state.result && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1) })
-  head.append(tplSel, info, issuesEl, jump, zoomOut, zoomV, zoomIn, fit, spread, sync, printB)
+  tplSel.classList.add('tpl-sel')
+  // שורת המידע (מספר העמודים והערות העימוד): למעלה, למטה או מוסתרת – לפי בחירה
+  const foot = el('div', { class: 'pages-foot' })
+  const more = el('button', { class: 'tb-btn', title: 'אפשרויות תצוגת העמודים', onclick: () => menu(more, [
+    { label: (app.prefs.pagesInfo || 'top') === 'top' ? '✓ שורת מידע למעלה' : 'שורת מידע למעלה', run: () => placeInfo('top') },
+    { label: app.prefs.pagesInfo === 'bottom' ? '✓ שורת מידע למטה' : 'שורת מידע למטה', run: () => placeInfo('bottom') },
+    { label: app.prefs.pagesInfo === 'hidden' ? '✓ בלי שורת מידע' : 'בלי שורת מידע', run: () => placeInfo('hidden') },
+    '-',
+    { label: 'הגדרות עימוד…', run: () => app.ui.settings('layout') },
+  ]) }, '⋯')
+  head.append(tplSel, info, issuesEl, jump, zoomOut, zoomV, zoomIn, fit, spread, sync, printB, more)
+  function placeInfo(where) {
+    if (where) { app.prefs.pagesInfo = where; app.savePrefs() }
+    const w = app.prefs.pagesInfo || 'top'
+    if (w === 'bottom') { foot.append(info, issuesEl); pane.append(foot) } else { head.insertBefore(issuesEl, jump); head.insertBefore(info, issuesEl); foot.remove() }
+    info.style.display = issuesEl.style.display = w === 'hidden' ? 'none' : ''
+  }
+  placeInfo()
 
   const state = { zoom: app.prefs.pageZoom || 0.6, result: null, running: false, again: false, sync: false, lastSig: '' }
   function sizeShells(){
@@ -78,10 +95,10 @@ export function createPageView(pane) {
       const n = r.pages.length
       pageInput.max = n
       pageInput.value = Math.min(n, Math.max(1, pageInput.valueAsNumber || 1))
-      info.textContent = `${n} עמודים · ${TEMPLATES[meta.layout.template].name} · ${meta.layout.page.size}`
-      info.title = `מדידה ${Math.round(r.timing.measure)} מ״ש · חלוקה ${Math.round(r.timing.paginate)} מ״ש · בנייה ${Math.round(r.timing.build)} מ״ש`
+      info.textContent = `${n} עמ׳`
+      info.title = `${n} עמודים · ${TEMPLATES[meta.layout.template].name} · ${meta.layout.page.size} · מדידה ${Math.round(r.timing.measure)} מ״ש · חלוקה ${Math.round(r.timing.paginate)} מ״ש · בנייה ${Math.round(r.timing.build)} מ״ש`
       const iss = dedupe(r.issues)
-      issuesEl.textContent = iss.length ? `⚠ ${iss.length} הערות עימוד` : ''
+      issuesEl.textContent = iss.length ? `⚠ ${iss.length}` : ''; issuesEl.title = iss.length ? iss.length + ' הערות עימוד – לחיצה להצגה' : ''
       issuesEl.onclick = () => menu(issuesEl, iss.map(i => ({ label: `עמוד ${i.page + 1}: ${i.msg}`, run: () => gotoPage(i.page) })))
       r.els.forEach((p, i) => p.append(el('div', { class: 'page-num-tag', style: { right: '0' } }, 'עמ׳ ' + (i + 1))))
       pane.scrollTop = scroll

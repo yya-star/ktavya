@@ -4,13 +4,15 @@ import { app } from '../ctx.js'
 import { TextSelection } from 'prosemirror-state'
 import { openNoteById, closeNote } from '../editor/notes.js'
 import { orphanKey } from '../editor/plugins.js'
+import { StylesPane } from './stylespane.js'
 
 export function createOutline(pane) {
   const tabs = el('div', { class: 'ol-tabs' })
   const tools = el('div', { class: 'ol-tools' })
   const body = el('div', { class: 'ol-body' })
   pane.append(tabs, tools, body)
-  const T = [['struct', 'מבנה'], ['notes', 'ביאורים'], ['orphans', 'יתומות']]
+  const T = [['struct', 'מבנה'], ['notes', 'ביאורים'], ['styles', 'סגנונות'], ['orphans', 'יתומות']]
+  const styles = new StylesPane()
   let tab = app.prefs.outlineTab || 'struct'
   const filt = { sys: '', here: false, q: '' }
 
@@ -59,6 +61,8 @@ export function createOutline(pane) {
       const here = el('label', { style: { fontSize: '12px', display: 'flex', gap: '3px', alignItems: 'center' } }, el('input', { type: 'checkbox', checked: filt.here || null, onchange: e => { filt.here = e.target.checked; renderList() } }), 'רק בפסקה הנוכחית')
       tools.append(q, s, here)
       renderList()
+    } else if (tab === 'styles') {
+      styles.render(tools, body)
     } else {
       tools.style.display = 'none'
       const bin = (orphanKey.getState(app.view.state) || { bin: [] }).bin
@@ -115,10 +119,15 @@ export function createOutline(pane) {
     if (node && node.scrollIntoView) node.scrollIntoView({ block: 'center' })
   }
 
-  const schedule = debounce(render, 400)
+  const schedule = debounce(() => { if (tab === 'styles' && pane.contains(document.activeElement)) return; render() }, 400)
   app.on('doc', schedule)
   app.on('orphans', schedule)
   app.on('tab', render)
-  app.on('selection', debounce(() => { if (tab === 'struct') render(); else if (tab === 'notes' && filt.here) renderList() }, 700))
-  return { render }
+  app.on('selection', debounce(() => { if (tab === 'struct' || (tab === 'styles' && !pane.contains(document.activeElement))) render(); else if (tab === 'notes' && filt.here) renderList() }, 700))
+  // פתיחת החלונית בלשונית מסוימת (למשל סגנונות)
+  function show(t, focusFind) {
+    tab = t; app.prefs.outlineTab = t; app.prefs.outline = true; app.savePrefs(); app.ui.applyLayout(); render()
+    if (focusFind) setTimeout(() => pane.querySelector('.sty-q')?.focus(), 30)
+  }
+  return { render, show }
 }

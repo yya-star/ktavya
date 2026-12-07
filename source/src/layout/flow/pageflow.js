@@ -32,11 +32,12 @@ export class PageFlow {
     const marginW=(g.spineRight?g.mL:g.mR)-3*MM
     Object.assign(margin.style,{top:px(g.top),width:px(Math.max(1,marginW)),[g.spineRight?'left':'right']:px(1*MM)})
     page.append(margin)
-    if(P.header){const h=elem('div','phead'+(P.headerRule?' rule':''));h.append(elem('span','',P.headerText&&!['title','auto'].includes(P.headerText)?P.headerText:meta.title));Object.assign(h.style,{top:px(Math.max(2,g.top-9*MM)),right:px(g.mR),width:px(g.cw)});page.append(h)}
+    if(P.header){const h=elem('div','phead'+(P.headerRule?' rule':''));h.append(elem('span','',P.headerText&&!['title','auto'].includes(P.headerText)?P.headerText:meta.title));Object.assign(h.style,{top:px(Math.max(2,g.top-(P.headerGap??9)*MM)),right:px(g.mR),width:px(g.cw)});page.append(h)}
     if(P.pageNum && P.pageNum!=='none'){
       const no=elem('div','pnum',pageLabel(meta,this.pageIndex-1))
-      no.style[P.pageNum.startsWith('top')?'top':'bottom']=px(3.5*MM)
+      no.style[P.pageNum.startsWith('top')?'top':'bottom']=px((P.footerGap??3.5)*MM)
       if(P.pageNum.includes('outer'))no.style[g.spineRight?'left':'right']=px(g.mL)
+      else if(P.pageNum.includes('inner'))no.style[g.spineRight?'right':'left']=px(g.spineRight?g.mR:g.mL)
       else Object.assign(no.style,{width:'100%',textAlign:'center'})
       page.append(no)
     }

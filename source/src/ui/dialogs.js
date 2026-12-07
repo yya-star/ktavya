@@ -8,6 +8,8 @@ import { keyName } from '../editor/notes.js'
 import { RIBBON } from './ribbon.js'
 import { schema } from '../schema.js'
 import { store } from '../storage.js'
+import { MARK_POSITIONS, MARK_GAPS } from '../docstyles.js'
+import { BIDI_MODES } from '../editor/bidi.js'
 
 const sel = (opts, val, on) => {
   const s = el('select', {})
@@ -25,6 +27,7 @@ const txt = (val, on, attrs = {}) => { const i = el('input', { type: 'text', val
 const chk = (val, on, label) => el('label', { style: { display: 'inline-flex', gap: '5px', alignItems: 'center' } }, el('input', { type: 'checkbox', checked: val ? true : null, onchange: e => on(e.target.checked) }), label || '')
 const scope = k => el('span', { class: 'scope ' + (k === 'doc' ? 'doc' : 'me') }, k === 'doc' ? 'נשמר בחיבור' : 'העדפה אישית')
 const row = (label, ctrl, sc) => [el('label', { class: 'l' }, label, sc ? scope(sc) : null), ctrl]
+const MARGIN_PRESETS = [['צרים', { top: 12, bottom: 12, inner: 14, outer: 12 }], ['רגילים', { top: 20, bottom: 20, inner: 22, outer: 18 }], ['רחבים', { top: 25, bottom: 28, inner: 28, outer: 25 }], ['ספר קודש', { top: 18, bottom: 26, inner: 20, outer: 30 }], ['כמו Word', { top: 25.4, bottom: 25.4, inner: 25.4, outer: 25.4 }]]
 const fontOpts = [['', '(ברירת מחדל)'], ...FONTS.map(f => [f.id, f.name])]
 const fontOptsReq = FONTS.map(f => [f.id, f.name])
 
@@ -41,14 +44,47 @@ export function settingsDialog(startTab = 'write') {
     body: (b) => {
       const head = el('div', { class: 'tabs2' })
       const content = el('div', {})
-      b.append(head, content)
+      // חיפוש בכל ההגדרות ובפקודות (מ־1.9)
+      let query = ''
+      const search = el('input', { type: 'search', class: 'set-search', placeholder: '🔎 חיפוש הגדרה או פקודה (למשל: שוליים, ציון, כיוון)…' })
+      search.addEventListener('input', () => { query = search.value.trim(); draw() })
+      b.append(search, head, content)
+      const builders = { write: tWrite, systems: tSystems, styles: tStyles, layout: tLayout, keys: tKeys, ui: tUI }
       function draw() {
         head.innerHTML = ''
-        for (const [k, n] of tabs) head.append(el('button', { class: 'tab2' + (tab === k ? ' active' : ''), onclick: () => { tab = k; draw() } }, n))
+        for (const [k, n] of tabs) head.append(el('button', { class: 'tab2' + (tab === k && !query ? ' active' : ''), onclick: () => { tab = k; query = ''; search.value = ''; draw() } }, n))
         content.innerHTML = ''
-        ;({ write: tWrite, systems: tSystems, styles: tStyles, layout: tLayout, keys: tKeys, ui: tUI })[tab](content, draw)
+        if (query) return drawSearch()
+        builders[tab](content, draw)
+      }
+      function drawSearch() {
+        const q = query
+        let found = 0
+        for (const [k, n] of tabs) {
+          const sec = el('div', { class: 'set-sec' })
+          builders[k](sec, draw)
+          let any = false
+          for (const f of sec.querySelectorAll('.frm')) {
+            for (const l of f.querySelectorAll(':scope > label.l')) {
+              const hit = l.textContent.includes(q) || (l.nextElementSibling?.textContent || '').includes(q)
+              l.hidden = !hit; if (l.nextElementSibling) l.nextElementSibling.hidden = !hit
+              if (hit) { any = true; found++ }
+            }
+          }
+          for (const ch of [...sec.children]) {
+            if (ch.classList.contains('frm')) ch.hidden = !ch.querySelector(':scope > label.l:not([hidden])')
+            else if (!ch.classList.contains('hint') && ch.textContent.includes(q)) { any = true; found++ }
+            else ch.hidden = true
+          }
+          if (!any && n.includes(q)) { for (const ch of sec.children) ch.hidden = false; any = true; found++ }
+          if (any) content.append(el('h3', { class: 'set-h' }, n, el('button', { class: 'btn sm', onclick: () => { tab = k; query = ''; search.value = ''; draw() } }, 'פתיחת הלשונית')), sec)
+        }
+        const cmds = [...commands.values()].filter(c => c.name && c.name.includes(q)).slice(0, 12)
+        if (cmds.length) content.append(el('h3', { class: 'set-h' }, 'פקודות'), el('div', { class: 'set-cmds' }, ...cmds.map(c => el('button', { class: 'btn sm', onclick: () => { d.close?.(); setTimeout(() => c.run(), 0) } }, c.name))))
+        if (!found && !cmds.length) content.append(el('div', { class: 'hint' }, 'לא נמצאה הגדרה או פקודה בשם הזה.'))
       }
       draw()
+      setTimeout(() => search.focus(), 0)
     },
     buttons: [
       { label: 'סגירה', cls: 'pri' },
@@ -61,6 +97,8 @@ export function settingsDialog(startTab = 'write') {
     c.append(el('div', { class: 'hint' }, 'הגדרות הכתיבה נשמרות בחיבור עצמו, כך שהן נשמרות גם כשפותחים אותו במחשב אחר.'))
     c.append(el('div', { class: 'frm' },
       ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
+      ...row('אנגלית ומספרים (כיווניות)', sel(BIDI_MODES, S.bidi || 'smart', v => { S.bidi = v; changed() }), 'doc'),
+      ...row('כיוון פסקה מהמקלדת', chk(S.dirKeys !== false, v => { S.dirKeys = v; changed() }, 'Ctrl+Shift ימני = מימין לשמאל, Ctrl+Shift שמאלי = משמאל לימין (כמו ב־Word)'), 'doc'),
       ...row('ציון קיים באותה מילה',chk(S.reopenMarker!==false,v=>{S.reopenMarker=v;changed()},'פתיחה חוזרת באותו קיצור')),
       ...row('ביאור חדש וריק', chk(S.keepEmptyNotes, v => {
         S.keepEmptyNotes = v
@@ -94,7 +132,7 @@ export function settingsDialog(startTab = 'write') {
         el('td', {}, sel(fmtOpts, s.markFmt, v => { s.markFmt = v; changed() })),
         el('td', {}, sel(fmtOpts, s.labelFmt || s.markFmt, v => { s.labelFmt = v; changed() })),
         el('td', { style: { display: 'flex', gap: '2px' } }, txt(s.prefix, v => { s.prefix = v; changed() }, { style: 'width:34px' }), txt(s.suffix, v => { s.suffix = v; changed() }, { style: 'width:34px' })),
-        el('td', {}, el('input', { type: 'checkbox', checked: s.raise || null, onchange: e => { s.raise = e.target.checked; changed() } })),
+        el('td', {}, el('input', { type: 'checkbox', checked: s.raise || null, onchange: e => { s.raise = e.target.checked; s.markPos = s.raise ? 'super' : 'base'; changed(); redraw() } })),
         el('td', {}, num(s.markSize, v => { s.markSize = v || 0.75; changed() }, 0.05, 0.4, 1.5)),
         el('td', {}, sel([['none', 'רציף'], ['h1', 'בכל כותרת 1'], ['h2', 'בכל כותרת 2'], ['h3', 'בכל כותרת 3']], s.reset, v => { s.reset = v; changed() })),
         el('td', {}, sel([['line','מתחת לשורה'],['paragraph','מתחת לפסקה'],['popup', 'חלון צף'], ['inline', 'בתוך השורה'], ['panel', 'חלונית תחתונה']], s.edit, v => { s.edit = v; changed() })),
@@ -119,7 +157,12 @@ export function settingsDialog(startTab = 'write') {
       sel([['after','ציון אחרי המילה'],['before','ציון לפני המילה']],s.markSide||'after',v=>{s.markSide=v;changed()}),
       chk(s.smartIndent,v=>{s.smartIndent=v;changed()},'הזחת שורה שנייה'),
       chk(s.lastCenter,v=>{s.lastCenter=v;changed()},'מרכוז אחרונה'),
-      chk(s.raise,v=>{s.raise=v;changed()},'כתב עילי'),
+      el('label',{class:'sd-l'},'מיקום הציון'),
+      sel(MARK_POSITIONS,s.markPos||(s.raise?'super':'base'),v=>{s.markPos=v;s.raise=v==='super'||v==='half';changed();redraw()}),
+      sel(MARK_GAPS,s.markGap||'thin',v=>{s.markGap=v;changed()}),
+      chk(s.markBold!==false,v=>{s.markBold=v;changed()},'ציון מודגש'),
+      sel([['text','צבע הציון בעמוד: כמו הטקסט'],['system','צבע הציון בעמוד: צבע המערכת']],s.markColor||'text',v=>{s.markColor=v;changed()}),
+      el('label',{class:'sd-l'},'גופן הציון'),
       sel(fontOpts,s.markFont,v=>{s.markFont=v;changed()})))
     c.append(extra)
     c.append(el('div', { style: { marginTop: '8px', display: 'flex', gap: '6px' } },
@@ -204,8 +247,11 @@ export function settingsDialog(startTab = 'write') {
       ...row('שוליים (מ״מ): עליון / תחתון', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.top, v => { P.top = v || 0; changed() }), num(P.bottom, v => { P.bottom = v || 0; changed() }))),
       ...row('שוליים: פנימי (שדרה) / חיצוני', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.inner, v => { P.inner = v || 0; changed() }), num(P.outer, v => { P.outer = v || 0; changed() }))),
       ...row('עמודים זוגיים ואי-זוגיים', chk(P.mirror, v => { P.mirror = v; changed() }, 'שוליים מראה (פנימי/חיצוני מתחלפים)')),
+      ...row('שוליים מוכנים', el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, ...MARGIN_PRESETS.map(([name, m]) => el('button', { class: 'btn sm', title: `עליון ${m.top} · תחתון ${m.bottom} · פנימי ${m.inner} · חיצוני ${m.outer} מ״מ`, onclick: () => { Object.assign(P, m); changed(); redraw() } }, name)))),
+      ...row('תוספת לכריכה (מ״מ)', num(P.gutter || 0, v => { P.gutter = Math.max(0, v || 0); changed() }, 1, 0, 40)),
+      ...row('מרחק כותרת רצה / מספר עמוד (מ״מ)', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.headerGap ?? 9, v => { P.headerGap = Math.max(2, v ?? 9); changed() }, .5, 2, 40), num(P.footerGap ?? 3.5, v => { P.footerGap = Math.max(1, v ?? 3.5); changed() }, .5, 1, 40))),
       ...row('מספור עמודים', el('div', { style: { display: 'flex', gap: '4px' } },
-        sel([['bottom-center', 'למטה במרכז'], ['bottom-outer', 'למטה בצד החיצוני'], ['top-outer', 'למעלה בכותרת'], ['', 'ללא']], P.pageNum, v => { P.pageNum = v; changed() }),
+        sel([['bottom-center', 'למטה במרכז'], ['bottom-outer', 'למטה בצד החיצוני'], ['bottom-inner', 'למטה בצד הפנימי'], ['top-center', 'למעלה במרכז'], ['top-outer', 'למעלה בכותרת'], ['', 'ללא']], P.pageNum, v => { P.pageNum = v; changed() }),
         sel([['heb', 'אותיות'], ['num', 'ספרות']], P.pageNumFmt, v => { P.pageNumFmt = v; changed() }),
         el('span', { class: 'hint', style: { margin: '0 4px' } }, 'מתחיל מ:'), num(P.firstPage || 1, v => { P.firstPage = v || 1; changed() }, 1, 1))),
       ...row('כותרת רצה', el('div', { style: { display: 'flex', gap: '4px' } },

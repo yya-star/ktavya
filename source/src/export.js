@@ -3,7 +3,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { DOMSerializer } from 'prosemirror-model'
 import { schema } from './schema.js'
 import { computeNumbering, listLabels } from './editor/plugins.js'
-import { docCSS } from './docstyles.js'
+import { docCSS, markPlacement } from './docstyles.js'
 import { escapeHtml, gematria } from './util.js'
 
 function notesBySystem(doc, meta) {
@@ -178,12 +178,15 @@ export function exportDOCX(doc, meta, opts = {}) {
       if (t === 'highlight') r.push('<w:highlight w:val="yellow"/>')
       if (t === 'font') font = m.attrs.family
       if (t === 'size') size = m.attrs.pt
+      if (t === 'scale') size = (size || meta.styles.para.body?.size || 12) * m.attrs.pct / 100
       if (t === 'spaced') r.push('<w:spacing w:val="40"/>')
       if (t === 'rashi' || t === 'inline_note') { font = meta.styles.chars.rashi.font || font; size = (size || 12) * 0.85 }
       if (t === 'source') size = (size || 12) * 0.85
     }
     if (extra.bold) r.push('<w:b/><w:bCs/>')
     if (extra.sup) r.push('<w:vertAlign w:val="superscript"/>')
+    if (extra.sub) r.push('<w:vertAlign w:val="subscript"/>')
+    if (extra.raisePt) r.push(`<w:position w:val="${Math.round(extra.raisePt * 2)}"/>`)
     if (font) { font = mf(font); r.push(`<w:rFonts w:ascii="${X(font)}" w:hAnsi="${X(font)}" w:cs="${X(font)}"/>`) }
     if (size) r.push(`<w:sz w:val="${Math.round(size * 2)}"/><w:szCs w:val="${Math.round(size * 2)}"/>`)
     if (extra.color) r.push(`<w:color w:val="${extra.color}"/>`)
@@ -226,7 +229,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
     const b = bm++
     const lab = l ? (l.mark || '*') : '*'
-    return `<w:bookmarkStart w:id="${b}" w:name="r_${X(id)}"/><w:hyperlink w:anchor="n_${X(id)}"><w:r>${rPr([], { sup: !!(meta.systems.find(s => s.id === n.attrs.sys) || {}).raise, bold: true, color: '7A4B12' })}<w:t xml:space="preserve">${X(lab)}</w:t></w:r></w:hyperlink><w:bookmarkEnd w:id="${b}"/>`
+    return `<w:bookmarkStart w:id="${b}" w:name="r_${X(id)}"/><w:hyperlink w:anchor="n_${X(id)}"><w:r>${rPr([], markRunProps(meta.systems.find(s => s.id === n.attrs.sys) || {}))}<w:t xml:space="preserve">${X(lab)}</w:t></w:r></w:hyperlink><w:bookmarkEnd w:id="${b}"/>`
   }
   function pPr(node, opts2 = {}) {
     const a = node.attrs || {}
@@ -237,7 +240,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (opts2.style) r.push(`<w:pStyle w:val="${opts2.style}"/>`)
     if (a.keepNext || node.type.name === 'heading') r.push('<w:keepNext/>')
     if (opts2.num) r.push(`<w:numPr><w:ilvl w:val="${opts2.num.ilvl}"/><w:numId w:val="${opts2.num.numId}"/></w:numPr>`)
-    r.push('<w:bidi/>')
+    r.push(a.dir === 'ltr' ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
     const sa = a.spaceAfter != null ? a.spaceAfter : st ? st.spaceAfter : 6
     const lh = a.lineHeight || (st && st.lh) || 1.3
     r.push(`<w:spacing w:before="${Math.round((a.spaceBefore || 0) * 20)}" w:after="${Math.round(sa * 20)}" w:line="${Math.round(lh * 200)}" w:lineRule="auto"/>`)
@@ -403,7 +406,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   if (headerText || numTop) { headParts.push(['header1.xml', 'header', hfPart('hdr', headerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['header2.xml', 'header', hfPart('hdr', headerP('start')), 'even']) }
   if (hasNum && !numTop) { headParts.push(['footer1.xml', 'footer', hfPart('ftr', footerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['footer2.xml', 'footer', hfPart('ftr', footerP('start')), 'even']) }
   const hfRefs = headParts.map(([f, kind, , type], i) => `<w:${kind}Reference w:type="${type}" r:id="rIdHF${i + 1}"/>`).join('')
-  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top / 2))}" w:footer="${tw(Math.max(4, pg.bottom / 2))}" w:gutter="0"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/><w:bidi/></w:sectPr>`
+  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top - (pg.headerGap ?? pg.top / 2)))}" w:footer="${tw(Math.max(4, pg.footerGap ?? pg.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/><w:bidi/></w:sectPr>`
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`
@@ -450,4 +453,10 @@ ${[1, 2, 3, 4].map(l => `<w:style w:type="paragraph" w:styleId="Heading${l}"><w:
   for (const m of media) z['word/media/' + m.name] = m.bytes
   const report = groups.filter(g => g.ids.length).map(g => `${g.sys.name}: ${g.ids.length} הערות – ${{ end: 'סדרה בסוף החיבור עם קישורים דו-כיווניים', footnote: 'הערות שוליים של Word', endnote: 'הערות סיום של Word', inline: 'משולב בגוף בסוגריים', omit: 'הושמט' }[modeOf(g.sys.id)]}`)
   return { blob: new Blob([zipSync(z)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), report }
+}
+
+// ציון ביאור בייצוא לפי מיקום הציון של המערכת
+function markRunProps(sys) {
+  const m = markPlacement(sys)
+  return { sup: m.pos === 'super', sub: m.pos === 'sub', raisePt: m.pos === 'half' ? 3 : 0, bold: m.weight === 700, color: sys.markColor === 'system' ? String(sys.color || '#7A4B12').replace('#', '') : '7A4B12' }
 }

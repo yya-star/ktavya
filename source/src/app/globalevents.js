@@ -3,6 +3,7 @@ import { app } from '../ctx.js'
 import { handleKey, runCommand } from '../commands.js'
 import { toast } from '../ui/dom.js'
 import * as F from '../fileops.js'
+import { installDirectionKeys } from '../editor/bidi.js'
 
 const OPENABLE = /\.(ktav|json|txt|md|html?|docx)$/i
 
@@ -12,6 +13,7 @@ export class GlobalEvents {
     GlobalEvents.orphanNotice()
     GlobalEvents.flushOnExit()
     GlobalEvents.fileDrop()
+    installDirectionKeys(dir => runCommand(dir === 'rtl' ? 'dir_rtl' : 'dir_ltr'))
   }
 
   // מקשים גלובליים (כשהמיקוד מחוץ לעורך)

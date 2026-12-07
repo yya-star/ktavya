@@ -1,6 +1,7 @@
 // הפיכת המסמך לקבוצות של רשומות זרימה: גוף כל פסקה וביאוריה לפי נתיב (ימין, שמאל, תחתון, שוליים, סוף)
 import {listLabels, leadRange} from '../../editor/plugins.js'
 import {elem, boundaries} from './stream.js'
+import {Bidi} from '../../editor/bidi.js'
 
 export class FlowRecords {
   // ctx: {doc, meta, num, ser, sys, sectionFor, template}
@@ -22,7 +23,7 @@ export class FlowRecords {
     const box=elem('div','flow-piece')
     Object.assign(box.dataset,{flowId:key,from:String(from),to:String(to)})
     const part=n.inlineContent?n.content.cut(Math.min(from,n.content.size),Math.min(to,n.content.size)):n.content
-    box.append(sec?this.renderNote(n,sec,max,from,to,part):this.renderBlock(n,absolute,max,from,to,part))
+    box.append(Bidi.isolateDOM(sec?this.renderNote(n,sec,max,from,to,part):this.renderBlock(n,absolute,max,from,to,part)))
     return box
   }
 

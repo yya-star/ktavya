@@ -15,6 +15,7 @@ import { MetadataStep } from './metastep.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
 import { findPlugin } from '../ui/find.js'
+import { bidiPlugin } from './bidi.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
 import { docCSS } from '../docstyles.js'
 import * as F from '../fileops.js'
@@ -33,7 +34,7 @@ export class DocumentEditor {
       idPlugin,
       numberingPlugin,
       orphanPlugin,
-      findPlugin, gapPlugin,
+      findPlugin, gapPlugin, bidiPlugin,
     ]
   }
 
