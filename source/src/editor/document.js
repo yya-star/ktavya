@@ -48,7 +48,7 @@ export class DocumentEditor {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),
       nodeViews: DocumentEditor.nodeViews(),
-      attributes: { class: 'ky-doc', dir: 'rtl', spellcheck: 'false' },
+      attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: app.prefs?.spellcheck ? 'true' : 'false' }),
       handleTextInput: (view, from, to, text) => app.triggerInput(view, text),
       transformPasted: app.transformPasted,
       transformCopied: slice => app.transformCopied(slice),

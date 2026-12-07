@@ -7,7 +7,7 @@ import { versionsDialog } from './dialogs.js'
 import { dialog, promptDlg } from './dom.js'
 import * as F from '../fileops.js'
 
-export const APP_VERSION = '1.9'
+export const APP_VERSION = '2.0'
 
 export class TitleBar {
   constructor() {

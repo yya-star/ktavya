@@ -7,6 +7,8 @@ const puppeteer=require('puppeteer-core'),fs=require('fs')
   const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error'||m.text().startsWith('LOG'))errs.push(m.text())})
   if(process.env.KEEP)await p.evaluateOnNewDocument(k=>{window.KEEP=k},process.env.KEEP);
   if(process.env.NPARA)await p.evaluateOnNewDocument(k=>{window.NPARA=+k},process.env.NPARA);
+  if(process.env.SHORT)await p.evaluateOnNewDocument(()=>{window.SHORT=1});
+  if(process.env.TPL)await p.evaluateOnNewDocument(k=>{window.TPL=k},process.env.TPL);
   await p.goto('file://'+html);await new Promise(r=>setTimeout(r,2500))
   const code=fs.readFileSync(scen,'utf8')
   const res=await p.evaluate(`(async()=>{${code}})()`)

@@ -527,3 +527,7 @@ body.theme-dark .pages-foot{background:rgba(46,43,39,.95)}
 .set-search{width:100%;box-sizing:border-box;margin-bottom:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}
 .set-h{display:flex;gap:8px;align-items:center;font-size:14px;margin:12px 0 4px;color:var(--acc)}
 .set-cmds{display:flex;flex-wrap:wrap;gap:4px}
+
+/* 2.0: עימוד בטורים וגמרא/שו"ע עם ביאורים בתחתית */
+.flow-cols>.flow-span{column-span:all}.flow-cols>.flow-piece h1,.flow-cols>.flow-piece h2,.flow-cols>.flow-piece h3,.flow-cols>.flow-piece h4{break-after:avoid}.flow-band>.lane-body:not(:first-child){border-inline-start:1px solid #d4ccbc;padding-inline-start:1.5mm}.flow-band>.lane-body:not(:last-child){border-inline-end:1px solid #d4ccbc;padding-inline-end:1.5mm}
+.text-tools .tt-rule{display:flex;gap:6px;align-items:flex-start;padding:3px 0}.text-tools .tt-rule b{font-weight:600}.special-chars h4{margin:10px 0 4px;font-size:12px;color:var(--muted)}.special-chars .sc-row{display:flex;flex-wrap:wrap;gap:4px}.special-chars .sc{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 6px}.special-chars .sc-ch{font:20px "Frank Ruhl Libre",serif;line-height:1.2}.special-chars .sc-n{font-size:10px;color:var(--muted)}

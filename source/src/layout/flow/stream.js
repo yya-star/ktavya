@@ -19,15 +19,63 @@ export function boundaries(node){
 }
 export class Stream {
   constructor(records){this.records=records;this.i=0;this.k=0;this.stop=records.length}
+  static widows=2
+  noWidow(item,host,draw,frag,k){
+    const ends=item.ends,last=ends.length-1,W=Stream.widows
+    const rest=item.render(ends[k],ends[last]);rest.style.visibility='hidden';host.append(rest)
+    for(const p of rest.querySelectorAll('.smart-indent'))measureIndent(p)
+    const left=countLines(rest);rest.remove()
+    if(left>=W)return k
+    const have=countLines(frag()),target=have-(W-left)
+    if(target<W)return k
+    let lo=this.k+1,hi=k-1,best=null
+    while(lo<=hi){const mid=(lo+hi)>>1;draw(mid);if(countLines(frag())<=target){best=mid;lo=mid+1}else hi=mid-1}
+    if(best==null){draw(k);return k}
+    draw(best);return best
+  }
   get pending(){return this.i<Math.min(this.stop,this.records.length)}
   fork(){const s=new Stream(this.records);s.i=this.i;s.k=this.k;s.stop=this.stop;return s}
-  consume(host,limit,ledger,lineLimit=Infinity){
-    const start=host.getBoundingClientRect().top
-    let pieces=0,linesUsed=0,drawnLines=0
+  // מטמון מדידות לעימוד אחד (מ־2.0): לכל רשומה, נקודת התחלה ורוחב נתיב – הגובה המלא, ולכל טווח של מקום פנוי
+  // נקודת החיתוך שנמצאה. ניסיונות חוזרים של אותו עמוד (ושל עמודים ברוחב זהה) לא מודדים שוב.
+  static cache=null
+  // שורות פתיחה (lineLimit): התוצאה נשמרת לפי מצב הזרם, הרוחב והגבול, ומשוחזרת בלי מדידה
+  // top0: ראש הנתיב (כשהנתיב ריק וידוע מראש) – חוסך מדידה; this.tail: התחתית אחרי הצריכה
+  consume(host,limit,ledger,lineLimit=Infinity,top0=null,wkey=null){
+    if(!Number.isFinite(lineLimit)||!Stream.cache)return this.consumeRaw(host,limit,ledger,lineLimit,top0,wkey)
+    let id=Stream.ids.get(this.records);if(!id){id=Stream.ids.size+1+'r'+Math.random();Stream.ids.set(this.records,id)}
+    const key='L|'+id+'|'+this.i+'|'+this.k+'|'+this.stop+'|'+(wkey??getComputedStyle(host).width)+'|'+lineLimit+'|'+limit
+    const hit=Stream.cache.get(key)
+    if(hit){
+      for(const [i,a,z] of hit.pieces){
+        const item=this.records[i],el=item.render(item.ends[a],item.ends[z]);host.append(el)
+        for(const p of el.querySelectorAll('.smart-indent'))measureIndent(p)
+        ledger.push([item.key,item.ends[a],item.ends[z]])
+      }
+      this.i=hit.i;this.k=hit.k;return hit.pieces.length
+    }
+    const at=ledger.length,i0=this.i,k0=this.k
+    const n=this.consumeRaw(host,limit,ledger,lineLimit,top0)
+    // מתרגמים את הרישום לאינדקסים של נקודות חיתוך
+    const pieces=[];let i=i0,k=k0
+    for(const [key,from,to] of ledger.slice(at)){
+      while(this.records[i].key!==key){i++;k=0}
+      const ends=this.records[i].ends,z=ends.indexOf(to)
+      pieces.push([i,ends.indexOf(from),z]);k=z
+    }
+    Stream.cache.set(key,{pieces,i:this.i,k:this.k})
+    return n
+  }
+  static ids=new WeakMap()
+
+  consumeRaw(host,limit,ledger,lineLimit=Infinity,top0=null,wkey=null){
+    const start=top0??host.getBoundingClientRect().top
+    const cache=Number.isFinite(lineLimit)?null:Stream.cache,width=cache?wkey??getComputedStyle(host).width+(host.parentElement?.className||''):0
+    let pieces=0,linesUsed=0,drawnLines=0,tail=null
     while(this.pending){
       const item=this.records[this.i], ends=item.ends
       const from=ends[this.k],last=ends.length-1
-      let fragment
+      let fragment,fragTop=null
+      const hs=cache?new Map():null
       const draw=end=>{
         const next=item.render(from,ends[end])
         if(fragment)fragment.replaceWith(next);else host.append(next)
@@ -41,21 +89,70 @@ export class Stream {
           for(const y of centers)if(y-last>height*.55){drawnLines++;last=y}
           if(linesUsed+drawnLines>lineLimit)return false
         }
-        return next.getBoundingClientRect().bottom-start <= limit+.12 && next.scrollWidth<=next.clientWidth+1
+        const r=next.getBoundingClientRect(),wide=next.scrollWidth<=next.clientWidth+1
+        if(hs){if(fragTop==null)fragTop=r.top;hs.set(end,wide?r.bottom-r.top:Infinity)}
+        return r.bottom-start <= limit+.12 && wide
       }
-      let k=last
-      if(!draw(last)){
-        let lo=this.k,hi=last-1
-        while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(draw(mid))lo=mid;else hi=mid-1}
-        k=lo
-        if(k===this.k){fragment.remove();break}
-        draw(k)
+      // מטמון: לפי הגובה שנמדד כבר לקטע הזה ברוחב הזה, בלי למדוד שוב (הקטעים בנתיב נערמים זה על זה בדיוק)
+      const ck=cache&&item.key+'|'+this.k+'|'+width
+      let k=null,top=null
+      if(cache){
+        if(tail==null){const prev=host.lastElementChild;tail=top0!=null&&!prev?top0:prev?prev.getBoundingClientRect().bottom:start}
+        top=tail
+        const room=start+limit-top+.12,e=cache.get(ck)
+        let h=null
+        if(e){
+          const full=e.full.get(ends[last])
+          if(full!=null&&full<=room){k=last;h=full}
+          else{const p=e.parts.find(p=>p.lo<=room&&room<p.hi&&p.pre<last);if(p){k=p.k;h=p.h}}
+        }
+        if(k===this.k)break
+        if(k!=null){
+          const next=item.render(from,ends[k]);host.append(next)
+          for(const p of next.querySelectorAll('.smart-indent'))measureIndent(p)
+          tail=top+h
+        }
+      }
+      if(k==null){
+        k=last
+        if(!draw(last)){
+          let lo=this.k,hi=last-1
+          // ניחוש לפי הגובה (מ־2.0): מתחילים ליד נקודת החיתוך הצפויה ומתקדמים בצעדים של כשורה, ואז חיפוש בינארי
+          if(!Number.isFinite(lineLimit)&&hi-lo>8){
+            const b=fragment.getBoundingClientRect(),room=limit-(b.top-start)
+            if(b.height>0&&room>0){
+              const n=last-this.k,step=Math.max(1,Math.round(n/Math.max(1,countLines(fragment))))
+              const g=Math.max(lo+1,Math.min(hi,this.k+Math.floor(n*room/b.height)))
+              if(draw(g)){lo=g;let t=lo+step;while(t<=hi&&draw(t)){lo=t;t+=step}hi=Math.min(hi,t-1)}
+              else{hi=g-1;let t=hi-step+1;while(t>lo&&!draw(t)){hi=t-1;t-=step}if(t>lo)lo=t}
+            }
+          }
+          while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(draw(mid))lo=mid;else hi=mid-1}
+          k=lo
+          const pre=k
+          const save=fin=>{
+            if(!cache||!hs.has(pre+1)||Math.abs(fragTop-top)>.01)return
+            let c=cache.get(ck);if(!c){c={full:new Map(),parts:[]};cache.set(ck,c)}
+            c.full.set(ends[last],hs.get(last))
+            c.parts.push({lo:pre===this.k?-Infinity:hs.get(pre),hi:hs.get(pre+1),pre,k:fin,h:hs.get(fin)})
+          }
+          if(k===this.k){fragment.remove();save(k);break}
+          draw(k)
+          // אלמנה בביאור (מ־2.0): לא משאירים שורה בודדת של ביאור להמשך; מעבירים איתה שורה נוספת
+          if(item.note&&Stream.widows>1)k=this.noWidow(item,host,draw,()=>fragment,k)
+          save(k)
+        }else if(cache&&Math.abs(fragTop-top)<=.01){
+          let c=cache.get(ck);if(!c){c={full:new Map(),parts:[]};cache.set(ck,c)}
+          c.full.set(ends[last],hs.get(last))
+        }
+        if(cache)tail=fragment.getBoundingClientRect().bottom
       }
       ledger.push([item.key,from,ends[k]])
       pieces++;linesUsed+=drawnLines
       if(k<last){this.k=k;break}
       this.i++;this.k=0
     }
+    this.tail=tail
     return pieces
   }
 }

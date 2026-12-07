@@ -73,6 +73,7 @@ export function createPageView(pane) {
     if (state.running) { state.again = true; return }
     state.running = true
     busy.style.display = ''
+    busy.textContent = 'מעמד…'
     const tab = app.tab
     const doc = app.view.state.doc
     try {
@@ -80,7 +81,7 @@ export function createPageView(pane) {
       tplSel.value = meta.layout.template
       const scroll = pane.scrollTop
       const output = document.createElement('div')
-      const r = await layoutDocument(doc, meta, measureRoot, output)
+      const r = await layoutDocument(doc, meta, measureRoot, output, { stale: () => app.tab !== tab || app.view.state.doc !== doc, progress: n => { busy.textContent = `מעמד… ${n} עמ׳` } })
       if (app.tab !== tab || app.view.state.doc !== doc) {
         state.again = true
         return

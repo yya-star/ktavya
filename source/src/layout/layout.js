@@ -804,17 +804,17 @@ function runInClone(st, la, lb) {
 }
 
 // ---------- ממשק פשוט ----------
-export async function layoutDocument(doc, meta, measureRoot, pagesRoot) {
+export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
   if(meta.layout.body.engine !== 'classic'){
     const {adaptiveLayout}=await import('./adaptive.js')
     const segs=chapterSegments(doc,meta)
-    if(segs.length<2)return adaptiveLayout(doc,meta,measureRoot,pagesRoot)
+    if(segs.length<2)return adaptiveLayout(doc,meta,measureRoot,pagesRoot,{stale:opts.stale,progress:opts.progress})
     // תבנית שונה לפרק: כל פרק מתחיל בעמוד חדש ומעומד בתבנית שלו, ומספור העמודים ממשיך
     const start=performance.now(),all=[],issues=[],ledger=[]
     let style=null
     for(const s of segs){
       const tmp=document.createElement('div')
-      const r=await adaptiveLayout(doc,s.meta,measureRoot,tmp,{range:[s.from,s.to],pageOffset:all.length})
+      const r=await adaptiveLayout(doc,s.meta,measureRoot,tmp,{range:[s.from,s.to],pageOffset:all.length,stale:opts.stale,progress:n=>opts.progress?.(all.length+n)})
       if(!style)style=tmp.querySelector(':scope > style')
       all.push(...r.pages);issues.push(...r.issues);ledger.push(...r.ledger)
     }

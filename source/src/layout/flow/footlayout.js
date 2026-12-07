@@ -9,8 +9,8 @@ const NOTE_LANES=['right','left','bottom']
 const ALL_LANES=['right','left','bottom','margin']
 
 export class FootLayout {
-  constructor(flow,groups,{L,sections,issues}){
-    Object.assign(this,{flow,L,sections,issues})
+  constructor(flow,groups,{L,sections,issues,cols=1,yieldTo=null}){
+    Object.assign(this,{flow,L,sections,issues,cols,yieldTo})
     this.items=[]                                   // רצף הגוף: {rec,gi,heading} / {break:true} / ביאורי סוף {end:true}
     this.laneRecs={right:[],left:[],bottom:[],margin:[]}
     groups.forEach((gr,gi)=>{
@@ -60,6 +60,7 @@ export class FootLayout {
     for(const w of want.slice(same)){
       const it=w.it,el=it.rec.render(it.rec.ends[w.from],it.rec.ends[w.to])
       if(it.end)el.classList.add('flow-end')
+      if(it.heading&&this.cols>1)el.classList.add('flow-span')
       this.body.append(el);for(const x of el.querySelectorAll('.smart-indent'))measureIndent(x)
       pieces.push({...w,el})
     }
@@ -96,7 +97,7 @@ export class FootLayout {
   test(cut){
     const {g,notes,colTop}=this
     const ps=this.renderBody(cut)
-    const bodyBottom=ps.length?ps.at(-1).el.getBoundingClientRect().bottom:colTop
+    const bodyBottom=!ps.length?colTop:this.cols>1?this.body.getBoundingClientRect().bottom:ps.at(-1).el.getBoundingClientRect().bottom
     if(bodyBottom-colTop>g.ch+.5)return {ok:false}
     const endOff=this.endOffset(cut)
     const S={},need={}
@@ -108,27 +109,37 @@ export class FootLayout {
       if(limit<12)return {ok:false}
       this.placeNotes(notes,S,limit,led)
     }
-    for(const lane of NOTE_LANES){
-      const st=S[lane],n=need[lane],base=this.lanes[lane]
-      // ביאור שנמשך מעמוד קודם חייב להתקדם
-      if(base.k>0&&base.i<n&&st.i===base.i&&st.k===base.k)return {ok:false}
-      if(n<=base.i)continue
-      if(st.i>=n)continue
-      if(st.i<n-1)return {ok:false}
-      // הביאור האחרון שעוגן התחיל בעמוד? (בלי ביאור שהתחיל כבר בעמוד קודם)
-      if(st.k===0)return {ok:false}
-      if(!(base.i===n-1&&base.k>0)){
-        const key=st.records[n-1].key
-        const el=[...notes.querySelectorAll('.flow-piece')].find(x=>x.dataset.flowId===key)
-        if(!el||countLines(el)<2)return {ok:false}
-      }
-    }
+    if(!this.lanesOk(S,need,notes))return {ok:false}
     return {ok:true,S,led}
   }
 
-  run(){
+  // כל ביאור שעוגן עד החיתוך הושלם, חוץ מהאחרון, שהתחיל בעמוד (שתי שורות לפחות); ביאור שנמשך מעמוד קודם התקדם
+  lanesOk(S,need,root){
+    for(const lane of NOTE_LANES){
+      const st=S[lane],n=need[lane],base=this.lanes[lane]
+      // ביאור שנמשך מעמוד קודם חייב להתקדם
+      if(base.k>0&&base.i<n&&st.i===base.i&&st.k===base.k)return false
+      if(n<=base.i)continue
+      if(st.i>=n)continue
+      if(st.i<n-1)return false
+      // הביאור האחרון שעוגן התחיל בעמוד? (בלי ביאור שהתחיל כבר בעמוד קודם)
+      if(st.k===0)return false
+      if(!(base.i===n-1&&base.k>0)){
+        const key=st.records[n-1].key
+        const els=[...root.querySelectorAll('.flow-piece')].filter(x=>x.dataset.flowId===key)
+        if(!els.length||els.reduce((a,x)=>a+countLines(x),0)<2)return false
+      }
+    }
+    return true
+  }
+
+  // מ־2.0: בעימוד ארוך מפנים את הדפדפן כל כמה עשרות אלפיות שנייה (yieldTo), כדי שהכתיבה לא תיתקע,
+  // ומפסיקים אם החיבור השתנה בינתיים (stale)
+  async run(){
     const flow=this.flow
+    let t0=performance.now()
     while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)){
+      if(this.yieldTo&&performance.now()-t0>30){await this.yieldTo();t0=performance.now()}
       while(this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
       this.startPage()
       let {best,stopAtBreak}=this.findCut()
@@ -137,7 +148,7 @@ export class FootLayout {
       let led
       if(best&&bestRes.ok){led=bestRes.led;this.commitLanes(bestRes.S)}
       else ({best,led}=this.fallback(best))
-      for(const p of this.pieces)flow.ledger.push([p.it.rec.key,p.it.rec.ends[p.from],p.it.rec.ends[p.to]])
+      this.commitBody()
       flow.ledger.push(...led)
       this.placeMargin(best)
       if(this.notes.children.length)this.notes.style.marginTop='auto'
@@ -146,12 +157,16 @@ export class FootLayout {
     }
   }
 
+  commitBody(){for(const p of this.pieces)this.flow.ledger.push([p.it.rec.key,p.it.rec.ends[p.from],p.it.rec.ends[p.to]])}
+
   // עמוד חדש (העמוד הראשון הריק משמש כמו שהוא) עם תיבת גוף ותיבת ביאורים
   startPage(){
     const flow=this.flow
     if(!(flow.pages.length===1&&!flow.col.children.length))flow.newPage()
     Object.assign(flow.col.style,{display:'flex',flexDirection:'column'})
     this.body=elem('div','flow-bodybox');this.notes=elem('div','flow-notesbox');flow.col.append(this.body,this.notes)
+    // עימוד רגיל ב־2–3 טורים (מ־2.0): הגוף בטורים מאוזנים, הביאורים ברוחב מלא בתחתית
+    if(this.cols>1){this.body.classList.add('flow-cols');Object.assign(this.body.style,{columnCount:String(this.cols),columnGap:'4mm',columnFill:'balance'})}
     this.pieces=[];this.colTop=flow.col.getBoundingClientRect().top
   }
 
@@ -176,6 +191,7 @@ export class FootLayout {
     const it=items[best.bi],last=it.rec.ends.length-1,start=best.bi===cur.bi?cur.k:0
     if(best.e<last&&best.e>start){
       const probe=elem('div','flow-probe');this.body.append(probe)
+      if(this.cols>1)probe.style.width=px((this.body.clientWidth-(this.cols-1)*4*MM)/this.cols)
       const lines=(a,z)=>{const f=it.rec.render(it.rec.ends[a],it.rec.ends[z]);probe.replaceChildren(f);for(const x of f.querySelectorAll('.smart-indent'))measureIndent(x);return countLines(f)}
       // הקטע האחרון שמספר השורות שלו עד אליו לכל היותר target
       const lastWithin=(target,hi)=>{let lo=start+1,ok=null;while(lo<=hi){const mid=(lo+hi)>>1;if(lines(start,mid)<=target){ok=mid;lo=mid+1}else hi=mid-1}return ok}

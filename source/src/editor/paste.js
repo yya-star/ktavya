@@ -4,6 +4,7 @@ import { Fragment, Slice } from 'prosemirror-model'
 import { schema } from '../schema.js'
 import { newId } from '../util.js'
 import { createNote } from './notes.js'
+import { TextTools } from '../ui/texttools.js'
 
 // סימונים שנשמרים בהדבקה "התאמה לסגנון": רק סימוני תוכן, לא עיצוב חיצוני
 const KEEP_MARKS = new Set(['bold', 'italic', 'underline', 'sup', 'sub', 'anchor', 'dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note'])
@@ -66,6 +67,7 @@ export class PasteFilters {
       return false
     }
     app.triggerInput = (view, text) => {
+      if (TextTools.smartInput(view, text)) return true
       if (!app.meta.settings.triggers) return false
       const s = app.meta.systems.find(x => x.open && x.open === text)
       if (!s) return false

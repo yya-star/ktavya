@@ -78,7 +78,7 @@ class Card {
       state: EditorState.create({ doc: node, plugins: [new Plugin({ props: { handleKeyDown: this.keyHandler() } })] }),
       dispatchTransaction: tr => this.dispatchInner(tr),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
-      attributes: { class: 'note-editor ky-doc', dir: 'rtl', spellcheck: 'false', 'data-sys': node.attrs.sys, 'data-note-id': this.id },
+      attributes: { class: 'note-editor ky-doc', dir: 'rtl', spellcheck: app.prefs?.spellcheck ? 'true' : 'false', 'data-sys': node.attrs.sys, 'data-note-id': this.id },
       handleTextInput: (view, from, to, text) => app.triggerInput(view, text),
       handleDOMEvents: {
         focus: () => { app.activeInner = this; this.dom.classList.add('cur'); desk.showBody(this.id); app.emit('selection'); return false },

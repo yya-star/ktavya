@@ -16,7 +16,7 @@ export class FlowRecords {
   record(n,sec=null,absolute=0){
     const key=n.attrs.id||'unit-'+(++this.seq),ends=boundaries(n)
     this.expected.set(key,ends.at(-1))
-    return {key,ends,render:(from,to)=>this.render(n,sec,absolute,ends.at(-1),key,from,to)}
+    return {key,ends,note:!!sec,render:(from,to)=>this.render(n,sec,absolute,ends.at(-1),key,from,to)}
   }
 
   render(n,sec,absolute,max,key,from,to){

@@ -288,7 +288,7 @@ export class NoteView {
       state: EditorState.create({ doc: this.node, plugins: [new Plugin({ props: { handleKeyDown: (v, e) => app.handleKey(v, e) || keys(v, e) || base(v, e) } })] }),
       dispatchTransaction: this.dispatchInner.bind(this),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
-      attributes: { class: 'note-editor ky-doc'+(s.smartIndent?' smart-indent':''),style:'text-align-last:'+(s.lastCenter?'center':'auto'), dir: 'rtl', spellcheck: 'false', 'data-sys': this.node.attrs.sys, 'data-note-id':this.node.attrs.id },
+      attributes: { class: 'note-editor ky-doc'+(s.smartIndent?' smart-indent':''),style:'text-align-last:'+(s.lastCenter?'center':'auto'), dir: 'rtl', spellcheck: app.prefs?.spellcheck ? 'true' : 'false', 'data-sys': this.node.attrs.sys, 'data-note-id':this.node.attrs.id },
       handleTextInput(view, from, to, text) {
         const cfg = nv.sysCfg()
         if (app.tab.meta.settings.triggers && cfg.close && text === cfg.close) { closeNote(nv); return true }

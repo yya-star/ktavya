@@ -363,6 +363,8 @@ for(const [id,name,run,icon] of [
 def('dir_rtl', 'פסקה מימין לשמאל (Ctrl+Shift ימני)', 'פסקה', () => setParaAttrs({ dir: null }), { icon: '⁋←' })
 def('dir_ltr', 'פסקה משמאל לימין (Ctrl+Shift שמאלי)', 'פסקה', () => setParaAttrs({ dir: 'ltr' }), { icon: '→¶' })
 def('dir_auto', 'כיוון הפסקה לפי האות הראשונה', 'פסקה', () => setParaAttrs({ dir: 'auto' }), { icon: '⇄¶' })
+def('text_tools', 'כלי טקסט עברי: גרשיים, מקף, הסרת ניקוד או טעמים, רווחים', 'עיצוב', () => app.ui.textTools(), { icon: 'א״ב' })
+def('special_chars', 'תווים מיוחדים (מקף, גרשיים, פסק, רווח קשיח…)', 'הוספה', () => app.ui.specialChars(), { icon: '׳״' })
 def('brackets', 'עיצוב סוגריים (הקטנה או סגנון, בכל החיבור)', 'עיצוב', () => app.ui.brackets(), { icon: '( )' })
 def('styles_pane', 'חלונית סגנונות', 'סגנונות', () => app.ui.stylesPane(), { icon: '¶', key: 'Alt-Shift-s' })
 def('style_by_word', 'החלת סגנון לפי מילה (למשל "סעיף")', 'סגנונות', () => app.ui.stylesPane('find'), { icon: '¶🔎' })
@@ -449,4 +451,4 @@ export function editingKeys() {
 }
 
 export function keyLabel(k) { return keyName(k) }
-for (const [k, v] of Object.entries({ dir_rtl: 'ימין לשמאל', dir_ltr: 'שמאל לימין', dir_auto: 'כיוון אוטומטי', brackets: 'עיצוב סוגריים', styles_pane: 'חלונית סגנונות', style_by_word: 'סגנון לפי מילה' })) if (commands.get(k)) commands.get(k).short = v
+for (const [k, v] of Object.entries({ dir_rtl: 'ימין לשמאל', dir_ltr: 'שמאל לימין', dir_auto: 'כיוון אוטומטי', brackets: 'עיצוב סוגריים', styles_pane: 'חלונית סגנונות', style_by_word: 'סגנון לפי מילה', text_tools: 'כלי טקסט', special_chars: 'תווים מיוחדים' })) if (commands.get(k)) commands.get(k).short = v

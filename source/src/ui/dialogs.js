@@ -96,6 +96,8 @@ export function settingsDialog(startTab = 'write') {
     const S = meta.settings
     c.append(el('div', { class: 'hint' }, 'הגדרות הכתיבה נשמרות בחיבור עצמו, כך שהן נשמרות גם כשפותחים אותו במחשב אחר.'))
     c.append(el('div', { class: 'frm' },
+      ...row('גרשיים בזמן ההקלדה', chk(S.gershayim !== false, v => { S.gershayim = v; changed() }, 'ר"ת ← ר״ת, ר\' ← ר׳ (רק בין אותיות עבריות; מירכאות רגילות לא משתנות)'), 'doc'),
+      ...row('בדיקת איות', chk(!!app.prefs.spellcheck, v => { app.prefs.spellcheck = v; app.savePrefs(); app.view.dispatch(app.view.state.tr) }, 'סימון שגיאות כתיב של הדפדפן (לפי מילון השפה במחשב)')),
       ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
       ...row('אנגלית ומספרים (כיווניות)', sel(BIDI_MODES, S.bidi || 'smart', v => { S.bidi = v; changed() }), 'doc'),
       ...row('כיוון פסקה מהמקלדת', chk(S.dirKeys !== false, v => { S.dirKeys = v; changed() }, 'Ctrl+Shift ימני = מימין לשמאל, Ctrl+Shift שמאלי = משמאל לימין (כמו ב־Word)'), 'doc'),
@@ -242,6 +244,7 @@ export function settingsDialog(startTab = 'write') {
       ...row('משנה ברורה',chk(L.body.expand!==false,v=>{L.body.expand=v;changed()},'הרחבת הפירוש מתחת למדור הקצר')),
       ...row('חלקו של הטור הימני',num(L.body.pairRatio||.5,v=>{L.body.pairRatio=Math.max(.2,Math.min(.8,v||.5));changed()},.05,.2,.8)),
       ...row('שורות פתיחה בדף גמרא',num(L.body.crownLines??4,v=>{L.body.crownLines=Math.max(0,Math.min(10,Math.round(v||0)));changed()},1,0,10)),
+      ...row('ביאורים תחתונים בגמרא, שו״ע, מקביל וטורים',sel([['page','בתחתית העמוד (מ־2.0)'],['group','אחרי כל פסקה (כמו עד 1.9)']],L.body.notesPlace||'page',v=>{L.body.notesPlace=v;changed()})),
       ...row('טורים בעימוד רגיל',sel([['1','טור אחד'],['2','שני טורים'],['3','שלושה טורים']],L.body.columns||1,v=>{L.body.columns=+v;changed()})),
       ...row('גודל עמוד', sel(Object.keys(PAGE_SIZES).map(k => [k, k]), P.size, v => { const [w, h] = PAGE_SIZES[v]; Object.assign(P, { size: v, w, h }); changed() }), 'doc'),
       ...row('שוליים (מ״מ): עליון / תחתון', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.top, v => { P.top = v || 0; changed() }), num(P.bottom, v => { P.bottom = v || 0; changed() }))),

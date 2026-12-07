@@ -4,11 +4,12 @@
 import {computeNumbering} from '../editor/plugins.js'
 import {docCSS} from '../docstyles.js'
 import {makeSerializer, pageLabel} from './layout.js'
-import {elem} from './flow/stream.js'
+import {elem, Stream} from './flow/stream.js'
 import {FlowRecords} from './flow/records.js'
 import {PageFlow} from './flow/pageflow.js'
 import {FootLayout} from './flow/footlayout.js'
 import {GroupLayout} from './flow/grouplayout.js'
+import {BandLayout} from './flow/bandlayout.js'
 
 export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   const pageOff=opts.pageOffset||0,range=opts.range||[0,Infinity]
@@ -31,11 +32,26 @@ export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
   await loadImages(doc)
   await document.fonts.ready
 
-  const lanes=template==='regular'?Math.max(1,Math.min(3,L.body.columns||1)):1
-  const flow=new PageFlow({meta,stage,pageOff,lanes})
+  const cols=template==='regular'?Math.max(1,Math.min(3,L.body.columns||1)):1
+  // מ־2.0 הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
+  const byGroup=L.body.notesPlace==='group'&&template!=='mb'&&!(template==='regular'&&cols===1)
+  Stream.widows=Math.max(1,L.widows||2)
+  const flow=new PageFlow({meta,stage,pageOff,lanes:byGroup?cols:1})
   flow.newColumn()
-  if((template==='mb'||template==='regular')&&lanes===1)new FootLayout(flow,groups,{L,sections,issues}).run()
-  else new GroupLayout(flow,groups,{L,sections,template}).run()
+  const cache=new Map(),widows=Stream.widows
+  Stream.cache=cache
+  // הפסקה קצרה לדפדפן: מחזירים אחריה את מצב המדידה של העימוד הזה, ובודקים שהחיבור לא השתנה
+  const yieldTo=opts.stale?async()=>{
+    opts.progress?.(flow.pages.length)
+    await new Promise(r=>setTimeout(r,0))
+    if(opts.stale())throw Object.assign(Error('החיבור השתנה במהלך העימוד'),{stale:true})
+    Stream.cache=cache;Stream.widows=widows
+  }:null
+  try{
+    if(byGroup)new GroupLayout(flow,groups,{L,sections,template}).run()
+    else if(template==='mb'||template==='regular')await new FootLayout(flow,groups,{L,sections,issues,cols,yieldTo}).run()
+    else await new BandLayout(flow,groups,{L,sections,issues,template,yieldTo}).run()
+  }finally{Stream.cache=null}
 
   checkCoverage(flow.ledger,records.expected)
   const pages=flow.pages

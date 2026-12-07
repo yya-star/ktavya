@@ -261,7 +261,7 @@ export async function openFile(file, handle = null) {
   }
 }
 
-function previewDocx(fileName, { doc, counts, warnings }) {
+function previewDocx(fileName, { doc, counts, warnings, title: docTitle }) {
   const pane = el('dialog', { class: 'docx-preview dlg', 'aria-labelledby': 'docx-preview-title', dir: 'rtl' })
   const finish = () => pane.close()
   pane.addEventListener('close', () => pane.remove(), { once: true })
@@ -281,10 +281,10 @@ function previewDocx(fileName, { doc, counts, warnings }) {
   preview.append(fragment)
   if (noteElements.length) preview.append(el('details', { open: true }, el('summary', {}, 'הערות שוליים וסיום'), noteList))
   const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתב יד.')
-  const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes + (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : ''))
+  const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes + (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : '') + (counts.images ? ' · תמונות: ' + counts.images : '') + (counts.pageBreaks ? ' · מעברי עמוד: ' + counts.pageBreaks : ''))
   const report = warnings.length ? el('details', {}, el('summary', {}, 'שינויים בייבוא'), el('ul', {}, warnings.map(item => el('li', {}, item)))) : null
   const convert = el('button', { class: 'btn pri', onclick: () => {
-    const name = fileName.replace(/\.docx$/i, '')
+    const name = docTitle || fileName.replace(/\.docx$/i, '')
     addTab(makeTab(doc, newDocMeta(name), { dirty: true }))
     finish()
     toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתב יד באמצעות Ctrl+S.')

@@ -28,6 +28,7 @@ export const RIBBON = [
     { id: 't_lead', name: 'דיבור המתחיל', items: ['lead_more:lbl', 'lead_less:lbl', 'lead_until:lbl'] },
     { id: 't_chars', name: 'סגנון לטקסט מסומן', items: ['mark_dibur:lbl', 'mark_source:lbl', 'mark_quote:lbl', 'mark_spaced:lbl', 'mark_rashi:lbl', 'mark_inline_note:lbl'] },
     { id: 't_br', name: 'סוגריים וסגנונות', items: ['brackets:big', 'styles_pane:lbl', 'style_by_word:lbl'] },
+    { id: 't_txt', name: 'טקסט עברי', items: ['text_tools:big', 'special_chars:lbl'] },
     { id: 't_div', name: 'מפריד', items: [M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'])] },
   ] },
   { id: 'headings', name: 'כותרות', groups: [
@@ -37,7 +38,7 @@ export const RIBBON = [
   ] },
   { id: 'insert', name: 'הוספה', groups: [
     { id: 'i_obj', name: 'תוכן', items: ['table:big', 'image:big', 'toc:big'] },
-    { id: 'i_struct', name: 'מבנה', items: ['page_break:lbl', 'hard_break:lbl', M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'], false)] },
+    { id: 'i_struct', name: 'מבנה', items: ['page_break:lbl', 'hard_break:lbl', 'special_chars:lbl', M('מפריד', '❦', ['divider_ornament', 'divider_stars', 'divider_line', 'divider_double'], false)] },
     { id: 'i_tbl', name: 'טבלה קיימת', items: [M('שורות ועמודות', '▦', ['table_row', 'table_col', 'table_delrow', 'table_delcol', '-', 'table_merge', 'table_split', '-', 'table_delete'])] },
   ] },
   { id: 'notes', name: 'ביאורים', groups: [

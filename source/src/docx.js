@@ -37,7 +37,7 @@ function zipParts(buffer) {
     })
     offset += 46 + nameLength + data.getUint16(offset + 30, true) + data.getUint16(offset + 32, true)
   }
-  return async (name) => {
+  const reader = async (name, raw = false) => {
     const entry = entries.get(name)
     if (!entry) return null
     const { local, size, packed, method, flags } = entry
@@ -49,6 +49,7 @@ function zipParts(buffer) {
     let xml
     if (method === 0) {
       if (packed !== size) throw new Error('אורך חלק במסמך אינו תקין.')
+      if (raw) return bytes
       xml = decoder.decode(bytes)
     } else {
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
@@ -66,6 +67,7 @@ function zipParts(buffer) {
         written += value.length
       }
       if (written !== size) throw new Error('חלק במסמך נקטע.')
+      if (raw) return out
       xml = decoder.decode(out)
     }
     if (/<!DOCTYPE/i.test(xml)) throw new Error('המסמך כולל מבנה XML שאינו נתמך.')
@@ -73,13 +75,65 @@ function zipParts(buffer) {
     if (parsed.getElementsByTagName('parsererror').length) throw new Error('אחד מחלקי המסמך פגום.')
     return parsed.documentElement
   }
+  reader.has = name => entries.has(name)
+  return reader
 }
+
+// תמונות מהמסמך (מ־2.0): קשרי word/_rels/document.xml.rels → קובצי media → כתובת data
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' }
+async function readImages(read) {
+  const rels = await read('word/_rels/document.xml.rels').catch(() => null)
+  const out = new Map()
+  for (const r of rels?.children || []) {
+    if (!/\/image$/.test(r.getAttribute('Type') || '') || r.getAttribute('TargetMode') === 'External') continue
+    const target = (r.getAttribute('Target') || '').replace(/^\//, '')
+    const path = target.startsWith('word/') ? target : 'word/' + target.replace(/^\.\//, '')
+    const mime = IMAGE_TYPES[(path.split('.').pop() || '').toLowerCase()]
+    if (!mime) continue
+    try {
+      const bytes = await read(path, true)
+      if (!bytes) continue
+      let bin = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+      out.set(r.getAttribute('Id'), 'data:' + mime + ';base64,' + btoa(bin))
+    } catch { }
+  }
+  return out
+}
+
+// שם החיבור מתוך מאפייני הקובץ (docProps/core.xml)
+async function readTitle(read) {
+  try {
+    const core = await read('docProps/core.xml')
+    const t = core && Array.from(core.children).find(n => n.localName === 'title')
+    return t?.textContent?.trim() || ''
+  } catch { return '' }
+}
+
+const HIGHLIGHTS = { yellow: '#fff2a8', green: '#c8f0c0', cyan: '#c4eef5', magenta: '#f5c8ef', blue: '#c9d8ff', red: '#ffc9c9', darkYellow: '#efe0a0', lightGray: '#e6e6e6', darkGray: '#cfcfcf', darkGreen: '#bfe0bf', darkCyan: '#bfe3e8', darkMagenta: '#e8c4e8', darkBlue: '#c4cdf0', darkRed: '#f0c4c4' }
 
 export async function readDocx(buffer) {
   const read = zipParts(buffer)
   const [main, styles, footnotes, endnotes, numbering] = await Promise.all(
     ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml')),
   )
+  const images = await readImages(read), title = await readTitle(read)
+  // רוחב אזור הטקסט (לחישוב רוחב התמונות באחוזים)
+  const sect = main && Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')).at(-1)
+  const pgW = +attr(child(sect, 'pgSz'), 'w') || 11906, mar = child(sect, 'pgMar')
+  const textW = Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  // גופן וגודל נפוצים בגוף – לא נהפכים לעיצוב מקומי (כדי שהסגנונות של החיבור ימשיכו לפעול)
+  const tally = { font: new Map(), size: new Map() }
+  for (const r of main ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'r')) : []) {
+    const rp = child(r, 'rPr'), len = r.textContent.length
+    if (!len) continue
+    const f = runFont(rp), z = runSize(rp)
+    tally.font.set(f, (tally.font.get(f) || 0) + len); tally.size.set(z, (tally.size.get(z) || 0) + len)
+  }
+  const common = m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  const baseFont = common(tally.font), baseSize = common(tally.size)
+  function runFont(rp) { const f = child(rp, 'rFonts'); return f ? attr(f, 'cs') || attr(f, 'ascii') || attr(f, 'hAnsi') || null : null }
+  function runSize(rp) { const v = attr(child(rp, 'szCs'), 'val') || attr(child(rp, 'sz'), 'val'); return v ? +v / 2 : null }
   // מספור אוטומטי: numId → abstractNum → סוג המספור לכל רמה
   const abstracts = new Map(), numDefs = new Map()
   for (const n of numbering?.children || []) {
@@ -108,6 +162,7 @@ export async function readDocx(buffer) {
     }
   }
   const warnings = new Set()
+  let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 }
   const line = () => schema.nodes.hard_break.create()
   const text = value => schema.text(value)
@@ -127,15 +182,36 @@ export async function readDocx(buffer) {
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
     if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתב יד יש ארבע רמות כותרת).')
-    return { level: Math.min(level, 4), align, num }
+    // כיוון: פסקה בלי bidi שכולה לועזית היא משמאל לימין
+    const bidiEl = child(props, 'bidi') || child(child(style, 'pPr'), 'bidi')
+    const bidi = bidiEl && !['0', 'false', 'off'].includes(attr(bidiEl, 'val'))
+    const txt = p.textContent
+    const dir = !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null
+    const ind = child(props, 'ind'), first = +attr(ind, 'firstLine') || 0
+    const firstIndent = first > 60 ? Math.round(first / 240 * 10) / 10 : null
+    const pbb = child(props, 'pageBreakBefore')
+    const pageBefore = !!pbb && !['0', 'false', 'off'].includes(attr(pbb, 'val'))
+    return { level: Math.min(level, 4), align, num, dir, firstIndent, pageBefore }
   }
   function inline(node, marks = [], inNote = false) {
-    if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || word(node, 'del')) return []
+    if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || word(node, 'del') || word(node, 'moveFrom') || word(node, 'delText')) return []
     if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
     if (word(node, 'tab')) return [text('\t')]
+    if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
+    if (word(node, 'sym')) { const c = parseInt(attr(node, 'char') || '', 16); return c && !(c >= 0xF000 && c <= 0xF0FF) ? [schema.text(String.fromCodePoint(c), marks)] : [] }
+    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page' }]
     if (word(node, 'br') || word(node, 'cr')) return [line()]
     if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object')) {
-      warnings.add('תמונות ואובייקטים מיוצגים באמצעות ציון בטקסט.')
+      const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
+      const rid = blip && (blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'))
+      const src = rid && images.get(rid)
+      if (src && !inNote) {
+        const cx = +(node.getElementsByTagNameNS('*', 'extent')[0]?.getAttribute('cx') || 0)
+        const width = cx ? Math.max(10, Math.min(100, Math.round(cx / textW * 100))) : 60
+        counts.images = (counts.images || 0) + 1
+        return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), src, width }) }]
+      }
+      warnings.add(inNote ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.' : 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.')
       return [text('[תמונה או אובייקט]')]
     }
     if (word(node, 'hyperlink')) warnings.add('טקסט הקישורים נשמר. כתובות הקישור לא יובאו.')
@@ -151,6 +227,17 @@ export async function readDocx(buffer) {
         [attr(child(props, 'vertAlign'), 'val') === 'superscript', 'sup'],
         [attr(child(props, 'vertAlign'), 'val') === 'subscript', 'sub'],
       ].filter(([on]) => on).map(([, kind]) => schema.marks[kind].create())
+      // צבע, הדגשת רקע, גופן וגודל שאינם הנפוצים במסמך
+      const color = attr(child(props, 'color'), 'val')
+      if (color && /^[0-9a-f]{6}$/i.test(color) && !/^0{6}$/.test(color)) marks.push(schema.marks.color.create({ color: '#' + color.toLowerCase() }))
+      const hl = attr(child(props, 'highlight'), 'val')
+      if (hl && HIGHLIGHTS[hl]) marks.push(schema.marks.highlight.create({ color: HIGHLIGHTS[hl] }))
+      // בכותרות ובהערות הגופן והגודל באים מהסגנון של כתב יד
+      if (!inNote && !curHeading) {
+        const f = runFont(props); if (f && f !== baseFont) marks.push(schema.marks.font.create({ family: f }))
+        const z = runSize(props); if (z && z !== baseSize && z >= 5 && z <= 72) marks.push(schema.marks.size.create({ pt: z }))
+      }
+      if (curHeading) marks = marks.filter(m => m.type.name !== 'bold')
     }
     const kind = node.localName
     if (!inNote && Object.hasOwn(noteParts, kind) && word(node, kind)) {
@@ -161,6 +248,11 @@ export async function readDocx(buffer) {
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
       const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      // רווח אחרי ציון ההערה בתחילת הטקסט
+      while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
+        const rest = content[0].text.replace(/^\s+/, '')
+        if (rest) content[0] = schema.text(rest, content[0].marks); else content.shift()
+      }
       const foot = kind === 'footnoteReference'
       counts[foot ? 'footnotes' : 'endnotes']++
       return [schema.nodes.note.create({ id: newId(), sys: foot ? 's4' : 's5' }, content)]
@@ -172,16 +264,19 @@ export async function readDocx(buffer) {
     const allRows = table.getElementsByTagNameNS(table.namespaceURI, 'tr')
     if (!rows.length || allRows.length !== rows.length) return null
     const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
-    if (!grid[0].length || grid.some(cells => cells.length !== grid[0].length)) return null
-    for (const tag of ['vMerge','hMerge','gridSpan','gridBefore','gridAfter','sdt','customXml','ins','del']) {
+    if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
+    for (const tag of ['vMerge','hMerge','gridBefore','gridAfter','sdt','customXml','ins','del']) {
       if (table.getElementsByTagNameNS(table.namespaceURI, tag).length) return null
     }
+    // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
+    const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
+    const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     const nodes = grid.map((cells,index) => {
       const header = child(child(rows[index], 'trPr'), 'tblHeader')
       const cellType = header && !['false','0','off'].includes(attr(header,'val')) ? schema.nodes.table_header : schema.nodes.table_cell
       return schema.nodes.table_row.createChecked(null,cells.map(cell => {
-        const paragraphs = blocks(cell).map(n => schema.nodes.paragraph.create(n.attrs,n.content))
-        return cellType.createAndFill(null, paragraphs)
+        const paragraphs = blocks(cell).filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs,n.content))
+        return cellType.createAndFill(span(cell) > 1 ? { colspan: span(cell) } : null, paragraphs)
       }))
     })
     counts.tables++
@@ -190,12 +285,28 @@ export async function readDocx(buffer) {
   function blocks(parent) {
     return Array.from(parent.children).flatMap(node => {
       if (word(node, 'p')) {
-        const { level, align, num } = paragraphInfo(node)
-        const attrs = { id: newId(), align }
-        if (level) return [schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, inline(node))]
-        const p = schema.nodes.paragraph.create(attrs, inline(node))
-        if (num) numInfo.set(p, num)
-        return [p]
+        const { level, align, num, dir, firstIndent, pageBefore } = paragraphInfo(node)
+        const make = content => {
+          const attrs = { id: newId(), align, dir, firstIndent }
+          if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
+          const p = schema.nodes.paragraph.create(attrs, content)
+          if (num) numInfo.set(p, num)
+          return p
+        }
+        // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק בכתב יד)
+        const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
+        const before = out.length
+        let run = []
+        const flush = force => { if (run.length || force) out.push(make(run)); run = [] }
+        curHeading = !!level
+        const parts = inline(node)
+        curHeading = false
+        for (const x of parts) {
+          if (x && x.split) { flush(false); out.push(x.split === 'page' ? schema.nodes.page_break.create({ id: newId() }) : x.node); if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1 }
+          else run.push(x)
+        }
+        flush(out.length === before)
+        return out
       }
       if (word(node, 'tbl')) {
         const table = simpleTable(node)
@@ -261,5 +372,5 @@ export async function readDocx(buffer) {
   }
   const content = groupLists(blocks(body))
   const doc = schema.nodes.doc.createChecked(null, content.length ? content : [schema.nodes.paragraph.create()])
-  return { doc, counts, warnings: [...warnings] }
+  return { doc, counts, warnings: [...warnings], title }
 }
