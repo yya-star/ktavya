@@ -66,6 +66,10 @@ export function settingsDialog(startTab = 'write') {
         S.keepEmptyNotes = v
         changed()
       }, 'לשמור את הציון להשלמה מאוחרת'), 'doc'),
+      ...row('ביאור מתחת לשורה', chk(S.keepNotesOpen !== false, v => { S.keepNotesOpen = v; changed() }, 'נשאר פתוח כשחוזרים לכתוב בגוף (נסגר ב־Esc, באותו קיצור או ב־✕)'), 'doc'),
+      ...row('אופן עריכת הביאורים', el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+        el('button', { class: 'btn sm', onclick: () => { meta.systems.slice(0, 3).forEach(x => { x.edit = 'line' }); changed(); app.toast('שלוש המערכות הראשונות נפתחות עכשיו מתחת לשורה') } }, 'מתחת לשורה – שלוש הראשונות'),
+        el('button', { class: 'btn sm', onclick: () => { meta.systems.forEach(x => { x.edit = 'line' }); changed(); app.toast('כל המערכות נפתחות עכשיו מתחת לשורה') } }, 'מתחת לשורה – כל המערכות')), 'doc'),
       ...row('Backspace אחרי ציון', sel([['char', 'מוחק את התו שלפני הציון (ברירת מחדל)'], ['note', 'מוחק את הציון והביאור (ניתן לביטול)']], S.backspaceMarker, v => { S.backspaceMarker = v; changed() }), 'doc'),
       ...row('מחיקת אות מנוקדת', sel([['1', 'Backspace מוחק אות עם כל ניקודה'], ['0', 'Backspace מוחק סימן ניקוד אחד בכל פעם']], S.graphemeDelete ? '1' : '0', v => { S.graphemeDelete = v === '1'; changed() }), 'doc'),
       ...row('Shift+Enter', sel([['break', 'שורה חדשה בתוך הפסקה'], ['paragraph', 'פסקה חדשה (כמו Enter)']], S.shiftEnter, v => { S.shiftEnter = v; changed() }), 'doc'),
@@ -281,6 +285,8 @@ export function settingsDialog(startTab = 'write') {
       }, 'כפתורים קומפקטיים'), 'me'),
       ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
       ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
+      ...row('בפתיחת התוכנה', sel([['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)'], ['0', 'המשך בחיבור האחרון']], p.startNew !== false ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
+      ...row('שמירה אוטומטית לקובץ', sel([['0', 'כבויה (רק טיוטה בדפדפן)'], ['1', 'כל דקה'], ['2', 'כל 2 דקות'], ['5', 'כל 5 דקות'], ['10', 'כל 10 דקות'], ['15', 'כל 15 דקות']], String(p.autosaveMin ?? 5), v => { p.autosaveMin = +v; app.savePrefs() }), 'me'),
     ))
     c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'התאמת הסרגל ', scope('me')))
     c.append(el('div', { class: 'hint' }, 'סמן אילו קבוצות וכפתורים יוצגו, וסדר את הקבוצות בכל לשונית. לחיצה ימנית על כפתור בסרגל מסתירה אותו במהירות.'))

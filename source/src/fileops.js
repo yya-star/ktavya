@@ -156,10 +156,18 @@ async function withFileSave(action) {
 }
 export function save() { return withFileSave(saveCurrent) }
 export function saveAs() { return withFileSave(saveCopy) }
-async function saveCurrent(tab) {
-  if (!tab.handle) return saveCopy(tab)
+// שמירה אוטומטית לקובץ: רק לחיבור שכבר נשמר לקובץ (יש לו handle) ויש בו שינויים. בלי חלונות ובלי גרסת "לפני שמירה".
+export async function autoSaveAll() {
+  for (const tab of app.tabs) {
+    if (!tab.handle || !tab.dirty || saving.has(tab)) continue
+    saving.add(tab)
+    try { await saveCurrent(tab, { quiet: true }) } catch (e) { console.warn('autosave', e) } finally { saving.delete(tab) }
+  }
+}
+async function saveCurrent(tab, opts = {}) {
+  if (!tab.handle) return opts.quiet ? undefined : saveCopy(tab)
   const revision=tab.revision||0
-  tab.state = app.view.state
+  if (tab === app.tab) tab.state = app.view.state
   const text = JSON.stringify(serializeTab(tab), null, 1)
   try {
     const prior = await (await tab.handle.getFile()).text()
@@ -169,14 +177,16 @@ async function saveCurrent(tab) {
       ], 9000)
       return
     }
-    if (prior) await store.addVersion(tab.docId, 'תוכן הקובץ לפני שמירה', prior, 'beforeSave')
+    if (prior && !opts.quiet) await store.addVersion(tab.docId, 'תוכן הקובץ לפני שמירה', prior, 'beforeSave')
     await writeHandle(tab.handle, text)
     tab.lastWritten = text
     tab.dirty = (tab.revision||0)!==revision
     tab.lastFileSave = new Date()
-    toast('נשמר ואומת: ' + tab.fileName)
+    tab.lastAutoSave = opts.quiet ? tab.lastFileSave : tab.lastAutoSave
+    if (!opts.quiet) toast('נשמר ואומת: ' + tab.fileName)
   } catch (e) {
     console.error(e)
+    if (opts.quiet) { toast('השמירה האוטומטית לקובץ נכשלה: ' + e.message + '. הטיוטה בדפדפן שמורה.'); return }
     toast('השמירה לקובץ נכשלה: ' + e.message + '. מומלץ ״שמירה בשם״ או הורדת עותק.', [{ label: 'הורדת עותק', run: () => downloadText(safeName(tab.meta.title) + '.ktav', text) }], 9000)
   }
   await saveDraft(tab)
@@ -271,7 +281,7 @@ function previewDocx(fileName, { doc, counts, warnings }) {
   preview.append(fragment)
   if (noteElements.length) preview.append(el('details', { open: true }, el('summary', {}, 'הערות שוליים וסיום'), noteList))
   const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתב יד.')
-  const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes)
+  const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes + (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : ''))
   const report = warnings.length ? el('details', {}, el('summary', {}, 'שינויים בייבוא'), el('ul', {}, warnings.map(item => el('li', {}, item)))) : null
   const convert = el('button', { class: 'btn pri', onclick: () => {
     const name = fileName.replace(/\.docx$/i, '')
@@ -447,16 +457,16 @@ export async function exportAs(fmt) {
     const modes = {}
     let mapFonts = true
     const rows = tab.meta.systems.map(s => {
-      const def = s.role === 'foot' ? 'footnote' : s.role === 'side' ? 'inline' : 'end'
+      const def = s.role === 'foot' ? 'footnote' : s.role === 'end' ? 'endnote' : s.role === 'side' ? 'inline' : 'end'
       modes[s.id] = def
       const sel = el('select', {})
-      for (const [k, n] of [['end', 'סדרה בסוף החיבור (קישורים דו-כיווניים)'], ['footnote', 'הערות שוליים של Word'], ['inline', 'בתוך הטקסט בסוגריים'], ['omit', 'השמטה']]) sel.append(el('option', { value: k }, n))
+      for (const [k, n] of [['end', 'סדרה בסוף החיבור (קישורים דו-כיווניים)'], ['footnote', 'הערות שוליים של Word'], ['endnote', 'הערות סיום של Word'], ['inline', 'בתוך הטקסט בסוגריים'], ['omit', 'השמטה']]) sel.append(el('option', { value: k }, n))
       sel.value = def
       sel.onchange = () => { modes[s.id] = sel.value }
       return [el('label', { class: 'l' }, s.name), sel]
     })
     dialog({
-      title: 'ייצוא ל-Word (ניסיוני)', size: 'mid',
+      title: 'ייצוא ל-Word', size: 'mid',
       body: el('div', {}, el('div', { class: 'hint' }, 'בחר לכל מערכת הערות כיצד תופיע בקובץ Word. התוכן בחיבור עצמו אינו משתנה. תמונות מקומיות מוטמעות בקובץ, טבלאות שומרות שורת כותרת חוזרת, ונוספים כותרת עליונה ומספרי עמודים לפי הגדרות העימוד.'), el('div', { class: 'frm' }, ...rows.flat(),
         el('label', { class: 'l' }, 'גופנים'), el('label', {}, el('input', { type: 'checkbox', checked: true, onchange: e => { mapFonts = e.target.checked } }), ' המרה לגופני Windows (FrankRuehl, David)'))),
       buttons: [{ label: 'ייצוא', cls: 'pri', click: () => {

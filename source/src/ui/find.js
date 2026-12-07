@@ -4,6 +4,7 @@ import { Decoration, DecorationSet } from 'prosemirror-view'
 import { el, debounce } from '../util.js'
 import { app } from '../ctx.js'
 import { openNoteById, closeNote, openNoteViews } from '../editor/notes.js'
+import { store, parseFile } from '../storage.js'
 
 export const findKey = new PluginKey('find')
 export const findPlugin = new Plugin({
@@ -24,6 +25,7 @@ export const findPlugin = new Plugin({
 })
 
 const NIK = /[֑-ׇֽֿׁׂׅׄ]/
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }
 const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
 
 function normalize(str, o) {
@@ -34,6 +36,7 @@ function normalize(str, o) {
     if (o.nikud && NIK.test(c)) continue
     if (o.punct && PUNCT.test(c)) continue
     if (!o.cs) c = c.toLowerCase()
+    if (o.finals) c = FINALS[c] || c
     out += c
     for (let j = 0; j < c.length; j++) map.push(i)
   }
@@ -98,6 +101,11 @@ export function search(doc, q, o) {
     }
   }
   hits.sort((x, y) => x.from - y.from)
+  // שם הפרק (הכותרת האחרונה לפני כל תוצאה)
+  const heads = []
+  doc.forEach((n, pos) => { if (n.type.name === 'heading') heads.push([pos, n.textContent]) })
+  let hi = -1
+  for (const h of hits) { while (hi + 1 < heads.length && heads[hi + 1][0] <= h.from) hi++; h.section = hi >= 0 ? heads[hi][1] : '' }
   return hits
 }
 
@@ -106,7 +114,11 @@ export function createFind(pane) {
   const r = el('input', { type: 'text', placeholder: 'החלפה ב…' })
   const count = el('span', { class: 'fcount', role: 'status' })
   const res = el('div', { class: 'fres' })
-  const o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true }
+  const o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
+  // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
+  let scope = 'doc'
+  const scopeSel = el('select', { class: 'rsel', title: 'היקף החיפוש', onchange: e => { scope = e.target.value; doSearch() } },
+    el('option', { value: 'doc' }, 'בחיבור הנוכחי'), el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'), el('option', { value: 'all' }, 'גם בחיבורים השמורים בדפדפן'))
   const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; doSearch() } }), ' ' + label)
   const rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => replaceAll() }, 'החלף הכול'))
   const toggle = el('button',{class:'btn sm'},'החלפה')
@@ -118,7 +130,7 @@ export function createFind(pane) {
   const box = el('div', { class: 'findbar' },
     el('div', { class: 'fr' }, q, toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => close() }, '✕')),
     rowR,
-    el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), count),
+    el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), opt('finals', 'אותיות סופיות כרגילות'), scopeSel, count),
     res)
   pane.append(box)
   let hits = [], cur = -1
@@ -132,7 +144,52 @@ export function createFind(pane) {
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1) } if (e.key === 'Escape') close() })
   r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne() } if (e.key === 'Escape') close() })
 
+  let multi = null, multiToken = 0
+  async function searchMany() {
+    const token = ++multiToken
+    const groups = []
+    for (const t of app.tabs) {
+      const doc = t === app.tab ? app.view.state.doc : t.state.doc
+      const found = search(doc, q.value, o)
+      if (found.length) groups.push({ docId: t.docId, title: t.meta.title, hits: found, open: true })
+    }
+    if (scope === 'all') {
+      let drafts = []
+      try { drafts = await store.allDrafts() } catch (e) { }
+      for (const d of drafts) {
+        if (app.tabs.some(t => t.docId === d.docId)) continue
+        try { const p = parseFile(d.json); const found = search(p.doc, q.value, o); if (found.length) groups.push({ docId: d.docId, title: p.meta.title || d.title, hits: found, open: false }) } catch (e) { }
+      }
+    }
+    if (token !== multiToken) return
+    multi = groups
+    const total = groups.reduce((n, g) => n + g.hits.length, 0)
+    count.textContent = total ? `${total} תוצאות ב־${groups.length} חיבורים` : (q.value ? 'לא נמצא' : '')
+    app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits: [], cur: -1 }))
+    res.innerHTML = ''
+    for (const g of groups) {
+      res.append(el('div', { class: 'fgroup' }, g.title + ' · ' + g.hits.length + (g.open ? '' : ' · שמור בדפדפן')))
+      g.hits.slice(0, 60).forEach((h, idx) => {
+        const d = el('button', { type: 'button' }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
+        d.onclick = () => goMulti(g, idx)
+        res.append(d)
+      })
+      if (g.hits.length > 60) res.append(el('div', { class: 'fmore' }, 'ועוד ' + (g.hits.length - 60) + ' תוצאות בחיבור זה'))
+    }
+  }
+  async function goMulti(g, idx) {
+    const tab = app.tabs.find(t => t.docId === g.docId)
+    if (tab) { if (tab !== app.tab) app.file.openDraft(g.docId) } else await app.file.openDraft(g.docId)
+    setTimeout(() => {
+      hits = search(app.view.state.doc, q.value, o); searchedDoc = app.view.state.doc; searchedQuery = q.value
+      cur = Math.min(idx, hits.length - 1)
+      app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur }))
+      reveal()
+    }, 80)
+  }
   function doSearch() {
+    if (scope !== 'doc') { searchedDoc = app.view.state.doc; searchedQuery = q.value; hits = []; cur = -1; if (o.regex) { try { new RegExp(q.value) } catch { count.textContent = 'ביטוי רגולרי לא תקין'; return } } searchMany(); return }
+    multi = null
     searchedDoc = app.view.state.doc
     searchedQuery = q.value
     invalidPattern = false
@@ -152,7 +209,7 @@ export function createFind(pane) {
     const start = Math.max(0, cur - 100)
     hits.slice(start, start + 200).forEach((h, index) => {
       const i = start + index
-      const d = el('button', { type: 'button', class: i === cur ? 'cur' : '' }, h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
+      const d = el('button', { type: 'button', class: i === cur ? 'cur' : '' }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
       d.onclick = () => { ensureCurrent(); cur = hits.indexOf(h); if (cur >= 0) { paint(); reveal() } }
       res.append(d)
     })
@@ -196,6 +253,7 @@ export function createFind(pane) {
     return pos
   }
   function step(d) {
+    if (scope !== 'doc') { hits = search(app.view.state.doc, q.value, o); if (!hits.length) return; cur = (Math.max(cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length; app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur })); reveal(); return }
     ensureCurrent()
     if (!hits.length) doSearch()
     if (!hits.length) return

@@ -27,12 +27,13 @@ export function measureIndent(p,apply=true) {
   }
   // פסקה של שתי שורות עם "אחרונה במרכז": השורה השנייה היא גם השורה הממורכזת.
   // ההזחה דוחפת את המרכוז הצידה ובטור צר השניים מתנגשים, לכן המרכוז גובר והשורה מתמרכזת על כל הרוחב.
+  // לא נוגעים ב־DOM כאן: בעורך שינוי סגנון בפסקה גורם ל־ProseMirror לצייר אותה מחדש ולסגור ביאור פתוח.
+  // מודדים את הגובה הנוכחי. ההזחה רק מוסיפה שורות, לכן אם עכשיו יש עד שתי שורות, גם בלעדיה יהיו עד שתיים.
   if(w>0 && style.textAlignLast==='center'){
-    const prev=p.style.getPropertyValue('--ky-indent')
-    p.style.setProperty('--ky-indent','0px')
-    const h=p.getBoundingClientRect().height/zoom-parseFloat(style.paddingTop||0)-parseFloat(style.paddingBottom||0)
-    if(prev)p.style.setProperty('--ky-indent',prev);else p.style.removeProperty('--ky-indent')
-    if(h<lh*2.5)w=0
+    const range=document.createRange();range.selectNodeContents(p)
+    const ys=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>(r.top+r.bottom)/2).sort((a,b)=>a-b)
+    let lines=0,last=-Infinity;for(const y of ys)if(y-last>lh*zoom*.55){lines++;last=y}
+    if(lines<=2)w=0
   }
   const width=Math.max(0,w||0);if(apply)p.style.setProperty('--ky-indent',width+'px');return width
 }

@@ -77,9 +77,25 @@ function zipParts(buffer) {
 
 export async function readDocx(buffer) {
   const read = zipParts(buffer)
-  const [main, styles, footnotes, endnotes] = await Promise.all(
-    ['document', 'styles', 'footnotes', 'endnotes'].map(part => read('word/' + part + '.xml')),
+  const [main, styles, footnotes, endnotes, numbering] = await Promise.all(
+    ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml')),
   )
+  // מספור אוטומטי: numId → abstractNum → סוג המספור לכל רמה
+  const abstracts = new Map(), numDefs = new Map()
+  for (const n of numbering?.children || []) {
+    if (word(n, 'abstractNum')) {
+      const lv = new Map()
+      for (const l of n.children) if (word(l, 'lvl')) lv.set(+attr(l, 'ilvl'), { fmt: attr(child(l, 'numFmt'), 'val') || 'decimal', text: attr(child(l, 'lvlText'), 'val') || '', start: +(attr(child(l, 'start'), 'val') || 1) })
+      abstracts.set(attr(n, 'abstractNumId'), lv)
+    }
+  }
+  for (const n of numbering?.children || []) {
+    if (!word(n, 'num')) continue
+    const starts = new Map()
+    for (const o of n.children) if (word(o, 'lvlOverride')) { const so = child(o, 'startOverride'); if (so) starts.set(+attr(o, 'ilvl'), +attr(so, 'val')) }
+    numDefs.set(attr(n, 'numId'), { levels: abstracts.get(attr(child(n, 'abstractNumId'), 'val')) || new Map(), starts })
+  }
+  const numInfo = new WeakMap()
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
   const styleMap = new Map(Array.from(styles?.children || []).filter(n => word(n, 'style')).map(n => [attr(n, 'styleId'), n]))
@@ -103,8 +119,15 @@ export async function readDocx(buffer) {
     const named = /^(?:heading|כותרת)[ _-]*([1-9])$/i.exec(attr(child(style, 'name'), 'val') || styleId || '')
     const level = /^[0-8]$/.test(outline || '') ? +outline + 1 : Number(named?.[1] || 0)
     const align = { left: 'left', right: 'right', center: 'center', both: 'justify' }[attr(child(props, 'jc'), 'val')]
-    if (child(props, 'numPr') || child(child(style, 'pPr'), 'numPr')) warnings.add('מספור רשימות אוטומטי הוסר. טקסט הרשימות נשמר.')
-    return { level: Math.min(level, 4), align }
+    const numPr = child(props, 'numPr') || child(child(style, 'pPr'), 'numPr')
+    let num = null
+    if (numPr) {
+      const numId = attr(child(numPr, 'numId'), 'val'), ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
+      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8) }
+      else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
+    }
+    if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתב יד יש ארבע רמות כותרת).')
+    return { level: Math.min(level, 4), align, num }
   }
   function inline(node, marks = [], inNote = false) {
     if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || word(node, 'del')) return []
@@ -167,10 +190,12 @@ export async function readDocx(buffer) {
   function blocks(parent) {
     return Array.from(parent.children).flatMap(node => {
       if (word(node, 'p')) {
-        const { level, align } = paragraphInfo(node)
+        const { level, align, num } = paragraphInfo(node)
         const attrs = { id: newId(), align }
-        return [level ? schema.nodes.heading.create({ ...attrs, level, numbered: false }, inline(node)) :
-          schema.nodes.paragraph.create(attrs, inline(node))]
+        if (level) return [schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, inline(node))]
+        const p = schema.nodes.paragraph.create(attrs, inline(node))
+        if (num) numInfo.set(p, num)
+        return [p]
       }
       if (word(node, 'tbl')) {
         const table = simpleTable(node)
@@ -181,7 +206,60 @@ export async function readDocx(buffer) {
       return blocks(node)
     })
   }
-  const content = blocks(body)
+  // פסקאות ממוספרות רצופות הופכות לרשימה (כולל רשימות מקוננות לפי רמה)
+  function kindOf(numId, ilvl) {
+    const l = numDefs.get(numId)?.levels.get(ilvl) || { fmt: 'decimal', text: '' }
+    if (l.fmt === 'bullet') return 'bullet'
+    if (/^hebrew/.test(l.fmt)) return /[׳']/.test(l.text) ? 'heb-g' : /\)/.test(l.text) ? 'heb-paren' : 'heb'
+    if (/letter/i.test(l.fmt)) return 'alpha'
+    return 'decimal'
+  }
+  const counters = new Map()
+  function groupLists(nodes) {
+    const out = []
+    let i = 0
+    while (i < nodes.length) {
+      const n = nodes[i], info = numInfo.get(n)
+      if (!info) { out.push(n); i++; continue }
+      const run = []
+      while (i < nodes.length && numInfo.get(nodes[i])) run.push(nodes[i++])
+      out.push(...buildList(run, 0, run.length, Math.min(...run.map(x => numInfo.get(x).ilvl))))
+    }
+    return out
+  }
+  function buildList(run, from, to, lvl) {
+    const lists = []
+    let i = from
+    while (i < to) {
+      const first = numInfo.get(run[i])
+      if (first.ilvl < lvl) break
+      const kind = kindOf(first.numId, lvl), key = first.numId + ':' + lvl
+      const items = []
+      while (i < to) {
+        const info = numInfo.get(run[i])
+        if (info.ilvl < lvl || (info.ilvl === lvl && (kindOf(info.numId, lvl) !== kind || info.numId !== first.numId))) break
+        if (info.ilvl > lvl) {
+          let j = i; while (j < to && numInfo.get(run[j]).ilvl > lvl) j++
+          const nested = buildList(run, i, j, lvl + 1)
+          if (items.length) items[items.length - 1].push(...nested)
+          else items.push([schema.nodes.paragraph.create({ id: newId() }), ...nested])
+          i = j; continue
+        }
+        items.push([run[i]]); i++
+      }
+      const listItems = items.map(c => schema.nodes.list_item.create(null, c))
+      if (kind === 'bullet') lists.push(schema.nodes.bullet_list.create({ id: newId() }, listItems))
+      else {
+        const def = numDefs.get(first.numId), start = def?.starts.get(lvl) ?? def?.levels.get(lvl)?.start ?? 1
+        const seen = counters.get(key)
+        lists.push(schema.nodes.ordered_list.create({ id: newId(), kind, order: start, cont: !!seen }, listItems))
+      }
+      counters.set(key, true)
+      counts.lists = (counts.lists || 0) + 1
+    }
+    return lists
+  }
+  const content = groupLists(blocks(body))
   const doc = schema.nodes.doc.createChecked(null, content.length ? content : [schema.nodes.paragraph.create()])
   return { doc, counts, warnings: [...warnings] }
 }

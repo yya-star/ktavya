@@ -20,6 +20,7 @@ import { app } from './ctx.js'
 import { el, debounce, newId } from './util.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './editor/plugins.js'
 import { NoteView, createNote, closeNote, openNoteViews, keyName } from './editor/notes.js'
+import { FootnoteArea } from './ui/footarea.js'
 import { handleKey, editingKeys, invalidateKeys, runCommand } from './commands.js'
 import { docCSS } from './docstyles.js'
 import { loadPrefs, savePrefs, store, markRunning, parseFile } from './storage.js'
@@ -132,7 +133,7 @@ function boot() {
   app.toast = (m, a, ms) => toast(m, a, ms)
   applyTheme()
 
-  const brand = el('div', { class: 'brand', title: 'כתב יד 1.6 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
+  const brand = el('div', { class: 'brand', title: 'כתב יד 1.7 – מעבד תמלילים תורני' }, 'כְּתַב יָד')
   const tabsEl = el('div', { class: 'doctabs' })
   const saveEl = el('button', { class: 'savestate',onclick:()=>{
     const tab=app.tab
@@ -159,7 +160,9 @@ function boot() {
   editorPane.append(paper)
   const pagesPane = el('div', { class: 'pages-pane' })
   const deskPane = el('div', { class: 'desk-pane hidden' })
-  const main = el('div', { class: 'main' }, outlinePane, editorPane, deskPane, pagesPane)
+  // לשונית שליפה בקצה חלונית הצד: לחיצה מחביאה או שולפת את החלונית
+  const sideHandle = el('button', { class: 'side-handle', title: 'הצגה/הסתרה של חלונית הצד (Ctrl+\\)', onclick: () => app.ui.toggleOutline() }, el('span', {}, 'מבנה · ביאורים'))
+  const main = el('div', { class: 'main' }, outlinePane, sideHandle, editorPane, deskPane, pagesPane)
   const stWords = el('span', {}), stNotes = el('span', {}), stPages = el('span', {}), stPos = el('span', {})
   const viewBtns = {}
   const statusControls = el('div', {class:'status-controls'}, stWords, stNotes, stPages, stPos, el('span', { class: 'sp' }),
@@ -254,6 +257,7 @@ function boot() {
   const outline = createOutline(outlinePane)
   const desk = createNotesDesk(deskPane)
   app.desk = desk
+  app.footArea = new FootnoteArea(paper)
   const find = createFind(editorPane)
   buildRibbon(rtabs, ribbon)
 
@@ -338,11 +342,30 @@ function boot() {
     main.classList.toggle('split', v === 'split')
     outlinePane.classList.toggle('hidden', !app.prefs.outline)
     sideBtn.classList.toggle('on', !!app.prefs.outline)
+    sideHandle.classList.toggle('closed', !app.prefs.outline); sideHandle.setAttribute('aria-expanded', String(!!app.prefs.outline))
     for (const [k, b] of Object.entries(viewBtns)) b.classList.toggle('on', k === v)
     paper.style.zoom = app.prefs.zoom
     app._zoomV.textContent = 'כתיבה ' + Math.round(app.prefs.zoom * 100) + '%'
     if (app.prefs.outline) outline.render()
   }
+  // צביטה בשתי אצבעות על משטח המגע (וגם Ctrl+גלגלת) מגדילה רק את המסמך שמתחת לסמן, לא את כל התוכנה.
+  // הדפדפן מדווח על צביטה כ־wheel עם ctrlKey; ביטול ברירת המחדל מונע את הזום של הדפדפן.
+  let pinch = 0, pinchFrame = 0
+  window.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return
+    e.preventDefault()
+    const inPages = !!e.target.closest?.('.pages-pane')
+    pinch += e.deltaY
+    if (pinchFrame) return
+    pinchFrame = requestAnimationFrame(() => {
+      pinchFrame = 0
+      const factor = Math.exp(-pinch / 300); pinch = 0
+      if (inPages || app.prefs.view === 'pages') pv.setZoom(pv.state.zoom * factor)
+      else { app.prefs.zoom = Math.max(0.5, Math.min(2.5, Math.round(app.prefs.zoom * factor * 100) / 100)); app.savePrefs(); applyLayout() }
+    })
+  }, { passive: false })
+  // Ctrl+0 / Ctrl+= / Ctrl+- של הדפדפן עצמו לא יגדילו את הממשק: הפקודות של כתב יד מטפלות בהם
+  window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['=', '+', '-', '0'].includes(e.key) && !e.defaultPrevented) { e.preventDefault(); zoom(e.key === '0' ? 0 : e.key === '-' ? -1 : 1) } })
   function zoom(d) {
     if (app.prefs.view === 'pages') { if (d === 0) pv.fitWidth(); else pv.setZoom(pv.state.zoom + d * 0.1); return }
     app.prefs.zoom = d === 0 ? 1 : Math.max(0.5, Math.min(2.5, Math.round((app.prefs.zoom + d * 0.1) * 10) / 10))
@@ -419,7 +442,16 @@ async function loadInitial(prevRun) {
     app.tabs.push(t)
     F.saveDraft(t)
   }
-  const active = app.tabs.find(t => t.docId === app.prefs.activeTab) || app.tabs[0]
+  // בפתיחת התוכנה: חיבור חדש וריק פעיל (החיבורים הקודמים נשארים בלשוניות). חיבור ריק קיים משמש שוב.
+  let fresh = null
+  if (app.prefs.startNew !== false && restored) {
+    fresh = app.tabs.find(t => !t.fileName && !t.handle && ['', 'חיבור חדש'].includes(t.state.doc.textContent.trim()))
+    if (!fresh) {
+      const {newDocMeta}=await import('./model.js')
+      fresh=F.makeTab(F.emptyDoc(),newDocMeta());app.tabs.push(fresh);F.saveDraft(fresh)
+    }
+  }
+  const active = fresh || app.tabs.find(t => t.docId === app.prefs.activeTab) || app.tabs[0]
   F.switchTab(active)
   app.prefs.openTabs = app.tabs.map(t => t.docId); app.savePrefs()
   if (prevRun && restored) toast('התוכנה לא נסגרה כראוי בפעם הקודמת – שוחזרו ' + restored + ' חיבורים מהטיוטה האוטומטית.', [{ label: 'גרסאות', run: () => versionsDialog() }], 9000)
@@ -427,7 +459,9 @@ async function loadInitial(prevRun) {
   app.emit('saved')
   if (app.prefs.view === 'notes') desk.show()
   else { if (app.prefs.view !== 'write') app.pv.run(); app.view.focus() }
-  if(!restored){const v=app.view;v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.atEnd(v.state.doc)))}
+  setInterval(() => { const m = +app.prefs.autosaveMin; if (m > 0 && Date.now() - (app._lastAuto || 0) >= m * 60000 - 500) { app._lastAuto = Date.now(); F.autoSaveAll() } }, 30000)
+  app._lastAuto = Date.now()
+  if(!restored||fresh){const v=app.view;v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.atEnd(v.state.doc)))}
   app.ready = true
 }
 

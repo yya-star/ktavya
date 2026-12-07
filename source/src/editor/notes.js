@@ -180,7 +180,7 @@ export class NoteView {
       if (this.innerView && this.innerView.dom.contains(e.target)) return
       if (this.box && this.box.contains(e.target)) return
       e.preventDefault(); e.stopPropagation()
-      if (this.innerView) { closeNote(this); return }
+      if (this.innerView) { if (this.keptOpen && !this.innerView.hasFocus()) { this.innerView.focus(); return } closeNote(this); return }
       let pos; try { pos = this.getPos() } catch (err) { return }
       if (pos == null) return
       const ov = this.outerView
@@ -217,17 +217,24 @@ export class NoteView {
     }
     this.dom.classList.toggle('empty', !text)
   }
+  // "ביאור נשאר פתוח": עורך שמתחת לשורה לא נסגר כשחוזרים לכתוב בגוף, רק ב־Esc, באותו קיצור או ב־✕
+  get keptOpen() {
+    return app.meta?.settings?.keepNotesOpen !== false && ['line', 'paragraph'].includes(this.sysCfg().edit) && this.outerView === app.view
+  }
   selectNode() {
     this.dom.classList.add('ProseMirror-selectednode')
     if (!this.innerView) this.open()
+    else setTimeout(() => this.innerView && this.innerView.focus(), 0)
   }
   deselectNode() {
     this.dom.classList.remove('ProseMirror-selectednode')
-    if (this.innerView) this.close()
+    if (this.innerView && !this.keptOpen) this.close()
   }
   open() {
     const s = this.sysCfg()
     const mode = s.edit || 'popup'
+    // רק עורך אחד מתחת לשורה בכל פעם: סוגרים ביאור שנשאר פתוח
+    for (const other of [...openViews]) if (other !== this && other.outerView === this.outerView && other.keptOpen) other.close()
     if (app.pendingReturn && app.pendingReturn.id === this.node.attrs.id) {
       this.returnDelta = app.pendingReturn.delta ?? null;this.returnAfter=!!app.pendingReturn.before;this.returnGap=app.pendingReturn.gap ?? null;this.isNew=!!app.pendingReturn.isNew
       app.pendingReturn = null
