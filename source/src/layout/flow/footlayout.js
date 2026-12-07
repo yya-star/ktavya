@@ -1,0 +1,267 @@
+// ---- עימוד "גוף למעלה, ביאורים למטה" (משנה ברורה ותבנית רגילה) ----
+// בכל עמוד הגוף ממלא את החלק העליון ברצף, וכל הביאורים שעוגניהם בעמוד יורדים לאזור אחד בתחתית.
+// ביאור חייב להתחיל בעמוד של העוגן שלו, ומותר לו להמשיך בעמוד הבא. גוף שבא אחרי הביאורים עובר לעמוד הבא.
+import {measureIndent} from '../typography.js'
+import {MM} from '../../util.js'
+import {Stream, elem, px, countLines} from './stream.js'
+
+const NOTE_LANES=['right','left','bottom']
+const ALL_LANES=['right','left','bottom','margin']
+
+export class FootLayout {
+  constructor(flow,groups,{L,sections,issues}){
+    Object.assign(this,{flow,L,sections,issues})
+    this.items=[]                                   // רצף הגוף: {rec,gi,heading} / {break:true} / ביאורי סוף {end:true}
+    this.laneRecs={right:[],left:[],bottom:[],margin:[]}
+    groups.forEach((gr,gi)=>{
+      if(gr.break){this.items.push({break:true});return}
+      if(gr.body.length)this.items.push({rec:gr.body[0],gi,heading:gr.heading})
+      else for(const r of gr.bottom)this.items.push({rec:r,gi,end:true})
+      if(gr.body.length)for(const lane of ALL_LANES)for(const r of gr[lane])this.laneRecs[lane].push(r)
+    })
+    this.lanes=Object.fromEntries(ALL_LANES.map(x=>[x,new Stream(this.laneRecs[x])]))
+    this.widows=Math.max(1,L.widows||2);this.orphans=Math.max(1,L.orphans||2);this.notesGap=(L.notesGap??3)*MM
+    this.cur={bi:0,k:0}                             // מיקום הגוף: בלוק וחיתוך
+    this.body=null;this.notes=null;this.pieces=[];this.colTop=0
+  }
+
+  get g(){return this.flow.g}
+  lastEnd(b){return this.items[b].rec.ends.length-1}
+  isBreak(b){return b<this.items.length&&this.items[b].break}
+  endOffset(cut){return cut.bi<this.items.length&&!this.items[cut.bi].break?this.items[cut.bi].rec.ends[cut.e]:0}
+  forkLanes(){return Object.fromEntries(NOTE_LANES.map(x=>[x,this.lanes[x].fork()]))}
+  commitLanes(S){for(const lane in S){this.lanes[lane].i=S[lane].i;this.lanes[lane].k=S[lane].k}}
+
+  // כמה ביאורים בנתיב עוגנו עד נקודת החיתוך
+  stopFor(lane,bi,endOff){
+    const recs=this.laneRecs[lane];let n=0
+    const cutGi=bi<this.items.length&&!this.items[bi].break?this.items[bi].gi:Infinity
+    while(n<recs.length){const r=recs[n];if(r.gi<cutGi||(r.gi===cutGi&&r.off<endOff))n++;else break}
+    return n
+  }
+
+  bodyPieces(cut){
+    const out=[],cur=this.cur
+    for(let b=cur.bi;b<=cut.bi&&b<this.items.length;b++){
+      const it=this.items[b];if(it.break)continue
+      const from=b===cur.bi?cur.k:0,last=it.rec.ends.length-1,to=b===cut.bi?cut.e:last
+      if(to>from)out.push({b,it,from,to,full:to===last})
+    }
+    return out
+  }
+
+  // מצייר את הגוף עד החיתוך, עם שימוש חוזר בקטעים שכבר צוירו
+  renderBody(cut){
+    const want=this.bodyPieces(cut)
+    let same=0,pieces=this.pieces
+    while(same<want.length&&same<pieces.length&&pieces[same].b===want[same].b&&pieces[same].from===want[same].from&&pieces[same].to===want[same].to)same++
+    for(const p of pieces.slice(same))p.el.remove()
+    pieces=this.pieces=pieces.slice(0,same)
+    for(const w of want.slice(same)){
+      const it=w.it,el=it.rec.render(it.rec.ends[w.from],it.rec.ends[w.to])
+      if(it.end)el.classList.add('flow-end')
+      this.body.append(el);for(const x of el.querySelectorAll('.smart-indent'))measureIndent(x)
+      pieces.push({...w,el})
+    }
+    return pieces
+  }
+
+  static roomIn(host,limit){return host.getBoundingClientRect().top+limit-(host.lastElementChild?.getBoundingClientRect().bottom??host.getBoundingClientRect().top)}
+
+  // ביאורים באזור התחתון: זוג ימין/שמאל (עם כותרות והרחבה), ואחריהם התחתון
+  placeNotes(host,S,limit,led){
+    const {right:r,left:l,bottom:bt}=S,L=this.L,flow=this.flow,roomIn=FootLayout.roomIn
+    const fillIn=(streams,widths,kind,cap)=>{const {row,hosts}=flow.band(host,widths,kind);const at=led.length;streams.forEach((st,i)=>st.consume(hosts[i],cap,led));if(at===led.length)row.remove()}
+    if(r.pending||l.pending){
+      const names=['x1','x2'].map((id,i)=>{const sc=this.sections.find(z=>z.id===id);return [r,l][i].pending&&sc?.showTitle?sc.title:''})
+      let title=null
+      if((names[0]||names[1])&&roomIn(host,limit)>40){title=flow.band(host,[1,1],'flow-titles');title.hosts.forEach((e,i)=>e.textContent=names[i]||'')}
+      const before=led.length,ratio=L.body.pairRatio||.5
+      let cap=roomIn(host,limit)-1
+      if(cap>8){
+        if(L.body.expand!==false&&r.pending&&l.pending){
+          const probe=flow.band(host,[ratio,1-ratio],'flow-pair')
+          const hs=[r,l].map((st,i)=>{const c=st.fork();c.consume(probe.hosts[i],cap,[]);return c.pending?Infinity:probe.hosts[i].getBoundingClientRect().height})
+          probe.row.remove();cap=Math.min(cap,...hs)
+        }
+        if(L.body.expand===false||r.pending&&l.pending)fillIn([r,l],[ratio,1-ratio],'flow-pair',cap)
+        if(L.body.expand!==false&&r.pending!==l.pending){const rm=roomIn(host,limit)-1;if(rm>8)fillIn([r.pending?r:l],[1],'flow-wide',rm)}
+      }
+      if(before===led.length&&title)title.row.remove()
+    }
+    if(!r.pending&&!l.pending&&bt.pending){const rm=roomIn(host,limit)-1;if(rm>8)fillIn([bt],[1],'flow-bottom',rm)}
+  }
+
+  // מצב בדיקה: גוף עד החיתוך + ביאורים שעוגנו בו. ok אם הגוף נכנס וכל ביאור חדש התחיל בעמוד (שתי שורות לפחות או כולו)
+  test(cut){
+    const {g,notes,colTop}=this
+    const ps=this.renderBody(cut)
+    const bodyBottom=ps.length?ps.at(-1).el.getBoundingClientRect().bottom:colTop
+    if(bodyBottom-colTop>g.ch+.5)return {ok:false}
+    const endOff=this.endOffset(cut)
+    const S={},need={}
+    for(const lane of NOTE_LANES){S[lane]=this.lanes[lane].fork();need[lane]=this.stopFor(lane,cut.bi,endOff);S[lane].stop=need[lane]}
+    notes.replaceChildren();notes.style.marginTop=px(ps.length?this.notesGap:0)
+    const led=[]
+    if(NOTE_LANES.some(x=>S[x].pending)){
+      const limit=colTop+g.ch-notes.getBoundingClientRect().top
+      if(limit<12)return {ok:false}
+      this.placeNotes(notes,S,limit,led)
+    }
+    for(const lane of NOTE_LANES){
+      const st=S[lane],n=need[lane],base=this.lanes[lane]
+      // ביאור שנמשך מעמוד קודם חייב להתקדם
+      if(base.k>0&&base.i<n&&st.i===base.i&&st.k===base.k)return {ok:false}
+      if(n<=base.i)continue
+      if(st.i>=n)continue
+      if(st.i<n-1)return {ok:false}
+      // הביאור האחרון שעוגן התחיל בעמוד? (בלי ביאור שהתחיל כבר בעמוד קודם)
+      if(st.k===0)return {ok:false}
+      if(!(base.i===n-1&&base.k>0)){
+        const key=st.records[n-1].key
+        const el=[...notes.querySelectorAll('.flow-piece')].find(x=>x.dataset.flowId===key)
+        if(!el||countLines(el)<2)return {ok:false}
+      }
+    }
+    return {ok:true,S,led}
+  }
+
+  run(){
+    const flow=this.flow
+    while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)){
+      while(this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
+      this.startPage()
+      let {best,stopAtBreak}=this.findCut()
+      if(best)best=this.adjustCut(best)
+      const bestRes=best?this.test(best):null
+      let led
+      if(best&&bestRes.ok){led=bestRes.led;this.commitLanes(bestRes.S)}
+      else ({best,led}=this.fallback(best))
+      for(const p of this.pieces)flow.ledger.push([p.it.rec.key,p.it.rec.ends[p.from],p.it.rec.ends[p.to]])
+      flow.ledger.push(...led)
+      this.placeMargin(best)
+      if(this.notes.children.length)this.notes.style.marginTop='auto'
+      else this.notes.remove()
+      this.advance(best,stopAtBreak,led)
+    }
+  }
+
+  // עמוד חדש (העמוד הראשון הריק משמש כמו שהוא) עם תיבת גוף ותיבת ביאורים
+  startPage(){
+    const flow=this.flow
+    if(!(flow.pages.length===1&&!flow.col.children.length))flow.newPage()
+    Object.assign(flow.col.style,{display:'flex',flexDirection:'column'})
+    this.body=elem('div','flow-bodybox');this.notes=elem('div','flow-notesbox');flow.col.append(this.body,this.notes)
+    this.pieces=[];this.colTop=flow.col.getBoundingClientRect().top
+  }
+
+  // החיתוך הרחוק ביותר שנכנס: בלוקים שלמים, ואז חיפוש בינארי בתוך הבלוק הראשון שאינו נכנס
+  findCut(){
+    let best=null,stopAtBreak=false
+    for(let b=this.cur.bi;b<this.items.length;b++){
+      if(this.items[b].break){stopAtBreak=true;break}
+      const last=this.lastEnd(b)
+      if(this.test({bi:b,e:last}).ok){best={bi:b,e:last};continue}
+      let lo=(b===this.cur.bi?this.cur.k:0)+1,hi=last-1,found=null
+      while(lo<=hi){const mid=(lo+hi)>>1;if(this.test({bi:b,e:mid}).ok){found=mid;lo=mid+1}else hi=mid-1}
+      if(found!=null)best={bi:b,e:found}
+      break
+    }
+    return {best,stopAtBreak}
+  }
+
+  // שורות יתומות ואלמנות, וכותרת שלא תישאר לבד בתחתית
+  adjustCut(best){
+    const {items,cur,widows,orphans}=this
+    const it=items[best.bi],last=it.rec.ends.length-1,start=best.bi===cur.bi?cur.k:0
+    if(best.e<last&&best.e>start){
+      const probe=elem('div','flow-probe');this.body.append(probe)
+      const lines=(a,z)=>{const f=it.rec.render(it.rec.ends[a],it.rec.ends[z]);probe.replaceChildren(f);for(const x of f.querySelectorAll('.smart-indent'))measureIndent(x);return countLines(f)}
+      // הקטע האחרון שמספר השורות שלו עד אליו לכל היותר target
+      const lastWithin=(target,hi)=>{let lo=start+1,ok=null;while(lo<=hi){const mid=(lo+hi)>>1;if(lines(start,mid)<=target){ok=mid;lo=mid+1}else hi=mid-1}return ok}
+      let e=best.e
+      // חיתוך באמצע שורה (בגלל עוגן של ביאור): חוזרים לסוף השורה השלמה הקודמת
+      const here=lines(start,e)
+      if(lines(start,e+1)===here)e=(here>1?lastWithin(here-1,e-1):null)??start
+      const rest=e>start?lines(e,last):widows
+      if(rest<widows){
+        // מעבירים שורות שלמות לעמוד הבא, כדי שלא תישאר שורה בודדת בראש העמוד
+        const target=lines(start,e)-(widows-rest)
+        e=(target>0?lastWithin(target,e-1):null)??start
+      }
+      if(e>start&&start===0&&lines(0,e)<orphans)e=0
+      probe.remove()
+      if(e<=start){if(best.bi>cur.bi)best={bi:best.bi-1,e:this.lastEnd(best.bi-1)}}
+      else best={bi:best.bi,e}
+    }
+    if(best&&best.bi>cur.bi){
+      const b0=best.bi
+      if(items[b0].heading&&best.e===this.lastEnd(b0)){
+        const nxt=b0+1
+        if(nxt<items.length&&!items[nxt].break)best={bi:b0-1,e:this.lastEnd(b0-1)}
+      }
+    }
+    return best
+  }
+
+  // אין חיתוך תקין בעמוד: המשך ביאורים בלבד, או כפייה של קטע אחד עם דיווח
+  fallback(best){
+    const {items,cur,g,notes,flow}=this
+    let led
+    const carried=NOTE_LANES.some(x=>this.lanes[x].pending)
+    if(carried&&cur.bi<items.length&&!best){
+      // עמוד שכולו המשך ביאורים: אין מקום לשורת גוף עם תחילת הביאורים שלה
+      this.renderBody({bi:cur.bi,e:cur.k});notes.style.marginTop='0'
+      const S=this.forkLanes()
+      for(const lane in S)S[lane].stop=this.lanes[lane].i+(this.lanes[lane].k>0?1:0)
+      led=[];notes.replaceChildren();this.placeNotes(notes,S,g.ch,led)
+      if(!led.length)throw Error('ביאור אינו נכנס לעמוד במידות שנבחרו')
+      this.commitLanes(S)
+      best={bi:cur.bi,e:cur.k}
+    }else if(cur.bi<items.length){
+      // אין התאמה: מכניסים לפחות קטע אחד ומדווחים
+      const it=items[cur.bi],last=it.rec.ends.length-1
+      let e=cur.k+1
+      while(e<last){this.renderBody({bi:cur.bi,e:e+1});if(this.pieces.at(-1).el.getBoundingClientRect().bottom-this.colTop>g.ch)break;e++}
+      best={bi:cur.bi,e};this.renderBody(best)
+      const endOff=it.rec.ends[e],S={}
+      for(const lane of NOTE_LANES){S[lane]=this.lanes[lane].fork();S[lane].stop=this.stopFor(lane,cur.bi,endOff)}
+      notes.replaceChildren();notes.style.marginTop=px(this.notesGap);led=[]
+      const limit=this.colTop+g.ch-notes.getBoundingClientRect().top
+      if(limit>12)this.placeNotes(notes,S,limit,led)
+      this.commitLanes(S)
+      this.issues.push({kind:'clip',page:flow.pageIndex-1,msg:'קטע או ביאור גדולים מדי לעמוד'})
+    }else{
+      const S=this.forkLanes()
+      this.renderBody({bi:cur.bi,e:0});led=[];notes.style.marginTop='0';this.placeNotes(notes,S,g.ch,led)
+      if(!led.length&&!this.lanes.margin.pending)throw Error('ביאור אינו נכנס לעמוד במידות שנבחרו')
+      this.commitLanes(S)
+      best={bi:cur.bi,e:0}
+    }
+    return {best,led}
+  }
+
+  // ביאורי שוליים ליד העוגן
+  placeMargin(best){
+    if(!this.laneRecs.margin.length)return
+    const {flow,g,colTop}=this,margin=flow.margin
+    const ms=this.lanes.margin;ms.stop=this.stopFor('margin',best.bi,this.endOffset(best))
+    while(ms.pending){
+      const r=ms.records[ms.i],pc=this.pieces.find(p=>p.it.gi===r.gi)
+      const anchorY=pc?pc.el.getBoundingClientRect().top-colTop:0
+      const mtop=Math.max(anchorY,margin.getBoundingClientRect().height)
+      const bx=elem('div','margin-group');bx.style.paddingTop=px(Math.max(0,mtop-margin.getBoundingClientRect().height));margin.append(bx)
+      const host=elem('div','');bx.append(host);const one=ms.fork();one.stop=ms.i+1
+      if(!one.consume(host,g.ch-mtop-1,flow.ledger)){bx.remove();break}
+      ms.i=one.i;ms.k=one.k
+    }
+    ms.stop=ms.records.length
+  }
+
+  advance(best,stopAtBreak,led){
+    const before=this.cur,items=this.items
+    if(best.bi<items.length){const last=this.lastEnd(best.bi);this.cur=best.e>=last?{bi:best.bi+1,k:0}:{bi:best.bi,k:best.e}}
+    if(stopAtBreak&&this.cur.bi<items.length&&this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
+    if(before.bi===this.cur.bi&&before.k===this.cur.k&&!led.length&&!this.pieces.length)throw Error('העימוד נתקע: קטע אינו נכנס לעמוד')
+  }
+}

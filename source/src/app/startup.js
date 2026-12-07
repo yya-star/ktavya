@@ -1,0 +1,73 @@
+// טעינה בפתיחת התוכנה: שחזור הלשוניות מהטיוטות, חיבור חדש פעיל, ושמירה אוטומטית לקובץ
+import { app } from '../ctx.js'
+import { store, parseFile } from '../storage.js'
+import { versionsDialog } from '../ui/dialogs.js'
+import { toast } from '../ui/dom.js'
+import * as F from '../fileops.js'
+
+const AUTOSAVE_CHECK_MS = 30000
+const FRESH_TEXTS = ['', 'חיבור חדש']
+
+export class Startup {
+  constructor(prevRun) { this.prevRun = prevRun; this.restored = 0; this.fresh = null }
+
+  async run() {
+    await this.restoreTabs()
+    if (!app.tabs.length) await this.newTab()
+    // בפתיחת התוכנה: חיבור חדש וריק פעיל (החיבורים הקודמים נשארים בלשוניות). חיבור ריק קיים משמש שוב.
+    if (app.prefs.startNew !== false && this.restored) this.fresh = this.findFreshTab() || await this.newTab()
+    const active = this.fresh || app.tabs.find(t => t.docId === app.prefs.activeTab) || app.tabs[0]
+    F.switchTab(active)
+    app.prefs.openTabs = app.tabs.map(t => t.docId); app.savePrefs()
+    if (this.prevRun && this.restored) toast('התוכנה לא נסגרה כראוי בפעם הקודמת – שוחזרו ' + this.restored + ' חיבורים מהטיוטה האוטומטית.', [{ label: 'גרסאות', run: () => versionsDialog() }], 9000)
+    try { await store.allDrafts(); store.available = true } catch (e) { store.available = false }
+    app.emit('saved')
+    this.showInitialView()
+    this.startAutosave()
+    if (!this.restored || this.fresh) this.caretToEnd()
+    app.ready = true
+  }
+
+  async restoreTabs() {
+    for (const id of app.prefs.openTabs || []) {
+      try {
+        const d = await F.latestDraft(id)
+        if (!d) continue
+        const p = parseFile(d.json)
+        app.tabs.push(F.makeTab(p.doc, p.meta, { docId: id, orphans: p.orphans, fileName: d.fileName, dirty: d.dirtyFile }))
+        this.restored++
+      } catch (e) { console.warn('draft restore failed', id, e); store.available = store.available && !(e && e.name === 'InvalidStateError') }
+    }
+  }
+
+  async newTab() {
+    const { newDocMeta } = await import('../model.js')
+    const t = F.makeTab(F.emptyDoc(), newDocMeta())
+    app.tabs.push(t)
+    F.saveDraft(t)
+    return t
+  }
+
+  findFreshTab() {
+    return app.tabs.find(t => !t.fileName && !t.handle && FRESH_TEXTS.includes(t.state.doc.textContent.trim()))
+  }
+
+  showInitialView() {
+    if (app.prefs.view === 'notes') app.desk.show()
+    else { if (app.prefs.view !== 'write') app.pv.run(); app.view.focus() }
+  }
+
+  // בדיקה כל חצי דקה; שמירה בפועל לפי prefs.autosaveMin (רק לשוניות שיש להן קובץ)
+  startAutosave() {
+    setInterval(() => {
+      const m = +app.prefs.autosaveMin
+      if (m > 0 && Date.now() - (app._lastAuto || 0) >= m * 60000 - 500) { app._lastAuto = Date.now(); F.autoSaveAll() }
+    }, AUTOSAVE_CHECK_MS)
+    app._lastAuto = Date.now()
+  }
+
+  caretToEnd() {
+    const v = app.view
+    v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.atEnd(v.state.doc)))
+  }
+}

@@ -4,7 +4,7 @@ import { schema } from './schema.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from './model.js'
 import { clone, hashString } from './util.js'
 
-export const GENERATOR = 'כתב יד • מהדורת כתיבה 1.7'
+export const GENERATOR = 'כתב יד • מהדורת כתיבה 1.8'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {

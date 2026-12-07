@@ -109,113 +109,139 @@ export function search(doc, q, o) {
   return hits
 }
 
-export function createFind(pane) {
-  const q = el('input', { type: 'text', placeholder: 'חיפוש…' })
-  const r = el('input', { type: 'text', placeholder: 'החלפה ב…' })
-  const count = el('span', { class: 'fcount', role: 'status' })
-  const res = el('div', { class: 'fres' })
-  const o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
-  // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
-  let scope = 'doc'
-  const scopeSel = el('select', { class: 'rsel', title: 'היקף החיפוש', onchange: e => { scope = e.target.value; doSearch() } },
-    el('option', { value: 'doc' }, 'בחיבור הנוכחי'), el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'), el('option', { value: 'all' }, 'גם בחיבורים השמורים בדפדפן'))
-  const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; doSearch() } }), ' ' + label)
-  const rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => replaceAll() }, 'החלף הכול'))
-  const toggle = el('button',{class:'btn sm'},'החלפה')
-  function showReplacement(show) {
-    rowR.style.display = show ? '' : 'none'
-    toggle.setAttribute('aria-expanded',String(show))
-  }
-  toggle.onclick = () => {showReplacement(rowR.style.display === 'none');(rowR.style.display === 'none' ? q : r).focus()}
-  const box = el('div', { class: 'findbar' },
-    el('div', { class: 'fr' }, q, toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => close() }, '✕')),
-    rowR,
-    el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), opt('finals', 'אותיות סופיות כרגילות'), scopeSel, count),
-    res)
-  pane.append(box)
-  let hits = [], cur = -1
-  let searchedDoc, searchedQuery, invalidPattern = false
-  const refresh = debounce(() => { if (box.classList.contains('open')) ensureCurrent() }, 150)
-  q.addEventListener('input', refresh)
-  app.on('doc', refresh)
-  function ensureCurrent() {
-    if (searchedDoc !== app.view.state.doc || searchedQuery !== q.value) doSearch()
-  }
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1) } if (e.key === 'Escape') close() })
-  r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne() } if (e.key === 'Escape') close() })
+// סרגל החיפוש וההחלפה מעל חלון הכתיבה
+const RESULT_ROW = (h, extra = {}) => el('button', { type: 'button', ...extra }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
 
-  let multi = null, multiToken = 0
-  async function searchMany() {
-    const token = ++multiToken
+export class FindBar {
+  constructor(pane) {
+    this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
+    // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
+    this.scope = 'doc'
+    this.hits = []; this.cur = -1
+    this.searchedDoc = null; this.searchedQuery = null; this.invalidPattern = false
+    this.multi = null; this.multiToken = 0
+    this.build(pane)
+    this.refresh = debounce(() => { if (this.box.classList.contains('open')) this.ensureCurrent() }, 150)
+    this.q.addEventListener('input', this.refresh)
+    app.on('doc', this.refresh)
+    this.q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.step(e.shiftKey ? -1 : 1) } if (e.key === 'Escape') this.close() })
+    this.r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.replaceOne() } if (e.key === 'Escape') this.close() })
+  }
+
+  build(pane) {
+    const o = this.o
+    const q = this.q = el('input', { type: 'text', placeholder: 'חיפוש…' })
+    const r = this.r = el('input', { type: 'text', placeholder: 'החלפה ב…' })
+    this.count = el('span', { class: 'fcount', role: 'status' })
+    this.res = el('div', { class: 'fres' })
+    const scopeSel = el('select', { class: 'rsel', title: 'היקף החיפוש', onchange: e => { this.scope = e.target.value; this.doSearch() } },
+      el('option', { value: 'doc' }, 'בחיבור הנוכחי'), el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'), el('option', { value: 'all' }, 'גם בחיבורים השמורים בדפדפן'))
+    const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; this.doSearch() } }), ' ' + label)
+    this.rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'החלף הכול'))
+    this.toggle = el('button', { class: 'btn sm' }, 'החלפה')
+    this.toggle.onclick = () => { this.showReplacement(this.rowR.style.display === 'none'); (this.rowR.style.display === 'none' ? q : r).focus() }
+    this.box = el('div', { class: 'findbar' },
+      el('div', { class: 'fr' }, q, this.toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => this.step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => this.step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => this.close() }, '✕')),
+      this.rowR,
+      el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), opt('finals', 'אותיות סופיות כרגילות'), scopeSel, this.count),
+      this.res)
+    pane.append(this.box)
+  }
+
+  showReplacement(show) {
+    this.rowR.style.display = show ? '' : 'none'
+    this.toggle.setAttribute('aria-expanded', String(show))
+  }
+
+  ensureCurrent() {
+    if (this.searchedDoc !== app.view.state.doc || this.searchedQuery !== this.q.value) this.doSearch()
+  }
+
+  // מסמן את התוצאות בעורך הראשי
+  mark(hits, cur) { app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur })) }
+  remember() { this.searchedDoc = app.view.state.doc; this.searchedQuery = this.q.value }
+
+  // ---------- חיפוש בכמה חיבורים ----------
+  async searchMany() {
+    const token = ++this.multiToken, q = this.q.value, o = this.o
     const groups = []
     for (const t of app.tabs) {
       const doc = t === app.tab ? app.view.state.doc : t.state.doc
-      const found = search(doc, q.value, o)
+      const found = search(doc, q, o)
       if (found.length) groups.push({ docId: t.docId, title: t.meta.title, hits: found, open: true })
     }
-    if (scope === 'all') {
+    if (this.scope === 'all') {
       let drafts = []
       try { drafts = await store.allDrafts() } catch (e) { }
       for (const d of drafts) {
         if (app.tabs.some(t => t.docId === d.docId)) continue
-        try { const p = parseFile(d.json); const found = search(p.doc, q.value, o); if (found.length) groups.push({ docId: d.docId, title: p.meta.title || d.title, hits: found, open: false }) } catch (e) { }
+        try { const p = parseFile(d.json); const found = search(p.doc, q, o); if (found.length) groups.push({ docId: d.docId, title: p.meta.title || d.title, hits: found, open: false }) } catch (e) { }
       }
     }
-    if (token !== multiToken) return
-    multi = groups
+    if (token !== this.multiToken) return
+    this.multi = groups
     const total = groups.reduce((n, g) => n + g.hits.length, 0)
-    count.textContent = total ? `${total} תוצאות ב־${groups.length} חיבורים` : (q.value ? 'לא נמצא' : '')
-    app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits: [], cur: -1 }))
-    res.innerHTML = ''
+    this.count.textContent = total ? `${total} תוצאות ב־${groups.length} חיבורים` : (q ? 'לא נמצא' : '')
+    this.mark([], -1)
+    this.res.innerHTML = ''
     for (const g of groups) {
-      res.append(el('div', { class: 'fgroup' }, g.title + ' · ' + g.hits.length + (g.open ? '' : ' · שמור בדפדפן')))
+      this.res.append(el('div', { class: 'fgroup' }, g.title + ' · ' + g.hits.length + (g.open ? '' : ' · שמור בדפדפן')))
       g.hits.slice(0, 60).forEach((h, idx) => {
-        const d = el('button', { type: 'button' }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
-        d.onclick = () => goMulti(g, idx)
-        res.append(d)
+        const d = RESULT_ROW(h)
+        d.onclick = () => this.goMulti(g, idx)
+        this.res.append(d)
       })
-      if (g.hits.length > 60) res.append(el('div', { class: 'fmore' }, 'ועוד ' + (g.hits.length - 60) + ' תוצאות בחיבור זה'))
+      if (g.hits.length > 60) this.res.append(el('div', { class: 'fmore' }, 'ועוד ' + (g.hits.length - 60) + ' תוצאות בחיבור זה'))
     }
   }
-  async function goMulti(g, idx) {
+
+  async goMulti(g, idx) {
     const tab = app.tabs.find(t => t.docId === g.docId)
     if (tab) { if (tab !== app.tab) app.file.openDraft(g.docId) } else await app.file.openDraft(g.docId)
     setTimeout(() => {
-      hits = search(app.view.state.doc, q.value, o); searchedDoc = app.view.state.doc; searchedQuery = q.value
-      cur = Math.min(idx, hits.length - 1)
-      app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur }))
-      reveal()
+      this.hits = search(app.view.state.doc, this.q.value, this.o); this.remember()
+      this.cur = Math.min(idx, this.hits.length - 1)
+      this.mark(this.hits, this.cur)
+      this.reveal()
     }, 80)
   }
-  function doSearch() {
-    if (scope !== 'doc') { searchedDoc = app.view.state.doc; searchedQuery = q.value; hits = []; cur = -1; if (o.regex) { try { new RegExp(q.value) } catch { count.textContent = 'ביטוי רגולרי לא תקין'; return } } searchMany(); return }
-    multi = null
-    searchedDoc = app.view.state.doc
-    searchedQuery = q.value
-    invalidPattern = false
-    if (o.regex) {
-      try { new RegExp(q.value) } catch { invalidPattern = true }
+
+  // ---------- חיפוש בחיבור הנוכחי ----------
+  doSearch() {
+    const q = this.q
+    if (this.scope !== 'doc') {
+      this.remember(); this.hits = []; this.cur = -1
+      if (this.o.regex) { try { new RegExp(q.value) } catch { this.count.textContent = 'ביטוי רגולרי לא תקין'; return } }
+      this.searchMany(); return
     }
-    q.setAttribute('aria-invalid', String(invalidPattern))
-    hits = invalidPattern ? [] : search(searchedDoc, q.value, o)
-    cur = hits.length ? Math.max(0, hits.findIndex(h => h.from >= app.view.state.selection.from)) : -1
-    if (cur < 0 && hits.length) cur = 0
-    paint()
+    this.multi = null
+    this.remember()
+    this.invalidPattern = false
+    if (this.o.regex) { try { new RegExp(q.value) } catch { this.invalidPattern = true } }
+    q.setAttribute('aria-invalid', String(this.invalidPattern))
+    const hits = this.hits = this.invalidPattern ? [] : search(this.searchedDoc, q.value, this.o)
+    this.cur = hits.length ? Math.max(0, hits.findIndex(h => h.from >= app.view.state.selection.from)) : -1
+    if (this.cur < 0 && hits.length) this.cur = 0
+    this.paint()
   }
-  function paint() {
-    count.textContent = invalidPattern ? 'ביטוי רגולרי לא תקין' : hits.length ? `${cur + 1} מתוך ${hits.length}` : (q.value ? 'לא נמצא' : '')
-    app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur }))
-    res.innerHTML = ''
+
+  paint() {
+    const { hits, cur } = this
+    this.count.textContent = this.invalidPattern ? 'ביטוי רגולרי לא תקין' : hits.length ? `${cur + 1} מתוך ${hits.length}` : (this.q.value ? 'לא נמצא' : '')
+    this.mark(hits, cur)
+    this.res.innerHTML = ''
     const start = Math.max(0, cur - 100)
     hits.slice(start, start + 200).forEach((h, index) => {
       const i = start + index
-      const d = el('button', { type: 'button', class: i === cur ? 'cur' : '' }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
-      d.onclick = () => { ensureCurrent(); cur = hits.indexOf(h); if (cur >= 0) { paint(); reveal() } }
-      res.append(d)
+      const d = RESULT_ROW(h, { class: i === cur ? 'cur' : '' })
+      d.onclick = () => { this.ensureCurrent(); this.cur = this.hits.indexOf(h); if (this.cur >= 0) { this.paint(); this.reveal() } }
+      this.res.append(d)
     })
   }
-  function reveal() {
-    const h = hits[cur]
+
+  // מעבר לתוצאה הנוכחית, כולל פתיחת הביאור כשהיא בתוכו
+  reveal() {
+    const h = this.hits[this.cur]
     if (!h) return
     const v = app.view
     if (app.activeInner) closeNote(app.activeInner)
@@ -224,14 +250,13 @@ export function createFind(pane) {
       setTimeout(() => {
         const nv = openNoteViews().find(x => x.node.attrs.id === h.nid)
         if (nv && nv.innerView) {
-          const base = nv.getPos() + 1
           // מיקומים יחסיים לעורך ההערה (רק להערה ברמה העליונה)
-          let root = 0; try { root = rootOffset(nv) } catch (e) { }
+          let root = 0; try { root = FindBar.rootOffset(nv) } catch (e) { }
           const a = h.from - root - 1, b = h.to - root - 1
           const iv = nv.innerView
           if (a >= 0 && b <= iv.state.doc.content.size) iv.dispatch(iv.state.tr.setSelection(TextSelection.create(iv.state.doc, a, b)))
         }
-        q.focus()
+        this.q.focus()
       }, 30)
       return
     }
@@ -240,8 +265,9 @@ export function createFind(pane) {
     const n = dom.node.nodeType === 1 ? dom.node : dom.node.parentElement
     if (n) n.scrollIntoView({ block: 'center' })
   }
-  function rootOffset(nv) {
-    // מיקום תחילת ההערה במסמך הראשי
+
+  // מיקום תחילת ההערה במסמך הראשי
+  static rootOffset(nv) {
     let pos = nv.getPos()
     let ov = nv.outerView
     while (ov !== app.view) {
@@ -252,56 +278,66 @@ export function createFind(pane) {
     }
     return pos
   }
-  function step(d) {
-    if (scope !== 'doc') { hits = search(app.view.state.doc, q.value, o); if (!hits.length) return; cur = (Math.max(cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length; app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur })); reveal(); return }
-    ensureCurrent()
-    if (!hits.length) doSearch()
-    if (!hits.length) return
-    cur = (cur + d + hits.length) % hits.length
-    paint(); reveal()
+
+  step(d) {
+    if (this.scope !== 'doc') {
+      const hits = this.hits = search(app.view.state.doc, this.q.value, this.o)
+      if (!hits.length) return
+      this.cur = (Math.max(this.cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length
+      this.mark(hits, this.cur); this.reveal(); return
+    }
+    this.ensureCurrent()
+    if (!this.hits.length) this.doSearch()
+    if (!this.hits.length) return
+    this.cur = (this.cur + d + this.hits.length) % this.hits.length
+    this.paint(); this.reveal()
   }
-  function replaceOne() {
-    ensureCurrent()
-    if (cur < 0 || !hits[cur]) { step(1); return }
-    const h = hits[cur]
-    const v = app.view
+
+  // ---------- החלפה ----------
+  replaceOne() {
+    this.ensureCurrent()
+    if (this.cur < 0 || !this.hits[this.cur]) { this.step(1); return }
+    const h = this.hits[this.cur], v = app.view, rv = this.r.value
     if (app.activeInner) closeNote(app.activeInner)
-    const tr = r.value ? v.state.tr.insertText(r.value, h.from, h.to) : v.state.tr.delete(h.from, h.to)
-    v.dispatch(tr)
-    const keep = cur
-    doSearch()
-    cur = Math.min(keep, hits.length - 1)
-    paint()
-    if (cur >= 0) reveal()
+    v.dispatch(rv ? v.state.tr.insertText(rv, h.from, h.to) : v.state.tr.delete(h.from, h.to))
+    const keep = this.cur
+    this.doSearch()
+    this.cur = Math.min(keep, this.hits.length - 1)
+    this.paint()
+    if (this.cur >= 0) this.reveal()
   }
-  function replaceAll() {
-    ensureCurrent()
-    if (!hits.length) doSearch()
-    if (!hits.length) return
-    const v = app.view
+
+  replaceAll() {
+    this.ensureCurrent()
+    if (!this.hits.length) this.doSearch()
+    if (!this.hits.length) return
+    const v = app.view, rv = this.r.value
     if (app.activeInner) closeNote(app.activeInner)
     let tr = v.state.tr
-    for (const h of [...hits].sort((a, b) => b.from - a.from)) {
-      if (r.value) tr = tr.insertText(r.value, h.from, h.to); else tr = tr.delete(h.from, h.to)
-    }
-    const n = hits.length
+    for (const h of [...this.hits].sort((a, b) => b.from - a.from)) tr = rv ? tr.insertText(rv, h.from, h.to) : tr.delete(h.from, h.to)
+    const n = this.hits.length
     v.dispatch(tr)
     app.toast(`הוחלפו ${n} מופעים (אפשר לבטל ב-Ctrl+Z)`)
-    doSearch()
+    this.doSearch()
   }
-  function open(withReplace) {
-    box.classList.add('open')
-    showReplacement(withReplace)
-    const sel = app.view.state.selection
+
+  open(withReplace) {
+    this.box.classList.add('open')
+    this.showReplacement(withReplace)
+    const sel = app.view.state.selection, q = this.q
     if (!sel.empty && sel.to - sel.from < 60) q.value = app.view.state.doc.textBetween(sel.from, sel.to)
     q.focus(); q.select()
-    doSearch()
+    this.doSearch()
   }
-  function close() {
-    box.classList.remove('open')
-    hits = []; cur = -1
-    app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits: [], cur: -1 }))
+
+  close() {
+    this.box.classList.remove('open')
+    this.hits = []; this.cur = -1
+    this.mark([], -1)
     app.view.focus()
   }
-  return { open, close, search: (text, opts) => search(app.view.state.doc, text, { ...o, ...opts }) }
+
+  search(text, opts) { return search(app.view.state.doc, text, { ...this.o, ...opts }) }
 }
+
+export const createFind = pane => new FindBar(pane)
