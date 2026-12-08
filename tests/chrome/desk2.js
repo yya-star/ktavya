@@ -1,7 +1,7 @@
 // 2.5: שולחן הביאורים (מ־1.0): סינון לפי מערכת, חיפוש בלי תלות בניקוד, "רק ריקים", עריכה בכרטיס נכתבת לחיבור וחוזרת ב־Undo,
 // Tab / Shift+Tab / Ctrl+Enter בין כרטיסים, Esc חוזר למקום בגוף, "הגוף לצד"
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const F=await import('ky/src/fileops.js');const {example}=await import('ky/src/examples.js')
+const F=await import('ky/src/io/fileops.js');const {example}=await import('ky/src/doc/examples.js')
 const e=example('writing');F.addTab(F.makeTab(e.doc,e.meta));app.prefs.deskSys='';app.ui.setView('notes');await w(900)
 const out={}
 const cards=()=>[...document.querySelectorAll('.desk-card')].filter(c=>!c.classList.contains('hidden'))

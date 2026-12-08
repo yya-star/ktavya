@@ -32,6 +32,8 @@
 | ui/bookmarks, ui/layoutTrial, ui/proofReview | סימניות, ניסיון עימוד, בדיקת חיבור לפני הפקה (מ־1.4) |
 | editor/figure, editor/imageview, ui/imagedlg | ImageFigure (צורת התמונה המשותפת לעורך, לעמודים ול־HTML; קריאת קובץ והקטנה), ImageView (NodeView עם ידיות וסרגל, הדבקה וגרירה), ImageDialog (מאפיינים וחיתוך) – מ־2.2 |
 | ui/polish, ui/press, layout/flow/pagefinish | Polish (לשונית ליטוש עמוד: מאפייני פסקה breakBefore/keepTogether/nudge/track, נעילה, התאמה בעימוד אמיתי), PressDialog (PDF לדפוס עם גלישה וסימני חיתוך דרך pv.print), PageFinish (כותרת רצה לפי פרק, דף שער) – מ־2.2 |
+| ui/pagewrite | PageWrite ו־pageWritePlugin (מ־2.8): תצוגת דפים בחלון הכתיבה – גבולות עמוד כ־widget, בלוק ביאורים עריך בתחתית כל עמוד, כותרות צד בשוליים, עימוד חוזר חלקי. ראו docs/PAGEWRITE.md |
+| wordimport, wordmode, ui/wordbar | מצב תאימות Word (מ־2.10): פענוח סגנונות/מספור/ערכת נושא, תוויות מספור, CSS, שמירה נאמנה ל־‎.docx, סרגל "מסמך Word". ראו docs/WORDMODE.md |
 
 ## איך נבנה עמוד
 המנוע (src/layout/adaptive.js והמחלקות ב־src/layout/flow/) מגדיר לכל יחידת תוכן טווח חצי־פתוח, מייצר קטע ממשי מאותו עץ ומנסה אותו באזור המדידה עם הגופן והרוחב הפעילים. נקודות חיתוך אפשריות: גבולות מילה בפסקה, ובטבלה גבולות שורה.
@@ -57,6 +59,30 @@
 **תבנית לפרק:** layoutDocument ב־layout.js מחלק את החיבור לקטעים לפי כותרות שיש להן המאפיין tpl, מעמד כל קטע עם meta שהתבנית שלו הוחלפה (segmentMeta) ומספור העמודים ממשיך (pageOffset). תוכן העניינים מתמלא אחרי חיבור כל הקטעים.
 
 בסוף ההפקה המנוע בודק שלכל יחידה גלויה יש כיסוי מלא ורציף (ledger). תצוגת הדפסה נוצרת מאותם עמודים.
+
+## מבנה התיקיות (מ־2.13)
+הקבצים מסודרים בתיקיות לפי נושא. שמות המחלקות והממשקים לא השתנו, רק המיקום (בדיקות ותוספים מייבאים `ky/src/<תיקייה>/<קובץ>.js`).
+| תיקייה ב־source/src | מה יש בה |
+|---|---|
+| (שורש) | main.js (KtavYadApp), ctx.js (app, אירועים, logError), commands.js (כל הפקודות והמקשים), util.js, styles.css |
+| app/ | startup (שחזור לשוניות, פתיחה מבחוץ, מיקוד), globalevents |
+| doc/ | המסמך עצמו: schema, model (הגדרות, מערכות, סגנונות ברירת מחדל), docstyles (CSS מהסגנונות), fonts (רשימת הגופנים), examples, sample, notelook (2.15: מראה כותרות צד ומפריד ההערות), dividers (3.1: מראות המפרידים וכיתוב במרכז) |
+| io/ | קבצים: fileops (לשוניות, פתיחה ושמירה), storage (פורמט ‎.ktav, טיוטות, העדפות), archive (היסטוריה והשוואה), docx (ייבוא Word), export (ייצוא Word/HTML/TXT/Markdown) |
+| word/ | מצב תאימות Word: wordimport (סגנונות, ערכת נושא, מספור), wordmode (תוויות, CSS, שמירה נאמנה), wordlists (רשימות חדשות) |
+| editor/ | העורך: document, notes, plugins, paste, bidi, textops, figure, imageview, linebox, metastep, place, workbench |
+| layout/ | מנוע העימוד: adaptive, layout, typography, flow/ |
+| ui/ | רכיבי בסיס: dom (dialog, toast, menu), dialogs (הגדרות ודיאלוגים), imagedlg, bookmarks |
+| ui/shell/ | מסגרת החלון: titlebar, statusbar, ribbon, workspace, outline, palette, find, wordbar, errreport |
+| leaflet/ | 3.0: עלון בעימוד חופשי – model, plugin, flow (ראו docs/LEAFLET.md) |
+| ui/leaflet/ | 3.0: leafview (חלון העלון), newdoc (מסמך חדש לפי קטגוריות) |
+| ui/pages/pagecheck, fragmentedit, standardprint, standardpage | 3.2: בדיקת דף, תיקון טקסט מתצוגת העמודים, הדפסת דפי הכתיבה, מידות עמוד |
+| ui/pages/preflight, printready, fitpages | 3.3: בדיקה לפני הדפסה + תג, אשף "מוכן להדפסה", התאמה למספר עמודים |
+| ui/notes/quicknotes, ui/styles/stylecard, word/wordobjects | 3.2: סרגל הביאורים, עריכת סגנון עם דוגמה, תיבות ותמונות של Word (word_object) |
+| ui/dividerdlg | 3.1: חלון מפריד – כיתוב ומראה עם תצוגה מקדימה (לחיצה כפולה על מפריד) |
+| ui/float.js, ui/sortable.js | 3.0: מיקום צפים (Floating UI), גרירה לסידור (SortableJS) |
+| ui/notes/ | ביאורים: notepanel, notesdesk, notesform, footarea, sideheads (2.15: עיצוב כותרות צד ומפריד) |
+| ui/pages/ | עמודים: pageview, pagewrite (תצוגת דפים), polish, press, layoutTrial, proofReview |
+| ui/styles/ | סגנונות וטקסט: stylelist, stylespane, brackets, texttools |
 
 ## סדר הקוד (מ־1.8)
 כל רכיב ממשק הוא מחלקה עם שדה el (הצומת שלו) ומתודות ברורות. רכיב שצריך רכיב אחר מקבל אותו בבנאי או ב־attach, ולא דרך משתנים משותפים. הממשקים הישנים על app (app.ui, app.file, app.pv, app.desk, app.notePanel, app.makeState, app.applyDocCSS ועוד) נשמרו בדיוק, כך שהפקודות, הרצועה והדיאלוגים לא השתנו. createFind, createNotesDesk ו־createPageView נשארו כשמות נוחים.

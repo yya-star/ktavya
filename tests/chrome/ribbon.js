@@ -1,5 +1,5 @@
 // 2.5: מלאי הסרגל: כל פריט בכל לשונית, וכל פריט שמפנה לפקודה שלא קיימת
-const R=await import('ky/src/ui/ribbon.js')
+const R=await import('ky/src/ui/shell/ribbon.js')
 const {commands}=await import('ky/src/commands.js')
 const items=[],missing=[]
 const walk=(tab,g,it)=>{

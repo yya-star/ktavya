@@ -1,4 +1,5 @@
 // רכיבי ממשק בסיסיים: דיאלוג, תפריט, הודעה
+import { placeFloating } from './float.js'
 import { el } from '../util.js'
 
 export function dialog({ title, body, buttons = [], size = '', onClose }) {
@@ -85,6 +86,7 @@ export function menu(anchor, items, opts = {}) {
   if (right + w > window.innerWidth - 4) right = window.innerWidth - w - 4
   m.style.right = Math.max(4, right) + 'px'
   m.style.top = Math.min(r.bottom + 2, window.innerHeight - h - 4) + 'px'
+  placeFloating(anchor.getBoundingClientRect ? anchor : { x: anchor.x, y: anchor.y }, m, { placement: opts.placement || 'bottom-end' })
   openMenu = m
   document.addEventListener('mousedown', outside, true)
   function outside(e) { if (!m.contains(e.target)) closeMenu() }

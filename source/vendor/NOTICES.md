@@ -60,3 +60,18 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+## Moveable 0.53.0 (מ־3.0, לגרירה, שינוי גודל וסיבוב של מסגרות בעלון)
+
+Copyright (c) 2019 Daybrush. MIT License (vendor/moveable-LICENSE.txt). https://github.com/daybrush/moveable
+
+## Floating UI 1.8.0 (מ־3.0, מיקום תפריטים וחלוניות צפים בתוך המסך)
+
+Copyright (c) 2021-present Floating UI contributors. MIT License (vendor/floating-ui-LICENSE.txt). https://github.com/floating-ui/floating-ui
+
+## SortableJS 1.15.7 (מ־3.0, גרירה לסידור רשימות)
+
+Copyright (c) 2019 All contributors to Sortable. MIT License (vendor/sortablejs-LICENSE.txt). https://github.com/SortableJS/Sortable
+
+## Fuse.js 7.5.0 (מ־3.0, חיפוש סלחני בפלטת הפקודות F2)
+
+Copyright (c) Kiro Risk. Apache License 2.0 (vendor/fuse-LICENSE.txt). https://github.com/krisk/Fuse

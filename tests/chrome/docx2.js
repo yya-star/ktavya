@@ -1,7 +1,7 @@
-const {exportDOCX}=await import('ky/src/export.js')
-const {readDocx}=await import('ky/src/docx.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {exportDOCX}=await import('ky/src/io/export.js')
+const {readDocx}=await import('ky/src/io/docx.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const e=example('writing'),N=schema.nodes,M=schema.marks
 const c=document.createElement('canvas');c.width=40;c.height=20;c.getContext('2d').fillRect(0,0,20,20)

@@ -1,5 +1,5 @@
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const {example}=await import('ky/src/examples.js');const {makeTab,addTab}=await import('ky/src/fileops.js')
+const {example}=await import('ky/src/doc/examples.js');const {makeTab,addTab}=await import('ky/src/io/fileops.js')
 for(const k of ['writing','sa']){const e=example(k);addTab(makeTab(e.doc,e.meta))}
 await w(500)
 app.ui.find(false);await w(200)

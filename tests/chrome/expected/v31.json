@@ -1,0 +1,127 @@
+{
+ "handles": {
+  "1": {
+   "checked": true,
+   "bad": [],
+   "fullScroll": true
+  },
+  "1.25": {
+   "checked": true,
+   "bad": [],
+   "fullScroll": true
+  },
+  "1.5": {
+   "checked": true,
+   "bad": [],
+   "fullScroll": true
+  }
+ },
+ "mouseDrag": {
+  "movedMm": 10,
+  "aligned": true
+ },
+ "rest": {
+  "chainDelete": {
+   "noDialog": true,
+   "textKept": true,
+   "deleted": true
+  },
+  "chainUndo": true,
+  "singleAsk": true,
+  "singleCancelKept": true,
+  "singleDeleted": true,
+  "singleUndoAll": true,
+  "assetPruned": true,
+  "assetBack": true,
+  "overflowDialog": "יש טקסט שלא ייכנס להדפסה",
+  "overflowItems": true,
+  "goTo": {
+   "selected": true,
+   "printed": 0
+  },
+  "printAnyway": {
+   "printed": 1,
+   "pages": true
+  },
+  "dvLoaded": [
+   "diamond:סימן ראשון",
+   "label:סוף הפרק ה",
+   "ornament:"
+  ],
+  "dvResaved": [
+   "diamond:סימן ראשון",
+   "label:סוף הפרק ה",
+   "ornament:"
+  ],
+  "dvDom": [
+   "DIV.dvc-diamond",
+   "DIV.dvc-label tall",
+   "HR.dv-ornament"
+  ],
+  "dvText": "◆ סימן ראשון ◆"
+ },
+ "dvEdit": {
+  "title": "עריכת מפריד",
+  "value": "סימן ראשון",
+  "preview": "סימן שני",
+  "after": "bars:סימן שני",
+  "undo": "diamond:סימן ראשון"
+ },
+ "close": {
+  "ask": {
+   "title": "לשמור את השינויים?",
+   "buttons": [
+    "שמירה",
+    "סגירה בלי לשמור",
+    "ביטול"
+   ],
+   "text": true
+  },
+  "cancel": {
+   "closed": false,
+   "open": true
+  },
+  "saveCancelled": {
+   "closed": false,
+   "open": true,
+   "dirty": true
+  },
+  "saved": {
+   "closed": true,
+   "open": false,
+   "wrote": true
+  },
+  "discard": {
+   "closed": true,
+   "open": false
+  },
+  "exit": {
+   "title": "יציאה מכתביא",
+   "items": true,
+   "buttons": [
+    "שמירת כולם ויציאה",
+    "יציאה בלי לשמור",
+    "ביטול"
+   ],
+   "cancelled": true
+  },
+  "beforeunloadAsks": true
+ },
+ "word": {
+  "normalSave": true,
+  "externalAsk": "הקובץ השתנה מחוץ לכתביא",
+  "choices": [
+   "שמירה כעותק נפרד",
+   "דריסה בכל זאת",
+   "ביטול"
+  ],
+  "notOverwritten": true,
+  "overwritten": true,
+  "restored": {
+   "title": true,
+   "word": true,
+   "pkg": true,
+   "file": "wordstyles.docx"
+  }
+ }
+}

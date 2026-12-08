@@ -1,16 +1,21 @@
 // רישום הפקודות: שם עברי, קבוצה, קיצור ברירת מחדל ופעולה
+import { newStyleFromPara, wordHeadingStyle } from './ui/styles/stylelist.js'
+import { wordToggleList, wordLevel, wordRestart, wordListKey } from './word/wordlists.js'
 import { toggleMark, selectAll as pmSelectAll } from 'prosemirror-commands'
 import { undo, redo } from 'prosemirror-history'
 import { wrapInList, splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list'
 import { TextSelection, NodeSelection } from 'prosemirror-state'
 import { keydownHandler } from 'prosemirror-keymap'
 import { addRowAfter, addColumnAfter, deleteRow, deleteColumn, deleteTable, mergeCells, splitCell, isInTable } from 'prosemirror-tables'
-import { schema } from './schema.js'
+import { schema } from './doc/schema.js'
 import { app } from './ctx.js'
-import { toggleNote, gotoNote, noteBackspace, graphemeDelete, closeNote, keyName } from './editor/notes.js'
+import { addNestedNote, gotoAnchor, toggleNote, gotoNote, noteBackspace, graphemeDelete, closeNote, keyName } from './editor/notes.js'
 import { newId, el } from './util.js'
-import { BOOK_SPACING, applyBookSpacing } from './model.js'
+import { BOOK_SPACING, applyBookSpacing } from './doc/model.js'
 import { dialog } from './ui/dom.js'
+import { WORD_OFF, WORD_SYSTEMS } from './word/wordmode.js'
+import { RULE_STYLES, ruleStyle, setRuleStyle, SIDE_PLACES, sideConf, setSideConf } from './doc/notelook.js'
+import { sideHeadsDialog } from './ui/notes/sideheads.js'
 
 export const commands = new Map()
 
@@ -130,7 +135,7 @@ for (const [al, name, key, icon] of [['right', 'יישור לימין', 'Mod-r',
   def('align_' + al, name, 'פסקה', () => setParaAttrs({ align: al }), { key, icon, active: () => { const b = curBlock(); return b && effective(b, 'align') === al } })
 }
 def('last_center', 'שורה אחרונה במרכז', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lastCenter: !(b && effective(b, 'lastCenter')) }) }, { key: 'Mod-Shift-e', icon: '⏚', active: () => { const b = curBlock(); return !!(b && effective(b, 'lastCenter')) } })
-def('indent2', 'הזחת שורה שנייה עד המילה השנייה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ indent2: !(b && effective(b, 'indent2')) }) }, { key: 'Mod-Shift-i', icon: '⤷', active: () => { const b = curBlock(); return !!(b && effective(b, 'indent2')) } })
+def('indent2', 'הזחת שורה שנייה עד המילה השנייה', 'פסקה', () => { const b = curBlock(); const on = !(b && effective(b, 'indent2')); return setParaAttrs(on ? { indent2: true, firstIndent: 0 } : { indent2: false }) }, { key: 'Mod-Shift-i', icon: '⤷', active: () => { const b = curBlock(); return !!(b && effective(b, 'indent2')) } })
 def('lead_more', 'דיבור המתחיל: מילה נוספת', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lead: Math.min(12, ((b && effective(b, 'lead')) || 0) + 1) }) }, { key: 'Alt-]', icon: 'ד״ה+' })
 def('lead_less', 'דיבור המתחיל: מילה אחת פחות', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ lead: Math.max(0, ((b && effective(b, 'lead')) || 0) - 1) }) }, { key: 'Alt-[', icon: 'ד״ה−' })
 def('lead_until', 'דיבור המתחיל עד הנקודה', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ leadEnd: b && b.attrs.leadEnd ? null : '.' }) }, { icon: 'ד״ה.' })
@@ -170,10 +175,12 @@ def('space_after', 'הוספת רווח אחרי הפסקה / הסרתו', 'פס
   icon: '⇣¶', active: () => { const b = curBlock(); return !!b && spaceOf(b, 'spaceAfter') > 0 },
 })
 def('space_none', 'ללא רווח בין הפסקאות', 'פסקה', () => setParaAttrs({ spaceBefore: 0, spaceAfter: 0 }), { icon: '¶' })
-def('first_indent', 'הזחת שורה ראשונה (מתחלף)', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ firstIndent: b && b.attrs.firstIndent > 0 ? null : 1.5 }) }, {
+// 2.14: ארבע צורות ההזחה המיוחדת שוללות זו את זו (כמו "מיוחדת" ב־Word)
+def('indent_none', 'ללא הזחה מיוחדת', 'פסקה', () => setParaAttrs({ firstIndent: 0, indent2: false }), { icon: '¶', active: () => { const b = curBlock(); return !!b && !effective(b, 'indent2') && !(b.attrs.firstIndent ?? effective(b, 'firstIndent')) } })
+def('first_indent', 'הזחת שורה ראשונה (מתחלף)', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ firstIndent: b && b.attrs.firstIndent > 0 ? null : 1.5, indent2: false }) }, {
   icon: '⇤¹', active: () => { const b = curBlock(); return !!b && b.attrs.firstIndent > 0 },
 })
-def('hanging_indent', 'הזחה תלויה (מתחלף)', 'פסקה', () => { const b = curBlock(); const on = b && b.attrs.firstIndent < 0; return setParaAttrs(on ? { firstIndent: null, indent: null } : { firstIndent: -1.5, indent: Math.max(1.5, (b && b.attrs.indent) || 0) }) }, {
+def('hanging_indent', 'הזחה תלויה (מתחלף)', 'פסקה', () => { const b = curBlock(); const on = b && b.attrs.firstIndent < 0; return setParaAttrs(on ? { firstIndent: null, indent: null } : { firstIndent: -1.5, indent2: false, indent: Math.max(1.5, (b && b.attrs.indent) || 0) }) }, {
   icon: '⇤²', active: () => { const b = curBlock(); return !!b && b.attrs.firstIndent < 0 },
 })
 
@@ -259,6 +266,8 @@ def('show_marks', 'הצגת סימני עיצוב (¶)', 'תצוגה', () => {
 
 // ----- סגנונות פסקה וכותרות -----
 export function setStyle(styleId) {
+  // 2.12: במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
+  if (app.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
   const v = app.view
   const { state } = v
   const tr = state.tr
@@ -284,6 +293,7 @@ def('style_dibur', 'סגנון: פסקה עם דיבור המתחיל', 'סגנ�
 def('style_seif', 'סגנון: סעיף', 'סגנונות', () => setStyle('seif'), { key: 'Alt-8', icon: 'סעיף' })
 def('style_source', 'סגנון: מקור / ציטוט', 'סגנונות', () => setStyle('source'), { key: 'Alt-7', icon: 'מקור' })
 def('style_summary', 'סגנון: סיכום ממורכז', 'סגנונות', () => setStyle('summary'), { icon: 'סיכום' })
+def('style_new', 'סגנון חדש מהפסקה (שם, והעיצוב נלקח מהפסקה)', 'סגנונות', () => { newStyleFromPara(); return true }, { icon: '＋ס', short: 'סגנון חדש' })
 for (const l of [1, 2, 3, 4]) def('h' + l, 'כותרת ' + ['ראשית', 'משנה', 'סעיף', 'קטנה'][l - 1] + ' (רמה ' + l + ')', 'כותרות', () => setStyle('h' + l), { key: 'Alt-' + l, icon: 'כ' + l })
 
 export function setHeadingDeco(deco) {
@@ -300,11 +310,12 @@ def('heading_nonum', 'כותרת ללא מספור (החלפה)', 'כותרות'
 
 // ----- רשימות -----
 const inList = state => { const $f = state.selection.$from; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'list_item') return true; return false }
-def('list_bullet', 'רשימת תבליטים', 'רשימות', () => toggleList(schema.nodes.bullet_list, {}), { key: 'Mod-Shift-8', icon: '•≡' })
-def('list_heb', 'רשימה באותיות עבריות', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'heb' }), { key: 'Mod-Shift-7', icon: 'א.≡' })
-def('list_num', 'רשימה ממוספרת', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'decimal' }), { icon: '1.≡' })
-def('list_hebg', 'רשימה א׳ ב׳ ג׳', 'רשימות', () => toggleList(schema.nodes.ordered_list, { kind: 'heb-g' }), { icon: 'א׳≡' })
+def('list_bullet', 'רשימת תבליטים', 'רשימות', () => app.meta?.word ? wordToggleList('bullet') : toggleList(schema.nodes.bullet_list, {}), { key: 'Mod-Shift-8', icon: '•≡' })
+def('list_heb', 'רשימה באותיות עבריות', 'רשימות', () => app.meta?.word ? wordToggleList('heb') : toggleList(schema.nodes.ordered_list, { kind: 'heb' }), { key: 'Mod-Shift-7', icon: 'א.≡' })
+def('list_num', 'רשימה ממוספרת', 'רשימות', () => app.meta?.word ? wordToggleList('decimal') : toggleList(schema.nodes.ordered_list, { kind: 'decimal' }), { icon: '1.≡' })
+def('list_hebg', 'רשימה א׳ ב׳ ג׳', 'רשימות', () => app.meta?.word ? wordToggleList('hebg') : toggleList(schema.nodes.ordered_list, { kind: 'heb-g' }), { icon: 'א׳≡' })
 def('list_restart', 'התחלת מספור מחדש / המשך רשימה קודמת', 'רשימות', () => {
+  if (app.meta?.word) return wordRestart()
   const v = app.view; const $f = v.state.selection.$from
   for (let d = $f.depth; d > 0; d--) {
     const n = $f.node(d)
@@ -312,8 +323,8 @@ def('list_restart', 'התחלת מספור מחדש / המשך רשימה קוד
   }
   return false
 }, { icon: '↻1' })
-def('list_sink', 'הורדת רמה ברשימה', 'רשימות', run(sinkListItem(schema.nodes.list_item)), { icon: '→•' })
-def('list_lift', 'העלאת רמה ברשימה', 'רשימות', run(liftListItem(schema.nodes.list_item)), { icon: '•←' })
+def('list_sink', 'הורדת רמה ברשימה', 'רשימות', () => app.meta?.word ? wordLevel(1) : run(sinkListItem(schema.nodes.list_item))(), { icon: '→•' })
+def('list_lift', 'העלאת רמה ברשימה', 'רשימות', () => app.meta?.word ? wordLevel(-1) : run(liftListItem(schema.nodes.list_item))(), { icon: '•←' })
 function toggleList(type, attrs) {
   const v = app.view
   const $f = v.state.selection.$from
@@ -349,6 +360,16 @@ def('hard_break', 'שורה חדשה בתוך הפסקה', 'הוספה', () => {
 for (const [k, n] of [['ornament', 'מפריד מעוטר ❦'], ['stars', 'מפריד כוכבים ✻ ✻ ✻'], ['line', 'קו מפריד'], ['double', 'קו כפול']]) {
   def('divider_' + k, n, 'הוספה', () => insertBlock(schema.nodes.divider.create({ id: newId(), kind: k })), { icon: k === 'ornament' ? '❦' : k === 'stars' ? '✻✻' : k === 'line' ? '—' : '═' })
 }
+// 3.1: חמשת המראות מ־2.5 + כיתוב במרכז
+for (const [k, n, ic] of [['diamond', 'מעוין וקו דק', '─◆─'], ['leaves', 'עלי דפוס', '❧'], ['pearls', 'שרשרת פנינים', '•••'], ['label', 'תווית ממוסגרת', '▭'], ['bars', 'פסים כפולים', '═✧═']]) {
+  def('divider_' + k, 'מפריד ' + n, 'הוספה', () => insertBlock(schema.nodes.divider.create({ id: newId(), kind: k })), { icon: ic })
+}
+def('divider_caption', 'מפריד עם כיתוב…', 'הוספה', () => { import('./ui/dividerdlg.js').then(m => m.dividerDialog(null)); return true }, { icon: '─א─' })
+def('divider_edit', 'עריכת המפריד (כיתוב ומראה)', 'הוספה', () => {
+  const v = V(), sel = v.state.selection, n = sel.node
+  if (!n || n.type.name !== 'divider') { app.toast('בחרו מפריד (לחיצה עליו), או לחצו עליו לחיצה כפולה'); return false }
+  import('./ui/dividerdlg.js').then(m => m.dividerDialog(sel.from)); return true
+}, { icon: '✎' })
 def('toc', 'תוכן עניינים', 'הוספה', () => insertBlock(schema.nodes.toc.create({ id: newId() })), { icon: '☷' })
 def('table', 'טבלה', 'הוספה', () => {
   const cell = () => schema.nodes.table_cell.create(null, schema.nodes.paragraph.create())
@@ -399,7 +420,7 @@ function titlePage(look) {
 def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon: '📖' })
 for (const [k, n, ic] of TITLE_LOOKS) def('title_page_' + k, n, 'הוספה', () => titlePage(k), { icon: ic, desc: 'מוסיף דף שער בצורה זו. כשהסמן בתוך דף שער קיים – מחליף את צורתו בלי לגעת בטקסט' })
 // ליטוש עמוד (מ־2.2)
-const PL = f => () => import('./ui/polish.js').then(m => f(m.Polish))
+const PL = f => () => import('./ui/pages/polish.js').then(m => f(m.Polish))
 const plActive = k => st => { const $f = st.selection.$from; return $f.depth >= 1 && !!$f.node(1).attrs[k] }
 def('pl_break', 'התחלה בעמוד חדש', 'ליטוש', PL(P => P.toggle('breakBefore', 'page')), { icon: '⤒', active: st => { const $f = st.selection.$from; return $f.depth >= 1 && $f.node(1).attrs.breakBefore === 'page' } })
 def('pl_keep', 'לא לפצל את הפסקה בין עמודים', 'ליטוש', PL(P => P.toggle('keepTogether', true)), { icon: '⊟', active: plActive('keepTogether') })
@@ -419,7 +440,7 @@ def('fill_page', 'מילוי עמודים (בלי רווח בין הגוף לב�
 // מ־2.3: צורת העריכה האחידה של כל הביאורים (חוץ ממערכת שנבחרה לה צורה משלה)
 for (const [k, n, ic] of [['line', 'עריכת ביאורים: שורה מתחת לשורה', '⤓'], ['paragraph', 'עריכת ביאורים: מתחת לפסקה', '¶'], ['inline', 'עריכת ביאורים: מסגרת בתוך הטקסט', '▭'], ['popup', 'עריכת ביאורים: חלון צף', '◳'], ['panel', 'עריכת ביאורים: חלונית תחתונה', '▁']])
   def('note_edit_' + k, n, 'הערות', () => { app.meta.settings.noteEdit = k; app.metaChanged(); app.view.dispatch(app.view.state.tr); app.toast(n.replace('עריכת ביאורים: ', 'הביאורים נכתבים עכשיו: ')); return true }, { icon: ic, active: () => (app.meta?.settings.noteEdit || 'line') === k, desc: 'כל סוגי הביאורים נפתחים לכתיבה בצורה הזו (הערות שוליים וכותרות צד נשארות בחלון צף). המיקום בעמוד המודפס לא משתנה' })
-def('print_press', 'הפקה לדפוס (PDF)', 'קובץ', () => import('./ui/press.js').then(m => m.PressDialog.open()), { icon: '🖶' })
+def('print_press', 'הפקה לדפוס (PDF)', 'קובץ', () => app.meta?.leaflet ? app.ui.print() : import('./ui/pages/press.js').then(m => m.PressDialog.open()), { icon: '🖶' })
 def('tab', 'טאב', 'הוספה', () => { const v = V(); v.dispatch(v.state.tr.insertText('\t')); return true }, { icon: '⇥' })
 
 // ----- הערות -----
@@ -481,8 +502,45 @@ def('notes_side', 'כפתורי הוספת ביאור בצד ימין של הס�
 def('replace', 'החלפה', 'סקירה', () => app.ui.find(true), { key: 'Mod-h', icon: '🔁' })
 def('save', 'שמירה', 'קובץ', () => app.file.save(), { key: 'Mod-s', icon: '💾' })
 def('save_as', 'שמירה בשם', 'קובץ', () => app.file.saveAs(), { key: 'Mod-Shift-s', icon: '💾…' })
+def('close_tab', 'סגירת המסמך', 'קובץ', () => app.file.closeTab(app.tab), { key: 'Mod-w', icon: '✕' })
+def('exit_app', 'יציאה מכתביא', 'קובץ', () => app.file.exitApp(), { icon: '⏻' })
 def('open', 'פתיחת קובץ', 'קובץ', () => app.file.open(), { key: 'Mod-o', icon: '📂' })
-def('new', 'חיבור חדש', 'קובץ', () => app.file.newDoc(), { key: 'Alt-n', icon: '📄' })
+def('new', 'מסמך חדש…', 'קובץ', () => app.ui.newDoc(), { key: 'Alt-n', icon: '📄', desc: 'ספר תורני, עלון או מודעה – כל אחד עם תבניות מוכנות' })
+// 3.0: עלון בעימוד חופשי
+{
+  const L = () => app.leaflet
+  const need = f => () => { if (!app.meta?.leaflet) { app.toast('הפעולה זמינה בעלון. ליצירת עלון: קובץ › מסמך חדש › עלון.'); return false } return f() }
+  const sel = f => need(() => { if (!L().frame(L().sel)) { app.toast('בחרו קודם מסגרת (לחיצה עליה)'); return false } return f() })
+  def('new_leaflet', 'עלון חדש…', 'עלון', () => app.ui.newDoc('leaflet'), { icon: '📰', desc: 'עלון שבת, דף מקורות, עלון מקופל או עמוד ריק' })
+  def('new_ad', 'מודעה / הזמנה חדשה…', 'עלון', () => app.ui.newDoc('ad'), { icon: '✉' })
+  def('ly_text', 'מסגרת טקסט', 'עלון', need(() => L().addText()), { icon: '▤', desc: 'מסגרת טקסט חדשה במרכז העמוד; הכתיבה בה עם כל כלי העורך' })
+  def('ly_image', 'תמונה', 'עלון', need(() => L().addImage()), { icon: '🖼' })
+  for (const [k, n, i] of [['rect', 'מלבן', '▭'], ['roundrect', 'מלבן מעוגל', '▢'], ['ellipse', 'אליפסה', '◯'], ['line', 'קו', '─']]) def('ly_' + k, 'צורה: ' + n, 'עלון', need(() => L().addShape(k)), { icon: i })
+  def('ly_link', 'קישור למסגרת הבאה', 'עלון', sel(() => L().startLink()), { icon: '🔗', desc: 'הטקסט ימשיך מהמסגרת הנבחרת למסגרת שתלחצו עליה' })
+  def('ly_unlink', 'ניתוק מהשרשרת', 'עלון', sel(() => L().unlink()), { icon: '⛓' })
+  def('ly_wrap', 'עטיפת טקסט סביב האובייקט', 'עלון', sel(() => L().toggle('wrap')), { icon: '⤾', active: () => !!app.leaflet?.frame(app.leaflet.sel)?.wrap })
+  def('ly_front', 'הבאה לחזית', 'עלון', sel(() => L().layer('front')), { icon: '⬆' })
+  def('ly_back', 'שליחה לרקע', 'עלון', sel(() => L().layer('back')), { icon: '⬇' })
+  def('ly_forward', 'שכבה אחת קדימה', 'עלון', sel(() => L().layer('forward')), { icon: '↑' })
+  def('ly_backward', 'שכבה אחת אחורה', 'עלון', sel(() => L().layer('backward')), { icon: '↓' })
+  def('ly_dup', 'שכפול מסגרת', 'עלון', sel(() => L().duplicate()), { icon: '⧉' })
+  def('ly_delete', 'מחיקת מסגרת', 'עלון', sel(() => L().deleteFrame()), { icon: '🗑' })
+  def('ly_lock', 'נעילת מסגרת במקומה', 'עלון', sel(() => L().toggle('lock')), { icon: '🔒', active: () => !!app.leaflet?.frame(app.leaflet.sel)?.lock })
+  def('ly_rot0', 'ביטול סיבוב', 'עלון', sel(() => L().set({ rot: 0 })), { icon: '⟲' })
+  def('ly_page_add', 'הוספת עמוד', 'עלון', need(() => L().addPage()), { icon: '＋' })
+  def('ly_page_del', 'מחיקת העמוד', 'עלון', need(() => L().deletePage()), { icon: '−' })
+  for (const k of ['A4', 'A5', 'A3', 'Letter']) def('ly_size_' + k, 'גודל עמוד ' + k, 'עלון', need(() => L().pageSize(k)), { active: () => app.meta?.leaflet?.size === k })
+  def('ly_zoom_in', 'הגדלה', 'עלון', need(() => L().setZoom(L().zoom + 0.1)), { icon: '🔍+' })
+  def('ly_zoom_out', 'הקטנה', 'עלון', need(() => L().setZoom(L().zoom - 0.1)), { icon: '🔍−' })
+  def('ly_zoom_fit', 'התאמה לרוחב', 'עלון', need(() => L().fitWidth()), { icon: '↔' })
+  def('ly_continue', 'מסגרת המשך לטקסט שלא נכנס', 'עלון', sel(() => L().autoContinue()), { icon: '⤵', desc: 'מוסיפה בעמוד הבא מסגרת זהה שהטקסט ממשיך אליה' })
+  for (const [k, n, i] of [['right', 'יישור לימין', '⇥'], ['center', 'מרכוז אופקי', '↔'], ['left', 'יישור לשמאל', '⇤'], ['top', 'יישור למעלה', '⤒'], ['middle', 'מרכוז אנכי', '↕'], ['bottom', 'יישור למטה', '⤓']]) def('ly_align_' + k, n, 'עלון', sel(() => L().align(k)), { icon: i, desc: 'מסגרת אחת: ביחס לעמוד. כמה מסגרות (Shift+לחיצה): ביחס זו לזו' })
+  def('ly_dist_x', 'פיזור שווה לרוחב', 'עלון', sel(() => L().distribute('x')), { icon: '⋯', desc: 'לפחות 3 מסגרות נבחרות (Shift+לחיצה)' })
+  def('ly_dist_y', 'פיזור שווה לגובה', 'עלון', sel(() => L().distribute('y')), { icon: '⋮' })
+  def('ly_same_w', 'אותו רוחב', 'עלון', sel(() => L().matchSize('w')), { icon: '⟷' })
+  def('ly_same_h', 'אותו גובה', 'עלון', sel(() => L().matchSize('h')), { icon: '⭥' })
+  def('ly_edit_done', 'סיום עריכת טקסט במסגרת', 'עלון', need(() => L().exitEdit()), { icon: '✓' })
+}
 def('sample', 'חיבורים לדוגמה', 'קובץ', () => app.file.openSample(), { icon: '📘' })
 def('snapshot', 'שמירת נקודת שחזור (גרסה)', 'קובץ', () => app.file.snapshot(), { key: 'Mod-Alt-s', icon: '📌' })
 def('layout_trial','ניסיון עימוד','פריסה',()=>app.ui.layoutTrial(),{icon:'▤'})
@@ -503,6 +561,20 @@ def('view_notes', 'עריכת ביאורים בנפרד', 'תצוגה', () => ap
 def('view_write', 'תצוגת כתיבה', 'תצוגה', () => app.ui.setView('write'), { key: 'F5', icon: '✎' })
 def('view_split', 'כתיבה לצד העימוד', 'תצוגה', () => app.ui.setView('split'), { key: 'F6', icon: '✎▯' })
 def('view_pages', 'תצוגת עמודים', 'תצוגה', () => app.ui.setView('pages'), { key: 'F7', icon: '▯▯' })
+// 2.8: תצוגת דפים בכתיבה (ביאורים בתחתית כל עמוד) מול תצוגה רציפה; פתיחה וסגירה של חלונית העימוד
+def('write_pages', 'תצוגת דפים בכתיבה', 'תצוגה', () => app.ui.writeLayout(app.prefs.writeLayout === 'pages' ? 'flow' : 'pages'), { key: 'Shift-F5', icon: '▭', active: () => app.prefs.writeLayout === 'pages', desc: 'כמו פריסת הדפסה: עמודים, והביאורים של כל עמוד בתחתיתו – כל מערכת בבלוק משלה, ניתנים לעריכה. העימוד התורני בחלונית שבצד.' })
+def('write_flow', 'תצוגה רציפה בכתיבה', 'תצוגה', () => app.ui.writeLayout('flow'), { icon: '≡', active: () => app.prefs.writeLayout !== 'pages' })
+def('pages_panel', 'הצגה/הסתרה של חלונית העימוד', 'תצוגה', () => app.ui.togglePages(), { icon: '▯' })
+def('side_heading', 'כותרת צד', 'הערות', () => { const s = app.meta.systems.find(x => x.role === 'side'); if (!s) { app.toast('אין בחיבור מערכת בתפקיד "כותרת צד"'); return false } return toggleNote(s.id)() }, { icon: '⊣', desc: 'כותרת צד לשורה של הסמן. בתצוגת דפים היא מוצגת בשוליים; אפשר גם ללחוץ בשוליים ליד השורה.' })
+// 2.15: מפריד אחד להערות – בעמודים ובתצוגת דפים בכתיבה (ברירת מחדל: תורני)
+for (const [k, n] of RULE_STYLES)
+  def('pw_sep_' + k, 'מפריד הערות: ' + n, 'עימוד', () => { setRuleStyle(app.meta, k); app.metaChanged() }, { active: () => !!app.meta && ruleStyle(app.meta) === k })
+// 2.15: כותרות צד – צד ועיצוב
+def('side_style', 'עיצוב כותרות צד ומפריד ההערות…', 'עימוד', () => sideHeadsDialog('side'), { icon: '⊣', desc: 'בחירת צד (חיצוני, פנימי, ימין, שמאל), צורה, יישור, צבע, גופן וגודל לכותרות הצד, וסגנון המפריד מעל ההערות – עם תצוגה מקדימה.' })
+def('rule_style', 'סגנון מפריד ההערות…', 'עימוד', () => sideHeadsDialog('rule'), { icon: '❦' })
+for (const [k, n] of SIDE_PLACES)
+  def('side_place_' + k, 'כותרות צד ' + n, 'עימוד', () => { setSideConf(app.meta, { side: k }); app.metaChanged() }, { active: () => !!app.meta && sideConf(app.meta).side === k })
+def('pw_titles', 'שמות המערכות בתצוגת דפים', 'תצוגה', () => { app.meta.settings.pwTitles = app.meta.settings.pwTitles === false; app.metaChanged() }, { active: () => app.meta?.settings?.pwTitles !== false })
 def('zoom_in', 'הגדלת תצוגה', 'תצוגה', () => app.ui.zoom(1), { key: 'Mod-=', icon: '🔍+' })
 def('zoom_out', 'הקטנת תצוגה', 'תצוגה', () => app.ui.zoom(-1), { key: 'Mod--', icon: '🔍−' })
 def('zoom_fit', 'התאמה לרוחב', 'תצוגה', () => app.ui.zoom(0), { icon: '↔' })
@@ -515,6 +587,7 @@ def('goto_page', 'קפיצה לעמוד', 'תצוגה', () => app.ui.gotoPage(),
 def('heading_gallery', 'עיצוב כותרות', 'כותרות', () => app.ui.headingGallery(), { icon: '✦כ' })
 def('para_dialog', 'הגדרות פסקה', 'פסקה', () => app.ui.paraDialog(), { icon: '¶⚙' })
 def('font_dialog', 'גופן וגודל', 'תווים', () => app.ui.fontDialog(), { key: 'Mod-d', icon: 'א⚙' })
+def('error_report', 'דוח תקלות (להעתקה ושליחה)', 'יישום', () => app.ui.errorReport(), { icon: '⚠' })
 def('help', 'עזרה וקיצורי מקלדת', 'יישום', () => app.ui.help(), { key: 'F1', icon: '?' })
 for(const [id,fn,name,icon] of [['transfer','moveNote','העברת ביאור למערכת','⇄'],['query','addQuery','סימון טעון בירור','?'],['queries','queries','רשימת בירורים','☑'],['extensions','toolsDialog','תוספי כתיבה','◇']])def(id,name,'כלי מחבר',()=>app.ui[fn](),{icon})
 for(const [id,name,icon] of [['backup','גיבוי נייד','⇩'],['restore','שחזור גיבוי','⇧'],['compare','השוואת גרסאות','≍']])def(id,name,'חיבורים',()=>app.ui[id](),{icon})
@@ -531,6 +604,14 @@ def('dir_auto', 'כיוון הפסקה לפי האות הראשונה', 'פסק�
 def('text_tools', 'כלי טקסט עברי: גרשיים, מקף, הסרת ניקוד או טעמים, רווחים', 'עיצוב', () => app.ui.textTools(), { icon: 'א״ב' })
 def('special_chars', 'תווים מיוחדים (מקף, גרשיים, פסק, רווח קשיח…)', 'הוספה', () => app.ui.specialChars(), { icon: '׳״' })
 def('brackets', 'עיצוב סוגריים (הקטנה או סגנון, בכל החיבור)', 'עיצוב', () => app.ui.brackets(), { icon: '( )' })
+def('check_page_objects', 'בדיקת דף: טבלאות ותמונות גדולות מדי', 'עימוד', () => import('./ui/pages/pagecheck.js').then(m => m.checkPageObjects()), { icon: '⚠' })
+def('standard_page', 'מידות עמוד ושוליים', 'עימוד', () => import('./ui/pages/standardpage.js').then(m => m.pageSetup()), { icon: '▭' })
+def('preflight', 'בדיקה לפני הדפסה', 'קובץ', () => import('./ui/pages/preflight.js').then(m => m.preflightDialog()), { icon: '✔', desc: 'מוצאת בעיות (גופן חסר, ניקוד שלא מוצג, תמונה באיכות נמוכה, טקסט שלא נכנס…) ומציעה תיקון בלחיצה' })
+def('print_ready', 'מוכן להדפסה (אשף)', 'קובץ', () => import('./ui/pages/printready.js').then(m => m.printReadyWizard()), { icon: '🧭', desc: 'בוחרים למה מדפיסים, כתביא בודקת ומכינה' })
+def('fit_n_pages', 'התאמה למספר עמודים', 'עימוד', () => import('./ui/pages/fitpages.js').then(m => m.fitPagesDialog()), { icon: '📏', desc: 'מקטינה או מגדילה מעט את הכתב כדי שהחיבור ייכנס במספר העמודים שתבחרו' })
+def('print_write_pages', 'הדפסת דפי הכתיבה (כמו שהם על המסך)', 'קובץ', () => { if (!app.pageWrite?.active) { app.ui.writeLayout?.('pages') } return import('./ui/pages/standardprint.js').then(m => setTimeout(() => m.standardPrint(), 300)) }, { icon: '🖨▭' })
+def('note_nested', 'ביאור פנימי', 'הערות', addNestedNote, { key: 'Shift-F4', desc: 'הוספת ביאור פנימי במקום הסמן בתוך ביאור פתוח' })
+def('back_to_anchor', 'חזרה לציון', 'הערות', gotoAnchor)
 def('styles_pane', 'חלונית סגנונות', 'סגנונות', () => app.ui.stylesPane(), { icon: '¶', key: 'Alt-Shift-s' })
 def('style_by_word', 'החלת סגנון לפי מילה (למשל "סעיף")', 'סגנונות', () => app.ui.stylesPane('find'), { icon: '¶🔎' })
 def('chapter_tpl', 'תבנית לפרק זה (מהכותרת הנוכחית)', 'פריסה', () => {
@@ -576,10 +657,20 @@ let handler = null
 let handlerSig = ''
 export function invalidateKeys() { handler = null }
 export function runCommand(id) {
+  // 2.10: במסמך Word – רק מה שיש לו מקבילה ב־Word
+  if (app.meta?.word && (id.startsWith('note:') ? !WORD_SYSTEMS.has(id.slice(5)) : WORD_OFF.has(id))) {
+    app.toast('האפשרות הזו אינה זמינה במסמך Word. להפעלת כל היכולות אפשר להמיר את המסמך לחיבור כתביא.', [{ label: 'המרה לחיבור כתביא', run: () => app.file.convertWord() }], 7000)
+    return false
+  }
   if (id.startsWith('note:')) { app.lastSys = id.slice(5); return toggleNote(id.slice(5))() }
   const c = commands.get(id)
   if (!c) return false
-  try { const r = c.run(); app.emit('selection'); return r !== false } catch (e) { console.error(e); app.toast('שגיאה בפקודה: ' + c.name); return false }
+  try { const r = c.run(); app.emit('selection'); return r !== false } catch (e) {
+    app.logError?.(e, 'command ' + id)
+    // 2.11: עם סיבת התקלה, ודוח תקלות להעתקה
+    app.toast('שגיאה בפקודה: ' + c.name + ' (' + String(e?.message || e).slice(0, 120) + ')', [{ label: 'דוח תקלות', run: () => app.ui.errorReport?.() }], 9000)
+    return false
+  }
 }
 export function handleKey(view, event) {
   const sig = JSON.stringify((app.prefs && app.prefs.keys) || {}) + (app.meta ? app.meta.systems.map(s => s.key).join() : '')
@@ -597,22 +688,39 @@ export function handleKey(view, event) {
 export function editingKeys() {
   const li = schema.nodes.list_item
   return {
-    'Enter': (state, dispatch) => splitListItem(li)(state, dispatch),
+    'Enter': (state, dispatch) => splitListItem(li)(state, dispatch) || wordListKey('Enter', state, dispatch) || wordEnter(state, dispatch),
     'Tab': (state, dispatch) => {
       if (isInTable(state)) return false
+      if (app.meta?.word && (!state.selection.empty || state.selection.$from.parentOffset === 0) && wordLevel(1, state, dispatch)) return true
       if (inList(state)) return sinkListItem(li)(state, dispatch) || true
       if (dispatch) dispatch(state.tr.insertText('\t'))
       return true
     },
-    'Shift-Tab': (state, dispatch) => inList(state) ? (liftListItem(li)(state, dispatch) || true) : false,
+    'Shift-Tab': (state, dispatch) => app.meta?.word && (!state.selection.empty || state.selection.$from.parentOffset === 0) && wordLevel(-1, state, dispatch) ? true : inList(state) ? (liftListItem(li)(state, dispatch) || true) : false,
     'Shift-Enter': (state, dispatch) => {
       if (app.meta.settings.shiftEnter === 'paragraph') return false
       if (dispatch) dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
       return true
     },
-    'Backspace': (state, dispatch, view) => noteBackspace(state, dispatch, view),
+    'Backspace': (state, dispatch, view) => wordListKey('Backspace', state, dispatch) || noteBackspace(state, dispatch, view),
     'Delete': (state, dispatch) => graphemeDelete(state, dispatch),
   }
+}
+
+// 2.10: מסמך Word – Enter בסוף פסקה ממשיך בסגנון הבא של הסגנון (כמו ב־Word), ולא בפסקה רגילה של כתביא
+function wordEnter(state, dispatch) {
+  const meta = app.meta
+  if (!meta?.word) return false
+  const { $from, empty } = state.selection
+  const par = $from.parent
+  if (!empty || !par.isTextblock || $from.parentOffset < par.content.size || !['paragraph', 'heading'].includes(par.type.name) || $from.depth !== 1) return false
+  const P = meta.styles.para, cur = par.attrs.style || meta.settings.defaultStyle
+  const next = P[cur]?.next && P[P[cur].next] ? P[cur].next : cur
+  const nst = P[next], level = nst?.outline != null ? Math.min(4, nst.outline + 1) : 0
+  const attrs = { id: newId(), style: next === meta.settings.defaultStyle && !par.attrs.style ? null : next, dir: par.attrs.dir, wnum: next === cur ? par.attrs.wnum : null }
+  const type = level ? schema.nodes.heading : schema.nodes.paragraph
+  if (dispatch) dispatch(state.tr.split($from.pos, 1, [{ type, attrs: level ? { ...attrs, level, numbered: false } : attrs }]).scrollIntoView())
+  return true
 }
 
 export function keyLabel(k) { return keyName(k) }

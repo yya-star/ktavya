@@ -1,10 +1,10 @@
 // הדבקה, העתקה וקיצורי פתיחת ביאור בהקלדה.
 // משותף לעורך הראשי, לעורכי הביאורים ולשולחן הביאורים (דרך app.transformPasted / app.handlePaste / app.triggerInput).
 import { Fragment, Slice } from 'prosemirror-model'
-import { schema } from '../schema.js'
+import { schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { createNote } from './notes.js'
-import { TextTools } from '../ui/texttools.js'
+import { TextTools } from '../ui/styles/texttools.js'
 
 // סימונים שנשמרים בהדבקה "התאמה לסגנון": רק סימוני תוכן, לא עיצוב חיצוני
 const KEEP_MARKS = new Set(['bold', 'italic', 'underline', 'sup', 'sub', 'anchor', 'dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note'])
@@ -70,7 +70,7 @@ export class PasteFilters {
       if (TextTools.smartInput(view, text)) return true
       if (!app.meta.settings.triggers) return false
       const s = app.meta.systems.find(x => x.open && x.open === text)
-      if (!s) return false
+      if (!s || view.state.doc.type.name === 'note') return false
       app.lastSys = s.id
       return createNote(view, s.id)
     }

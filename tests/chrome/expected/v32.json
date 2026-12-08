@@ -1,0 +1,93 @@
+{
+ "defaults": {
+  "writeLayout": "pages",
+  "pageWriteActive": true,
+  "strip": true,
+  "stripPlace": "top",
+  "typed": true
+ },
+ "strip_bottom": {
+  "place": "bottom",
+  "parent": "body",
+  "beforeStatus": true
+ },
+ "strip_side": {
+  "place": "side",
+  "parent": "workspace",
+  "beforeStatus": false
+ },
+ "strip_top": {
+  "place": "top",
+  "parent": "body",
+  "beforeStatus": false
+ },
+ "collapse": {
+  "collapsed": true,
+  "buttonsHidden": true,
+  "pref": true
+ },
+ "expand": true,
+ "stripOff": true,
+ "rule": {
+  "found": true,
+  "color": "rgb(51, 102, 153)",
+  "space": "5pt",
+  "other": "rgb(155, 143, 124)"
+ },
+ "rulePersist": [
+  62,
+  "full",
+  null
+ ],
+ "pageCheck": true,
+ "deskChapter": "b",
+ "deskNested": "a",
+ "styleSearch": [
+  "כותרת 1",
+  "כותרת 2",
+  "כותרת 3",
+  "כותרת 4"
+ ],
+ "styleCard": {
+  "title": "עריכת הסגנון · גוף",
+  "specimen": true,
+  "impact": true,
+  "preview": "15pt",
+  "saved": 15,
+  "undone": true
+ },
+ "noteOpen": true,
+ "otherShortcut": {
+  "notes": 0,
+  "closed": true
+ },
+ "shiftF4": {
+  "notes": 1,
+  "nestedSystem": true
+ },
+ "labelBack": {
+  "has": true,
+  "title": "חזרה למקום הכתיבה",
+  "closed": true
+ },
+ "fix": {
+  "opened": true,
+  "applied": true,
+  "noteKept": 3
+ },
+ "printWrite": {
+  "printed": 1,
+  "sheets": true
+ },
+ "header": true,
+ "wordObjects": [
+  "image",
+  "box:BOX CONTENT Bold"
+ ],
+ "wordSave": {
+  "txbx": 4,
+  "drawing": 2,
+  "pict": 1,
+  "edited": true
+ }
+}

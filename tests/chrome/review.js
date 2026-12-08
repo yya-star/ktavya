@@ -1,7 +1,7 @@
 // 2.5: כלי סקירה ומעבר (מ־1.4): סימניות, נקודת שחזור והשוואת גרסאות, בדיקת חיבור, ניסיון עימוד, קפיצה לעמוד,
 // ספירת מילים, חיפוש (חפיפה, מילה שלמה, ביטוי שגוי, ניקוד), החלפת הכל, מלכודת Tab בחלון
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const {example}=await import('ky/src/examples.js');const {makeTab,addTab}=await import('ky/src/fileops.js')
+const {example}=await import('ky/src/doc/examples.js');const {makeTab,addTab}=await import('ky/src/io/fileops.js')
 const {runCommand}=await import('ky/src/commands.js');const {TextSelection}=await import('prosemirror-state')
 const out={};const T=async(k,f)=>{try{out[k]=await f()}catch(e){out[k]='THROW '+e.message}}
 const dlg=()=>[...document.querySelectorAll('.dlg')].at(-1)
@@ -54,7 +54,7 @@ await T('trial',async()=>{
 await T('wordcount',async()=>{runCommand('word_count');await w(200);const t=dlg()?.innerText||'';await closeAll();return {hasNums:(t.match(/\d+/g)||[]).length>=2}})
 await T('goto',async()=>{app.ui.setView('pages');await w(2500);runCommand('goto_page');await w(200);const d=dlg();const i=d.querySelector('input');if(i){i.value='2';i.dispatchEvent(new Event('input'));(btn(d,'מעבר')||btn(d,'קפיצה')||d.querySelector('.dlg-foot button')).click()}await w(500);const r={dialog:!!i};await closeAll();app.ui.setView('write');await w(300);return r})
 await T('search',async()=>{
-  const {search}=await import('ky/src/ui/find.js');const S=v.state.schema
+  const {search}=await import('ky/src/ui/shell/find.js');const S=v.state.schema
   const mk=s=>S.nodes.doc.create(null,[S.nodes.paragraph.create(null,S.text(s))])
   const n=(s,q,o={})=>search(mk(s),q,o).length
   return {overlap:n('אאאא','אא'),word:n('דף 12 דף12 דף','דף',{word:true}),badRe:n('abc','(',{regex:true}),re:n('שבת 5:3 שבת','\\d+',{regex:true}),

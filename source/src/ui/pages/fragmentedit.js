@@ -1,0 +1,41 @@
+import { app } from '../../ctx.js'
+import { el } from '../../util.js'
+import { dialog } from '../dom.js'
+
+// Each input corresponds to one marked run in the visible fragment. Preserve
+// embedded note anchors, marks and boundaries outside the edited fragment.
+export function editPrintedFragment(piece) {
+  const tab=app.tab, view=app.view, original=view.state.doc
+  const id=piece.dataset.flowId
+  let node, start
+  original.descendants((n,pos)=>{
+    if(!node && n.attrs.id===id){node=n;start=pos+1;return false}
+    return !node
+  })
+  if(!node?.inlineContent) return false
+  const from=Number(piece.dataset.from), to=Number(piece.dataset.to), edits=[]
+  const body=el('div',{class:'box-runs'})
+  node.forEach((child,offset)=>{
+    if(!child.isText) return
+    const lo=Math.max(from,offset),hi=Math.min(to,offset+child.nodeSize)
+    if(lo>=hi) return
+    const text=child.text.slice(lo-offset,hi-offset)
+    const field=el('textarea',{rows:2,dir:'auto'},text)
+    body.append(el('label',{},'קטע '+(edits.length+1),field))
+    edits.push({lo:start+lo,hi:start+hi,marks:child.marks,text,field})
+  })
+  if(!edits.length) return false
+  dialog({title:'תיקון טקסט בעמוד הספר',body,buttons:[
+    {label:'עדכון בעמוד',cls:'pri',click:()=>{
+      if(app.tab!==tab || view.state.doc!==original){app.toast('החיבור השתנה. יש לפתוח מחדש את הקטע.');return}
+      const tr=view.state.tr
+      for(const edit of edits.reverse()){
+        const text=edit.field.value.replace(/[\r\n]+/g,' ')
+        if(text===edit.text) continue
+        if(text) tr.replaceWith(edit.lo,edit.hi,view.state.schema.text(text,edit.marks))
+        else tr.delete(edit.lo,edit.hi)
+      }
+      if(tr.docChanged) view.dispatch(tr)
+    }},{label:'ביטול'}]})
+  return true
+}

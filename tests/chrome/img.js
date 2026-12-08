@@ -1,7 +1,7 @@
 // 2.2: תמונות בעמודים – עטיפה, ראש ותחתית עמוד, חיתוך, כיתוב, דף שער, כותרת רצה
 const {layoutDocument}=await import('ky/src/layout/layout.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const e=example('writing'),N=schema.nodes
 const tpl=window.TPL||'regular'

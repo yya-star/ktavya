@@ -2,7 +2,7 @@
 // לפי אחת משתי אסטרטגיות: "גוף למעלה, ביאורים למטה" (flow/footlayout.js) או לפי קבוצות (flow/grouplayout.js).
 // כל קטע מחזיק טווח חצי־פתוח בצומת המקור, ובסוף נבדק שכל הטווחים מכוסים ברצף בלי פערים.
 import {computeNumbering} from '../editor/plugins.js'
-import {docCSS} from '../docstyles.js'
+import {docCSS} from '../doc/docstyles.js'
 import {makeSerializer, pageLabel} from './layout.js'
 import {elem, Stream} from './flow/stream.js'
 import {FlowRecords} from './flow/records.js'

@@ -1,8 +1,8 @@
 // 2.5: עריכה בסיסית: קיצורי מקלדת לעיצוב (Ctrl+B/I/U), ביטול וביצוע מחדש, טבלה (הוספה, שורה, עמודה, מיזוג, פיצול, מחיקה),
 // תוכן עניינים, תווים מיוחדים (חלון ולחיצה), בדיקת איות, חלונית מבנה (לחיצה על כותרת), סגנון פסקה מחלונית הסגנונות, רשימות
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const F=await import('ky/src/fileops.js');const {runCommand,handleKey}=await import('ky/src/commands.js')
-const {newDocMeta}=await import('ky/src/model.js');const {TextSelection}=await import('prosemirror-state')
+const F=await import('ky/src/io/fileops.js');const {runCommand,handleKey}=await import('ky/src/commands.js')
+const {newDocMeta}=await import('ky/src/doc/model.js');const {TextSelection}=await import('prosemirror-state')
 const out={};const T=async(k,f)=>{try{out[k]=await f()}catch(e){out[k]='THROW '+e.message}}
 F.addTab(F.makeTab(F.emptyDoc('עריכה'),newDocMeta()));await w(400)
 const v=app.view,S=v.state.schema

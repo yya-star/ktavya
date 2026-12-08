@@ -1,0 +1,186 @@
+{
+ "flow": {
+  "start": {
+   "focusInEditor": true,
+   "text": "חיבור חדש",
+   "blocks": "heading1:חיבור חדש | paragraph:",
+   "errToast": "",
+   "errors": 0
+  },
+  "typed": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | paragraph:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "heads": [
+   [
+    "h1",
+    true,
+    "heading1"
+   ],
+   [
+    "h2",
+    true,
+    "heading2"
+   ],
+   [
+    "h3",
+    true,
+    "heading3"
+   ],
+   [
+    "h4",
+    true,
+    "heading4"
+   ],
+   [
+    "h1",
+    true,
+    "heading1"
+   ]
+  ],
+  "clicks": [
+   "h2:ok",
+   "h1:ok",
+   "h3:ok"
+  ],
+  "clickState": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | heading3:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "note": {
+   "ins": true,
+   "inner": true,
+   "r1": true,
+   "r2": true
+  },
+  "noteState": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | heading1:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "after": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם נוסף",
+   "blocks": "heading1:חיבור חדש | heading1:שלום עולם נוסף",
+   "errToast": "",
+   "errors": 0
+  }
+ },
+ "pages": {
+  "start": {
+   "focusInEditor": true,
+   "text": "חיבור חדש",
+   "blocks": "heading1:חיבור חדש | paragraph:",
+   "errToast": "",
+   "errors": 0
+  },
+  "typed": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | paragraph:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "heads": [
+   [
+    "h1",
+    true,
+    "heading1"
+   ],
+   [
+    "h2",
+    true,
+    "heading2"
+   ],
+   [
+    "h3",
+    true,
+    "heading3"
+   ],
+   [
+    "h4",
+    true,
+    "heading4"
+   ],
+   [
+    "h1",
+    true,
+    "heading1"
+   ]
+  ],
+  "clicks": [
+   "h2:ok",
+   "h1:ok",
+   "h3:ok"
+  ],
+  "clickState": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | heading3:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "note": {
+   "ins": true,
+   "inner": true,
+   "r1": true,
+   "r2": true
+  },
+  "noteState": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם",
+   "blocks": "heading1:חיבור חדש | heading1:שלום עולם",
+   "errToast": "",
+   "errors": 0
+  },
+  "after": {
+   "focusInEditor": true,
+   "text": "חיבור חדששלום עולם נוסף",
+   "blocks": "heading1:חיבור חדש | heading1:שלום עולם נוסף",
+   "errToast": "",
+   "errors": 0
+  }
+ },
+ "cold": {
+  "tabs": [
+   "חיבור חדש",
+   "חיבור חדש",
+   "חיבור חדש",
+   "מסמך א"
+  ],
+  "active": "מסמך א",
+  "word": true,
+  "title": "מסמך א – כתביא"
+ },
+ "inbox": {
+  "tabs": [
+   "חיבור חדש",
+   "חיבור חדש",
+   "חיבור חדש",
+   "מסמך א",
+   "מסמך ב"
+  ],
+  "active": "מסמך ב",
+  "word": true,
+  "title": "מסמך ב – כתביא ·a2"
+ },
+ "ack": true,
+ "titleAfter": "מסמך ב – כתביא",
+ "wordHead": {
+  "out": [
+   "h1:true",
+   "h2:true",
+   "style_body:false"
+  ],
+  "errors": 0,
+  "errToast": ""
+ }
+}

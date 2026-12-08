@@ -2,11 +2,13 @@
 import {listLabels, leadRange} from '../../editor/plugins.js'
 import {elem, boundaries} from './stream.js'
 import {Bidi} from '../../editor/bidi.js'
+import {sideConf, styleSide, decorateRule, ruleStyle} from '../../doc/notelook.js'
 
 export class FlowRecords {
   // ctx: {doc, meta, num, ser, sys, sectionFor, template}
   constructor(ctx){
     Object.assign(this,ctx)
+    this.seriesRules = this.meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace)
     this.expected=new Map()   // מפתח יחידה → סוף הטווח שלה (לבדיקת הכיסוי בסוף)
     this.listInfo=new Map(listLabels(ctx.doc).map(l=>[l.pos,l.label]))
     this.seq=0
@@ -25,6 +27,13 @@ export class FlowRecords {
     Object.assign(box.dataset,{flowId:key,from:String(from),to:String(to)})
     const part=n.inlineContent?n.content.cut(Math.min(from,n.content.size),Math.min(to,n.content.size)):n.content
     const el=sec?this.renderNote(n,sec,max,from,to,part):this.renderBlock(n,absolute,max,from,to,part)
+    if (sec && this.seriesRules && sec.position !== 'margin') {
+      box.dataset.series = n.attrs.sys
+      const rule = elem('div','pw-sep series-rule')
+      rule.dataset.k = ruleStyle(this.meta,n.attrs.sys)
+      decorateRule(rule,this.sys(n.attrs.sys))
+      box.append(rule)
+    }
     if(float&&!from){
       // התמונה צפה בתחילת הפסקה, והקטע גבוה לפחות כמוה
       const fig=this.ser.serializeNode(float);el.prepend(fig);el.classList.add('has-float');box.classList.add('flow-float')
@@ -47,6 +56,7 @@ export class FlowRecords {
     if(stop>from){const span=elem('span','lead');span.append(ser.serializeFragment(n.content.cut(from,stop)));p.append(span,ser.serializeFragment(n.content.cut(stop,Math.min(to,n.content.size))))}
     else p.append(ser.serializeFragment(part))
     if(to<max)p.style.textAlignLast='justify'
+    if(sec.position==='margin')styleSide(p,this.sideLook||(this.sideLook=sideConf(this.meta)),system.color||'#555')
     return p
   }
 
@@ -89,7 +99,9 @@ export class FlowRecords {
   groups(range=[0,Infinity]){
     const groups=[],endRecords=[]
     const kids=[];this.doc.forEach((block,pos,bi)=>kids.push([block,pos,bi]))
-    const brk=()=>{if(groups.length&&!groups.at(-1).break)groups.push({break:true})}
+    const brk=parity=>{if(!groups.length)return;if(!groups.at(-1).break)groups.push({break:true});if(parity)groups.at(-1).parity=parity}
+    // 3.3: פתיחת פרק – כותרת עד רמה מסוימת מתחילה בעמוד חדש / בעמוד אי־זוגי / זוגי
+    const cs=this.meta.layout.chapterStart,csMode=cs&&cs.mode&&cs.mode!=='none'?cs.mode:null,csLevel=cs?.level||1
     let float=null
     for(let j=0;j<kids.length;j++){
       const [block,pos,bi]=kids[j]
@@ -98,6 +110,7 @@ export class FlowRecords {
       if(type==='page_break'){groups.push({break:true});continue}
       // ליטוש עמוד (מ־2.2): פסקה שמתחילה בעמוד חדש
       if(block.attrs.breakBefore)brk()
+      if(csMode&&type==='heading'&&block.attrs.level<=csLevel)brk(csMode==='page'?null:csMode)
       // תמונה בעטיפת טקסט נצמדת לפסקה שאחריה
       if(type==='image'&&block.attrs.wrap==='around'&&block.attrs.anchor==='para'){
         const nx=kids[j+1]
@@ -114,6 +127,7 @@ export class FlowRecords {
       const gi=groups.length
       block.descendants((n,off)=>{
         if(n.type.name!=='note')return true
+        if (this.sys(n.attrs.sys).nestedOnly) return false
         const s=this.sectionFor.get(n.attrs.sys)
         if(!s||s.position==='hidden')return false
         if(s.position==='inline')return true

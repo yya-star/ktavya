@@ -1,8 +1,8 @@
 // 2.6: מה שנלקח מגרסת הביקורת החיצונית – איתור כותרת, חיפוש פקודות בתיאור, טווח הדפסה, מידות עמוד מותאמות, בירור פרטי בבדיקת חיבור
 const {app}=await import('ky/src/ctx.js')
 const {runCommand}=await import('ky/src/commands.js')
-const {schema}=await import('ky/src/schema.js')
-const {pageSizes}=await import('ky/src/model.js')
+const {schema}=await import('ky/src/doc/schema.js')
+const {pageSizes}=await import('ky/src/doc/model.js')
 const w=ms=>new Promise(r=>setTimeout(r,ms));const out={}
 const v=app.view
 const H=(t,l)=>schema.nodes.heading.create({id:'h'+Math.random().toString(36).slice(2,7),level:l},schema.text(t))

@@ -1,6 +1,6 @@
 const {layoutDocument}=await import('ky/src/layout/layout.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const kind=window.KIND||'mb-right'
 const e=example(kind)

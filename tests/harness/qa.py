@@ -23,7 +23,7 @@ def coords():
  return {dx2:lines.length>1?Math.round((lines[1]-second)*100)/100:null,dx3:lines.length>2?Math.round((lines[2]-lines[0])*100)/100:null,lines:lines.length,width:p.clientWidth,indent:p.style.getPropertyValue('--ky-indent')}
  }))()""")
 def fixture(filename):
- data=module("import('ky/src/storage.js').then(m=>m.serializeTab(__ky.tab,__ky.view.state))")
+ data=module("import('ky/src/io/storage.js').then(m=>m.serializeTab(__ky.tab,__ky.view.state))")
  Path('project/examples/'+filename+'.ktav').write_text(json.dumps(data,ensure_ascii=False,indent=1))
 def audit():
  return js("""(()=>{const root=document.querySelector('.pages-wrap'),d=__ky.view.state.doc,source=new Map(),comp=new Map(),segments={};

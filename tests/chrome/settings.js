@@ -1,7 +1,7 @@
 // 2.5: כל הגדרה בחלון ההגדרות: בכל לשונית, כל רשימה (עד 6 ערכים) וכל תיבת סימון מופעלות; אחר כך עימוד בכל התבניות
 // בלי שגיאות, ו"ביטול" מחזיר את ההגדרות של החיבור. גם מלאי שמות ההגדרות (להשוואה בין גרסאות).
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const F=await import('ky/src/fileops.js');const {example}=await import('ky/src/examples.js')
+const F=await import('ky/src/io/fileops.js');const {example}=await import('ky/src/doc/examples.js')
 const errs=[];window.addEventListener('error',e=>errs.push(String(e.message)));{const ce=console.error;console.error=(...a)=>{errs.push(a.map(x=>x&&x.message||String(x)).join(' ').slice(0,160));ce(...a)}}
 const e=example('mb-left');F.addTab(F.makeTab(e.doc,e.meta));await w(500)
 const before=JSON.stringify({s:app.meta.systems,l:app.meta.layout,st:app.meta.settings,y:app.meta.styles})

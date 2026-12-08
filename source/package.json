@@ -1,6 +1,6 @@
 {
   "name": "ktavya",
-  "version": "2.6.0",
+  "version": "3.3.0-beta",
   "description": "Ktavya - Hebrew word processor for Torah works with live book layout",
   "scripts": {
     "build": "python build.py",

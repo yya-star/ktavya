@@ -15,7 +15,7 @@ export class FootLayout {
     this.items=[]                                   // רצף הגוף: {rec,gi,heading} / {break:true} / ביאורי סוף {end:true}
     this.laneRecs={right:[],left:[],bottom:[],margin:[]}
     groups.forEach((gr,gi)=>{
-      if(gr.break){this.items.push({break:true});return}
+      if(gr.break){this.items.push(gr.parity?{break:true,parity:gr.parity}:{break:true});return}
       if(gr.body.length)this.items.push({rec:gr.body[0],gi,heading:gr.heading,float:gr.pageFloat,keep:gr.keep,keepNext:gr.keepNext,nudge:gr.nudge})
       else for(const r of gr.bottom)this.items.push({rec:r,gi,end:true})
       if(gr.body.length)for(const lane of ALL_LANES)for(const r of gr[lane])this.laneRecs[lane].push(r)
@@ -171,8 +171,13 @@ export class FootLayout {
     while(this.cur.bi<this.items.length||ALL_LANES.some(x=>this.lanes[x].pending)||this.carry.length){
       if(this.yieldTo&&performance.now()-t0>30){await this.yieldTo();t0=performance.now()}
       const snap=this.snapshot()
-      while(this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
+      while(this.isBreak(this.cur.bi)){if(this.items[this.cur.bi].parity)this.needParity=this.items[this.cur.bi].parity;this.cur={bi:this.cur.bi+1,k:0}}
       this.startPage()
+      // 3.3: פרק שצריך להתחיל בעמוד אי־זוגי/זוגי – עמוד ריק לפניו
+      if(this.needParity){
+        const odd=flow.pageIndex%2===1,want=this.needParity;this.needParity=null
+        if(odd!==(want==='odd')){this.notes.remove();flow.page.classList.add('blank-page');this.pageLog.push({snap,dep:this.depGi(snap.ledger)});continue}
+      }
       const fl0=this.hasFloats?[[...this.pageFloats],[...this.deferred]]:null
       let {best,stopAtBreak}=this.findCut()
       if(best)best=this.adjustCut(best)
@@ -388,7 +393,7 @@ export class FootLayout {
   advance(best,stopAtBreak,led,placed=0){
     const before=this.cur,items=this.items
     if(best.bi<items.length){const last=this.lastEnd(best.bi);this.cur=best.e>=last?{bi:best.bi+1,k:0}:{bi:best.bi,k:best.e}}
-    if(stopAtBreak&&this.cur.bi<items.length&&this.isBreak(this.cur.bi))this.cur={bi:this.cur.bi+1,k:0}
+    if(stopAtBreak&&this.cur.bi<items.length&&this.isBreak(this.cur.bi)){if(items[this.cur.bi].parity)this.needParity=items[this.cur.bi].parity;this.cur={bi:this.cur.bi+1,k:0}}
     if(before.bi===this.cur.bi&&before.k===this.cur.k&&!led.length&&!this.pieces.length&&!placed)throw Error('העימוד נתקע: קטע אינו נכנס לעמוד')
   }
 }

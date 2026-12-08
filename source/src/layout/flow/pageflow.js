@@ -2,6 +2,7 @@
 import {geometry, pageLabel} from '../layout.js'
 import {elem, px} from './stream.js'
 import {MM} from '../../util.js'
+import {ruleStyle, sideConf, sideIsLeft} from '../../doc/notelook.js'
 
 export class PageFlow {
   // lanes: מספר העמודות בעמוד; ledger: רישום הקטעים שצוירו [מפתח, מ־, עד]
@@ -22,6 +23,7 @@ export class PageFlow {
     if(g.ch<80||g.cw<100)throw Error('השוליים אינם משאירים די שטח בעמוד')
     const page=this.page=elem('article','page adaptive-page pv ky-doc');page.dataset.page=String(this.pageIndex)
     Object.assign(page.style,{width:px(g.pw),height:px(g.ph)})
+    page.dataset.rule=meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace)?'none':ruleStyle(meta);page.style.setProperty('--rw',(Math.max(.05,Math.min(1,meta.layout.ruleWidth||.33))*100)+'%')
     this.stage.append(page);this.pages.push(page)
     const frame=elem('div','flow-frame')
     Object.assign(frame.style,{right:px(g.mR),top:px(g.top),width:px(g.cw),height:px(g.ch),gridTemplateColumns:'repeat('+lanes+',minmax(0,1fr))'})
@@ -29,8 +31,9 @@ export class PageFlow {
     for(let i=0;i<lanes;i++){const c=elem('div','flow-column');this.cols.push(c);frame.append(c)}
     this.col=this.cols[0]
     const margin=this.margin=elem('div','flow-margin')
-    const marginW=(g.spineRight?g.mL:g.mR)-3*MM
-    Object.assign(margin.style,{top:px(g.top),width:px(Math.max(1,marginW)),[g.spineRight?'left':'right']:px(1*MM)})
+    const onLeft=sideIsLeft(sideConf(meta).side,g.spineRight);margin.dataset.side=onLeft?'l':'r'
+    const marginW=(onLeft?g.mL:g.mR)-3*MM
+    Object.assign(margin.style,{top:px(g.top),width:px(Math.max(1,marginW)),[onLeft?'left':'right']:px(1*MM)})
     page.append(margin)
     if(P.header){const h=elem('div','phead'+(P.headerRule?' rule':''));h.append(elem('span','',P.headerText&&!['title','auto'].includes(P.headerText)?P.headerText:meta.title));Object.assign(h.style,{top:px(Math.max(2,g.top-(P.headerGap??9)*MM)),right:px(g.mR),width:px(g.cw)});page.append(h)}
     if(P.pageNum && P.pageNum!=='none'){

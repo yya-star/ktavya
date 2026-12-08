@@ -1,7 +1,7 @@
 // 2.6: עיצוב בסיסי כמו ב־Word – ריווח שורות, רווח לפני/אחרי, הזחות, הגדלת גופן, מברשת עיצוב, ¶, וצורת המפרשים
 const {app}=await import('ky/src/ctx.js')
 const {runCommand,commands}=await import('ky/src/commands.js')
-const {schema}=await import('ky/src/schema.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {TextSelection}=await import('prosemirror-state')
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const out={}

@@ -2,7 +2,7 @@
 import { app } from '../ctx.js'
 import { handleKey, runCommand } from '../commands.js'
 import { toast } from '../ui/dom.js'
-import * as F from '../fileops.js'
+import * as F from '../io/fileops.js'
 import { installDirectionKeys } from '../editor/bidi.js'
 
 const OPENABLE = /\.(ktav|json|txt|md|html?|docx)$/i
@@ -48,7 +48,12 @@ export class GlobalEvents {
     const flush = F.preservePendingEdits
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
     window.addEventListener('pagehide', flush)
-    window.addEventListener('beforeunload', () => { flush() })
+    // 3.1: X / Alt+F4 בחלון היישום – אם יש מסמך שלא נשמר לקובץ, הדפדפן שואל לפני סגירה
+    window.addEventListener('beforeunload', e => {
+      flush()
+      if (app.exiting || app.prefs?.confirmExit === false) return
+      if (app.tabs?.some(t => t.dirty)) { e.preventDefault(); e.returnValue = '' }
+    })
   }
 
   // גרירת קובץ לחלון

@@ -1,7 +1,7 @@
 // 2.5: ייצוא Word של כל 9 הדוגמאות ושל מסמך עם כל סוגי התוכן; הקבצים נבדקים אחר כך מחוץ לדפדפן
 // (python-docx קורא את ה־XML, ו־LibreOffice פותח וממיר לטקסט) – ראו docxcheck.py
-const {exportDOCX}=await import('ky/src/export.js')
-const {example,catalog}=await import('ky/src/examples.js')
+const {exportDOCX}=await import('ky/src/io/export.js')
+const {example,catalog}=await import('ky/src/doc/examples.js')
 const toB64=async blob=>{const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode(...buf.subarray(i,i+0x8000));return btoa(s)}
 const files={},probe={}
 for(const c of catalog){const k=c.id||c.key||c[0]||c;const e=example(k);if(!e)continue

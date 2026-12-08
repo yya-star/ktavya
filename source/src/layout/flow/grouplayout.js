@@ -8,7 +8,12 @@ export class GroupLayout {
 
   placeGroup(group){
     const f=this.flow
-    if(group.break){if(f.col.children.length)f.newPage();return}
+    if(group.break){
+      if(f.col.children.length)f.newPage()
+      // 3.3: פתיחת פרק בעמוד אי־זוגי/זוגי
+      if(group.parity&&(f.pageIndex%2===1)!==(group.parity==='odd')){f.page.classList.add('blank-page');f.newPage()}
+      return
+    }
     const body=new Stream(group.body),r=new Stream(group.right),l=new Stream(group.left),bottom=new Stream(group.bottom),m=new Stream(group.margin)
     const all=[body,r,l,bottom,m]
     let first=true

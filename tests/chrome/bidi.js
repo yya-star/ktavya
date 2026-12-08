@@ -12,5 +12,5 @@ document.activeElement.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftLeft'
 const afterKey=v.state.doc.firstChild.attrs.dir
 __ky.ui.setView('split');await new Promise(r=>setTimeout(r,3500))
 const pageRuns=[...document.querySelectorAll('.pages-pane .ltr-run')].map(x=>x.textContent)
-const {exportDOCX}=await import('ky/src/export.js').catch(()=>({}))
+const {exportDOCX}=await import('ky/src/io/export.js').catch(()=>({}))
 return {runs,dir2,afterKey,pageRuns}

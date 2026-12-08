@@ -6,7 +6,7 @@ const puppeteer=require('puppeteer-core'),fs=require('fs')
   const p=await b.newPage();await p.setViewport({width:1400,height:950})
   await p.goto('file://'+html);await new Promise(r=>setTimeout(r,2500))
   const docx=await p.evaluate(async()=>{
-    const {app}=await import('ky/src/ctx.js'),{schema}=await import('ky/src/schema.js'),{newId}=await import('ky/src/util.js'),{exportDOCX}=await import('ky/src/export.js')
+    const {app}=await import('ky/src/ctx.js'),{schema}=await import('ky/src/doc/schema.js'),{newId}=await import('ky/src/util.js'),{exportDOCX}=await import('ky/src/io/export.js')
     const N=schema.nodes,c=document.createElement('canvas');c.width=600;c.height=400;const g=c.getContext('2d');g.fillStyle='#4a6';g.fillRect(0,0,600,400);g.fillStyle='#c84';g.beginPath();g.arc(300,200,120,0,7);g.fill()
     const src=c.toDataURL(),P=(t,a={})=>N.paragraph.create({id:newId(),...a},schema.text(t)),txt='המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה '.repeat(9)
     const doc=N.doc.create(null,[N.title_page.create({id:newId()},[P('שם הספר',{align:'center',size:32}),P('המחבר',{align:'center',size:16})]),N.heading.create({id:newId(),level:1},schema.text('פרק ראשון')),P(txt),N.image.create({id:newId(),src,natW:600,natH:400,width:35,wrap:'around',align:'right',caption:'עטיפה'}),P(txt+txt),N.image.create({id:newId(),src,natW:600,natH:400,width:50,anchor:'top',cropL:15,cropR:15,caption:'ראש העמוד'}),P(txt),P(txt),P(txt)])

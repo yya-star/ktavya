@@ -34,6 +34,14 @@ const SUITE=[
   S('docxreal',null,{},{fix:true}),S('docxout',null,{},{post:'docxcheck'}),S('keys','keys.js',{},{node:true,timeout:600}),
   // 2.6
   S('office26'),S('mbnone'),S('gpt26'),
+  // 2.7
+  S('wordbridge'),S('fromword'),
+  // 2.8
+  S('pagewrite'),
+  // 2.9
+  S('pagewrite2'),S('inbox','inbox.js',{},{node:true}),S('startup211','startup211.js',{},{node:true}),S('v212','v212.js',{},{node:true}),S('restore213','restore213.js',{},{node:true}),S('v214','v214.js',{},{node:true}),S('v215','v215.js',{},{node:true}),S('leaflet30','leaflet30.js',{},{node:true}),S('libs30','libs30.js',{},{node:true}),S('v31','v31.js',{},{node:true,timeout:600}),S('v32',null,{},{defaults:true,fixv32:true}),S('v33','v33.js',{},{node:true,timeout:600}),
+  // 2.10: מצב תאימות Word
+  S('wordmode',null,{},{fixw:true}),
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP=new Set(['b64','ms','t','time','dt','elapsed','files'])
@@ -54,7 +62,11 @@ async function runScenario(browser,t){
   p.on('console',m=>{if(m.type()==='error'&&!/favicon|net::ERR/.test(m.text()))errs.push(m.text().slice(0,200))})
   await p.evaluateOnNewDocument(()=>{const ce=console.error;console.error=(...a)=>ce(...a.map(x=>x instanceof Error?'Error: '+x.message:x))})
   for(const [k,v] of Object.entries(t.env))await p.evaluateOnNewDocument((k,v)=>{window[k]=/^\d+$/.test(v)?+v:v},k,v)
+  // 3.2: ברירת המחדל היא תצוגת דפים וסרגל ביאורים. הבדיקות הישנות נבנו על כתיבה רציפה בלי הסרגל – שומרים עליהן כך (v32 בודק את ברירת המחדל)
+  if(!t.defaults)await p.evaluateOnNewDocument(()=>{try{const k='ktav-studio-prefs',o=JSON.parse(localStorage.getItem(k)||'{}');if(!('writeLayout' in o))o.writeLayout='flow';if(!('noteStrip' in o))o.noteStrip='off';localStorage.setItem(k,JSON.stringify(o))}catch(e){}})
   if(t.fix){const fix={};for(const f of fs.readdirSync(fixdir).filter(f=>f.endsWith('.docx')).sort())fix[f]=fs.readFileSync(path.join(fixdir,f)).toString('base64');await p.evaluateOnNewDocument(f=>{window.FIX=f},fix)}
+  if(t.fixw){const fix={},d=path.join(fixdir,'wordmode');for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.docx')).sort())fix[f]=fs.readFileSync(path.join(d,f)).toString('base64');await p.evaluateOnNewDocument(f=>{window.FIXW=f},fix)}
+  if(t.fixv32){const fix={},d=path.join(fixdir,'v32');for(const f of fs.readdirSync(d))fix[f]=fs.readFileSync(path.join(d,f)).toString('base64');await p.evaluateOnNewDocument(f=>{window.FIXV32=f},fix)}
   if(t.compat)await p.evaluateOnNewDocument(c=>{window.COMPAT=c},JSON.parse(fs.readFileSync(path.join(fixdir,'compat.json'),'utf8')))
   await p.goto('file://'+html);await new Promise(r=>setTimeout(r,2500))
   const code=fs.readFileSync(path.join(here,t.file),'utf8')

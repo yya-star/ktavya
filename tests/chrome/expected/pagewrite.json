@@ -1,0 +1,124 @@
+{
+ "offBefore": false,
+ "active": true,
+ "pages": 15,
+ "wrappers": 15,
+ "exactPages": true,
+ "sides": 12,
+ "heads": true,
+ "firstPage": [
+  "b1966/n9",
+  "b4027/n9",
+  "b6208/n9",
+  "b8525/n11"
+ ],
+ "cmp": [
+  {
+   "kind": 0,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 1,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 2,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 3,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 4,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 5,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 6,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 0,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 1,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 2,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 3,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 4,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 5,
+   "partial": true,
+   "same": true,
+   "exact": true
+  },
+  {
+   "kind": 6,
+   "partial": true,
+   "same": true,
+   "exact": true
+  }
+ ],
+ "allSame": true,
+ "someReused": true,
+ "live": true,
+ "typedInDoc": 1,
+ "undoReachesNote": true,
+ "stillFocused": true,
+ "escBack": true,
+ "arrowDownNext": true,
+ "arrowUpBack": true,
+ "newNoteInPage": true,
+ "emptyNewRemoved": true,
+ "renamed": true,
+ "renameUndone": true,
+ "sep": "orn",
+ "sideAdded": true,
+ "sideCount": 1,
+ "flow": {
+  "wrappers": 0,
+  "cls": false
+ },
+ "handleClosed": "write",
+ "handleOpened": "split",
+ "backOn": true
+}

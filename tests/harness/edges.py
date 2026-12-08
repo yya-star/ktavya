@@ -7,7 +7,7 @@ def page(n):
     example(n);settle()
 open_page(sys.argv[1]);focus_window();page(1)
 # Last second edit, simulate an unavailable asynchronous backing store at exit.
-module("import('ky/src/storage.js').then(m=>{m.store.putDraft=async()=>{throw Error('offline draft store')};return true})")
+module("import('ky/src/io/storage.js').then(m=>{m.store.putDraft=async()=>{throw Error('offline draft store')};return true})")
 caret(js('__ky.view.state.doc.firstChild.nodeSize')+2);paste('שחזור מיידי');old=state()
 open_page(sys.argv[1]);check('S02 exit journal',state()==old,js('__ky.view.state.doc.textContent').find('שחזור מיידי'))
 # Abruptly terminate the Web process after the normal draft has committed.

@@ -1,7 +1,7 @@
 // 2.5: קבצים שנשמרו בכל הגרסאות הקודמות (1.0–2.4) נפתחים: אותו טקסט, אותם ביאורים, בלי אזהרות ובלי שגיאות, ומעומדים לעמודים.
 // הקבצים נוצרו ב־compat-make.js בכל גרסה ונשמרו ב־tests/fixtures/compat/<גרסה>.json
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const F=await import('ky/src/fileops.js');const S=await import('ky/src/storage.js')
+const F=await import('ky/src/io/fileops.js');const S=await import('ky/src/io/storage.js')
 const {layoutDocument}=await import('ky/src/layout/layout.js')
 const out={}
 for(const [ver,files] of Object.entries(window.COMPAT||{})){

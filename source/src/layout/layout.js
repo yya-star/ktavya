@@ -3,11 +3,12 @@
 // העמודים הם חלונות חיתוך לתוך הזרמים, בגבולות שורה, כך ששבירת השורות והיישור זהים לחלוטין
 // בכל מקום, והמדידה נעשית פעם אחת.
 import { DOMSerializer } from 'prosemirror-model'
-import { schema } from '../schema.js'
+import { schema } from '../doc/schema.js'
 import { computeNumbering, listLabels, leadRange, styleOf } from '../editor/plugins.js'
 import { MM, gematria, formatNumber } from '../util.js'
-import { docCSS } from '../docstyles.js'
-import { templateLayout, ensureSystemsAssigned } from '../model.js'
+import { docCSS } from '../doc/docstyles.js'
+import { templateLayout, ensureSystemsAssigned } from '../doc/model.js'
+import { decorateRule, ruleStyle, sideConf, sideIsLeft, styleSide } from '../doc/notelook.js'
 import { ImageFigure } from '../editor/figure.js'
 
 const PT = 96 / 72
@@ -55,6 +56,11 @@ export function makeSerializer(ctx) {
     },
     note(node) {
       const sec = ctx.secOf(node.attrs.sys)
+      if (ctx.sys(node.attrs.sys).nestedOnly) {
+        const span = document.createElement('span'); span.className = 'pw-nested-text'
+        span.append((ctx.num.labels.get(node.attrs.id)?.mark || '‹›') + ' (', ser.serializeFragment(node.content), ')')
+        return { dom: span }
+      }
       const pos = sec ? sec.position : 'hidden'
       if (pos === 'hidden') { const s = document.createElement('span'); s.className = 'nhid'; return { dom: s } }
       if (pos === 'inline') {
@@ -206,11 +212,23 @@ export async function measure(doc, meta, root) {
     el.className = 'ky-doc pv stream sec-stream' + (sec.runIn ? ' runin' : ' sep')
     el.style.cssText = `width:${w}px;font-size:${sec.fontSize}pt;line-height:${lh}px;font-family:"${sec.font}","Noto Serif Hebrew",serif`
     if (sec.position === 'margin') el.classList.add('margin-stream')
-    if (sec.runIn) {
-      const p = document.createElement('p'); p.className = 'secp'
-      ids.forEach((id, i) => { if (i) p.append(' '); p.append(renderNote(id, sec, 'span')) })
-      el.append(p)
-    } else for (const id of ids) el.append(renderNote(id, sec, 'div'))
+    const customRules = meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace) && sec.position !== 'margin'
+    let previous = null, run = null
+    for (const id of ids) {
+      const sid = nodeById.get(id).attrs.sys
+      if (customRules && sid !== previous) {
+        const rule = document.createElement('div')
+        rule.className = 'pw-sep series-rule'; rule.dataset.k = ruleStyle(meta, sid)
+        rule.style.height = rule.dataset.k === 'none' ? '0' : lh + 'px'
+        decorateRule(rule,meta.systems.find(s => s.id===sid))
+        el.append(rule); run = null
+      }
+      if (sec.runIn && !run) { run = document.createElement('p'); run.className = 'secp'; el.append(run) }
+      if (run?.childNodes.length) run.append(' ')
+      const host = run || el
+      host.append(renderNote(id, sec, run ? 'span' : 'div'))
+      previous = sid
+    }
     root.append(el)
     streams.push({ sec, el, ids, cols, w, lh, gap, isSide, margin: sec.position === 'margin' })
   }
@@ -544,7 +562,9 @@ export function buildPages(meta, M, pages, container, opts = {}) {
     if (anyBottom) {
       y += (L.notesGap || 3) * MM
       const rule = document.createElement('div'); rule.className = 'notes-rule'
-      rule.style.cssText = `top:${y - (L.notesGap || 3) * MM / 2}px;right:${g.mR}px;width:${g.cw * (L.ruleWidth || 0.33)}px`
+      const rk = meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace) ? 'none' : ruleStyle(meta); rule.dataset.k = rk
+      const rw = ['full', 'thickthin', 'orn', 'stars', 'dots'].includes(rk) ? g.cw : g.cw * (L.ruleWidth || 0.33)
+      rule.style.cssText = `top:${y - (L.notesGap || 3) * MM / 2}px;right:${g.mR + (rk === 'short' ? 0 : (g.cw - rw) / 2)}px;width:${rw}px`
       page.append(rule)
       // קבוצות
       const groups = []
@@ -590,8 +610,8 @@ export function buildPages(meta, M, pages, container, opts = {}) {
     }
     // כותרות צד
     for (const s of M.streams.filter(s => s.margin)) {
-      const side = s.sec.side || 'outer'
-      const leftSide = side === 'left' || (side === 'outer' && g.spineRight) || (side === 'inner' && !g.spineRight)
+      const look = sideConf(meta)
+      const leftSide = sideIsLeft(look.side, g.spineRight)
       let lastBottom = 0
       for (const mk of M.markers) {
         if (mk.y < pg.y0 || mk.y >= pg.y1) continue
@@ -604,6 +624,8 @@ export function buildPages(meta, M, pages, container, opts = {}) {
           let top = g.top + (mk.y - pg.y0) - s.lh / 2
           top = Math.max(top, lastBottom + 2)
           c.style.cssText = `position:absolute;top:${top}px;width:${s.w}px;${leftSide ? 'left:' + (3 * MM) : 'right:' + (3 * MM)}px;font-size:${s.sec.fontSize}pt;line-height:${s.lh}px;font-family:"${s.sec.font}","Noto Serif Hebrew",serif`
+          c.dataset.side = leftSide ? 'l' : 'r'
+          styleSide(c, look, (meta.systems.find(x => (s.sec.systems || []).includes(x.id)) || {}).color || '#555')
           page.append(c)
           const h = measureHeight(c, s)
           lastBottom = top + h

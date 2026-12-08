@@ -1,0 +1,114 @@
+{
+ "chapter": {
+  "regular:none": {
+   "heads": [
+    1,
+    1,
+    3
+   ],
+   "blank": []
+  },
+  "regular:page": {
+   "heads": [
+    1,
+    2,
+    4
+   ],
+   "blank": []
+  },
+  "regular:odd": {
+   "heads": [
+    1,
+    3,
+    5
+   ],
+   "blank": [
+    2
+   ]
+  },
+  "gemara:none": {
+   "heads": [
+    1,
+    1,
+    3
+   ],
+   "blank": []
+  },
+  "gemara:page": {
+   "heads": [
+    1,
+    2,
+    4
+   ],
+   "blank": []
+  },
+  "gemara:odd": {
+   "heads": [
+    1,
+    3,
+    5
+   ],
+   "blank": [
+    2
+   ]
+  }
+ },
+ "preflight": {
+  "safeFont": true,
+  "missingFont": false,
+  "taamimSafe": true,
+  "kinds": [
+   "תמונה:error:fix",
+   "גופן:error:fix",
+   "ביאור:warn:fix"
+  ],
+  "badge": "⛔ 2 ⚠ 1",
+  "rows": 3,
+  "after": [],
+  "bodyFont": "Noto Serif Hebrew",
+  "emptyNoteGone": true
+ },
+ "nikud": {
+  "found": 1,
+  "sev": "error",
+  "fix": true,
+  "font": "Noto Serif Hebrew",
+  "after": 0
+ },
+ "wizard": {
+  "cards": [
+   "מדפסת בבית או במשרד",
+   "בית דפוס או מכון העתקות",
+   "PDF לשליחה ולקריאה במסך",
+   "קודם להתאים למספר עמודים"
+  ],
+  "step2": "מוכן להדפסה · בדיקה",
+  "cont": "המשך: בית דפוס או מכון העתקות"
+ },
+ "fit": {
+  "now": 8,
+  "target": 7,
+  "f": 97,
+  "pages": 6,
+  "size0": 13,
+  "size1": 12.6,
+  "counted": 6,
+  "undone": true,
+  "impossible": true
+ },
+ "leaflet": {
+  "cont": {
+   "samePage": true,
+   "story": true,
+   "pages": 1,
+   "sel": true
+  },
+  "contUndo": true,
+  "center": true,
+  "top": true,
+  "dist": true,
+  "sameW": true,
+  "ribbon": true
+ },
+ "errors": []
+}

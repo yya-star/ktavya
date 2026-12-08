@@ -1,6 +1,6 @@
-const {exportDOCX}=await import('ky/src/export.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {exportDOCX}=await import('ky/src/io/export.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const e=example('writing')
 const N=schema.nodes

@@ -1,0 +1,36 @@
+{
+ "menuInside": true,
+ "exact": "הדגשה",
+ "typo": true,
+ "typo2": true,
+ "qa": [
+  "open",
+  "save",
+  "|",
+  "undo",
+  "redo",
+  "|",
+  "styles_pane",
+  "settings"
+ ],
+ "qa2": [
+  "save",
+  "open",
+  "|",
+  "print"
+ ],
+ "secHandles": 7,
+ "qaRows": 8,
+ "ribbonHandles": true,
+ "errors": 0,
+ "qaAfterDrag": [
+  "save",
+  "|",
+  "undo",
+  "redo",
+  "|",
+  "styles_pane",
+  "open",
+  "settings"
+ ]
+}

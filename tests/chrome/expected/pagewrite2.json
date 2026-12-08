@@ -1,0 +1,16 @@
+{
+ "shape": "...... ........@0+6. @6+null...... ..@0+29. @29+null........ @0+39. @39+null........ @0+39. @39+null..",
+ "clips": 8,
+ "exact": true,
+ "carries": 4,
+ "liveInCont": true,
+ "typedAt": true,
+ "relocatedToFirst": true,
+ "afterRepag": true,
+ "cmp": [
+  true,
+  true,
+  true
+ ],
+ "exact2": true
+}

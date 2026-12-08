@@ -1,0 +1,78 @@
+{
+ "r0": {
+  "title": "מסמך חדש",
+  "cats": [
+   "ספר תורני",
+   "עלון",
+   "מודעה / הזמנה"
+  ],
+  "leafletCards": [
+   "עלון שבת",
+   "דף מקורות",
+   "עלון מקופל (4 עמודים)",
+   "עמוד ריק"
+  ],
+  "adCards": [
+   "הזמנה",
+   "מודעה"
+  ],
+  "ribbonTab": "leaflet",
+  "paneShown": true,
+  "editorHidden": true,
+  "frames": 6,
+  "textPieces": 13
+ },
+ "before": {
+  "type": "image",
+  "x": 140,
+  "y": 60,
+  "control": true
+ },
+ "r1": {
+  "afterDrag": {
+   "x": 124.1,
+   "y": 70.6
+  },
+  "afterUndo": {
+   "x": 140,
+   "y": 60
+  },
+  "wrap": {
+   "fewerAfterOff": true
+  },
+  "layer": [
+   4,
+   1
+  ],
+  "editing": true,
+  "editorInFrame": true,
+  "hidden": true,
+  "selText": "שלום עולם בעלון",
+  "newFrameText": "שלום עולם בעלון",
+  "editorBack": true,
+  "overflowBefore": true,
+  "chain": 2,
+  "overflowAfter": false,
+  "secondHasText": true,
+  "img": true,
+  "pagesAdded": 2,
+  "pagesUndo": 1,
+  "errors": []
+ },
+ "r2": {
+  "norm": true,
+  "roundtrip": {
+   "frames": true,
+   "blocks": true
+  },
+  "overflowDialog": true,
+  "print": {
+   "pages": 1,
+   "printed": 1,
+   "noHandles": true
+  },
+  "bookPaneHidden": true,
+  "bookEditor": true,
+  "backFrames": 16
+ }
+}

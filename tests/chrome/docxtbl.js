@@ -1,11 +1,11 @@
 // 2.4: ייבוא Word עם טבלאות (באג widthOf ב־2.1–2.3: כל טבלה עצרה את הייבוא לפני התצוגה המקדימה).
 // טבלה רגילה (עם שורת כותרת) וטבלה עם תא ממוזג לרוחב (gridSpan) → docx → פתיחה דרך openFile → תצוגה מקדימה → "המרה לעותק כתביא" → העורך.
 const {app}=await import('ky/src/ctx.js')
-const {exportDOCX}=await import('ky/src/export.js')
-const {readDocx}=await import('ky/src/docx.js')
-const F=await import('ky/src/fileops.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {exportDOCX}=await import('ky/src/io/export.js')
+const {readDocx}=await import('ky/src/io/docx.js')
+const F=await import('ky/src/io/fileops.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const N=schema.nodes

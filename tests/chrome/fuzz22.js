@@ -1,7 +1,7 @@
 // 2.2: חיבורים אקראיים עם תמונות (עטיפה, ראש/תחתית עמוד), ליטוש ודף שער – בכל התבניות; בודק שאין שגיאת עימוד וכיסוי מלא
 const {layoutDocument,segmentMeta}=await import('ky/src/layout/layout.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const N=schema.nodes
 const c=document.createElement('canvas');c.width=300;c.height=200;c.getContext('2d').fillRect(0,0,150,100);const src=c.toDataURL()

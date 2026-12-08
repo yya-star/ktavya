@@ -1,6 +1,6 @@
 // 2.2: תמונה בעורך (הכנסה, סרגל, ידית גודל, מאפיינים, חיתוך), ליטוש עמוד, הפקה לדפוס
 const {app}=await import('ky/src/ctx.js')
-const {schema}=await import('ky/src/schema.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {ImageView}=await import('ky/src/editor/imageview.js')
 const {commands,runCommand}=await import('ky/src/commands.js')
 const wait=ms=>new Promise(r=>setTimeout(r,ms))

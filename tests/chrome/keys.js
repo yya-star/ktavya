@@ -10,7 +10,7 @@ const puppeteer=require('puppeteer-core')
   await p.evaluateOnNewDocument(()=>{window.print=()=>{};window.alert=()=>{};window.confirm=()=>true;window.prompt=()=>null;window.showOpenFilePicker=window.showSaveFilePicker=async()=>{throw new DOMException('x','AbortError')};HTMLInputElement.prototype.click=function(){};HTMLAnchorElement.prototype.click=function(){window.__dl=(window.__dl||0)+1}})
   await p.goto('file://'+html);await new Promise(r=>setTimeout(r,2500))
   const w=ms=>new Promise(r=>setTimeout(r,ms))
-  const info=await p.evaluate(async()=>{const {app}=await import('ky/src/ctx.js');const F=await import('ky/src/fileops.js');const {example}=await import('ky/src/examples.js');const C=await import('ky/src/commands.js')
+  const info=await p.evaluate(async()=>{const {app}=await import('ky/src/ctx.js');const F=await import('ky/src/io/fileops.js');const {example}=await import('ky/src/doc/examples.js');const C=await import('ky/src/commands.js')
     const e=example('writing');F.addTab(F.makeTab(e.doc,e.meta));window.__base=app.view.state.doc;window.__C=C;window.__app=app
     const all={};for(const c of C.commands.values()){const k=(app.prefs.keys||{})[c.id]??c.key;if(k)(all[k]=all[k]||[]).push(c.id)}
     const dups=Object.entries(all).filter(([k,v])=>v.length>1)

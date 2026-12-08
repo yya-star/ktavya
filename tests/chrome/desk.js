@@ -1,6 +1,6 @@
 const {app}=await import('ky/src/ctx.js')
-const {example}=await import('ky/src/examples.js')
-const {makeTab,addTab}=await import('ky/src/fileops.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {makeTab,addTab}=await import('ky/src/io/fileops.js')
 const e=example('writing');addTab(makeTab(e.doc,e.meta));app.ui.setView('notes')
 await new Promise(r=>setTimeout(r,800))
 const side=document.querySelector('.desk-body'),cards=[...document.querySelectorAll('.desk-card')]

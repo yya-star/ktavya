@@ -1,11 +1,12 @@
 // ביאורים והערות: תצוגת ציון, עורך פנימי, פתיחה וסגירה
+import { placeFloating } from '../ui/float.js'
 import { EditorState, TextSelection, NodeSelection, Plugin } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { StepMap } from 'prosemirror-transform'
 import { undo, redo } from 'prosemirror-history'
 import { keydownHandler } from 'prosemirror-keymap'
 import { baseKeymap, toggleMark, chainCommands } from 'prosemirror-commands'
-import { schema } from '../schema.js'
+import { schema } from '../doc/schema.js'
 import { app } from '../ctx.js'
 import { newId, isWordChar } from '../util.js'
 import { refreshNoteLabels } from './plugins.js'
@@ -45,6 +46,11 @@ export function markerPos(state, pos, before=false) {
 
 // ---------- יצירת הערה ----------
 export function createNote(view, sysId, opts = {}) {
+  if (view.state.doc.type.name === 'note' && !opts.nested) return false
+  if (view.state.doc.type.name !== 'note' && app.sys(sysId).nestedOnly) {
+    app.toast('ביאור פנימי מוסיפים מתוך ביאור פתוח')
+    return true
+  }
   const state = view.state
   const sel = state.selection
   if (sel instanceof NodeSelection && sel.node.type.name === 'note') {
@@ -97,19 +103,39 @@ export function toggleNote(sysId) {
     const nv = app.activeInner
     const v = app.activeView()
     if (nv && nv.innerView && v === nv.innerView) {
-      // בשולחן הביאורים: אותו קיצור עובר לביאור הבא מאותה מערכת
-      if (nv.isDesk && nv.node.attrs.sys === sysId) { nv.next?.(); return true }
-      if (nv.node.attrs.sys === sysId) { closeNote(nv); return true }
-      return createNote(nv.innerView, sysId)
+      if (nv.node.attrs.sys !== sysId && app.meta.settings.returnOnOtherSeries === false) {
+        app.toast('אתם בתוך ' + app.sys(nv.node.attrs.sys).name + '. לחזרה לחצו על הציון או על Esc.')
+        return true
+      }
+      if (nv.isDesk) nv.desk.gotoBody(nv.id)
+      else closeNote(nv)
+      return true
     }
     // בגוף: אם הסמן ממש אחרי ציון מאותה מערכת – פתח אותו
     return createNote(app.view, sysId)
   }
 }
 
+export function addNestedNote() {
+  const view = app.activeView()
+  if (app.meta.word || view?.state.doc.type.name !== 'note') {
+    app.toast('ביאור פנימי זמין מתוך ביאור פתוח בחיבור כתביא')
+    return true
+  }
+  let system = app.meta.systems.find(s => s.nestedOnly)
+  if (!system) {
+    system = { id: newId('nested'), nestedOnly: true, role: 'other', name: 'ביאור פנימי',
+      key: '', open: '', close: '', markFmt: 'num', labelFmt: 'num', prefix: '‹', suffix: '›',
+      raise: true, color: '#70418a', edit: 'popup', reset: 'none', markSize: 0.72 }
+    app.meta.systems.push(system)
+    app.metaChanged({ keepEditors: true })
+  }
+  return createNote(view, system.id, { nested: true })
+}
+
 export function closeNote(nv, opts = {}) {
   if (!nv) return
-  if (nv.isDesk) { if (app.activeInner === nv) app.activeInner = null; return }
+  if (nv.isDesk) { nv.desk.gotoBody(nv.id); return }
   const outer = nv.outerView
   let pos
   try { pos = nv.getPos() } catch (e) { pos = null }
@@ -141,6 +167,8 @@ export function closeNote(nv, opts = {}) {
 const openViews = new Set()
 function findNoteViewByInner(inner) {
   for (const nv of openViews) if (nv.innerView === inner) return nv
+  if (app.pageWrite?.live?.innerView === inner) return app.pageWrite.live
+  for (const card of app.desk?.cards?.values() || []) if (card.innerView === inner) return card
   return null
 }
 // מ־2.3: צורת העריכה של מערכת. 'default' (או ריק) = הצורה האחידה שנבחרה בהגדרות לכל הביאורים
@@ -188,7 +216,9 @@ export class NoteView {
       if (this.innerView && this.innerView.dom.contains(e.target)) return
       if (this.box && this.box.contains(e.target)) return
       e.preventDefault(); e.stopPropagation()
-      if (this.innerView) { if (this.keptOpen && !this.innerView.hasFocus()) { this.innerView.focus(); return } closeNote(this); return }
+      const pageNote = app.pageWrite?.live
+      if (pageNote && pageNote.node.attrs.id === this.node.attrs.id) { closeNote(pageNote); return }
+      if (this.innerView) { closeNote(this); return }
       let pos; try { pos = this.getPos() } catch (err) { return }
       if (pos == null) return
       const ov = this.outerView
@@ -201,7 +231,9 @@ export class NoteView {
   outerRoot() { return app.view }
   sysCfg() { return app.sys(this.node.attrs.sys) }
   render() {
-    const sig = this.node.attrs.sys + '|' + (app.labels.get(this.node.attrs.id) || {}).mark + '|' + this.node.textContent + '|' + !!this.innerView + '|' + JSON.stringify(app.sys(this.node.attrs.sys)) + '|' + editMode(this.sysCfg())
+    // 2.8: בתצוגת דפים ביאור שבגוף נערך בתחתית העמוד, ולכן הציון מוצג בלי תוכן
+    const inPage = !!app.pageWrite?.handles(this)
+    const sig = this.node.attrs.sys + '|' + (app.labels.get(this.node.attrs.id) || {}).mark + '|' + this.node.textContent + '|' + !!this.innerView + '|' + JSON.stringify(app.sys(this.node.attrs.sys)) + '|' + editMode(this.sysCfg()) + '|' + inPage
     if (sig === this._sig) return
     this._sig = sig
     const s = this.sysCfg()
@@ -209,15 +241,16 @@ export class NoteView {
     this.dom.dataset.nid = this.node.attrs.id
     this.dom.style.setProperty('--nc', s.color || '#777')
     this.dom.classList.toggle('raise', !!s.raise)
-    this.dom.classList.toggle('inlinemode', editMode(s) === 'inline')
+    this.dom.classList.toggle('inlinemode', editMode(s) === 'inline' && !inPage)
     const l = app.labels.get(this.node.attrs.id)
     const txt = l ? l.mark : ''
     this.labelEl.textContent = txt || '◦'
     this.labelEl.classList.toggle('nomark', !txt)
     const text = this.node.textContent
     this.dom.title = s.name + (text ? ': ' + text.slice(0, 300) : ' (ריקה)')
-    if (editMode(s) === 'inline' && !this.innerView) {
-      this.previewEl.textContent = text ? '(' + text + ')' : ''
+    if ((editMode(s) === 'inline' || this.outerView !== app.view && app.pageWrite?.active) && !this.innerView && !inPage) {
+      this.previewEl.classList.toggle('nested-preview', this.outerView !== app.view)
+      this.previewEl.textContent = text ? ' (' + text + ')' : ''
       this.previewEl.style.display = text ? '' : 'none'
     } else {
       this.previewEl.textContent = ''
@@ -231,6 +264,12 @@ export class NoteView {
   }
   selectNode() {
     this.dom.classList.add('ProseMirror-selectednode')
+    // 2.8: בתצוגת דפים – עוברים לביאור בתחתית העמוד (בחיצים רק בוחרים את הציון)
+    const pw = app.pageWrite
+    if (pw?.handles(this) && !this.innerView) {
+      if (!pw.fromArrow()) { const id = this.node.attrs.id; setTimeout(() => pw.focusNote(id), 0) }
+      return
+    }
     if (!this.innerView) this.open()
     else setTimeout(() => this.innerView && this.innerView.focus(), 0)
   }
@@ -278,6 +317,9 @@ export class NoteView {
       const closeBtn = document.createElement('button')
       closeBtn.className = 'np-close'; closeBtn.textContent = '✕'; closeBtn.title = 'סגירה וחזרה לטקסט'
       closeBtn.addEventListener('mousedown', e => { e.preventDefault(); closeNote(this) })
+      const label = head.querySelector('.np-lab')
+      label.title = 'חזרה למקום הכתיבה'
+      label.addEventListener('mousedown', e => { e.preventDefault(); closeNote(this) })
       head.append(closeBtn)
       const body = document.createElement('div')
       body.className = 'note-pop-body'
@@ -331,6 +373,7 @@ export class NoteView {
     const below = r.bottom + 6
     const h = this.box.offsetHeight || 120
     this.box.style.top = (below + h > window.innerHeight - 10 ? Math.max(10, r.top - h - 6) : below) + 'px'
+    placeFloating(this.dom, this.box, { placement: 'bottom', gap: 6, maxH: false })
   }
   close() {
     if (!this.innerView) return

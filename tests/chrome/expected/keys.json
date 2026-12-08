@@ -1,5 +1,5 @@
 {
- "n": 81,
+ "n": 84,
  "dups": [],
  "bad": [],
  "res": {
@@ -54,6 +54,7 @@
   "Mod-h": "replace ok",
   "Mod-s": "save ok",
   "Mod-Shift-s": "save_as ok",
+  "Mod-w": "close_tab skip",
   "Mod-o": "open ok",
   "Alt-n": "new skip",
   "Mod-Alt-s": "snapshot ok",
@@ -63,6 +64,7 @@
   "F5": "view_write ok",
   "F6": "view_split ok",
   "F7": "view_pages ok",
+  "Shift-F5": "write_pages ok",
   "Mod-=": "zoom_in ok",
   "Mod--": "zoom_out ok",
   "F11": "focus_mode ok",
@@ -71,6 +73,7 @@
   "Mod-g": "goto_page ok",
   "Mod-d": "font_dialog ok",
   "F1": "help ok",
+  "Shift-F4": "note_nested ok",
   "Alt-Shift-s": "styles_pane ok",
   "Mod-1": "note:s1 ok",
   "Mod-Shift-1": "note:s1 ok",

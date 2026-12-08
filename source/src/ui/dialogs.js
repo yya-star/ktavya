@@ -2,16 +2,22 @@
 import { el, clone, MARK_FORMATS, HEADING_FORMATS, newId } from '../util.js'
 import { app } from '../ctx.js'
 import { dialog, confirmDlg, promptDlg, menu } from './dom.js'
-import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, pageSizes, templateLayout, ensureSystemsAssigned } from '../model.js'
+import { fontSelect, canQueryLocal, queryLocal, systemFonts } from '../doc/fonts.js'
+import { RULE_STYLES, ruleStyle, setRuleStyle, SIDE_PLACES, sideConf, setSideConf } from '../doc/notelook.js'
+import { sideHeadsDialog } from './notes/sideheads.js'
+import { makeSortable, moveItem } from './sortable.js'
+import { qaList, QA_DEFAULT } from './shell/titlebar.js'
+import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, pageSizes, templateLayout, ensureSystemsAssigned, BOOK_SPACING, bookSpacingOf } from '../doc/model.js'
 import { commands, shortcutMap, setParaAttrs, effective, eachTextblock, setMarkAttr, WORD_SPACING, wordToLh, lhToWord } from '../commands.js'
 import { keyName, NOTE_EDIT_MODES } from '../editor/notes.js'
-import { RIBBON } from './ribbon.js'
-import { schema } from '../schema.js'
-import { store } from '../storage.js'
-import { MARK_POSITIONS, MARK_GAPS } from '../docstyles.js'
+import { RIBBON } from './shell/ribbon.js'
+import { schema } from '../doc/schema.js'
+import { store } from '../io/storage.js'
+import { MARK_POSITIONS, MARK_GAPS } from '../doc/docstyles.js'
 import { BIDI_MODES } from '../editor/bidi.js'
 
 const sel = (opts, val, on) => {
+  if (opts === 'font-opt' || opts === 'font-req') return fontSelect({ empty: opts === 'font-opt' ? '(ברירת מחדל)' : null, current: val == null ? '' : String(val) }, on)
   const s = el('select', {})
   for (const [k, n] of opts) s.append(el('option', { value: k }, n))
   s.value = val == null ? '' : String(val)
@@ -28,17 +34,17 @@ const chk = (val, on, label) => el('label', { style: { display: 'inline-flex', g
 const scope = k => el('span', { class: 'scope ' + (k === 'doc' ? 'doc' : 'me') }, k === 'doc' ? 'נשמר בחיבור' : 'העדפה אישית')
 const row = (label, ctrl, sc) => [el('label', { class: 'l' }, label, sc ? scope(sc) : null), ctrl]
 const MARGIN_PRESETS = [['צרים', { top: 12, bottom: 12, inner: 14, outer: 12 }], ['רגילים', { top: 20, bottom: 20, inner: 22, outer: 18 }], ['רחבים', { top: 25, bottom: 28, inner: 28, outer: 25 }], ['ספר קודש', { top: 18, bottom: 26, inner: 20, outer: 30 }], ['כמו Word', { top: 25.4, bottom: 25.4, inner: 25.4, outer: 25.4 }]]
-const fontOpts = [['', '(ברירת מחדל)'], ...FONTS.map(f => [f.id, f.name])]
-const fontOptsReq = FONTS.map(f => [f.id, f.name])
+// 2.12: רשימות הגופנים בקבוצות (מוטמעים / עבריים / כל השפות) – src/fonts.js
+const fontOpts = 'font-opt', fontOptsReq = 'font-req'
 
 // ===================== הגדרות =====================
-export function settingsDialog(startTab = 'write') {
+export function settingsDialog(startTab = 'common') {
   const meta = app.meta
   const backup = clone({ systems: meta.systems, styles: meta.styles, layout: meta.layout, settings: meta.settings, profiles: meta.profiles, profile: meta.profile })
   const prefsBackup = clone(app.prefs)
   let tab = startTab
   const changed = () => app.metaChanged()
-  const tabs = [['write', 'כתיבה'], ['systems', 'מערכות הערות'], ['styles', 'סגנונות וטיפוגרפיה'], ['layout', 'עימוד ומדורים'], ['keys', 'קיצורי מקלדת'], ['ui', 'ממשק וסרגל']]
+  const tabs = [['common', 'נפוץ'], ['write', 'כתיבה'], ['systems', 'מערכות הערות'], ['styles', 'סגנונות וטיפוגרפיה'], ['layout', 'עימוד ומדורים'], ['keys', 'קיצורי מקלדת'], ['ui', 'ממשק וסרגל']]
   const d = dialog({
     title: 'הגדרות',
     body: (b) => {
@@ -49,7 +55,7 @@ export function settingsDialog(startTab = 'write') {
       const search = el('input', { type: 'search', class: 'set-search', placeholder: '🔎 חיפוש הגדרה או פקודה (למשל: שוליים, ציון, כיוון)…' })
       search.addEventListener('input', () => { query = search.value.trim(); draw() })
       b.append(search, head, content)
-      const builders = { write: tWrite, systems: tSystems, styles: tStyles, layout: tLayout, keys: tKeys, ui: tUI }
+      const builders = { common: tCommon, write: tWrite, systems: tSystems, styles: tStyles, layout: tLayout, keys: tKeys, ui: tUI }
       function draw() {
         head.innerHTML = ''
         for (const [k, n] of tabs) head.append(el('button', { class: 'tab2' + (tab === k && !query ? ' active' : ''), onclick: () => { tab = k; query = ''; search.value = ''; draw() } }, n))
@@ -64,6 +70,7 @@ export function settingsDialog(startTab = 'write') {
           const sec = el('div', { class: 'set-sec' })
           builders[k](sec, draw)
           let any = false
+          for (const h of sec.querySelectorAll('.frm-sec')) h.hidden = true
           for (const f of sec.querySelectorAll('.frm')) {
             for (const l of f.querySelectorAll(':scope > label.l')) {
               const hit = l.textContent.includes(q) || (l.nextElementSibling?.textContent || '').includes(q)
@@ -92,15 +99,42 @@ export function settingsDialog(startTab = 'write') {
     ],
   })
 
+  // 2.14: הדברים הנפוצים במקום אחד – גופן וריווח הגוף, הזחה, עמוד ושוליים, פתיחה ושמירה
+  function tCommon(c, redraw) {
+    const B = meta.styles.para[meta.settings.defaultStyle] || meta.styles.para.body, P = meta.layout.page, p = app.prefs
+    c.append(el('div', { class: 'hint' }, 'ההגדרות שמשנים הכי הרבה. כל השאר בלשוניות שלמעלה, ואפשר גם לחפש.'))
+    c.append(el('div', { class: 'frm' },
+      el('h4', { class: 'frm-sec' }, 'גוף החיבור'),
+      ...row('גופן', sel(fontOptsReq, B.font, v => { B.font = v; changed() }), 'doc'),
+      ...row('גודל (נק׳)', num(B.size, v => { B.size = v || 12; changed() }, 0.5, 6, 72), 'doc'),
+      ...row('יישור', sel([['justify', 'שני הצדדים'], ['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']], B.align || 'justify', v => { B.align = v; changed() }), 'doc'),
+      ...row('הזחה מיוחדת', specialIndentCtl({ firstIndent: B.firstIndent, indent2: B.indent2 }, ch => { B.indent2 = !!ch.indent2; if (ch.firstIndent) B.firstIndent = ch.firstIndent; else delete B.firstIndent; if (ch.hang && !B.indent) B.indent = ch.hang; changed() }, false), 'doc'),
+      ...row('ריווח הספר', sel(Object.entries(BOOK_SPACING).map(([k, v]) => [k, v.name]).concat(bookSpacingOf(meta) ? [] : [['', 'מותאם אישית']]), bookSpacingOf(meta) || '', v => { if (v) commands.get('book_spacing_' + v)?.run() }), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'עמוד'),
+      ...row('גודל עמוד', sel(Object.keys(pageSizes(P)).map(k => [k, k]), P.size, v => { const [w, h] = pageSizes(P)[v]; Object.assign(P, { size: v, w, h }); changed() }), 'doc'),
+      ...row('שוליים', el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, ...MARGIN_PRESETS.map(([name, m]) => el('button', { class: 'btn sm', title: `עליון ${m.top} · תחתון ${m.bottom} · פנימי ${m.inner} · חיצוני ${m.outer} מ״מ`, onclick: () => { Object.assign(P, m); changed(); redraw() } }, name))), 'doc'),
+      ...row('תבנית העימוד', el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, el('span', {}, TEMPLATES[meta.layout.template]?.name || meta.layout.template || ''), el('button', { class: 'btn sm', onclick: () => { tab = 'layout'; redraw() } }, 'החלפה…')), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'פתיחה ושמירה'),
+      ...row('בפתיחת התוכנה', sel([['0', 'המשך בחיבורים האחרונים (ברירת מחדל)'], ['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)']], p.startNew === true ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
+      ...row('שמירה אוטומטית לקובץ', sel([['0', 'כבויה (רק טיוטה בדפדפן)'], ['1', 'כל דקה'], ['2', 'כל 2 דקות'], ['5', 'כל 5 דקות'], ['10', 'כל 10 דקות'], ['15', 'כל 15 דקות']], String(p.autosaveMin ?? 5), v => { p.autosaveMin = +v; app.savePrefs() }), 'me'),
+      ...row('פתיחת מסמכי Word', sel([['word', 'כמסמך Word במצב תאימות (ברירת מחדל)'], ['convert', 'תצוגה מקדימה והמרה לחיבור כתביא']], p.docxOpen === 'convert' ? 'convert' : 'word', v => { p.docxOpen = v; app.savePrefs() }), 'me'),
+      ...row('סרגל הביאורים', sel([['top', 'למעלה, מתחת לרצועה'], ['bottom', 'למטה, מעל שורת המצב'], ['side', 'בצד'], ['off', 'מוסתר']], ['top', 'bottom', 'side', 'off'].includes(p.noteStrip) ? p.noteStrip : 'top', v => { p.noteStrip = v; app.savePrefs(); app.emit('notestrip') }), 'me'),
+      ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
+    ))
+  }
+
   function tWrite(c) {
     const S = meta.settings
     c.append(el('div', { class: 'hint' }, 'הגדרות הכתיבה נשמרות בחיבור עצמו, כך שהן נשמרות גם כשפותחים אותו במחשב אחר.'))
     c.append(el('div', { class: 'frm' },
+      el('h4', { class: 'frm-sec' }, 'הקלדה'),
       ...row('גרשיים בזמן ההקלדה', chk(S.gershayim !== false, v => { S.gershayim = v; changed() }, 'ר"ת ← ר״ת, ר\' ← ר׳ (רק בין אותיות עבריות; מירכאות רגילות לא משתנות)'), 'doc'),
       ...row('בדיקת איות', chk(!!app.prefs.spellcheck, v => { app.prefs.spellcheck = v; app.savePrefs(); app.view.dispatch(app.view.state.tr) }, 'סימון שגיאות כתיב של הדפדפן (לפי מילון השפה במחשב)')),
-      ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'כיווניות'),
       ...row('אנגלית ומספרים (כיווניות)', sel(BIDI_MODES, S.bidi || 'smart', v => { S.bidi = v; changed() }), 'doc'),
       ...row('כיוון פסקה מהמקלדת', chk(S.dirKeys !== false, v => { S.dirKeys = v; changed() }, 'Ctrl+Shift ימני = מימין לשמאל, Ctrl+Shift שמאלי = משמאל לימין (כמו ב־Word)'), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'ביאורים בזמן הכתיבה'),
+      ...row('תווי פתיחה וסגירה של ביאור', chk(S.triggers, v => { S.triggers = v; changed() }, 'פעיל (למשל { פותח ביאור ו-} סוגר; התווים מוגדרים לכל מערכת)'), 'doc'),
       ...row('ציון קיים באותה מילה',chk(S.reopenMarker!==false,v=>{S.reopenMarker=v;changed()},'פתיחה חוזרת באותו קיצור')),
       ...row('ביאור חדש וריק', chk(S.keepEmptyNotes, v => {
         S.keepEmptyNotes = v
@@ -112,10 +146,14 @@ export function settingsDialog(startTab = 'write') {
         el('span', { class: 'hint' }, 'כל המערכות נכתבות באותה צורה, חוץ ממערכת שנבחרה לה צורה משלה (במערכות הביאור › עריכה). המיקום בעמוד המודפס לא משתנה.'),
         el('button', { class: 'btn sm', onclick: () => { meta.systems.forEach(x => { if (!['foot', 'side'].includes(x.role)) x.edit = 'default' }); changed(); app.toast('כל הביאורים (חוץ מהערות שוליים וכותרות צד) נכתבים עכשיו בצורה האחידה') } }, 'איחוד כל המערכות לצורה האחידה')), 'doc'),
       ...row('Backspace אחרי ציון', sel([['char', 'מוחק את התו שלפני הציון (ברירת מחדל)'], ['note', 'מוחק את הציון והביאור (ניתן לביטול)']], S.backspaceMarker, v => { S.backspaceMarker = v; changed() }), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'מחיקה ושורות'),
       ...row('מחיקת אות מנוקדת', sel([['1', 'Backspace מוחק אות עם כל ניקודה'], ['0', 'Backspace מוחק סימן ניקוד אחד בכל פעם']], S.graphemeDelete ? '1' : '0', v => { S.graphemeDelete = v === '1'; changed() }), 'doc'),
       ...row('Shift+Enter', sel([['break', 'שורה חדשה בתוך הפסקה'], ['paragraph', 'פסקה חדשה (כמו Enter)']], S.shiftEnter, v => { S.shiftEnter = v; changed() }), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'העתקה והדבקה'),
+      ...row('קיצור של סדרה אחרת בתוך ביאור', chk(S.returnOnOtherSeries !== false, v => { S.returnOnOtherSeries = v; changed() }, 'חזרה למקום הכתיבה'), 'doc'),
       ...row('העתקה והדבקה', chk(S.copyNotes, v => { S.copyNotes = v; changed() }, 'לכלול את תוכן הביאורים בהעתקה'), 'doc'),
       ...row('הדבקה מבחוץ', sel([['match', 'התאמה לסגנון היעד (ללא גופנים וצבעים)'], ['keep', 'שמירת העיצוב המקורי']], S.pasteMode, v => { S.pasteMode = v; changed() }), 'doc'),
+      el('h4', { class: 'frm-sec' }, 'פסקאות'),
       ...row('סגנון ברירת מחדל לפסקה', sel(Object.entries(meta.styles.para).filter(([k]) => k !== 'note').map(([k, s]) => [k, s.name]), S.defaultStyle, v => { S.defaultStyle = v; changed() }), 'doc'),
     ))
   }
@@ -157,6 +195,11 @@ export function settingsDialog(startTab = 'write') {
     c.append(t)
     const extra=el('div',{class:'system-detail-grid'})
     for(const s of meta.systems)extra.append(el('div',{class:'system-detail'},el('b',{},s.name),
+      el('label',{},'מפריד המערכת ',sel([['','לפי ברירת המחדל'], ...RULE_STYLES], s.separator || '', v => { setRuleStyle(meta, v, s.id); changed() })),
+      ...[['ruleWidth','רוחב המפריד באחוזים',5,100,1],['ruleThickness','עובי הקו בנקודות',0.25,6,0.25],['ruleSpace','רווח אחרי המפריד בנקודות',0,36,0.5]].map(([key,label,min,max,step]) =>
+        el('label',{},label,num(s[key],v=>{ if(v==null) delete s[key]; else if(v>=min && v<=max) s[key]=v; changed() },step,min,max))),
+      el('label',{},'צבע המפריד',el('input',{type:'color',value:s.ruleColor || '#9b8f7c',onchange:e=>{s.ruleColor=e.target.value;changed()}})),
+      el('button',{class:'btn sm',onclick:()=>{for(const k of ['ruleWidth','ruleThickness','ruleSpace','ruleColor']) delete s[k];changed();redraw()}},'איפוס מידות וצבע'),
       sel([['after','ציון אחרי המילה'],['before','ציון לפני המילה']],s.markSide||'after',v=>{s.markSide=v;changed()}),
       chk(s.smartIndent,v=>{s.smartIndent=v;changed()},'הזחת שורה שנייה'),
       chk(s.lastCenter,v=>{s.lastCenter=v;changed()},'מרכוז אחרונה'),
@@ -181,7 +224,7 @@ export function settingsDialog(startTab = 'write') {
     const P = meta.styles.para
     c.append(el('h4', { style: { margin: '4px 0' } }, 'סגנונות פסקה ', scope('doc')))
     const t = el('table', { class: 'tbl' })
-    t.append(el('tr', {}, ...['שם', 'גופן', 'גודל', 'ריווח', 'יישור', 'שורה אחרונה במרכז', 'הזחת שורה 2', 'מילים מודגשות', 'רווח אחרי', 'הבא'].map(h => el('th', {}, h))))
+    t.append(el('tr', {}, ...['שם', 'גופן', 'גודל', 'ריווח', 'יישור', 'שורה אחרונה במרכז', 'הזחה מיוחדת', 'מילים מודגשות', 'רווח אחרי', 'הבא'].map(h => el('th', {}, h))))
     for (const [id, s] of Object.entries(P)) {
       t.append(el('tr', {},
         el('td', {}, txt(s.name, v => { s.name = v; changed() })),
@@ -190,7 +233,7 @@ export function settingsDialog(startTab = 'write') {
         el('td', {}, num(s.lh, v => { s.lh = v || 1.5; changed() }, 0.05, 1, 3)),
         el('td', {}, sel([['justify', 'שני הצדדים'], ['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']], s.align, v => { s.align = v; changed() })),
         el('td', {}, el('input', { type: 'checkbox', checked: s.lastCenter || null, onchange: e => { s.lastCenter = e.target.checked; changed() } })),
-        el('td', {}, el('input', { type: 'checkbox', checked: s.indent2 || null, onchange: e => { s.indent2 = e.target.checked; changed() } })),
+        el('td', {}, specialIndentCtl({ firstIndent: s.firstIndent, indent2: s.indent2 }, ch => { s.indent2 = !!ch.indent2; if (ch.firstIndent) s.firstIndent = ch.firstIndent; else delete s.firstIndent; if (ch.hang && !s.indent) s.indent = ch.hang; changed() }, false)),
         el('td', {}, num(s.lead, v => { s.lead = v || 0; changed() }, 1, 0, 12)),
         el('td', {}, num(s.spaceAfter, v => { s.spaceAfter = v || 0; changed() })),
         el('td', {}, sel(Object.entries(P).map(([k, x]) => [k, x.name]), s.next || id, v => { s.next = v; changed() })),
@@ -263,14 +306,24 @@ export function settingsDialog(startTab = 'write') {
         sel([['auto', 'הפרק הנוכחי'], ['book', 'שם הספר בעמוד ימני, הפרק בשמאלי'], ['title', 'שם החיבור']], ['title', 'book'].includes(P.headerText) ? P.headerText : 'auto', v => { P.headerText = v; changed() }),
         chk(P.headerRule, v => { P.headerRule = v; changed() }, 'קו מתחת'))),
       ...row('רוחב פירושי צד (חלק מהטור)', num(L.body.sideWidth, v => { L.body.sideWidth = v || 0.26; changed() }, 0.01, 0.1, 0.45)),
+      ...row('פתיחת פרק', el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } },
+        sel([['none', 'כרגיל, בהמשך העמוד'], ['page', 'בעמוד חדש'], ['odd', 'בעמוד אי־זוגי (כמו פתיחת ספר, עם עמוד ריק אם צריך)'], ['even', 'בעמוד זוגי']], L.chapterStart?.mode || 'none', v => { L.chapterStart = { ...(L.chapterStart || {}), mode: v, level: L.chapterStart?.level || 1 }; changed() }),
+        sel([['1', 'כותרת 1'], ['2', 'כותרות 1–2'], ['3', 'כותרות 1–3']], String(L.chapterStart?.level || 1), v => { L.chapterStart = { mode: L.chapterStart?.mode || 'none', level: +v }; changed() }))),
       ...row('שורות יתומות / אלמנות (מינימום)', el('div', { style: { display: 'flex', gap: '4px' } }, num(L.orphans, v => { L.orphans = v || 1; changed() }, 1, 1, 5), num(L.widows, v => { L.widows = v || 1; changed() }, 1, 1, 5))),
       ...row('רווח בין הגוף להערות (מ״מ)', num(L.notesGap, v => { L.notesGap = v || 0; changed() })),
       ...row('מילוי עמודים', chk(L.fillPage !== false, v => { L.fillPage = v; changed() }, 'בלי רווח ריק בין הגוף לביאורים (ביאור אחרון רשאי להתחיל בעמוד הבא)')),
       ...row('אורך קו ההפרדה (חלק מהרוחב)', num(L.ruleWidth, v => { L.ruleWidth = v || 0; changed() }, 0.05, 0, 1)),
+      ...row('מפריד מעל ההערות', sel(RULE_STYLES, ruleStyle(meta), v => { setRuleStyle(meta, v); changed() })),
+      ...row('כותרות צד', el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
+        sel(SIDE_PLACES, sideConf(meta).side, v => { setSideConf(meta, { side: v }); changed() }),
+        el('button', { class: 'btn sm', onclick: () => sideHeadsDialog('side') }, 'עיצוב כותרות הצד…'))),
     ))
     c.append(el('h4', { style: { margin: '14px 0 6px' } }, 'מדורים ', scope('doc')))
     c.append(el('div', { class: 'hint' }, 'כל מדור מקבל מערכת אחת או יותר. מיקום: תחתית העמוד, צד פנימי/חיצוני, שוליים (כותרות צד), סוף החיבור, בתוך הטקסט, או מוסתר. ״רציף״ = ההערות זו אחר זו בפסקה אחת כמו במשנה ברורה.'))
     c.append(el('div', { style: { margin: '4px 0 8px' } }, el('button', { class: 'btn sm', onclick: () => app.ui.notesForm() }, '☷ צורת המפרשים: רציף, ללא ציון, דיבור המתחיל…')))
+    // 3.0: גרירה בידית ⠿ לסידור המדורים (וגם ▲/▼)
+    const secList = el('div', { class: 'sec-list' }); c.append(secList)
+    makeSortable(secList, { handle: '.sc-drag', onMove: (a, b) => { moveItem(L.sections, a, b); changed(); redraw() } })
     L.sections.forEach((s, i) => {
       const chips = el('div', { class: 'chips' })
       for (const sy of meta.systems) {
@@ -279,8 +332,8 @@ export function settingsDialog(startTab = 'write') {
           s.systems.push(sy.id); changed(); redraw()
         } }, sy.name))
       }
-      c.append(el('div', { class: 'sec-card' },
-        el('div', { class: 'sc-head' }, txt(s.title, v => { s.title = v; changed() }),
+      secList.append(el('div', { class: 'sec-card' },
+        el('div', { class: 'sc-head' }, el('span', { class: 'sc-drag', title: 'גרירה לשינוי הסדר' }, '⠿'), txt(s.title, v => { s.title = v; changed() }),
           el('button', { class: 'btn sm', onclick: () => { if (i > 0) { L.sections.splice(i - 1, 0, L.sections.splice(i, 1)[0]); changed(); redraw() } } }, '▲'),
           el('button', { class: 'btn sm', onclick: () => { if (i < L.sections.length - 1) { L.sections.splice(i + 1, 0, L.sections.splice(i, 1)[0]); changed(); redraw() } } }, '▼'),
           el('button', { class: 'btn sm danger', onclick: () => { if (s.systems.length) { app.toast('העבר תחילה את המערכות למדור אחר'); return } L.sections.splice(i, 1); changed(); redraw() } }, '✕')),
@@ -339,9 +392,25 @@ export function settingsDialog(startTab = 'write') {
       ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
       ...row('כפתורי הוספת ביאור', sel([['left', 'במקומם הרגיל (בצד שמאל של הסרגל)'], ['right', 'בצד ימין של הסרגל']], p.notesSide === 'right' ? 'right' : 'left', v => { p.notesSide = v; app.savePrefs(); app.emit('ribbon') }), 'me'),
       ...row('מקום הכתיבה', chk(p.rememberPlace !== false, v => { p.rememberPlace = v; app.savePrefs() }, 'חזרה לפסקה ולמיקום הסמן כשפותחים חיבור'), 'me'),
+      ...row('פתיחת מסמכי Word', sel([['word', 'כמסמך Word במצב תאימות – בצורתו, שמירה ל־‎.docx (ברירת מחדל)'], ['convert', 'תצוגה מקדימה והמרה לחיבור כתביא']], p.docxOpen === 'convert' ? 'convert' : 'word', v => { p.docxOpen = v; app.savePrefs() }), 'me'),
       ...row('בפתיחת התוכנה', sel([['0', 'המשך בחיבור האחרון (ברירת מחדל)'], ['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)']], p.startNew === true ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
       ...row('שמירה אוטומטית לקובץ', sel([['0', 'כבויה (רק טיוטה בדפדפן)'], ['1', 'כל דקה'], ['2', 'כל 2 דקות'], ['5', 'כל 5 דקות'], ['10', 'כל 10 דקות'], ['15', 'כל 15 דקות']], String(p.autosaveMin ?? 5), v => { p.autosaveMin = +v; app.savePrefs() }), 'me'),
     ))
+    // 3.0: סרגל הגישה המהירה – הוספה, הסרה, וסידור בגרירה או ב־▲/▼
+    c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'סרגל הגישה המהירה ', scope('me')))
+    c.append(el('div', { class: 'hint' }, 'הכפתורים שליד הלשוניות. אפשר לגרור אותם גם בסרגל עצמו.'))
+    const qa = qaList(), qaBox = el('div', { class: 'qa-cust' })
+    const qaSave = () => { app.prefs.qa = qa; app.savePrefs(); app.emit('qa'); redraw() }
+    qa.forEach((id, i) => qaBox.append(el('div', { class: 'qa-row' }, el('span', { class: 'sc-drag', title: 'גרירה לשינוי הסדר' }, '⠿'),
+      el('span', { class: 'qa-name' }, id === '|' ? '— קו מפריד —' : (commands.get(id)?.name || id)),
+      el('button', { class: 'btn sm', title: 'למעלה', onclick: () => { if (i > 0) { moveItem(qa, i, i - 1); qaSave() } } }, '▲'),
+      el('button', { class: 'btn sm', title: 'למטה', onclick: () => { if (i < qa.length - 1) { moveItem(qa, i, i + 1); qaSave() } } }, '▼'),
+      el('button', { class: 'btn sm danger', title: 'הסרה', onclick: () => { qa.splice(i, 1); qaSave() } }, '✕'))))
+    makeSortable(qaBox, { handle: '.sc-drag', onMove: (a, b) => { moveItem(qa, a, b); qaSave() } })
+    const addSel = el('select', { 'aria-label': 'הוספת כפתור לסרגל הגישה המהירה' }, el('option', { value: '' }, '+ הוספת פקודה…'), el('option', { value: '|' }, '— קו מפריד —'),
+      ...[...commands.values()].filter(x => x.name && !qa.includes(x.id)).sort((a, b) => a.name.localeCompare(b.name, 'he')).map(x => el('option', { value: x.id }, x.name)))
+    addSel.onchange = () => { if (addSel.value) { qa.push(addSel.value); qaSave() } }
+    c.append(qaBox, el('div', { style: { display: 'flex', gap: '6px', margin: '6px 0' } }, addSel, el('button', { class: 'btn sm', onclick: () => { qa.splice(0, qa.length, ...QA_DEFAULT); qaSave() } }, 'ברירת מחדל')))
     c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'התאמת הסרגל ', scope('me')))
     c.append(el('div', { class: 'hint' }, 'סמן אילו קבוצות וכפתורים יוצגו, וסדר את הקבוצות בכל לשונית. לחיצה ימנית על כפתור בסרגל מסתירה אותו במהירות.'))
     const grid = el('div', { class: 'rib-cust' })
@@ -350,10 +419,12 @@ export function settingsDialog(startTab = 'write') {
       const order = (p.ribbon.order[t.id] = p.ribbon.order[t.id] && p.ribbon.order[t.id].length ? p.ribbon.order[t.id] : t.groups.map(g => g.id))
       const gs = [...t.groups].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
       const box = el('div', { class: 'rc-g' }, el('h4', {}, t.name))
+      // 3.0: גרירת קבוצה (בידית ⠿) לשינוי הסדר בלשונית
+      makeSortable(box, { handle: '.sc-drag', draggable: '.rc-line', onMove: (a, b) => { const ids = gs.map(g => g.id); moveItem(ids, a, b); order.splice(0, order.length, ...ids); app.savePrefs(); app.emit('ribbon'); redraw() } })
       gs.forEach((g, gi) => {
         const hidden = p.ribbon.hidden.includes(g.id)
-        const line = el('div', { style: { borderTop: '1px solid #eee', padding: '3px 0' } },
-          el('label', { style: { fontWeight: 600 } }, el('input', { type: 'checkbox', checked: hidden ? null : true, onchange: e => { toggleHidden(g.id, !e.target.checked) } }), g.name),
+        const line = el('div', { class: 'rc-line', style: { borderTop: '1px solid #eee', padding: '3px 0' } },
+          el('span', { class: 'sc-drag', title: 'גרירה לשינוי הסדר' }, '⠿'), el('label', { style: { fontWeight: 600 } }, el('input', { type: 'checkbox', checked: hidden ? null : true, onchange: e => { toggleHidden(g.id, !e.target.checked) } }), g.name),
           el('button', { class: 'btn sm', style: { marginInlineStart: '6px' }, onclick: () => { const i = order.indexOf(g.id); if (i > 0) { order.splice(i - 1, 0, order.splice(i, 1)[0]); app.savePrefs(); app.emit('ribbon'); redraw() } } }, '▲'),
           el('div', {}, ...g.items.filter(x => typeof x === 'string' && !x.startsWith('@') && x !== '|').map(x => x.split(':')[0]).map(id => {
             const cmd = commands.get(id); if (!cmd) return null
@@ -412,13 +483,15 @@ export function paraDialog() {
         ...row('סגנון', first.type.name === 'paragraph' ? sel(Object.entries(app.meta.styles.para).filter(([k]) => k !== 'note').map(([k, s]) => [k, s.name]), a.style || 'body', x => { f.style = x === 'body' ? null : x }) : el('span', {}, 'כותרת רמה ' + a.level)),
         ...row('יישור', sel([['', 'לפי הסגנון'], ['justify', 'שני הצדדים'], ['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']], a.align || '', x => { f.align = x || null })),
         ...row('שורה אחרונה במרכז', sel([['', 'לפי הסגנון ' + inheritLbl('lastCenter')], ['1', 'כן'], ['0', 'לא']], tri(a.lastCenter), x => { f.lastCenter = fromTri(x) })),
-        ...row('הזחת שורה שנייה', sel([['', 'לפי הסגנון ' + inheritLbl('indent2')], ['1', 'כן – עד תחילת המילה השנייה'], ['0', 'לא']], tri(a.indent2), x => { f.indent2 = fromTri(x) })),
         ...row('מילים פותחות מודגשות', num(a.lead, x => { f.lead = x }, 1, 0, 12)),
         ...row('דיבור המתחיל עד נקודה', chk(!!a.leadEnd, x => { f.leadEnd = x ? '.' : null })),
         ...row('אות פתיחה מוגדלת', chk(!!a.dropcap, x => { f.dropcap = x || null })),
         el('h4', { class: 'frm-sec' }, 'הזחה'),
         ...row('הזחה מההתחלה (em)', num(a.indent, x => { f.indent = x })),
-        ...row('שורה ראשונה', firstLineCtl(a, f)),
+        ...row('הזחה מיוחדת', specialIndentCtl({ firstIndent: a.firstIndent, indent2: a.indent2 }, ch => {
+          f.firstIndent = ch.firstIndent; f.indent2 = ch.indent2
+          if (ch.hang && a.indent == null && f.indent == null) f.indent = ch.hang
+        }, true, st ? describeIndent(st) : '')),
         el('h4', { class: 'frm-sec' }, 'ריווח'),
         ...row('רווח לפני / אחרי (נק׳)', el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, num(a.spaceBefore, x => { f.spaceBefore = x }), num(a.spaceAfter, x => { f.spaceAfter = x }), el('span', { class: 'hint' }, st ? '(לפי הסגנון: ' + (st.spaceBefore || 0) + ' / ' + (st.spaceAfter || 0) + ')' : ''))),
         ...row('ריווח שורות', lineSpacingCtl(a, f, st)),
@@ -427,7 +500,7 @@ export function paraDialog() {
         ...row('גודל (נק׳)', num(a.size, x => { f.size = x })),
         ...row('שמור עם הפסקה הבאה', chk(!!a.keepNext, x => { f.keepNext = x || null })),
       ))
-      b.append(el('div', { class: 'hint', style: { marginTop: '10px' } }, 'כשיש התנגשות: ״שורה אחרונה במרכז״ גוברת על היישור בשורה האחרונה בלבד. הזחת שורה שנייה חלה רק על השורה השנייה, ואינה מוסיפה רווחים לטקסט. בפסקה שממשיכה לעמוד הבא, ממורכזת השורה שמסיימת את הפסקה עצמה.'))
+      b.append(el('div', { class: 'hint', style: { marginTop: '10px' } }, 'כשיש התנגשות: ״שורה אחרונה במרכז״ גוברת על היישור בשורה האחרונה בלבד. ״שורה שנייה עד המילה השנייה״ חלה רק על השורה השנייה ואילך, ואינה מוסיפה רווחים לטקסט. בפסקה שממשיכה לעמוד הבא, ממורכזת השורה שמסיימת את הפסקה עצמה.'))
     },
     buttons: [{ label: 'החלה', cls: 'pri', click: () => {
       const tr = v.state.tr
@@ -471,21 +544,33 @@ function lineSpacingCtl(a, f, st) {
   box.append(s, n, unit); sync(false)
   return box
 }
-// הזחת שורה ראשונה: ללא / שורה ראשונה / תלויה
-function firstLineCtl(a, f) {
-  const fi = a.firstIndent
-  const mode = fi == null ? '' : fi > 0 ? 'first' : fi < 0 ? 'hang' : 'none'
-  const n = el('input', { type: 'number', step: 0.5, min: 0, max: 20, value: fi ? Math.abs(fi) : '', style: { width: '70px' } })
-  const s = sel([['', 'לפי הסגנון'], ['none', 'ללא'], ['first', 'שורה ראשונה פנימה'], ['hang', 'הזחה תלויה']], mode, () => { if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = 1.5; apply() })
+// 2.14: הזחה מיוחדת אחת, כמו "מיוחדת" ב־Word: ללא / שורה ראשונה / תלויה / שורה שנייה עד המילה השנייה (של כתביא).
+// cur = { firstIndent, indent2 } (null = לפי הסגנון); set(changes) מקבל את השינויים. inherit=false בסגנון עצמו (אין "לפי הסגנון").
+function describeIndent(st) {
+  if (st.indent2) return 'שורה שנייה עד המילה השנייה'
+  if (st.firstIndent > 0) return 'שורה ראשונה ' + st.firstIndent
+  if (st.firstIndent < 0) return 'תלויה ' + (-st.firstIndent)
+  return 'ללא'
+}
+export function specialIndentCtl(cur, set, inherit = true, hint = '') {
+  const fi = cur.firstIndent
+  const mode = cur.indent2 === true ? 'indent2' : fi == null ? (inherit ? '' : 'none') : fi > 0 ? 'first' : fi < 0 ? 'hang' : 'none'
+  const n = el('input', { type: 'number', step: 0.5, min: 0, max: 20, value: fi ? Math.abs(fi) : '', style: { width: '64px' }, 'aria-label': 'מידת ההזחה (em)' })
+  const unit = el('span', { class: 'hint' }, 'em')
+  const opts = [...(inherit ? [['', 'לפי הסגנון' + (hint ? ' (' + hint + ')' : '')]] : []), ['none', 'ללא'], ['first', 'שורה ראשונה פנימה'], ['hang', 'הזחה תלויה (שאר השורות פנימה)'], ['indent2', 'שורה שנייה ואילך עד המילה השנייה']]
+  const s = sel(opts, mode, () => { if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = 1.5; apply() })
+  s.setAttribute('aria-label', 'הזחה מיוחדת')
+  function show() { const m = s.value; n.style.display = unit.style.display = m === 'first' || m === 'hang' ? '' : 'none' }
   function apply() {
     const m = s.value, x = +n.value || 0
-    n.style.display = m === 'first' || m === 'hang' ? '' : 'none'
-    f.firstIndent = m === '' ? null : m === 'none' ? 0 : m === 'first' ? x : -x
-    if (m === 'hang' && a.indent == null && f.indent == null) f.indent = x
+    show()
+    if (m === '') set({ firstIndent: null, indent2: null })
+    else if (m === 'indent2') set({ firstIndent: inherit ? 0 : null, indent2: true })
+    else set({ firstIndent: m === 'none' ? (inherit ? 0 : null) : m === 'first' ? x : -x, indent2: inherit ? false : false, hang: m === 'hang' ? x : 0 })
   }
   n.addEventListener('change', apply)
-  n.style.display = mode === 'first' || mode === 'hang' ? '' : 'none'
-  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, s, n, el('span', { class: 'hint' }, 'em'))
+  show()
+  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' } }, s, n, unit)
 }
 // עדכון סגנון הפסקה לפי ההגדרות המקומיות שלה (כמו "עדכן סגנון כך שיתאים לבחירה" ב־Word)
 const STYLE_FROM_PARA = { align: 'align', lastCenter: 'lastCenter', indent2: 'indent2', lead: 'lead', indent: 'indent', firstIndent: 'firstIndent', spaceBefore: 'spaceBefore', spaceAfter: 'spaceAfter', lineHeight: 'lh', font: 'font', size: 'size' }
@@ -495,6 +580,7 @@ function updateStyleFromPara(node, f) {
   const st = app.meta.styles.para[id]; if (!st) return
   for (const [k, sk] of Object.entries(STYLE_FROM_PARA)) if (a[k] != null) st[sk] = a[k]
   if (a.lineExact && st.size) st.lh = Math.round(a.lineExact / st.size * 1000) / 1000
+  if (app.meta.word && st.word) st.wordDirty = true // 2.12: נשמר גם בקובץ ה־Word
   // הפסקאות שבבחירה מאבדות את החריגה המקומית (הערכים עברו לסגנון)
   const tr = v.state.tr
   eachTextblock(v.state, (n, pos) => { const na = { ...n.attrs }; for (const k of [...Object.keys(STYLE_FROM_PARA), 'lineExact']) na[k] = null; tr.setNodeMarkup(pos, null, na) })
@@ -504,13 +590,13 @@ function updateStyleFromPara(node, f) {
 }
 
 export function fontDialog() {
-  const fam = el('select', {}); fam.append(el('option', { value: '' }, '(ללא שינוי)'))
-  for (const f of FONTS) fam.append(el('option', { value: f.id }, f.name))
+  const fam = fontSelect({ empty: '(ללא שינוי)' })
+  const more = canQueryLocal() && !systemFonts().length ? el('button', { class: 'btn', type: 'button', onclick: async () => { try { const n = await queryLocal(); more.textContent = 'נטענו ' + n + ' גופנים'; more.disabled = true } catch (e) { more.textContent = 'הדפדפן לא אישר גישה לגופנים' } } }, 'הצגת כל הגופנים שמותקנים במחשב') : null
   const size = el('input', { type: 'number', step: 0.5, min: 6, max: 72 })
   const prev = el('div', { class: 'ky-doc', style: { border: '1px solid var(--line)', padding: '12px', marginTop: '10px', fontSize: '16pt', background: '#fff', textAlign: 'center' } }, 'בְּרֵאשִׁית בָּרָא – אבגדהוזחטיכלמנסעפצקרשת 123')
   fam.onchange = () => { prev.style.fontFamily = `"${fam.value}"` }
   size.oninput = () => { prev.style.fontSize = (size.value || 16) + 'pt' }
-  dialog({ title: 'גופן וגודל', size: 'small', body: el('div', {}, el('div', { class: 'frm' }, ...row('גופן', fam), ...row('גודל (נק׳)', size)), prev), buttons: [{ label: 'החלה על הבחירה', cls: 'pri', click: () => { if (fam.value) setMarkAttr(schema.marks.font, { family: fam.value }); if (size.value) setMarkAttr(schema.marks.size, { pt: +size.value }); app.activeView().focus() } }, { label: 'ביטול' }] })
+  dialog({ title: 'גופן וגודל', size: 'small', body: el('div', {}, el('div', { class: 'frm' }, ...row('גופן', fam), ...row('גודל (נק׳)', size)), more, prev), buttons: [{ label: 'החלה על הבחירה', cls: 'pri', click: () => { if (fam.value) setMarkAttr(schema.marks.font, { family: fam.value }); if (size.value) setMarkAttr(schema.marks.size, { pt: +size.value }); app.activeView().focus() } }, { label: 'ביטול' }] })
 }
 
 // ===================== גרסאות =====================

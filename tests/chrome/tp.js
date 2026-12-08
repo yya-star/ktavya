@@ -1,6 +1,6 @@
 // מ־2.3: תבניות דף שער, החלפת צורת שער קיים, ועריכה אחידה של הביאורים
 const {app}=await import('ky/src/ctx.js')
-const {schema}=await import('ky/src/schema.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {runCommand,commands}=await import('ky/src/commands.js')
 const {editMode}=await import('ky/src/editor/notes.js')
 const {layoutDocument}=await import('ky/src/layout/layout.js')

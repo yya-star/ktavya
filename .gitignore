@@ -9,3 +9,7 @@ tests/results/
 tests/chrome/out/
 .DS_Store
 Thumbs.db
+*.orig
+*.rej
+source/word-addin/bin/
+source/word-addin/obj/

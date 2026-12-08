@@ -1,0 +1,351 @@
+// חיפוש והחלפה בגוף ובהערות, עם התעלמות מניקוד ומפיסוק
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state'
+import { Decoration, DecorationSet } from 'prosemirror-view'
+import { el, debounce } from '../../util.js'
+import { app } from '../../ctx.js'
+import { openNoteById, closeNote, openNoteViews } from '../../editor/notes.js'
+import { store, parseFile } from '../../io/storage.js'
+
+export const findKey = new PluginKey('find')
+export const findPlugin = new Plugin({
+  key: findKey,
+  state: {
+    init() { return { hits: [], cur: -1, decos: DecorationSet.empty } },
+    apply(tr, v) {
+      const m = tr.getMeta(findKey)
+      if (m) {
+        const decos = DecorationSet.create(tr.doc, m.hits.flatMap((h, i) => h.nid ? [] : [Decoration.inline(h.from, h.to, { class: i === m.cur ? 'find-cur' : 'find-hit' })]))
+        return { hits: m.hits, cur: m.cur, decos }
+      }
+      if (tr.docChanged) return { hits: [], cur: -1, decos: v.decos.map(tr.mapping, tr.doc) }
+      return v
+    },
+  },
+  props: { decorations(s) { return this.getState(s).decos } },
+})
+
+const NIK = /[֑-ׇֽֿׁׂׅׄ]/
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }
+const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
+
+function normalize(str, o) {
+  let out = ''
+  const map = []
+  for (let i = 0; i < str.length; i++) {
+    let c = str[i]
+    if (o.nikud && NIK.test(c)) continue
+    if (o.punct && PUNCT.test(c)) continue
+    if (!o.cs) c = c.toLowerCase()
+    if (o.finals) c = FINALS[c] || c
+    out += c
+    for (let j = 0; j < c.length; j++) map.push(i)
+  }
+  return { out, map }
+}
+
+// אוסף מקטעי טקסט: כל פסקה וכל תוכן הערה בנפרד
+function segments(doc, withNotes) {
+  const segs = []
+  function walk(node, pos, nid) {
+    let text = '', posMap = []
+    function flush() {
+      if (text) segs.push({ text, posMap, nid })
+      text = ''
+      posMap = []
+    }
+    node.forEach((child, off) => {
+      const p = pos + 1 + off
+      if (child.isText) {
+        text += child.text
+        for (let i = 0; i < child.text.length; i++) posMap.push(p + i)
+      } else {
+        flush()
+        if (withNotes && child.type.name === 'note') walk(child, p, child.attrs.id)
+      }
+    })
+    flush()
+  }
+  doc.descendants((node, pos) => {
+    if (node.isTextblock) { walk(node, pos, null); return false }
+    return true
+  })
+  return segs
+}
+
+export function search(doc, q, o) {
+  if (!q) return []
+  const hits = []
+  const segs = segments(doc, o.notes)
+  let re = null
+  if (o.regex) { try { re = new RegExp(q, 'g' + (o.cs ? '' : 'i')) } catch (e) { return [] } }
+  const nq = normalize(q, o).out
+  if (!re && !nq) return []
+  for (const s of segs) {
+    const n = re ? { out: s.text, map: s.text.split('').map((_, i) => i) } : normalize(s.text, o)
+    const H = n.out
+    const found = []
+    if (re) { re.lastIndex = 0; let m; while ((m = re.exec(H))) { if (!m[0].length) { re.lastIndex++; continue } found.push([m.index, m.index + m[0].length]) } }
+    else { let i = H.indexOf(nq); while (i >= 0) { found.push([i, i + nq.length]); i = H.indexOf(nq, i + nq.length) } }
+    for (const [a, b] of found) {
+      if (o.word) {
+        const before = H[a - 1], after = H[b]
+        if ((before && /[\p{L}\p{M}\p{N}_]/u.test(before)) || (after && /[\p{L}\p{M}\p{N}_]/u.test(after))) continue
+      }
+      const fromI = n.map[a], toI = n.map[b - 1]
+      // הרחבה לסימני ניקוד שאחרי התו האחרון
+      let endI = toI + 1
+      while (endI < s.text.length && NIK.test(s.text[endI])) endI++
+      const from = s.posMap[fromI], to = (s.posMap[endI - 1] || s.posMap[toI]) + 1
+      const ctxA = Math.max(0, fromI - 25), ctxB = Math.min(s.text.length, endI + 25)
+      hits.push({ from, to, nid: s.nid, pre: s.text.slice(ctxA, fromI).replace(/￼/g, ''), match: s.text.slice(fromI, endI), post: s.text.slice(endI, ctxB).replace(/￼/g, '') })
+    }
+  }
+  hits.sort((x, y) => x.from - y.from)
+  // שם הפרק (הכותרת האחרונה לפני כל תוצאה)
+  const heads = []
+  doc.forEach((n, pos) => { if (n.type.name === 'heading') heads.push([pos, n.textContent]) })
+  let hi = -1
+  for (const h of hits) { while (hi + 1 < heads.length && heads[hi + 1][0] <= h.from) hi++; h.section = hi >= 0 ? heads[hi][1] : '' }
+  return hits
+}
+
+// סרגל החיפוש וההחלפה מעל חלון הכתיבה
+const RESULT_ROW = (h, extra = {}) => el('button', { type: 'button', ...extra }, h.section ? el('small', {}, h.section + ' › ') : '', h.nid ? '‹הערה› ' : '', h.pre, el('b', {}, h.match), h.post)
+
+export class FindBar {
+  constructor(pane) {
+    this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
+    // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
+    this.scope = 'doc'
+    this.hits = []; this.cur = -1
+    this.searchedDoc = null; this.searchedQuery = null; this.invalidPattern = false
+    this.multi = null; this.multiToken = 0
+    this.build(pane)
+    this.refresh = debounce(() => { if (this.box.classList.contains('open')) this.ensureCurrent() }, 150)
+    this.q.addEventListener('input', this.refresh)
+    app.on('doc', this.refresh)
+    this.q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.step(e.shiftKey ? -1 : 1) } if (e.key === 'Escape') this.close() })
+    this.r.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.replaceOne() } if (e.key === 'Escape') this.close() })
+  }
+
+  build(pane) {
+    const o = this.o
+    const q = this.q = el('input', { type: 'text', placeholder: 'חיפוש…' })
+    const r = this.r = el('input', { type: 'text', placeholder: 'החלפה ב…' })
+    this.count = el('span', { class: 'fcount', role: 'status' })
+    this.res = el('div', { class: 'fres' })
+    const scopeSel = el('select', { class: 'rsel', title: 'היקף החיפוש', onchange: e => { this.scope = e.target.value; this.doSearch() } },
+      el('option', { value: 'doc' }, 'בחיבור הנוכחי'), el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'), el('option', { value: 'all' }, 'גם בחיבורים השמורים בדפדפן'))
+    const opt = (k, label) => el('label', {}, el('input', { type: 'checkbox', checked: o[k] || null, onchange: e => { o[k] = e.target.checked; this.doSearch() } }), ' ' + label)
+    this.rowR = el('div', { class: 'fr' }, r, el('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'החלף'), el('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'החלף הכול'))
+    this.toggle = el('button', { class: 'btn sm ftoggle', title: 'הצגת שורת ההחלפה (Ctrl+H)', 'aria-expanded': 'false' }, 'החלפה ▾')
+    this.toggle.onclick = () => { this.showReplacement(this.rowR.style.display === 'none'); (this.rowR.style.display === 'none' ? q : r).focus() }
+    this.box = el('div', { class: 'findbar' },
+      el('div', { class: 'fr' }, q, this.toggle, el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => this.step(-1) }, '▲'), el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => this.step(1) }, '▼'), el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => this.close() }, '✕')),
+      this.rowR,
+      el('div', { class: 'fopts' }, opt('nikud', 'התעלם מניקוד'), opt('punct', 'התעלם מפיסוק'), opt('word', 'מילה שלמה'), opt('cs', 'רישיות'), opt('regex', 'ביטוי רגולרי'), opt('notes', 'כולל הערות'), opt('finals', 'אותיות סופיות כרגילות'), scopeSel, this.count),
+      this.res)
+    pane.append(this.box)
+  }
+
+  showReplacement(show) {
+    this.rowR.style.display = show ? '' : 'none'
+    this.toggle.setAttribute('aria-expanded', String(show))
+    this.toggle.textContent = show ? 'החלפה ▴' : 'החלפה ▾'
+  }
+
+  ensureCurrent() {
+    if (this.searchedDoc !== app.view.state.doc || this.searchedQuery !== this.q.value) this.doSearch()
+  }
+
+  // מסמן את התוצאות בעורך הראשי
+  mark(hits, cur) { app.view.dispatch(app.view.state.tr.setMeta(findKey, { hits, cur })) }
+  remember() { this.searchedDoc = app.view.state.doc; this.searchedQuery = this.q.value }
+
+  // ---------- חיפוש בכמה חיבורים ----------
+  async searchMany() {
+    const token = ++this.multiToken, q = this.q.value, o = this.o
+    const groups = []
+    for (const t of app.tabs) {
+      const doc = t === app.tab ? app.view.state.doc : t.state.doc
+      const found = search(doc, q, o)
+      if (found.length) groups.push({ docId: t.docId, title: t.meta.title, hits: found, open: true })
+    }
+    if (this.scope === 'all') {
+      let drafts = []
+      try { drafts = await store.allDrafts() } catch (e) { }
+      for (const d of drafts) {
+        if (app.tabs.some(t => t.docId === d.docId)) continue
+        try { const p = parseFile(d.json); const found = search(p.doc, q, o); if (found.length) groups.push({ docId: d.docId, title: p.meta.title || d.title, hits: found, open: false }) } catch (e) { }
+      }
+    }
+    if (token !== this.multiToken) return
+    this.multi = groups
+    const total = groups.reduce((n, g) => n + g.hits.length, 0)
+    this.count.textContent = total ? `${total} תוצאות ב־${groups.length} חיבורים` : (q ? 'לא נמצא' : '')
+    this.mark([], -1)
+    this.res.innerHTML = ''
+    for (const g of groups) {
+      this.res.append(el('div', { class: 'fgroup' }, g.title + ' · ' + g.hits.length + (g.open ? '' : ' · שמור בדפדפן')))
+      g.hits.slice(0, 60).forEach((h, idx) => {
+        const d = RESULT_ROW(h)
+        d.onclick = () => this.goMulti(g, idx)
+        this.res.append(d)
+      })
+      if (g.hits.length > 60) this.res.append(el('div', { class: 'fmore' }, 'ועוד ' + (g.hits.length - 60) + ' תוצאות בחיבור זה'))
+    }
+  }
+
+  async goMulti(g, idx) {
+    const tab = app.tabs.find(t => t.docId === g.docId)
+    if (tab !== app.tab) await app.file.openDraft(g.docId)
+    if (app.tab.docId !== g.docId || !this.box.classList.contains('open')) return
+    {
+      this.hits = search(app.view.state.doc, this.q.value, this.o); this.remember()
+      this.cur = Math.min(idx, this.hits.length - 1)
+      this.mark(this.hits, this.cur)
+      this.reveal()
+    }
+  }
+
+  // ---------- חיפוש בחיבור הנוכחי ----------
+  doSearch() {
+    const q = this.q
+    this.multiToken++
+    if (this.scope !== 'doc') {
+      this.remember(); this.hits = []; this.cur = -1
+      if (this.o.regex) { try { new RegExp(q.value) } catch { this.res.replaceChildren(); this.mark([], -1); this.count.textContent = 'ביטוי רגולרי לא תקין'; return } }
+      this.searchMany(); return
+    }
+    this.multi = null
+    this.remember()
+    this.invalidPattern = false
+    if (this.o.regex) { try { new RegExp(q.value) } catch { this.invalidPattern = true } }
+    q.setAttribute('aria-invalid', String(this.invalidPattern))
+    const hits = this.hits = this.invalidPattern ? [] : search(this.searchedDoc, q.value, this.o)
+    this.cur = hits.length ? Math.max(0, hits.findIndex(h => h.from >= app.view.state.selection.from)) : -1
+    if (this.cur < 0 && hits.length) this.cur = 0
+    this.paint()
+  }
+
+  paint() {
+    const { hits, cur } = this
+    this.count.textContent = this.invalidPattern ? 'ביטוי רגולרי לא תקין' : hits.length ? `${cur + 1} מתוך ${hits.length}` : (this.q.value ? 'לא נמצא' : '')
+    this.mark(hits, cur)
+    this.res.innerHTML = ''
+    const start = Math.max(0, cur - 100)
+    hits.slice(start, start + 200).forEach((h, index) => {
+      const i = start + index
+      const d = RESULT_ROW(h, { class: i === cur ? 'cur' : '' })
+      d.onclick = () => { this.ensureCurrent(); this.cur = this.hits.indexOf(h); if (this.cur >= 0) { this.paint(); this.reveal() } }
+      this.res.append(d)
+    })
+  }
+
+  // מעבר לתוצאה הנוכחית, כולל פתיחת הביאור כשהיא בתוכו
+  reveal() {
+    const h = this.hits[this.cur]
+    if (!h) return
+    const v = app.view
+    if (app.activeInner) closeNote(app.activeInner)
+    if (h.nid) {
+      openNoteById(h.nid)
+      setTimeout(() => {
+        const nv = openNoteViews().find(x => x.node.attrs.id === h.nid)
+        if (nv && nv.innerView) {
+          // מיקומים יחסיים לעורך ההערה (רק להערה ברמה העליונה)
+          let root = 0; try { root = FindBar.rootOffset(nv) } catch (e) { }
+          const a = h.from - root - 1, b = h.to - root - 1
+          const iv = nv.innerView
+          if (a >= 0 && b <= iv.state.doc.content.size) iv.dispatch(iv.state.tr.setSelection(TextSelection.create(iv.state.doc, a, b)))
+        }
+        this.q.focus()
+      }, 30)
+      return
+    }
+    v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, h.from, h.to)).scrollIntoView())
+    const dom = v.domAtPos(h.from)
+    const n = dom.node.nodeType === 1 ? dom.node : dom.node.parentElement
+    if (n) n.scrollIntoView({ block: 'center' })
+  }
+
+  // מיקום תחילת ההערה במסמך הראשי
+  static rootOffset(nv) {
+    let pos = nv.getPos()
+    let ov = nv.outerView
+    while (ov !== app.view) {
+      const p = openNoteViews().find(x => x.innerView === ov)
+      if (!p) break
+      pos = p.getPos() + 1 + pos
+      ov = p.outerView
+    }
+    return pos
+  }
+
+  step(d) {
+    if (this.scope !== 'doc') {
+      const hits = this.hits = search(app.view.state.doc, this.q.value, this.o)
+      if (!hits.length) return
+      this.cur = (Math.max(this.cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length
+      this.mark(hits, this.cur); this.reveal(); return
+    }
+    this.ensureCurrent()
+    if (!this.hits.length) this.doSearch()
+    if (!this.hits.length) return
+    this.cur = (this.cur + d + this.hits.length) % this.hits.length
+    this.paint(); this.reveal()
+  }
+
+  // ---------- החלפה ----------
+  replaceOne() {
+    this.ensureCurrent()
+    if (this.cur < 0 || !this.hits[this.cur]) { this.step(1); return }
+    const h = this.hits[this.cur], v = app.view, rv = this.r.value
+    if (app.activeInner) closeNote(app.activeInner)
+    v.dispatch(rv ? v.state.tr.insertText(rv, h.from, h.to) : v.state.tr.delete(h.from, h.to))
+    const keep = this.cur
+    this.doSearch()
+    this.cur = Math.min(keep, this.hits.length - 1)
+    this.paint()
+    if (this.cur >= 0) this.reveal()
+  }
+
+  replaceAll() {
+    this.ensureCurrent()
+    if (!this.hits.length) this.doSearch()
+    if (!this.hits.length) return
+    const v = app.view, rv = this.r.value
+    if (app.activeInner) closeNote(app.activeInner)
+    let tr = v.state.tr
+    for (const h of [...this.hits].sort((a, b) => b.from - a.from)) tr = rv ? tr.insertText(rv, h.from, h.to) : tr.delete(h.from, h.to)
+    const n = this.hits.length
+    v.dispatch(tr)
+    app.toast(`הוחלפו ${n} מופעים (אפשר לבטל ב-Ctrl+Z)`)
+    this.doSearch()
+  }
+
+  // 2.4: Ctrl+F פותח את השורה; אם היא כבר פתוחה עם החלפה – ההחלפה נשארת. Ctrl+H חושף את שורת ההחלפה
+  // ושומר את השאילתה (כשיש כבר מה לחפש, הסמן עובר לשדה ההחלפה).
+  open(withReplace) {
+    const wasOpen = this.box.classList.contains('open')
+    this.box.classList.add('open')
+    if (withReplace || !wasOpen) this.showReplacement(!!withReplace)
+    const sel = app.view.state.selection, q = this.q
+    const picked = !sel.empty && sel.to - sel.from < 60
+    if (picked) q.value = app.view.state.doc.textBetween(sel.from, sel.to)
+    if (withReplace && wasOpen && q.value && !picked) { this.r.focus(); this.r.select() } else { q.focus(); q.select() }
+    this.doSearch()
+  }
+
+  close() {
+    this.multiToken++
+    this.box.classList.remove('open')
+    this.hits = []; this.cur = -1
+    this.mark([], -1)
+    app.view.focus()
+  }
+
+  search(text, opts) { return search(app.view.state.doc, text, { ...this.o, ...opts }) }
+}
+
+export const createFind = pane => new FindBar(pane)

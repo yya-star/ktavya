@@ -21,7 +21,7 @@ export const gapPlugin=new Plugin({
 })
 export function installLineBox(app){
   app.on('noteOpen',nv=>{
-    if(nv.outerView!==app.view||!['line','paragraph'].includes(editMode(nv.sysCfg())))return
+    if(nv.isPage||nv.outerView!==app.view||!['line','paragraph'].includes(editMode(nv.sysCfg())))return
     const v=nv.outerView,box=nv.box,marker=nv.dom
     const paragraph=marker.closest('p,h1,h2,h3,h4')
     if(!paragraph||!box)return

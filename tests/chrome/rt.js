@@ -1,8 +1,8 @@
 // Word round trip: export a document with lists + headings, then import it back
-const {exportDOCX}=await import('ky/src/export.js')
-const {readDocx}=await import('ky/src/docx.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {exportDOCX}=await import('ky/src/io/export.js')
+const {readDocx}=await import('ky/src/io/docx.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const N=schema.nodes,P=t=>N.paragraph.create({id:newId()},schema.text(t))
 const li=(...c)=>N.list_item.create(null,c)

@@ -1,7 +1,7 @@
 // פעולות על טקסט בכל החיבור: מציאת זוגות סוגריים, והחלת סגנון על מילה שנמצאה בחיפוש.
 // כל פעולה היא עסקה אחת, כך ש־Ctrl+Z מבטל אותה בשלמותה.
-import { schema } from '../schema.js'
-import { search } from '../ui/find.js'
+import { schema } from '../doc/schema.js'
+import { search } from '../ui/shell/find.js'
 
 export const BRACKETS = { round: ['(', ')'], square: ['[', ']'], curly: ['{', '}'] }
 const NOTE_CHAR = '￼'

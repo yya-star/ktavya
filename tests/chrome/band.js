@@ -1,6 +1,6 @@
 const {layoutDocument}=await import('ky/src/layout/layout.js')
-const {newDocMeta,templateLayout}=await import('ky/src/model.js')
-const {schema}=await import('ky/src/schema.js')
+const {newDocMeta,templateLayout}=await import('ky/src/doc/model.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 let m=document.getElementById('T-m');if(!m){m=document.createElement('div');m.id='T-m';m.style.cssText='position:absolute;left:-30000px;top:0';document.body.append(m)}
 let o=document.getElementById('T-out');if(!o){o=document.createElement('div');o.id='T-out';o.style.cssText='position:absolute;left:0;top:0;z-index:99999;background:#888';document.body.append(o)}

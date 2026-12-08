@@ -1,7 +1,7 @@
 // 2.6: משנה ברורה בלי ציון – רק הדיבור המתחיל (צורת המפרשים › ללא ציון כלל)
 const {layoutDocument}=await import('ky/src/layout/layout.js')
-const {example}=await import('ky/src/examples.js')
-const {schema}=await import('ky/src/schema.js')
+const {example}=await import('ky/src/doc/examples.js')
+const {schema}=await import('ky/src/doc/schema.js')
 const {newId}=await import('ky/src/util.js')
 const kind=window.KIND||'mb-right'
 const e=example(kind)
@@ -17,7 +17,7 @@ const doc=schema.nodes.doc.create(null,parts)
 let m=document.getElementById('T-m');if(!m){m=document.createElement('div');m.id='T-m';m.style.cssText='position:absolute;left:-30000px;top:0';document.body.append(m)}
 let o=document.getElementById('T-out');if(!o){o=document.createElement('div');o.id='T-out';o.style.cssText='position:absolute;left:0;top:0;z-index:99999;background:#888';document.body.append(o)}
 const t0=performance.now()
-const {setMarkMode}=await import('ky/src/ui/notesform.js')
+const {setMarkMode}=await import('ky/src/ui/notes/notesform.js')
 for(const sec of e.meta.layout.sections.filter(x=>['x1','x2'].includes(x.id)))setMarkMode(sec,e.meta,'none')
 const r=await layoutDocument(doc,e.meta,m,o)
 // analysis

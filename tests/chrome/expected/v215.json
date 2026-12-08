@@ -1,0 +1,119 @@
+{
+ "default": {
+  "rule": "torah",
+  "side": "l",
+  "marginOnLeft": true,
+  "cls": "sh sh-plain",
+  "weight": "400",
+  "align": "justify",
+  "border": false,
+  "sep": "\"◆\""
+ },
+ "inner": {
+  "rule": "thickthin",
+  "side": "r",
+  "marginOnLeft": false,
+  "cls": "sh sh-rule sha-text",
+  "weight": "700",
+  "align": "left",
+  "border": false,
+  "sep": "\"\""
+ },
+ "right": {
+  "rule": "torah",
+  "side": "r",
+  "marginOnLeft": false,
+  "cls": "sh sh-box",
+  "weight": "400",
+  "align": "justify",
+  "border": true,
+  "sep": "\"◆\""
+ },
+ "left": {
+  "rule": "torah",
+  "side": "l",
+  "marginOnLeft": true,
+  "cls": "sh sh-orn",
+  "weight": "400",
+  "align": "justify",
+  "border": false,
+  "sep": "\"◆\""
+ },
+ "oldPwSep": {
+  "rule": "dots",
+  "side": "l",
+  "marginOnLeft": true,
+  "cls": "sh sh-plain",
+  "weight": "400",
+  "align": "justify",
+  "border": false,
+  "sep": "\"·   ·   ·   ·   ·\""
+ },
+ "lists": {
+  "rules": [
+   "torah",
+   "center",
+   "short",
+   "full",
+   "double",
+   "thickthin",
+   "orn",
+   "stars",
+   "dots",
+   "none"
+  ],
+  "places": [
+   "outer",
+   "inner",
+   "right",
+   "left"
+  ],
+  "looks": [
+   "plain",
+   "box",
+   "round",
+   "shade",
+   "tab",
+   "rule",
+   "under",
+   "lines",
+   "orn"
+  ]
+ },
+ "dialog": {
+  "title": "עיצוב כותרות צד ומפריד ההערות",
+  "preview": true,
+  "selects": [
+   "מיקום כותרות הצד",
+   "צורת כותרות הצד",
+   "יישור כותרות הצד",
+   "צבע כותרות הצד",
+   "סגנון מפריד ההערות"
+  ],
+  "live": [
+   "right",
+   "round",
+   "orn",
+   "r",
+   "orn"
+  ]
+ },
+ "cancelled": [
+  null,
+  null
+ ],
+ "cmdActive": true,
+ "sepActive": true,
+ "afterTemplate": [
+  "right",
+  "double"
+ ],
+ "pw": {
+  "side": "r",
+  "onRight": true,
+  "sides": 1,
+  "sep": "torah",
+  "outer": "l"
+ },
+ "errors": 0
+}

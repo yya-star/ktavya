@@ -1,12 +1,12 @@
 // 2.5: ביאורים בגוף (מ־1.0): Ctrl+1 בסוף מילה ובאמצע מילה, חזרת הסמן, פתיחה חוזרת, ביאור ריק, keepEmptyNotes,
 // ביאור מקונן עם שביל, מעבר בין ביאורים, מחיקה וביטול – בכל צורות העריכה
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const {makeTab,addTab,emptyDoc}=await import('ky/src/fileops.js')
+const {makeTab,addTab,emptyDoc}=await import('ky/src/io/fileops.js')
 const {runCommand,commands}=await import('ky/src/commands.js')
 const {TextSelection}=await import('prosemirror-state')
 const {undo}=await import('prosemirror-history')
 const S=app.view.state.schema
-const {newDocMeta}=await import('ky/src/model.js');addTab(makeTab(emptyDoc('בדיקת ביאורים'),newDocMeta()));app.ui.setView('write');await w(400)
+const {newDocMeta}=await import('ky/src/doc/model.js');addTab(makeTab(emptyDoc('בדיקת ביאורים'),newDocMeta()));app.ui.setView('write');await w(400)
 const v=app.view
 const setDoc=txt=>{const p=S.nodes.paragraph.create(null,S.text(txt));v.dispatch(v.state.tr.replaceWith(0,v.state.doc.content.size,p));}
 const at=off=>{v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc,1+off)));v.focus()}

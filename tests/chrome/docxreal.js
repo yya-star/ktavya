@@ -2,9 +2,11 @@
 // עם מבנים של Word: פקדי תוכן, שדות, קישורים, שינויים במעקב, תיבת טקסט, הערת שוליים, נוסחה, טבלה מקוננת, מיזוג לגובה, תמונה בתא.
 // כל קובץ עובר דרך הממשק: פתיחה → תצוגה מקדימה → המרה לעותק כתביא → העורך.
 const {app}=await import('ky/src/ctx.js')
-const {readDocx}=await import('ky/src/docx.js')
-const F=await import('ky/src/fileops.js')
+const {readDocx}=await import('ky/src/io/docx.js')
+const F=await import('ky/src/io/fileops.js')
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
+// 2.10: מסמכי Word נפתחים במצב תאימות כברירת מחדל; הבדיקה הזו בודקת את מסלול ההמרה (תצוגה מקדימה → עותק כתביא)
+app.prefs.docxOpen='convert'
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const summary=d=>{const o={blocks:[],tables:[],notes:[],images:0,breaks:0};d.forEach(n=>{
   if(n.type.name==='table'){o.tables.push(n.content.content.map(r=>r.content.content.map(c=>(c.type.name==='table_header'?'H:':'')+c.textContent+(c.attrs.colspan>1?'*'+c.attrs.colspan:'')+(c.attrs.rowspan>1?'^'+c.attrs.rowspan:''))));o.blocks.push('table')}

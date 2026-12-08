@@ -1,7 +1,7 @@
 // תמונה בעורך (מ־2.2): ידיות לשינוי גודל, סרגל קטן כשהתמונה מסומנת, הכנסה מהדבקה ומגרירה
 import { DOMSerializer } from 'prosemirror-model'
 import { NodeSelection } from 'prosemirror-state'
-import { schema } from '../schema.js'
+import { schema } from '../doc/schema.js'
 import { app } from '../ctx.js'
 import { newId } from '../util.js'
 import { ImageFigure } from './figure.js'

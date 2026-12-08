@@ -50,8 +50,8 @@ def perform():
  act('query');wait(.15);paste('לבדוק את הקטע');key('Escape');waitdoc()
  log('review',js("""__ky.meta.systems.some(s=>s.role==='review')&&!document.querySelector('.pages-wrap').textContent.includes('לבדוק את הקטע')"""))
  # Failure injection without writing to system storage.
- module("import('ky/src/storage.js').then(async m=>{const orig=m.store.putDraft;m.store.putDraft=async()=>{throw Error('quota test')};await (await import('ky/src/fileops.js')).saveDraft();m.store.putDraft=orig;return true})")
+ module("import('ky/src/io/storage.js').then(async m=>{const orig=m.store.putDraft;m.store.putDraft=async()=>{throw Error('quota test')};await (await import('ky/src/io/fileops.js')).saveDraft();m.store.putDraft=orig;return true})")
  log('S03quota',js('document.querySelector(".savestate").innerText'))
  # Long document reflow / semantic file round-trip after an actual edit at the top.
- example(9);waitdoc();sz=js('__ky.labels.size');caret(js('__ky.view.state.doc.firstChild.nodeSize')+1);key('X');waitdoc();start=time.monotonic();module("import('ky/src/storage.js').then(async m=>{const data=m.serializeTab(__ky.tab,__ky.view.state);await __ky.file.openText(JSON.stringify(data),'large-edited.ktav');return true})");settle();log('large-reopen',{'seconds':round(time.monotonic()-start,2),'notes':note_count(),'expected':sz,**audit()})
+ example(9);waitdoc();sz=js('__ky.labels.size');caret(js('__ky.view.state.doc.firstChild.nodeSize')+1);key('X');waitdoc();start=time.monotonic();module("import('ky/src/io/storage.js').then(async m=>{const data=m.serializeTab(__ky.tab,__ky.view.state);await __ky.file.openText(JSON.stringify(data),'large-edited.ktav');return true})");settle();log('large-reopen',{'seconds':round(time.monotonic()-start,2),'notes':note_count(),'expected':sz,**audit()})
 if __name__=='__main__':perform()

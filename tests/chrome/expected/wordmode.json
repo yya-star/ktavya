@@ -1,0 +1,152 @@
+{
+ "open": {
+  "word": true,
+  "tabs": 2,
+  "bar": true,
+  "pageView": true,
+  "pagesHandleHidden": true,
+  "docxClass": true
+ },
+ "blocks": [
+  "heading1 w10 [undefined] כותרת המסמך",
+  "heading2 w1 [] סעיף א",
+  "paragraph w5 [➔] דין ראשון – הסבר הדין הר",
+  "paragraph w5 [➔] דין שניהערת שוליים מקורי",
+  "paragraph w6 [א.] פריט ממוספר ראשון",
+  "paragraph w6 [ב.] פריט ממוספר שני",
+  "paragraph w5 [undefined] פסקה בלי מספור, עם סימני",
+  "heading2 w1 [] סעיף ב",
+  "paragraph w6 [א.] ממוספר שוב",
+  "paragraph w5 [➔] טקסט קטן ורגיל, ומילה מו",
+  "table undefined [undefined] תא אתא ב",
+  "paragraph wa [undefined] סוף המסמך."
+ ],
+ "look": {
+  "h1": {
+   "w": "700",
+   "size": "18.6667px",
+   "bg": "rgb(242, 242, 242)",
+   "align": "center",
+   "bt": "double",
+   "font": "\"Guttman Vilna\""
+  },
+  "h2": {
+   "w": "700",
+   "size": "16px",
+   "bg": "rgb(208, 206, 206)",
+   "align": "center",
+   "bt": "none",
+   "font": "\"Frank Ruhl Libre Black\""
+  },
+  "sugya": {
+   "w": "400",
+   "size": "14.6667px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "align": "justify",
+   "bt": "none",
+   "font": "David"
+  },
+  "bold030": {
+   "w": "700",
+   "size": "14.6667px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "align": "justify",
+   "bt": "none",
+   "font": "David"
+  },
+  "small050": {
+   "w": "400",
+   "size": "10px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "align": "justify",
+   "bt": "none",
+   "font": "David"
+  }
+ },
+ "labels": [
+  "➔",
+  "➔",
+  "א.",
+  "ב.",
+  "א.",
+  "➔"
+ ],
+ "warnings": [
+  "הכותרת העליונה והתחתונה (כולל מספרי העמודים) אינן מוצגות בכתביא, אבל נשמרות בקובץ כמו שהן."
+ ],
+ "unchanged": {
+  "report": {
+   "kept": 13,
+   "rewritten": 0,
+   "newNotes": 0,
+   "images": 0
+  },
+  "identical": true
+ },
+ "edited": {
+  "report": {
+   "kept": 10,
+   "rewritten": 3,
+   "newNotes": 1,
+   "images": 0
+  },
+  "refs": [
+   "1",
+   "2"
+  ],
+  "notes": [
+   "-1:",
+   "0:",
+   "1:הערה חדשה",
+   "2:הערת שוליים מקורית."
+  ],
+  "stylesSame": true,
+  "headerSame": true,
+  "numberingSame": true,
+  "bookmark": true,
+  "wellFormed": true
+ },
+ "reopen": {
+  "blocks": [
+   "כותרת המסמך",
+   "סעיף א",
+   "דין ראשון – הסבר הדין הראשון בסגנון הסוג",
+   "דיהערה חדשהן שניהערת שוליים מקורית. עם ה",
+   "פריט ממוספר ראשון",
+   "פריט ממוספר שני",
+   "פסקה בלי מספור, עם סימניה",
+   "סעיף ב",
+   "ממוספר שוב",
+   "טקסט קטן ורגיל, ומילה מודגשת ישירות.",
+   "תא אתא ב",
+   "סוף המסמך."
+  ],
+  "notes": [
+   "הערה חדשה",
+   "הערת שוליים מקורית."
+  ],
+  "bold": true
+ },
+ "gate": {
+  "viewPages": false,
+  "noteS1": false,
+  "listBullet": true,
+  "bold": true,
+  "view": true
+ },
+ "draft": {
+  "word": true,
+  "pkg": true,
+  "wnum": true,
+  "file": "wordstyles.docx"
+ },
+ "convert": {
+  "newTab": 1,
+  "word": false,
+  "bar": false,
+  "title": "wordstyles (כתביא)",
+  "stylesKept": true,
+  "labels": true,
+  "viewPages": true
+ }
+}

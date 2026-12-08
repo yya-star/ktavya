@@ -15,6 +15,7 @@ Unicode true
 !define APPNAME_EN "Ktavya"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ktavya"
 !define PROGID "Ktavya.Document"
+!define PROGID_DOCX "Ktavya.Docx"
 
 Name "${APPNAME} ${VERSION}"
 OutFile "${OUTFILE}"
@@ -44,6 +45,8 @@ VIAddVersionKey /LANG=1037 "LegalCopyright" " "
 !define MUI_FINISHPAGE_RUN_TEXT "הפעלת ${APPNAME} עכשיו"
 
 !insertmacro MUI_PAGE_WELCOME
+; 2.9: בשדרוג לא מציגים בחירת תיקייה – תמיד אותה תיקייה, כדי שלא יהיו כמה התקנות במקביל
+!define MUI_PAGE_CUSTOMFUNCTION_PRE DirPre
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
@@ -77,6 +80,22 @@ Section "${APPNAME} (חובה)" SecMain
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" "$0"
+  ; 2.12: כתביא מועמדת לפתיחת מסמכי Word (‎.docx) – ב"פתח באמצעות" ובאפליקציות ברירת מחדל, בלי לשנות את ברירת המחדל הקיימת
+  WriteRegStr HKCU "Software\Classes\${PROGID_DOCX}" "" "מסמך Word (${APPNAME})"
+  WriteRegStr HKCU "Software\Classes\${PROGID_DOCX}" "FriendlyTypeName" "מסמך Word (${APPNAME})"
+  WriteRegStr HKCU "Software\Classes\${PROGID_DOCX}\DefaultIcon" "" "$INSTDIR\Ktavya.ico"
+  WriteRegStr HKCU "Software\Classes\${PROGID_DOCX}\shell\open" "FriendlyAppName" "${APPNAME}"
+  WriteRegStr HKCU "Software\Classes\${PROGID_DOCX}\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\.docx\OpenWithProgids" "${PROGID_DOCX}" ""
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe" "FriendlyAppName" "${APPNAME}"
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\SupportedTypes" ".docx" ""
+  WriteRegStr HKCU "Software\Ktavya\Capabilities" "ApplicationName" "${APPNAME}"
+  WriteRegStr HKCU "Software\Ktavya\Capabilities" "ApplicationDescription" "מעבד תמלילים תורני"
+  WriteRegStr HKCU "Software\Ktavya\Capabilities\FileAssociations" ".docx" "${PROGID_DOCX}"
+  WriteRegStr HKCU "Software\Ktavya\Capabilities\FileAssociations" ".ktav" "${PROGID}"
+  WriteRegStr HKCU "Software\RegisteredApplications" "Ktavya" "Software\Ktavya\Capabilities"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; תפריט התחל
   CreateShortcut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\Ktavya.exe" "" "$INSTDIR\Ktavya.exe" 0
 SectionEnd
@@ -107,6 +126,15 @@ SectionEnd
 
 ; 2.4: בשדרוג נשמרות הבחירות של ההתקנה הקודמת (קיצור דרך בשולחן העבודה, שיוך ‎.ktav).
 ; הקובץ נכתב תמיד לאותה תיקייה, ולכן כתובת ה־HTML (%LOCALAPPDATA%\KtavYad-Studio\KtavYad.html) לא משתנה והטיוטות שבדפדפן נשארות.
+Function DirPre
+  ReadRegStr $0 HKCU "Software\Ktavya" "InstallDir"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0\Ktavya.exe"
+    StrCpy $INSTDIR $0
+    Abort
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   ReadRegStr $0 HKCU "Software\Ktavya" "InstallDir"
   ${If} $0 != ""
@@ -138,6 +166,10 @@ Section "Uninstall"
   ${EndIf}
   DeleteRegKey /ifempty HKCU "Software\Classes\.ktav"
   DeleteRegKey HKCU "Software\Classes\${PROGID}"
+  ; 2.12: מועמדות ל־‎.docx (ברירת המחדל של ‎.docx לא נגעה)
+  DeleteRegValue HKCU "Software\Classes\.docx\OpenWithProgids" "${PROGID_DOCX}"
+  DeleteRegKey HKCU "Software\Classes\${PROGID_DOCX}"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "Ktavya"
   DeleteRegKey HKCU "Software\Classes\Applications\Ktavya.exe"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Ktavya"

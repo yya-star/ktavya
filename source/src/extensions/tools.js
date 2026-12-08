@@ -4,7 +4,7 @@ import {app} from '../ctx.js'
 import {commands,setParaAttrs} from '../commands.js'
 import {el} from '../util.js'
 import {dialog} from '../ui/dom.js'
-import {pickFileInput} from '../storage.js'
+import {pickFileInput} from '../io/storage.js'
 export const builtins=[
  {api:1,id:'opening',name:'פתיחה בשלוש מילים',action:'paragraph',style:{lead:3,indent2:true,lastCenter:true}},
  {api:1,id:'reference',name:'מקום להשלמת מקור',action:'insert',text:'[להשלמת מראה מקום]'}

@@ -1,7 +1,7 @@
 // 2.5: ממשק בלחיצות אמיתיות: מצבי תצוגה F5–F8, חלונית צד (✕, Ctrl+\, לשונית שליפה, שורת המצב), סרגל העמודים
 // (תבנית, זום, התאמה, שני עמודים, סנכרון, מעבר לעמוד, שורת מידע), סרגל גישה מהירה, לשוניות + וסגירה, פלטת פקודות F2
 const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
-const {example}=await import('ky/src/examples.js');const {makeTab,addTab}=await import('ky/src/fileops.js')
+const {example}=await import('ky/src/doc/examples.js');const {makeTab,addTab}=await import('ky/src/io/fileops.js')
 const {runCommand}=await import('ky/src/commands.js')
 window.__ce=[];{const ce=console.error;console.error=(...a)=>{window.__ce.push(a.map(x=>x&&x.stack?x.stack.split('\n').slice(0,3).join(' | '):String(x)).join(' '));ce(...a)}}
 window.print=()=>{window.__printed=(window.__printed||0)+1}

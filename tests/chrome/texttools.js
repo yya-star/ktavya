@@ -2,7 +2,7 @@ const v=__ky.view,S=__ky.schema
 const note=S.nodes.note.create({id:'nT',sys:'s1'},S.text('ע"פ דברי ר\' יוסף'))
 const p1=S.nodes.paragraph.create(null,[S.text('אמר ר"ת  בשם ר\' חנינא , שאין בית-דין "מוסמך" כאן. בְּרֵאשִׁ֖ית בָּרָ֣א'),note])
 v.dispatch(v.state.tr.replaceWith(0,v.state.doc.content.size,S.nodes.doc.create(null,[p1]).content))
-const {TextTools}=await import('ky/src/ui/texttools.js')
+const {TextTools}=await import('ky/src/ui/styles/texttools.js')
 const n=TextTools.apply(v,['gershayim','maqaf','spaces','taamim'],{notes:true})
 const after=v.state.doc.textContent
 const n2=TextTools.apply(v,['nikud'],{notes:true})
