@@ -1,14 +1,14 @@
 {
   "name": "ktavya",
   "version": "2.6.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Ktavya - Hebrew word processor for Torah works with live book layout",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "python build.py",
+    "test": "node ../tests/chrome/run-all.js KtavYad.html"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "dependencies": {
     "@fontsource/david-libre": "^5.3.0",
     "@fontsource/frank-ruhl-libre": "^5.3.0",
@@ -27,5 +27,6 @@
     "prosemirror-tables": "^1.8.5",
     "prosemirror-transform": "^1.12.7",
     "prosemirror-view": "^1.44.0"
-  }
+  },
+  "private": true
 }

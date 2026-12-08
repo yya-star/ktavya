@@ -1,5 +1,5 @@
 # בדיקות Chrome (מ־1.5)
-**מ־2.5: הרצה אחת של הכול:** `node run-all.js /tmp/ky.html` (אפשר `--jobs=4`, `--only=notes,files`). כל תוצאה מושווית ל־`expected/<שם>.json`; PASS/FAIL/NEW לכל בדיקה, ובכישלון השורות שהשתנו ונתיב לתוצאה המלאה. אחרי שינוי מכוון: `--only=<שם> --update` (ולכתוב ב־STATUS מה השתנה). יציאה 0 = הכול עבר. Chrome אחר: `CHROME=<נתיב>`. docxout צריך python3 עם python-docx ו־LibreOffice (אחרת SKIP בתוצאה).
+**מ־2.5: הרצה אחת של הכול:** `node run-all.js /tmp/ky.html` (אפשר `--jobs=4`, `--only=notes,files`). כל תוצאה מושווית ל־`expected/<שם>.json`; PASS/FAIL/NEW לכל בדיקה, ובכישלון השורות שהשתנו ונתיב לתוצאה המלאה. אחרי שינוי מכוון: `--only=<שם> --update` (ולכתוב ב־CHANGELOG מה השתנה). יציאה 0 = הכול עבר. Chrome אחר: `CHROME=<נתיב>`. docxout צריך python3 עם python-docx ו־LibreOffice (אחרת SKIP בתוצאה).
 
 דרושים Node.js ו־Chrome. בתיקייה זו: `npm i puppeteer-core@23`, ואז:
 
