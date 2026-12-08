@@ -38,12 +38,12 @@ export function defaultSystems() {
 export function defaultStyles() {
   return {
     para: {
-      body: { name: 'גוף', font: 'Frank Ruhl Libre', size: 13, lh: 1.55, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 4, next: 'body' },
-      dibur: { name: 'פסקה עם דיבור המתחיל', font: 'Frank Ruhl Libre', size: 13, lh: 1.55, align: 'justify', lastCenter: false, indent2: false, lead: 2, spaceAfter: 4, next: 'dibur' },
-      seif: { name: 'סעיף (הזחת שורה שנייה)', font: 'Frank Ruhl Libre', size: 13, lh: 1.55, align: 'justify', lastCenter: true, indent2: true, lead: 1, spaceAfter: 4, next: 'seif' },
-      source: { name: 'מקור / ציטוט', font: 'Noto Rashi Hebrew', size: 11.5, lh: 1.5, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 4, indent: 1.5, next: 'body' },
-      summary: { name: 'סיכום ממורכז', font: 'Frank Ruhl Libre', size: 13, lh: 1.55, align: 'center', lastCenter: true, indent2: false, lead: 0, spaceAfter: 6, next: 'body' },
-      note: { name: 'גוף הערה', font: 'Frank Ruhl Libre', size: 10.5, lh: 1.45, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 0, next: 'note' },
+      body: { name: 'גוף', font: 'Frank Ruhl Libre', size: 13, lh: 1.4, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 2, next: 'body' },
+      dibur: { name: 'פסקה עם דיבור המתחיל', font: 'Frank Ruhl Libre', size: 13, lh: 1.4, align: 'justify', lastCenter: false, indent2: false, lead: 2, spaceAfter: 2, next: 'dibur' },
+      seif: { name: 'סעיף (הזחת שורה שנייה)', font: 'Frank Ruhl Libre', size: 13, lh: 1.4, align: 'justify', lastCenter: true, indent2: true, lead: 1, spaceAfter: 2, next: 'seif' },
+      source: { name: 'מקור / ציטוט', font: 'Noto Rashi Hebrew', size: 11.5, lh: 1.35, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 2, indent: 1.5, next: 'body' },
+      summary: { name: 'סיכום ממורכז', font: 'Frank Ruhl Libre', size: 13, lh: 1.4, align: 'center', lastCenter: true, indent2: false, lead: 0, spaceAfter: 4, next: 'body' },
+      note: { name: 'גוף הערה', font: 'Frank Ruhl Libre', size: 10.5, lh: 1.32, align: 'justify', lastCenter: false, indent2: false, lead: 0, spaceAfter: 0, next: 'note' },
     },
     heading: {
       1: { font: 'Frank Ruhl Libre', size: 22, deco: 'frame', num: 'none', align: 'center' },
@@ -62,6 +62,34 @@ export function defaultStyles() {
     },
     headingNumbering: { hier: false },
   }
+}
+
+// 2.6: ריווח הספר – ערכות מוכנות לריווח השורות והפסקאות (גוף, ביאורים ומדורים).
+// "ספר תורני" היא ברירת המחדל של חיבור חדש; "מרווח" = הערכים שהיו עד 2.5.
+export const BOOK_SPACING = {
+  tight: { name: 'צפוף (חיסכון בדפים)', body: 1.3, after: 0, source: 1.27, note: 1.25, sec: 1.25 },
+  sefer: { name: 'ספר תורני', body: 1.4, after: 2, source: 1.35, note: 1.32, sec: 1.32 },
+  airy: { name: 'מרווח לעיון (כמו עד 2.5)', body: 1.55, after: 4, source: 1.5, note: 1.45, sec: 1.45 },
+}
+export function bookSpacingOf(meta) {
+  const P = meta.styles.para, b = P.body || {}
+  const secs = meta.layout.sections.filter(s => s.position !== 'hidden')
+  for (const [id, v] of Object.entries(BOOK_SPACING)) {
+    if (Math.abs((b.lh || 0) - v.body) < 0.001 && (b.spaceAfter || 0) === v.after && secs.every(s => Math.abs((s.lh || 0) - v.sec) < 0.001)) return id
+  }
+  return ''
+}
+export function applyBookSpacing(meta, id) {
+  const v = BOOK_SPACING[id]; if (!v) return
+  const P = meta.styles.para
+  for (const k of ['body', 'dibur', 'seif']) if (P[k]) { P[k].lh = v.body; P[k].spaceAfter = v.after }
+  if (P.source) { P.source.lh = v.source; P.source.spaceAfter = v.after }
+  if (P.summary) { P.summary.lh = v.body; P.summary.spaceAfter = v.after + 2 }
+  if (P.note) P.note.lh = v.note
+  // סגנונות שהמשתמש הוסיף: רק אם הם בריווח של אחת הערכות
+  const known = Object.values(BOOK_SPACING).flatMap(x => [x.body, x.source])
+  for (const [k, st] of Object.entries(P)) if (!['body', 'dibur', 'seif', 'source', 'summary', 'note'].includes(k) && known.some(x => Math.abs(x - st.lh) < 0.001)) st.lh = v.body
+  for (const L of [meta.layout, ...Object.values(meta.layouts || {})]) for (const s of L.sections || []) s.lh = v.sec
 }
 
 // עיצובי כותרות תורניים
@@ -84,7 +112,7 @@ export const HEADING_DECOS = {
 
 // הגדרת מדור בעימוד
 function sec(id, title, systems, position, opts = {}) {
-  return { id, title, systems, position, columns: 1, widthFrac: 1, sideBySide: false, runIn: true, fontSize: 10.5, lh: 1.45, font: 'Frank Ruhl Libre', showTitle: true, rule: true, labelBold: true, lead: 'none', leadN: 2, contMark: true, ...opts }
+  return { id, title, systems, position, columns: 1, widthFrac: 1, sideBySide: false, runIn: true, fontSize: 10.5, lh: 1.32, font: 'Frank Ruhl Libre', showTitle: true, rule: true, labelBold: true, lead: 'none', leadN: 2, contMark: true, ...opts }
 }
 
 export const TEMPLATES = {
@@ -184,8 +212,11 @@ export function switchTemplate(meta, tpl) {
   meta.layouts = meta.layouts || {}
   meta.layouts[meta.layout.template] = clone(meta.layout)
   const prevPage = meta.layout.page
+  const prevLh = (meta.layout.sections.find(s => s.position !== 'hidden') || {}).lh
   meta.layout = meta.layouts[tpl] ? clone(meta.layouts[tpl]) : templateLayout(tpl, meta.systems)
   if (!meta.layouts[tpl]) meta.layout.page = { ...meta.layout.page, size: prevPage.size, w: prevPage.w, h: prevPage.h }
+  // 2.6: תבנית חדשה מקבלת את ריווח המדורים של החיבור (ולא את ברירת המחדל)
+  if (!meta.layouts[tpl] && prevLh) for (const s of meta.layout.sections) s.lh = prevLh
   // מערכות חדשות שאינן משויכות – שייך לפי תפקיד
   ensureSystemsAssigned(meta)
 }
@@ -203,3 +234,7 @@ export function ensureSystemsAssigned(meta) {
 }
 
 export const PAGE_SIZES = { A4: [210, 297], A5: [148, 210], B5: [176, 250], Letter: [216, 279], 'ספר 17×24': [170, 240] }
+// מידה שאינה ברשימה (למשל מקובץ Word) נשארת בחירה אפשרית
+export function pageSizes(page) {
+  return page?.size && !Object.hasOwn(PAGE_SIZES, page.size) ? { ...PAGE_SIZES, [page.size]: [page.w, page.h] } : PAGE_SIZES
+}

@@ -3,7 +3,7 @@ import { el, HEADING_FORMATS } from '../util.js'
 import { app } from '../ctx.js'
 import { commands, runCommand, setMarkAttr, removeMarkType, setStyle, setHeadingDeco, shortcutMap } from '../commands.js'
 import { schema } from '../schema.js'
-import { FONTS, HEADING_DECOS, TEMPLATES, PAGE_SIZES } from '../model.js'
+import { FONTS, HEADING_DECOS, TEMPLATES, pageSizes, BOOK_SPACING, bookSpacingOf } from '../model.js'
 import { menu } from './dom.js'
 import { keyName } from '../editor/notes.js'
 
@@ -18,8 +18,8 @@ export const RIBBON = [
   ] },
   { id: 'home', name: 'בית', groups: [
     { id: 'h_clip', name: 'לוח', items: ['paste:big', 'cut', 'copy', 'undo', 'redo'] },
-    { id: 'h_font', name: 'גופן', items: ['@font', '@size', '|', 'mark_bold', 'mark_italic', 'mark_underline', '@color', '@highlight', M('עוד', '', ['mark_strike', 'mark_sup', 'mark_sub', '-', 'font_dialog', 'clear_format', 'clear_local'], false)] },
-    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', '@lh', 'para_dialog', M('העברת פסקה', '', ['move_up', 'move_down'], false), M('כיוון', '', ['dir_rtl', 'dir_ltr', 'dir_auto'], false), '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
+    { id: 'h_font', name: 'גופן', items: ['@font', '@size', 'font_grow', 'font_shrink', '|', 'mark_bold', 'mark_italic', 'mark_underline', '@color', '@highlight', 'format_painter', M('עוד', '', ['mark_strike', 'mark_sup', 'mark_sub', '-', 'font_grow', 'font_shrink', 'format_copy', 'format_paste', '-', 'font_dialog', 'clear_format', 'clear_local'], false)] },
+    { id: 'h_para', name: 'פסקה', items: ['align_right', 'align_center', 'align_left', 'align_justify', '|', 'indent_less', 'indent_more', '@lh', '|', 'show_marks', 'para_dialog', M('הזחה', '', ['indent_more', 'indent_less', '-', 'first_indent', 'hanging_indent'], false), M('העברת פסקה', '', ['move_up', 'move_down'], false), M('כיוון', '', ['dir_rtl', 'dir_ltr', 'dir_auto'], false), '|', M('רשימה', '', ['list_bullet', 'list_heb', 'list_hebg', 'list_num', '-', 'list_sink', 'list_lift', 'list_restart'], false)] },
     { id: 'h_style', name: 'סגנון פסקה', items: ['@styles', 'styles_pane:lbl'] },
     { id: 'h_notes', name: 'ביאורים', items: ['@notes'] },
   ] },
@@ -46,13 +46,13 @@ export const RIBBON = [
     { id: 'n_desk', name: 'עבודה על ביאורים', items: ['view_notes:big', 'transfer:lbl', 'note_delete:lbl', 'orphans:lbl'] },
     { id: 'n_nav', name: 'מעבר', items: ['note_prev:lbl', 'note_next:lbl', M('לפי מערכת', '', ['note_prev_same', 'note_next_same'], false)] },
     { id: 'n_edit', name: 'צורת הכתיבה', items: [M('כתיבת ביאורים', '✎', ['note_edit_line', 'note_edit_paragraph', 'note_edit_inline', 'note_edit_popup', 'note_edit_panel'])] },
-    { id: 'n_cfg', name: 'הגדרה', items: ['systems_settings:big'] },
+    { id: 'n_cfg', name: 'הגדרה', items: ['notes_form:big', 'systems_settings:big'] },
   ] },
   { id: 'layout', name: 'עימוד ספר', groups: [
     { id: 'l_tpl', name: 'צורת הדף', items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl'] },
-    { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header'] },
+    { id: 'l_page', name: 'עמוד', items: ['@pagesize', '@pagenum', '@header', '@bookspacing'] },
     { id: 'l_press', name: 'ספר לדפוס', items: [M('דף שער', '📖', ['title_page_plain', 'title_page_frame', 'title_page_gate', 'title_page_full'], false), 'print_press:lbl', 'fill_page:lbl'] },
-    { id: 'l_more', name: 'מדורים והפקה', items: ['layout_settings:big', '@profile'] },
+    { id: 'l_more', name: 'מדורים והפקה', items: ['notes_form:big', 'layout_settings:big', '@profile'] },
   ] },
   { id: 'polish', name: 'ליטוש עמוד', groups: [
     { id: 'p_flow', name: 'מעבר עמוד', items: ['pl_break:big', 'pl_lock:big', 'pl_unlock:lbl'] },
@@ -77,15 +77,31 @@ export function buildRibbon(tabsEl, bodyEl) {
   const prefs = app.prefs
   function renderTabs() {
     tabsEl.innerHTML = ''
-    for (const t of RIBBON) {
-      tabsEl.append(el('button', { class: 'rtab' + (prefs.ribbonTab === t.id ? ' active' : ''), onclick: () => { if (prefs.ribbonTab === t.id && !bodyEl.classList.contains('collapsed')) { bodyEl.classList.add('collapsed') } else { bodyEl.classList.remove('collapsed'); prefs.ribbonTab = t.id; app.savePrefs() } renderTabs(); renderBody() } }, t.name))
-    }
+    // 2.6 (מהביקורת החיצונית): קיפול הסרגל נשמר בין הפעלות; חצים עוברים בין הלשוניות
+    RIBBON.forEach((t, index) => {
+      const active = prefs.ribbonTab === t.id
+      const button = el('button', { class: 'rtab' + (active ? ' active' : ''), 'data-tab': t.id, 'aria-expanded': String(active && !prefs.ribbonCollapsed), onclick: () => {
+        const now = prefs.ribbonTab === t.id
+        prefs.ribbonCollapsed = now && !prefs.ribbonCollapsed
+        prefs.ribbonTab = t.id; app.savePrefs()
+        renderTabs(); renderBody()
+        tabsEl.querySelector('[data-tab="' + t.id + '"]')?.focus({ preventScroll: true })
+      } }, t.name)
+      button.onkeydown = e => {
+        const next = { ArrowLeft: index + 1, ArrowRight: index - 1, Home: 0, End: RIBBON.length - 1 }[e.key]
+        if (next === undefined) return
+        e.preventDefault()
+        tabsEl.querySelectorAll('[data-tab]')[(next + RIBBON.length) % RIBBON.length].focus()
+      }
+      tabsEl.append(button)
+    })
     tabsEl.append(el('span', { class: 'rtab-spacer' }))
     tabsEl.append(el('button', { class: 'rtab', title: 'פלטת פקודות (F2)', onclick: () => runCommand('palette') }, '⌘ פקודות F2'))
     tabsEl.append(el('button', { class: 'rtab', title: 'הגדרות', onclick: () => runCommand('settings') }, '⚙ הגדרות'))
   }
   function renderBody() {
     document.body.classList.toggle('compact-ribbon', prefs.compactRibbon)
+    bodyEl.classList.toggle('collapsed', !!prefs.ribbonCollapsed)
     bodyEl.innerHTML = ''
     const t = RIBBON.find(x => x.id === prefs.ribbonTab) || RIBBON[1]
     let groups = t.groups
@@ -217,9 +233,21 @@ function special(kind, g) {
     return b
   }
   if (kind === 'lh') {
-    const b = el('button', { class: 'rb', title: 'ריווח שורות', html: '↕' })
+    // 2.6: ריווח שורות ופסקה כמו ב־Word (יחיד, 1.15, 1.5, כפול…; רווח לפני/אחרי; אפשרויות)
+    const b = el('button', { class: 'rb lblb has-menu ls-btn', title: 'ריווח שורות ופסקאות', 'data-k': 'lh' }, el('span', { class: 'lbl' }, '↕ ריווח ▾'))
     b.addEventListener('mousedown', e => e.preventDefault())
-    b.addEventListener('click', () => menu(b, [['lh_1_2', 'צפוף 1.2'], ['lh_1_55', 'רגיל 1.55'], ['lh_1_9', 'רחב 1.9'], ['lh_2_3', 'כפול 2.3']].map(([id, n]) => ({ label: n, run: () => runCommand(id) })).concat(['-', { label: 'לפי הסגנון', run: () => import('../commands.js').then(m => m.setParaAttrs({ lineHeight: null })) }])))
+    const item = id => {
+      const c = commands.get(id); if (!c) return null
+      const on = c.active ? (() => { try { return !!c.active(app.view.state) } catch { return false } })() : false
+      return { html: '<span class="mi-ic">' + (on ? '✓' : '') + '</span> ' + c.name.replace(/^ריווח שורות /, ''), title: c.desc || '', run: () => runCommand(id) }
+    }
+    b.addEventListener('click', () => menu(b, [
+      { label: 'ריווח שורות', cls: 'mhead' },
+      ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(item),
+      '-', { label: 'רווח בין פסקאות', cls: 'mhead' },
+      ...['space_before', 'space_after', 'space_none'].map(item),
+      '-', item('ls_options'),
+    ].filter(Boolean)))
     return b
   }
   if (kind === 'styles' || kind === 'template') {
@@ -277,14 +305,15 @@ function special(kind, g) {
   }
   if (kind === 'pagesize') {
     const s = el('select', { class: 'rsel', title: 'גודל עמוד' })
-    for (const k of Object.keys(PAGE_SIZES)) s.append(el('option', { value: k }, k))
+    const sizes = pageSizes(app.meta?.layout.page)
+    for (const k of Object.keys(sizes)) s.append(el('option', { value: k }, k))
     s.value = app.meta ? app.meta.layout.page.size : 'A4'
-    s.addEventListener('change', () => { const [w, h] = PAGE_SIZES[s.value]; Object.assign(app.meta.layout.page, { size: s.value, w, h }); app.metaChanged() })
+    s.addEventListener('change', () => { const [w, h] = sizes[s.value]; Object.assign(app.meta.layout.page, { size: s.value, w, h }); app.metaChanged() })
     return el('label', { class: 'lbl', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, 'עמוד', s)
   }
   if (kind === 'pagenum') {
     const s = el('select', { class: 'rsel', title: 'מספור עמודים' })
-    for (const [k, n] of [['bottom-center', 'מספר למטה במרכז'], ['bottom-outer', 'מספר למטה בצד החיצוני'], ['top-outer', 'מספר למעלה'], ['', 'ללא מספר']]) s.append(el('option', { value: k }, n))
+    for (const [k, n] of [['bottom-center', 'מספר למטה במרכז'], ['bottom-outer', 'מספר למטה בצד החיצוני'], ['bottom-inner', 'מספר למטה בצד הפנימי'], ['top-center', 'מספר למעלה במרכז'], ['top-outer', 'מספר למעלה בצד החיצוני'], ['', 'ללא מספר']]) s.append(el('option', { value: k }, n))
     s.value = app.meta ? app.meta.layout.page.pageNum || '' : ''
     s.addEventListener('change', () => { app.meta.layout.page.pageNum = s.value; app.metaChanged() })
     const f = el('select', { class: 'rsel', title: 'סוג המספרים' })
@@ -299,6 +328,16 @@ function special(kind, g) {
     const P = app.meta ? app.meta.layout.page : {}
     s.value = P.header === false ? 'none' : (P.headerText || 'auto')
     s.addEventListener('change', () => { if (s.value === 'none') P.header = false; else { P.header = true; P.headerText = s.value } app.metaChanged() })
+    return s
+  }
+  if (kind === 'bookspacing') {
+    // 2.6: ריווח הספר (גוף, ביאורים ומדורים) בבחירה אחת
+    const s = el('select', { class: 'rsel', title: 'ריווח השורות והפסקאות של כל החיבור (הסגנונות והמדורים)', 'data-k': 'bookspacing' })
+    const cur = app.meta ? bookSpacingOf(app.meta) : 'sefer'
+    if (!cur) s.append(el('option', { value: '' }, 'ריווח: מותאם אישית'))
+    for (const [k, v] of Object.entries(BOOK_SPACING)) s.append(el('option', { value: k }, 'ריווח: ' + v.name))
+    s.value = cur
+    s.addEventListener('change', () => { if (s.value) runCommand('book_spacing_' + s.value) })
     return s
   }
   if (kind === 'profile') {

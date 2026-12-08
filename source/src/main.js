@@ -24,6 +24,7 @@ import { openPalette } from './ui/palette.js'
 import { layoutTrial } from './ui/layoutTrial.js'
 import { proofReview } from './ui/proofReview.js'
 import { bookmarks } from './ui/bookmarks.js'
+import { openNotesForm } from './ui/notesform.js'
 import { settingsDialog, paraDialog, fontDialog, versionsDialog, libraryDialog, wordCount, helpDialog } from './ui/dialogs.js'
 import { toast, promptDlg } from './ui/dom.js'
 import { openExamples } from './examples.js'
@@ -117,6 +118,7 @@ class KtavYadApp {
       textTools: () => TextTools.open(),
       specialChars: () => openSpecialChars(),
       stylesPane: find => outline.show('styles', find === 'find'),
+      notesForm: () => openNotesForm(),
     }
     app.file = { save: F.save, saveAs: F.saveAs, open: F.open, newDoc: F.newDoc, openSample: openExamples, snapshot: F.snapshot, exportAs: F.exportAs, openVersion: F.openVersion, openDraft: F.openDraft, downloadDraft: F.downloadDraft, openText: F.openText }
   }
@@ -125,6 +127,7 @@ class KtavYadApp {
     document.body.classList.remove('theme-dark', 'theme-sepia')
     if (app.prefs.theme === 'dark') document.body.classList.add('theme-dark')
     if (app.prefs.theme === 'sepia') document.body.classList.add('theme-sepia')
+    document.body.classList.toggle('show-marks', !!app.prefs.showMarks)
   }
 }
 

@@ -1,5 +1,5 @@
 {
- "n": 77,
+ "n": 81,
  "dups": [],
  "bad": [],
  "res": {
@@ -26,6 +26,10 @@
   "Alt-[": "lead_less ok",
   "Mod-]": "indent_more ok",
   "Mod-[": "indent_less ok",
+  "Mod-Shift-.": "font_grow ok",
+  "Mod-Shift-,": "font_shrink ok",
+  "Mod-Shift-c": "format_copy ok",
+  "Mod-Shift-v": "format_paste ok",
   "Alt-0": "style_body ok",
   "Alt-9": "style_dibur ok",
   "Alt-8": "style_seif ok",

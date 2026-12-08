@@ -249,9 +249,13 @@ export function exportDOCX(doc, meta, opts = {}) {
     r.push(a.dir === 'ltr' ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
     const sa = a.spaceAfter != null ? a.spaceAfter : st ? st.spaceAfter : 6
     const lh = a.lineHeight || (st && st.lh) || 1.3
-    r.push(`<w:spacing w:before="${Math.round((a.spaceBefore || 0) * 20)}" w:after="${Math.round(sa * 20)}" w:line="${Math.round(lh * 200)}" w:lineRule="auto"/>`)
+    const sb = a.spaceBefore != null ? a.spaceBefore : (st && st.spaceBefore) || 0
+    // 2.6: ריווח מדויק (lineExact) ← w:lineRule="exact"; הזחה תלויה ← w:hanging
+    const line = a.lineExact ? `w:line="${Math.round(a.lineExact * 20)}" w:lineRule="exact"` : `w:line="${Math.round(lh * 200)}" w:lineRule="auto"`
+    r.push(`<w:spacing w:before="${Math.round(sb * 20)}" w:after="${Math.round(sa * 20)}" ${line}/>`)
     const ind = (a.indent || (st && st.indent) || 0) + (opts2.indent || 0)
-    if (!opts2.num && (ind || a.firstIndent)) r.push(`<w:ind w:start="${Math.round(ind * 240)}"${a.firstIndent ? ` w:firstLine="${Math.round(a.firstIndent * 240)}"` : ''}/>`)
+    const fi = a.firstIndent != null ? a.firstIndent : (st && st.firstIndent) || 0
+    if (!opts2.num && (ind || fi)) r.push(`<w:ind w:start="${Math.round(ind * 240)}"${fi > 0 ? ` w:firstLine="${Math.round(fi * 240)}"` : fi < 0 ? ` w:hanging="${Math.round(-fi * 240)}"` : ''}/>`)
     r.push(`<w:jc w:val="${jc === 'right' ? 'start' : jc === 'left' ? 'end' : jc}"/>`)
     const font = a.font || (st && st.font)
     const size = a.size || (st && st.size)
@@ -440,7 +444,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   if (headerText || numTop) { headParts.push(['header1.xml', 'header', hfPart('hdr', headerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['header2.xml', 'header', hfPart('hdr', headerP('start')), 'even']) }
   if (hasNum && !numTop) { headParts.push(['footer1.xml', 'footer', hfPart('ftr', footerP(numOuter ? 'end' : 'center')), 'default']); if (even) headParts.push(['footer2.xml', 'footer', hfPart('ftr', footerP('start')), 'even']) }
   const hfRefs = headParts.map(([f, kind, , type], i) => `<w:${kind}Reference w:type="${type}" r:id="rIdHF${i + 1}"/>`).join('')
-  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top - (pg.headerGap ?? pg.top / 2)))}" w:footer="${tw(Math.max(4, pg.footerGap ?? pg.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/>${doc.firstChild?.type.name === 'title_page' ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
+  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr><w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${tw(pg.top)}" w:right="${tw(pg.inner)}" w:bottom="${tw(pg.bottom)}" w:left="${tw(pg.outer)}" w:header="${tw(Math.max(4, pg.top - (pg.headerGap ?? pg.top / 2)))}" w:footer="${tw(Math.max(4, pg.footerGap ?? pg.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/><w:pgNumType w:fmt="${pnFmt}" w:start="${pg.firstPage || 1}"/>${doc.firstChild?.type.name === 'title_page' ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`

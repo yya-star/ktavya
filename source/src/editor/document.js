@@ -11,6 +11,7 @@ import { app } from '../ctx.js'
 import { el } from '../util.js'
 import { schema } from '../schema.js'
 import { gapPlugin } from './linebox.js'
+import { schedulePlace } from './place.js'
 import { MetadataStep } from './metastep.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
@@ -84,6 +85,7 @@ export class DocumentEditor {
       tr.setMeta('metaChanged', true)
     }
     const ns = before.apply(tr)
+    if (tr.selectionSet || ns.doc !== before.doc) schedulePlace()
     view.updateState(ns)
     if (app.tab) app.tab.state = ns
     if (ns.doc !== before.doc || tr.getMeta(orphanKey)) {

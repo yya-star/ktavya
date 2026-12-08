@@ -2,6 +2,7 @@
 import { schema } from './schema.js'
 import { newId } from './util.js'
 import { ImageFigure } from './editor/figure.js'
+import { PAGE_SIZES } from './model.js'
 
 const wordNamespaces = [
   'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
@@ -83,6 +84,21 @@ function zipParts(buffer) {
 
 // תמונות מהמסמך (מ־2.0): קשרי word/_rels/document.xml.rels → קובצי media → כתובת data
 const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' }
+// 2.6 (מהביקורת החיצונית): מידות העמוד והשוליים של המקטע האחרון במסמך Word
+function pageGeometry(sect, warnings, mirror) {
+  const size = child(sect, 'pgSz'), margins = child(sect, 'pgMar')
+  const mm = (node, name) => { const value = attr(node, name); return value == null || value === '' ? null : Math.round(Number(value) * 25.4 / 1440 * 10) / 10 }
+  const w = mm(size, 'w'), h = mm(size, 'h')
+  if (!(w >= 70 && h >= 70 && w <= 600 && h <= 600)) return null
+  const preset = Object.entries(PAGE_SIZES).find(([, [pw, ph]]) => Math.abs(pw - w) < 0.6 && Math.abs(ph - h) < 0.6)
+  const page = { w, h, size: preset?.[0] || (w + '×' + h + ' מ״מ') }
+  const top = mm(margins, 'top'), bottom = mm(margins, 'bottom'), left = mm(margins, 'left'), right = mm(margins, 'right'), gutter = mm(margins, 'gutter') ?? 0
+  if ([top, bottom, left, right, gutter].every(v => Number.isFinite(v) && v >= 0) && h - top - bottom >= 45 && w - left - right - gutter >= 45) {
+    Object.assign(page, { top, bottom, mirror, inner: mirror ? left : right, outer: mirror ? right : left, gutter })
+  } else if (margins) warnings.add('מידות השוליים חורגות מטווח העימוד. לאחר ההמרה יחולו שולי כתביא.')
+  return page
+}
+
 export const imageSizes = new Map()
 async function readImages(read) {
   const rels = await read('word/_rels/document.xml.rels').catch(() => null)
@@ -198,12 +214,16 @@ export async function readDocx(buffer) {
     const txt = p.textContent
     const dir = !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null
     const ind = child(props, 'ind'), first = +attr(ind, 'firstLine') || 0
-    const firstIndent = first > 60 ? Math.round(first / 240 * 10) / 10 : null
+    // 2.6: הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
+    const hang = +attr(ind, 'hanging') || 0, start = +(attr(ind, 'start') || attr(ind, bidi ? 'right' : 'left')) || 0
+    const firstIndent = first > 60 ? Math.round(first / 240 * 10) / 10 : hang > 60 ? -Math.round(hang / 240 * 10) / 10 : null
+    const indent = start > 60 && !num ? Math.round(start / 240 * 10) / 10 : null
     const pbb = child(props, 'pageBreakBefore')
     const pageBefore = !!pbb && !['0', 'false', 'off'].includes(attr(pbb, 'val'))
     const kl = child(props, 'keepLines'), keepTogether = !!kl && !['0', 'false', 'off'].includes(attr(kl, 'val')) || null
+    const kn = child(props, 'keepNext'), keepNext = !!kn && !['0', 'false', 'off'].includes(attr(kn, 'val')) || null
     const caption = /^caption$|^כיתוב/i.test(attr(child(style, 'name'), 'val') || styleId || '')
-    return { level: Math.min(level, 4), align, num, dir, firstIndent, pageBefore, keepTogether, caption }
+    return { level: Math.min(level, 4), align, num, dir, firstIndent, indent, pageBefore, keepTogether, keepNext, caption }
   }
   function inline(node, marks = [], inNote = false) {
     // 2.5: mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
@@ -335,9 +355,9 @@ export async function readDocx(buffer) {
   function blocks(parent) {
     return Array.from(parent.children).flatMap(node => {
       if (word(node, 'p')) {
-        const { level, align, num, dir, firstIndent, pageBefore, keepTogether, caption } = paragraphInfo(node)
+        const { level, align, num, dir, firstIndent, indent, pageBefore, keepTogether, keepNext, caption } = paragraphInfo(node)
         const make = content => {
-          const attrs = { id: newId(), align, dir, firstIndent, keepTogether }
+          const attrs = { id: newId(), align, dir, firstIndent, indent, keepTogether, keepNext: level ? null : keepNext }
           if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           const p = schema.nodes.paragraph.create(attrs, content)
           if (caption) captions.add(p)
@@ -436,5 +456,10 @@ export async function readDocx(buffer) {
   }
   const content = groupLists(mergeCaptions(blocks(body)))
   const doc = schema.nodes.doc.createChecked(null, content.length ? content : [schema.nodes.paragraph.create()])
-  return { doc, counts, warnings: [...warnings], title }
+  const settings = await read('word/settings.xml')
+  const mirrorSetting = child(settings, 'mirrorMargins')
+  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  if (main && main.getElementsByTagNameNS(main.namespaceURI, 'sectPr').length > 1) warnings.add('המסמך כולל כמה מקטעים. מידות המקטע האחרון יכולות לחול על החיבור כולו.')
+  const page = sect ? pageGeometry(sect, warnings, mirror) : null
+  return { doc, counts, warnings: [...warnings], title, page }
 }

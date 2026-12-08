@@ -9,6 +9,7 @@ import { schema } from './schema.js'
 import { app } from './ctx.js'
 import { toggleNote, gotoNote, noteBackspace, graphemeDelete, closeNote, keyName } from './editor/notes.js'
 import { newId, el } from './util.js'
+import { BOOK_SPACING, applyBookSpacing } from './model.js'
 import { dialog } from './ui/dom.js'
 
 export const commands = new Map()
@@ -64,7 +65,7 @@ def('clear_local', 'איפוס חריגה מקומית בפסקה', 'פסקה', 
   v.dispatch(resetLocalTr(v.state.tr, from, to)); return true
 }, { icon: '↺¶' })
 
-const LOCAL_KEYS = ['align', 'lastCenter', 'indent2', 'lead', 'leadEnd', 'dropcap', 'indent', 'firstIndent', 'spaceBefore', 'spaceAfter', 'lineHeight', 'font', 'size']
+const LOCAL_KEYS = ['align', 'lastCenter', 'indent2', 'lead', 'leadEnd', 'dropcap', 'indent', 'firstIndent', 'spaceBefore', 'spaceAfter', 'lineHeight', 'lineExact', 'font', 'size']
 function resetLocalTr(tr, from, to) {
   tr.doc.nodesBetween(from, to, (node, pos) => {
     if (node.isTextblock) {
@@ -140,6 +141,121 @@ def('keep_next', 'שמור עם הפסקה הבאה', 'פסקה', () => { const 
 for (const [lh, name] of [[1.2, 'ריווח צפוף'], [1.55, 'ריווח רגיל'], [1.9, 'ריווח רחב'], [2.3, 'ריווח כפול']]) {
   def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setParaAttrs({ lineHeight: lh }), { icon: '↕' + lh })
 }
+
+// ----- 2.6: עיצוב בסיסי כמו ב־Word -----
+// ריווח שורות בערכים של Word: "יחיד" = 1.2 מגודל הגופן (כמו בייצוא ל־Word, w:line = מכפיל × 200)
+export const WORD_SPACING = [[1, 'יחיד (1.0)'], [1.15, '1.15'], [1.5, '1.5'], [2, 'כפול (2.0)'], [2.5, '2.5'], [3, '3.0']]
+export const wordToLh = w => Math.round(w * 1.2 * 1000) / 1000
+export const lhToWord = lh => Math.round(lh / 1.2 * 100) / 100
+for (const [w, name] of WORD_SPACING) {
+  const lh = wordToLh(w)
+  def('ls_' + String(w).replace('.', '_'), 'ריווח שורות ' + name, 'פסקה', () => setParaAttrs({ lineHeight: lh, lineExact: null }), {
+    icon: '↕', active: () => { const b = curBlock(); return !!b && !b.attrs.lineExact && Math.abs((effective(b, 'lineHeight') || effLh(b)) - lh) < 0.01 },
+  })
+}
+function effLh(b) {
+  if (b.type.name !== 'paragraph') return 0
+  const st = app.meta.styles.para[b.attrs.style || app.meta.settings.defaultStyle || 'body'] || app.meta.styles.para.body
+  return st.lh || 0
+}
+def('ls_style', 'ריווח שורות לפי הסגנון', 'פסקה', () => setParaAttrs({ lineHeight: null, lineExact: null }), { icon: '↕' })
+def('ls_options', 'אפשרויות ריווח שורות ופסקה…', 'פסקה', () => app.ui.paraDialog(), { icon: '↕¶' })
+// רווח לפני/אחרי פסקה – הוספה או הסרה (כמו "הוסף רווח לפני פסקה" ב־Word)
+const SPACE_STEP = 6
+function spaceOf(b, k) { return effective(b, k) || 0 }
+def('space_before', 'הוספת רווח לפני הפסקה / הסרתו', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ spaceBefore: b && spaceOf(b, 'spaceBefore') > 0 ? 0 : SPACE_STEP }) }, {
+  icon: '⇡¶', active: () => { const b = curBlock(); return !!b && spaceOf(b, 'spaceBefore') > 0 },
+})
+def('space_after', 'הוספת רווח אחרי הפסקה / הסרתו', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ spaceAfter: b && spaceOf(b, 'spaceAfter') > 0 ? 0 : SPACE_STEP }) }, {
+  icon: '⇣¶', active: () => { const b = curBlock(); return !!b && spaceOf(b, 'spaceAfter') > 0 },
+})
+def('space_none', 'ללא רווח בין הפסקאות', 'פסקה', () => setParaAttrs({ spaceBefore: 0, spaceAfter: 0 }), { icon: '¶' })
+def('first_indent', 'הזחת שורה ראשונה (מתחלף)', 'פסקה', () => { const b = curBlock(); return setParaAttrs({ firstIndent: b && b.attrs.firstIndent > 0 ? null : 1.5 }) }, {
+  icon: '⇤¹', active: () => { const b = curBlock(); return !!b && b.attrs.firstIndent > 0 },
+})
+def('hanging_indent', 'הזחה תלויה (מתחלף)', 'פסקה', () => { const b = curBlock(); const on = b && b.attrs.firstIndent < 0; return setParaAttrs(on ? { firstIndent: null, indent: null } : { firstIndent: -1.5, indent: Math.max(1.5, (b && b.attrs.indent) || 0) }) }, {
+  icon: '⇤²', active: () => { const b = curBlock(); return !!b && b.attrs.firstIndent < 0 },
+})
+
+// הגדלה והקטנה של הגופן בשלבים (Ctrl+Shift+> / <)
+export const FONT_STEPS = [7, 8, 9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72]
+function curFontSize(state) {
+  const { $from } = state.selection
+  const marks = state.selection.empty ? (state.storedMarks || $from.marks()) : $from.marks()
+  const m = marks.find(x => x.type === M.size)
+  if (m) return m.attrs.pt
+  for (let d = $from.depth; d >= 0; d--) {
+    const n = $from.node(d)
+    if (!n.isTextblock) continue
+    if (n.attrs.size) return n.attrs.size
+    if (n.type.name === 'heading') return (app.meta.styles.heading[n.attrs.level] || {}).size || 13
+    if (app.activeInner) return (app.meta.styles.para.note || {}).size || 10.5
+    return (app.meta.styles.para[n.attrs.style || app.meta.settings.defaultStyle || 'body'] || app.meta.styles.para.body).size || 13
+  }
+  return 13
+}
+function stepFont(dir) {
+  const v = V(); const cur = curFontSize(v.state)
+  const next = dir > 0 ? (FONT_STEPS.find(z => z > cur + 0.01) || cur) : ([...FONT_STEPS].reverse().find(z => z < cur - 0.01) || cur)
+  setMarkAttr(M.size, { pt: next })
+  app.toast?.('גודל ' + next)
+  return true
+}
+def('font_grow', 'הגדלת הגופן', 'תווים', () => stepFont(1), { key: 'Mod-Shift-.', icon: 'א<sup>+</sup>' })
+def('font_shrink', 'הקטנת הגופן', 'תווים', () => stepFont(-1), { key: 'Mod-Shift-,', icon: 'א<sup>−</sup>' })
+
+// מברשת עיצוב: מעתיקה את עיצוב התווים והפסקה ומחילה על הבחירה הבאה
+export const painter = { fmt: null, sticky: false }
+const PAINT_PARA = ['style', 'align', 'lastCenter', 'indent2', 'lead', 'leadEnd', 'indent', 'firstIndent', 'spaceBefore', 'spaceAfter', 'lineHeight', 'lineExact', 'font', 'size', 'dir']
+export function copyFormat() {
+  const v = V(); const { state } = v; const { $from } = state.selection
+  const marks = (state.selection.empty ? (state.storedMarks || $from.marks()) : $from.marks()).filter(m => m.type.name !== 'anchor' && m.type.name !== 'link')
+  let para = null
+  for (let d = $from.depth; d >= 0; d--) { const n = $from.node(d); if (n.isTextblock) { para = n.type.name === 'paragraph' ? Object.fromEntries(PAINT_PARA.map(k => [k, n.attrs[k]])) : null; break } }
+  painter.fmt = { marks, para }
+  return painter.fmt
+}
+export function pasteFormat() {
+  if (!painter.fmt) { app.toast('אין עיצוב מועתק. סמנו טקסט מעוצב ולחצו על מברשת העיצוב (Ctrl+Shift+C)'); return false }
+  const v = V(); const { state } = v; const { from, to, empty } = state.selection
+  let tr = state.tr
+  if (!empty) {
+    for (const m of Object.values(M)) if (m.name !== 'anchor' && m.name !== 'link') tr = tr.removeMark(from, to, m)
+    for (const m of painter.fmt.marks) tr = tr.addMark(from, to, m)
+  } else tr = tr.setStoredMarks(painter.fmt.marks)
+  // עיצוב הפסקה מועבר כשמסמנים פסקה שלמה או לוחצים בתוכה בלי בחירה
+  if (painter.fmt.para && v === app.view) {
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.type.name === 'note') return false
+      if (!node.isTextblock) return true
+      const whole = empty || (from <= pos + 1 && to >= pos + node.nodeSize - 1)
+      if (whole && node.type.name === 'paragraph') tr = tr.setNodeMarkup(pos, null, { ...node.attrs, ...painter.fmt.para })
+      return false
+    })
+  }
+  v.dispatch(tr); v.focus()
+  return true
+}
+def('format_painter', 'מברשת עיצוב (העתקת עיצוב לטקסט אחר)', 'תווים', () => {
+  if (app.painterOn) { app.painterOn = false; document.body.classList.remove('painter-on'); app.emit('selection'); return true }
+  copyFormat(); app.painterOn = true; document.body.classList.add('painter-on')
+  app.toast('מברשת עיצוב: סמנו את הטקסט שיקבל את העיצוב (Esc לביטול)')
+  app.emit('selection'); return true
+}, { icon: '🖌', active: () => !!app.painterOn })
+def('format_copy', 'העתקת עיצוב', 'תווים', () => { copyFormat(); app.toast('העיצוב הועתק. Ctrl+Shift+V מחיל אותו על הבחירה'); return true }, { key: 'Mod-Shift-c', icon: '🖌' })
+def('format_paste', 'הדבקת עיצוב', 'תווים', () => pasteFormat(), { key: 'Mod-Shift-v', icon: '🖌' })
+
+// צורת המפרשים: רציף / בשורה, עם ציון או רק דיבור המתחיל
+def('notes_form', 'צורת המפרשים (רציף, ללא ציון, דיבור המתחיל)', 'ביאורים', () => app.ui.notesForm(), { icon: '☷', short: 'צורת המפרשים' })
+
+// ריווח הספר: ערכות מוכנות לכל החיבור
+for (const [id, v] of Object.entries(BOOK_SPACING)) def('book_spacing_' + id, 'ריווח הספר: ' + v.name, 'פריסה', () => { applyBookSpacing(app.meta, id); app.metaChanged(); app.toast('ריווח הספר: ' + v.name + ' (הסגנונות והמדורים עודכנו; ניתן לביטול)'); return true }, { icon: '↕' })
+
+// סימני עיצוב (¶) בעורך
+def('show_marks', 'הצגת סימני עיצוב (¶)', 'תצוגה', () => {
+  app.prefs.showMarks = !app.prefs.showMarks; app.savePrefs()
+  document.body.classList.toggle('show-marks', !!app.prefs.showMarks); return true
+}, { icon: '¶', active: () => !!app.prefs?.showMarks })
 
 // ----- סגנונות פסקה וכותרות -----
 export function setStyle(styleId) {
@@ -537,5 +653,12 @@ const DESC = {
   proof_review: 'מעבר על הערות עימוד ובעיות לפני הדפסה',
   query: 'מסמן מקום שצריך לברר אחר כך',
   palette: 'חיפוש כל פקודה בתוכנה לפי שם (F2)',
+  notes_form: 'רציף או כל ביאור בשורה; עם ציון, או בלי ציון ורק הדיבור המתחיל המודגש',
+  format_painter: 'מעתיק את העיצוב של הטקסט שבסמן לטקסט שתסמנו אחר כך',
+  show_marks: 'מציג ¶ בסוף כל פסקה ו־↵ בשורה חדשה (רק בעורך, לא בהדפסה)',
+  font_grow: 'הגדלת הטקסט המסומן לגודל הבא (Ctrl+Shift+>)',
+  font_shrink: 'הקטנת הטקסט המסומן לגודל הקודם (Ctrl+Shift+<)',
+  space_before: 'מוסיף 6 נקודות לפני הפסקה, או מסיר את הרווח',
+  space_after: 'מוסיף 6 נקודות אחרי הפסקה, או מסיר את הרווח',
 }
 for (const [k, v] of Object.entries(DESC)) { const c = commands.get(k); if (c && !c.desc) c.desc = v }

@@ -1,5 +1,6 @@
 // טעינה בפתיחת התוכנה: שחזור הלשוניות מהטיוטות, מיקוד בחיבור האחרון (או חיבור חדש לפי העדפה), ושמירה אוטומטית לקובץ
 import { app } from '../ctx.js'
+import { restorePlace } from '../editor/place.js'
 import { store, parseFile } from '../storage.js'
 import { versionsDialog } from '../ui/dialogs.js'
 import { toast } from '../ui/dom.js'
@@ -28,6 +29,7 @@ export class Startup {
     this.showInitialView()
     this.startAutosave()
     if (!this.restored || this.fresh) this.caretToEnd()
+    else if (active?.hasPlace) app.view.dispatch(app.view.state.tr.scrollIntoView())
     app.ready = true
     this.openFromLauncher()
   }
@@ -56,7 +58,7 @@ export class Startup {
         const d = await F.latestDraft(id)
         if (!d) continue
         const p = parseFile(d.json)
-        app.tabs.push(F.makeTab(p.doc, p.meta, { docId: id, orphans: p.orphans, fileName: d.fileName, dirty: d.dirtyFile }))
+        app.tabs.push(restorePlace(F.makeTab(p.doc, p.meta, { docId: id, orphans: p.orphans, fileName: d.fileName, dirty: d.dirtyFile })))
         this.restored++
       } catch (e) { console.warn('draft restore failed', id, e); store.available = store.available && !(e && e.name === 'InvalidStateError') }
     }

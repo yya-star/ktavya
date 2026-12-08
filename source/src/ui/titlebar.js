@@ -7,7 +7,7 @@ import { versionsDialog } from './dialogs.js'
 import { dialog, promptDlg } from './dom.js'
 import * as F from '../fileops.js'
 
-export const APP_VERSION = '2.5'
+export const APP_VERSION = '2.6'
 
 export class TitleBar {
   constructor() {
@@ -21,7 +21,8 @@ export class TitleBar {
       qbtn('open', '📂', 'פתיחה (Ctrl+O)'), qbtn('save', '💾', 'שמירה (Ctrl+S)'), el('span', { class: 'qa-sep' }),
       qbtn('undo', '↶', 'ביטול (Ctrl+Z)'), qbtn('redo', '↷', 'ביצוע מחדש (Ctrl+Y)'), el('span', { class: 'qa-sep' }),
       qbtn('styles_pane', '¶', 'חלונית סגנונות (Alt+Shift+S)'), qbtn('settings', '⚙', 'הגדרות – עם חיפוש בכל האפשרויות'), el('span', { class: 'qa-sep' }),
-      this.saveEl, qbtn('help', '?', 'עזרה'))
+      this.saveEl, qbtn('help', '?', 'עזרה'),
+      el('button', { class: 'tb-btn leave-focus', onclick: () => app.ui.focusMode(), title: 'חזרה מכתיבה ממוקדת' }, 'חזרה לסרגלים'))
     this.el = el('div', { class: 'titlebar' }, brand, this.tabsEl, newTabBtn, qa)
     app.on('tabs', () => this.renderTabs())
     app.on('saved', () => { this.renderTabs(); this.renderSave() })

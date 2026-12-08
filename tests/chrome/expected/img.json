@@ -1,5 +1,5 @@
 {
- "n": 6,
+ "n": 5,
  "issues": [],
  "pages": [
   {
@@ -54,7 +54,7 @@
   },
   {
    "pg": "3",
-   "head": "פרק ראשון",
+   "head": "פרק שני",
    "num": "ד",
    "title": false,
    "figs": [
@@ -83,15 +83,6 @@
      ""
     ]
    ],
-   "beside": 0,
-   "over": false
-  },
-  {
-   "pg": "5",
-   "head": "פרק שני",
-   "num": "ו",
-   "title": false,
-   "figs": [],
    "beside": 0,
    "over": false
   }

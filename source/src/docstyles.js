@@ -9,8 +9,9 @@ export function docCSS(meta, scope = '.ky-doc') {
     const r = [`font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`, `font-size:${st.size}pt`, `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`]
     if (st.align) r.push(`text-align:${st.align}`)
     r.push(`text-align-last:${st.lastCenter ? 'center' : 'auto'}`)
-    if (st.spaceAfter != null) r.push(`margin:0 0 ${st.spaceAfter}pt 0`)
+    if (st.spaceAfter != null || st.spaceBefore) r.push(`margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`)
     if (st.indent) r.push(`margin-inline-start:${st.indent}em`)
+    if (st.firstIndent) r.push(`text-indent:${st.firstIndent}em`)
     out.push(`${sel}{${r.join(';')}}`)
   }
   para(`${scope} p`, def)

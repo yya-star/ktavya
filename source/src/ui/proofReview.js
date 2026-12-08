@@ -25,8 +25,12 @@ export function proofReview() {
       }})
     }
     if(node.type.name==='note'){
-      if(hiddenSystems.has(node.attrs.sys)){excluded++;return false}
       const sys=app.sys(node.attrs.sys)
+      if(hiddenSystems.has(node.attrs.sys)){
+        excluded++
+        if(sys.role==='review' && !node.attrs.done) rows.push({issue:'בירור פתוח',detail:'פרטי · '+node.textContent.slice(0,90),open:()=>openNoteById(node.attrs.id)})
+        return true
+      }
       const issue=sys.role==='review' && !node.attrs.done?'בירור פתוח': !node.textContent.trim()?'ביאור ללא טקסט':''
       if(issue)rows.push({issue,detail:sys.name+' · '+node.textContent.slice(0,90),open:()=>openNoteById(node.attrs.id)})
     }

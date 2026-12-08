@@ -16,6 +16,63 @@ export function createOutline(pane) {
   let tab = app.prefs.outlineTab || 'struct'
   const filt = { sys: '', here: false, q: '' }
 
+  const headingSearch = el('input', { type: 'search', class: 'ol-search', placeholder: 'איתור כותרת…',
+    'aria-label': 'איתור כותרת במבנה החיבור' })
+  let headingDoc, headings = [], currentHeading = null
+  headingSearch.oninput = drawHeadings
+  headingSearch.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      const item = body.querySelector('.ol-item')
+      if (item) { e.preventDefault(); e.key === 'Enter' ? item.click() : item.focus() }
+    }
+    if (e.key === 'Escape') { e.preventDefault(); headingSearch.value = ''; drawHeadings(); app.view.focus() }
+  }
+  function drawHeadings() {
+    const doc = app.view.state.doc
+    if (doc !== headingDoc) {
+      headings = []
+      doc.forEach((node, pos) => { if (node.type.name === 'heading') headings.push({node, pos}) })
+      headingDoc = doc
+    }
+    const words = stripNikud(headingSearch.value).trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+    const rows = document.createDocumentFragment()
+    for (const {node, pos} of headings) {
+      const pre = app.labelsHeads?.get(node.attrs.id) || ''
+      const label = (pre ? pre + ' ' : '') + (node.textContent || '(כותרת ריקה)')
+      const normalized = stripNikud(label).toLocaleLowerCase()
+      if (!words.every(word => normalized.includes(word))) continue
+      const row = el('button', { type: 'button', class: 'ol-item l' + node.attrs.level, 'data-pos': pos,
+        onclick: () => {
+          if (app.prefs.view !== 'write' && app.prefs.view !== 'split') app.ui.setView('write')
+          go(pos + 1)
+        }
+      }, label)
+      rows.append(row)
+    }
+    if (!rows.childElementCount) rows.append(el('div', { class: 'ol-empty', role: 'status' },
+      headings.length ? 'אין כותרת מתאימה' : 'אין עדיין כותרות. Alt+1 עד Alt+4 יוצרים כותרות.'))
+    body.replaceChildren(rows)
+    currentHeading = null
+    highlightHeading()
+  }
+  function highlightHeading() {
+    if (tab !== 'struct' || pane.classList.contains('hidden')) return
+    const at = app.view.state.selection.from
+    let lo = 0, hi = headings.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (headings[mid].pos <= at) lo = mid + 1
+      else hi = mid
+    }
+    const pos = headings[lo - 1]?.pos ?? -1
+    if (currentHeading === pos) return
+    const old = body.querySelector('.cur')
+    old?.classList.remove('cur'); old?.removeAttribute('aria-current')
+    const row = body.querySelector('[data-pos="' + pos + '"]')
+    row?.classList.add('cur'); row?.setAttribute('aria-current', 'location')
+    currentHeading = pos
+  }
+
   function renderTabs() {
     tabs.innerHTML = ''
     for (const [k, n] of T) {
@@ -33,22 +90,9 @@ export function createOutline(pane) {
     body.innerHTML = ''
     const doc = app.view.state.doc
     if (tab === 'struct') {
-      tools.style.display = 'none'
-      const sel = app.view.state.selection.from
-      let curId = null
-      const items = []
-      doc.forEach((n, off) => {
-        if (n.type.name === 'heading') { items.push({ n, pos: off }); if (off <= sel) curId = n.attrs.id }
-      })
-      if (!items.length) body.append(el('div', { class: 'ol-empty' }, 'אין עדיין כותרות. Alt+1 עד Alt+4 יוצרים כותרות.'))
-      const heads = app.labelsHeads || new Map()
-      for (const it of items) {
-        const pre = heads.get(it.n.attrs.id) || ''
-        body.append(el('div', {
-          class: 'ol-item l' + it.n.attrs.level + (it.n.attrs.id === curId ? ' cur' : ''),
-          onclick: () => go(it.pos + 1),
-        }, (pre ? pre + ' ' : '') + (it.n.textContent || '(כותרת ריקה)')))
-      }
+      tools.style.display = ''
+      tools.append(headingSearch)
+      drawHeadings()
     } else if (tab === 'notes') {
       tools.style.display = ''
       const q = el('input', { type: 'text', placeholder: 'חיפוש בביאורים…', value: filt.q })
@@ -119,11 +163,11 @@ export function createOutline(pane) {
     if (node && node.scrollIntoView) node.scrollIntoView({ block: 'center' })
   }
 
-  const schedule = debounce(() => { if (tab === 'styles' && pane.contains(document.activeElement)) return; render() }, 400)
+  const schedule = debounce(() => { if (tab === 'struct' && !pane.classList.contains('hidden')) { drawHeadings(); return } if (tab === 'styles' && pane.contains(document.activeElement)) return; render() }, 400)
   app.on('doc', schedule)
   app.on('orphans', schedule)
-  app.on('tab', render)
-  app.on('selection', debounce(() => { if (tab === 'struct' || (tab === 'styles' && !pane.contains(document.activeElement))) render(); else if (tab === 'notes' && filt.here) renderList() }, 700))
+  app.on('tab', () => { headingSearch.value = ''; render() })
+  app.on('selection', debounce(() => { if (tab === 'struct') highlightHeading(); else if (tab === 'styles' && !pane.contains(document.activeElement)) render(); else if (tab === 'notes' && filt.here) renderList() }, 700))
   // פתיחת החלונית בלשונית מסוימת (למשל סגנונות)
   function show(t, focusFind) {
     tab = t; app.prefs.outlineTab = t; app.prefs.outline = true; app.savePrefs(); app.ui.applyLayout(); render()

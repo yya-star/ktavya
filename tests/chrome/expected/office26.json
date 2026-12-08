@@ -1,0 +1,167 @@
+{
+ "lhStyle": "24.2667px",
+ "ls_1": [
+  1.2,
+  "20.8px",
+  true
+ ],
+ "ls_1_15": [
+  1.4,
+  "23.92px",
+  true
+ ],
+ "ls_1_5": [
+  1.8,
+  "31.2px",
+  true
+ ],
+ "ls_2": [
+  2.4,
+  "41.6px",
+  true
+ ],
+ "lsStyle": [
+  {},
+  "24.2667px"
+ ],
+ "sb1": {
+  "spaceBefore": 6
+ },
+ "sb2": {
+  "spaceBefore": 0
+ },
+ "sa1": {
+  "spaceBefore": 0,
+  "spaceAfter": 0
+ },
+ "sa2": {
+  "spaceBefore": 0,
+  "spaceAfter": 6
+ },
+ "sn": {
+  "spaceBefore": 0,
+  "spaceAfter": 0
+ },
+ "ind": {
+  "spaceBefore": 0,
+  "spaceAfter": 0,
+  "indent": 3
+ },
+ "ind2": {
+  "spaceBefore": 0,
+  "spaceAfter": 0,
+  "indent": 1.5
+ },
+ "fi": {
+  "spaceBefore": 0,
+  "spaceAfter": 0,
+  "indent": 1.5,
+  "firstIndent": 1.5
+ },
+ "hang": [
+  {
+   "spaceBefore": 0,
+   "spaceAfter": 0,
+   "indent": 1.5,
+   "firstIndent": -1.5
+  },
+  "-26px"
+ ],
+ "hangOff": {
+  "spaceBefore": 0,
+  "spaceAfter": 0
+ },
+ "grow": 16,
+ "shrink": 14,
+ "painterOn": true,
+ "painted": [
+  "bold",
+  "size:14"
+ ],
+ "painterOff": true,
+ "marks": [
+  true,
+  "\"¶\""
+ ],
+ "lsOptions": [
+  "לפי הסגנון (1.17)",
+  "יחיד (1.0)",
+  "1.15",
+  "1.5",
+  "כפול (2.0)",
+  "2.5",
+  "3.0",
+  "מכפיל",
+  "בדיוק (נקודות)"
+ ],
+ "exact": [
+  {
+   "lineExact": 18
+  },
+  "24px"
+ ],
+ "updBtn": [
+  "החלה",
+  "עדכון הסגנון לפי הפסקה",
+  "ביטול"
+ ],
+ "lhMenu": [
+  "ריווח שורות",
+  "יחיד (1.0)",
+  "1.15",
+  "1.5",
+  "כפול (2.0)",
+  "2.5",
+  "3.0",
+  "לפי הסגנון",
+  "רווח בין פסקאות",
+  "הוספת רווח לפני הפסקה / הסרתו",
+  "✓ הוספת רווח אחרי הפסקה / הסרתו",
+  "ללא רווח בין הפסקאות",
+  "אפשרויות ריווח שורות ופסקה…"
+ ],
+ "homeCmds": [
+  "font_grow",
+  "font_shrink",
+  "format_painter",
+  "indent_less",
+  "indent_more",
+  "show_marks"
+ ],
+ "nfTitle": "צורת המפרשים",
+ "nfCards": [
+  "x1",
+  "x2",
+  "x3",
+  "x4",
+  "x5"
+ ],
+ "before": [
+  true,
+  "until",
+  "paren-heb",
+  "paren-heb"
+ ],
+ "sep": false,
+ "none": [
+  true,
+  "until",
+  "none",
+  "none",
+  "paren-heb"
+ ],
+ "lead": [
+  "paren-heb",
+  "none"
+ ],
+ "full": [
+  "paren-heb",
+  "paren-heb"
+ ],
+ "prev": "בְּרֵאשִׁית(א) בָּרָא אֱלֹהִים(ב) אֵת הַשָּׁמַיִם(ג)(א) בראשית. פירוש קצר על המי",
+ "undone": [
+  true,
+  "paren-heb",
+  "paren-heb"
+ ]
+}

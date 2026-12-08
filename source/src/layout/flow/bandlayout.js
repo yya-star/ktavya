@@ -140,6 +140,9 @@ export class BandLayout extends FootLayout {
       if(!done||B.i<B.records.indexOf(rec)+1||r.pending)break
     }
     r.stop=need.right
+    // 2.6: בסוף החיבור לא נשאר גוף, אבל נוסח מקביל שנמשך מהעמוד הקודם ממשיך בטור שלו
+    // (עד עכשיו לא צויר כלל, והעימוד נכשל ב"ביאור אינו נכנס לעמוד")
+    if(!B.records.length&&r.pending){const cap=this.room()-1;if(cap>=14)this.band([EMPTY(),r],[1,1],'flow-parallel',cap,led,false)}
   }
 
   test(cut,{force=false}={}){

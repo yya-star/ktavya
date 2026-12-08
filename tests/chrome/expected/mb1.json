@@ -1,44 +1,44 @@
 {
- "pages": 6,
+ "pages": 5,
  "bad": 0,
  "out": [
   {
    "page": 1,
    "body": 4,
-   "notes": 2,
+   "notes": 4,
    "bodyAboveNotes": true,
-   "bodyBottom": 600,
-   "notesTop": 643,
+   "bodyBottom": 499,
+   "notesTop": 534,
    "notesBottom": 745,
    "pageH": 794
   },
   {
    "page": 2,
    "body": 2,
-   "notes": 6,
+   "notes": 5,
    "bodyAboveNotes": true,
-   "bodyBottom": 242,
-   "notesTop": 295,
+   "bodyBottom": 270,
+   "notesTop": 311,
    "notesBottom": 745,
    "pageH": 794
   },
   {
    "page": 3,
    "body": 3,
-   "notes": 3,
+   "notes": 4,
    "bodyAboveNotes": true,
-   "bodyBottom": 382,
-   "notesTop": 420,
+   "bodyBottom": 394,
+   "notesTop": 428,
    "notesBottom": 745,
    "pageH": 794
   },
   {
    "page": 4,
    "body": 2,
-   "notes": 6,
+   "notes": 5,
    "bodyAboveNotes": true,
-   "bodyBottom": 296,
-   "notesTop": 333,
+   "bodyBottom": 246,
+   "notesTop": 294,
    "notesBottom": 745,
    "pageH": 794
   },
@@ -47,18 +47,8 @@
    "body": 2,
    "notes": 5,
    "bodyAboveNotes": true,
-   "bodyBottom": 269,
-   "notesTop": 303,
-   "notesBottom": 745,
-   "pageH": 794
-  },
-  {
-   "page": 6,
-   "body": 1,
-   "notes": 1,
-   "bodyAboveNotes": true,
-   "bodyBottom": 108,
-   "notesTop": 629,
+   "bodyBottom": 273,
+   "notesTop": 451,
    "notesBottom": 745,
    "pageH": 794
   }

@@ -1,6 +1,6 @@
 import {app} from '../ctx.js'
 import {clone, el} from '../util.js'
-import {PAGE_SIZES, TEMPLATES, switchTemplate} from '../model.js'
+import {pageSizes, TEMPLATES, switchTemplate} from '../model.js'
 import {layoutDocument} from '../layout/layout.js'
 import {dialog} from './dom.js'
 
@@ -27,8 +27,9 @@ export function layoutTrial() {
   const template = select('תבנית',Object.entries(TEMPLATES).map(([k,v])=>[k,v.name]),k=>{
     switchTemplate(draft,k); sync(); schedule()
   })
-  const size = select('גודל עמוד',Object.keys(PAGE_SIZES).map(k=>[k,k]),k=>{
-    const [w,h] = PAGE_SIZES[k]
+  const sizeOptions = {...pageSizes(draft.layout.page)}
+  const size = select('גודל עמוד',Object.keys(sizeOptions).map(k=>[k,k]),k=>{
+    const [w,h] = sizeOptions[k]
     Object.assign(draft.layout.page,{size:k,w,h});schedule()
   })
   const section = select('מדור',[],()=>{syncSection();schedule()})
@@ -44,7 +45,13 @@ export function layoutTrial() {
   const expand = select('המשך מדור ארוך',[['yes','ניצול הרוחב הפנוי'],['no','המשך בטור קבוע']],v=>{draft.layout.body.expand=v==='yes';schedule()})
   function syncSection() { fontSize.value = sectionRecord()?.fontSize || 10.5 }
   function sync() {
-    template.value=draft.layout.template;size.value=draft.layout.page.size
+    template.value=draft.layout.template
+    const page = draft.layout.page
+    if (!Object.hasOwn(sizeOptions, page.size)) {
+      sizeOptions[page.size] = [page.w, page.h]
+      size.append(el('option', {value:page.size}, page.size))
+    }
+    size.value=page.size
     section.replaceChildren(...draft.layout.sections.map(s=>el('option',{value:s.id},s.title || s.id)))
     syncSection()
     cols.value=draft.layout.body.columns || 1

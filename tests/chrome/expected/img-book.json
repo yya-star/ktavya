@@ -1,5 +1,5 @@
 {
- "n": 6,
+ "n": 5,
  "issues": [],
  "pages": [
   {
@@ -57,7 +57,15 @@
    "head": "מחברת כתיבה",
    "num": "ד",
    "title": false,
-   "figs": [],
+   "figs": [
+    [
+     "top",
+     514,
+     386,
+     "",
+     ""
+    ]
+   ],
    "beside": 0,
    "over": false
   },
@@ -73,24 +81,8 @@
      386,
      "",
      ""
-    ],
-    [
-     "top",
-     514,
-     386,
-     "",
-     ""
     ]
    ],
-   "beside": 0,
-   "over": false
-  },
-  {
-   "pg": "5",
-   "head": "מחברת כתיבה",
-   "num": "ו",
-   "title": false,
-   "figs": [],
    "beside": 0,
    "over": false
   }

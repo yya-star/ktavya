@@ -2,8 +2,8 @@
 import { el, clone, MARK_FORMATS, HEADING_FORMATS, newId } from '../util.js'
 import { app } from '../ctx.js'
 import { dialog, confirmDlg, promptDlg, menu } from './dom.js'
-import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, templateLayout, ensureSystemsAssigned } from '../model.js'
-import { commands, shortcutMap, setParaAttrs, effective, eachTextblock, setMarkAttr } from '../commands.js'
+import { FONTS, ROLES, HEADING_DECOS, TEMPLATES, PAGE_SIZES, pageSizes, templateLayout, ensureSystemsAssigned } from '../model.js'
+import { commands, shortcutMap, setParaAttrs, effective, eachTextblock, setMarkAttr, WORD_SPACING, wordToLh, lhToWord } from '../commands.js'
 import { keyName, NOTE_EDIT_MODES } from '../editor/notes.js'
 import { RIBBON } from './ribbon.js'
 import { schema } from '../schema.js'
@@ -247,7 +247,7 @@ export function settingsDialog(startTab = 'write') {
       ...row('שורות פתיחה בדף גמרא',num(L.body.crownLines??4,v=>{L.body.crownLines=Math.max(0,Math.min(10,Math.round(v||0)));changed()},1,0,10)),
       ...row('ביאורים תחתונים בגמרא, שו״ע, מקביל וטורים',sel([['page','בתחתית העמוד (מ־2.0)'],['group','אחרי כל פסקה (כמו עד 1.9)']],L.body.notesPlace||'page',v=>{L.body.notesPlace=v;changed()})),
       ...row('טורים בעימוד רגיל',sel([['1','טור אחד'],['2','שני טורים'],['3','שלושה טורים']],L.body.columns||1,v=>{L.body.columns=+v;changed()})),
-      ...row('גודל עמוד', sel(Object.keys(PAGE_SIZES).map(k => [k, k]), P.size, v => { const [w, h] = PAGE_SIZES[v]; Object.assign(P, { size: v, w, h }); changed() }), 'doc'),
+      ...row('גודל עמוד', sel(Object.keys(pageSizes(P)).map(k => [k, k]), P.size, v => { const [w, h] = pageSizes(P)[v]; Object.assign(P, { size: v, w, h }); changed() }), 'doc'),
       ...row('שוליים (מ״מ): עליון / תחתון', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.top, v => { P.top = v || 0; changed() }), num(P.bottom, v => { P.bottom = v || 0; changed() }))),
       ...row('שוליים: פנימי (שדרה) / חיצוני', el('div', { style: { display: 'flex', gap: '4px' } }, num(P.inner, v => { P.inner = v || 0; changed() }), num(P.outer, v => { P.outer = v || 0; changed() }))),
       ...row('עמודים זוגיים ואי-זוגיים', chk(P.mirror, v => { P.mirror = v; changed() }, 'שוליים מראה (פנימי/חיצוני מתחלפים)')),
@@ -270,6 +270,7 @@ export function settingsDialog(startTab = 'write') {
     ))
     c.append(el('h4', { style: { margin: '14px 0 6px' } }, 'מדורים ', scope('doc')))
     c.append(el('div', { class: 'hint' }, 'כל מדור מקבל מערכת אחת או יותר. מיקום: תחתית העמוד, צד פנימי/חיצוני, שוליים (כותרות צד), סוף החיבור, בתוך הטקסט, או מוסתר. ״רציף״ = ההערות זו אחר זו בפסקה אחת כמו במשנה ברורה.'))
+    c.append(el('div', { style: { margin: '4px 0 8px' } }, el('button', { class: 'btn sm', onclick: () => app.ui.notesForm() }, '☷ צורת המפרשים: רציף, ללא ציון, דיבור המתחיל…')))
     L.sections.forEach((s, i) => {
       const chips = el('div', { class: 'chips' })
       for (const sy of meta.systems) {
@@ -337,6 +338,7 @@ export function settingsDialog(startTab = 'write') {
       ...row('ערכת צבעים', sel([['light', 'בהיר'], ['sepia', 'קלף'], ['dark', 'כהה']], p.theme, v => { p.theme = v; app.savePrefs(); app.applyTheme() }), 'me'),
       ...row('חלונית מבנה', chk(p.outline, v => { p.outline = v; app.savePrefs(); app.ui.applyLayout() }, 'מוצגת'), 'me'),
       ...row('כפתורי הוספת ביאור', sel([['left', 'במקומם הרגיל (בצד שמאל של הסרגל)'], ['right', 'בצד ימין של הסרגל']], p.notesSide === 'right' ? 'right' : 'left', v => { p.notesSide = v; app.savePrefs(); app.emit('ribbon') }), 'me'),
+      ...row('מקום הכתיבה', chk(p.rememberPlace !== false, v => { p.rememberPlace = v; app.savePrefs() }, 'חזרה לפסקה ולמיקום הסמן כשפותחים חיבור'), 'me'),
       ...row('בפתיחת התוכנה', sel([['0', 'המשך בחיבור האחרון (ברירת מחדל)'], ['1', 'חיבור חדש וריק (החיבורים הקודמים נשארים בלשוניות)']], p.startNew === true ? '1' : '0', v => { p.startNew = v === '1'; app.savePrefs() }), 'me'),
       ...row('שמירה אוטומטית לקובץ', sel([['0', 'כבויה (רק טיוטה בדפדפן)'], ['1', 'כל דקה'], ['2', 'כל 2 דקות'], ['5', 'כל 5 דקות'], ['10', 'כל 10 דקות'], ['15', 'כל 15 דקות']], String(p.autosaveMin ?? 5), v => { p.autosaveMin = +v; app.savePrefs() }), 'me'),
     ))
@@ -414,10 +416,13 @@ export function paraDialog() {
         ...row('מילים פותחות מודגשות', num(a.lead, x => { f.lead = x }, 1, 0, 12)),
         ...row('דיבור המתחיל עד נקודה', chk(!!a.leadEnd, x => { f.leadEnd = x ? '.' : null })),
         ...row('אות פתיחה מוגדלת', chk(!!a.dropcap, x => { f.dropcap = x || null })),
-        ...row('הזחה (em)', num(a.indent, x => { f.indent = x })),
-        ...row('הזחת שורה ראשונה (em)', num(a.firstIndent, x => { f.firstIndent = x }, 0.5, -10, 20)),
-        ...row('רווח לפני / אחרי (נק׳)', el('div', { style: { display: 'flex', gap: '4px' } }, num(a.spaceBefore, x => { f.spaceBefore = x }), num(a.spaceAfter, x => { f.spaceAfter = x }))),
-        ...row('ריווח שורות (מכפיל)', num(a.lineHeight, x => { f.lineHeight = x }, 0.05, 1, 3)),
+        el('h4', { class: 'frm-sec' }, 'הזחה'),
+        ...row('הזחה מההתחלה (em)', num(a.indent, x => { f.indent = x })),
+        ...row('שורה ראשונה', firstLineCtl(a, f)),
+        el('h4', { class: 'frm-sec' }, 'ריווח'),
+        ...row('רווח לפני / אחרי (נק׳)', el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, num(a.spaceBefore, x => { f.spaceBefore = x }), num(a.spaceAfter, x => { f.spaceAfter = x }), el('span', { class: 'hint' }, st ? '(לפי הסגנון: ' + (st.spaceBefore || 0) + ' / ' + (st.spaceAfter || 0) + ')' : ''))),
+        ...row('ריווח שורות', lineSpacingCtl(a, f, st)),
+        el('h4', { class: 'frm-sec' }, 'גופן ועימוד'),
         ...row('גופן', sel(fontOpts, a.font || '', x => { f.font = x || null })),
         ...row('גודל (נק׳)', num(a.size, x => { f.size = x })),
         ...row('שמור עם הפסקה הבאה', chk(!!a.keepNext, x => { f.keepNext = x || null })),
@@ -432,8 +437,70 @@ export function paraDialog() {
         tr.setNodeMarkup(pos, null, na)
       })
       v.dispatch(tr); v.focus()
-    } }, { label: 'ביטול' }],
+    } }, ...(st ? [{ label: 'עדכון הסגנון לפי הפסקה', title: 'כל הפסקאות בסגנון "' + st.name + '" יקבלו את העיצוב הזה', click: () => updateStyleFromPara(first, f) }] : []), { label: 'ביטול' }],
   })
+}
+
+// 2.6: ריווח שורות כמו ב־Word – יחיד / 1.15 / 1.5 / כפול / מכפיל / בדיוק (נק׳)
+function lineSpacingCtl(a, f, st) {
+  let mode = '', val = null
+  if (a.lineExact) { mode = 'exact'; val = a.lineExact }
+  else if (a.lineHeight) { const w = lhToWord(a.lineHeight); const hit = WORD_SPACING.find(([x]) => Math.abs(x - w) < 0.005); mode = hit ? String(hit[0]) : 'mult'; val = w }
+  const box = el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } })
+  const n = el('input', { type: 'number', step: 0.05, min: 0.5, max: 72, value: val ?? '', style: { width: '70px' } })
+  const unit = el('span', { class: 'hint' })
+  const styleW = st && st.lh ? lhToWord(st.lh) : null
+  const s = sel([['', 'לפי הסגנון' + (styleW ? ' (' + styleW + ')' : '')], ...WORD_SPACING.map(([w, name]) => [String(w), name]), ['mult', 'מכפיל'], ['exact', 'בדיוק (נקודות)']], mode, () => sync(true))
+  function sync(changed) {
+    const m = s.value
+    n.style.display = m === 'mult' || m === 'exact' ? '' : 'none'
+    unit.textContent = m === 'exact' ? 'נק׳' : m === 'mult' ? '× (1 = יחיד)' : ''
+    if (changed && m === 'exact' && !n.value) n.value = Math.round((st ? st.size * st.lh : 18) * 2) / 2
+    if (changed && m === 'mult' && !n.value) n.value = styleW || 1.2
+    if (!changed) return
+    apply()
+  }
+  function apply() {
+    const m = s.value
+    if (m === '') { f.lineHeight = null; f.lineExact = null }
+    else if (m === 'exact') { f.lineExact = +n.value || null; f.lineHeight = null }
+    else if (m === 'mult') { f.lineHeight = n.value ? wordToLh(+n.value) : null; f.lineExact = null }
+    else { f.lineHeight = wordToLh(+m); f.lineExact = null }
+  }
+  n.addEventListener('change', apply)
+  box.append(s, n, unit); sync(false)
+  return box
+}
+// הזחת שורה ראשונה: ללא / שורה ראשונה / תלויה
+function firstLineCtl(a, f) {
+  const fi = a.firstIndent
+  const mode = fi == null ? '' : fi > 0 ? 'first' : fi < 0 ? 'hang' : 'none'
+  const n = el('input', { type: 'number', step: 0.5, min: 0, max: 20, value: fi ? Math.abs(fi) : '', style: { width: '70px' } })
+  const s = sel([['', 'לפי הסגנון'], ['none', 'ללא'], ['first', 'שורה ראשונה פנימה'], ['hang', 'הזחה תלויה']], mode, () => { if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = 1.5; apply() })
+  function apply() {
+    const m = s.value, x = +n.value || 0
+    n.style.display = m === 'first' || m === 'hang' ? '' : 'none'
+    f.firstIndent = m === '' ? null : m === 'none' ? 0 : m === 'first' ? x : -x
+    if (m === 'hang' && a.indent == null && f.indent == null) f.indent = x
+  }
+  n.addEventListener('change', apply)
+  n.style.display = mode === 'first' || mode === 'hang' ? '' : 'none'
+  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, s, n, el('span', { class: 'hint' }, 'em'))
+}
+// עדכון סגנון הפסקה לפי ההגדרות המקומיות שלה (כמו "עדכן סגנון כך שיתאים לבחירה" ב־Word)
+const STYLE_FROM_PARA = { align: 'align', lastCenter: 'lastCenter', indent2: 'indent2', lead: 'lead', indent: 'indent', firstIndent: 'firstIndent', spaceBefore: 'spaceBefore', spaceAfter: 'spaceAfter', lineHeight: 'lh', font: 'font', size: 'size' }
+function updateStyleFromPara(node, f) {
+  const v = app.view, a = { ...node.attrs, ...f }
+  const id = a.style || app.meta.settings.defaultStyle || 'body'
+  const st = app.meta.styles.para[id]; if (!st) return
+  for (const [k, sk] of Object.entries(STYLE_FROM_PARA)) if (a[k] != null) st[sk] = a[k]
+  if (a.lineExact && st.size) st.lh = Math.round(a.lineExact / st.size * 1000) / 1000
+  // הפסקאות שבבחירה מאבדות את החריגה המקומית (הערכים עברו לסגנון)
+  const tr = v.state.tr
+  eachTextblock(v.state, (n, pos) => { const na = { ...n.attrs }; for (const k of [...Object.keys(STYLE_FROM_PARA), 'lineExact']) na[k] = null; tr.setNodeMarkup(pos, null, na) })
+  v.dispatch(tr)
+  app.metaChanged()
+  app.toast('הסגנון "' + st.name + '" עודכן')
 }
 
 export function fontDialog() {

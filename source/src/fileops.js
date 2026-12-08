@@ -11,6 +11,7 @@ import { dialog, confirmDlg, promptDlg, toast } from './ui/dom.js'
 import { exportHTML, exportText, exportDOCX } from './export.js'
 import { closeNote } from './editor/notes.js'
 import { readDocx } from './docx.js'
+import { rememberPlace, restorePlace } from './editor/place.js'
 import { sampleDoc } from './sample.js'
 
 export function makeTab(doc, meta, opts = {}) {
@@ -52,6 +53,7 @@ export function addTab(tab, activate = true, persist = true) {
 }
 
 export function switchTab(tab) {
+  if (app.tab && app.tab !== tab) rememberPlace()
   if (app.activeInner) closeNote(app.activeInner)
   if (app.tab && app.tab !== tab){app.tab.state=app.view.state;if(app.tab.draftDirty)saveDraft(app.tab)}
   app.tab = tab
@@ -75,6 +77,7 @@ export async function closeTab(tab) {
   }
   await saveDraft(tab)
   const i = app.tabs.indexOf(tab)
+  if (i < 0) return
   app.tabs.splice(i, 1)
   if (!app.tabs.length) addTab(makeTab(emptyDoc(), newDocMeta()))
   else if (app.tab === tab) switchTab(app.tabs[Math.max(0, i - 1)])
@@ -97,6 +100,7 @@ function readJournal(id) {
   try { return JSON.parse(localStorage.getItem(journalKey(id))) } catch { return null }
 }
 export function preservePendingEdits() {
+  rememberPlace()
   for (const tab of app.tabs) {
     if (!tab.draftDirty) continue
     try { localStorage.setItem(journalKey(tab.docId), JSON.stringify(draftRecord(tab))) } catch { /* The ordinary draft still runs if synchronous storage is full. */ }
@@ -186,7 +190,7 @@ async function saveCurrent(tab, opts = {}) {
     if (!opts.quiet) toast('נשמר ואומת: ' + tab.fileName)
   } catch (e) {
     console.error(e)
-    if (opts.quiet) { toast('השמירה האוטומטית לקובץ נכשלה: ' + e.message + '. הטיוטה בדפדפן שמורה.'); return }
+    if (opts.quiet) { toast('השמירה האוטומטית לקובץ נכשלה: ' + e.message + '. אפשר לבדוק את מצב הטיוטה בשורת הכותרת.'); return }
     toast('השמירה לקובץ נכשלה: ' + e.message + '. מומלץ ״שמירה בשם״ או הורדת עותק.', [{ label: 'הורדת עותק', run: () => downloadText(safeName(tab.meta.title) + '.ktav', text) }], 9000)
   }
   await saveDraft(tab)
@@ -195,7 +199,7 @@ async function saveCurrent(tab, opts = {}) {
 
 async function saveCopy(tab) {
   const revision = tab.revision || 0
-  tab.state = app.view.state
+  if (tab === app.tab) tab.state = app.view.state
   const text = JSON.stringify(serializeTab(tab), null, 1)
   const name = safeName(tab.meta.title) + '.ktav'
   if (canFS()) {
@@ -261,7 +265,7 @@ export async function openFile(file, handle = null) {
   }
 }
 
-function previewDocx(fileName, { doc, counts, warnings, title: docTitle }) {
+function previewDocx(fileName, { doc, counts, warnings, title: docTitle, page }) {
   const pane = el('dialog', { class: 'docx-preview dlg', 'aria-labelledby': 'docx-preview-title', dir: 'rtl' })
   const finish = () => pane.close()
   pane.addEventListener('close', () => pane.remove(), { once: true })
@@ -283,15 +287,20 @@ function previewDocx(fileName, { doc, counts, warnings, title: docTitle }) {
   const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתביא.')
   const stats = el('p', { class: 'hint' }, 'טבלאות שיובאו: ' + counts.tables + ' · הערות שוליים: ' + counts.footnotes + ' · הערות סיום: ' + counts.endnotes + (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : '') + (counts.images ? ' · תמונות: ' + counts.images : '') + (counts.pageBreaks ? ' · מעברי עמוד: ' + counts.pageBreaks : ''))
   const report = warnings.length ? el('details', {}, el('summary', {}, 'שינויים בייבוא'), el('ul', {}, warnings.map(item => el('li', {}, item)))) : null
+  const keepPage = el('input', { type: 'checkbox', checked: null, 'data-word-page': true })
+  const pageChoice = page ? el('label', { class: 'word-page-choice' }, keepPage,
+    ' שימוש במידות המקור (' + page.w + '×' + page.h + ' מ״מ)' + (page.top != null ? ' ובשוליים שלו' : '')) : null
   const convert = el('button', { class: 'btn pri', onclick: () => {
     const name = docTitle || fileName.replace(/\.docx$/i, '')
-    addTab(makeTab(doc, newDocMeta(name), { dirty: true }))
+    const meta = newDocMeta(name)
+    if (page && keepPage.checked) Object.assign(meta.layout.page, page)
+    addTab(makeTab(doc, meta, { dirty: true }))
     finish()
     toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתביא באמצעות Ctrl+S.')
   } }, 'המרה לעותק כתביא')
   pane.append(
     el('div', { class: 'dlg-head' }, title),
-    el('div', { class: 'dlg-body' }, summary, stats, report, preview),
+    el('div', { class: 'dlg-body' }, summary, stats, pageChoice, report, preview),
     el('div', { class: 'dlg-foot' }, convert, el('button', { class: 'btn', autofocus: true, onclick: finish }, 'סגירה')),
   )
   document.body.append(pane)
@@ -395,7 +404,8 @@ export async function openDraft(docId) {
   try {
     const p = parseFile(d.json)
     const tab = makeTab(p.doc, p.meta, { docId, orphans: p.orphans, fileName: d.fileName, dirty: d.dirtyFile })
-    addTab(tab)
+    addTab(restorePlace(tab))
+    if (tab.hasPlace) app.view.dispatch(app.view.state.tr.scrollIntoView())
   } catch (e) { toast('הטיוטה פגומה: ' + e.message) }
 }
 

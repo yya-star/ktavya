@@ -13,6 +13,7 @@ export class GlobalEvents {
     GlobalEvents.orphanNotice()
     GlobalEvents.flushOnExit()
     GlobalEvents.fileDrop()
+    GlobalEvents.painter()
     installDirectionKeys(dir => runCommand(dir === 'rtl' ? 'dir_rtl' : 'dir_ltr'))
   }
 
@@ -23,6 +24,16 @@ export class GlobalEvents {
       if (document.querySelector('.docx-preview[open]')) return
       if (handleKey(app.view, e)) e.preventDefault()
     })
+  }
+
+  // 2.6: מברשת עיצוב – הבחירה הבאה בעורך מקבלת את העיצוב המועתק
+  static painter() {
+    const off = () => { app.painterOn = false; document.body.classList.remove('painter-on'); app.emit('selection') }
+    document.addEventListener('mouseup', e => {
+      if (!app.painterOn || !e.target.closest || !e.target.closest('.ProseMirror')) return
+      setTimeout(() => { runCommand('format_paste'); off() }, 0)
+    })
+    document.addEventListener('keydown', e => { if (app.painterOn && e.key === 'Escape') off() }, true)
   }
 
   static orphanNotice() {

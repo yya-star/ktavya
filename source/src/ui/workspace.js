@@ -94,6 +94,7 @@ export class Workspace {
     this.deskPane.classList.toggle('hidden', v !== 'notes')
     this.el.classList.toggle('split', v === 'split')
     this.outlinePane.classList.toggle('hidden', !outline)
+    this.outlinePane.inert = !outline
     this.sideResizer.classList.toggle('hidden', !outline)
     this.sideHandle.classList.toggle('closed', !outline); this.sideHandle.setAttribute('aria-expanded', String(!!outline))
     this.status.sync({ view: v, zoom, outline })

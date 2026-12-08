@@ -32,6 +32,8 @@ const SUITE=[
   S('docxtbl'),S('ui24'),S('startup','startup.js',{},{node:true}),
   // 2.5
   S('docxreal',null,{},{fix:true}),S('docxout',null,{},{post:'docxcheck'}),S('keys','keys.js',{},{node:true,timeout:600}),
+  // 2.6
+  S('office26'),S('mbnone'),S('gpt26'),
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP=new Set(['b64','ms','t','time','dt','elapsed','files'])

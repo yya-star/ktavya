@@ -18,6 +18,7 @@ const blockAttrs = {
   spaceBefore: { default: null },
   spaceAfter: { default: null },
   lineHeight: { default: null }, // מכפיל
+  lineExact: { default: null },  // מ־2.6: ריווח שורות מדויק בנקודות (גובר על המכפיל)
   keepNext: { default: null },
   font: { default: null },
   size: { default: null },       // pt
@@ -43,6 +44,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.font) s.push('font-family:' + cssFont(a.font))
   if (a.size) s.push('font-size:' + a.size + 'pt')
   if (a.lineHeight) s.push('--lhm:' + a.lineHeight)
+  if (a.lineExact) s.push('line-height:' + a.lineExact + 'pt')
   if (s.length) attrs.style = s.join(';')
   if (a.indent2 != null) attrs['data-indent2'] = a.indent2 ? '1' : '0'
   if (a.lead != null) attrs['data-lead'] = String(a.lead)

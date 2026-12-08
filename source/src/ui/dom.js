@@ -59,7 +59,7 @@ export function menu(anchor, items, opts = {}) {
   const previous = document.activeElement
   for (const it of items) {
     if (it === '-') { m.append(el('div', { class: 'msep' })); continue }
-    const row = el('div', { role:'menuitem',tabindex:'-1',class: 'mi' + (it.cls ? ' ' + it.cls : ''), style: it.color ? { '--nc': it.color } : null },
+    const row = el('div', { role:it.cls==='mhead'?'presentation':'menuitem',tabindex:'-1',class: 'mi' + (it.cls ? ' ' + it.cls : ''), style: it.color ? { '--nc': it.color } : null },
       it.swatch ? el('span', { class: 'swatch' }) : null,
       it.html ? el('span', { html: it.html }) : el('span', {}, it.label),
       it.key ? el('span', { class: 'k' }, it.key) : null)

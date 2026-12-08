@@ -188,6 +188,7 @@ export function createPageView(pane) {
   function gotoPage(i) {
     const p = wrap.querySelector(`.page[data-page="${i}"]`)
     if (!p) return
+    pageInput.value = i + 1
     p.scrollIntoView({ block: 'start' })
     p.classList.add('flash'); setTimeout(() => p.classList.remove('flash'), 900)
   }
@@ -198,15 +199,31 @@ export function createPageView(pane) {
     pages.forEach((p, i) => { if (p.getBoundingClientRect().top <= top) cur = i })
     return cur
   }
+  pane.addEventListener('scroll', debounce(() => {
+    if (state.result && document.activeElement !== pageInput) pageInput.value = currentPage() + 1
+  }, 100))
   function revealCaret() {
     const view = app.view
     const $f = view.state.selection.$from
-    let bid = null
-    for (let d = $f.depth; d > 0; d--) { const n = $f.node(d); if (n.attrs.id) { bid = n.attrs.id; break } }
-    if (!bid) return
-    const els = wrap.querySelectorAll(`[data-bid="${bid}"]`)
-    if (!els.length) return
-    const e = els[0]
+    let target = null, offset = 0
+    for (let depth = $f.depth; depth > 0; depth--) {
+      const node = $f.node(depth)
+      if (node.attrs.id) {
+        target = node.attrs.id
+        offset = $f.pos - $f.start(depth)
+        break
+      }
+    }
+    if (app.activeInner?.innerView?.hasFocus()) {
+      target = app.activeInner.node.attrs.id
+      offset = app.activeInner.innerView.state.selection.from
+    }
+    if (!target) return
+    const id = CSS.escape(String(target))
+    const pieces = [...wrap.querySelectorAll('.flow-piece[data-flow-id="' + id + '"]')]
+    const e = pieces.find(piece => +piece.dataset.from <= offset && offset < +piece.dataset.to)
+      || pieces.at(-1) || wrap.querySelector('[data-bid="' + id + '"]')
+    if (!e) return
     e.scrollIntoView({ block: 'center' })
     e.classList.add('hl-target'); setTimeout(() => e.classList.remove('hl-target'), 800)
   }
@@ -215,10 +232,17 @@ export function createPageView(pane) {
   // הדפסה: אותו חישוב עימוד, ללא זום
   // opts (מ־2.2, הפקה לדפוס): bleed – גלישה במ״מ, marks – סימני חיתוך ופרטי עמוד בשוליים, from/to – טווח עמודים
   async function print(opts = {}) {
+    const book = app.tab
     while (state.running) await new Promise(r => setTimeout(r, 50))
     await run(true)
     while (state.running) await new Promise(r => setTimeout(r, 50))
+    if (app.tab !== book) { app.toast('החיבור הפעיל השתנה. יש לפתוח שוב את ההדפסה בחיבור הרצוי.'); return }
     if(!state.result){app.toast('ההפקה נעצרה. פרטי התקלה מופיעים בתצוגת הספר.');return}
+    const count = state.result.pages.length
+    if ((opts.from || 1) > count || (opts.to && (opts.to > count || opts.to < (opts.from || 1)))) {
+      app.toast('בחיבור יש ' + count + ' עמודים. יש לבחור טווח בתוכם.')
+      return
+    }
     let root = document.getElementById('print-root')
     if (!root) { root = el('div', { id: 'print-root' }); document.body.append(root) }
     root.innerHTML = ''

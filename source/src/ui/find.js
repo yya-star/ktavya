@@ -198,21 +198,23 @@ export class FindBar {
 
   async goMulti(g, idx) {
     const tab = app.tabs.find(t => t.docId === g.docId)
-    if (tab) { if (tab !== app.tab) app.file.openDraft(g.docId) } else await app.file.openDraft(g.docId)
-    setTimeout(() => {
+    if (tab !== app.tab) await app.file.openDraft(g.docId)
+    if (app.tab.docId !== g.docId || !this.box.classList.contains('open')) return
+    {
       this.hits = search(app.view.state.doc, this.q.value, this.o); this.remember()
       this.cur = Math.min(idx, this.hits.length - 1)
       this.mark(this.hits, this.cur)
       this.reveal()
-    }, 80)
+    }
   }
 
   // ---------- חיפוש בחיבור הנוכחי ----------
   doSearch() {
     const q = this.q
+    this.multiToken++
     if (this.scope !== 'doc') {
       this.remember(); this.hits = []; this.cur = -1
-      if (this.o.regex) { try { new RegExp(q.value) } catch { this.count.textContent = 'ביטוי רגולרי לא תקין'; return } }
+      if (this.o.regex) { try { new RegExp(q.value) } catch { this.res.replaceChildren(); this.mark([], -1); this.count.textContent = 'ביטוי רגולרי לא תקין'; return } }
       this.searchMany(); return
     }
     this.multi = null
@@ -336,6 +338,7 @@ export class FindBar {
   }
 
   close() {
+    this.multiToken++
     this.box.classList.remove('open')
     this.hits = []; this.cur = -1
     this.mark([], -1)

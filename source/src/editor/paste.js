@@ -8,7 +8,7 @@ import { TextTools } from '../ui/texttools.js'
 
 // סימונים שנשמרים בהדבקה "התאמה לסגנון": רק סימוני תוכן, לא עיצוב חיצוני
 const KEEP_MARKS = new Set(['bold', 'italic', 'underline', 'sup', 'sub', 'anchor', 'dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note'])
-const STYLE_ATTRS_RESET = { style: null, align: null, font: null, size: null, lineHeight: null, spaceBefore: null, spaceAfter: null, indent: null, firstIndent: null }
+const STYLE_ATTRS_RESET = { style: null, align: null, font: null, size: null, lineHeight: null, lineExact: null, spaceBefore: null, spaceAfter: null, indent: null, firstIndent: null }
 
 export class PasteFilters {
   // בונה מחדש את תוכן החתיכה; mapNode מחזיר צומת חדש, או null כדי להשמיט אותו
