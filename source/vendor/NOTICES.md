@@ -75,3 +75,11 @@ Copyright (c) 2019 All contributors to Sortable. MIT License (vendor/sortablejs-
 ## Fuse.js 7.5.0 (מ־3.0, חיפוש סלחני בפלטת הפקודות F2)
 
 Copyright (c) Kiro Risk. Apache License 2.0 (vendor/fuse-LICENSE.txt). https://github.com/krisk/Fuse
+
+## Fluent System Icons (@fluentui/svg-icons 1.1.348, אייקונים במראה אופיס)
+
+Copyright (c) 2020 Microsoft Corporation. MIT License (vendor/fluent-LICENSE.txt). https://github.com/microsoft/fluentui-system-icons — 129 אייקונים בלבד, ב־src/ui/fluentset*.js (נוצר ב־tools/gen-fluent.py). במראה הקלאסי ובאייקוני היישור וההזחה – האייקונים של Lucide ושל כתביא.
+
+## Lucide (lucide-static 1.89.0, מ־3.26, אייקוני SVG בסרגל, בסרגל הגישה המהירה ובשורת המצב)
+
+Copyright (c) Lucide Icons and Contributors; האייקונים שמקורם ב־Feather: (c) 2013-present Cole Bemis, MIT. Lucide: ISC License. שני הרישיונות ב־vendor/lucide-LICENSE.txt. https://lucide.dev — 81 אייקונים בלבד, ב־src/ui/iconset.js (נוצר ב־tools/gen-icons.py).

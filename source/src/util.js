@@ -10,6 +10,25 @@ const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט']
 const TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ']
 const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק']
 
+// צירופים שנמנעים מהם במספור (כמו בשנים: תשד״מ ולא תשמ״ד, תרח״צ ולא תרצ״ח). לפי הגדרת החיבור (settings.numReorder)
+export const NUMBER_REORDER = [
+  ['רעב', 'ערב'],
+  ['רעה', 'ערה'],
+  ['רצח', 'רחצ'],
+  ['שמד', 'שדמ'],
+  ['רע', 'ער'],
+  ['שד', 'דש']
+]
+let reorderOn = () => false
+/** מאיפה לקרוא אם ההחלפה פעילה (נקבע פעם אחת באתחול) @param {() => boolean} fn */
+export function setNumberReorderSource(fn) {
+  reorderOn = fn
+}
+function reorder(s) {
+  for (const [bad, good] of NUMBER_REORDER) if (s.endsWith(bad)) return s.slice(0, -bad.length) + good
+  return s
+}
+
 // מספר לאותיות עבריות (ללא גרשיים)
 export function gematria(n) {
   n = Math.floor(n)
@@ -20,12 +39,12 @@ export function gematria(n) {
     n = n % 1000
     if (!n) return out
   }
-  out += HUNDREDS[Math.floor(n / 100)]
   const r = n % 100
-  if (r === 15) out += 'טו'
-  else if (r === 16) out += 'טז'
-  else out += TENS[Math.floor(r / 10)] + ONES[r % 10]
-  return out
+  let low = HUNDREDS[Math.floor(n / 100)]
+  if (r === 15) low += 'טו'
+  else if (r === 16) low += 'טז'
+  else low += TENS[Math.floor(r / 10)] + ONES[r % 10]
+  return out + (reorderOn() ? reorder(low) : low)
 }
 
 // עם גרש / גרשיים: א׳, י״א
@@ -45,33 +64,72 @@ function addGershayim(s) {
 }
 
 // פירוש מספר עברי בחזרה למספר
-const VAL = { 'א': 1, 'ב': 2, 'ג': 3, 'ד': 4, 'ה': 5, 'ו': 6, 'ז': 7, 'ח': 8, 'ט': 9, 'י': 10, 'כ': 20, 'ך': 20, 'ל': 30, 'מ': 40, 'ם': 40, 'נ': 50, 'ן': 50, 'ס': 60, 'ע': 70, 'פ': 80, 'ף': 80, 'צ': 90, 'ץ': 90, 'ק': 100, 'ר': 200, 'ש': 300, 'ת': 400 }
+const VAL = {
+  א: 1,
+  ב: 2,
+  ג: 3,
+  ד: 4,
+  ה: 5,
+  ו: 6,
+  ז: 7,
+  ח: 8,
+  ט: 9,
+  י: 10,
+  כ: 20,
+  ך: 20,
+  ל: 30,
+  מ: 40,
+  ם: 40,
+  נ: 50,
+  ן: 50,
+  ס: 60,
+  ע: 70,
+  פ: 80,
+  ף: 80,
+  צ: 90,
+  ץ: 90,
+  ק: 100,
+  ר: 200,
+  ש: 300,
+  ת: 400
+}
 export function parseGematria(s) {
   // אלפים מסומנים בגרש שאחריו באות נוספות: ה׳תשפ״ז
   const m = s.match(/^([א-ת])['׳](?=[א-ת])/)
   let total = 0
-  if (m) { total = (VAL[m[1]] || 0) * 1000; s = s.slice(2) }
+  if (m) {
+    total = (VAL[m[1]] || 0) * 1000
+    s = s.slice(2)
+  }
   for (const ch of s) if (VAL[ch]) total += VAL[ch]
   return total
 }
 
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz'
-function alpha(n) { let s = ''; while (n > 0) { n--; s = ALPHA[n % 26] + s; n = Math.floor(n / 26) } return s }
+function alpha(n) {
+  let s = ''
+  while (n > 0) {
+    n--
+    s = ALPHA[n % 26] + s
+    n = Math.floor(n / 26)
+  }
+  return s
+}
 
 // פורמטים של סימון / מספור
 export const MARK_FORMATS = {
-  'heb': { name: 'א ב ג', f: n => gematria(n) },
+  heb: { name: 'א ב ג', f: n => gematria(n) },
   'heb-g': { name: 'א׳ ב׳ ג׳', f: n => gematriaG(n) },
   'paren-heb': { name: '(א) (ב)', f: n => '(' + gematria(n) + ')' },
   'bracket-heb': { name: '[א] [ב]', f: n => '[' + gematria(n) + ']' },
-  'num': { name: '1 2 3', f: n => String(n) },
+  num: { name: '1 2 3', f: n => String(n) },
   'paren-num': { name: '(1) (2)', f: n => '(' + n + ')' },
   'bracket-num': { name: '[1] [2]', f: n => '[' + n + ']' },
-  'alpha': { name: 'a b c', f: n => alpha(n) },
-  'star': { name: '* ** ***', f: n => '*'.repeat(((n - 1) % 4) + 1) },
-  'star1': { name: '* (קבוע)', f: () => '*' },
-  'dagger': { name: '† ‡', f: n => ['†', '‡', '§', '¶'][(n - 1) % 4].repeat(Math.floor((n - 1) / 4) + 1) },
-  'none': { name: 'ללא ציון', f: () => '' },
+  alpha: { name: 'a b c', f: n => alpha(n) },
+  star: { name: '* ** ***', f: n => '*'.repeat(((n - 1) % 4) + 1) },
+  star1: { name: '* (קבוע)', f: () => '*' },
+  dagger: { name: '† ‡', f: n => ['†', '‡', '§', '¶'][(n - 1) % 4].repeat(Math.floor((n - 1) / 4) + 1) },
+  none: { name: 'ללא ציון', f: () => '' }
 }
 export function formatNumber(fmt, n, prefix = '', suffix = '') {
   const F = MARK_FORMATS[fmt] || MARK_FORMATS.num
@@ -80,37 +138,54 @@ export function formatNumber(fmt, n, prefix = '', suffix = '') {
   return prefix + s + suffix
 }
 
+// מספור אוטומטי של פסקאות לפי סגנון (סעיפים): מתחיל מחדש אחרי כותרת
+export const PARA_NUM_FORMATS = {
+  none: { name: 'ללא', f: () => '' },
+  'heb-dot': { name: 'א.', f: n => gematria(n) + '.' },
+  'heb-g': { name: 'א׳', f: n => gematriaG(n) },
+  'paren-heb': { name: '(א)', f: n => '(' + gematria(n) + ')' },
+  'heb-paren': { name: 'א)', f: n => gematria(n) + ')' },
+  'bracket-heb': { name: '[א]', f: n => '[' + gematria(n) + ']' },
+  seif: { name: 'סעיף א׳', f: n => 'סעיף ' + gematriaG(n) },
+  ot: { name: 'אות א׳', f: n => 'אות ' + gematriaG(n) },
+  'num-dot': { name: '1.', f: n => n + '.' }
+}
+
 // מספור כותרות
 export const HEADING_FORMATS = {
-  'none': { name: 'ללא מספור', f: () => '' },
-  'num': { name: '1', f: (n) => n + '.' },
-  'hier': { name: '1.1 (היררכי)', f: (n, path) => path.join('.') },
-  'heb': { name: 'א.', f: n => gematria(n) + '.' },
+  none: { name: 'ללא מספור', f: () => '' },
+  num: { name: '1', f: n => n + '.' },
+  hier: { name: '1.1 (היררכי)', f: (n, path) => path.join('.') },
+  heb: { name: 'א.', f: n => gematria(n) + '.' },
   'heb-g': { name: 'א׳', f: n => gematriaG(n) },
-  'siman': { name: 'סימן א׳', f: n => 'סימן ' + gematriaG(n) },
-  'perek': { name: 'פרק א׳', f: n => 'פרק ' + gematriaG(n) },
-  'seif': { name: 'סעיף א׳', f: n => 'סעיף ' + gematriaG(n) },
-  'anaf': { name: 'ענף א׳', f: n => 'ענף ' + gematriaG(n) },
-  'ot': { name: 'אות א׳', f: n => 'אות ' + gematriaG(n) },
-  'maamar': { name: 'מאמר א׳', f: n => 'מאמר ' + gematriaG(n) },
-  'klal': { name: 'כלל א׳', f: n => 'כלל ' + gematriaG(n) },
-  'helek': { name: 'חלק א׳', f: n => 'חלק ' + gematriaG(n) },
-  'shaar': { name: 'שער א׳', f: n => 'שער ' + gematriaG(n) },
+  siman: { name: 'סימן א׳', f: n => 'סימן ' + gematriaG(n) },
+  perek: { name: 'פרק א׳', f: n => 'פרק ' + gematriaG(n) },
+  seif: { name: 'סעיף א׳', f: n => 'סעיף ' + gematriaG(n) },
+  anaf: { name: 'ענף א׳', f: n => 'ענף ' + gematriaG(n) },
+  ot: { name: 'אות א׳', f: n => 'אות ' + gematriaG(n) },
+  maamar: { name: 'מאמר א׳', f: n => 'מאמר ' + gematriaG(n) },
+  klal: { name: 'כלל א׳', f: n => 'כלל ' + gematriaG(n) },
+  helek: { name: 'חלק א׳', f: n => 'חלק ' + gematriaG(n) },
+  shaar: { name: 'שער א׳', f: n => 'שער ' + gematriaG(n) }
 }
 
 export const LIST_FORMATS = {
-  'decimal': n => n + '.',
-  'heb': n => gematria(n) + '.',
+  decimal: n => n + '.',
+  heb: n => gematria(n) + '.',
   'heb-paren': n => gematria(n) + ')',
   'heb-g': n => gematriaG(n),
-  'alpha': n => alpha(n) + '.',
+  alpha: n => alpha(n) + '.'
 }
 export const BULLETS = ['•', '◦', '▪', '–']
 
 // ניקוד וטעמים
 export const NIKUD_RE = /[֑-ׇֽֿׁׂׅׄ]/g
-export function isNikud(ch) { return /[֑-ׇ]/.test(ch) && !/[־׀׃׆]/.test(ch) }
-export function stripNikud(s) { return s.replace(NIKUD_RE, '') }
+export function isNikud(ch) {
+  return /[֑-ׇ]/.test(ch) && !/[־׀׃׆]/.test(ch)
+}
+export function stripNikud(s) {
+  return s.replace(NIKUD_RE, '')
+}
 
 // תו השייך למילה (לצורך מיקום ציון)
 export function isWordChar(ch) {
@@ -122,8 +197,14 @@ export function isWordChar(ch) {
 
 export function debounce(fn, ms) {
   let t = null
-  const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms) }
-  d.flush = (...a) => { clearTimeout(t); fn(...a) }
+  const d = (...a) => {
+    clearTimeout(t)
+    t = setTimeout(() => fn(...a), ms)
+  }
+  d.flush = (...a) => {
+    clearTimeout(t)
+    fn(...a)
+  }
   d.cancel = () => clearTimeout(t)
   return d
 }
@@ -146,15 +227,48 @@ export function el(tag, attrs = {}, ...children) {
 }
 
 export function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  return String(s).replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  )
 }
 
 export const MM = 96 / 25.4
 
-export function clone(o) { return JSON.parse(JSON.stringify(o)) }
+export function clone(o) {
+  return JSON.parse(JSON.stringify(o))
+}
 
 export function hashString(s) {
   let h = 2166136261
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
   return (h >>> 0).toString(16)
+}
+
+// חתימה קצרה לתוכן קובץ (FNV-1a + אורך) – לזיהוי שקובץ השתנה מחוץ לעורך גם אחרי הפעלה מחדש
+export function textStamp(t) {
+  let h = 0x811c9dc5
+  for (let i = 0; i < t.length; i++) {
+    h ^= t.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return t.length.toString(36) + '.' + h.toString(36)
+}
+
+/**
+ * מחלקה גדולה שמחולקת לקבצים לפי נושא: כל קובץ מגדיר מחלקה עם קבוצת שיטות, וכאן הן מצטרפות
+ * למחלקה אחת – בלי שרשרת ירושה. שם שיטה שמופיע בשני מקומות הוא טעות, ולכן נעצר מיד.
+ * @param {Function} target @param {Function[]} parts
+ */
+export function composeParts(target, parts) {
+  for (const part of parts)
+    for (const name of Object.getOwnPropertyNames(part.prototype)) {
+      if (name === 'constructor') continue
+      if (Object.prototype.hasOwnProperty.call(target.prototype, name))
+        throw new Error(target.name + ': השיטה ' + name + ' מוגדרת פעמיים')
+      Object.defineProperty(target.prototype, name, Object.getOwnPropertyDescriptor(part.prototype, name))
+    }
 }

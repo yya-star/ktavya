@@ -1,0 +1,231 @@
+// טורים שנגמרים בדיוק באותו גובה (פריסת הדפסה). הדפדפן מאזן טורים עד כדי שורה (או יותר, בגלל רווחים בין פסקאות),
+// ולכן אחרי העימוד מודדים כל קטע טורים (בין בלוקים ברוחב מלא וגבולות עמוד) ומוסיפים לטור הקצר ריווח זעיר
+// לפני הפסקאות שמתחילות בתוכו, עד שתחתית כל הטורים שווה. הכללים חלים רק בתצוגה (לא במצב מדידה), ולכן העימוד לא משתנה.
+// אם התיקון לא שיפר – מבטלים אותו. ההגדרה settings.colExact === false מחזירה את ההתנהגות הקודמת.
+import { docState } from '../../../ctx/doc.js'
+
+const SPANNERS = ':scope>.pw-span, .pw-w'
+const MAX_LINES = 2 // לכל היותר שתי שורות רווח נוסף לפני פסקה אחת
+export const BIG_DOC_PAGES = 150 // מעל זה – פחות סבבי מדידה חוזרים (כל סבב מחשב מחדש את פריסת כל העמודים)
+
+/** קטעי הטורים: לכל קטע – הטורים (לפי מיקום אופקי), תחתית כל טור, והבלוקים שמתחילים בו */
+function measure(pm, n) {
+  const box = pm.getBoundingClientRect(),
+    cs = getComputedStyle(pm)
+  const right = box.right - (parseFloat(cs.paddingRight) || 0),
+    left = box.left + (parseFloat(cs.paddingLeft) || 0)
+  const gap = parseFloat(cs.columnGap) || 0,
+    colW = (right - left - (n - 1) * gap) / n
+  const rtl = cs.direction !== 'ltr'
+  const colOf = r => {
+    const x = (r.left + r.right) / 2
+    let c = Math.floor((rtl ? right - x : x - left) / (colW + gap))
+    return Math.max(0, Math.min(n - 1, c))
+  }
+  // גבולות הקטעים: ראש כל בלוק ברוחב מלא / גבול עמוד
+  const cuts = []
+  for (const e of pm.querySelectorAll(SPANNERS)) {
+    const r = e.getBoundingClientRect()
+    // בגבול עמוד – גם הגובה הפנוי בתחתית העמוד (pw-fill): בתוכו העמוד יכול להתארך בלי לגלוש
+    const room = e.matches('.pw-w') ? e.querySelector('.pw-fill')?.getBoundingClientRect().height || 0 : 0
+    if (r.height || r.width) cuts.push([r.top, r.bottom, e, room])
+  }
+  cuts.sort((a, b) => a[0] - b[0])
+  // מספר הגבולות שמעל y – בחיפוש בינארי (בחיבור של מאות עמודים יש מאות גבולות ועשרות אלפי שורות)
+  const segOf = y => {
+    let lo = 0,
+      hi = cuts.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (cuts[mid][0] <= y + 0.5) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+  const segs = new Map()
+  const seg = s => {
+    let g = segs.get(s)
+    if (!g)
+      segs.set(s, (g = { cols: Array.from({ length: n }, () => ({ top: Infinity, bottom: -Infinity, starts: [] })) }))
+    return g
+  }
+  const lh = { v: 0 }
+  for (const e of pm.children) {
+    if (e.matches('.pw-span, .pw-w') || !e.dataset.bid) continue
+    const rg = document.createRange()
+    rg.selectNodeContents(e)
+    let first = null
+    for (const r of rg.getClientRects()) {
+      if (r.width < 2 || r.height < 2 || r.top >= r.bottom) continue
+      // לפי המרכז: שורה אחרונה לפני גבול עמוד יכולה לבלוט כמה פיקסלים מעבר לקצה הטור, ועדיין היא שייכת לו
+      const x = (r.left + r.right) / 2
+      if (x < left || x > right) continue
+      const c = seg(segOf(r.top)).cols[colOf(r)]
+      c.top = Math.min(c.top, r.top)
+      c.bottom = Math.max(c.bottom, r.bottom)
+      if (!first) first = { r, s: segOf(r.top), c: colOf(r) }
+      lh.v = Math.max(lh.v, Math.min(r.height, 60))
+    }
+    if (first) seg(first.s).cols[first.c].starts.push({ e, top: first.r.top })
+  }
+  return { segs, lh: lh.v, cuts }
+}
+
+const bottomsOf = g => g?.cols.filter(c => c.bottom > -Infinity).map(c => c.bottom) || []
+const spreadOf = g => {
+  const b = bottomsOf(g)
+  return b.length > 1 ? Math.max(...b) - Math.min(...b) : 0
+}
+// התיקון בקטע k קירב את הטורים, והטור הארוך לא התארך. המיקומים יחסית לראש הקטע – תיקון בקטע קודם מזיז את כל מה שאחריו
+function closer(k, after, before) {
+  const a = after.segs.get(k),
+    b = before.segs.get(k)
+  const shift = k > 0 && after.cuts[k - 1] && before.cuts[k - 1] ? after.cuts[k - 1][1] - before.cuts[k - 1][1] : 0
+  return spreadOf(a) < spreadOf(b) - 0.5 && Math.max(...bottomsOf(a)) - shift <= Math.max(...bottomsOf(b)) + 0.5
+}
+
+// עמוד שהתארך יותר מהגובה הפנוי בתחתיתו גולש, ואז העימוד חוזר וחותך אותו מוקדם יותר (render.js colFix).
+// גבול עמוד בתוך פסקה שבטורים: לפניו שורה ריקה נסתרת (pw-cspc) – הגבול יכול לעלות בחזרה לתוכה.
+// גבול עמוד רגיל – רק בשבר של שורה (נכנס לרווח שמתחת לשורה האחרונה)
+function pullRule(cut, move, lh, ratio) {
+  if (!cut?.dataset.pwUid) return null
+  if (!(cut.matches('.pw-cin') && move <= lh + 0.5) && !(cut.matches('.pw-block') && move <= 2)) return null
+  const b = ' .pw-w[data-pw-uid="' + CSS.escape(cut.dataset.pwUid) + '"]'
+  const mt = (parseFloat(getComputedStyle(cut).marginTop) || 0) - move / ratio
+  return (
+    '.pw-on:not(.pw-measure) .ProseMirror' +
+    b +
+    ',.pw-print-cols' +
+    b +
+    '{margin-top:' +
+    mt.toFixed(2) +
+    'px!important}'
+  )
+}
+
+// גם בעותק להדפסה (standardprint.js – .pw-print-cols), כדי שהגיליון ייצא כמו המסך
+const sel = e => {
+  const b = '>[data-bid="' + CSS.escape(e.dataset.bid) + '"]'
+  return '.pw-on:not(.pw-measure) .ProseMirror' + b + ',.pw-print-cols' + b
+}
+const inner = c => c.starts.filter(s => s.top > c.top + 1) // הבלוקים שמתחילים בטור, חוץ מזה שבראשו
+
+// הטורים הקצרים מתארכים: ריווח לפני הפסקאות שמתחילות בהם (ריפוד ולא שוליים – שוליים מתמזגים עם שולי הפסקה הקודמת).
+// טור שכולו המשך של פסקה אחת לא יכול להתארך – אז null
+function grow(used, lh, ratio) {
+  const H = Math.max(...used.map(c => c.bottom)),
+    rules = []
+  for (const c of used) {
+    const d = H - c.bottom
+    if (d < 0.75) continue
+    const st = inner(c)
+    if (!st.length) return null
+    const add = d / st.length
+    if (add > MAX_LINES * (lh || 30)) return null
+    for (const s of st)
+      rules.push(
+        sel(s.e) +
+          '{padding-top:' +
+          ((parseFloat(getComputedStyle(s.e).paddingTop) || 0) + add / ratio).toFixed(2) +
+          'px!important}'
+      )
+  }
+  return rules
+}
+
+// אחרת – הטורים הארוכים מתקצרים: מצמצמים את הרווח בין הפסקאות שבהם (רק כשיש רווח כזה), עד גובה הטור הקצר
+function shrink(used, ratio) {
+  const T = Math.min(...used.map(c => c.bottom)),
+    rules = []
+  for (const c of used) {
+    let d = T - c.bottom
+    if (d > -0.75) continue
+    d = -d
+    const gaps = inner(c)
+      .map(s => {
+        const prev = s.e.previousElementSibling
+        const mb = prev && !prev.matches('.pw-span, .pw-w') ? parseFloat(getComputedStyle(prev).marginBottom) || 0 : 0
+        return { s, prev: mb ? prev : null, g: Math.max(mb, parseFloat(getComputedStyle(s.e).marginTop) || 0) * ratio }
+      })
+      .filter(x => x.g > 0.5)
+    const total = gaps.reduce((a, x) => a + x.g, 0)
+    if (total < d) return null
+    for (const x of gaps) {
+      const ng = (x.g - (d * x.g) / total) / ratio
+      rules.push(sel(x.s.e) + '{margin-top:' + ng.toFixed(2) + 'px!important}')
+      if (x.prev) rules.push(sel(x.prev) + '{margin-bottom:' + ng.toFixed(2) + 'px!important}')
+    }
+  }
+  return rules
+}
+
+/** מחשב ומחיל את הכללים. el = אלמנט ה־style, ratio = יחס התצוגה */
+export function balanceCols(el, pm, info, ratio) {
+  if (!el) return
+  if (!info || docState.meta?.settings?.colExact === false || !pm) {
+    if (el.textContent) el.textContent = ''
+    return
+  }
+  if (!pm.getClientRects().length || matchMedia('print').matches) return // מוסתר / בהדפסה: הכללים הקיימים נשארים לעותק ההדפסה
+  el.textContent = ''
+  const before = measure(pm, info.n)
+  // לכל קטע שתי דרכים: להאריך את הטור הקצר, ואם הדפדפן איזן מחדש אחרת – לקצר את הארוך
+  const options = new Map()
+  for (const [k, g] of before.segs) {
+    const used = g.cols.filter(c => c.bottom > -Infinity)
+    if (used.length < 2) continue
+    const list = [grow(used, before.lh, ratio), shrink(used, ratio)].filter(r => r?.length)
+    if (list.length) options.set(k, list)
+  }
+  if (!options.size) return
+  const bySeg = new Map([...options].map(([k, list]) => [k, list.shift()]))
+  const put = () => {
+    el.textContent = [...bySeg.values()].flat().join('\n')
+  }
+  put()
+  const next = k => {
+    const n = options.get(k).shift()
+    if (n) bySeg.set(k, n)
+    else bySeg.delete(k)
+  }
+  // בדיקה לכל קטע: אם הטורים לא השתוו – הדרך הבאה, ואם אין – בלי תיקון לאותו קטע.
+  // אחר כך לכל עמוד: אם התארך יותר מהמקום הפנוי – משיכת גבול העמוד, ואם אי אפשר – הדרך הבאה בקטעים שבו
+  const pulled = new Set()
+  // כל סבב מודד את החיבור כולו מחדש; בחיבור של מאות עמודים – סבב בדיקה אחד בלבד
+  const rounds = before.cuts.length > BIG_DOC_PAGES ? 1 : 4
+  for (let round = 0; round < rounds && bySeg.size; round++) {
+    const after = measure(pm, info.n)
+    let changed = false
+    for (const k of [...bySeg.keys()])
+      if (!closer(k, after, before)) {
+        next(k)
+        changed = true
+      }
+    if (!changed) {
+      let prev = -1
+      before.cuts.forEach((cut, j) => {
+        if (!cut[2].matches('.pw-w') || !after.cuts[j]) return
+        const offB = prev >= 0 ? before.cuts[prev][1] : 0,
+          offA = prev >= 0 ? after.cuts[prev][1] : 0
+        const move = after.cuts[j][0] - offA - (cut[0] - offB),
+          mine = [...bySeg.keys()].filter(k => k > prev && k <= j)
+        prev = j
+        if (move <= 0.5 || !mine.length) return
+        // קודם משיכה (אורך העמוד לא משתנה בכלל), ורק אם אי אפשר – העמוד מתארך לתוך הגובה הפנוי שבתחתיתו
+        const pull = bySeg.has(j) && !pulled.has(j) ? pullRule(after.cuts[j][2], move, before.lh, ratio) : null
+        if (pull) {
+          pulled.add(j)
+          bySeg.set(j, [...bySeg.get(j), pull])
+        } else if (move <= cut[3] + 0.5) return
+        else mine.forEach(next)
+        changed = true
+      })
+    }
+    if (!changed) break
+    put()
+  }
+}
+
+/** לבדיקות: תחתית כל טור בכל קטע (פיקסלים של המסך) */
+export const colBottoms = (pm, n) =>
+  [...measure(pm, n).segs.values()].map(g => g.cols.filter(c => c.bottom > -Infinity).map(c => +c.bottom.toFixed(1)))

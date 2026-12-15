@@ -1,3 +1,4 @@
+// @ts-check
 // פעולות על טקסט בכל החיבור: מציאת זוגות סוגריים, והחלת סגנון על מילה שנמצאה בחיפוש.
 // כל פעולה היא עסקה אחת, כך ש־Ctrl+Z מבטל אותה בשלמותה.
 import { schema } from '../doc/schema.js'
@@ -11,29 +12,50 @@ export class TextScanner {
   static segments(doc, withNotes) {
     const segs = []
     const walk = (node, pos) => {
-      let text = '', posMap = []
+      let text = '',
+        posMap = []
       node.forEach((child, off) => {
         const p = pos + 1 + off
-        if (child.isText) { text += child.text; for (let i = 0; i < child.text.length; i++) posMap.push(p + i) }
-        else {
-          text += NOTE_CHAR; posMap.push(-1)
+        if (child.isText) {
+          text += child.text
+          for (let i = 0; i < child.text.length; i++) posMap.push(p + i)
+        } else {
+          text += NOTE_CHAR
+          posMap.push(-1)
           if (withNotes && child.type.name === 'note') walk(child, p)
         }
       })
       segs.push({ text, posMap })
     }
-    doc.descendants((node, pos) => { if (node.isTextblock) { walk(node, pos); return false } return true })
+    doc.descendants((node, pos) => {
+      if (node.isTextblock) {
+        walk(node, pos)
+        return false
+      }
+      return true
+    })
     return segs
   }
 
   // זוגות סוגריים בכל מקטע (כולל מקוננים). מחזיר [{open, close, seg}] באינדקסים של המקטע.
   static bracketPairs(seg, kinds) {
-    const opens = new Map(), closes = new Map(), stacks = {}, pairs = []
-    for (const k of kinds) { const [o, c] = BRACKETS[k]; opens.set(o, k); closes.set(c, k); stacks[k] = [] }
+    const opens = new Map(),
+      closes = new Map(),
+      stacks = {},
+      pairs = []
+    for (const k of kinds) {
+      const [o, c] = BRACKETS[k]
+      opens.set(o, k)
+      closes.set(c, k)
+      stacks[k] = []
+    }
     for (let i = 0; i < seg.text.length; i++) {
       const ch = seg.text[i]
       if (opens.has(ch)) stacks[opens.get(ch)].push(i)
-      else if (closes.has(ch)) { const st = stacks[closes.get(ch)]; if (st.length) pairs.push({ open: st.pop(), close: i }) }
+      else if (closes.has(ch)) {
+        const st = stacks[closes.get(ch)]
+        if (st.length) pairs.push({ open: st.pop(), close: i })
+      }
     }
     return pairs
   }
@@ -41,26 +63,36 @@ export class TextScanner {
   // טווחי מסמך רציפים עבור אינדקסים [a,b) במקטע, בלי לכלול ביאורים
   static ranges(seg, a, b) {
     const out = []
-    let start = null, prev = null
+    let start = null,
+      prev = null
     for (let i = a; i < b; i++) {
       const p = seg.posMap[i]
-      if (p < 0 || (prev != null && p !== prev + 1)) { if (start != null) out.push([start, prev + 1]); start = null }
-      if (p >= 0) { if (start == null) start = p; prev = p } else prev = null
+      if (p < 0 || (prev != null && p !== prev + 1)) {
+        if (start != null) out.push([start, prev + 1])
+        start = null
+      }
+      if (p >= 0) {
+        if (start == null) start = p
+        prev = p
+      } else prev = null
     }
     if (start != null) out.push([start, prev + 1])
     return out
   }
 
   // טווחים לעיצוב: what = 'brackets' (הסוגריים בלבד) | 'all' (הסוגריים והתוכן) | 'inside' (התוכן בלבד)
-  static bracketRanges(doc, { kinds, what, notes, from = 0, to = Infinity }) {
+  // closeAt – רק הזוג שהסוגר שלו במקום הזה (עיצוב בזמן ההקלדה)
+  static bracketRanges(doc, { kinds, what, notes, from = 0, to = Infinity, closeAt = null }) {
     const out = []
     let count = 0
     for (const seg of TextScanner.segments(doc, notes)) {
       for (const { open, close } of TextScanner.bracketPairs(seg, kinds)) {
-        const a = seg.posMap[open], b = seg.posMap[close]
-        if (a < from || b >= to) continue
+        const a = seg.posMap[open],
+          b = seg.posMap[close]
+        if (a < from || b >= to || (closeAt != null && b !== closeAt)) continue
         count++
-        if (what === 'brackets') out.push(...TextScanner.ranges(seg, open, open + 1), ...TextScanner.ranges(seg, close, close + 1))
+        if (what === 'brackets')
+          out.push(...TextScanner.ranges(seg, open, open + 1), ...TextScanner.ranges(seg, close, close + 1))
         else if (what === 'inside') out.push(...TextScanner.ranges(seg, open + 1, close))
         else out.push(...TextScanner.ranges(seg, open, close + 1))
       }
@@ -70,7 +102,8 @@ export class TextScanner {
 
   // סימונים שמוחלים לפי בחירה בדיאלוג
   static marksFor({ pct, charStyle, bold, color }) {
-    const M = schema.marks, marks = []
+    const M = schema.marks,
+      marks = []
     if (pct && pct !== 100) marks.push(M.scale.create({ pct }))
     if (charStyle && M[charStyle]) marks.push(M[charStyle].create())
     if (bold) marks.push(M.bold.create())
@@ -90,14 +123,23 @@ export class TextScanner {
 
   // החלת סגנון על מילה: סגנון פסקה (לפסקאות שבהן היא מופיעה, או רק שמתחילות בה) או סגנון תו (לכל מופע)
   static applyStyleToMatches(state, { query, style, word, atStart, nikud = true }) {
-    const hits = search(state.doc, query, { nikud, punct: false, cs: false, word, regex: false, notes: false, finals: false })
+    const hits = search(state.doc, query, {
+      nikud,
+      punct: false,
+      cs: false,
+      word,
+      regex: false,
+      notes: false,
+      finals: false
+    })
     const tr = state.tr
     let n = 0
     if (style.kind === 'char') {
       const mark = schema.marks[style.id].create()
       for (const h of hits) {
         if (atStart && !TextScanner.isParaStart(state.doc, h.from)) continue
-        tr.addMark(h.from, h.to, mark); n++
+        tr.addMark(h.from, h.to, mark)
+        n++
       }
       return { tr, n }
     }
@@ -111,18 +153,34 @@ export class TextScanner {
       if (atStart && !TextScanner.isParaStart(state.doc, h.from)) continue
       done.add(pos)
       const node = state.doc.nodeAt(pos)
-      if (style.kind === 'heading') tr.setNodeMarkup(pos, schema.nodes.heading, { ...TextScanner.pick(node.attrs, schema.nodes.heading), level: style.level })
-      else tr.setNodeMarkup(pos, schema.nodes.paragraph, { ...TextScanner.pick(node.attrs, schema.nodes.paragraph), style: style.id === 'body' ? null : style.id })
+      if (style.kind === 'heading')
+        tr.setNodeMarkup(pos, schema.nodes.heading, {
+          ...TextScanner.pick(node.attrs, schema.nodes.heading),
+          level: style.level
+        })
+      else
+        tr.setNodeMarkup(pos, schema.nodes.paragraph, {
+          ...TextScanner.pick(node.attrs, schema.nodes.paragraph),
+          style: style.id === 'body' ? null : style.id
+        })
       n++
     }
     return { tr, n }
   }
 
-  static textblockDepth($p) { for (let d = $p.depth; d >= 0; d--) if ($p.node(d).isTextblock) return d; return -1 }
+  static textblockDepth($p) {
+    for (let d = $p.depth; d >= 0; d--) if ($p.node(d).isTextblock) return d
+    return -1
+  }
   static isParaStart(doc, pos) {
-    const $p = doc.resolve(pos), d = TextScanner.textblockDepth($p)
+    const $p = doc.resolve(pos),
+      d = TextScanner.textblockDepth($p)
     if (d < 0) return false
     return !doc.textBetween($p.start(d), pos, '', '').replace(/[\s ״׳"'(\[]/g, '')
   }
-  static pick(attrs, type) { const out = {}; for (const k of Object.keys(type.spec.attrs || {})) if (k in attrs) out[k] = attrs[k]; return out }
+  static pick(attrs, type) {
+    const out = {}
+    for (const k of Object.keys(type.spec.attrs || {})) if (k in attrs) out[k] = attrs[k]
+    return out
+  }
 }

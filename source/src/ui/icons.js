@@ -1,0 +1,41 @@
+// אייקונים אחידים (SVG מונוכרומי מ־Lucide) במקום אמוג'ים צבעוניים של Windows. הנתונים – iconset.js (נוצר ב־tools/gen-icons.py).
+// פקודה בלי אייקון ממופה שומרת את הסימן שלה (למשל אותיות עבריות כמו "ד״ה", שהן חלק מהמשמעות).
+import { ICONS, CMD_ICONS, GLYPH_ICONS } from './iconset.js'
+import { FLUENT, FLUENT_CMD, FLUENT_GLYPH, FLUENT_UI } from './fluentset.js'
+
+// מראה אופיס: אייקוני Fluent (מלאים, לא קווים) לפקודות שממופות בהם; השאר – כמו במראה הקלאסי
+export const officeLook = () => document.body.classList.contains('look-office')
+const FLUENT_FLIP = new Set(['arrow_undo', 'arrow_redo'])
+const fluentSvg = name => {
+  const shape = FLUENT[name]
+  if (!shape) return ''
+  const [box, paths] = shape
+  return (
+    `<svg class="ki ki-f${FLUENT_FLIP.has(name) ? ' ki-flip' : ''}" viewBox="0 0 ${box} ${box}" aria-hidden="true" focusable="false">` +
+    paths.map(d => `<path d="${d}"/>`).join('') +
+    '</svg>'
+  )
+}
+// אייקון Fluent לפי שם (גם לבורר הסמלים בהתאמת הסרגל)
+export const fluentIcon = name => fluentSvg(name)
+export const FLUENT_NAMES = () => Object.keys(FLUENT)
+const fluentOf = c => (c && officeLook() && FLUENT_CMD[c.id]) || null
+// אייקונים של הממשק עצמו (חיפוש, החץ שפותח את חלון הקבוצה)
+export const uiIcon = key => fluentSvg(FLUENT_UI[key])
+
+const FLIP = new Set(['undo-2', 'redo-2']) // חיצים שמתהפכים בכתיבה מימין לשמאל (כמו ב־Word העברי)
+export const svg = name =>
+  ICONS[name]
+    ? `<svg class="ki${FLIP.has(name) ? ' ki-flip' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`
+    : ''
+export const hasIcon = c => !!(c && (CMD_ICONS[c.id] || fluentOf(c)))
+export function cmdIcon(c, fallback = '') {
+  const f = fluentOf(c)
+  if (f) return fluentSvg(f)
+  const n = c && CMD_ICONS[c.id]
+  return n ? svg(n) : c?.icon || fallback
+}
+export const glyph = s => {
+  if (s && officeLook() && FLUENT_GLYPH[s]) return fluentSvg(FLUENT_GLYPH[s])
+  return s && GLYPH_ICONS[s] ? svg(GLYPH_ICONS[s]) : s || ''
+}

@@ -1,0 +1,162 @@
+// @ts-check
+// מצב תאימות Word בקריאה – סגנונות, עיצוב ריצות ופסקאות של המסמך עצמו,
+// ו־XML מקורי לכל פסקה שלא תיערך (W.orig), הערות על מה שלא מוצג, וסגנונות המסמך בסוף.
+import { schema } from '../../doc/schema.js'
+import { newId } from '../../util.js'
+import { styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
+import { attr, child } from './parts.js'
+
+// inline – קריאת התוכן של פסקה (מ־read.js); curPara – הסגנון של הפסקה שבקריאה (לעיצוב הריצות)
+export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
+  let curPara = null
+  function wordRunMarks(run, props, marks, inNote) {
+    const txt = run.textContent
+    const cs = !!child(props, 'rtl') || !!child(props, 'cs') || /[\u0590-\u05FF]/.test(txt) || !/[A-Za-z0-9]/.test(txt)
+    const d = WM.rProps(props, {})
+    const ps = curPara?.r || WM.dR
+    const rs = attr(child(props, 'rStyle'), 'val')
+    let eff = ps
+    const out = marks.filter(m => !['bold', 'italic'].includes(m.type.name))
+    if (rs && !inNote && WM.styleMap.has(rs) && rs !== WM.byName('character', /^Default Paragraph Font$/i)) {
+      const key = styleKey(rs),
+        c = WM.charStyle(rs)
+      if (!/^(footnote|endnote) reference$/i.test(c.name)) {
+        W.chars[key] = c
+        out.push(schema.marks.wchar.create({ id: key }))
+        eff = { ...ps, font: c.font || ps.font, size: c.size || ps.size }
+      }
+    }
+    if ((cs ? d.bold : d.boldA) === true) out.push(schema.marks.bold.create())
+    if ((cs ? d.italic : d.italicA) === true) out.push(schema.marks.italic.create())
+    if (inNote) return out
+    const font = cs ? d.font : d.fontA || d.font,
+      size = cs ? d.size : d.sizeA
+    const effFont = cs ? eff.font : eff.fontA || eff.font,
+      effSize = cs ? eff.size : eff.sizeA || eff.size
+    if (font && font !== effFont) out.push(schema.marks.font.create({ family: font }))
+    if (size && size !== effSize && size >= 4 && size <= 96) out.push(schema.marks.size.create({ pt: size }))
+    return out
+  }
+  function wordParagraph(node) {
+    const props = child(node, 'pPr')
+    const sid = attr(child(props, 'pStyle'), 'val') || WM.defaultParaId
+    const R = WM.resolve(sid)
+    const d = WM.pProps(props, {})
+    const p = { ...R.p, ...d }
+    const key = sid ? styleKey(sid) : null
+    if (key && !W.styles[key]) {
+      W.styles[key] = WM.toKtavya(sid, R.p, R.r)
+      if (R.p.num?.numId) W.styleNum[key] = R.p.num.numId + ':' + (R.p.num.ilvl || 0)
+    }
+    const size = R.r.size || R.r.sizeA || 11
+    const em = tw => Math.round((tw / 20 / size) * 100) / 100
+    const bidi = p.bidi !== false
+    // רמת חלוקה של הסגנון → כותרת; ישירה על הפסקה → פסקה עם רמת חלוקה
+    const level = R.p.outline != null && R.p.outline < 9 ? Math.min(4, R.p.outline + 1) : 0
+    const outline = !level && d.outline != null && d.outline < 9 ? Math.min(4, d.outline + 1) : null
+    const txt = node.textContent
+    const attrs = {
+      id: newId(),
+      style: key,
+      align: d.jc ? WM.alignOf(d.jc, bidi) : null,
+      dir: !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null,
+      indent: d.ind_start != null ? em(d.ind_start) : null,
+      firstIndent: d.first != null ? em(d.first) : d.hang != null ? -em(d.hang) : null,
+      spaceBefore: d.before != null ? d.before : null,
+      spaceAfter: d.after != null ? d.after : null,
+      lineHeight: d.line && d.lineRule === 'auto' ? Math.round((d.line / 240) * 1000) / 1000 : null,
+      lineExact: d.line && d.lineRule === 'exact' ? d.line / 20 : null,
+      lineMin: d.line && d.lineRule === 'atLeast' ? d.line / 20 : null,
+      ctxSpace: d.ctx != null ? d.ctx : null,
+      widow: d.widow != null ? d.widow : null,
+      mirror: d.mirror ? true : null,
+      outline,
+      keepNext: d.keepNext ? true : null,
+      keepTogether: d.keepLines ? true : null,
+      breakBefore: p.pageBefore ? 'page' : null,
+      wnum: d.num?.numId != null ? (d.num.numId === '0' ? '0' : d.num.numId + ':' + (d.num.ilvl || 0)) : null
+    }
+    if (d.border || d.bg)
+      warnings.add('מסגרות והצללות שהוגדרו ישירות על פסקאות (ולא בסגנון) אינן מוצגות, אבל נשמרות בקובץ.')
+    curPara = R
+    const parts = inline(node)
+    curPara = null
+    const make = content =>
+      level
+        ? schema.nodes.heading.create({ ...attrs, id: newId(), level, numbered: false }, content)
+        : schema.nodes.paragraph.create({ ...attrs, id: newId() }, content)
+    const out = []
+    let run = []
+    const flush = force => {
+      if (run.length || force) out.push(make(run))
+      run = []
+    }
+    for (const x of parts) {
+      if (x && x.split) {
+        flush(false)
+        out.push(x.split === 'page' ? schema.nodes.page_break.create({ id: newId() }) : x.node)
+        if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
+      } else run.push(x)
+    }
+    flush(!out.length)
+    if (out.length === 1) W.orig[out[0].attrs.id] = [nodeSig(out[0]), xmlOf(node), attrSig(out[0])]
+    return out
+  }
+  // הערות על מה שלא מוצג בכתביא
+  function warnAbout(body, main, read) {
+    const top = Array.from(body.children).map(n => n.localName)
+    if (top.some(n => n === 'sdt' || n === 'customXml')) warnings.add('פקדי תוכן של Word נפתחים כטקסט רגיל.')
+    const hf = read.names().filter(n => /^word\/(header|footer)\d*\.xml$/.test(n))
+    const has = tag => main.getElementsByTagNameNS(main.namespaceURI, tag).length > 0
+    if (has('ins') || has('del'))
+      warnings.add('במסמך יש שינויים במעקב: הם מוצגים כאילו התקבלו, ונשמרים כמו שהם רק בפסקאות שלא נערכו.')
+    if (has('commentRangeStart') || has('commentReference'))
+      warnings.add('הערות (Comments) של Word אינן מוצגות; הן נשמרות בפסקאות שלא נערכו.')
+    if (main.getElementsByTagNameNS('*', 'txbxContent').length)
+      warnings.add(
+        'תיבות טקסט בגוף הפסקה מוצגות בתצוגה מקורבת. מבנה התיבה נשמר גם כשעורכים טקסט סמוך באותה פסקה. לחיצה כפולה מאפשרת עריכת טקסט בתיבה בעלת פסקה אחת וריצת טקסט אחת. תיבות מעוצבות מורכבות ניתנות לעריכה ב־Word.'
+      )
+    if (hf.length)
+      warnings.add('הכותרת העליונה והתחתונה (כולל מספרי העמודים) אינן מוצגות בכתביא, אבל נשמרות בקובץ כמו שהן.')
+  }
+  // סגנונות Word שהמסמך צריך (גם הבא בתור, הערות שוליים וסגנונות מהירים)
+  function finish() {
+    W.num = WM.numbering
+    W.defaultPara = WM.defaultParaId ? styleKey(WM.defaultParaId) : null
+    for (const [k, re] of /** @type {[string, RegExp][]} */ ([
+      ['footText', /^footnote text$/i],
+      ['footRef', /^footnote reference$/i],
+      ['endText', /^endnote text$/i],
+      ['endRef', /^endnote reference$/i]
+    ]))
+      W[k] = WM.byName(k.endsWith('Ref') ? 'character' : 'paragraph', re)
+    for (const st of Object.values(W.styles)) {
+      const nid =
+        st.next && Object.keys(Object.fromEntries([...WM.styleMap.keys()].map(i => [styleKey(i), i]))).includes(st.next)
+          ? [...WM.styleMap.keys()].find(i => styleKey(i) === st.next)
+          : null
+      if (nid && !W.styles[st.next]) {
+        const R = WM.resolve(nid)
+        W.styles[st.next] = WM.toKtavya(nid, R.p, R.r)
+      } else if (!nid) st.next = ''
+    }
+    const ft = W.footText && WM.resolve(W.footText)
+    if (ft) W.noteStyle = WM.toKtavya(W.footText, ft.p, ft.r)
+    // סגנונות מהירים של המסמך (גם אם לא בשימוש) – כדי שאפשר יהיה להחיל אותם
+    for (const [id, s] of WM.styleMap) {
+      if (
+        attr(s, 'type') !== 'paragraph' ||
+        !child(s, 'qFormat') ||
+        child(s, 'semiHidden') ||
+        Object.keys(W.styles).length > 60
+      )
+        continue
+      const key = styleKey(id)
+      if (W.styles[key]) continue
+      const R = WM.resolve(id)
+      W.styles[key] = WM.toKtavya(id, R.p, R.r)
+      if (R.p.num?.numId) W.styleNum[key] = R.p.num.numId + ':' + (R.p.num.ilvl || 0)
+    }
+  }
+  return { wordRunMarks, wordParagraph, warnAbout, finish }
+}

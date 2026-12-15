@@ -1,8 +1,8 @@
 {
  "default": {
   "rule": "torah",
-  "side": "l",
-  "marginOnLeft": true,
+  "side": "r",
+  "marginOnLeft": false,
   "cls": "sh sh-plain",
   "weight": "400",
   "align": "justify",
@@ -41,8 +41,8 @@
  },
  "oldPwSep": {
   "rule": "dots",
-  "side": "l",
-  "marginOnLeft": true,
+  "side": "r",
+  "marginOnLeft": false,
   "cls": "sh sh-plain",
   "weight": "400",
   "align": "justify",
@@ -63,10 +63,10 @@
    "none"
   ],
   "places": [
-   "outer",
-   "inner",
    "right",
-   "left"
+   "left",
+   "outer",
+   "inner"
   ],
   "looks": [
    "plain",
@@ -84,7 +84,9 @@
   "title": "עיצוב כותרות צד ומפריד ההערות",
   "preview": true,
   "selects": [
+   "על מה להחיל",
    "מיקום כותרות הצד",
+   "גובה כותרות הצד בעימוד",
    "צורת כותרות הצד",
    "יישור כותרות הצד",
    "צבע כותרות הצד",

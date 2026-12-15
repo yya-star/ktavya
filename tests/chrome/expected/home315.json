@@ -1,0 +1,83 @@
+{
+ "ribbon": {
+  "align_right": "svg",
+  "align_center": "svg",
+  "align_left": "svg",
+  "align_justify": "svg",
+  "last_center": "svg",
+  "indent_less": "svg",
+  "indent_more": "svg",
+  "first_indent": "svg",
+  "hanging_indent": "svg",
+  "indent2": "svg",
+  "mark_strike": "svg",
+  "mark_sub": "svg",
+  "mark_sup": "svg",
+  "format_by_type": "svg"
+ },
+ "clicks": {
+  "align_right": "right",
+  "align_center": "center",
+  "align_left": "left",
+  "align_justify": "justify",
+  "last": true,
+  "ind": {
+   "align": "justify",
+   "lastCenter": true,
+   "indent": 1.5,
+   "firstIndent": 1.5,
+   "style": null
+  },
+  "afterStyle": {
+   "align": null,
+   "lastCenter": null,
+   "indent": null,
+   "firstIndent": null,
+   "style": "source"
+  }
+ },
+ "bytype": {
+  "styleAlign": "center",
+  "styleLast": true,
+  "size": 14,
+  "q1": null,
+  "q2": "left",
+  "secAlign": "right",
+  "secSize": 9,
+  "undoSec": true
+ },
+ "dibur": [
+  "auto_dibur",
+  "-",
+  "lead_more",
+  "lead_less",
+  "lead_until",
+  "-",
+  "style_dibur",
+  "mark_dibur",
+  "notes_form",
+  "-",
+  "dibur_help"
+ ],
+ "dialogs": [
+  "עיצוב לפי סוג תוכן",
+  "דיבור המתחיל – מה יש ואיפה"
+ ],
+ "qa": "svg",
+ "check": {
+  "svgAlign": true,
+  "indentGroup": true,
+  "marks": true,
+  "byTypeBtn": true,
+  "aligns": true,
+  "last": true,
+  "ind": true,
+  "styleClears": true,
+  "bytypeBody": true,
+  "bytypeSec": true,
+  "diburMenu": true,
+  "qaSvg": true,
+  "dialogs": true
+ },
+ "errors": []
+}

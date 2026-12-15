@@ -1,0 +1,65 @@
+{
+ "run1": {
+  "r": [
+   {
+    "title": "חיבור חדש",
+    "dirty": false,
+    "file": false
+   },
+   {
+    "title": "ספר א",
+    "dirty": true,
+    "file": true
+   },
+   {
+    "title": "חדש",
+    "dirty": true,
+    "file": false
+   }
+  ],
+  "exited": true
+ },
+ "run2": {
+  "r": {
+   "s": [
+    {
+     "title": "חיבור חדש",
+     "dirty": false,
+     "file": false
+    },
+    {
+     "title": "ספר א",
+     "dirty": true,
+     "file": true
+    },
+    {
+     "title": "חדש",
+     "dirty": true,
+     "file": false
+    }
+   ],
+   "asked": true,
+   "auto1": {
+    "dirty": true,
+    "restored": true
+   },
+   "fileAfterAuto1": false,
+   "auto2": {
+    "dirty": false
+   },
+   "fileAfterAuto2": true,
+   "toast": "ב־2 חיבורים יש שינויים מההפעלה הקודמת שלא נשמרו לקובץ."
+  },
+  "exited": true
+ },
+ "check": {
+  "run1dirty": true,
+  "run2dirty": true,
+  "run2asked": true,
+  "newDocDirty2": true,
+  "autoSkipsRestored": true,
+  "autoAfterEdit": true,
+  "toldUser": true
+ },
+ "errors": []
+}

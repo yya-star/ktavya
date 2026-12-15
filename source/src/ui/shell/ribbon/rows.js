@@ -1,0 +1,57 @@
+// סידור הקבוצות בסרגל בשורות מאוזנות, כמו ב־Word (בשני המראות – הרצועה נמוכה ומסודרת יותר).
+// כפתור גדול (הדבקה...) עומד לבד כעמודה; הכפתורים הקטנים שאחריו נכנסים למיכל אחד שרוחבו נקבע כך
+// שהם מתחלקים לשתי שורות – בלי שורה ארוכה ושורה קצרה.
+import { el } from '../../../util.js'
+
+const GAP = 2
+
+// כמה שורות יוצאות ברוחב width (גלישה רגילה משמאל לימין של flex-wrap)
+function rowsAt(widths, width) {
+  let rows = 1,
+    used = 0
+  for (const w of widths) {
+    if (used && used + GAP + w > width) {
+      rows++
+      used = w
+    } else used += (used ? GAP : 0) + w
+  }
+  return rows
+}
+
+function balance(box, height) {
+  const items = [...box.children]
+  if (items.length < 2) return
+  const widths = items.map(x => Math.ceil(x.getBoundingClientRect().width))
+  const tallest = Math.max(...items.map(x => x.getBoundingClientRect().height))
+  const rows = Math.max(1, Math.min(2, Math.floor((height + GAP) / (tallest + GAP))))
+  const total = widths.reduce((a, b) => a + b, 0) + GAP * (widths.length - 1)
+  let width = Math.max(Math.max(...widths), Math.ceil(total / rows))
+  while (rowsAt(widths, width) > rows) width += 2
+  box.style.width = width + 'px'
+}
+
+export function arrangeRows(ribbon) {
+  for (const body of ribbon.querySelectorAll('.rgroup-body')) {
+    if (body.closest('.rgroup.folded')) continue
+    const height = body.getBoundingClientRect().height
+    if (height < 40) continue
+    body.classList.add('of-cols')
+    let box = null
+    for (const item of [...body.children]) {
+      if (item.classList.contains('rsep')) {
+        item.remove()
+        continue
+      }
+      if (item.classList.contains('big') || item.getBoundingClientRect().height > height * 0.7) {
+        box = null
+        continue
+      }
+      if (!box) {
+        box = el('div', { class: 'of-rows' })
+        item.before(box)
+      }
+      box.append(item)
+    }
+    for (const b of body.querySelectorAll(':scope > .of-rows')) balance(b, height)
+  }
+}

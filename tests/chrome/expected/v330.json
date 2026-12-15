@@ -1,0 +1,14 @@
+{
+ "headRepeats": true,
+ "headCols": true,
+ "headHeights": true,
+ "headInPrint": true,
+ "sideOdd": true,
+ "sideEven": true,
+ "headAboveText": true,
+ "indentOneLine": true,
+ "toraniRule": true,
+ "toraniRuleSet": true,
+ "dropXml": true,
+ "dropBack": true
+}

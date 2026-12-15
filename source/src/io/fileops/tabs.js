@@ -1,0 +1,287 @@
+// @ts-check
+// לשוניות: יצירה, מעבר, סגירה, יציאה מהיישום, כותרת החלון
+import { TextSelection } from 'prosemirror-state'
+import { loadDocView } from '../../ui/shell/docview.js'
+import { schema } from '../../doc/schema.js'
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { services } from '../../ctx/services.js'
+import { editorHooks } from '../../ctx/editor.js'
+import { runtime } from '../../ctx/runtime.js'
+import { events } from '../../ctx/events.js'
+import { newDocMeta } from '../../doc/model.js'
+import { orphanKey, fixIds } from '../../editor/plugins.js'
+import { el, newId } from '../../util.js'
+import { dialog, toast } from '../../ui/dom.js'
+import { closeNote } from '../../editor/notes.js'
+import { rememberPlace } from '../../editor/place.js'
+import { saveDraft } from './drafts.js'
+import { noteRecent } from './recent.js'
+import { askChoice } from './choice.js'
+import { saveCurrent, saving } from './save.js'
+import { applyNewDocLayout } from '../../ui/pages/printlayout.js'
+
+// ניהול חיבורים פתוחים, שמירה, פתיחה, טיוטות וגרסאות
+
+export { FSA } from './picker.js'
+
+export function makeTab(doc, meta, opts = {}) {
+  // מזהים חסרים/כפולים
+  const st0 = editorHooks.makeState(doc, opts.orphans || [], meta)
+  const tr = st0.tr
+  let state = st0
+  if (fixIds(st0.doc, tr)) state = st0.apply(tr)
+  let st = editorHooks.makeState(state.doc, opts.orphans || [], meta)
+  // חיבור חדש – הסמן בפסקה הריקה שאחרי הכותרת (מקום הכתיבה), לא בסוף הכותרת
+  if (opts.atEnd) st = st.apply(st.tr.setSelection(TextSelection.atEnd(st.doc)).setMeta('addToHistory', false))
+  return {
+    docId: opts.docId || newId('d'),
+    meta,
+    metaSnapshot: JSON.stringify(meta),
+    state: st,
+    handle: opts.handle || null,
+    fileName: opts.fileName || null,
+    dirty: !!opts.dirty,
+    // שינויים שלא נשמרו מהפעלה קודמת – לא נשמרים לקובץ אוטומטית עד שהמשתמש עורך בהפעלה הזאת (או שומר בעצמו)
+    restoredDirty: !!(opts.restored && opts.dirty),
+    restored: !!opts.restored,
+    textSig: opts.textSig || null, // חתימת התוכן שנכתב לקובץ ‎.ktav (מהטיוטה, אחרי הפעלה מחדש)
+    wordHash: opts.wordHash || null,
+    fileStamp: opts.fileStamp || null, // תאריך וגודל של קובץ Word כפי שנשמר (נשמר גם בטיוטה)
+    draftDirty: false,
+    lastFileSave: null,
+    lastDraftSave: null,
+    lastAutoVersion: Date.now(),
+    _keys: { orphanKey },
+    wordPkg: opts.wordPkg || null,
+    wordFile: opts.wordFile || null
+  }
+}
+
+// כותרת החלון. אחרי קבלת קובץ מ"פתח באמצעות" נוסף לרגע ‎·<id>, אישור למפעיל שהחלון חי וקיבל את הקובץ
+let titleBase = '',
+  ack = null
+export function setDocTitle(n) {
+  titleBase = n
+  document.title = n + ' – כתביא' + (ack && Date.now() < ack.until ? ' ·' + ack.id : '')
+}
+export function ackOpen(id) {
+  ack = { id, until: Date.now() + 3000 }
+  setDocTitle(titleBase || docState.tab?.meta.title || 'כתביא')
+  setTimeout(() => {
+    if (ack?.id === id) {
+      ack = null
+      setDocTitle(titleBase)
+    }
+  }, 3100)
+}
+
+export function emptyDoc(title = 'חיבור חדש') {
+  return schema.nodes.doc.create(null, [
+    schema.nodes.heading.create({ level: 1, id: newId() }, schema.text(title)),
+    schema.nodes.paragraph.create({ id: newId() })
+  ])
+}
+
+// ---------- לשוניות ----------
+export function addTab(tab, activate = true, persist = true) {
+  docState.tabs.push(tab)
+  if (activate) switchTab(tab)
+  else events.emit('tabs')
+  rememberTabs()
+  if (persist) saveDraft(tab)
+  if (!tab.restored) noteRecent(tab)
+  return tab
+}
+
+// חיבור גדול מאוד (מאות עמודים) נפתח בחלון הכתיבה: עימוד כל הדפים בו נמשך זמן רב, ובפתיחה התוכנה נראית תקועה.
+// המשתמש יכול לבחור בתצוגת הדפים בכל זאת – מההודעה או מהכפתורים הרגילים
+export const HUGE_DOC_SIZE = 700000
+function guardHugeDoc(tab) {
+  const view = userPrefs.prefs.view
+  if (tab.pagesAnyway || (view !== 'pages' && view !== 'split')) return
+  const size = tab.state.doc.content.size
+  if (size <= HUGE_DOC_SIZE) return
+  services.ui?.setView?.('write')
+  const back = () => {
+    tab.pagesAnyway = true
+    services.ui?.setView?.(view)
+  }
+  setTimeout(
+    () =>
+      toast(
+        'החיבור גדול מאוד, ולכן הוא נפתח בחלון הכתיבה. בתצוגת הדפים העימוד שלו נמשך זמן רב.',
+        [{ label: 'תצוגת דפים בכל זאת', run: back }],
+        12000
+      ),
+    0
+  )
+}
+
+export function switchTab(tab) {
+  if (docState.tab && docState.tab !== tab) rememberPlace()
+  if (docState.activeInner) closeNote(docState.activeInner)
+  if (docState.tab && docState.tab !== tab) {
+    docState.tab.state = docState.view.state
+    if (docState.tab.draftDirty) saveDraft(docState.tab)
+  }
+  docState.tab = tab
+  const layoutChanged = loadDocView(tab) // התצוגה שנשמרה לחיבור הזה (מחוץ לקובץ)
+  guardHugeDoc(tab)
+  editorHooks.applyDocCSS()
+  // מצב חדש עם המטא של החיבור הזה
+  docState.view.updateState(tab.state)
+  editorHooks.refreshNodeViews()
+  docState.view.dispatch(docState.view.state.tr.setMeta('metaChanged', true).setMeta('addToHistory', false))
+  userPrefs.prefs.activeTab = tab.docId
+  userPrefs.savePrefs()
+  events.emit('tabs')
+  events.emit('tab')
+  events.emit('meta')
+  events.emit('doc')
+  if (layoutChanged) services.ui?.applyLayout?.()
+  setDocTitle(tab.meta.title)
+}
+
+// סגירת לשונית עם שינויים – שמירה / סגירה בלי לשמור / ביטול. טיוטה במחשב אינה שמירה לקובץ.
+// כשל בכתיבה, ביטול חלון הקובץ או ביטול – הלשונית נשארת פתוחה.
+export async function closeTab(tab, opts = {}) {
+  if (saving.has(tab)) {
+    toast('שמירה כבר מתבצעת בחיבור הזה')
+    return false
+  }
+  const revision = tab.revision || 0
+  if (tab.dirty && !opts.force) {
+    if (tab !== docState.tab) switchTab(tab)
+    await saveDraft(tab)
+    const choice = await askChoice('לשמור את השינויים?', closeText(tab), [
+      { label: 'שמירה', value: 'save', cls: 'pri' },
+      { label: 'סגירה בלי לשמור', value: 'discard' }
+    ])
+    if (!choice) return false
+    if (choice === 'save' && !(await saveForClose(tab))) return false
+  }
+  await saveDraft(tab)
+  if (saving.has(tab) || ((tab.revision || 0) !== revision && tab.dirty)) return false
+  const i = docState.tabs.indexOf(tab)
+  if (i < 0) return true
+  docState.tabs.splice(i, 1)
+  if (!docState.tabs.length) addTab(makeTab(emptyDoc(), applyNewDocLayout(newDocMeta()), { atEnd: true }))
+  else if (docState.tab === tab) switchTab(docState.tabs[Math.max(0, i - 1)])
+  rememberTabs()
+  events.emit('tabs')
+  return true
+}
+
+function closeText(tab) {
+  const kind = tab.meta.word ? 'מסמך Word (‎.docx)' : tab.meta.leaflet ? 'עלון (‎.ktav)' : 'חיבור (‎.ktav)'
+  const where = tab.handle
+    ? `השמירה תיכתב לקובץ ״${tab.fileName}״.`
+    : tab.downloaded
+      ? 'החיבור נשמר עד עכשיו רק כהורדה – כדאי לבחור קובץ קבוע.'
+      : 'עוד לא נבחר קובץ – ייפתח חלון ״שמירה בשם״.'
+  return `ב״${tab.meta.title}״ (${kind}) יש שינויים שלא נשמרו לקובץ. ${where} טיוטה נשמרת במחשב, אבל היא לא תחליף קובץ שמור.`
+}
+
+// הורדה אינה אישור לכתיבה. הלשונית נשארת פתוחה עד שהמשתמש מאשר סגירה.
+async function saveForClose(tab) {
+  if (saving.has(tab)) {
+    toast('שמירה כבר מתבצעת בחיבור הזה')
+    return false
+  }
+  const r = await saveCurrent(tab)
+  if (r === 'download')
+    toast(`״${tab.meta.title}״ נשלח להורדה בלבד (לא נשמר במקום קבוע). בדקו את תיקיית ההורדות.`, [], 9000)
+  return r === 'file' && !tab.dirty
+}
+
+// יציאה מכתביא – כל המסמכים עם השינויים ברשימה אחת
+export function dirtyTabs() {
+  return docState.tabs.filter(t => t.dirty)
+}
+export async function exitApp() {
+  if (docState.tab) docState.tab.state = docState.view.state
+  if (docState.tabs.some(t => saving.has(t))) {
+    toast('שמירה עדיין מתבצעת')
+    return false
+  }
+  const dirty = dirtyTabs()
+  const approved = new Map(dirty.map(t => [t, t.revision || 0]))
+  if (dirty.length) {
+    // כמה מסמכים: לכל אחד תיבה – שומרים רק את המסומנים; השאר נשארים כטיוטה במחשב, כמו "יציאה בלי לשמור"
+    const many = dirty.length > 1
+    const keep = new Set(dirty)
+    const list = el(
+      'ul',
+      {
+        class: 'exit-list',
+        style: { margin: '8px 0', paddingInlineStart: many ? '0' : '20px', listStyle: many ? 'none' : null }
+      },
+      ...dirty.map(t => {
+        const name = t.meta.title + (t.handle ? ` – ${t.fileName}` : ' – עוד לא נשמר לקובץ')
+        if (!many) return el('li', {}, name)
+        const box = el('input', { type: 'checkbox', checked: true })
+        box.onchange = () => (box.checked ? keep.add(t) : keep.delete(t))
+        return el('li', {}, el('label', {}, box, ' ', name))
+      })
+    )
+    const choice = await new Promise(res => {
+      let done = false
+      const fin = v => {
+        if (!done) {
+          done = true
+          res(v)
+        }
+      }
+      dialog({
+        title: 'יציאה מכתביא',
+        size: 'small',
+        body: el(
+          'div',
+          { style: { lineHeight: 1.6 } },
+          many
+            ? `ב־${dirty.length} מסמכים יש שינויים שלא נשמרו לקובץ. סמנו את המסמכים לשמירה:`
+            : 'במסמך הזה יש שינויים שלא נשמרו לקובץ:',
+          list,
+          many ? el('div', { class: 'hint' }, 'מסמך שלא סומן לא נשמר לקובץ; השינויים שלו נשארים כטיוטה במחשב.') : null
+        ),
+        buttons: [
+          { label: many ? 'שמירת המסומנים ויציאה' : 'שמירה ויציאה', cls: 'pri', click: () => fin('save') },
+          { label: 'יציאה בלי לשמור', click: () => fin('discard') },
+          { label: 'ביטול', click: () => fin(null) }
+        ],
+        onClose: () => fin(null)
+      })
+    })
+    if (!choice) return false
+    if (choice === 'save')
+      for (const t of dirty.filter(x => keep.has(x))) {
+        switchTab(t)
+        if (!(await saveForClose(t))) {
+          toast(`היציאה בוטלה: ״${t.meta.title}״ לא נשמר.`, [], 7000)
+          return false
+        }
+      }
+  }
+  for (const t of docState.tabs) await saveDraft(t)
+  if (docState.tabs.some(t => saving.has(t) || (t.dirty && approved.get(t) !== (t.revision || 0)))) {
+    toast('נוספו שינויים בזמן היציאה. בדקו אותם לפני הסגירה.')
+    return false
+  }
+  runtime.exiting = true
+  window.close()
+  // אם הדפדפן לא מרשה לסגור את החלון מתוך הדף
+  setTimeout(() => {
+    if (!document.hidden) {
+      runtime.exiting = false
+      toast('הכול נשמר. אפשר לסגור את החלון (X).', [], 7000)
+    }
+  }, 400)
+  return true
+}
+
+function rememberTabs() {
+  // חיבורים שעוד לא נטענו (המאגר לא הגיב בפתיחה) נשארים ברשימה
+  userPrefs.prefs.openTabs = [...new Set([...(runtime.pendingTabIds || []), ...docState.tabs.map(t => t.docId)])]
+  userPrefs.savePrefs()
+}

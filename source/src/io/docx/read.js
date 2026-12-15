@@ -1,0 +1,561 @@
+// @ts-check
+// readDocx – המרת מסמך Word למסמך כתביא
+import { schema } from '../../doc/schema.js'
+import { fxFromRPr } from '../../doc/runfx.js'
+import { wordParaExtras } from './paraextras.js'
+import { newId } from '../../util.js'
+import { defaultSystems } from '../../doc/model.js'
+import { wordContext, styleKey, nodeSig } from '../../word/wordimport.js'
+import { RefReader, readLinkRels, normalizeFields } from './refs.js'
+import { readComments } from './comments.js'
+import { readFrame } from './frame.js'
+import {
+  HIGHLIGHTS,
+  MATH_NS,
+  attr,
+  child,
+  imageSizes,
+  pageGeometry,
+  readImages,
+  readKtavyaMeta,
+  readKtavyaHints,
+  readTitle,
+  word,
+  zipParts
+} from './parts.js'
+import { sectionReader } from './sections.js'
+import { listReader, mergeCaptions } from './lists.js'
+import { wordModeReader } from './wordpara.js'
+import { wordObjectInline, drawingInline } from './drawings.js'
+import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
+
+export async function readDocx(buffer, opts = {}) {
+  const read = zipParts(buffer)
+  const [main, styles, footnotes, endnotes, numbering] = await Promise.all(
+    ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml'))
+  )
+  imageSizes.clear()
+  const images = await readImages(read),
+    title = await readTitle(read)
+  const ktMeta = await readKtavyaMeta(read)
+  // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
+  const WM = opts.word ? await wordContext(read, styles, numbering) : null
+  // רמזי עיצוב של כתביא לפסקאות שאין להן מקבילה ב־Word (לא במצב Word – שם הפסקה נשמרת כמו במקור)
+  const hintOf = WM ? new Map() : hintsByParagraph(main, await readKtavyaHints(read), word)
+  const W = WM
+    ? { styles: {}, chars: {}, orig: {}, notes: {}, objects: {}, boxTexts: {}, tables: {}, styleNum: {} }
+    : null
+  const serializer = WM ? new XMLSerializer() : null
+  // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
+  const RR = WM ? null : new RefReader(await readLinkRels(read))
+  if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
+  // הערות מגיה (comments.xml)
+  const CR = WM ? null : await readComments(read, ktMeta)
+  if (CR) for (const part of [main, footnotes, endnotes]) CR.tag(part)
+  const rootNs =
+    WM && main
+      ? Array.from(main.attributes)
+          .filter(a => a.name.startsWith('xmlns'))
+          .map(a => a.name + '="' + a.value + '"')
+      : []
+  const xmlOf = node => {
+    let x = serializer.serializeToString(node)
+    for (const d of rootNs) x = x.split(' ' + d).join('')
+    return x
+  }
+  // מערכת הביאורים של כל הערה לפי הסגנון שלה ("כתביא – <שם>", מזהה KtavyaNote_<id>); מערכות שלא מוכרות נוצרות
+  const systems = (ktMeta?.systems || defaultSystems()).map(s => ({ ...s }))
+  const addedSystems = []
+  const sysKey = sid => String(sid).replace(/[^A-Za-z0-9]/g, '') || 'x'
+  function systemOf(styleIds, fallback) {
+    for (const sid of styleIds.filter(Boolean)) {
+      const byId = /^Ktavya(?:Note|Ref)_(\w+)$/.exec(sid)
+      if (byId) {
+        const s = systems.find(x => sysKey(x.id) === byId[1])
+        if (s) return s.id
+      }
+      const nm = attr(child(styleMap.get(sid), 'name'), 'val') || ''
+      const named = /^כתביא\s*[–-]\s*(.+?)(?:\s*[–-]\s*ציון)?$/.exec(nm.trim())
+      if (named) {
+        let s = systems.find(x => x.name === named[1].trim())
+        if (!s) {
+          const base = systems.find(x => x.id === fallback) || defaultSystems()[3]
+          let n = 7
+          while (systems.some(x => x.id === 's' + n)) n++
+          s = { ...base, id: 's' + n, name: named[1].trim(), key: '', role: base.role }
+          systems.push(s)
+          addedSystems.push(s.name)
+        }
+        return s.id
+      }
+    }
+    return fallback
+  }
+  // רוחב אזור הטקסט (לחישוב רוחב התמונות באחוזים)
+  const sect = main && Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')).at(-1)
+  // הערות שוליים בטורים (Word 2013 ואילך: w15:footnoteColumns בהגדרות המקטע; מספר אחד לכל ההערות).
+  // התכונה w:val במרחב השמות של w, לא של w15 – ולכן לא דרך attr
+  const fcEl = sect && Array.from(sect.children).find(n => n.localName === 'footnoteColumns')
+  const footCols = fcEl
+    ? Math.min(3, Math.max(1, Math.round(+[...fcEl.attributes].find(a => a.localName === 'val')?.value || 1)))
+    : 1
+  const pgW = +attr(child(sect, 'pgSz'), 'w') || 11906,
+    mar = child(sect, 'pgMar')
+  const textW = Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  // גופן וגודל נפוצים בגוף – לא נהפכים לעיצוב מקומי (כדי שהסגנונות של החיבור ימשיכו לפעול)
+  const tally = { font: new Map(), size: new Map() }
+  for (const r of main ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'r')) : []) {
+    const rp = child(r, 'rPr'),
+      len = r.textContent.length
+    if (!len) continue
+    const f = runFont(rp),
+      z = runSize(rp)
+    tally.font.set(f, (tally.font.get(f) || 0) + len)
+    tally.size.set(z, (tally.size.get(z) || 0) + len)
+  }
+  const common = m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  const baseFont = common(tally.font),
+    baseSize = common(tally.size)
+  function runFont(rp) {
+    const f = child(rp, 'rFonts')
+    return f ? attr(f, 'cs') || attr(f, 'ascii') || attr(f, 'hAnsi') || null : null
+  }
+  function runSize(rp) {
+    const v = attr(child(rp, 'szCs'), 'val') || attr(child(rp, 'sz'), 'val')
+    return v ? +v / 2 : null
+  }
+  const body = child(main, 'body')
+  if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
+  const styleMap = new Map(
+    Array.from(styles?.children || [])
+      .filter(n => word(n, 'style'))
+      .map(n => [attr(n, 'styleId'), n])
+  )
+  const noteParts = { footnoteReference: footnotes, endnoteReference: endnotes }
+  const notes = new Map()
+  for (const [reference, part] of Object.entries(noteParts)) {
+    const kind = reference.replace('Reference', '')
+    for (const note of part?.children || []) {
+      if (word(note, kind) && !attr(note, 'type')) notes.set(reference + ':' + attr(note, 'id'), note)
+    }
+  }
+  const warnings = new Set()
+  let curHeading = false
+  const counts = { footnotes: 0, endnotes: 0, tables: 0 },
+    bySys = {}
+  const S = sectionReader(main, counts),
+    { sectionAfter } = S // מקטעים
+  const LR = listReader(numbering, counts),
+    { numDefs, numInfo } = LR // רשימות ממוספרות
+  const WR = WM ? wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) : null // מצב Word
+  const wordRunMarks = WR?.wordRunMarks,
+    wordParagraph = WR?.wordParagraph
+  const captions = new Set()
+  /** @type {Map<any, { name: string, font: string }>} */
+  const wordStyles = new Map()
+  const line = () => schema.nodes.hard_break.create()
+  const text = value => schema.text(value)
+  function paragraphInfo(p) {
+    const props = child(p, 'pPr')
+    const styleId = attr(child(props, 'pStyle'), 'val')
+    const style = styleMap.get(styleId)
+    // רמת חלוקה של הסגנון → כותרת; רמת חלוקה ישירה על פסקה רגילה → פסקה עם רמת חלוקה (outline)
+    const outline = attr(child(child(style, 'pPr'), 'outlineLvl'), 'val'),
+      direct = attr(child(props, 'outlineLvl'), 'val')
+    const named = /^(?:heading|כותרת)[ _-]*([1-9])$/i.exec(attr(child(style, 'name'), 'val') || styleId || '')
+    const level = /^[0-8]$/.test(outline || '') ? +outline + 1 : Number(named?.[1] || 0)
+    const extras = wordParaExtras(props, child, attr, level ? null : direct) // לפחות, בלי רווח באותו סגנון, יתומה/אלמנה, מראה, רמת חלוקה
+    const align = { left: 'left', right: 'right', center: 'center', both: 'justify' }[attr(child(props, 'jc'), 'val')]
+    const numPr = child(props, 'numPr') || child(child(style, 'pPr'), 'numPr')
+    let num = null
+    if (numPr) {
+      const numId = attr(child(numPr, 'numId'), 'val'),
+        ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
+      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8) }
+      else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
+    }
+    if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (בכתביא יש ארבע רמות כותרת).')
+    // כיוון: פסקה בלי bidi שכולה לועזית היא משמאל לימין
+    const bidiEl = child(props, 'bidi') || child(child(style, 'pPr'), 'bidi')
+    const bidi = bidiEl && !['0', 'false', 'off'].includes(attr(bidiEl, 'val'))
+    const txt = p.textContent
+    const dir = !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null
+    const ind = child(props, 'ind'),
+      first = +attr(ind, 'firstLine') || 0
+    // הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
+    const hang = +attr(ind, 'hanging') || 0,
+      start = +(attr(ind, 'start') || attr(ind, bidi ? 'right' : 'left')) || 0
+    const firstIndent =
+      first > 60 ? Math.round((first / 240) * 10) / 10 : hang > 60 ? -Math.round((hang / 240) * 10) / 10 : null
+    const indent = start > 60 && !num ? Math.round((start / 240) * 10) / 10 : null
+    const pbb = child(props, 'pageBreakBefore')
+    const pageBefore = !!pbb && !['0', 'false', 'off'].includes(attr(pbb, 'val'))
+    const kl = child(props, 'keepLines'),
+      keepTogether = (!!kl && !['0', 'false', 'off'].includes(attr(kl, 'val'))) || null
+    const kn = child(props, 'keepNext'),
+      keepNext = (!!kn && !['0', 'false', 'off'].includes(attr(kn, 'val'))) || null
+    const caption = /^caption$|^כיתוב/i.test(attr(child(style, 'name'), 'val') || styleId || '')
+    const frame = readFrame(props, bidi) // הזחה מהסוף, גבול, הצללה, טאבים
+    // שם הסגנון ב־Word והגופן שלו – למיפוי לסגנונות כתביא בהמרה (io/fileops/stylemap.js)
+    const rf = child(child(style, 'rPr'), 'rFonts')
+    const wordStyle =
+      style && !level && !caption
+        ? { name: attr(child(style, 'name'), 'val') || styleId, font: attr(rf, 'cs') || attr(rf, 'ascii') || '' }
+        : null
+    return {
+      wordStyle,
+      level: Math.min(level, 4),
+      align,
+      num,
+      dir,
+      firstIndent,
+      indent,
+      pageBefore,
+      keepTogether,
+      keepNext,
+      caption,
+      frame,
+      extras
+    }
+  }
+  function inline(node, marks = [], inNote = false) {
+    // שומרים את הציור ואת שני ענפי התאימות כשעורכים טקסט סמוך.
+    // תמונה שעומדת לבד היא עדיין צומת תמונה רגיל שאפשר לערוך.
+    if (WM && !inNote && ['AlternateContent', 'drawing', 'pict'].includes(node.localName)) {
+      const o = wordObjectInline(node, { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text })
+      if (o) return o
+    }
+    // mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
+    if (node.localName === 'AlternateContent') {
+      const alt =
+        Array.from(node.children).find(c => c.localName === 'Choice') ||
+        Array.from(node.children).find(c => c.localName === 'Fallback')
+      return alt ? Array.from(alt.children).flatMap(c => inline(c, marks, inNote)) : []
+    }
+    // נוסחה (OMML) – הטקסט שלה נשמר כטקסט רגיל
+    if (node.localName === 't' && node.namespaceURI === MATH_NS) {
+      warnings.add('נוסחאות יובאו כטקסט רגיל.')
+      return node.textContent ? [schema.text(node.textContent, marks)] : []
+    }
+    if (
+      word(node, 'pPr') ||
+      word(node, 'rPr') ||
+      word(node, 'instrText') ||
+      word(node, 'del') ||
+      word(node, 'moveFrom') ||
+      word(node, 'delText')
+    )
+      return []
+    if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
+    if (word(node, 'tab')) return [text('\t')]
+    if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
+    if (word(node, 'sym')) {
+      const c = parseInt(attr(node, 'char') || '', 16)
+      return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
+    }
+    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page' }]
+    if (word(node, 'br') && attr(node, 'type') === 'column' && !WM) return inNote ? [line()] : [{ split: 'column' }]
+    if (word(node, 'br') || word(node, 'cr')) return [line()]
+    if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object'))
+      return drawingInline(node, marks, inNote, { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text })
+    if (word(node, 'hyperlink') && RR) {
+      const mark = RR.linkMark(node),
+        kids = Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+      return mark ? kids.map(n => (n.isText ? n.mark(mark.addToSet(n.marks)) : n)) : kids
+    }
+    if (word(node, 'hyperlink')) warnings.add('טקסט הקישורים נשמר. כתובות הקישור לא יובאו.')
+    if (word(node, 'fldSimple') && RR) {
+      const f = RR.inlineField(node)
+      if (f) return [f]
+    }
+    if (word(node, 'r')) {
+      const props = child(node, 'rPr')
+      const enabled = name => {
+        const value = child(props, name)
+        return value && !['0', 'false', 'off', 'none'].includes(attr(value, 'val'))
+      }
+      marks = [
+        [enabled('b') || enabled('bCs'), 'bold'],
+        [enabled('i') || enabled('iCs'), 'italic'],
+        [attr(child(props, 'vertAlign'), 'val') === 'superscript', 'sup'],
+        [attr(child(props, 'vertAlign'), 'val') === 'subscript', 'sub']
+      ]
+        .filter(([on]) => on)
+        .map(([, kind]) => schema.marks[/** @type {string} */ (kind)].create())
+      marks.push(...fxFromRPr(props, child, attr, schema)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
+      // צבע, הדגשת רקע, גופן וגודל שאינם הנפוצים במסמך
+      const color = attr(child(props, 'color'), 'val')
+      if (color && /^[0-9a-f]{6}$/i.test(color) && !/^0{6}$/.test(color))
+        marks.push(schema.marks.color.create({ color: '#' + color.toLowerCase() }))
+      const hl = attr(child(props, 'highlight'), 'val')
+      if (hl && HIGHLIGHTS[hl]) marks.push(schema.marks.highlight.create({ color: HIGHLIGHTS[hl] }))
+      if (WM) marks = wordRunMarks(node, props, marks, inNote)
+      // בכותרות ובהערות הגופן והגודל באים מהסגנון של כתביא
+      else if (!inNote && !curHeading) {
+        const f = runFont(props)
+        if (f && f !== baseFont) marks.push(schema.marks.font.create({ family: f }))
+        const z = runSize(props)
+        if (z && z !== baseSize && z >= 5 && z <= 72) marks.push(schema.marks.size.create({ pt: z }))
+      }
+      if (curHeading && !WM) marks = marks.filter(m => m.type.name !== 'bold')
+      if (CR) marks = CR.marks(node, marks)
+    }
+    const kind = node.localName
+    if (!inNote && Object.hasOwn(noteParts, kind) && word(node, kind)) {
+      const source = notes.get(kind + ':' + attr(node, 'id'))
+      if (!source) {
+        warnings.add('במסמך נמצא ציון בלי טקסט של הערה.')
+        return [text('[הערה חסרה]')]
+      }
+      const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
+      const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      // רווח אחרי ציון ההערה בתחילת הטקסט
+      while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
+        const rest = content[0].text.replace(/^\s+/, '')
+        if (rest) content[0] = schema.text(rest, content[0].marks)
+        else content.shift()
+      }
+      const foot = kind === 'footnoteReference'
+      counts[foot ? 'footnotes' : 'endnotes']++
+      const pStyle = paras.length ? attr(child(child(paras[0], 'pPr'), 'pStyle'), 'val') : null
+      const rStyle = attr(child(child(node.parentNode, 'rPr'), 'rStyle'), 'val')
+      const sys = systemOf([pStyle, rStyle], foot ? 's4' : 's5')
+      bySys[sys] = (bySys[sys] || 0) + 1
+      const nn = schema.nodes.note.create({ id: newId(), sys }, content)
+      if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
+      if (W && word(node.parentNode, 'r')) W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode)]
+      return [nn]
+    }
+    return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+  }
+  function simpleTable(table) {
+    const rows = Array.from(table.children).filter(n => word(n, 'tr'))
+    const allRows = table.getElementsByTagNameNS(table.namespaceURI, 'tr')
+    if (!rows.length || allRows.length !== rows.length) return null
+    const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
+    for (const tag of ['hMerge', 'gridBefore', 'gridAfter', 'sdt', 'customXml', 'ins', 'del']) {
+      if (table.getElementsByTagNameNS(table.namespaceURI, tag).length) return null
+    }
+    // תא ממוזג לגובה (vMerge) – הטקסט נשאר בתא העליון, ובשורות שמתחתיו תא ריק (קודם כל הטבלה פורקה לפסקאות)
+    const vCont = cell => {
+      const m = child(child(cell, 'tcPr'), 'vMerge')
+      return !!m && attr(m, 'val') !== 'restart'
+    }
+    if (table.getElementsByTagNameNS(table.namespaceURI, 'vMerge').length)
+      warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
+    // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
+    const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
+    const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
+    // (הבדיקה הייתה לפני הגדרת widthOf וזרקה שגיאה בכל טבלה)
+    if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
+    const after = []
+    const nodes = grid.map((cells, index) => {
+      const header = child(child(rows[index], 'trPr'), 'tblHeader')
+      const cellType =
+        header && !['false', '0', 'off'].includes(attr(header, 'val'))
+          ? schema.nodes.table_header
+          : schema.nodes.table_cell
+      return schema.nodes.table_row.createChecked(
+        null,
+        cells.map(cell => {
+          const inner = vCont(cell) ? [] : blocks(cell)
+          // תמונה בתוך תא (תא בכתביא מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון. קודם נעלמה בלי הודעה.
+          const pics = inner.filter(n => n.type.name === 'image')
+          if (pics.length) {
+            after.push(...pics)
+            warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
+          }
+          const paragraphs = inner
+            .filter(n => n.isTextblock)
+            .map(n => schema.nodes.paragraph.create(n.attrs, n.content))
+          if (pics.length)
+            paragraphs.push(
+              schema.nodes.paragraph.create(
+                { id: newId() },
+                schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
+              )
+            )
+          return cellType.createAndFill(span(cell) > 1 ? { colspan: span(cell) } : null, paragraphs)
+        })
+      )
+    })
+    counts.tables++
+    const tableNode = schema.nodes.table.createChecked(null, nodes)
+    if (W && !after.length) {
+      const first = tableNode.firstChild?.firstChild?.firstChild
+      if (first?.attrs.id)
+        W.tables[first.attrs.id] = {
+          pre: Array.from(table.children)
+            .filter(n => !word(n, 'tr'))
+            .map(xmlOf)
+            .join(''),
+          rows: rows.map((r, i) => ({
+            trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
+            cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))
+          }))
+        }
+    }
+    return [tableNode, ...after]
+  }
+  let pendingTitle = null
+  // אות פתיחה של Word – פסקה עם w:framePr w:dropCap, שבה רק האות; היא מצטרפת לפסקה שאחריה (dropcap = מספר השורות)
+  let pendingDrop = null
+  const dropOf = node => {
+    const fp = child(child(node, 'pPr'), 'framePr'),
+      d = attr(fp, 'dropCap')
+    return d && d !== 'none' ? Math.max(2, Math.min(4, +attr(fp, 'lines') || 3)) : 0
+  }
+  function blocks(parent) {
+    return Array.from(parent.children).flatMap(node => {
+      if (word(node, 'p') && WM) return wordParagraph(node)
+      if (word(node, 'p') && RR) {
+        // כותרת של תוכן עניינים / מפתח, ופסקה שכולה שדה TOC / INDEX
+        const sname = sid => attr(child(styleMap.get(sid), 'name'), 'val') || sid
+        const title = RR.titleOf(node, sname(attr(child(child(node, 'pPr'), 'pStyle'), 'val')))
+        if (
+          title &&
+          node.nextElementSibling &&
+          word(node.nextElementSibling, 'p') &&
+          RR.blockField(node.nextElementSibling)
+        ) {
+          pendingTitle = title
+          return []
+        }
+        const bf = RR.blockField(node, pendingTitle)
+        pendingTitle = null
+        if (bf) {
+          const sp = child(child(node, 'pPr'), 'sectPr'),
+            nb = sp ? sectionAfter(sp, node) : null
+          return nb ? [bf, nb] : [bf]
+        }
+      }
+      if (word(node, 'p') && !WM && dropOf(node)) {
+        const t = Array.from(node.getElementsByTagNameNS(node.namespaceURI, 't'))
+          .map(x => x.textContent)
+          .join('')
+        if (t.trim()) {
+          pendingDrop = { text: t, lines: dropOf(node) }
+          return []
+        }
+      }
+      if (word(node, 'p')) {
+        const {
+          level,
+          align,
+          num,
+          dir,
+          firstIndent,
+          indent,
+          pageBefore,
+          keepTogether,
+          keepNext,
+          caption,
+          frame,
+          extras,
+          wordStyle
+        } = paragraphInfo(node)
+        const make = content => {
+          /** @type {Record<string, any>} */
+          const attrs = {
+            id: newId(),
+            align,
+            dir,
+            firstIndent,
+            indent,
+            keepTogether,
+            keepNext: level ? null : keepNext,
+            ...frame,
+            ...extras
+          }
+          if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
+          if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
+          if (pendingDrop) {
+            attrs.dropcap = pendingDrop.lines === 3 ? true : pendingDrop.lines
+            content = [schema.text(pendingDrop.text), ...content]
+            pendingDrop = null
+          }
+          const p = schema.nodes.paragraph.create(attrs, content)
+          if (wordStyle && !WM) wordStyles.set(attrs.id, wordStyle)
+          if (caption) captions.add(p)
+          if (num) numInfo.set(p, num)
+          return p
+        }
+        // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק בכתביא)
+        const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
+        const before = out.length
+        let run = []
+        const flush = force => {
+          if (run.length || force) out.push(make(run))
+          run = []
+        }
+        curHeading = !!level
+        const parts = inline(node)
+        curHeading = false
+        for (const x of parts) {
+          if (x && x.split) {
+            flush(false)
+            out.push(
+              x.split === 'page'
+                ? schema.nodes.page_break.create({ id: newId() })
+                : x.split === 'column'
+                  ? schema.nodes.column_break.create({ id: newId() })
+                  : x.node
+            )
+            if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
+          } else run.push(x)
+        }
+        flush(out.length === before)
+        // סוף מקטע (w:sectPr בפסקה) – מעבר מקטע עם המאפיינים של המקטע הבא
+        const sp = child(child(node, 'pPr'), 'sectPr')
+        if (sp) {
+          const nb = sectionAfter(sp, node)
+          if (nb) out.push(nb)
+        }
+        if (RR) RR.noteBlock(node, out.find(n => n.isTextblock)?.attrs.id)
+        return out
+      }
+      if (word(node, 'tbl')) {
+        const table = simpleTable(node)
+        if (table) return table
+        warnings.add('טבלה מורכבת הומרה לפסקאות לפי סדר התאים. יש לבדוק את המבנה לאחר הייבוא.')
+      }
+      if (word(node, 'sectPr') || word(node, 'del')) return []
+      return blocks(node)
+    })
+  }
+  if (WM) WR.warnAbout(body, main, read)
+  const content = WM ? mergeCaptions(blocks(body), captions) : LR.groupLists(mergeCaptions(blocks(body), captions))
+  if (!WM) {
+    const fb = S.firstBreak()
+    if (fb) content.unshift(fb)
+  } // המקטע הראשון בטורים או בשוליים משלו
+  let doc = schema.nodes.doc.createChecked(null, content.length ? content : [schema.nodes.paragraph.create()])
+  if (RR) {
+    doc = RR.resolve(doc)
+    for (const [k, v] of Object.entries(RR.counts)) if (v) counts[k] = v
+  }
+  const settings = await read('word/settings.xml')
+  const mirrorSetting = child(settings, 'mirrorMargins')
+  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const page = sect ? pageGeometry(sect, warnings, mirror) : null
+  if (addedSystems.length)
+    warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
+  if (W) WR.finish()
+  return {
+    doc,
+    counts,
+    bySys,
+    warnings: [...warnings],
+    title,
+    page,
+    footCols,
+    systems,
+    ktMeta,
+    word: W,
+    // טורי המקטע הראשון – במצב Word אין מעבר מקטע בתחילת המסמך, ולכן הטורים עוברים להגדרת הגוף (רק לתצוגה)
+    firstCols: WM && S.allSects.length ? S.sectAttrs(S.allSects[0]) : undefined,
+    bookmarks: RR ? RR.bookmarks() : undefined,
+    comments: CR ? CR.list() : undefined,
+    wordStyles
+  }
+}

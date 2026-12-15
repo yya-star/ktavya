@@ -1,5 +1,5 @@
 {
- "n": 5,
+ "n": 6,
  "issues": [],
  "pages": [
   {
@@ -83,6 +83,15 @@
      ""
     ]
    ],
+   "beside": 0,
+   "over": false
+  },
+  {
+   "pg": "5",
+   "head": "מחברת כתיבה",
+   "num": "ו",
+   "title": false,
+   "figs": [],
    "beside": 0,
    "over": false
   }

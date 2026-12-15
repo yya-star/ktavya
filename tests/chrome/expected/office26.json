@@ -92,6 +92,7 @@
   "2.5",
   "3.0",
   "מכפיל",
+  "לפחות (נקודות)",
   "בדיוק (נקודות)"
  ],
  "exact": [
@@ -124,9 +125,13 @@
   "font_grow",
   "font_shrink",
   "format_painter",
+  "show_marks",
   "indent_less",
   "indent_more",
-  "show_marks"
+  "indent_none",
+  "first_indent",
+  "hanging_indent",
+  "indent2"
  ],
  "nfTitle": "צורת המפרשים",
  "nfCards": [

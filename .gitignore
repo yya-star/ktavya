@@ -1,15 +1,7 @@
-# build output
-source/KtavYad.html
-source/windows-exe-go/KtavYad.html
-source/windows-exe-go/*.syso
-*.exe
-*.zip
 node_modules/
-tests/results/
-tests/chrome/out/
-.DS_Store
-Thumbs.db
-*.orig
-*.rej
-source/word-addin/bin/
-source/word-addin/obj/
+/source/KtavYad.html
+/source/windows-exe-go/KtavYad.html
+*.exe
+__pycache__/
+*.pyc
+/out/

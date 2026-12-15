@@ -10,6 +10,7 @@
   "h_clip",
   "h_font",
   "h_para",
+  "h_indent",
   "h_style",
   "h_notes"
  ],
@@ -18,12 +19,13 @@
   "h_clip",
   "h_font",
   "h_para",
+  "h_indent",
   "h_style"
  ],
  "notesX": 1395,
  "homeBack": "h_notes",
  "findBtns": [
-  "🔍חיפוש והחלפה"
+  "חיפוש והחלפה"
  ],
  "rowHidden": "false",
  "afterToggle": [

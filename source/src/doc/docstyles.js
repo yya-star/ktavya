@@ -1,13 +1,19 @@
+// @ts-check
 // יצירת CSS של החיבור מתוך הגדרות הסגנונות – משותף לעורך ולעימוד
 import { cssFont } from './schema.js'
 import { wordCSS } from '../word/wordmode.js'
+import { ctxSpaceCSS } from './ctxspace.js'
 
 export function docCSS(meta, scope = '.ky-doc') {
   const P = meta.styles.para
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
   const para = (sel, st) => {
-    const r = [`font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`, `font-size:${st.size}pt`, `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`]
+    const r = [
+      `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
+      `font-size:${st.size}pt`,
+      `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`
+    ]
     if (st.align) r.push(`text-align:${st.align}`)
     r.push(`text-align-last:${st.lastCenter ? 'center' : 'auto'}`)
     if (st.spaceAfter != null || st.spaceBefore) r.push(`margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`)
@@ -17,10 +23,13 @@ export function docCSS(meta, scope = '.ky-doc') {
   }
   para(`${scope} p`, def)
   for (const [id, st] of Object.entries(P)) para(`${scope} p.st-${id}`, st)
+  out.push(ctxSpaceCSS(meta, scope)) // בלי רווח בין פסקאות באותו סגנון
   // הגדרה מקומית של שורה אחרונה גוברת
   out.push(`${scope} p[style*="text-align-last"]{}`)
   for (const [lv, h] of Object.entries(meta.styles.heading)) {
-    out.push(`${scope} h${lv}{font-family:${cssFont(h.font)}, "Noto Serif Hebrew", serif;font-size:${h.size}pt;line-height:calc(${h.size}pt * 1.35);text-align:${h.align || 'center'}}`)
+    out.push(
+      `${scope} h${lv}{font-family:${cssFont(h.font)}, "Noto Serif Hebrew", serif;font-size:${h.size}pt;line-height:calc(${h.size}pt * 1.35);text-align:${h.align || 'center'}}`
+    )
   }
   const C = meta.styles.chars
   const ch = (sel, c) => {
@@ -39,31 +48,52 @@ export function docCSS(meta, scope = '.ky-doc') {
   if (C.lead) ch('.lead', C.lead)
   // עורך הערות
   const N = P.note || def
-  out.push(`.note-editor{font-family:${cssFont(N.font)}, "Noto Serif Hebrew", serif;font-size:${Math.max(N.size, 11)}pt;line-height:1.6}`)
+  out.push(
+    `.note-editor{font-family:${cssFont(N.font)}, "Noto Serif Hebrew", serif;font-size:${Math.max(N.size, 11)}pt;line-height:1.6}`
+  )
   // צבעי מערכות
   for (const s of meta.systems) {
     out.push(`.nref[data-sys="${s.id}"]{--nc:${s.color}}`)
-    out.push(`.nref[data-sys="${s.id}"] > .nl{font-size:${s.markSize || 0.75}em${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}}`)
-    // מיקום הציון (מ־1.9): גובה, רווח מהמילה, הדגשה וצבע בעמוד
+    out.push(
+      `.nref[data-sys="${s.id}"] > .nl{font-size:${s.markSize || 0.75}em${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}}`
+    )
+    // מיקום הציון: גובה, רווח מהמילה, הדגשה וצבע בעמוד
     const m = markPlacement(s)
-    out.push(`.nref[data-sys="${s.id}"]{padding-inline-start:${m.gap}} .nref[data-sys="${s.id}"] > .nl{vertical-align:${m.va};font-weight:${m.weight}}`)
-    out.push(`${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`)
+    out.push(
+      `.nref[data-sys="${s.id}"]{padding-inline-start:${m.gap}} .nref[data-sys="${s.id}"] > .nl{vertical-align:${m.va};font-weight:${m.weight}}`
+    )
+    out.push(
+      `${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`
+    )
   }
-  // כיווניות (מ־1.9)
+  // כיווניות
   const bidi = meta.settings.bidi || 'smart'
   out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)
-  if (bidi === 'auto') out.push(['p', 'h1', 'h2', 'h3', 'h4', 'li'].map(t => `${scope} ${t}:not([dir])`).join(',') + '{unicode-bidi:plaintext}')
-  // 2.10: סגנונות, סגנונות תו ומספור של מסמך Word
+  if (bidi === 'auto')
+    out.push(
+      ['p', 'h1', 'h2', 'h3', 'h4', 'li'].map(t => `${scope} ${t}:not([dir])`).join(',') + '{unicode-bidi:plaintext}'
+    )
+  // סגנונות, סגנונות תו ומספור של מסמך Word
   if (meta.wnum || meta.styles.wchars || Object.values(P).some(s => s.word)) out.push(wordCSS(meta, scope))
-  if (meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace)) for (const sys of meta.systems) {
-    const id = CSS.escape(sys.id)
-    out.push(`.flow-piece[data-series="${id}"] + .flow-piece[data-series="${id}"] > .series-rule{display:none}`)
-  }
+  if (meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel))
+    for (const sys of meta.systems) {
+      const id = CSS.escape(sys.id)
+      out.push(`.flow-piece[data-series="${id}"] + .flow-piece[data-series="${id}"] > .series-rule{display:none}`)
+    }
   return out.join('\n')
 }
 
-export const MARK_POSITIONS = [['base', 'על השורה'], ['super', 'כתב עילי'], ['half', 'מוגבה מעט'], ['sub', 'כתב תחתי']]
-export const MARK_GAPS = [['attached', 'צמוד למילה'], ['thin', 'רווח דק'], ['space', 'רווח רגיל']]
+export const MARK_POSITIONS = [
+  ['base', 'על השורה'],
+  ['super', 'כתב עילי'],
+  ['half', 'מוגבה מעט'],
+  ['sub', 'כתב תחתי']
+]
+export const MARK_GAPS = [
+  ['attached', 'צמוד למילה'],
+  ['thin', 'רווח דק'],
+  ['space', 'רווח רגיל']
+]
 // הגדרות מיקום הציון של מערכת (ברירות המחדל שומרות על המראה הקודם)
 export function markPlacement(s) {
   const pos = s.markPos || (s.raise ? 'super' : 'base')

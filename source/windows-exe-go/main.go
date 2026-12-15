@@ -17,6 +17,8 @@ import (
 	"time"
 )
 
+const appVersion = "3.61"
+
 //go:embed KtavYad.html
 var app []byte
 
@@ -106,7 +108,7 @@ func removeInbox(dir, id string) {
 	writeInbox(dir, keep)
 }
 
-func main() {
+func fileMode() {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
 		base = os.TempDir()
@@ -118,7 +120,7 @@ func main() {
 		os.WriteFile(file, app, 0644)
 	}
 	url := "file:///" + strings.ReplaceAll(file, "\\", "/")
-	// 2.9: חלון אחד. ‎--new-window מכריח חלון נוסף.
+	// חלון אחד. ‎--new-window מכריח חלון נוסף.
 	args := []string{}
 	newWin := false
 	for _, a := range os.Args[1:] {
@@ -147,7 +149,7 @@ func main() {
 			if id := prepareOpen(dir, path); id != "" {
 				addInbox(dir, id, word)
 				focusWindow(h)
-				// 2.11: החלון הפתוח מאשר שקיבל את הקובץ (מוסיף ‎·<id> לכותרת לרגע). בלי אישור תוך 7 שניות –
+				// החלון הפתוח מאשר שקיבל את הקובץ (מוסיף ‎·<id> לכותרת לרגע). בלי אישור תוך 7 שניות –
 				// הקובץ נמחק מהתיבה ונפתח חלון חדש עם הקובץ, כך שהמסמך נפתח תמיד.
 				if waitAck(id, 7*time.Second) {
 					return
@@ -160,9 +162,9 @@ func main() {
 			}
 		}
 	}
-	// 2.12: רשימת הגופנים המותקנים (fonts.js ליד ה־HTML)
+	// רשימת הגופנים המותקנים (fonts.js ליד ה־HTML)
 	writeFontList(dir)
-	// 2.7: ‎--word <קובץ> – נשלח מהתוסף ל־Word: נפתח ישר בתצוגת העמודים, בלי חלון הייבוא
+	// ‎--word <קובץ> – נשלח מהתוסף ל־Word: נפתח ישר בתצוגת העמודים, בלי חלון הייבוא
 	if openID != "" {
 		url += "?open=" + openID
 		if openWord {
@@ -177,7 +179,7 @@ func main() {
 			url += "?open=" + id
 		}
 	}
-	// 2.13: מספר ההפעלה (כדי שהתוכנה תזהה דפדפן שמוחק את הנתונים שלה בכל סגירה)
+	// מספר ההפעלה (כדי שהתוכנה תזהה דפדפן שמוחק את הנתונים שלה בכל סגירה)
 	runs := 0
 	if b, err := os.ReadFile(filepath.Join(dir, "runs.txt")); err == nil {
 		runs, _ = strconv.Atoi(strings.TrimSpace(string(b)))

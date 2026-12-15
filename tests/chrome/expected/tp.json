@@ -17,7 +17,7 @@
   "-"
  ],
  "toDOM": "{\"class\":\"titlepage tp-gate\",\"data-bid=ID\",\"data-look\":\"gate\"}",
- "defaults": "s1:line s2:line s3:line s4:popup s5:line s6:popup",
- "afterInline": "s1:inline s2:inline s3:inline s4:popup s5:inline s6:popup",
+ "defaults": "s1:line s2:line s3:line s4:line s5:line s6:line",
+ "afterInline": "s1:inline s2:inline s3:inline s4:inline s5:inline s6:inline",
  "active": true
 }

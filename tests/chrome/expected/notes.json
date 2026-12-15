@@ -15,7 +15,7 @@
   },
   "mid": {
    "markAt": 10,
-   "caret": 8
+   "caret": 13
   },
   "emptyRemoved": true,
   "emptyKept": true,
@@ -43,7 +43,7 @@
   },
   "mid": {
    "markAt": 10,
-   "caret": 8
+   "caret": 13
   },
   "emptyRemoved": true,
   "emptyKept": true,
@@ -71,7 +71,7 @@
   },
   "mid": {
    "markAt": 10,
-   "caret": 8
+   "caret": 13
   },
   "emptyRemoved": true,
   "emptyKept": true,
@@ -99,7 +99,7 @@
   },
   "mid": {
    "markAt": 10,
-   "caret": 8
+   "caret": 13
   },
   "emptyRemoved": true,
   "emptyKept": true,
@@ -127,7 +127,7 @@
   },
   "mid": {
    "markAt": 10,
-   "caret": 8
+   "caret": 13
   },
   "emptyRemoved": true,
   "emptyKept": true,

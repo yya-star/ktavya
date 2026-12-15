@@ -1,68 +1,241 @@
 // שורת המצב: ספירת מילים וביאורים, עמודים, מיקום הסמן, כפתורי תצוגה וזום הכתיבה
-import { app } from '../../ctx.js'
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { events } from '../../ctx/events.js'
 import { el, debounce } from '../../util.js'
 
-const VIEWS = [['write', '✎ כתיבה', 'F5'], ['split', '✎▯ כתיבה ועימוד', 'F6'], ['pages', '▯▯ עמודים', 'F7'], ['notes', '❖ ביאורים', 'F8 – עריכת כל הביאורים ברצף']]
+import { menu } from '../dom.js'
+import { svg } from '../icons.js'
+import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
+import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
+
+// שלוש תצוגות עיקריות בקבוצת כפתורים אחת; "על הדף" ו"ביאורים ברצף" בתפריט "עוד ▾" שליד
+const VIEWS = [
+  ['write', 'כתיבה', 'F5'],
+  ['split', 'כתיבה ועימוד', 'F6'],
+  ['pages', 'עמודים', 'F7']
+]
+// איפה הביאורים נפתחים (בורר שני, ליד דפים/רציף) – שלוש עיקריות, ושתיים ב"▾"
+const NOTE_MAIN = ['line', 'popup', 'inline'],
+  NOTE_MORE = ['paragraph', 'panel']
+const MORE_VIEWS = [
+  ['onpage', 'על הדף', 'Shift+F7', 'כתיבה ישירות בעמודי הספר המעומדים', 'pen-line'],
+  ['notes', 'ביאורים ברצף', 'F8', 'עריכת כל הביאורים ברצף', 'layout-list']
+]
 
 export class StatusBar {
-  // actions: { setView(v), zoom(d), toggleSide() }
+  // actions: { setView(v), zoom(d), toggleSide }
   constructor(actions) {
-    this.words = el('span', {}); this.notes = el('span', {}); this.pages = el('span', {}); this.pos = el('span', {})
+    this.words = el('span', { class: 'st-words' })
+    this.notes = el('span', { class: 'st-notes' })
+    this.pages = el('span', { class: 'st-pages' })
+    this.pos = el('span', { class: 'st-pos' })
     this.viewBtns = {}
-    for (const [k, name, title] of VIEWS) this.viewBtns[k] = el('button', { onclick: () => actions.setView(k), title }, name)
+    for (const [k, name, title] of VIEWS)
+      this.viewBtns[k] = el(
+        'button',
+        { class: 'seg', onclick: () => actions.setView(k), title, 'aria-pressed': 'false' },
+        name
+      )
+    this.moreBtn = el(
+      'button',
+      {
+        class: 'seg seg-more',
+        title: 'תצוגות נוספות',
+        'aria-haspopup': 'menu',
+        onclick: () =>
+          menu(
+            this.moreBtn,
+            MORE_VIEWS.filter(([k]) => k !== 'onpage' || (userPrefs.prefs.onPageUI && !plPrintPages())).map(
+              ([k, label, key, title, ic]) => ({
+                html: svg(ic) + ' ' + label,
+                key,
+                title,
+                cls: this.view === k ? 'on' : '',
+                run: () => actions.setView(k)
+              })
+            )
+          )
+      },
+      'עוד ▾'
+    )
     this.zoomV = el('span', { class: 'zoomv' })
-    // 2.8: צורת חלון הכתיבה – רציפה או דפים
-    this.layoutBtn = el('button', { class: 'wl-toggle', onclick: () => actions.writeLayout?.(), title: 'תצוגת דפים (כמו פריסת הדפסה): הביאורים בתחתית כל עמוד, ניתנים לעריכה. לחיצה נוספת: תצוגה רציפה' }, '▭ דפים')
-    this.sideBtn = el('button', { class: 'side-toggle', onclick: () => actions.toggleSide(), title: 'הצגה/הסתרה של חלונית הצד (Ctrl+\\)' }, '☰ חלונית צד')
-    const controls = el('div', { class: 'status-controls' }, this.sideBtn, this.words, this.notes, this.pages, this.pos, el('span', { class: 'sp' }),
-      this.layoutBtn, ...Object.values(this.viewBtns),
-      el('button', { onclick: () => actions.zoom(-1), title: 'הקטנה' }, '−'), this.zoomV, el('button', { onclick: () => actions.zoom(1), title: 'הגדלה' }, '+'))
+    // צורת חלון הכתיבה – רציפה או דפים
+    this.layoutBtn = el(
+      'button',
+      {
+        class: 'wl-toggle',
+        onclick: () => actions.writeLayout?.(),
+        title: 'תצוגת דפים (כמו פריסת הדפסה): הביאורים בתחתית כל עמוד, ניתנים לעריכה. לחיצה נוספת: תצוגה רציפה'
+      },
+      '▭ דפים'
+    )
+    this.noteBtns = {}
+    for (const k of NOTE_MAIN)
+      this.noteBtns[k] = el(
+        'button',
+        { class: 'seg', 'data-note-open': k, 'aria-pressed': 'false', onclick: () => switchNoteOpen(k) },
+        NOTE_OPEN_NAMES[k]
+      )
+    this.noteMore = el(
+      'button',
+      {
+        class: 'seg nseg-more',
+        'aria-haspopup': 'menu',
+        title: 'עוד צורות לפתיחת ביאור',
+        onclick: () =>
+          menu(
+            this.noteMore,
+            NOTE_MORE.map(k => ({
+              label: (noteOpenPref() === k ? '✓ ' : '') + NOTE_OPEN_NAMES[k],
+              run: () => switchNoteOpen(k)
+            }))
+          )
+      },
+      '▾'
+    )
+    this.noteSeg = el(
+      'div',
+      { class: 'note-open-seg', role: 'group', 'aria-label': 'איפה הביאורים נפתחים' },
+      el('span', { class: 'seg-lbl' }, 'ביאורים:'),
+      ...Object.values(this.noteBtns),
+      this.noteMore
+    )
+    this.sideBtn = el('button', {
+      class: 'side-toggle',
+      onclick: () => actions.toggleSide(),
+      title: 'הצגה/הסתרה של חלונית הצד (Ctrl+\\)',
+      html: svg('panel-right') + ' חלונית צד'
+    })
+    const controls = el(
+      'div',
+      { class: 'status-controls' },
+      this.sideBtn,
+      this.words,
+      this.notes,
+      this.pages,
+      this.pos,
+      el('span', { class: 'sp' }),
+      this.layoutBtn,
+      this.noteSeg,
+      el(
+        'div',
+        { class: 'view-seg', role: 'group', 'aria-label': 'תצוגה' },
+        ...Object.values(this.viewBtns),
+        this.moreBtn
+      ),
+      el(
+        'div',
+        { class: 'zoom-grp', role: 'group', 'aria-label': 'גודל הכתיבה' },
+        el('button', { onclick: () => actions.zoom(-1), title: 'הקטנה' }, '−'),
+        this.zoomV,
+        el('button', { onclick: () => actions.zoom(1), title: 'הגדלה' }, '+')
+      )
+    )
     this.el = el('div', { class: 'status' }, controls)
     this.countedDoc = null
     this.update = debounce(() => this.refresh(), 250)
-    app.on('selection', this.update)
-    app.on('layout', r => { this.pages.textContent = r.pages.length + ' עמודים' })
-    app.on('pagewrite', r => { this.layoutBtn.title = 'תצוגת דפים: ' + r.pages + ' דפי כתיבה. לחיצה: מעבר בין תצוגת דפים לתצוגה רציפה' })
+    events.on('selection', this.update)
+    events.on('layout', r => {
+      this.pages.textContent = r.pages.length + ' עמודים'
+    })
+    // בפריסת הדפסה מספר העמודים הוא מספר דפי הכתיבה
+    events.on('layout', r => {
+      if (printLayoutOn()) this.pages.textContent = this.pwPages ? this.pwPages + ' עמודים' : ''
+    })
+    events.on('pagewrite', r => {
+      this.pwPages = r.pages
+      if (printLayoutOn()) this.pages.textContent = r.pages + ' עמודים'
+    })
+    events.on('pagewrite', r => {
+      this.layoutBtn.title = 'תצוגת דפים: ' + r.pages + ' דפי כתיבה. לחיצה: מעבר בין תצוגת דפים לתצוגה רציפה'
+    })
   }
 
   // מצב הכפתורים לפי התצוגה הנוכחית
-  sync({ view, zoom, outline, writeLayout }) {
+  sync({ view, zoom, outline, writeLayout, printLayout }) {
+    // בפריסת הדפסה אין חלונית עימוד ואין עמודי עימוד תורני
+    if (printLayout && this.pwPages) this.pages.textContent = this.pwPages + ' עמודים'
     this.layoutBtn.classList.toggle('on', writeLayout === 'pages')
-    this.layoutBtn.textContent = writeLayout === 'pages' ? '▭ דפים' : '≡ רציף'
+    this.layoutBtn.innerHTML = writeLayout === 'pages' ? svg('file') + ' דפים' : svg('align-justify') + ' רציף'
     this.sideBtn.classList.toggle('on', !!outline)
-    for (const [k, b] of Object.entries(this.viewBtns)) b.classList.toggle('on', k === view)
-    this.zoomV.textContent = 'כתיבה ' + Math.round(zoom * 100) + '%'
+    this.view = view
+    for (const [k, b] of Object.entries(this.viewBtns)) {
+      b.classList.toggle('on', k === view)
+      b.setAttribute('aria-pressed', String(k === view))
+    }
+    const more = MORE_VIEWS.find(([k]) => k === view)
+    this.moreBtn.classList.toggle('on', !!more)
+    this.moreBtn.innerHTML = more ? svg(more[4]) + ' ' + more[1] + ' ▾' : 'עוד ▾'
+    // דפים/רציף שייך לחלון הכתיבה – מוצג רק כשיש חלון כתיבה
+    this.layoutBtn.hidden = !(view === 'write' || view === 'split')
+    // הבורר השני – מוצג עם חלון הכתיבה; בתצוגת דפים אפור (שם הביאורים תמיד בתחתית העמוד)
+    const nm = noteOpenPref(),
+      pagesMode = writeLayout === 'pages',
+      plain = !docState.meta?.word && !docState.meta?.leaflet
+    this.noteSeg.hidden = this.layoutBtn.hidden || !plain
+    this.noteSeg.classList.toggle('dim', pagesMode)
+    this.noteSeg.title = pagesMode
+      ? 'בתצוגת דפים הביאורים תמיד בתחתית העמוד. הבחירה כאן חלה בתצוגה הרציפה'
+      : 'איפה הביאורים נפתחים לכתיבה (לחיבור הזה; נשמר במחשב, לא בקובץ)'
+    for (const [k, b] of Object.entries(this.noteBtns)) {
+      b.classList.toggle('on', k === nm)
+      b.setAttribute('aria-pressed', String(k === nm))
+    }
+    this.noteMore.classList.toggle('on', NOTE_MORE.includes(nm))
+    this.noteMore.textContent = NOTE_MORE.includes(nm) ? NOTE_OPEN_NAMES[nm] + ' ▾' : '▾'
+    this.zoomV.textContent = Math.round(zoom * 100) + '%'
+    this.zoomV.title = 'גודל הכתיבה'
   }
 
   refresh() {
-    if (!app.view) return
-    const doc = app.view.state.doc
+    if (!docState.view) return
+    const doc = docState.view.state.doc
     if (this.countedDoc !== doc) {
       this.countedDoc = doc
       const { words, notes } = StatusBar.count(doc)
       this.words.textContent = words.toLocaleString('he-IL') + ' מילים'
       this.notes.textContent = notes + ' ביאורים'
     }
-    const $f = app.view.state.selection.$from
+    const $f = docState.view.state.selection.$from
     let blk = null
-    for (let d = $f.depth; d >= 0; d--) if ($f.node(d).isTextblock) { blk = $f.node(d); break }
-    if (blk) this.pos.textContent = blk.type.name === 'heading' ? 'כותרת ' + blk.attrs.level : 'סגנון: ' + ((app.meta.styles.para[blk.attrs.style || app.meta.settings.defaultStyle] || {}).name || '')
-    if (app.activeInner) this.pos.textContent = 'עורך ביאור: ' + app.sys(app.activeInner.node.attrs.sys).name
+    for (let d = $f.depth; d >= 0; d--)
+      if ($f.node(d).isTextblock) {
+        blk = $f.node(d)
+        break
+      }
+    if (blk)
+      this.pos.textContent =
+        blk.type.name === 'heading'
+          ? 'כותרת ' + blk.attrs.level
+          : 'סגנון: ' +
+            ((docState.meta.styles.para[blk.attrs.style || docState.meta.settings.defaultStyle] || {}).name || '')
+    if (docState.activeInner)
+      this.pos.textContent = 'עורך ביאור: ' + docState.sys(docState.activeInner.node.attrs.sys).name
+    this.pos.title = this.pos.textContent // שם ארוך מקוצר בשורה; המלא בריחוף
   }
 
   // מילים (כולל תוך הביאורים) ומספר ביאורים
   static count(doc) {
-    let words = 0, notes = 0
+    let words = 0,
+      notes = 0
     const countText = node => {
       let text = ''
       node.forEach(child => {
         if (child.isText) text += child.text
-        else if (child.type.name === 'note') { notes++; text += ' '; countText(child) }
-        else text += ' '
+        else if (child.type.name === 'note') {
+          notes++
+          text += ' '
+          countText(child)
+        } else text += ' '
       })
       words += (text.match(/\S+/g) || []).length
     }
-    doc.descendants(node => { if (!node.isTextblock) return true; countText(node); return false })
+    doc.descendants(node => {
+      if (!node.isTextblock) return true
+      countText(node)
+      return false
+    })
     return { words, notes }
   }
 }

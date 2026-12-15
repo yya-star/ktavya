@@ -1,133 +1,225 @@
 // עימוד מסתגל: המסמך הופך לרשומות זרימה (flow/records.js), והן נשפכות לעמודים (flow/pageflow.js)
 // לפי אחת משתי אסטרטגיות: "גוף למעלה, ביאורים למטה" (flow/footlayout.js) או לפי קבוצות (flow/grouplayout.js).
 // כל קטע מחזיק טווח חצי־פתוח בצומת המקור, ובסוף נבדק שכל הטווחים מכוסים ברצף בלי פערים.
-import {computeNumbering} from '../editor/plugins.js'
-import {docCSS} from '../doc/docstyles.js'
-import {makeSerializer, pageLabel} from './layout.js'
-import {elem, Stream} from './flow/stream.js'
-import {FlowRecords} from './flow/records.js'
-import {PageFlow} from './flow/pageflow.js'
-import {FootLayout} from './flow/footlayout.js'
-import {GroupLayout} from './flow/grouplayout.js'
-import {BandLayout} from './flow/bandlayout.js'
-import {PageFinish} from './flow/pagefinish.js'
-import {ImageFigure} from '../editor/figure.js'
+import { sideConf, hasSideVariants, restyleSide } from '../doc/notelook.js'
+import { computeNumbering } from '../editor/plugins.js'
+import { docCSS } from '../doc/docstyles.js'
+import { makeSerializer, pageLabel } from './layout.js'
+import { elem, Stream } from './flow/stream.js'
+import { FlowRecords } from './flow/records.js'
+import { PageFlow } from './flow/pageflow.js'
+import { FootLayout } from './flow/footlayout.js'
+import { GroupLayout } from './flow/grouplayout.js'
+import { BandLayout } from './flow/bandlayout.js'
+import { PageFinish } from './flow/pagefinish.js'
+import { tocLevel } from '../doc/outlinelevel.js'
+import { ImageFigure } from '../editor/figure.js'
+import { justifyPages } from './justify.js'
+import { fillRefPages } from './refpages.js'
+import { collectIndex } from '../doc/indexdata.js'
 
-let fontsReady=false
-export async function adaptiveLayout(doc,meta,measureRoot,pagesRoot,opts={}){
-  const pageOff=opts.pageOffset||0,range=opts.range||[0,Infinity]
-  const start=performance.now(), L=meta.layout,template=L.template
-  const profile=meta.profiles.find(x=>x.id===meta.profile)||{}
-  const sections=L.sections.map(s=>({...s,position:profile.hide?.includes(s.id)?'hidden':s.position}))
-  const sectionFor=new Map(sections.flatMap(s=>s.systems.map(id=>[id,s])))
-  const sys=id=>meta.systems.find(s=>s.id===id)||{}
-  const num=computeNumbering(doc,meta),tocEntries=[]
-  doc.forEach(n=>{if(n.type.name==='heading')tocEntries.push({id:n.attrs.id,level:n.attrs.level,text:n.textContent})})
-  const ser=makeSerializer({meta,num,headings:[],tocEntries,secOf:id=>sectionFor.get(id),sys})
-  const issues=[]
+const hasNode = (doc, name) => {
+  let f = false
+  doc.forEach(n => {
+    if (n.type.name === name) f = true
+  })
+  return f
+}
 
-  const records=new FlowRecords({doc,meta,num,ser,sys,sectionFor,template})
-  const groups=records.groups(range)
+let fontsReady = false
+export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {}) {
+  const pageOff = opts.pageOffset || 0,
+    range = opts.range || [0, Infinity]
+  const start = performance.now(),
+    L = meta.layout,
+    template = L.template
+  const profile = meta.profiles.find(x => x.id === meta.profile) || {}
+  const sections = L.sections.map(s => ({ ...s, position: profile.hide?.includes(s.id) ? 'hidden' : s.position }))
+  const sectionFor = new Map(sections.flatMap(s => s.systems.map(id => [id, s])))
+  const sys = id => meta.systems.find(s => s.id === id) || {}
+  const num = computeNumbering(doc, meta),
+    tocEntries = []
+  doc.forEach(n => {
+    const lv = tocLevel(n)
+    if (lv) tocEntries.push({ id: n.attrs.id, level: lv, text: n.textContent })
+  }) // גם פסקה עם רמת חלוקה
+  const ser = makeSerializer({
+    meta,
+    num,
+    headings: [],
+    tocEntries,
+    ixData: hasNode(doc, 'index_block') ? collectIndex(doc, meta) : [],
+    secOf: id => sectionFor.get(id),
+    sys
+  })
+  const issues = []
 
-  const style=elem('style','');style.textContent=docCSS(meta,'.pv')
+  const records = new FlowRecords({ doc, meta, num, ser, sys, sectionFor, template })
+  const groups = records.groups(range)
+  // מקטע שמתחיל בעמוד אי־זוגי/זוגי – עמוד ריק לפניו אם צריך (FootLayout/GroupLayout מטפלים ב־parity)
+  if (opts.startParity && pageOff > 0) groups.unshift({ break: true, parity: opts.startParity })
+
+  const style = elem('style', '')
+  style.textContent = docCSS(meta, '.pv')
   measureRoot.replaceChildren(style)
-  const stage=elem('div','flow-stage');measureRoot.append(stage)
+  const stage = elem('div', 'flow-stage')
+  measureRoot.append(stage)
   await loadImages(doc)
   await document.fonts.ready
-  // מ־2.3: כל הגופנים נטענים לפני המדידה הראשונה. קודם גופן שעוד לא שימש (למשל רש״י בפירושי הצד)
+  // כל הגופנים נטענים לפני המדידה הראשונה. קודם גופן שעוד לא שימש (למשל רש״י בפירושי הצד)
   // נמדד בגופן חלופי, ואחרי שנטען הטקסט בעמוד זז מהמקום שנמדד
-  if(!fontsReady){await Promise.all([...document.fonts].map(f=>f.status==='unloaded'?f.load().catch(()=>{}):null));fontsReady=true}
+  if (!fontsReady) {
+    await Promise.all([...document.fonts].map(f => (f.status === 'unloaded' ? f.load().catch(() => {}) : null)))
+    fontsReady = true
+  }
 
-  const cols=template==='regular'?Math.max(1,Math.min(3,L.body.columns||1)):1
-  // מ־2.0 הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
-  const byGroup=L.body.notesPlace==='group'&&template!=='mb'&&!(template==='regular'&&cols===1)
-  Stream.widows=Math.max(1,L.widows||2)
-  const flow=new PageFlow({meta,stage,pageOff,lanes:byGroup?cols:1})
-  const resume=byGroup?null:Reuse.plan(opts.reuse,doc,meta,groups,pageOff,range,tocEntries)
-  if(!resume)flow.newColumn()
-  const cache=new Map(),widows=Stream.widows
-  Stream.cache=cache
+  const cols = template === 'regular' ? Math.max(1, Math.min(6, L.body.columns || 1)) : 1
+  // הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
+  const byGroup = L.body.notesPlace === 'group' && template !== 'mb' && !(template === 'regular' && cols === 1)
+  Stream.widows = Math.max(1, L.widows || 2)
+  const flow = new PageFlow({ meta, stage, pageOff, lanes: byGroup ? cols : 1 })
+  const resume = byGroup ? null : Reuse.plan(opts.reuse, doc, meta, groups, pageOff, range, tocEntries)
+  if (!resume) flow.newColumn()
+  const cache = new Map(),
+    widows = Stream.widows
+  Stream.cache = cache
   // הפסקה קצרה לדפדפן: מחזירים אחריה את מצב המדידה של העימוד הזה, ובודקים שהחיבור לא השתנה
-  const yieldTo=opts.stale?async()=>{
-    opts.progress?.(flow.pages.length)
-    await new Promise(r=>setTimeout(r,0))
-    if(opts.stale())throw Object.assign(Error('החיבור השתנה במהלך העימוד'),{stale:true})
-    Stream.cache=cache;Stream.widows=widows
-  }:null
-  try{
-    if(byGroup)new GroupLayout(flow,groups,{L,sections,template}).run()
-    else{
-      const eng=template==='mb'||template==='regular'?new FootLayout(flow,groups,{L,sections,issues,cols,yieldTo,resume}):new BandLayout(flow,groups,{L,sections,issues,template,yieldTo,resume})
+  const yieldTo = opts.stale
+    ? async () => {
+        opts.progress?.(flow.pages.length)
+        await new Promise(r => setTimeout(r, 0))
+        if (opts.stale()) throw Object.assign(Error('החיבור השתנה במהלך העימוד'), { stale: true })
+        Stream.cache = cache
+        Stream.widows = widows
+      }
+    : null
+  try {
+    if (byGroup) new GroupLayout(flow, groups, { L, sections, template }).run()
+    else {
+      const eng =
+        template === 'mb' || template === 'regular'
+          ? new FootLayout(flow, groups, { L, sections, issues, cols, yieldTo, resume })
+          : new BandLayout(flow, groups, { L, sections, issues, template, yieldTo, resume })
       await eng.run()
-      Reuse.keep(opts.reuse,{doc,meta,groups,pageOff,range,tocEntries,eng,flow,issues})
+      Reuse.keep(opts.reuse, { doc, meta, groups, pageOff, range, tocEntries, eng, flow, issues })
     }
-  }finally{Stream.cache=null}
+  } finally {
+    Stream.cache = null
+  }
 
-  checkCoverage(flow.ledger,records.expected)
-  const pages=flow.pages
-  fillTocPages(pages,stage,meta,pageOff)
+  checkCoverage(flow.ledger, records.expected)
+  const pages = flow.pages
+  // כותרות צד – עיצוב לעמודים זוגיים/אי־זוגיים (ומראה) וכותרת עם עיצוב ידני
+  if (hasSideVariants(meta)) {
+    const info = new Map()
+    doc.descendants(n => {
+      if (n.type.name === 'note') info.set(n.attrs.id, n.attrs)
+    })
+    pages.forEach((pg, i) => {
+      const parity = (pageOff + i + 1) % 2 === 1 ? 'odd' : 'even'
+      for (const e of pg.querySelectorAll('.flow-margin .side-note[data-nid]')) {
+        const a = info.get(e.dataset.nid) || {}
+        restyleSide(e, sideConf(meta, { parity, look: a.look }), sys(a.sys).color || '#555')
+      }
+    })
+  }
+  fillRefPages(pages, meta, pageOff)
   PageFinish.titlePages(pages)
-  pagesRoot.replaceChildren(style.cloneNode(true),...pages)
-  const t=performance.now()
-  return {pages,els:pages,issues,timing:{measure:t-start,paginate:0,build:0,reused:resume?resume.pages.length:0},ledger:flow.ledger}
+  PageFinish.mirrorIndents(pages, pageOff) // הזחות מראה
+  // סולם יישור (כשנבחר) – ריווח אותיות עדין בשורות שהרווחים בהן רחבים מדי. לא משנה שבירת שורות
+  if (L.justLadder) justifyPages(pages, { max: L.justLadderMax })
+  pagesRoot.replaceChildren(style.cloneNode(true), ...pages)
+  const t = performance.now()
+  return {
+    pages,
+    els: pages,
+    issues,
+    timing: { measure: t - start, paginate: 0, build: 0, reused: resume ? resume.pages.length : 0 },
+    ledger: flow.ledger
+  }
 }
 
 // כל התמונות חייבות להיות מוטמעות ולהיטען לפני המדידה
-async function loadImages(doc){
+async function loadImages(doc) {
   const images = new Set()
-  doc.descendants(node => { if (node.type.name === 'image') images.add(node.attrs.src) })
-  await Promise.all([...images].map(async src => {
-    if (!src || !src.startsWith('data:image/')) throw Error('להפקה מקומית, יש להוסיף את התמונה מקובץ במחשב')
-    const img = new Image()
-    img.src = src
-    try { await img.decode() } catch { throw Error('תמונה בחיבור אינה ניתנת לטעינה. בדקו את קובץ התמונה לפני ההפקה') }
-    ImageFigure.sizes.set(src, [img.naturalWidth, img.naturalHeight])
-  }))
+  doc.descendants(node => {
+    if (node.type.name === 'image') images.add(node.attrs.src)
+  })
+  await Promise.all(
+    [...images].map(async src => {
+      if (!src || !src.startsWith('data:image/')) throw Error('להפקה מקומית, יש להוסיף את התמונה מקובץ במחשב')
+      const img = new Image()
+      img.src = src
+      try {
+        await img.decode()
+      } catch {
+        throw Error('תמונה בחיבור אינה ניתנת לטעינה. בדקו את קובץ התמונה לפני ההפקה')
+      }
+      ImageFigure.sizes.set(src, [img.naturalWidth, img.naturalHeight])
+    })
+  )
 }
 
 // כל יחידה צוירה ברצף מלא, בלי פער ובלי חפיפה
-function checkCoverage(ledger,expected){
-  const ends=new Map()
-  for(const [id,from,to] of ledger){
-    if((ends.get(id)||0)!==from||to<=from)throw Object.assign(Error('פער ברצף הקטעים בעימוד'),{detail:[id,ends.get(id)||0,from,to]})
-    ends.set(id,to)
+function checkCoverage(ledger, expected) {
+  const ends = new Map()
+  for (const [id, from, to] of ledger) {
+    if ((ends.get(id) || 0) !== from || to <= from)
+      throw Object.assign(Error('פער ברצף הקטעים בעימוד'), { detail: [id, ends.get(id) || 0, from, to] })
+    ends.set(id, to)
   }
-  for(const [id,to] of expected)if(ends.get(id)!==to)throw Error('יחידה חסרה בעימוד')
+  for (const [id, to] of expected) if (ends.get(id) !== to) throw Error('יחידה חסרה בעימוד')
 }
 
-// מספרי העמודים בתוכן העניינים
-function fillTocPages(pages,stage,meta,pageOff){
-  const headPages=new Map()
-  pages.forEach((p,i)=>{for(const h of p.querySelectorAll('h1,h2,h3,h4'))if(!headPages.has(h.dataset.bid))headPages.set(h.dataset.bid,pageOff+i)})
-  for(const x of stage.querySelectorAll('.tocp'))x.textContent=headPages.has(x.dataset.target)?pageLabel(meta,headPages.get(x.dataset.target)):''
-}
-
-// עימוד חוזר בזמן הכתיבה (מ־2.3). reuse הוא אובייקט שחלונית העמודים שומרת בין עימוד לעימוד.
+// עימוד חוזר בזמן הכתיבה. reuse הוא אובייקט שחלונית העמודים שומרת בין עימוד לעימוד.
 // אם ההגדרות זהות והבלוקים שבראש החיבור לא השתנו (ProseMirror שומר את אותם צמתים), העמודים
 // שתלויים רק בבלוקים שלפני השינוי משוכפלים מהעימוד הקודם, והעימוד ממשיך מהמצב שנשמר בתחילת העמוד הבא.
-const Reuse={
-  sig(meta,pageOff,range,tocEntries,doc){
-    let toc=false;doc.forEach(n=>{if(n.type.name==='toc')toc=true})
-    return JSON.stringify([meta,pageOff,range,toc?tocEntries:0])
+const Reuse = {
+  sig(meta, pageOff, range, tocEntries, doc) {
+    const toc = hasNode(doc, 'toc'),
+      ix = hasNode(doc, 'index_block')
+    return JSON.stringify([meta, pageOff, range, toc ? tocEntries : 0, ix ? collectIndex(doc, meta) : 0])
   },
-  plan(reuse,doc,meta,groups,pageOff,range,tocEntries){
-    const prev=reuse?.last
-    if(!prev||prev.sig!==Reuse.sig(meta,pageOff,range,tocEntries,doc))return null
-    const n=Math.min(doc.childCount,prev.kids.length)
-    let i0=0;while(i0<n&&doc.child(i0)===prev.kids[i0])i0++
-    if(i0===doc.childCount&&i0===prev.kids.length)i0=Infinity
+  plan(reuse, doc, meta, groups, pageOff, range, tocEntries) {
+    const prev = reuse?.last
+    if (!prev || prev.sig !== Reuse.sig(meta, pageOff, range, tocEntries, doc)) return null
+    const n = Math.min(doc.childCount, prev.kids.length)
+    let i0 = 0
+    while (i0 < n && doc.child(i0) === prev.kids[i0]) i0++
+    if (i0 === doc.childCount && i0 === prev.kids.length) i0 = Infinity
     // הקבוצה הראשונה שהשתנתה
-    let c=groups.findIndex(g=>g.bi!=null&&g.bi>=i0);if(c<0)c=i0===Infinity?Infinity:groups.length
-    if(c!==Infinity&&c>prev.groups)c=prev.groups
-    let p=0;while(p<prev.log.length&&prev.log[p].dep<c)p++
-    p=Math.min(p,prev.log.length-1)
-    if(p<1)return null
-    const s=prev.log[p].snap
-    return {snap:s,pages:prev.pages.slice(0,p).map(x=>{const c=x.cloneNode(true);c.querySelectorAll('.page-num-tag').forEach(t=>t.remove());return c}),ledger:prev.ledger.slice(0,s.ledger),issues:prev.issues.slice(0,s.issues),log:prev.log.slice(0,p)}
+    let c = groups.findIndex(g => g.bi != null && g.bi >= i0)
+    if (c < 0) c = i0 === Infinity ? Infinity : groups.length
+    if (c !== Infinity && c > prev.groups) c = prev.groups
+    let p = 0
+    while (p < prev.log.length && prev.log[p].dep < c) p++
+    p = Math.min(p, prev.log.length - 1)
+    if (p < 1) return null
+    const s = prev.log[p].snap
+    return {
+      snap: s,
+      pages: prev.pages.slice(0, p).map(x => {
+        const c = x.cloneNode(true)
+        c.querySelectorAll('.page-num-tag').forEach(t => t.remove())
+        return c
+      }),
+      ledger: prev.ledger.slice(0, s.ledger),
+      issues: prev.issues.slice(0, s.issues),
+      log: prev.log.slice(0, p)
+    }
   },
-  keep(reuse,{doc,meta,groups,pageOff,range,tocEntries,eng,flow,issues}){
-    if(!reuse)return
-    const kids=[];doc.forEach(k=>kids.push(k))
-    reuse.last={sig:Reuse.sig(meta,pageOff,range,tocEntries,doc),kids,groups:groups.length,log:eng.pageLog,pages:[...flow.pages],ledger:[...flow.ledger],issues:[...issues]}
+  keep(reuse, { doc, meta, groups, pageOff, range, tocEntries, eng, flow, issues }) {
+    if (!reuse) return
+    const kids = []
+    doc.forEach(k => kids.push(k))
+    reuse.last = {
+      sig: Reuse.sig(meta, pageOff, range, tocEntries, doc),
+      kids,
+      groups: groups.length,
+      log: eng.pageLog,
+      pages: [...flow.pages],
+      ledger: [...flow.ledger],
+      issues: [...issues]
+    }
   }
 }

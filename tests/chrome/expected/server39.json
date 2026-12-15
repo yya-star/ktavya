@@ -1,0 +1,41 @@
+{
+ "migrateUrl": true,
+ "migrated": {
+  "disk": true,
+  "noToken": true,
+  "hasOld": true,
+  "theme": "sepia",
+  "toast": true
+ },
+ "opened": {
+  "active": "ספר א",
+  "file": "ספר א.ktav",
+  "handleDisk": true
+ },
+ "saveDirect": true,
+ "noTmp": true,
+ "kv": {
+  "drafts": true,
+  "prefs": true
+ },
+ "security": {
+  "noToken": 401,
+  "badToken": 401,
+  "good": 200,
+  "readEtc": 403,
+  "writeEtc": 403,
+  "handoffFromPage": 403,
+  "badHost": "403",
+  "badOrigin": "403",
+  "listenLocalOnly": true
+ },
+ "reload": true,
+ "cspBlocks": true,
+ "cspAppClean": true,
+ "handoff": true,
+ "secondExited": true,
+ "shutdown": true,
+ "cleanExitMark": true,
+ "serverJsonRemoved": true,
+ "errors": []
+}

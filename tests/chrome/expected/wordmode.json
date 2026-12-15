@@ -141,10 +141,10 @@
   "file": "wordstyles.docx"
  },
  "convert": {
-  "newTab": 1,
+  "newTab": 0,
   "word": false,
   "bar": false,
-  "title": "wordstyles (כתביא)",
+  "title": "wordstyles",
   "stylesKept": true,
   "labels": true,
   "viewPages": true

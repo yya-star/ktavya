@@ -1,0 +1,405 @@
+/* מצב Word ועלונים (סודר לפי נושא – tools/css-topics.py) */
+.word-details h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+.word-details ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 1.6;
+}
+.ly-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font: 12px var(--ui-font);
+  min-height: 34px;
+}
+.ly-bar .ly-state {
+  font-weight: 600;
+  color: var(--acc);
+  margin-inline-end: 6px;
+}
+.ly-bar .ly-lbl {
+  color: var(--muted);
+}
+.ly-bar .ly-num {
+  width: 58px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.ly-bar select {
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.ly-bar input[type='color'] {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+}
+.ly-bar .btn.on {
+  background: var(--acc-soft);
+}
+.ly-bar .ly-hint {
+  color: var(--muted);
+  margin-inline-start: auto;
+}
+.ly-scroll {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  outline: none;
+}
+.ly-frame.ly-flash {
+  outline: 3px solid #d0542a !important;
+  outline-offset: 2px;
+  transition: outline-color 0.3s;
+}
+.ly-over-list {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+.ly-sizer {
+  margin: 24px auto 60px;
+  position: relative;
+}
+.ly-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  transform-origin: 0 0;
+}
+.ly-page {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 2px 12px #3a2a1430;
+  flex: none;
+  overflow: hidden;
+}
+.ly-pnum {
+  position: absolute;
+  top: -20px;
+  right: 0;
+  font: 11px var(--ui-font);
+  color: #7d7466;
+}
+.ly-page {
+  overflow: visible;
+}
+.ly-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid #e3dccf;
+}
+.ly-pb-line::before,
+.ly-pb-double::before,
+.ly-pb-orn::before {
+  content: '';
+  position: absolute;
+  inset: 7mm;
+  pointer-events: none;
+  z-index: 0;
+}
+.ly-pb-line::before {
+  border: 0.8pt solid #6d624f;
+}
+.ly-pb-double::before {
+  border: 2.4pt double #6d624f;
+}
+.ly-pb-orn::before {
+  border: 1.6pt solid #8a6a2c;
+  outline: 0.5pt solid #8a6a2c;
+  outline-offset: -2.2mm;
+  border-radius: 2mm;
+}
+.ly-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  transform-origin: 50% 50%;
+}
+.ly-frame > .ly-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row;
+  direction: rtl;
+  box-sizing: border-box;
+}
+.ly-host {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+  text-align: justify;
+}
+.ly-host .ly-notes-sep {
+  height: 6px;
+  margin-top: 4px;
+  background: linear-gradient(#6d624f, #6d624f) no-repeat right center/33% 0.5pt;
+}
+.ly-frame[data-type='text'] {
+  outline: 1px dashed #c9bfae55;
+}
+.ly-frame:hover {
+  outline: 1px dashed #b8862f;
+}
+.ly-frame.ly-sel {
+  outline: 1px solid #b8862f;
+}
+.ly-frame.ly-overflow::after {
+  content: '+';
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #b33;
+  background: #fff;
+  color: #b33;
+  font: bold 12px/12px var(--ui-font);
+  text-align: center;
+  z-index: 5;
+}
+.ly-frame.ly-missing {
+  background: repeating-linear-gradient(45deg, #fff, #fff 6px, #f6e0e0 6px, #f6e0e0 12px);
+}
+.ly-chain {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  font: 10px/14px var(--ui-font);
+  background: #b8862f;
+  color: #fff;
+  padding: 0 4px;
+  border-radius: 0 0 4px 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.ly-frame.ly-editing {
+  outline: 2px solid #b8862f;
+  overflow: visible;
+  z-index: 9000 !important;
+  background: #fffdf8ee;
+}
+.ly-edit-host {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ly-frame.ly-cont {
+  opacity: 0.35;
+}
+.ly-hide {
+  display: none !important;
+}
+.ly-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.ly-image .ly-ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2ede4;
+  border: 1px dashed #b6a98f;
+  color: #7d7466;
+  font: 12px var(--ui-font);
+  text-align: center;
+}
+.ly-shape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ly-locked {
+  cursor: default;
+}
+.ly-linking .ly-frame[data-type='text'] {
+  cursor: alias;
+  outline: 1px dashed #2d6b5e;
+}
+@media print {
+  #print-root .ly-page {
+    box-shadow: none;
+    margin: 0;
+    break-after: page;
+    page-break-after: always;
+    overflow: hidden;
+  }
+  #print-root .ly-page::after {
+    display: none;
+  }
+  #print-root .ly-frame {
+    outline: none !important;
+  }
+}
+.newdoc-cats .btn.on {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+}
+.word-object {
+  display: inline-block;
+  vertical-align: middle;
+  box-sizing: border-box;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.pr-card.on {
+  border-color: var(--accent, #a0782c);
+  background: #fbf6ea;
+}
+.ly-frame.ly-gsel {
+  outline: 2px dashed #2a7ae2;
+  outline-offset: 2px;
+}
+@keyframes opblink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes opblink2 {
+  50% {
+    opacity: 0;
+  }
+}
+body.onpage .editor-pane.hidden .note-panel.open {
+  position: fixed;
+  left: auto;
+  right: auto;
+  inset-inline-start: auto;
+  bottom: 38px;
+  left: 24px;
+  width: min(680px, 58vw);
+  max-height: 42vh;
+  z-index: 80;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 8px 30px #0003;
+  border-radius: 8px;
+}
+body.onpage .editor-pane.hidden .note-panel.open * {
+  pointer-events: auto;
+}
+.rc-pin {
+  opacity: 0.35;
+}
+.rc-pin.on {
+  opacity: 1;
+}
+.cmt-row.done {
+  opacity: 0.6;
+}
+/* מצב כהה: משטחי ממשק שהשתמשו ב־var(--paper) (שנשאר בהיר בשביל הדף) קיבלו טקסט בהיר על רקע בהיר – עכשיו רקע כהה */
+body.theme-dark
+  :is(
+    .btn:not(.pri),
+    .menu,
+    .palette,
+    .findbar,
+    .sec-card,
+    .tplcard,
+    .rib-cust .rc-g,
+    .sty-item,
+    .sp-list,
+    .sp-link:hover,
+    .ol-note,
+    .hgal-item,
+    .note-tool,
+    .style-edit,
+    .layout-busy,
+    .page-jump input,
+    .trial-controls select,
+    .trial-controls input,
+    .note-split select,
+    .sp-search,
+    .ol-tools input,
+    .ol-tools select,
+    .frm input[type='text'],
+    .frm input[type='number'],
+    .frm select,
+    .tbl input[type='text'],
+    .tbl input[type='number'],
+    .tbl select,
+    .pages-head .tpl-sel,
+    .pw-ghost
+  ) {
+  background: var(--pop);
+  color: var(--ink);
+}
+body.theme-dark .doctab.active {
+  background: var(--pop);
+}
+.rc-tab.active {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+  font-weight: 600;
+}
+.alert-bar .ab-x {
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 4px;
+}
+.alert-bar .ab-x:hover {
+  opacity: 1;
+}
+body.theme-dark .alert-bar .ab-row {
+  background: #3d3220;
+  border-color: #6b5631;
+  color: #f0dfb8;
+}
+body.theme-dark .alert-bar .ab-row.info {
+  background: var(--panel);
+  color: var(--ink);
+}
+.status .view-seg .seg.on {
+  background: var(--acc);
+  color: #fff;
+}
+.cols-preset.on {
+  border-color: var(--acc, #b8862f);
+  box-shadow: 0 0 0 1px var(--acc, #b8862f);
+}
+/* עיצוב אישי של הממשק (הגדרות › ממשק וסרגל › התאמת הסרגל) */
+.rc-tab.off {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.rc-tab.rc-add {
+  border-style: dashed;
+  background: none;
+}
+.rc-it.gone {
+  opacity: 0.45;
+}
+.uc-ic.on {
+  border-color: var(--acc);
+  background: rgba(184, 134, 47, 0.18);
+}

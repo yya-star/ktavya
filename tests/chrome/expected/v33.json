@@ -60,10 +60,11 @@
   "kinds": [
    "תמונה:error:fix",
    "גופן:error:fix",
-   "ביאור:warn:fix"
+   "ביאור:warn:fix",
+   "עימוד:info"
   ],
   "badge": "⛔ 2 ⚠ 1",
-  "rows": 3,
+  "rows": 4,
   "after": [],
   "bodyFont": "Noto Serif Hebrew",
   "emptyNoteGone": true

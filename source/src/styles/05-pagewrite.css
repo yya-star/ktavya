@@ -1,0 +1,606 @@
+/* דפים בכתיבה ופריסת הדפסה (סודר לפי נושא – tools/css-topics.py) */
+.pw-w {
+  all: initial;
+  display: block;
+  box-sizing: border-box;
+  width: var(--pw-w);
+  direction: rtl;
+  font: 13px/1.45 var(--ui-font);
+  color: #333;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+span.pw-w.pw-inline {
+  display: inline-block;
+  vertical-align: top;
+}
+.pw-measure .pw-w,
+.pw-w.pw-m {
+  position: absolute !important;
+}
+.pw-end {
+  display: flex;
+  flex-direction: column;
+}
+.pw-fill {
+  flex: none;
+  cursor: text;
+}
+.pw-notes {
+  padding: 8px var(--pw-in) 0 var(--pw-out);
+  text-align: start;
+}
+.pw-notes[hidden] {
+  display: none;
+}
+.pw-shead {
+  padding-top: 3px;
+}
+.pw-sep {
+  position: relative;
+  height: 9px;
+}
+.pw-sep::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 0;
+  width: var(--rule-width, 33%);
+  border-top: var(--rule-weight, 1px) solid var(--rule-color, #9b8f7c);
+}
+.pw-sep[data-k='full']::before {
+  width: var(--rule-width, 100%);
+}
+.pw-sep[data-k='double']::before {
+  width: var(--rule-width, 100%);
+  top: 2px;
+  border-top: var(--rule-weight, 3px) double var(--rule-color, #9b8f7c);
+}
+.pw-sep[data-k='orn'],
+.pw-sep[data-k='stars'],
+.pw-sep[data-k='dots'] {
+  height: 16px;
+}
+.pw-sep[data-k='orn']::before,
+.pw-sep[data-k='stars']::before,
+.pw-sep[data-k='dots']::before {
+  border: 0;
+  width: var(--rule-width, 100%);
+  top: 0;
+  text-align: center;
+  color: var(--rule-color, #9b8f7c);
+  font:
+    13px/16px 'Frank Ruhl Libre',
+    serif;
+}
+.pw-sep[data-k='orn']::before {
+  content: '❦';
+}
+.pw-sep[data-k='stars']::before {
+  content: '✻   ✻   ✻';
+  white-space: pre;
+  font-size: 10px;
+}
+.pw-sep[data-k='dots']::before {
+  content: '·  ·  ·  ·  ·';
+  white-space: pre;
+  letter-spacing: 2px;
+}
+.pw-sep[data-k='none'] {
+  height: 3px;
+}
+.pw-sep[data-k='none']::before {
+  display: none;
+}
+.pw-sep[data-k='center']::before {
+  inset-inline: 0;
+  margin-inline: auto;
+}
+.pw-sep[data-k='torah']::before {
+  content: '◆';
+  border: 0;
+  top: 0;
+  height: 9px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: var(--rule-width, 40%);
+  text-align: center;
+  color: var(--rule-color, #9b8f7c);
+  font: 8px/9px serif;
+  background:
+    linear-gradient(var(--rule-color, #9b8f7c), var(--rule-color, #9b8f7c)) no-repeat left center/calc(50% - 10px)
+      var(--rule-weight, 1px),
+    linear-gradient(var(--rule-color, #9b8f7c), var(--rule-color, #9b8f7c)) no-repeat right center/calc(50% - 10px)
+      var(--rule-weight, 1px);
+}
+.pw-sep[data-k='thickthin']::before {
+  width: var(--rule-width, 100%);
+  top: 2px;
+  height: 2px;
+  border-top: var(--rule-weight, 2px) solid var(--rule-color, #9b8f7c);
+  border-bottom: var(--rule-weight, 1px) solid var(--rule-color, #9b8f7c);
+}
+.pw-stitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11px/17px var(--ui-font);
+  color: var(--nc, #777);
+}
+.pw-sname {
+  cursor: text;
+  border-radius: 3px;
+  padding: 0 3px;
+  outline: none;
+}
+.pw-sname:hover {
+  background: rgba(184, 134, 47, 0.14);
+}
+.pw-sname.editing {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--acc, #b8862f);
+  user-select: text;
+  -webkit-user-select: text;
+  color: #222;
+}
+.pw-smenu {
+  opacity: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: #8a7e6c;
+  padding: 0 5px;
+  font: inherit;
+  line-height: 17px;
+}
+.pw-sys:hover .pw-smenu,
+.pw-smenu:focus {
+  opacity: 1;
+}
+.pw-row {
+  display: flex;
+  gap: 5px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  cursor: text;
+}
+.pw-row:hover {
+  background: rgba(184, 134, 47, 0.07);
+}
+.pw-row.live {
+  background: rgba(184, 134, 47, 0.11);
+  box-shadow: inset -2px 0 0 var(--nc, #b8862f);
+}
+.pw-lab {
+  flex: none;
+  min-width: 1.1em;
+  font-weight: 700;
+  color: var(--nc, #555);
+}
+.pw-txt {
+  flex: 1;
+  min-width: 0;
+  text-align: justify;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: #1a1a1a;
+}
+.pw-ed {
+  outline: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: #8a1c1c;
+}
+.pw-empty {
+  color: #aaa;
+  font-style: italic;
+  font-family: var(--ui-font);
+  font-size: 11px;
+}
+.pw-nested > .nl {
+  font-size: 0.75em;
+  vertical-align: super;
+  color: var(--nc, #777);
+  font-weight: 700;
+}
+.pw-foot {
+  flex: none;
+  height: var(--pw-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pw-num {
+  font: 11px var(--ui-font);
+  color: #a59a88;
+}
+.pw-gap {
+  flex: none;
+  height: 26px;
+  margin: 0 -14px;
+  background: var(--pw-gapbg, #f1ece3);
+  box-shadow:
+    inset 0 7px 7px -7px #3a2a1426,
+    inset 0 -7px 7px -7px #3a2a1426;
+}
+.pw-top {
+  flex: none;
+  height: var(--pw-top);
+  cursor: text;
+}
+.pw-end.last .pw-gap,
+.pw-end.last .pw-top {
+  display: none;
+}
+.pw-measurer {
+  all: initial;
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  direction: rtl;
+  font: 13px/1.45 var(--ui-font);
+  color: #333;
+}
+.pw-probe {
+  height: 100px;
+  width: 1px;
+}
+.pw-margin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--pw-out);
+  height: 0;
+  z-index: 2;
+  direction: rtl;
+}
+.pw-margin[data-side='r'] {
+  left: auto;
+  right: 0;
+  width: var(--pw-in);
+}
+.pw-margin[data-side='r'] .pw-side {
+  left: 7px;
+  right: 5px;
+}
+.pw-margin .pw-ghost[data-side='r'] {
+  left: auto;
+  right: 3px;
+}
+.pw-margin .pw-side {
+  position: absolute;
+  left: 5px;
+  right: 7px;
+  display: block;
+  padding: 1px 2px;
+  font-size: 8.5pt !important;
+  line-height: 1.3 !important;
+}
+.pw-side .pw-lab {
+  display: none;
+}
+.pw-side .pw-txt {
+  text-align: center;
+  font-weight: 600;
+  color: var(--nc, #2d6b5e);
+}
+.pw-side.live {
+  box-shadow: 0 0 0 1px var(--nc, #2d6b5e);
+  background: #fff;
+}
+.pw-ghost {
+  position: absolute;
+  left: 3px;
+  display: none;
+  font: 11px/16px var(--ui-font);
+  border: 1px dashed var(--acc, #b8862f);
+  background: var(--paper);
+  color: var(--acc, #b8862f);
+  border-radius: 4px;
+  padding: 0 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pw-ghost.show {
+  display: block;
+}
+.pw-menu {
+  position: fixed;
+  z-index: 3000;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px #0002;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  direction: rtl;
+}
+.pw-mh {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 4px 8px 2px;
+}
+.pw-mi {
+  border: 0;
+  background: none;
+  text-align: start;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+}
+.pw-mi:hover {
+  background: var(--acc-soft);
+}
+.pw-mi.on {
+  font-weight: 700;
+  color: var(--acc);
+}
+/* ביאור שממשיך לעמוד הבא */
+.pw-clip {
+  overflow: hidden;
+  position: relative;
+}
+.pw-clip.pw-cont {
+  box-shadow: inset -2px 0 0 #d8ccb6;
+}
+.pw-clone {
+  cursor: text;
+}
+/* בעריכה ההזחה של העורך עצמו (הוא יורש את הרוחב שנמדד) */
+.pw-txt.smart-indent:has(> .pw-ed)::before {
+  display: none;
+}
+.pw-lab {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  /* כפתור שנמתח לגובה הביאור מצייר את התוכן באמצע – הסימן צריך להיות בשורה הראשונה */
+  align-self: flex-start;
+}
+.standard-sheet {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #191919;
+  direction: rtl;
+  break-after: page;
+  break-inside: avoid;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.standard-sheet:last-child {
+  break-after: auto;
+}
+.standard-sheet .pw-gap,
+.standard-sheet .pw-smenu,
+.standard-sheet .img-bar,
+.standard-sheet .img-badge,
+.standard-sheet .ih,
+.standard-sheet .pw-ghost,
+.standard-sheet .pw-empty {
+  visibility: hidden;
+}
+.standard-sheet .pw-row,
+.standard-sheet .nref {
+  box-shadow: none !important;
+  outline: 0 !important;
+  background: transparent !important;
+}
+.standard-sheet [data-break]::before,
+.standard-sheet .pagebreak::after,
+.standard-sheet [data-keep]::after,
+.standard-sheet [data-track]::after {
+  visibility: hidden;
+}
+.standard-sheet .pagebreak {
+  border-color: transparent;
+}
+.pw-nested-text,
+.nested-preview {
+  font-size: 0.87em;
+  color: #65456f;
+}
+.standard-print-shell > .standard-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  break-after: auto;
+}
+.pw-first-header,
+.pw-running-print,
+.pw-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  font: 11px var(--ui-font);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pw-first-header {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: var(--pw-top);
+  padding-inline: var(--pw-in) var(--pw-out);
+  pointer-events: none;
+}
+.pw-first-header[hidden] {
+  display: none;
+}
+.pw-top,
+.pw-running-print {
+  padding-inline: var(--pw-in) var(--pw-out);
+}
+/* טקסט במפריד ההערות (שם המערכת או טקסט חופשי) */
+.pw-sep.sep-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 9px;
+  line-height: 1.2;
+}
+.pw-sep.sep-label::before {
+  display: none;
+}
+.pw-sep.sep-label > i {
+  flex: 1;
+  border-top: var(--rule-weight, 0.6pt) solid var(--rule-color, #9b8f7c);
+}
+.pw-sep.sep-label > .sep-text {
+  flex: none;
+  font:
+    600 0.82em 'Frank Ruhl Libre',
+    serif;
+  color: var(--rule-color, #6f6553);
+}
+.pw-shead.has-label .pw-sname {
+  display: none;
+}
+/* שם המערכת על קו המפריד בתצוגת דפים */
+.pw-shead.name-on-line .pw-sep.sep-label > .pw-sname {
+  font: 600 11px/17px var(--ui-font);
+  color: var(--nc, #777);
+}
+.pw-shead.name-on-line .pw-smenu {
+  flex: none;
+}
+.standard-sheet .sectbreak::after,
+.standard-sheet .colbreak::after {
+  visibility: hidden;
+}
+/* פריסת הדפסה – כותרת רצה ומספר עמוד בדפי הכתיבה, באותו מראה ובאותו מקום כמו בעימוד הספר (layout/engine/pages.js).
+   הסגנון על האלמנטים עצמם (לא לפי ההורה), כדי שהעותק שבגיליון ההדפסה ייראה אותו דבר. */
+.pw-head {
+  align-self: flex-start;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    10pt/1.3 'Frank Ruhl Libre',
+    serif;
+  color: #333;
+  padding-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pw-head.rule {
+  border-bottom: 0.5pt solid #555;
+}
+.pw-head span:only-child {
+  margin: 0 auto;
+}
+.pw-num.pl {
+  align-self: flex-end;
+  margin-top: 0;
+  margin-bottom: var(--pw-fedge, 5mm);
+  font:
+    10.5pt 'Frank Ruhl Libre',
+    serif;
+  line-height: 1.3;
+  color: #222;
+} /* תחתית מספר העמוד במרחק הכותרת התחתונה מקצה הדף, כמו ב־Word */
+.pw-num.pl.outer {
+  margin-inline-start: auto;
+  margin-left: var(--pw-out);
+}
+/* גבול עמוד בתוך טבלה (פריסת הדפסה): שורת טבלה שקופה, ובתא שלה תיבה ברוחב 0 שממנה בלוק סוף העמוד יוצא לרוחב הדף */
+tr.pw-w.pw-row {
+  display: table-row;
+  width: auto;
+  height: auto;
+}
+tr.pw-w.pw-row > td {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  height: auto;
+  min-width: 0;
+}
+.pw-rowbox {
+  display: block;
+  width: 0;
+  direction: rtl;
+}
+.pw-rowbox > .pw-end {
+  width: var(--pw-w);
+}
+.standard-sheet tr.pw-w {
+  visibility: hidden;
+}
+.pw-cspc {
+  display: inline-block;
+  width: 100%;
+  height: 0;
+  vertical-align: top;
+}
+.pw-measure .pw-cspc {
+  display: none;
+}
+.pw-sheets {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.pw-sheet {
+  position: absolute;
+  background: var(--paper);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+.pw-num.pl.outer.even {
+  margin-inline-start: 0;
+  margin-left: 0;
+  margin-right: var(--pw-in);
+}
+.pw-endbox {
+  padding: 8px var(--pw-in) 0 var(--pw-out);
+  text-align: start;
+}
+/* חלונית העימוד כשהעימוד הוא פריסת ההדפסה */
+.pl-pane-note {
+  max-width: 360px;
+  margin: 60px auto;
+  padding: 18px 20px;
+  background: var(--pop, #fff);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 8px;
+  line-height: 1.7;
+  text-align: start;
+}
+.pl-pane-note p {
+  margin: 0;
+  color: var(--muted, #555);
+}
+/* שורת כותרת של טבלה שחוזרת בראש כל עמוד בפריסת הדפסה (pagewrite/render.js headCopy) */
+table.pw-headrep {
+  width: 100%;
+  table-layout: fixed;
+  margin: 0 !important;
+  border-collapse: collapse;
+  pointer-events: none;
+  user-select: none;
+}
+.standard-sheet tr.pw-w table.pw-headrep {
+  visibility: visible;
+}

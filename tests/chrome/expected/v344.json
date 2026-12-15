@@ -1,0 +1,7 @@
+{
+ "word": true,
+ "statFailStops": true,
+ "normalSaves": true,
+ "corruptNotSaved": true,
+ "errs": 0
+}

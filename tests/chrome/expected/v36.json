@@ -1,0 +1,51 @@
+{
+ "startup": {
+  "styles": true,
+  "notes": true,
+  "orphans": true,
+  "struct": true
+ },
+ "styles": {
+  "rows": 22,
+  "cur": "גוף",
+  "applied": "dibur",
+  "find": true,
+  "old": 0
+ },
+ "ribbon": {
+  "1280": {
+   "tabs": "file,home,torah,headings,insert,notes,layout,review,view",
+   "over": [],
+   "stripInTabs": true,
+   "stripBtns": 6,
+   "dupBtns": 0
+  },
+  "1456": {
+   "tabs": "file,home,torah,headings,insert,notes,layout,review,view",
+   "over": [],
+   "stripInTabs": true,
+   "stripBtns": 6,
+   "dupBtns": 0
+  }
+ },
+ "onpage": {
+  "onpage": true,
+  "focus": true,
+  "caret": "block",
+  "instant": true,
+  "doc": "שלוםקק",
+  "after": "block",
+  "note": {
+   "open": true,
+   "visible": true
+  },
+  "backToWrite": true
+ },
+ "dbHang": {
+  "ready": true,
+  "tabs": 1,
+  "warn": true,
+  "pending": true
+ },
+ "errors": 0
+}

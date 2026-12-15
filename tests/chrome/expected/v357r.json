@@ -1,0 +1,10 @@
+{
+ "auto": {
+  "regular": "full",
+  "mb": "none",
+  "sa": "none",
+  "gemara": "none"
+ },
+ "explicit": "center",
+ "saPage": "none"
+}

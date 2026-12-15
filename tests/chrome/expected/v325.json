@@ -1,0 +1,29 @@
+{
+ "paneOpen": true,
+ "noDialog": true,
+ "tabLabel": "הערות (1)",
+ "rows": 1,
+ "jumped": true,
+ "paneStillOpen": true,
+ "doneHidden": true,
+ "paraTabs": [
+  "כללי",
+  "הזחה וריווח",
+  "גבול ורקע",
+  "טאבים"
+ ],
+ "visiblePanels": 1,
+ "border": "box",
+ "alertShown": "בדיקה",
+ "alertActed": true,
+ "seg": [
+  "כתיבה",
+  "כתיבה ועימוד",
+  "עמודים",
+  "עוד ▾"
+ ],
+ "viewOnpage": "  על הדף ▾",
+ "layoutBtnHidden": true,
+ "layoutBtnBack": true,
+ "errors": 0
+}

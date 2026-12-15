@@ -1,0 +1,246 @@
+/* שני בוררים לחלון הכתיבה והבחנה בין קבוצות הביאורים (docs/WRITEVIEW-PLAN.md) */
+
+/* הבורר השני בשורת המצב: איפה הביאורים נפתחים */
+/* מחלקות משלו (לא view-seg/seg-more) – כדי לא להתבלבל עם קבוצת התצוגות */
+.status .note-open-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.status .note-open-seg .seg {
+  border-radius: 0;
+  padding: 2px 10px;
+}
+.status .note-open-seg .seg + .seg {
+  border-inline-start: 1px solid var(--line);
+}
+.status .note-open-seg .seg.on {
+  background: var(--acc);
+  color: #fff;
+}
+.status .note-open-seg[hidden] {
+  display: none;
+}
+.status .note-open-seg .seg-lbl {
+  padding: 2px 8px;
+  color: var(--muted, #6b7280);
+  font-size: 0.92em;
+  border-inline-end: 1px solid var(--line);
+}
+.status .note-open-seg .seg-lbl + .seg {
+  border-inline-start: 0;
+}
+.status .note-open-seg.dim .seg {
+  opacity: 0.5;
+}
+.status .note-open-seg.dim .seg.on {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* תג הקבוצה בכותרת תיבת העריכה */
+.grp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  margin-inline-end: 6px;
+  border-radius: 9px;
+  font-size: 0.8em;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.grp-badge.grp-office {
+  background: #e6eefb;
+  color: #1d4f9c;
+}
+.grp-badge.grp-side {
+  background: #f3e9d7;
+  color: #7a4b12;
+}
+.grp-badge.grp-torani {
+  background: #eef3ea;
+  color: #3d6b2e;
+}
+
+/* תיבות העריכה: פס צבע לפי הקבוצה */
+.note-pop.grp-office,
+.note-panel.grp-office {
+  box-shadow:
+    inset 0 3px 0 #2f6fd0,
+    0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.note-pop.grp-side,
+.note-panel.grp-side {
+  box-shadow:
+    inset 0 3px 0 #b97a2a,
+    0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.note-inline.grp-office {
+  outline: 1px dashed #2f6fd088;
+}
+.note-inline.grp-side {
+  outline: 1px dashed #b97a2a88;
+}
+
+/* הציון בגוף: הערת Office – קו תחתון דק; כותרת צד – מסגרת עדינה */
+.ProseMirror .nref.grp-office > .nl {
+  text-decoration: underline 1px #2f6fd066;
+  text-underline-offset: 2px;
+}
+.ProseMirror .nref.grp-side > .nl {
+  outline: 1px solid #b97a2a66;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* בגיליונות ההדפסה העוגן של כותרת הצד לא מודפס. מוסתר ולא מוסר – כדי שהשורות יישברו בדיוק כמו בדף הכתיבה */
+#print-root .nref.grp-side > .nl,
+.standard-sheet .nref.grp-side > .nl {
+  visibility: hidden;
+}
+
+/* בתצוגה בזרימה: כותרת צד כתווית קטנה מודגשת (לא בסוגריים) */
+.ProseMirror .nref.grp-side.inlinemode > .np {
+  font-size: 0.78em;
+  font-weight: 700;
+  color: #7a4b12;
+  background: #f3e9d7;
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-inline-start: 3px;
+}
+/* ביאור סגור בתצוגה בזרימה – הציון בלבד, עם רמז שאפשר לפתוח */
+.ProseMirror .nref.inlinemode.nclosed > .nl {
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--nc, #777) inset;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* דפי הכתיבה: תג הקבוצה ליד שם המערכת (בלי לשנות את הטקסט) */
+.pw-shead.grp-office .pw-sname::after {
+  content: ' ¹';
+  color: #2f6fd0;
+  font-weight: 700;
+}
+.pw-shead.grp-side .pw-sname::after {
+  content: ' ⇤';
+  color: #b97a2a;
+  font-weight: 700;
+}
+
+/* שם ההערות בכותרת התיבה – ניתן לעריכה בלחיצה */
+.sys-name-edit {
+  cursor: text;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.sys-name-edit:hover {
+  background: rgba(0, 0, 0, 0.06);
+  text-decoration: underline dotted;
+}
+.sys-name-edit.editing {
+  background: #fff;
+  outline: 1px solid var(--acc);
+  text-decoration: none;
+  cursor: text;
+}
+
+/* תצוגה מקדימה של ה־PDF להדפסה (ui/pages/pdfprint.js) */
+.dlg.pdf-preview {
+  width: min(1100px, 94vw);
+  max-width: none;
+  height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.dlg.pdf-preview .dlg-body {
+  flex: 1;
+  display: flex;
+  padding: 8px;
+  overflow: hidden;
+}
+.pdf-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.pdf-frame {
+  flex: 1;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #525659;
+}
+.pdf-hint {
+  margin: 0;
+}
+
+/* תווית טורים לפסקה (editor/colstag.js) – בשוליים, מחוץ לזרימה, לא מודפסת */
+.ProseMirror .cols-tag {
+  position: absolute;
+  margin-inline-start: -5.6em;
+  width: 5em;
+  text-align: end;
+  font: 600 11px/1.6 var(--ui-font, system-ui);
+  color: #2f6fd0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  text-indent: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+  z-index: 2;
+}
+.ProseMirror .cols-tag::before {
+  content: attr(data-label);
+  background: #e9f0fb;
+  border-radius: 3px;
+  padding: 0 4px;
+}
+.ProseMirror .cols-tag:hover::before {
+  background: #d4e2f8;
+}
+#print-root .cols-tag,
+.standard-sheet .cols-tag,
+.pw-measure .cols-tag {
+  display: none;
+}
+@media print {
+  .cols-tag {
+    display: none !important;
+  }
+}
+
+/* חלון הייצוא ל־Word – מה עלול להשתנות (io/export/docxwarn.js) */
+.docx-risks {
+  background: color-mix(in srgb, #e6a700 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, #e6a700 55%, var(--line));
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.docx-risks ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+@media (forced-colors: active) {
+  .docx-risks {
+    border-color: CanvasText;
+  }
+}
+
+/* בפסקה שמקלידים בה השורה האחרונה לא זזה למרכז בכל הקשה (editor/paracarry.js). רק במסך – ההדפסה וה־PDF לא מושפעים */
+@media screen {
+  .ProseMirror p.ky-typing {
+    text-align-last: auto !important;
+  }
+}

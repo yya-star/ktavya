@@ -1,0 +1,40 @@
+{
+ "items": [
+  "מדור 1",
+  "מדור 2",
+  "מדור 3",
+  "הערות שוליים",
+  "הערות סוף",
+  "כותרת צד"
+ ],
+ "cols": 0,
+ "cur": "מדור 2",
+ "renamedInList": "הרחבה חדשה",
+ "renamedInMeta": "הרחבה חדשה",
+ "afterMove": [
+  "מדור 1",
+  "מדור 3",
+  "הרחבה חדשה"
+ ],
+ "curAfterMove": "הרחבה חדשה",
+ "added": 1,
+ "curNew": "מערכת 7",
+ "deleted": true,
+ "sepInForm": true,
+ "rcTabs": 10,
+ "groupsShown": [
+  "לוח",
+  "גופן",
+  "פסקה",
+  "הזחה",
+  "סגנון פסקה",
+  "ביאורים"
+ ],
+ "itemsBeforeOpen": 0,
+ "itemsOpen": 10,
+ "boldHidden": true,
+ "counter": "15",
+ "boldBack": true,
+ "restored": "מדור 2",
+ "errors": 0
+}

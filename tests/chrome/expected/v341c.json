@@ -1,0 +1,22 @@
+{
+ "attrs": ",3,,",
+ "ownCount": "3",
+ "containerCount": "2",
+ "ownClass": true,
+ "threeCols": true,
+ "tag": "3 טורים ▾",
+ "tagOnlySelected": true,
+ "menuHasSubs": true,
+ "colsSub": [
+  "▸ טורים",
+  "טור אחד (ברוחב מלא)",
+  "שני טורים",
+  "שלושה טורים"
+ ],
+ "backToNull": true,
+ "pages": true,
+ "bookCols": "2,3,2,2",
+ "wordSects": 3,
+ "word3": true,
+ "errors": 0
+}

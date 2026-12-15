@@ -3,11 +3,28 @@ import { Plugin, PluginKey } from 'prosemirror-state'
 import { ReplaceStep } from 'prosemirror-transform'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { isHistoryTransaction } from 'prosemirror-history'
-import { newId, formatNumber, HEADING_FORMATS, LIST_FORMATS, BULLETS } from '../util.js'
-import { app } from '../ctx.js'
+import { newId, formatNumber, HEADING_FORMATS, LIST_FORMATS, BULLETS, PARA_NUM_FORMATS } from '../util.js'
+import { docState } from '../ctx/doc.js'
+import { events } from '../ctx/events.js'
+import { cssFont } from '../doc/schema.js'
 
 // ---------- מזהים יציבים ----------
-const ID_TYPES = new Set(['paragraph', 'heading', 'ordered_list', 'bullet_list', 'blockquote', 'divider', 'page_break', 'toc', 'image', 'title_page', 'note'])
+const ID_TYPES = new Set([
+  'paragraph',
+  'heading',
+  'ordered_list',
+  'bullet_list',
+  'blockquote',
+  'divider',
+  'page_break',
+  'section_break',
+  'column_break',
+  'index_block',
+  'toc',
+  'image',
+  'title_page',
+  'note'
+])
 
 export function fixIds(doc, tr) {
   const seen = new Set()
@@ -33,7 +50,7 @@ export const idPlugin = new Plugin({
     const tr = newState.tr
     if (fixIds(newState.doc, tr)) return tr.setMeta('addToHistory', true)
     return null
-  },
+  }
 })
 
 // ---------- מספור ----------
@@ -43,18 +60,25 @@ export const numKey = new PluginKey('numbering')
 export function computeNumbering(doc, meta) {
   const systems = new Map(meta.systems.map(s => [s.id, s]))
   const counters = {}
-  const labels = new Map()   // nid -> {mark, label, n, sys, parent}
-  const heads = new Map()    // bid -> prefix
-  const order = []           // סדר ההערות במסמך
+  const labels = new Map() // nid -> {mark, label, n, sys, parent}
+  const heads = new Map() // bid -> prefix
+  const order = [] // סדר ההערות במסמך
   const hc = [0, 0, 0, 0, 0]
   const hs = meta.styles.heading
   const hier = meta.styles.headingNumbering && meta.styles.headingNumbering.hier
+  // סעיפים ממוספרים לפי סגנון הפסקה
+  const paras = new Map(),
+    pc = {}
+  const paraStyles = Object.entries(meta.styles.para || {}).filter(
+    ([, st]) => st && st.num && st.num !== 'none' && PARA_NUM_FORMATS[st.num]
+  )
+  const numbered = new Map(paraStyles)
 
   function walk(node, parentNote) {
     node.forEach(child => {
       if (child.type.name === 'heading') {
         const lv = child.attrs.level
-        const fmt = hier ? 'hier' : ((hs[lv] && hs[lv].num) || 'none')
+        const fmt = hier ? 'hier' : (hs[lv] && hs[lv].num) || 'none'
         if (child.attrs.numbered !== false && fmt !== 'none') {
           hc[lv]++
           for (let i = lv + 1; i < hc.length; i++) hc[i] = 0
@@ -64,6 +88,7 @@ export function computeNumbering(doc, meta) {
         } else {
           for (let i = lv + 1; i < hc.length; i++) hc[i] = 0
         }
+        for (const [id, st] of numbered) if (lv <= (st.numReset || 4)) pc[id] = 0
         // איפוס מספור הערות לפי כותרת
         for (const s of meta.systems) {
           if (s.reset && s.reset.startsWith('h') && lv <= +s.reset.slice(1)) counters[s.id] = 0
@@ -73,20 +98,36 @@ export function computeNumbering(doc, meta) {
         const s = systems.get(child.attrs.sys) || { markFmt: 'num', labelFmt: 'num' }
         const n = (counters[child.attrs.sys] = (counters[child.attrs.sys] || 0) + 1)
         labels.set(child.attrs.id, {
-          n, sys: child.attrs.sys, parent: parentNote,
+          n,
+          sys: child.attrs.sys,
+          parent: parentNote,
           mark: formatNumber(s.markFmt, n, s.prefix, s.suffix),
-          label: formatNumber(s.labelFmt || s.markFmt, n, s.prefix, s.suffix),
+          label: formatNumber(s.labelFmt || s.markFmt, n, s.prefix, s.suffix)
         })
         order.push(child.attrs.id)
         walk(child, child.attrs.id)
         return
+      }
+      if (
+        child.type.name === 'paragraph' &&
+        !parentNote &&
+        node.type.name === 'doc' &&
+        numbered.size &&
+        child.attrs.numbered !== false
+      ) {
+        const sid = child.attrs.style || meta.settings?.defaultStyle || 'body',
+          st = numbered.get(sid)
+        if (st && child.content.size) {
+          pc[sid] = (pc[sid] || 0) + 1
+          if (child.attrs.id) paras.set(child.attrs.id, PARA_NUM_FORMATS[st.num].f(pc[sid]))
+        }
       }
       if (!child.isLeaf && !child.isTextblock) walk(child, parentNote)
       else if (child.isTextblock) walk(child, parentNote)
     })
   }
   walk(doc, null)
-  return { labels, heads, order }
+  return { labels, heads, order, paras }
 }
 
 // תוויות לרשימות (לפי מיקום)
@@ -95,7 +136,10 @@ export function listLabels(doc) {
   const lastByKind = {}
   function walkList(node, pos, depth) {
     if (node.type.name === 'ordered_list') {
-      let n = node.attrs.cont && lastByKind[node.attrs.kind + depth] ? lastByKind[node.attrs.kind + depth] + 1 : (node.attrs.order || 1)
+      let n =
+        node.attrs.cont && lastByKind[node.attrs.kind + depth]
+          ? lastByKind[node.attrs.kind + depth] + 1
+          : node.attrs.order || 1
       const f = LIST_FORMATS[node.attrs.kind] || LIST_FORMATS.decimal
       node.forEach((item, off) => {
         out.push({ pos: pos + 1 + off, size: item.nodeSize, label: f(n) })
@@ -112,7 +156,13 @@ export function listLabels(doc) {
       })
       return
     }
-    if (node.type.name === 'blockquote' || node.type.name === 'table' || node.type.name === 'table_row' || node.type.name === 'table_cell' || node.type.name === 'table_header') {
+    if (
+      node.type.name === 'blockquote' ||
+      node.type.name === 'table' ||
+      node.type.name === 'table_row' ||
+      node.type.name === 'table_cell' ||
+      node.type.name === 'table_header'
+    ) {
       node.forEach((c, off) => walkList(c, pos + 1 + off, depth))
     }
   }
@@ -124,7 +174,9 @@ export function listLabels(doc) {
 export function leadRange(node, n, until) {
   if (!n && !until) return null
   let text = ''
-  node.forEach(child => { text += child.isText ? child.text : (child.type.name === 'hard_break' ? ' ' : '￼') })
+  node.forEach(child => {
+    text += child.isText ? child.text : child.type.name === 'hard_break' ? ' ' : '￼'
+  })
   if (!text.trim()) return null
   let end = -1
   if (until) {
@@ -132,7 +184,8 @@ export function leadRange(node, n, until) {
     if (i > 0 && i < 160) end = i + 1
   }
   if (end < 0 && n) {
-    let i = 0, words = 0
+    let i = 0,
+      words = 0
     while (i < text.length && /\s/.test(text[i])) i++
     while (i < text.length && words < n) {
       while (i < text.length && !/\s/.test(text[i])) i++
@@ -143,12 +196,16 @@ export function leadRange(node, n, until) {
   }
   if (end <= 0) return null
   // המרה ממיקום טקסט למיקום במסמך
-  let tpos = 0, from = null, to = null
+  let tpos = 0,
+    from = null,
+    to = null
   node.forEach((child, off) => {
     if (to != null) return
     const len = child.isText ? child.text.length : 1
     if (from == null) from = off
-    if (tpos + len >= end) { to = off + (child.isText ? end - tpos : child.nodeSize) }
+    if (tpos + len >= end) {
+      to = off + (child.isText ? end - tpos : child.nodeSize)
+    }
     tpos += len
   })
   if (to == null) to = node.content.size
@@ -161,12 +218,43 @@ export function styleOf(meta, node) {
   return null
 }
 
+// דיבור המתחיל של פסקה: מספר מילים ו/או עד נקודה. פסקה שקבעה מספר מילים (גם 0) גוברת על הסגנון כולו
+export function leadOf(meta, node) {
+  const st = styleOf(meta, node) || {}
+  const own = node.attrs.lead != null
+  return { n: own ? node.attrs.lead : st.lead || 0, until: node.attrs.leadEnd ?? (own ? null : st.leadEnd || null) }
+}
+
+// עיצוב הדיבור המתחיל: סגנון התו "מילה פותחת", ומה שסגנון הפסקה קבע לעצמו (leadFmt: bold, font, scale) גובר
+export function leadLook(meta, node) {
+  const base = meta.styles.chars?.lead || { bold: true }
+  const own = styleOf(meta, node)?.leadFmt || {}
+  return { bold: own.bold ?? !!base.bold, font: own.font || base.font || '', scale: own.scale || base.scale || 1 }
+}
+// רק מה שהסגנון קבע לעצמו – מעל סגנון התו הכללי (.lead ב־doc/docstyles.js)
+export function leadCss(meta, node) {
+  const own = styleOf(meta, node)?.leadFmt
+  if (!own) return ''
+  const r = []
+  if (own.bold != null) r.push('font-weight:' + (own.bold ? 700 : 400))
+  if (own.font) r.push(`font-family:${cssFont(own.font)}, "Noto Serif Hebrew", serif`)
+  if (own.scale && own.scale !== 1) r.push(`font-size:${own.scale}em`)
+  return r.join(';')
+}
+
 function blockDecos(node, pos, meta, decos) {
-  if(node.attrs.indent2??styleOf(meta,node)?.indent2)decos.push(Decoration.node(pos,pos+node.nodeSize,{class:'smart-indent'},{lead:true}))
-  const st = styleOf(meta, node)
-  const n = node.attrs.lead != null ? node.attrs.lead : (st && st.lead) || 0
-  const r = leadRange(node, n, node.attrs.leadEnd)
-  if (r && r.to > r.from) decos.push(Decoration.inline(pos + 1 + r.from, pos + 1 + r.to, { class: 'lead' }, { lead: true }))
+  if (node.attrs.indent2 ?? styleOf(meta, node)?.indent2)
+    decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'smart-indent' }, { lead: true }))
+  const { n, until } = leadOf(meta, node)
+  const r = leadRange(node, n, until)
+  if (r && r.to > r.from) {
+    const css = leadCss(meta, node)
+    decos.push(
+      Decoration.inline(pos + 1 + r.from, pos + 1 + r.to, css ? { class: 'lead', style: css } : { class: 'lead' }, {
+        lead: true
+      })
+    )
+  }
   if (node.attrs.dropcap) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'dropcap' }, { lead: true }))
 }
 
@@ -178,14 +266,20 @@ function simpleTextChange(tr) {
     if (!(st instanceof ReplaceStep)) return false
     if (st.slice.openStart || st.slice.openEnd) return false
     let onlyText = true
-    st.slice.content.forEach(n => { if (!n.isText) onlyText = false })
+    st.slice.content.forEach(n => {
+      if (!n.isText) onlyText = false
+    })
     if (!onlyText) return false
     if (st.to > st.from) {
       const d = tr.docs[i]
-      const $a = d.resolve(st.from), $b = d.resolve(st.to)
+      const $a = d.resolve(st.from),
+        $b = d.resolve(st.to)
       if (!$a.sameParent($b)) return false
       let bad = false
-      d.nodesBetween(st.from, st.to, (n, p) => { if (p >= st.from && !n.isText) bad = true; return !bad })
+      d.nodesBetween(st.from, st.to, (n, p) => {
+        if (p >= st.from && !n.isText) bad = true
+        return !bad
+      })
       if (bad) return false
     }
   }
@@ -200,17 +294,38 @@ function buildDecos(doc, meta, num) {
     if (node.type.name === 'heading') {
       const pre = num.heads.get(node.attrs.id)
       if (pre) {
-        decos.push(Decoration.widget(pos + 1, () => {
-          const s = document.createElement('span'); s.className = 'hnum'; s.textContent = pre; s.contentEditable = 'false'; return s
-        }, { side: -1, key: 'h' + pre, ignoreSelection: true }))
+        decos.push(
+          Decoration.widget(
+            pos + 1,
+            () => {
+              const s = document.createElement('span')
+              s.className = 'hnum'
+              s.textContent = pre
+              s.contentEditable = 'false'
+              return s
+            },
+            { side: -1, key: 'h' + pre, ignoreSelection: true }
+          )
+        )
       }
       return false
     }
     if (node.type.name === 'paragraph') {
-      const st = styleOf(meta, node)
-      const n = node.attrs.lead != null ? node.attrs.lead : (st && st.lead) || 0
-      const until = node.attrs.leadEnd
-      const r = leadRange(node, n, until)
+      const sn = num.paras && num.paras.get(node.attrs.id)
+      if (sn)
+        decos.push(
+          Decoration.widget(
+            pos + 1,
+            () => {
+              const s = document.createElement('span')
+              s.className = 'hnum snum'
+              s.textContent = sn
+              s.contentEditable = 'false'
+              return s
+            },
+            { side: -1, key: 's' + sn, ignoreSelection: true }
+          )
+        )
       blockDecos(node, pos, meta, decos)
       return false
     }
@@ -224,59 +339,76 @@ export const numberingPlugin = new Plugin({
   key: numKey,
   state: {
     init(_, state) {
-      if (!app.meta) return { num: { labels: new Map(), heads: new Map(), order: [] }, decos: DecorationSet.empty }
-      const num = computeNumbering(state.doc, app.meta)
-      app.labels = num.labels; app.labelsHeads = num.heads
-      return { num, decos: buildDecos(state.doc, app.meta, num) }
+      if (!docState.meta) return { num: { labels: new Map(), heads: new Map(), order: [] }, decos: DecorationSet.empty }
+      const num = computeNumbering(state.doc, docState.meta)
+      docState.labels = num.labels
+      docState.labelsHeads = num.heads
+      return { num, decos: buildDecos(state.doc, docState.meta, num) }
     },
     apply(tr, value, old, state) {
       if (!tr.docChanged && !tr.getMeta('metaChanged')) return value
-      if (!app.meta) return value
+      if (!docState.meta) return value
       if (!tr.getMeta('metaChanged') && simpleTextChange(tr)) {
         // מיפוי הקישוטים ועדכון הדיבור המתחיל רק בפסקאות שהשתנו
         let decos = value.decos.map(tr.mapping, state.doc)
         const touched = new Map()
         tr.steps.forEach((stp, i) => {
-          let from = stp.from, to = stp.from + stp.slice.size
-          for (let j = i + 1; j < tr.steps.length; j++) { from = tr.steps[j].getMap().map(from, -1); to = tr.steps[j].getMap().map(to, 1) }
+          let from = stp.from,
+            to = stp.from + stp.slice.size
+          for (let j = i + 1; j < tr.steps.length; j++) {
+            from = tr.steps[j].getMap().map(from, -1)
+            to = tr.steps[j].getMap().map(to, 1)
+          }
           const $f = state.doc.resolve(Math.min(from, state.doc.content.size))
           for (let d = $f.depth; d > 0; d--) {
             const nd = $f.node(d)
-            if (nd.type.name === 'paragraph') { touched.set($f.before(d), nd); break }
+            if (nd.type.name === 'paragraph') {
+              touched.set($f.before(d), nd)
+              break
+            }
             if (nd.type.name === 'note' || nd.type.name === 'heading') break
           }
         })
         for (const [pos, node] of touched) {
-          const old = decos.find(pos, pos + node.nodeSize, spec => spec.lead)
+          // find מחזיר גם קישוטים שרק נוגעים בגבול – כמו ההזחה של הפסקה הקודמת, שנמחקה בזמן הקלדה בפסקה שאחריה. רק של הפסקה הזו
+          const old = decos
+            .find(pos, pos + node.nodeSize, spec => spec.lead)
+            .filter(d => d.from >= pos && d.to <= pos + node.nodeSize)
           if (old.length) decos = decos.remove(old)
           const add = []
-          blockDecos(node, pos, app.meta, add)
+          blockDecos(node, pos, docState.meta, add)
           if (add.length) decos = decos.add(state.doc, add)
         }
         return { num: value.num, decos }
       }
-      const num = computeNumbering(state.doc, app.meta)
-      app.labels = num.labels; app.labelsHeads = num.heads
-      return { num, decos: buildDecos(state.doc, app.meta, num) }
-    },
+      const num = computeNumbering(state.doc, docState.meta)
+      docState.labels = num.labels
+      docState.labelsHeads = num.heads
+      return { num, decos: buildDecos(state.doc, docState.meta, num) }
+    }
   },
   props: {
-    decorations(state) { return this.getState(state).decos },
+    decorations(state) {
+      return this.getState(state).decos
+    }
   },
   view() {
     let last = null
     return {
       update(view) {
         const st = numKey.getState(view.state)
-        if (st && st.num !== last) { last = st.num; refreshNoteLabels() }
-      },
+        if (st && st.num !== last) {
+          last = st.num
+          refreshNoteLabels()
+        }
+      }
     }
-  },
+  }
 })
 
 export function refreshNoteLabels(root = document) {
   root.querySelectorAll('.nref').forEach(el => {
-    const l = app.labels.get(el.dataset.nid)
+    const l = docState.labels.get(el.dataset.nid)
     const lab = el.querySelector(':scope > .nl')
     if (!lab) return
     const txt = l ? l.mark : ''
@@ -292,7 +424,9 @@ export const orphanKey = new PluginKey('orphans')
 export const orphanPlugin = new Plugin({
   key: orphanKey,
   state: {
-    init(config) { return { bin: (config && config.orphans) || [] } },
+    init(config) {
+      return { bin: (config && config.orphans) || [] }
+    },
     apply(tr, value, oldState, newState) {
       const m = tr.getMeta(orphanKey)
       if (m && m.set) return { bin: m.set }
@@ -302,10 +436,14 @@ export const orphanPlugin = new Plugin({
       if (bin.length) {
         const ids = new Set(bin.map(b => b.id))
         const present = new Set()
-        newState.doc.descendants(n => { if (n.type.name === 'note' && ids.has(n.attrs.id)) present.add(n.attrs.id); return true })
+        newState.doc.descendants(n => {
+          if (n.type.name === 'note' && ids.has(n.attrs.id)) present.add(n.attrs.id)
+          return true
+        })
         if (present.size) bin = bin.filter(b => !present.has(b.id))
       }
-      if (tr.getMeta('explicitDelete') || isHistoryTransaction(tr) || tr.getMeta('uiEvent') === 'cut') return bin === value.bin ? value : { bin }
+      if (tr.getMeta('explicitDelete') || isHistoryTransaction(tr) || tr.getMeta('uiEvent') === 'cut')
+        return bin === value.bin ? value : { bin }
       // איסוף הערות שנמחקו בעקיפין
       const removed = []
       tr.steps.forEach((step, i) => {
@@ -314,7 +452,10 @@ export const orphanPlugin = new Plugin({
           if (to <= from) return
           d.nodesBetween(from, to, (node, pos) => {
             if (node.type.name === 'note') {
-              if (pos >= from && pos + node.nodeSize <= to){removed.push(node);return false}
+              if (pos >= from && pos + node.nodeSize <= to) {
+                removed.push(node)
+                return false
+              }
               return true
             }
             return true
@@ -323,14 +464,23 @@ export const orphanPlugin = new Plugin({
       })
       if (!removed.length) return bin === value.bin ? value : { bin }
       const still = new Set()
-      newState.doc.descendants(n => { if (n.type.name === 'note') still.add(n.attrs.id); return true })
-      const lost = removed.filter(n => !still.has(n.attrs.id) && (n.content.size > 0))
+      newState.doc.descendants(n => {
+        if (n.type.name === 'note') still.add(n.attrs.id)
+        return true
+      })
+      const lost = removed.filter(n => !still.has(n.attrs.id) && n.content.size > 0)
       if (!lost.length) return bin === value.bin ? value : { bin }
       const now = new Date().toISOString()
-      const add = lost.map(n => ({ id: n.attrs.id, sys: n.attrs.sys, json: n.toJSON(), text: n.textContent.slice(0, 200), time: now }))
-      const unique=[...new Map(add.map(x=>[x.id,x])).values()]
-      setTimeout(() => app.emit('orphans', unique), 0)
+      const add = lost.map(n => ({
+        id: n.attrs.id,
+        sys: n.attrs.sys,
+        json: n.toJSON(),
+        text: n.textContent.slice(0, 200),
+        time: now
+      }))
+      const unique = [...new Map(add.map(x => [x.id, x])).values()]
+      setTimeout(() => events.emit('orphans', unique), 0)
       return { bin: [...bin.filter(b => !add.some(a => a.id === b.id)), ...unique] }
-    },
-  },
+    }
+  }
 })

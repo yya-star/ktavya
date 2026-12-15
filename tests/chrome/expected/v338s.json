@@ -1,0 +1,44 @@
+{
+ "close0ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ },
+ "close100ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ },
+ "close300ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ },
+ "close600ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ },
+ "noPrompt0ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ },
+ "noPrompt300ms": {
+  "size": "260KB",
+  "exited1": true,
+  "tab": true,
+  "kept": true,
+  "dirty": true
+ }
+}

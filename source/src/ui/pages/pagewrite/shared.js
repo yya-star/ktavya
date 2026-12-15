@@ -1,0 +1,114 @@
+// @ts-check
+// חלקים משותפים לתצוגת הדפים לכתיבה (תוסף ProseMirror, קבועים ועזרים). הועבר כמות שהוא מ־pagewrite.js
+import { Plugin, PluginKey } from 'prosemirror-state'
+import { DecorationSet } from 'prosemirror-view'
+import { services } from '../../../ctx/services.js'
+import { RULE_STYLES } from '../../../doc/notelook.js'
+import { docState } from '../../../ctx/doc.js'
+import { noteColsOf } from '../../../doc/model.js'
+import { printLayoutOn } from '../printlayout.js'
+
+export const pwKey = new PluginKey('pagewrite')
+export const pageWritePlugin = new Plugin({
+  key: pwKey,
+  // set: הגבולות; dirty: הטווח (במסמך הנוכחי) שהשתנה מאז מעבר העימוד האחרון
+  state: {
+    init: () => ({ set: DecorationSet.empty, dirty: null }),
+    apply(tr, v) {
+      const m = tr.getMeta(pwKey)
+      if (m) return { set: m.set, dirty: null }
+      if (!tr.docChanged) return v
+      // תקלה בתצוגת הדפים לעולם לא עוצרת את הכתיבה – הגבולות מתאפסים ומחושבים מחדש
+      try {
+        return pwApply(tr, v)
+      } catch (e) {
+        services.logError?.(e, 'pagewrite.apply')
+        return { set: DecorationSet.empty, dirty: { from: 0, to: tr.doc.content.size } }
+      }
+    }
+  },
+  props: {
+    decorations: state => pwKey.getState(state).set,
+    handleKeyDown: (view, e) => {
+      try {
+        return !!services.pageWrite?.vertical(view, e)
+      } catch (e2) {
+        services.logError?.(e2, 'pagewrite.key')
+        return false
+      }
+    }
+  }
+})
+function pwApply(tr, v) {
+  {
+    let from = Infinity,
+      to = -Infinity
+    tr.mapping.maps.forEach((map, i) =>
+      map.forEach((oS, oE, nS, nE) => {
+        const rest = tr.mapping.slice(i + 1)
+        from = Math.min(from, rest.map(nS, -1))
+        to = Math.max(to, rest.map(nE, 1))
+      })
+    )
+    if (v.dirty) {
+      from = Math.min(from, tr.mapping.map(v.dirty.from, -1))
+      to = Math.max(to, tr.mapping.map(v.dirty.to, 1))
+    }
+    return { set: v.set.map(tr.mapping, tr.doc), dirty: from <= to ? { from, to } : v.dirty }
+  }
+}
+
+export const MM = 96 / 25.4
+// ביאורים בטורים – רק בפריסת הדפסה; ברווח קבוע בין הטורים
+export const NOTE_COL_GAP = 6 * MM
+export const noteCols = sysId => (printLayoutOn() ? noteColsOf(docState.meta, sysId) : 1)
+export const ORPHANS = 2,
+  WIDOWS = 2
+// אותה רשימה ואותה הגדרה כמו המפריד בעמודים (ברירת מחדל: תורני)
+export const PW_SEPS = RULE_STYLES
+
+// הערות הנמצאות ישירות בגוף (לא ביאור בתוך ביאור), לפי הסדר
+export function topNotes(doc) {
+  const out = []
+  doc.descendants((n, pos) => {
+    if (n.type.name === 'note') {
+      out.push({ pos, id: n.attrs.id, sys: n.attrs.sys, node: n })
+      return false
+    }
+    return !n.isLeaf
+  })
+  return out
+}
+export const carrySig = c => (c ? '|' + c.n.id + '@' + c.from : '')
+// חיפוש בינארי: האינדקס הראשון שמיקומו >= pos
+export function lowerBound(arr, pos) {
+  let a = 0,
+    b = arr.length
+  while (a < b) {
+    const m = (a + b) >> 1
+    if (arr[m].pos < pos) a = m + 1
+    else b = m
+  }
+  return a
+}
+
+// שורות הכותרת של טבלה (שורות בראש הטבלה שכל התאים בהן table_header), כשהשורה ב־pos אחריהן
+export function headRows(doc, pos) {
+  let $p
+  try {
+    $p = doc.resolve(pos)
+  } catch {
+    return null
+  }
+  const table = $p.parent
+  if (!table || table.type.name !== 'table') return null
+  let count = 0
+  for (let r = 0; r < table.childCount; r++) {
+    const row = table.child(r)
+    if (row.childCount && [...Array(row.childCount).keys()].every(c => row.child(c).type.name === 'table_header'))
+      count++
+    else break
+  }
+  if (!count || $p.index() < count) return null
+  return { count, tablePos: $p.before(), sig: table.child(0).textContent.length + ':' + count }
+}

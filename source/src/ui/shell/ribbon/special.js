@@ -1,0 +1,490 @@
+// פקדים מיוחדים (גופן, גודל, צבעים, סגנון...) ועדכון מצב הכפתורים
+import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages } from '../../pages/printlayout.js'
+import { el, HEADING_FORMATS } from '../../../util.js'
+import { docState } from '../../../ctx/doc.js'
+import { userPrefs } from '../../../ctx/prefs.js'
+import { services } from '../../../ctx/services.js'
+import { editorHooks } from '../../../ctx/editor.js'
+import { events } from '../../../ctx/events.js'
+import { commands, runCommand, setMarkAttr, removeMarkType, setStyle, setHeadingDeco } from '../../../commands.js'
+import { schema } from '../../../doc/schema.js'
+import { fontSelect } from '../../../doc/fonts.js'
+import { fillStyleSelect } from '../../styles/stylelist.js'
+import { HEADING_DECOS, TEMPLATES, pageSizes, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
+import { menu } from '../../dom.js'
+import { notesSideItem } from './notes-side.js'
+import { officeLook, uiIcon } from '../../icons.js'
+import { styleGallery } from './stylegallery.js'
+import { MARGIN_MENU, applyMarginPreset, marginPresetOf, marginsDialog } from '../../dialogs/margins.js'
+
+const SIZES = [5, 6, 7, 8, 9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72]
+const COLORS = ['#000000', '#5a3d1e', '#8a1c1c', '#1d4e89', '#2d6b2d', '#6a3d8f', '#8a5a1c', '#666666']
+const HILITES = ['#fff2a8', '#ffd6a5', '#cdeccd', '#cfe3f7', '#f3d1f0', '#e8e0d0']
+
+export function special(kind, g) {
+  const view = () => docState.activeView()
+  if (kind === 'density') {
+    const button = el(
+      'button',
+      {
+        class: 'rb lblb' + (userPrefs.prefs.compactRibbon ? ' on' : ''),
+        'aria-pressed': String(userPrefs.prefs.compactRibbon),
+        title: 'החלפה בין סרגל קומפקטי לסרגל מרווח',
+        onclick: () => {
+          userPrefs.prefs.compactRibbon = !userPrefs.prefs.compactRibbon
+          userPrefs.savePrefs()
+          events.emit('ribbon')
+          document.querySelector('[data-density]')?.focus()
+        },
+        'data-density': 'true'
+      },
+      'סרגל קומפקטי'
+    )
+    return button
+  }
+  if (kind === 'font') {
+    // מוטמעים, עבריים, כל הגופנים המותקנים
+    const s = fontSelect({ empty: 'גופן…', attrs: { class: 'rsel', title: 'גופן', 'data-k': 'font' } })
+    s.addEventListener('change', () => {
+      if (s.value) setMarkAttr(schema.marks.font, { family: s.value })
+      else removeMarkType(schema.marks.font)
+      view().focus()
+    })
+    return s
+  }
+  if (kind === 'size') {
+    // כמו באופיס: בוחרים מהרשימה או מקלידים כל גודל (גם 7.5 או 100), Enter מחיל
+    const listId = 'ky-sizes'
+    if (!document.getElementById(listId))
+      document.body.append(el('datalist', { id: listId }, ...SIZES.map(z => el('option', { value: z }))))
+    const s = el('input', {
+      class: 'rsel rsize',
+      title: 'גודל (נקודות) – בחירה מהרשימה או הקלדה',
+      placeholder: 'גודל',
+      inputmode: 'decimal',
+      list: listId,
+      style: { width: '64px' },
+      'data-k': 'size'
+    })
+    const apply = () => {
+      const v = parseFloat(String(s.value).replace(',', '.'))
+      if (!s.value.trim()) removeMarkType(schema.marks.size)
+      else if (v >= 1 && v <= 400) setMarkAttr(schema.marks.size, { pt: Math.round(v * 2) / 2 })
+      else {
+        services.toast('גודל הגופן: מספר בין 1 ל־400 נקודות.')
+        return
+      }
+      view().focus()
+    }
+    s.addEventListener('change', apply)
+    s.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        apply()
+      } else if (e.key === 'Escape') view().focus()
+    })
+    return s
+  }
+  if (kind === 'color' || kind === 'highlight') {
+    const b = el('button', {
+      class: 'rb',
+      title: kind === 'color' ? 'צבע טקסט' : 'צבע רקע (מרקר)',
+      html:
+        kind === 'color'
+          ? '<span style="border-bottom:3px solid #8a1c1c">א</span>'
+          : '<span style="background:#fff2a8;padding:0 3px">א</span>'
+    })
+    b.addEventListener('mousedown', e => e.preventDefault())
+    b.addEventListener('click', () => {
+      const list = kind === 'color' ? COLORS : HILITES
+      const mark = kind === 'color' ? schema.marks.color : schema.marks.highlight
+      menu(b, [
+        ...list.map(c => ({
+          html: `<span style="display:inline-block;width:16px;height:16px;border-radius:3px;background:${c};vertical-align:middle;border:1px solid #ccc"></span> ${c}`,
+          run: () => setMarkAttr(mark, { color: c })
+        })),
+        '-',
+        { label: 'ללא', run: () => removeMarkType(mark) }
+      ])
+    })
+    return b
+  }
+  if (kind === 'lh') {
+    // ריווח שורות ופסקה כמו ב־Word (יחיד, 1.15, 1.5, כפול…; רווח לפני/אחרי; אפשרויות)
+    const b = officeLook()
+      ? el(
+          'button',
+          { class: 'rb lblb has-menu ls-btn icon-only', title: 'ריווח שורות ופסקאות', 'data-k': 'lh' },
+          el('span', { class: 'ic-s', html: uiIcon('spacing') }),
+          el('span', { class: 'lbl' }, 'ריווח'),
+          el('span', { class: 'mchev' }, '▾')
+        )
+      : el(
+          'button',
+          { class: 'rb lblb has-menu ls-btn', title: 'ריווח שורות ופסקאות', 'data-k': 'lh' },
+          el('span', { class: 'lbl' }, '↕ ריווח ▾')
+        )
+    b.addEventListener('mousedown', e => e.preventDefault())
+    const item = id => {
+      const c = commands.get(id)
+      if (!c) return null
+      const on = c.active
+        ? (() => {
+            try {
+              return !!c.active(docState.view.state)
+            } catch {
+              return false
+            }
+          })()
+        : false
+      return {
+        html: '<span class="mi-ic">' + (on ? '✓' : '') + '</span> ' + c.name.replace(/^ריווח שורות /, ''),
+        title: c.desc || '',
+        run: () => runCommand(id)
+      }
+    }
+    b.addEventListener('click', () =>
+      menu(
+        b,
+        [
+          { label: 'ריווח שורות', cls: 'mhead' },
+          ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(item),
+          '-',
+          { label: 'רווח בין פסקאות', cls: 'mhead' },
+          ...['space_before', 'space_after', 'space_none'].map(item),
+          '-',
+          item('ls_options')
+        ].filter(Boolean)
+      )
+    )
+    return b
+  }
+  if (kind === 'styles' && officeLook()) return styleGallery()
+  if (kind === 'styles' || kind === 'template') {
+    const style = kind === 'styles'
+    const label = style ? 'סגנון בגוף החיבור' : 'תבנית עמוד'
+    const select = el('select', { class: 'rsel', 'aria-label': label, 'data-k': kind })
+    // סגנונות – בשימוש במסמך / עוד סגנונות, שמות בעברית, תיאור בריחוף, ו"סגנון חדש מהפסקה"
+    if (style) {
+      fillStyleSelect(select)
+      let last = null
+      const refresh = () => {
+        const v = select.value
+        fillStyleSelect(select, v)
+      }
+      select.addEventListener('mousedown', refresh)
+      select.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' && e.altKey) refresh()
+      })
+      select.addEventListener('focus', () => {
+        last = select.value
+      })
+      select.onchange = () => {
+        if (select.value === '__new') {
+          select.value = last || ''
+          runCommand('style_new')
+          return
+        }
+        setStyle(select.value)
+      }
+    } else {
+      if (!docState.meta?.word && !docState.meta?.leaflet)
+        select.append(el('option', { value: PRINT_TPL }, PRINT_TPL_NAME))
+      for (const [id, name] of Object.entries(TEMPLATES).map(([k, v]) => [k, v.name]))
+        select.append(el('option', { value: id }, name))
+      select.value = plPrintPages() ? PRINT_TPL : docState.meta?.layout.template || 'mb'
+      select.onchange = () => services.ui.setTemplate(select.value)
+    }
+    return el('label', { class: 'labeled-control' }, el('span', { class: 'lc-text' }, label), select)
+  }
+  if (kind === 'notes' || kind === 'notesbig') {
+    const systems = (docState.meta?.systems || []).filter(s => !s.nestedOnly)
+    const picker = el('select', { 'aria-label': 'מערכת לביאור מהיר' })
+    for (const sys of systems) picker.append(el('option', { value: sys.id }, sys.name))
+    picker.value = systems.find(s => s.id === userPrefs.prefs.quickNoteSystem)?.id || systems[0]?.id || ''
+    const add = el('button', { class: 'rb lblb', disabled: !systems.length }, 'הוסף ביאור')
+    add.onmousedown = e => e.preventDefault()
+    add.onclick = () => runCommand('note:' + picker.value)
+    picker.onchange = () => {
+      userPrefs.prefs.quickNoteSystem = picker.value
+      userPrefs.savePrefs()
+      add.focus()
+    }
+    const split = el('div', { class: 'note-split' }, add, picker)
+    split.addEventListener('contextmenu', e => {
+      e.preventDefault()
+      menu({ x: e.clientX, y: e.clientY }, [
+        notesSideItem(),
+        { label: 'התאמת הסרגל…', run: () => services.ui.settings('ui') }
+      ])
+    })
+    return split
+  }
+  if (kind === 'hgallery') {
+    const wrap = el('div', { class: 'hgal' })
+    for (const [d, n] of Object.entries(HEADING_DECOS)) {
+      const it = el(
+        'div',
+        { class: 'hgal-item ky-doc', title: 'עיצוב כותרת: ' + n + ' (לחיצה ימנית: קביעה כברירת מחדל לרמה)' },
+        el('div', { class: 'hd deco-' + d, style: { fontSize: '12.5px' } }, n.split(' ')[0])
+      )
+      it.addEventListener('mousedown', e => e.preventDefault())
+      it.addEventListener('click', () => setHeadingDeco(d))
+      it.addEventListener('contextmenu', e => {
+        e.preventDefault()
+        menu(
+          { x: e.clientX, y: e.clientY },
+          [1, 2, 3, 4].map(l => ({
+            label: 'ברירת מחדל לכותרות רמה ' + l,
+            run: () => {
+              docState.meta.styles.heading[l].deco = d
+              editorHooks.metaChanged()
+            }
+          }))
+        )
+      })
+      wrap.append(it)
+    }
+    return wrap
+  }
+  if (kind === 'hnum') {
+    const wrap = el('div', {
+      style: {
+        display: 'grid',
+        gridTemplateColumns: 'auto auto auto auto',
+        gap: '3px 5px',
+        alignItems: 'center',
+        fontSize: '11.5px'
+      }
+    })
+    for (const l of [1, 2, 3, 4]) {
+      const s = el('select', { class: 'rsel', style: { height: '22px', fontSize: '12px' } })
+      for (const [k, f] of Object.entries(HEADING_FORMATS))
+        if (k !== 'hier') s.append(el('option', { value: k }, f.name))
+      s.value = docState.meta ? docState.meta.styles.heading[l].num : 'none'
+      s.addEventListener('change', () => {
+        docState.meta.styles.heading[l].num = s.value
+        editorHooks.metaChanged()
+      })
+      wrap.append(el('span', {}, 'רמה ' + l), s)
+    }
+    const hier = el(
+      'label',
+      { style: { gridColumn: 'span 4' } },
+      el('input', {
+        type: 'checkbox',
+        checked: docState.meta && docState.meta.styles.headingNumbering.hier ? true : null,
+        onchange: e => {
+          docState.meta.styles.headingNumbering.hier = e.target.checked
+          editorHooks.metaChanged()
+        }
+      }),
+      ' מספור היררכי 1.1'
+    )
+    wrap.append(hier)
+    return wrap
+  }
+  if (kind === 'pagesize') {
+    const s = el('select', { class: 'rsel', title: 'גודל עמוד' })
+    const sizes = pageSizes(docState.meta?.layout.page)
+    for (const k of Object.keys(sizes)) s.append(el('option', { value: k }, k))
+    s.value = docState.meta ? docState.meta.layout.page.size : 'A4'
+    s.addEventListener('change', () => {
+      const [w, h] = sizes[s.value]
+      Object.assign(docState.meta.layout.page, { size: s.value, w, h })
+      editorHooks.metaChanged()
+    })
+    return el('label', { class: 'lbl', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, 'עמוד', s)
+  }
+  if (kind === 'margins') {
+    // כמו "שוליים" ב־Word: שוליים מוכנים, או חלון לשוליים מותאמים (ui/dialogs/margins.js)
+    const s = el('select', { class: 'rsel', title: 'שוליים', 'aria-label': 'שוליים' })
+    const cur = docState.meta ? marginPresetOf(docState.meta.layout.page) : ''
+    for (const [n] of MARGIN_MENU) s.append(el('option', { value: n }, n))
+    if (!cur) s.append(el('option', { value: '' }, 'מותאמים'))
+    s.append(el('option', { value: '…' }, 'שוליים מותאמים…'))
+    s.value = cur
+    s.addEventListener('change', () => {
+      if (s.value === '…') {
+        s.value = cur
+        marginsDialog()
+      } else applyMarginPreset(s.value)
+    })
+    return el('label', { class: 'lbl', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, 'שוליים', s)
+  }
+  if (kind === 'pagenum') {
+    const s = el('select', { class: 'rsel', title: 'מספור עמודים' })
+    for (const [k, n] of [
+      ['bottom-center', 'מספר למטה במרכז'],
+      ['bottom-outer', 'מספר למטה בצד החיצוני'],
+      ['bottom-inner', 'מספר למטה בצד הפנימי'],
+      ['top-center', 'מספר למעלה במרכז'],
+      ['top-outer', 'מספר למעלה בצד החיצוני'],
+      ['', 'ללא מספר']
+    ])
+      s.append(el('option', { value: k }, n))
+    s.value = docState.meta ? docState.meta.layout.page.pageNum || '' : ''
+    s.addEventListener('change', () => {
+      docState.meta.layout.page.pageNum = s.value
+      editorHooks.metaChanged()
+    })
+    const f = el('select', { class: 'rsel', title: 'סוג המספרים' })
+    for (const [k, n] of [
+      ['heb', 'א ב ג'],
+      ['num', '1 2 3']
+    ])
+      f.append(el('option', { value: k }, n))
+    f.value = docState.meta ? docState.meta.layout.page.pageNumFmt : 'heb'
+    f.addEventListener('change', () => {
+      docState.meta.layout.page.pageNumFmt = f.value
+      editorHooks.metaChanged()
+    })
+    // קישוט למספר העמוד
+    const o = el('select', { class: 'rsel', title: 'קישוט מספר העמוד' })
+    for (const [k, n] of [
+      ['', 'א'],
+      ['dash', '– א –'],
+      ['dots', '• א •'],
+      ['diamond', '◆ א ◆'],
+      ['leaf', '❦ א ❧'],
+      ['star', '✶ א ✶'],
+      ['tilde', '~ א ~'],
+      ['paren', '(א)'],
+      ['bracket', '[א]']
+    ])
+      o.append(el('option', { value: k }, n))
+    o.value = docState.meta?.layout.page.pageNumOrn || ''
+    o.addEventListener('change', () => {
+      docState.meta.layout.page.pageNumOrn = o.value
+      editorHooks.metaChanged()
+    })
+    return el('div', { style: { display: 'flex', gap: '3px' } }, s, f, o)
+  }
+  if (kind === 'header') {
+    const s = el('select', { class: 'rsel', title: 'כותרת רצה' })
+    for (const [k, n] of [
+      ['auto', 'כותרת רצה: הפרק הנוכחי'],
+      ['book', 'כותרת רצה: שם הספר / הפרק'],
+      ['title', 'כותרת רצה: שם החיבור'],
+      ['none', 'ללא כותרת רצה']
+    ])
+      s.append(el('option', { value: k }, n))
+    const P = docState.meta ? docState.meta.layout.page : {}
+    s.value = P.header === false ? 'none' : P.headerText || 'auto'
+    s.addEventListener('change', () => {
+      if (s.value === 'none') P.header = false
+      else {
+        P.header = true
+        P.headerText = s.value
+      }
+      editorHooks.metaChanged()
+    })
+    return s
+  }
+  if (kind === 'bookspacing') {
+    // ריווח הספר (גוף, ביאורים ומדורים) בבחירה אחת
+    const s = el('select', {
+      class: 'rsel',
+      title: 'ריווח השורות והפסקאות של כל החיבור (הסגנונות והמדורים)',
+      'data-k': 'bookspacing'
+    })
+    const cur = docState.meta ? bookSpacingOf(docState.meta) : 'sefer'
+    if (!cur) s.append(el('option', { value: '' }, 'ריווח: מותאם אישית'))
+    for (const [k, v] of Object.entries(BOOK_SPACING)) s.append(el('option', { value: k }, 'ריווח: ' + v.name))
+    s.value = cur
+    s.addEventListener('change', () => {
+      if (s.value) runCommand('book_spacing_' + s.value)
+    })
+    return s
+  }
+  if (kind === 'profile') {
+    const s = el('select', { class: 'rsel', title: 'פרופיל הפקה – אילו מדורים יוצגו' })
+    for (const p of docState.meta ? docState.meta.profiles : [])
+      s.append(el('option', { value: p.id }, 'פרופיל: ' + p.name))
+    s.value = docState.meta ? docState.meta.profile : 'full'
+    s.addEventListener('change', () => {
+      docState.meta.profile = s.value
+      editorHooks.metaChanged()
+    })
+    return s
+  }
+  if (kind === 'theme') {
+    const s = el('select', { class: 'rsel', title: 'ערכת צבעים' })
+    for (const [k, n] of [
+      ['light', 'בהיר'],
+      ['sepia', 'קלף'],
+      ['dark', 'כהה']
+    ])
+      s.append(el('option', { value: k }, 'ערכה: ' + n))
+    s.value = userPrefs.prefs.theme
+    s.addEventListener('change', () => {
+      userPrefs.prefs.theme = s.value
+      userPrefs.savePrefs()
+      services.applyTheme()
+    })
+    return s
+  }
+  return null
+}
+
+export function updateActive() {
+  const v = docState.view
+  if (!v) return
+  const state = docState.activeView().state
+  document.querySelectorAll('.ribbon [data-cmd]').forEach(b => {
+    const c = commands.get(b.dataset.cmd)
+    if (c && c.active) {
+      try {
+        b.classList.toggle('on', !!c.active(c.group === 'פסקה' || c.group === 'ליטוש' ? v.state : state))
+      } catch (e) {}
+    }
+  })
+  // סגנון פסקה נוכחי
+  const $f = v.state.selection.$from
+  let cur = null,
+    block = null
+  for (let d = $f.depth; d >= 0; d--) {
+    const n = $f.node(d)
+    if (n.isTextblock) {
+      cur =
+        n.type.name === 'heading'
+          ? 'h' + n.attrs.level
+          : n.attrs.style || docState.meta?.settings.defaultStyle || 'body'
+      block = n
+      break
+    }
+  }
+  document.querySelectorAll('.ribbon [data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === cur))
+  document.querySelectorAll('.ribbon select[data-k=styles]').forEach(s => {
+    s.value = cur || ''
+    s.disabled = !!docState.activeInner
+  })
+  // גופן וגודל נוכחיים
+  const marks = state.selection.empty
+    ? state.storedMarks || state.selection.$from.marks()
+    : state.selection.$from.marks()
+  const fm = marks.find(m => m.type.name === 'font'),
+    sm = marks.find(m => m.type.name === 'size')
+  // בלי עיצוב ישיר – הגופן והגודל של הפסקה או של הסגנון שלה
+  const look = blockLook(block)
+  const family = fm ? fm.attrs.family : look.font || ''
+  const pt = sm ? sm.attrs.pt : look.size || ''
+  document.querySelectorAll('.ribbon select[data-k=font]').forEach(s => {
+    if (family && ![...s.options].some(o => o.value === family)) s.append(el('option', { value: family }, family))
+    s.value = family
+  })
+  document.querySelectorAll('.ribbon [data-k=size]').forEach(s => {
+    if (s !== document.activeElement) s.value = pt === '' ? '' : String(pt)
+  })
+}
+
+/** הגופן והגודל של פסקה בלי עיצוב תווים: מאפייני הפסקה, ואחריהם הסגנון שלה */
+function blockLook(block) {
+  const meta = docState.meta
+  if (!block || !meta) return {}
+  const st =
+    block.type.name === 'heading'
+      ? meta.styles.heading?.[block.attrs.level]
+      : meta.styles.para?.[block.attrs.style || meta.settings.defaultStyle || 'body']
+  return { font: block.attrs.font || st?.font || '', size: block.attrs.size || st?.size || '' }
+}

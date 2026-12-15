@@ -1,5 +1,5 @@
 // העורך הראשי: מצב ProseMirror, תוספים, טיפול בעסקאות ועדכון כל הרכיבים אחרי שינוי
-import { EditorState, Plugin } from 'prosemirror-state'
+import { EditorState, Plugin, NodeSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { history } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
@@ -7,7 +7,11 @@ import { baseKeymap } from 'prosemirror-commands'
 import { dropCursor } from 'prosemirror-dropcursor'
 import { gapCursor } from 'prosemirror-gapcursor'
 import { tableEditing } from 'prosemirror-tables'
-import { app } from '../ctx.js'
+import { docState } from '../ctx/doc.js'
+import { userPrefs } from '../ctx/prefs.js'
+import { services } from '../ctx/services.js'
+import { editorHooks } from '../ctx/editor.js'
+import { events } from '../ctx/events.js'
 import { el } from '../util.js'
 import { schema } from '../doc/schema.js'
 import { gapPlugin } from './linebox.js'
@@ -19,8 +23,20 @@ import { ImageView } from './imageview.js'
 import { findPlugin } from '../ui/shell/find.js'
 import { bidiPlugin } from './bidi.js'
 import { pageWritePlugin } from '../ui/pages/pagewrite.js'
+import { plColsPlugin } from '../ui/pages/pagewrite/cols.js'
+import { colsTagPlugin } from './colstag.js'
+import { refViews } from '../ui/pages/pagewrite/refs.js'
 import { wordNumPlugin } from '../word/wordmode.js'
 import { leafletPlugin } from '../leaflet/plugin.js'
+import { autoListPlugin } from './autolist.js'
+import { bracketLivePlugin } from './bracketlive.js'
+import { fixedFormatPlugin } from './fixedformat.js'
+import { styleSelectPlugin } from './styleselect.js'
+import { navHistoryPlugin } from './navhistory.js'
+import { refsPlugin } from './xref.js'
+import { tabStopsPlugin } from './tabstops.js'
+import { commentsPlugin } from './comments.js'
+import { typingAlignPlugin } from './paracarry.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
 import { docCSS } from '../doc/docstyles.js'
 import * as F from '../io/fileops.js'
@@ -39,12 +55,30 @@ export class DocumentEditor {
       idPlugin,
       numberingPlugin,
       orphanPlugin,
-      findPlugin, gapPlugin, bidiPlugin, pageWritePlugin, wordNumPlugin(), leafletPlugin,
+      findPlugin,
+      gapPlugin,
+      bidiPlugin,
+      pageWritePlugin,
+      plColsPlugin,
+      colsTagPlugin,
+      wordNumPlugin(),
+      leafletPlugin,
       new Plugin({ props: ImageView.props() }),
+      autoListPlugin,
+      bracketLivePlugin,
+      fixedFormatPlugin,
+      navHistoryPlugin,
+      refsPlugin,
+      tabStopsPlugin,
+      commentsPlugin,
+      styleSelectPlugin, // בחירה לפי סגנון
+      typingAlignPlugin // שורה אחרונה במרכז – לא בזמן ההקלדה (editor/paracarry.js)
     ]
   }
 
-  static makeState(doc, orphans) { return EditorState.create({ doc, plugins: DocumentEditor.plugins(), orphans }) }
+  static makeState(doc, orphans) {
+    return EditorState.create({ doc, plugins: DocumentEditor.plugins(), orphans })
+  }
 
   constructor(paper) {
     this.paper = paper
@@ -54,33 +88,62 @@ export class DocumentEditor {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),
       nodeViews: DocumentEditor.nodeViews(),
-      attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: app.prefs?.spellcheck ? 'true' : 'false' }),
-      handleTextInput: (view, from, to, text) => app.triggerInput(view, text),
-      transformPasted: app.transformPasted,
-      transformCopied: slice => app.transformCopied(slice),
-      handlePaste: app.handlePaste,
-      // 3.1: לחיצה כפולה על מפריד – עריכת הכיתוב והמראה
+      attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false' }),
+      handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
+      transformPasted: editorHooks.transformPasted,
+      transformPastedHTML: html => editorHooks.transformPastedHTML(html),
+      transformCopied: slice => editorHooks.transformCopied(slice),
+      handlePaste: editorHooks.handlePaste,
+      // לחיצה כפולה על מפריד – עריכת הכיתוב והמראה
       handleDoubleClickOn: (view, pos, node, nodePos, e, direct) => {
-        if (node.type.name !== 'divider' || !direct) return false
-        import('../ui/dividerdlg.js').then(m => m.dividerDialog(nodePos))
-        return true
+        if (!direct) return false
+        if (node.type.name === 'divider') {
+          import('../ui/dividerdlg.js').then(m => m.dividerDialog(nodePos))
+          return true
+        }
+        if (node.type.name === 'index_block') {
+          import('../ui/dialogs/refs.js').then(m => m.indexDialog(nodePos))
+          return true
+        }
+        if (node.type.name === 'toc') {
+          import('../ui/dialogs/refs.js').then(m => m.tocDialog(nodePos))
+          return true
+        }
+        if (node.type.name === 'xref' || node.type.name === 'index_entry') {
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)))
+          import('../ui/dialogs/refs.js').then(m => (node.type.name === 'xref' ? m.xrefDialog() : m.indexEntryDialog()))
+          return true
+        }
+        if (node.type.name === 'section_break') {
+          import('../ui/dialogs/section.js').then(m => m.sectionDialog(nodePos))
+          return true
+        }
+        return false
       },
       handleDOMEvents: {
-        mouseover: (view, e) => { this.highlightAnchor(e); return false },
-        focus() { app.emit('selection'); return false },
-      },
+        mouseover: (view, e) => {
+          this.highlightAnchor(e)
+          return false
+        },
+        focus() {
+          events.emit('selection')
+          return false
+        }
+      }
     })
   }
 
-  static nodeViews() { return { note: (n, v, g) => new NoteView(n, v, g), image: (n, v, g) => new ImageView(n, v, g) } }
+  static nodeViews() {
+    return { note: (n, v, g) => new NoteView(n, v, g), image: (n, v, g) => new ImageView(n, v, g), ...refViews }
+  } // refViews – מספרי עמודים בפריסת הדפסה
 
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)
   install() {
-    app.view = this.view
-    app.makeState = DocumentEditor.makeState
-    app.refreshNodeViews = () => this.refreshNodeViews()
-    app.applyDocCSS = () => this.applyDocCSS()
-    app.metaChanged = options => this.metaChanged(options)
+    docState.view = this.view
+    editorHooks.makeState = DocumentEditor.makeState
+    editorHooks.refreshNodeViews = () => this.refreshNodeViews()
+    editorHooks.applyDocCSS = () => this.applyDocCSS()
+    editorHooks.metaChanged = options => this.metaChanged(options)
     return this
   }
 
@@ -88,25 +151,36 @@ export class DocumentEditor {
     const view = this.view
     const before = view.state
     const metadata = tr.steps.filter(s => s instanceof MetadataStep).at(-1)
-    if (metadata && app.tab) {
-      if (JSON.stringify(app.tab.meta) !== metadata.after) Object.assign(app.tab.meta, JSON.parse(metadata.after))
-      app.tab.metaSnapshot = metadata.after
+    if (metadata && docState.tab) {
+      if (JSON.stringify(docState.tab.meta) !== metadata.after)
+        Object.assign(docState.tab.meta, JSON.parse(metadata.after))
+      docState.tab.metaSnapshot = metadata.after
       tr.setMeta('metaChanged', true)
     }
     const ns = before.apply(tr)
     if (tr.selectionSet || ns.doc !== before.doc) schedulePlace()
     view.updateState(ns)
-    if (app.tab) app.tab.state = ns
-    // 2.11: מה שקורה אחרי העדכון (טיוטה, עימוד, תצוגות) לא יכול לעצור את העריכה עצמה
+    if (docState.tab) docState.tab.state = ns
+    // מה שקורה אחרי העדכון (טיוטה, עימוד, תצוגות) לא יכול לעצור את העריכה עצמה
     try {
       if (ns.doc !== before.doc || tr.getMeta(orphanKey)) {
-        F.markChanged()
-        app.emit('doc')
-        app.pv.schedule()
+        if (!tr.getMeta('xrefRefresh')) F.markChanged() // רענון טקסט ההפניות אינו שינוי של המשתמש
+        events.emit('doc', tr)
+        services.pv.schedule()
       }
-      if (metadata) { this.applyDocCSS(); invalidateKeys(); if (!tr.getMeta('keepEditors')) this.refreshNodeViews(); refreshNoteLabels(); F.markChanged(); app.emit('meta'); app.pv.schedule() }
-    } catch (e) { app.logError?.(e, 'dispatch') }
-    app.emit('selection')
+      if (metadata) {
+        this.applyDocCSS()
+        invalidateKeys()
+        if (!tr.getMeta('keepEditors')) this.refreshNodeViews()
+        refreshNoteLabels()
+        F.markChanged()
+        events.emit('meta')
+        services.pv.schedule()
+      }
+    } catch (e) {
+      services.logError?.(e, 'dispatch')
+    }
+    events.emit('selection')
   }
 
   // מעבר עכבר על מספר ביאור מדגיש את העוגן שלו
@@ -116,14 +190,23 @@ export class DocumentEditor {
     if (r) this.paper.querySelectorAll(`.ky-anchor[data-anchor="${r.dataset.nid}"]`).forEach(x => x.classList.add('hl'))
   }
 
-  refreshNodeViews() { this.view.setProps({ nodeViews: DocumentEditor.nodeViews() }) }
-  applyDocCSS() { this.styleEl.textContent = docCSS(app.meta, '.ky-doc') }
+  refreshNodeViews() {
+    this.view.setProps({ nodeViews: DocumentEditor.nodeViews() })
+  }
+  applyDocCSS() {
+    this.styleEl.textContent = docCSS(docState.meta, '.ky-doc')
+  }
 
   // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו)
   metaChanged({ keepEditors = false } = {}) {
-    const next = JSON.stringify(app.meta)
-    const old = app.tab.metaSnapshot || next
-    if (old !== next) this.view.dispatch(this.view.state.tr.step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors))
-    else { this.applyDocCSS(); app.emit('meta'); app.pv.schedule() }
+    const next = JSON.stringify(docState.meta)
+    const old = docState.tab.metaSnapshot || next
+    if (old !== next)
+      this.view.dispatch(this.view.state.tr.step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors))
+    else {
+      this.applyDocCSS()
+      events.emit('meta')
+      services.pv.schedule()
+    }
   }
 }
