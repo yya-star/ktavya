@@ -128,13 +128,13 @@ export function editStyleCard(entry) {
     placeholder: 'כרגיל',
     'aria-label': 'גודל הדיבור המתחיל (%)'
   })
+  // שלושת הפקדים בשורה אחת (07d-format.css); הגודל וסימן האחוז לא נפרדים בשבירת שורה
   const leadLook = el(
     'div',
-    { class: 'lead-look', style: { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' } },
+    { class: 'lead-look' },
     leadBold,
     leadFont,
-    leadSize,
-    '%'
+    el('span', { class: 'lead-size' }, leadSize, '%')
   )
   const leadLookOn = () => (leadLook.hidden = !lead.value)
   lead.addEventListener('change', leadLookOn)
@@ -149,24 +149,14 @@ export function editStyleCard(entry) {
         'עיצוב הדיבור המתחיל',
         leadLook
       ),
-      el(
-        'label',
-        { style: { flexDirection: 'row', gap: '6px', alignItems: 'center' } },
-        lastCenter,
-        'שורה אחרונה במרכז'
-      )
+      el('label', { class: 'page-check' }, lastCenter, 'שורה אחרונה במרכז')
     )
   if (para)
     form.append(
       el('label', {}, 'ריווח שורות (מכפיל)', leading),
       el('label', {}, 'רווח לפני (נק׳)', before),
       el('label', {}, 'רווח אחרי (נק׳)', after),
-      el(
-        'label',
-        { style: { flexDirection: 'row', gap: '6px', alignItems: 'center' } },
-        ctx,
-        'בלי רווח בין פסקאות בסגנון הזה'
-      )
+      el('label', { class: 'page-check' }, ctx, 'בלי רווח בין פסקאות בסגנון הזה')
     )
   // טורים לסגנון – כל רצף פסקאות בסגנון הזה נכנס לטורים (בתבנית "רגיל"; ב־Word – מקטע רציף לפני ואחרי)
   // גם לכותרות – "ברוחב מלא" = הכותרת מעל הטורים (והטורים שלפניה מתאזנים), עד 6 טורים

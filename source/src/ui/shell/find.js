@@ -209,6 +209,7 @@ export class FindBar {
     this.invalidPattern = false
     this.multi = null
     this.multiToken = 0
+    this.pane = pane
     this.build(pane)
     this.refresh = debounce(() => {
       if (this.box.classList.contains('open')) this.ensureCurrent()
@@ -220,15 +221,27 @@ export class FindBar {
         e.preventDefault()
         this.step(e.shiftKey ? -1 : 1)
       }
-      if (e.key === 'Escape') this.close()
     })
     this.r.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault()
         this.replaceOne()
       }
-      if (e.key === 'Escape') this.close()
     })
+    // Esc סוגר מכל מקום בשורה (גם מתיבת סימון, מרשימה או מכפתור), לא רק משדות הטקסט
+    this.box.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      e.stopPropagation()
+      this.close()
+    })
+    // מיקום מחדש כשגודל החלוניות משתנה (מחיצה, חלונית צד, מעבר בין תצוגות)
+    this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.isOpen() && this.place()) : null
+    this.onResize = () => this.isOpen() && this.place()
+  }
+
+  isOpen() {
+    return this.box.classList.contains('open')
   }
 
   build(pane) {
@@ -254,7 +267,7 @@ export class FindBar {
     const opt = (k, label) =>
       el(
         'label',
-        {},
+        { class: 'fopt' },
         el('input', {
           type: 'checkbox',
           checked: o[k] || null,
@@ -263,14 +276,14 @@ export class FindBar {
             this.doSearch()
           }
         }),
-        ' ' + label
+        el('span', {}, label)
       )
     // "מיוחד ▾": הוספת סימן מיוחד במקום הסמן בשדה
     const specials = (input, list) => {
       const s = el(
         'select',
         { class: 'rsel', title: 'סימנים מיוחדים', 'aria-label': 'סימנים מיוחדים' },
-        el('option', { value: '' }, 'מיוחד ▾'),
+        el('option', { value: '' }, 'מיוחד'),
         ...list.map(([k, v]) => el('option', { value: k }, v + ' ' + k))
       )
       s.onchange = () => {
@@ -286,13 +299,14 @@ export class FindBar {
       }
       return s
     }
+    // שורת ההחלפה: שדה, סימנים מיוחדים, החלפה אחת והחלפת הכול
     this.rowR = el(
       'div',
-      { class: 'fr' },
+      { class: 'fr frepl' },
       r,
       specials(r, REPLACE_SPECIALS),
-      el('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'החלף'),
-      el('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'החלף הכול')
+      el('button', { class: 'btn sm', type: 'button', onclick: () => this.replaceOne() }, 'החלף'),
+      el('button', { class: 'btn sm', type: 'button', onclick: () => this.replaceAll() }, 'החלף הכול')
     )
     this.fmtRow = el('div', { class: 'ffmt', hidden: true })
     this.fmtBtn = el('button', { class: 'btn sm', title: 'חיפוש לפי עיצוב והחלפה בעיצוב', type: 'button' }, 'עיצוב ▾')
@@ -303,28 +317,31 @@ export class FindBar {
     }
     this.toggle = el(
       'button',
-      { class: 'btn sm ftoggle', title: 'הצגת שורת ההחלפה (Ctrl+H)', 'aria-expanded': 'false' },
+      { class: 'btn sm ftoggle', type: 'button', title: 'הצגת שורת ההחלפה (Ctrl+H)', 'aria-expanded': 'false' },
       'החלפה ▾'
     )
     this.toggle.onclick = () => {
       this.showReplacement(this.rowR.style.display === 'none')
       ;(this.rowR.style.display === 'none' ? q : r).focus()
     }
+    const iconBtn = (label, title, onclick) =>
+      el('button', { class: 'btn sm fic', type: 'button', title, 'aria-label': title, onclick }, label)
+    // שורה ראשונה: השדה, הקודם/הבא וסגירה. השדה מתכווץ, והכפתורים תמיד גלויים בתוך החלון
+    // (עד 3.61 כפתורי "החלפה" ו"עיצוב" ישבו כאן, השורה גלשה מעבר לקצה החלון וכפתור הסגירה נחתך)
     this.box = el(
       'div',
-      { class: 'findbar' },
+      { class: 'findbar', role: 'search', 'aria-label': 'חיפוש והחלפה' },
       el(
         'div',
-        { class: 'fr' },
+        { class: 'fr fmain' },
         q,
         specials(q, FIND_SPECIALS),
-        this.toggle,
-        this.fmtBtn,
-        el('button', { class: 'btn sm', title: 'הקודם (Shift+Enter)', onclick: () => this.step(-1) }, '▲'),
-        el('button', { class: 'btn sm', title: 'הבא (Enter)', onclick: () => this.step(1) }, '▼'),
-        el('button', { class: 'btn sm', title: 'סגירה (Esc)', onclick: () => this.close() }, '✕')
+        iconBtn('▲', 'הקודם (Shift+Enter)', () => this.step(-1)),
+        iconBtn('▼', 'הבא (Enter)', () => this.step(1)),
+        iconBtn('✕', 'סגירה (Esc)', () => this.close())
       ),
       this.rowR,
+      el('div', { class: 'fr ftools' }, this.toggle, this.fmtBtn, this.count),
       this.fmtRow,
       el(
         'div',
@@ -335,23 +352,53 @@ export class FindBar {
         opt('cs', 'רישיות'),
         opt('regex', 'ביטוי רגולרי'),
         opt('notes', 'כולל הערות'),
-        opt('finals', 'אותיות סופיות כרגילות'),
+        opt('finals', 'אותיות סופיות כרגילות')
+      ),
+      el(
+        'div',
+        { class: 'fr fscope' },
         scopeSel,
         el(
           'button',
-          { class: 'btn sm', title: 'בחירה של כל התוצאות, כדי לעצב את כולן', onclick: () => this.selectAll(false) },
+          {
+            class: 'btn sm',
+            type: 'button',
+            title: 'בחירה של כל התוצאות, כדי לעצב את כולן',
+            onclick: () => this.selectAll(false)
+          },
           'בחירת כל התוצאות'
         ),
         el(
           'button',
-          { class: 'btn sm', title: 'בחירה של כל הפסקאות שיש בהן תוצאה', onclick: () => this.selectAll(true) },
+          {
+            class: 'btn sm',
+            type: 'button',
+            title: 'בחירה של כל הפסקאות שיש בהן תוצאה',
+            onclick: () => this.selectAll(true)
+          },
           'בחירת הפסקאות'
-        ),
-        this.count
+        )
       ),
       this.res
     )
-    pane.append(this.box)
+    // החלון יושב על סביבת העבודה ולא בתוך חלונית הכתיבה: כך הוא לא נגלל עם הטקסט,
+    // ונשאר גלוי גם כשחלונית הכתיבה מוסתרת (תצוגת עמודים, כתיבה על הדף)
+    ;(pane.parentElement || pane).append(this.box)
+  }
+
+  // מעל הפינה העליונה של חלונית הכתיבה; כשהיא מוסתרת – מעל חלונית העמודים, מתחת לשורת הכלים שלה
+  place() {
+    const host = this.box.parentElement
+    if (!host) return
+    const shown = p => p && p.isConnected && !p.classList.contains('hidden') && p.offsetWidth > 120
+    const target = [this.pane, host.querySelector(':scope > .pages-pane')].find(shown)
+    const h = host.getBoundingClientRect(),
+      r = target ? target.getBoundingClientRect() : h
+    const head = target?.querySelector(':scope > .pages-head')
+    const style = this.box.style
+    style.top = Math.round(r.top - h.top + (head ? head.offsetHeight : 0) + 8) + 'px'
+    style.left = Math.round(r.left - h.left + 12) + 'px'
+    style.maxWidth = Math.max(260, Math.round(r.width - 24)) + 'px'
   }
 
   showReplacement(show) {
@@ -700,6 +747,13 @@ export class FindBar {
   open(withReplace) {
     const wasOpen = this.box.classList.contains('open')
     this.box.classList.add('open')
+    this.place()
+    if (!wasOpen) {
+      window.addEventListener('resize', this.onResize)
+      if (this.ro)
+        for (const n of [this.box.parentElement, this.pane, document.querySelector('.pages-pane')])
+          n && this.ro.observe(n)
+    }
     if (withReplace || !wasOpen) this.showReplacement(!!withReplace)
     const sel = docState.view.state.selection,
       q = this.q
@@ -718,6 +772,8 @@ export class FindBar {
   close() {
     this.multiToken++
     this.box.classList.remove('open')
+    window.removeEventListener('resize', this.onResize)
+    this.ro?.disconnect()
     this.hits = []
     this.cur = -1
     this.mark([], -1)

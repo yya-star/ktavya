@@ -423,7 +423,8 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '') {
   }
   n.addEventListener('change', apply)
   show()
-  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' } }, s, n, unit)
+  // עיצוב: .indent-ctl ב־07e-dialogs.css (בחלון הסגנון – הבורר והמידה בשורה אחת)
+  return el('div', { class: 'indent-ctl' }, s, n, unit)
 }
 // עדכון סגנון הפסקה לפי ההגדרות המקומיות שלה (כמו "עדכן סגנון כך שיתאים לבחירה" ב־Word)
 const STYLE_FROM_PARA = {

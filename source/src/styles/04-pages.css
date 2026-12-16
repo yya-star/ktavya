@@ -623,8 +623,12 @@ section.titlepage.tp-full {
   grid-column: 1/-1;
   color: #983d31;
 }
-.page-setup .page-check input {
+/* תיבת סימון בטופס: בגודל הטבעי שלה, צמודה לטקסט (רוחב 100% של שדה הרחיק אותה למרכז התא) */
+.page-setup input:is([type='checkbox'], [type='radio']) {
+  flex: none;
   width: auto;
+  margin: 0;
+  padding: 0;
 }
 .box-runs {
   display: grid;

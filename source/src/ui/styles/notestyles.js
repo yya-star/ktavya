@@ -9,7 +9,7 @@ import { dialog } from '../dom.js'
 
 const check = (on, text) => {
   const box = el('input', { type: 'checkbox', checked: on ? true : null })
-  return [box, el('label', { style: { flexDirection: 'row', gap: '6px', alignItems: 'center' } }, box, text)]
+  return [box, el('label', { class: 'page-check' }, box, text)]
 }
 
 export function describeSystem(sys) {

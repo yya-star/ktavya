@@ -589,3 +589,31 @@
   background: #444;
   flex: none;
 }
+/* עריכת סגנון: עיצוב הדיבור המתחיל – הדגשה, גופן וגודל בשורה אחת, הגודל וסימן האחוז יחד.
+   בלי דיבור המתחיל הפקדים מוסתרים, והתא נשאר שמור כדי שהטופס לא יקפוץ */
+.page-setup .lead-look {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.page-setup .lead-look[hidden] {
+  display: none;
+}
+.page-setup label:has(> .lead-look[hidden]) {
+  visibility: hidden;
+}
+.page-setup .lead-look > select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.page-setup .lead-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+.page-setup .lead-size input {
+  width: 72px;
+}

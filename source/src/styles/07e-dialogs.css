@@ -72,6 +72,7 @@
   width: min(640px, 96vw);
 }
 .dlg-head {
+  flex: none;
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -81,7 +82,10 @@
 .dlg-head h2 {
   margin: 0;
   font-size: 16px;
+  line-height: 1.35;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--acc);
 }
 .dlg-x {
@@ -96,6 +100,8 @@
   flex: 1;
 }
 .dlg-foot {
+  flex: none;
+  flex-wrap: wrap;
   padding: 10px 16px;
   border-top: 1px solid var(--line);
   display: flex;
@@ -255,18 +261,22 @@
   display: inline-block;
   width: 22px;
 }
-/* חיפוש */
+/* חיפוש: החלון יושב על סביבת העבודה (.main), ו־find.js קובע לו top/left/max-width מעל החלונית הגלויה */
 .findbar {
   position: absolute;
   top: 8px;
   left: 16px;
   z-index: 60;
+  box-sizing: border-box;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-  padding: 8px;
-  width: 360px;
+  padding: 8px 10px;
+  width: 420px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
   display: none;
   flex-direction: column;
   gap: 6px;
@@ -274,26 +284,79 @@
 .findbar.open {
   display: flex;
 }
+/* כל שורה: הפקדים מתכווצים בתוך החלון ולא נדחקים אל מחוץ לו */
 .findbar .fr {
   display: flex;
   gap: 4px;
   align-items: center;
+  min-width: 0;
+}
+.findbar .fr > * {
+  flex: none;
+}
+.findbar :is(input[type='text'], .rsel, .btn) {
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
 }
 .findbar input[type='text'] {
-  flex: 1;
-  height: 28px;
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 0 6px;
   font-family: 'Frank Ruhl Libre', serif;
   font-size: 14px;
 }
-.findbar .fopts {
-  display: flex;
+.findbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.findbar .btn.fic {
+  width: 28px;
+  padding: 0;
+  font-size: 12px;
+}
+.findbar .fmain .rsel,
+.findbar .frepl .rsel {
+  width: 78px;
+}
+.findbar .ftools {
   flex-wrap: wrap;
-  gap: 8px;
+}
+.findbar .ftools .fcount {
+  margin-inline-start: auto;
+}
+.findbar .fscope {
+  flex-wrap: wrap;
+}
+.findbar .fscope .rsel {
+  flex: 1 1 150px;
+  max-width: none;
+}
+/* תיבת הסימון צמודה לטקסט שלה; שני טורים, ובחלון צר – טור אחד */
+.findbar .fopts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 12px;
   font-size: 12px;
   color: var(--muted);
+}
+.findbar .fopt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+}
+.findbar .fopt input {
+  flex: none;
+  width: auto;
+  margin: 0;
 }
 .findbar .ffmt {
   display: grid;
@@ -303,20 +366,32 @@
 .findbar .ffmt .fr {
   flex-wrap: wrap;
 }
+.findbar .ffmt .fr > .rsel {
+  flex: 1 1 130px;
+  max-width: none;
+}
 .findbar .ffmt .flab {
   min-width: 84px;
   font-weight: 600;
+}
+.findbar .ffmt .hint {
+  margin: 0;
 }
 .findbar .fcount {
   font-size: 12px;
   color: var(--muted);
   min-width: 60px;
+  text-align: end;
 }
 .findbar .fres {
-  max-height: 180px;
+  flex: none;
+  max-height: 300px;
   overflow: auto;
   font-size: 12.5px;
   font-family: 'Frank Ruhl Libre', serif;
+}
+.findbar .fres:empty {
+  display: none;
 }
 .findbar .fres div {
   padding: 3px 5px;
@@ -408,10 +483,6 @@
   }
   .sec-grid {
     grid-template-columns: auto 1fr;
-  }
-  .findbar {
-    width: calc(100% - 24px);
-    left: 12px;
   }
 }
 .flow-piece p {
@@ -697,12 +768,6 @@
   color: var(--muted);
   padding: 2px 6px;
 }
-.findbar .rsel {
-  height: 24px;
-}
-.findbar .fres {
-  max-height: 300px;
-}
 .outline.hidden {
   display: flex !important;
   width: 0 !important;
@@ -912,6 +977,8 @@ body.focus .side-resizer {
 .page-setup label {
   display: grid;
   gap: 4px;
+  align-content: start;
+  min-width: 0;
 }
 #print-root.preparing-sheets {
   display: block;
@@ -921,10 +988,34 @@ body.focus .side-resizer {
   visibility: hidden;
   pointer-events: none;
 }
-.page-setup .page-check {
+/* הזחה מיוחדת (dialogs/paragraph.js specialIndentCtl): בורר, מידה ו־em */
+.indent-ctl {
   display: flex;
+  gap: 4px;
   align-items: center;
+  flex-wrap: wrap;
+}
+.page-setup .indent-ctl {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.page-setup .indent-ctl > select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.page-setup .indent-ctl > input {
+  flex: none;
+}
+/* תיבת סימון והטקסט שלה באותה שורה, בגובה השדות שבתא הסמוך – בכל חלון שבנוי על page-setup */
+.page-setup label:is(.page-check, :has(> input:is([type='checkbox'], [type='radio']))) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
   gap: 6px;
+  align-self: end;
+  min-height: 30px;
 }
 .box-runs label {
   display: grid;
