@@ -1,0 +1,584 @@
+// @ts-check
+// פתיחה: Word, קבצי ktav/טקסט, מסמך חדש, טיוטות וגרסאות
+import { styleMapSection, applyStyleMap } from './stylemap.js'
+import { restoreDraftTab } from './restore.js'
+import { sameTarget } from './target.js'
+import { saving } from './save.js'
+import { sha256 } from './content.js'
+import { DOMParser as PMDOMParser, DOMSerializer } from 'prosemirror-model'
+import { TextSelection } from 'prosemirror-state'
+import { schema } from '../../doc/schema.js'
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { services } from '../../ctx/services.js'
+import { events } from '../../ctx/events.js'
+import { newDocMeta, ensureSystemsAssigned, applyBookPreset } from '../../doc/model.js'
+import {
+  serializeTab,
+  parseFile,
+  FileError,
+  salvageText,
+  store,
+  canFS,
+  downloadText,
+  pickFileInput
+} from '../storage.js'
+import { orphanKey } from '../../editor/plugins.js'
+import { el, newId } from '../../util.js'
+import { dialog, promptDlg, toast } from '../../ui/dom.js'
+import { closeNote } from '../../editor/notes.js'
+import { MetadataStep } from '../../editor/metastep.js'
+import { readDocx } from '../docx.js'
+import { sampleDoc } from '../../doc/sample.js'
+import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
+import { FSA, safeName } from './picker.js'
+import { addTab, closeTab, emptyDoc, makeTab, switchTab } from './tabs.js'
+import { latestDraft, saveDraft } from './drafts.js'
+import { applyNewDocLayout } from '../../ui/pages/printlayout.js'
+
+// בודקים שוב את הלשונית המקורית אחרי ההשוואה (האסינכרונית) של זהות הקובץ בדפדפן.
+async function findSource(source, bridge = false) {
+  if (!source) return null
+  for (const tab of [...docState.tabs]) {
+    if (bridge ? !tab.fromWord : !tab.meta.word) continue
+    const key = bridge ? 'importSource' : 'handle'
+    const original = tab[key],
+      revision = tab.revision
+    if (await sameTarget(source, original)) return { tab, key, original, revision }
+  }
+  return null
+}
+function replaceable(match) {
+  if (!match) return false
+  const { tab, key, original, revision } = match
+  return (
+    docState.tabs.includes(tab) && tab[key] === original && !tab.dirty && !saving.has(tab) && tab.revision === revision
+  )
+}
+
+export async function openWord(file, handle = null, buffer = null) {
+  buffer = buffer || (await file.arrayBuffer())
+  const bytes = new Uint8Array(buffer.slice(0))
+  const result = await readDocx(buffer, { word: true })
+  const wordHash = handle ? await sha256(bytes) : null
+  const match = await findSource(handle)
+  const prev = replaceable(match) ? match.tab : null
+  if (match && !prev) handle = null
+  const name = result.title || file.name.replace(/\.docx$/i, '')
+  const meta = wordMeta(name, result)
+  meta.word.warnings = result.warnings
+  const doc = labelDoc(result.doc, meta)
+  const tab = makeTab(doc, meta, {
+    handle,
+    fileName: file.name,
+    wordPkg: wordPackage(bytes, result.word),
+    docId: prev?.docId,
+    wordHash: handle ? wordHash : null,
+    wordFile: file.name
+  })
+  if (handle) tab.fileStamp = { lastModified: file.lastModified, size: file.size }
+  if (prev) {
+    const i = docState.tabs.indexOf(prev)
+    docState.tabs[i] = tab
+    switchTab(tab)
+    await saveDraft(tab)
+  } else addTab(tab)
+  toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
+  return tab
+}
+
+// המרה לחיבור כתביא: עותק חדש עם כל היכולות (המסמך המקורי נשאר פתוח)
+export async function convertWord(tab = docState.tab) {
+  if (!tab?.meta.word) return
+  if (tab === docState.tab) tab.state = docState.view.state
+  const meta = JSON.parse(JSON.stringify(tab.meta))
+  delete meta.word
+  meta.settings.pwTitles = true
+  const tr = tab.state.tr
+  tab.state.doc.descendants((n, pos) => {
+    if (n.type.name === 'word_object') {
+      const at = tr.mapping.map(pos),
+        label = n.attrs.label || 'תמונה'
+      if (n.attrs.src) {
+        tr.replaceRangeWith(
+          at,
+          at + n.nodeSize,
+          schema.nodes.image.create({ id: newId(), src: n.attrs.src, caption: label, width: 60 })
+        )
+      } else tr.replaceWith(at, at + n.nodeSize, schema.text(label))
+    }
+  })
+  // החיבור החדש מחליף את לשונית ה־Word באותו מקום (קובץ ה־Word עצמו לא משתנה), ומיד מוצע לשמור אותו כקובץ ‎.ktav
+  const nt = makeTab(tr.doc, meta, { dirty: true })
+  const base = (tab.fileName || tab.wordFile || meta.title || 'חיבור').replace(/\.docx?$/i, '')
+  nt.fileName = safeName(base) + '.ktav'
+  const at = docState.tabs.indexOf(tab)
+  addTab(nt)
+  if (at >= 0) {
+    docState.tabs.splice(docState.tabs.indexOf(nt), 1)
+    docState.tabs.splice(at, 0, nt)
+    await closeTab(tab, { force: true })
+    switchTab(nt)
+    events.emit('tabs')
+  }
+  // חלון השמירה של הדפדפן דורש לחיצה טרייה של המשתמש. אם היא עדיין בתוקף – נפתח מיד; אחרת כפתור בהודעה
+  const saveNow = () => {
+    if (docState.tab === nt) services.file.saveAs()
+  }
+  const fresh = navigator.userActivation ? navigator.userActivation.isActive : true
+  toast(
+    'המסמך הומר לחיבור כתביא עם כל היכולות (קובץ ה־Word לא השתנה). ' +
+      (fresh ? 'בחרו איפה לשמור את קובץ ה־‎.ktav.' : 'שמרו אותו כקובץ ‎.ktav:'),
+    fresh ? [] : [{ label: 'שמירה כקובץ כתביא', run: saveNow }],
+    fresh ? 9000 : 20000
+  )
+  if (fresh) saveNow()
+}
+
+export { safeName }
+
+export async function open() {
+  let file = null,
+    handle = null
+  if (canFS() && FSA.showOpenFilePicker) {
+    try {
+      ;[handle] = await FSA.showOpenFilePicker({
+        types: [
+          {
+            description: 'חיבור כתביא, Word או טקסט',
+            accept: {
+              'application/json': ['.ktav', '.json'],
+              'text/plain': ['.txt', '.md'],
+              'text/html': ['.html', '.htm'],
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+            }
+          }
+        ]
+      })
+      file = await handle.getFile()
+    } catch (e) {
+      if (e.name === 'AbortError') return
+      handle = null
+    }
+  }
+  if (!file) file = await pickFileInput('.ktav,.json,.txt,.md,.html,.htm,.docx')
+  if (file) await openFile(file, handle)
+}
+
+function afterImportFonts() {
+  const tab0 = docState.tab
+  let n = 0
+  const t = setInterval(() => {
+    if (++n > 120 || document.querySelector('.docx-preview[open]')) {
+      if (n > 120) clearInterval(t)
+      return
+    }
+    clearInterval(t)
+    if (docState.tab !== tab0) import('../../ui/pages/preflight.js').then(m => m.missingFontsDialog()).catch(() => {})
+  }, 500)
+}
+
+export async function openFile(file, handle = null) {
+  if (!/\.docx$/i.test(file.name)) return openText(await file.text(), file.name, handle)
+  try {
+    if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
+    const buffer = await file.arrayBuffer()
+    const result = await readDocx(buffer)
+    // מסמך Word רגיל נפתח במצב תאימות; מסמך שיוצא מכתביא (עם הגדרות כתביא שמורות) – כמו קודם
+    if (result.ktMeta || userPrefs.prefs.docxOpen === 'convert')
+      previewDocx(file.name, result, () => openWord(file, handle, buffer))
+    else await openWord(file, handle, buffer)
+    // גופנים חסרים – בדיקה אחרי שהמסמך נפתח (בתצוגה המקדימה: אחרי האישור)
+    afterImportFonts()
+  } catch (error) {
+    dialog({
+      title: 'לא ניתן לפתוח את מסמך Word',
+      body: el('p', {}, error instanceof RangeError ? 'מבנה קובץ Word אינו תקין.' : error.message),
+      buttons: [{ label: 'סגירה', cls: 'pri' }]
+    })
+  }
+}
+
+// יצירת חיבור מתוצאת ייבוא Word – עם הגדרות כתביא שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
+export function metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks, comments }, keepPage) {
+  const meta = newDocMeta(name)
+  if (ktMeta) {
+    for (const k of ['styles', 'layout', 'layouts', 'settings', 'profiles', 'profile'])
+      if (ktMeta[k] && typeof ktMeta[k] === typeof meta[k]) meta[k] = ktMeta[k]
+    meta.styles = { ...newDocMeta(name).styles, ...meta.styles }
+    meta.settings = { ...newDocMeta(name).settings, ...meta.settings }
+  }
+  if (systems?.length) meta.systems = systems
+  if (bookmarks) meta.settings.bookmarks = bookmarks // סימניות מ־Word (המזהים של הבלוקים חדשים בכל ייבוא)
+  if (meta.settings.comments || comments) meta.settings.comments = comments || [] // ההערות כפי שהן בקובץ Word (מה שנמחק שם – נמחק)
+  if (!meta.layout?.sections || !meta.layout.page) meta.layout = newDocMeta(name).layout
+  ensureSystemsAssigned(meta)
+  if (page && keepPage) Object.assign(meta.layout.page, page)
+  if (footCols > 1) meta.settings.footCols = footCols // הערות שוליים בטורים מ־Word (גם בייצוא חזרה)
+  return meta
+}
+
+// מסמך שנשלח מהתוסף ל־Word – נפתח ישר בעימוד. שליחה חוזרת של אותו מסמך מחליפה את העותק הקודם אם לא נערך בכתביא
+export async function openFromWord(file, source = file) {
+  const result = await readDocx(await file.arrayBuffer())
+  const name = result.title || file.name.replace(/\.docx$/i, '')
+  const meta = metaFromDocx(name, result, !result.ktMeta)
+  const match = await findSource(source, true)
+  const tab = makeTab(result.doc, meta, { dirty: false })
+  tab.importSource = source
+  tab.fromWord = file.name
+  addTab(tab)
+  if (replaceable(match)) await closeTab(match.tab)
+  services.ui.setView('pages')
+  toast('נפתח מ־Word לעימוד' + (result.warnings.length ? ' · ' + result.warnings.join(' ') : ''), [], 7000)
+}
+
+function previewDocx(
+  fileName,
+  { doc, counts, bySys, warnings, title: docTitle, page, footCols, systems, ktMeta, bookmarks, comments, wordStyles },
+  asWord = null
+) {
+  const pane = el('dialog', { class: 'docx-preview dlg', 'aria-labelledby': 'docx-preview-title', dir: 'rtl' })
+  const finish = () => pane.close()
+  pane.addEventListener('close', () => pane.remove(), { once: true })
+  const title = el('h2', { id: 'docx-preview-title' }, fileName)
+  const preview = el('div', { class: 'docx-preview-paper' })
+  const serializer = DOMSerializer.fromSchema(schema)
+  const fragment = serializer.serializeFragment(doc.content)
+  const noteList = el('ol', { class: 'docx-note-list' })
+  const noteElements = /** @type {HTMLElement[]} */ (Array.from(fragment.querySelectorAll('.ky-note')))
+  for (const [index, note] of noteElements.entries()) {
+    const n = index + 1
+    const label =
+      (systems || []).find(s => s.id === note.dataset.sys)?.name ||
+      (note.dataset.sys === 's4' ? 'הערת שוליים' : 'הערת סיום')
+    const entry = el('li', {}, el('strong', {}, label + ' · '), ...Array.from(note.childNodes))
+    noteList.append(entry)
+    note.replaceWith(el('sup', { title: label + ' ' + n }, n))
+  }
+  preview.append(fragment)
+  if (noteElements.length)
+    preview.append(el('details', { open: true }, el('summary', {}, 'הערות שוליים וסיום'), noteList))
+  const summary = el('p', {}, 'תצוגה מקדימה לקריאה בלבד לפי מה שניתן לייבא. עריכה ועימוד זמינים אחרי המרה לעותק כתביא.')
+  const stats = el(
+    'p',
+    { class: 'hint' },
+    'טבלאות שיובאו: ' +
+      counts.tables +
+      ' · הערות שוליים: ' +
+      counts.footnotes +
+      ' · הערות סיום: ' +
+      counts.endnotes +
+      (systems && Object.keys(bySys || {}).length > 1
+        ? ' (' +
+          Object.entries(bySys)
+            .map(([k, v]) => (systems.find(s => s.id === k)?.name || k) + ': ' + v)
+            .join(', ') +
+          ')'
+        : '') +
+      (ktMeta ? ' · הגדרות כתביא שמורות בקובץ ישוחזרו' : '') +
+      (counts.lists ? ' · רשימות ממוספרות: ' + counts.lists : '') +
+      (counts.images ? ' · תמונות: ' + counts.images : '') +
+      (counts.pageBreaks ? ' · מעברי עמוד: ' + counts.pageBreaks : '') +
+      (counts.links ? ' · קישורים: ' + counts.links : '') +
+      (counts.xrefs ? ' · הפניות: ' + counts.xrefs : '') +
+      (counts.index ? ' · ערכי מפתח: ' + counts.index : '')
+  )
+  const report = warnings.length
+    ? el(
+        'details',
+        {},
+        el('summary', {}, 'שינויים בייבוא'),
+        el(
+          'ul',
+          {},
+          warnings.map(item => el('li', {}, item))
+        )
+      )
+    : null
+  const keepPage = el('input', { type: 'checkbox', checked: null, 'data-word-page': true })
+  const pageChoice = page
+    ? el(
+        'label',
+        { class: 'word-page-choice' },
+        keepPage,
+        ' שימוש במידות המקור (' + page.w + '×' + page.h + ' מ״מ)' + (page.top != null ? ' ובשוליים שלו' : '')
+      )
+    : null
+  // קובץ שלא יצא מכתביא: מיפוי הסגנונות שבו לסגנונות של כתביא
+  const styleMap = !ktMeta && wordStyles ? styleMapSection(wordStyles, newDocMeta('').styles.para) : null
+  const convert = el(
+    'button',
+    {
+      class: 'btn pri',
+      onclick: () => {
+        const name = docTitle || fileName.replace(/\.docx$/i, '')
+        const meta = metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks, comments }, keepPage.checked)
+        const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc
+        addTab(makeTab(mapped, meta, { dirty: true }))
+        finish()
+        toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ כתביא באמצעות Ctrl+S.')
+      }
+    },
+    'המרה לעותק כתביא'
+  )
+  pane.append(
+    el('div', { class: 'dlg-head' }, title),
+    el('div', { class: 'dlg-body' }, summary, stats, pageChoice, styleMap?.el || null, report, preview),
+    el(
+      'div',
+      { class: 'dlg-foot' },
+      convert,
+      asWord && !ktMeta
+        ? el(
+            'button',
+            {
+              class: 'btn',
+              'data-as-word': true,
+              onclick: () => {
+                finish()
+                asWord()
+              }
+            },
+            'פתיחה כמסמך Word (מצב תאימות)'
+          )
+        : '',
+      el('button', { class: 'btn', autofocus: true, onclick: finish }, 'סגירה')
+    )
+  )
+  document.body.append(pane)
+  pane.showModal()
+}
+
+export async function openText(text, fileName, handle = null) {
+  const ext = (fileName.split('.').pop() || '').toLowerCase()
+  if (['txt', 'md', 'html', 'htm'].includes(ext)) return importPlain(text, fileName, ext)
+  let parsed
+  try {
+    parsed = parseFile(text)
+  } catch (e) {
+    const msg = e instanceof FileError ? e.message : String(e)
+    dialog({
+      title: 'לא ניתן לפתוח את הקובץ',
+      size: 'small',
+      body: el(
+        'div',
+        { style: { lineHeight: 1.6 } },
+        el('p', {}, msg),
+        el('p', { class: 'hint' }, 'החיבורים הפתוחים לא שונו. אפשר לנסות לחלץ את הטקסט מהקובץ לחיבור חדש.')
+      ),
+      buttons: [
+        {
+          label: 'חילוץ טקסט לחיבור חדש',
+          cls: 'pri',
+          click: () => {
+            const t = salvageText(text)
+            importPlain(t || text, fileName.replace(/\.\w+$/, '') + ' (משוחזר).txt', 'txt')
+          }
+        },
+        { label: 'סגירה' }
+      ]
+    })
+    return
+  }
+  for (const w of parsed.warnings) toast(w, [], 8000)
+  let docId = parsed.docId || newId('d')
+  const existing = docState.tabs.find(t => t.docId === docId)
+  if (existing) {
+    const original = existing.handle,
+      revision = existing.revision
+    const same = await sameTarget(handle, original)
+    const canReload = () =>
+      same === true &&
+      docState.tabs.includes(existing) &&
+      !existing.dirty &&
+      !saving.has(existing) &&
+      existing.handle === original &&
+      existing.revision === revision
+    if (!canReload()) {
+      // לא דורסים: נפתח כעותק נפרד
+      docId = newId('d')
+      if (same !== false) handle = null
+      toast('החיבור כבר פתוח – הקובץ נפתח כעותק נפרד', [], 6000)
+    } else {
+      // מחליפים את תוכן הלשונית בתוכן הקובץ (התוכן הקודם נשמר כגרסה)
+      try {
+        await store.addVersion(
+          existing.docId,
+          'לפני פתיחה מחדש מהקובץ',
+          JSON.stringify(serializeTab(existing, existing === docState.tab ? docState.view.state : null)),
+          'beforeOpen'
+        )
+      } catch (e) {
+        addTab(makeTab(parsed.doc, parsed.meta, { orphans: parsed.orphans, dirty: true }))
+        toast('הגיבוי נכשל. הקובץ נפתח בעותק חדש כדי לשמור על הלשונית הקודמת.')
+        return
+      }
+      if (!canReload()) {
+        addTab(
+          makeTab(parsed.doc, parsed.meta, {
+            orphans: parsed.orphans,
+            fileName,
+            wordPkg: parsed.wordPkg,
+            wordFile: parsed.wordFile
+          })
+        )
+        return
+      }
+      const i = docState.tabs.indexOf(existing)
+      const nt = makeTab(parsed.doc, parsed.meta, { docId, orphans: parsed.orphans, handle, fileName })
+      nt.lastWritten = text
+      docState.tabs[i] = nt
+      switchTab(nt)
+      await saveDraft(nt)
+      return
+    }
+  } else {
+    // טיוטה קיימת באותו מזהה – נשמרת כגרסה לפני ההחלפה
+    try {
+      const d = await latestDraft(docId)
+      if (d && d.json !== text) await store.addVersion(docId, 'טיוטה לפני פתיחת הקובץ', d.json, 'beforeOpen')
+    } catch (e) {
+      docId = newId('d')
+      handle = null
+      toast('לא ניתן היה לגבות את הטיוטה הקודמת. החיבור נפתח בעותק נפרד.')
+    }
+  }
+  if (docState.tabs.some(t => t.docId === docId)) {
+    docId = newId('d')
+    handle = null
+  }
+  const tab = makeTab(parsed.doc, parsed.meta, {
+    docId,
+    orphans: parsed.orphans,
+    handle,
+    fileName,
+    wordPkg: parsed.wordPkg,
+    wordFile: parsed.wordFile
+  })
+  tab.lastWritten = text
+  addTab(tab)
+  await saveDraft(tab)
+  toast('נפתח: ' + fileName)
+}
+
+function importPlain(text, fileName, ext) {
+  let doc
+  const title = fileName.replace(/\.\w+$/, '')
+  if (ext === 'html' || ext === 'htm') {
+    const d = new DOMParser().parseFromString(text, 'text/html')
+    doc = PMDOMParser.fromSchema(schema).parse(d.body)
+  } else {
+    const blocks = []
+    for (const para of text.replace(/\r/g, '').split(/\n{2,}|\n(?=#)/)) {
+      const t = para.trim()
+      if (!t) continue
+      const m = ext === 'md' && t.match(/^(#{1,4})\s+(.*)$/)
+      if (m) blocks.push(schema.nodes.heading.create({ level: m[1].length, id: newId() }, schema.text(m[2])))
+      else blocks.push(schema.nodes.paragraph.create({ id: newId() }, schema.text(t.replace(/\n/g, ' '))))
+    }
+    if (!blocks.length) blocks.push(schema.nodes.paragraph.create({ id: newId() }))
+    doc = schema.nodes.doc.create(null, blocks)
+  }
+  const meta = newDocMeta(title)
+  addTab(makeTab(doc, meta, { dirty: true }))
+  toast(`יובא כחיבור חדש: ${title}. שמור אותו כקובץ ״כתביא״ (Ctrl+S).`)
+}
+
+export async function newDoc(preset = null) {
+  const title = await promptDlg('חיבור חדש', 'שם החיבור', 'חיבור חדש')
+  if (!title?.trim()) return
+  const meta = newDocMeta(title.trim())
+  if (typeof preset === 'string') applyBookPreset(meta, preset)
+  applyNewDocLayout(meta, typeof preset === 'string' ? preset : null) // פריסת הדפסה או עימוד תורני לפי ההעדפה
+  addTab(makeTab(emptyDoc(title.trim()), meta, { atEnd: true }))
+  const v = docState.view
+  v.dispatch(v.state.tr.setSelection(TextSelection.atEnd(v.state.doc)))
+  v.focus()
+}
+
+export function openSample() {
+  const { doc, meta } = sampleDoc()
+  addTab(makeTab(doc, meta))
+}
+
+export async function openDraft(docId) {
+  const t = docState.tabs.find(x => x.docId === docId)
+  if (t) {
+    switchTab(t)
+    return
+  }
+  const d = await latestDraft(docId)
+  if (!d) return
+  try {
+    const opened = docState.tabs.find(x => x.docId === docId)
+    if (opened) return switchTab(opened)
+    const tab = restoreDraftTab(docId, d)
+    addTab(tab)
+    if (tab.hasPlace) docState.view.dispatch(docState.view.state.tr.scrollIntoView())
+  } catch (e) {
+    toast('הטיוטה פגומה: ' + e.message)
+  }
+}
+
+export function downloadDraft(d) {
+  downloadText(safeName(d.title) + '.ktav', d.json)
+}
+
+// נקודת השחזור שייכת לחיבור שממנו נפתח החלון, גם אם הלשונית התחלפה בזמן הקלדת התיאור
+export async function snapshot(tab = docState.tab) {
+  if (!tab) return
+  const label = await promptDlg('נקודת שחזור', 'תיאור קצר (לא חובה):', new Date().toLocaleString('he-IL'))
+  if (label === null) return
+  if (!docState.tabs.includes(tab)) {
+    toast('החיבור נסגר. נקודת השחזור לא נשמרה.')
+    return
+  }
+  if (tab === docState.tab) tab.state = docState.view.state
+  try {
+    await store.addVersion(tab.docId, label, JSON.stringify(serializeTab(tab)), 'manual')
+    toast('נשמרה נקודת שחזור')
+  } catch (e) {
+    toast('לא ניתן לשמור נקודת שחזור: ' + e.message)
+  }
+}
+
+export async function openVersion(v, replace) {
+  let p
+  try {
+    p = parseFile(v.json)
+  } catch (e) {
+    toast('הגרסה פגומה: ' + e.message)
+    return
+  }
+  if (!replace) {
+    const meta = p.meta
+    meta.title = meta.title + ' (גרסה ' + new Date(v.time).toLocaleDateString('he-IL') + ')'
+    addTab(makeTab(p.doc, meta, { orphans: p.orphans, dirty: true, wordPkg: p.wordPkg, wordFile: p.wordFile }))
+    return
+  }
+  const tab = docState.tab
+  if (v.docId && v.docId !== tab.docId) {
+    toast('הגרסה שייכת לחיבור אחר.')
+    return
+  }
+  const revision = tab.revision
+  await store.addVersion(
+    tab.docId,
+    'לפני שחזור גרסה',
+    JSON.stringify(serializeTab(tab, docState.view.state)),
+    'beforeRestore'
+  )
+  if (docState.tab !== tab || tab.revision !== revision) {
+    toast('החיבור השתנה. יש לבחור שוב את הגרסה לשחזור.')
+    return
+  }
+  if (docState.activeInner) closeNote(docState.activeInner)
+  // שחזור כפעולה אחת שאפשר לבטל
+  const view = docState.view // MetadataStep נטען מראש – בלי המתנה בין הבדיקה להחלה
+  const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, p.doc.content)
+  tr.setMeta(orphanKey, { set: p.orphans }).step(new MetadataStep(JSON.stringify(tab.meta), JSON.stringify(p.meta)))
+  view.dispatch(tr)
+
+  toast('הגרסה שוחזרה (Ctrl+Z מבטל)')
+}

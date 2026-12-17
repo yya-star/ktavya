@@ -1,0 +1,52 @@
+{
+ "detect": [
+  "paren-heb:12",
+  "seif:3",
+  "heb-dot:15",
+  null,
+  "num-dot:12",
+  "heb-g:1"
+ ],
+ "plan": [
+  {
+   "sid": "body",
+   "fmt": "paren-heb",
+   "n": 5,
+   "gaps": [
+    [
+     1,
+     5
+    ]
+   ]
+  }
+ ],
+ "labels": "(א) (ב) - (ג) (א) (ב) - - -",
+ "textStart": "והנה ב",
+ "editorNums": "(א) (ב) (ג) (א) (ב)",
+ "editorNums2": "(א) (ב) (א) (ב)",
+ "goblet": {
+  "found": true,
+  "taper": true,
+  "narrowing": true
+ },
+ "pageNums": "(א) (ב) (ג) (א) (ב)",
+ "dropcap2": true,
+ "looseFound": true,
+ "looseMarks": true,
+ "ladder": {
+  "samePages": true,
+  "sameLedger": true,
+  "spans": true,
+  "fewer": true
+ },
+ "looks": "memorial,blank",
+ "specialPages": "memorial:false blank:false",
+ "preview": {
+  "sheets": 4,
+  "pages": 4,
+  "info": true,
+  "press": true,
+  "noPrintRoot": true
+ },
+ "errors": []
+}

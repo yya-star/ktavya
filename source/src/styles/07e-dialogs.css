@@ -1,0 +1,1421 @@
+/* חלונות: מסגרת, טפסים, לשוניות פנימיות, תפריטים, הודעות, פלטת פקודות, חיפוש, סיור (לפי נושא – tools/css-topics.py --split07) */
+.menu {
+  position: fixed;
+  z-index: 1000;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  padding: 4px;
+  min-width: 200px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.menu .mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.menu .mi:hover,
+.menu .mi.hl {
+  background: var(--acc-soft);
+}
+.menu .mi .k {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  direction: ltr;
+}
+.menu .msep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  background: var(--nc);
+}
+.ProseMirror .ky-anchor.hl {
+  background: rgba(184, 134, 47, 0.28);
+}
+/* ----- דיאלוגים ----- */
+.dlg-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 25, 20, 0.35);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dlg {
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  width: min(880px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dlg.small {
+  width: min(480px, 96vw);
+}
+.dlg.mid {
+  width: min(640px, 96vw);
+}
+.dlg-head {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.dlg-head h2 {
+  margin: 0;
+  font-size: 16px;
+  flex: 1;
+  color: var(--acc);
+}
+.dlg-x {
+  border: none;
+  background: none;
+  font-size: 18px;
+  color: var(--muted);
+}
+.dlg-body {
+  padding: 12px 16px;
+  overflow: auto;
+  flex: 1;
+}
+.dlg-foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.btn {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 6px 14px;
+  border-radius: 6px;
+}
+.btn:hover {
+  border-color: var(--acc2);
+}
+.btn.pri {
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+}
+.btn.danger {
+  color: #a00;
+}
+.btn.sm {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.tabs2 {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin: -4px -16px 12px;
+  padding: 0 12px;
+  flex-wrap: wrap;
+}
+.tab2 {
+  border: none;
+  background: none;
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.tab2.active {
+  color: var(--acc);
+  border-bottom-color: var(--acc);
+}
+.frm {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 7px 12px;
+  align-items: center;
+}
+.frm label.l {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.frm input[type='text'],
+.frm input[type='number'],
+.frm select {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 6px;
+  background: var(--paper);
+  max-width: 320px;
+}
+.frm input[type='number'] {
+  width: 90px;
+}
+.scope {
+  font-size: 10.5px;
+  border-radius: 8px;
+  padding: 1px 7px;
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+.scope.doc {
+  background: #e8f0e0;
+  color: #3b5d22;
+}
+.scope.me {
+  background: #e4ecf5;
+  color: #2b4f75;
+}
+/* פלטת פקודות */
+.palette {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 94vw);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.3);
+  z-index: 3000;
+  overflow: hidden;
+}
+.palette input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  font-size: 15px;
+  outline: none;
+  background: transparent;
+}
+.palette .pl-list {
+  max-height: 50vh;
+  overflow: auto;
+  padding: 4px;
+}
+.palette .pl-item {
+  display: flex;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  align-items: center;
+}
+.palette .pl-item.hl {
+  background: var(--acc-soft);
+}
+.palette .pl-item .g {
+  color: var(--muted);
+  font-size: 11.5px;
+  min-width: 60px;
+}
+.palette .pl-item .k {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  direction: ltr;
+}
+/* תיאור קצר בשורה המסומנת, וכוכב = בסרגל הגישה המהירה */
+.palette .pl-item .n {
+  display: flex;
+  flex-direction: column;
+}
+.palette .pl-item .d {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.palette .pl-item .star {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 15px;
+  width: 22px;
+  color: var(--muted);
+  padding: 0;
+}
+.palette .pl-item .star.on {
+  color: var(--acc);
+}
+.palette .pl-item .star.none {
+  display: inline-block;
+  width: 22px;
+}
+/* חיפוש */
+.findbar {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 60;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+  width: 360px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.findbar.open {
+  display: flex;
+}
+.findbar .fr {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.findbar input[type='text'] {
+  flex: 1;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 6px;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 14px;
+}
+.findbar .fopts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.findbar .ffmt {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.findbar .ffmt .fr {
+  flex-wrap: wrap;
+}
+.findbar .ffmt .flab {
+  min-width: 84px;
+  font-weight: 600;
+}
+.findbar .fcount {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 60px;
+}
+.findbar .fres {
+  max-height: 180px;
+  overflow: auto;
+  font-size: 12.5px;
+  font-family: 'Frank Ruhl Libre', serif;
+}
+.findbar .fres div {
+  padding: 3px 5px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.findbar .fres div:hover,
+.findbar .fres div.cur {
+  background: var(--acc-soft);
+}
+.findbar .fres b {
+  background: #ffe28a;
+}
+/* הודעות */
+.toasts {
+  position: fixed;
+  bottom: 36px;
+  left: 16px;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.toast {
+  background: #2c2925;
+  color: #f5efe4;
+  padding: 8px 14px;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 440px;
+}
+.toast button {
+  background: none;
+  border: 1px solid #8a7d6a;
+  color: #f3d9a4;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+/* ----- הדפסה ----- */
+#print-root {
+  display: none;
+}
+@media print {
+  body {
+    overflow: visible;
+    display: block;
+    background: #fff;
+  }
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
+  }
+  #print-root .page {
+    box-shadow: none;
+    margin: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+  #print-root .page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+/* מסך צר */
+@media (max-width: 900px) {
+  .outline {
+    position: absolute;
+    z-index: 40;
+    height: 100%;
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15);
+  }
+  .paper {
+    padding: 24px 18px 100px;
+    margin: 8px;
+  }
+  .frm {
+    grid-template-columns: 1fr;
+  }
+  .tplcards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sec-grid {
+    grid-template-columns: auto 1fr;
+  }
+  .findbar {
+    width: calc(100% - 24px);
+    left: 12px;
+  }
+}
+.flow-piece p {
+  display: flow-root;
+}
+.flow-piece .i2a,
+.flow-piece .i2b {
+  display: none;
+}
+.paper {
+  border: 1px solid #ddd3c2;
+  border-radius: 3px;
+  box-shadow: 0 2px 10px #3a2a1412;
+}
+.status span:empty {
+  display: none;
+}
+.example-card strong,
+.example-card span {
+  display: block;
+}
+.rev-report del,
+.rev-report ins {
+  display: block;
+  padding: 4px;
+  color: #7c3434;
+}
+.rev-report ins {
+  color: #21503b;
+}
+.dlg {
+  max-height: 90vh;
+  max-width: 96vw;
+}
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #print-root {
+    margin: 0;
+    padding: 0;
+  }
+  #print-root > .page {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+.menu .mi-ic {
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  opacity: 0.8;
+}
+/* Personal screen density. Printed sheets have their own page geometry. */
+@media screen {
+  .compact-ribbon .titlebar {
+    min-height: 34px;
+    padding: 2px 10px;
+  }
+  .compact-ribbon .brand {
+    font-size: 19px;
+  }
+  .compact-ribbon .ribbon-tabs {
+    min-height: 0;
+    padding-inline: 5px;
+  }
+  .compact-ribbon .rtab {
+    padding: 4px 8px 3px;
+    border-bottom-width: 2px;
+  }
+  .compact-ribbon .ribbon {
+    min-height: 60px;
+    padding: 3px 5px;
+    flex-shrink: 0;
+  }
+  .compact-ribbon .rgroup {
+    padding-inline: 5px;
+  }
+  .compact-ribbon .rgroup-body {
+    gap: 2px;
+    align-content: center;
+  }
+  .compact-ribbon .rgroup-body:has(> .lblb) {
+    grid-template-rows: repeat(2, auto);
+    gap: 1px 3px;
+  }
+  .compact-ribbon .rgroup-title {
+    padding: 0;
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .compact-ribbon .rb,
+  .compact-ribbon .rb.lblb {
+    min-width: 24px;
+    height: 24px;
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .compact-ribbon .rb.big {
+    height: 38px;
+    min-width: 40px;
+    padding-inline: 5px;
+    gap: 1px;
+  }
+  .compact-ribbon .rb.big .ic {
+    font-size: 15px;
+  }
+  .compact-ribbon .rb.big .lbl {
+    max-width: none;
+  }
+  .compact-ribbon .rb.note-big {
+    height: 45px;
+    border-bottom-width: 2px;
+  }
+  .compact-ribbon .rb.lblb .ic-s {
+    min-width: 12px;
+  }
+  .compact-ribbon .rsel {
+    height: 24px;
+  }
+  .compact-ribbon .hgal-item {
+    height: 38px;
+    min-width: 58px;
+  }
+  .compact-ribbon .paper {
+    padding-top: 26px;
+    margin-top: 8px;
+  }
+  .compact-ribbon .split .paper {
+    padding-top: 20px;
+  }
+  .compact-ribbon .ribbon :focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: -2px;
+  }
+}
+@media screen and (max-width: 1200px) {
+  .compact-ribbon [data-g='h_style'] .rgroup-body > div {
+    width: 180px;
+  }
+  .compact-ribbon [data-g='h_notes'] .rgroup-body > div {
+    width: 145px;
+  }
+  .compact-ribbon [data-g='h_notes'] .rb.big {
+    flex-direction: row;
+    height: 24px;
+  }
+  .compact-ribbon [data-g='h_font'] .rgroup-body,
+  .compact-ribbon [data-g='h_para'] .rgroup-body {
+    display: grid;
+    grid-template-rows: repeat(2, 24px);
+    grid-auto-flow: column;
+  }
+  .compact-ribbon .rgroup-body:has(.hgal) {
+    max-width: 24vw;
+  }
+  .compact-ribbon .note-system-buttons {
+    display: grid;
+    grid-template-rows: repeat(2, 25px);
+    grid-auto-flow: column;
+  }
+  .compact-ribbon .rb.note-big {
+    flex-direction: row;
+    height: 25px;
+    min-width: 0;
+  }
+}
+.docx-preview .dlg-body {
+  min-height: 0;
+  overflow: auto;
+}
+.findbar .fres button {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.findbar .fres button:hover,
+.findbar .fres button.cur {
+  background: var(--acc-soft);
+}
+.findbar input[aria-invalid='true'] {
+  outline: 2px solid #aa3939;
+}
+.rev-report ins,
+.rev-report del {
+  display: inline;
+  padding: 0 0.1em;
+  border-radius: 2px;
+}
+.rev-report ins {
+  background: #dcf4df;
+  color: #134322;
+}
+.rev-report del {
+  background: #ffe6e6;
+  color: #71322d;
+}
+.dlg.layout-trial {
+  width: min(860px, 96vw);
+}
+.trial-controls label,
+.ribbon .labeled-control {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trial-sheet .page {
+  margin: 0;
+}
+.menu .mi:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+  background: var(--acc-soft);
+}
+.desk-ref.cur {
+  background: color-mix(in srgb, var(--nc) 25%, transparent);
+  outline: 1px solid var(--nc);
+}
+/* ===== פס עליון בהיר, לשוניות אמיתיות וסרגל גישה מהירה (מהגרסה הראשונה) ===== */
+.titlebar {
+  background: var(--panel);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  min-height: 38px;
+  padding: 4px 10px 0;
+  align-items: flex-end;
+}
+.titlebar .brand {
+  align-self: center;
+  font-size: 20px;
+  color: var(--acc);
+}
+.doctab.active {
+  background: var(--paper);
+  color: var(--acc);
+  font-weight: 600;
+  box-shadow: 0 -1px 3px #3a2a1410;
+}
+.doctab:not(.active):hover {
+  background: var(--acc-soft);
+}
+.pages-head .tb-btn.on {
+  background: var(--sel);
+  border-color: var(--acc2);
+}
+.pages-head .tpl-sel {
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  padding: 0 6px;
+}
+.pages-head > * {
+  flex-shrink: 0;
+}
+.pages-head > .info {
+  flex-shrink: 1;
+}
+.findbar .fgroup {
+  font: 600 12px var(--ui-font);
+  color: var(--acc);
+  padding: 6px 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.findbar .fres small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.findbar .fmore {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+.findbar .rsel {
+  height: 24px;
+}
+.findbar .fres {
+  max-height: 300px;
+}
+.outline.hidden {
+  display: flex !important;
+  width: 0 !important;
+  min-width: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.chk {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.pages-head .tpl-sel {
+  max-width: 120px;
+}
+.special-chars .sc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: 3px 6px;
+}
+.ky-doc .img-bar button.on {
+  background: rgba(138, 90, 28, 0.22);
+}
+.dlg.wide {
+  width: min(940px, 96vw);
+}
+.imgd-crop img {
+  max-width: 100%;
+  max-height: 240px;
+  display: block;
+}
+@media print {
+  #print-root .press-sheet .page {
+    box-shadow: none;
+  }
+}
+.flow-wrap > .flow-piece,
+.flow-wrap > .flow-piece p {
+  display: block;
+}
+/* רוחב חלונית הצד משתנה בגרירה (ui/workspace.js › installSideResizer) */
+.outline {
+  width: var(--side-w, 270px);
+}
+.side-resizer.hidden {
+  display: none;
+}
+body.focus .side-resizer {
+  display: none;
+}
+@media (max-width: 900px) {
+  .side-resizer {
+    display: none;
+  }
+}
+.rb.ls-btn {
+  min-width: 0;
+}
+.menu .mi.mhead {
+  pointer-events: none;
+  color: var(--muted, #777);
+  font-size: 0.85em;
+  font-weight: 700;
+  padding-top: 4px;
+}
+.frm h4.frm-sec {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--accent, #8a5a1c);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+}
+.nf-grid .l {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding-top: 2px;
+}
+/* איתור כותרת, יציאה מכתיבה ממוקדת, טווח הדפסה, מידות Word */
+@media screen {
+  .qa .leave-focus {
+    display: none;
+  }
+  body.focus .qa .leave-focus {
+    display: inline-block;
+  }
+  .outline .ol-item {
+    display: block;
+    width: 100%;
+    text-align: start;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    min-height: 26px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .outline .ol-item.cur {
+    background: var(--acc-soft);
+    color: var(--acc);
+    font-weight: 600;
+  }
+  .ol-search {
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    padding: 3px 7px;
+    background: var(--panel);
+  }
+  .palette .pl-empty {
+    padding: 14px;
+    color: var(--muted);
+  }
+  .theme-dark .paper,
+  .theme-dark .page,
+  .theme-dark .docx-preview-paper {
+    color: #27231f;
+  }
+  .word-page-choice {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-block: 8px;
+  }
+  .range-error {
+    color: #a13029;
+  }
+}
+.paper.pw-on {
+  max-width: none;
+  width: var(--pw-w);
+  box-sizing: border-box;
+  padding: var(--pw-top) var(--pw-in) 0 var(--pw-out);
+  min-height: 0;
+  margin: 18px auto 40px;
+  position: relative;
+  border-radius: 0;
+}
+.split .paper.pw-on {
+  margin: 12px auto 30px;
+}
+.compact-ribbon .split .paper.pw-on {
+  padding-top: var(--pw-top);
+}
+/* בתצוגת "כתיבה ועימוד" עם סרגל קומפקטי השוליים העליונים של הדף נדרסו ל־20px – הכותרת הרצה עלתה על הטקסט ומספר העמוד עלה */
+.pages-handle.hidden {
+  display: none;
+}
+.wl-toggle.on {
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+.word-bar.hidden {
+  display: none;
+}
+.word-bar .btn {
+  padding: 3px 10px;
+  font-size: 12.5px;
+  flex: none;
+}
+.leaf-pane.hidden {
+  display: none;
+}
+.ly-host .flow-piece,
+.ly-host .flow-piece p,
+.ly-host .flow-piece .flow-note {
+  display: block;
+}
+.newdoc-card strong {
+  display: block;
+  font:
+    700 16px 'Frank Ruhl Libre',
+    serif;
+  color: var(--acc);
+}
+.newdoc-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.newdoc-thumb i {
+  position: absolute;
+  display: block;
+  background: #e9e1d1;
+}
+.newdoc-thumb i.t {
+  background: repeating-linear-gradient(#cfc4ad 0 1px, transparent 1px 5px);
+}
+.newdoc-thumb i.img {
+  background: #cdd9e3;
+}
+.sort-ghost {
+  opacity: 0.4;
+  background: var(--acc-soft);
+}
+.sort-chosen {
+  box-shadow: 0 2px 8px #0002;
+}
+.page-setup label {
+  display: grid;
+  gap: 4px;
+}
+#print-root.preparing-sheets {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.page-setup .page-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.box-runs label {
+  display: grid;
+  gap: 3px;
+}
+.note-strip.collapsed > :not(.note-strip-toggle) {
+  display: none !important;
+}
+.pf-row .btn.sm {
+  padding: 2px 8px;
+  font-size: 12px;
+  flex: none;
+}
+.pf-badge.hidden {
+  display: none;
+}
+.pr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: start;
+  padding: 12px;
+  border: 2px solid #e2d8c2;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+.fit label {
+  display: block;
+  margin: 0.6em 0;
+}
+.bk-thumb i {
+  display: block;
+  height: 2px;
+  background: #8d806a;
+  margin-bottom: 2px;
+  border-radius: 1px;
+}
+.rtab.rtab-ic {
+  padding-inline: 9px;
+}
+.sp-row.cur {
+  background: color-mix(in srgb, var(--acc) 14%, var(--paper));
+  box-shadow: inset -3px 0 0 var(--acc);
+}
+body.onpage .editor-pane.hidden {
+  display: flex !important;
+  position: fixed !important;
+  left: -30000px;
+  top: 80px;
+  width: 900px;
+  height: 700px;
+  pointer-events: none;
+  z-index: 70;
+}
+/* סיור היכרות, איחוד מסמכים, מה חדש */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+}
+.tour-ring {
+  position: fixed;
+  border: 3px solid var(--acc);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(30, 20, 10, 0.35);
+  transition: all 0.2s;
+}
+.tour-box {
+  position: fixed;
+  width: 320px;
+  background: var(--paper, #fff);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px #0004;
+  padding: 12px 14px;
+  pointer-events: auto;
+}
+.tour-box p {
+  margin: 6px 0 10px;
+  line-height: 1.55;
+}
+.tour-n {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.tour-btns {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-start;
+}
+.merge-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+.whatsnew h3 {
+  margin: 8px 0 4px;
+  color: var(--acc);
+}
+.whatsnew ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 1.6;
+}
+@media print {
+  .lm-mark {
+    display: none !important;
+  }
+}
+/* תצוגה מקדימה להדפסה */
+.dlg.pp-dlg {
+  width: min(1200px, 97vw);
+  height: min(900px, 94vh);
+  display: flex;
+  flex-direction: column;
+}
+.dlg.pp-dlg .dlg-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pp-sheet .page {
+  box-shadow: none;
+  margin: 0;
+}
+.fp-row.cur {
+  background: rgba(184, 134, 47, 0.22);
+}
+/* כפתור אפשרויות הדבקה (ui/pastemenu.js) */
+.paste-opt {
+  position: fixed;
+  z-index: 2500;
+  border: 1px solid #d8cfbf;
+  background: #fffdf8;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font: 12px var(--ui-font);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(60, 40, 10, 0.15);
+}
+.paste-opt:hover {
+  background: #f6ecd8;
+}
+.hdr-tokens button {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.tabs-rows {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 4px 6px;
+  align-items: center;
+}
+.newdoc-card .tpl-x {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 6px;
+  color: #999;
+  font-size: 13px;
+}
+body.theme-dark .rsel,
+body.theme-dark .dlg select,
+body.theme-dark .dlg input:not([type='checkbox']):not([type='radio']):not([type='color']),
+body.theme-dark .dlg textarea {
+  background: var(--field);
+  color: var(--field-ink);
+  border-color: var(--line);
+}
+/* הסרגל: קבוצה שכפתוריה בטורים (grid) לא מוגבלת ברוחב – אחרת תיבות הבחירה גולשות מעבר לקו המפריד */
+.rgroup-body:has(> .rb.lblb):not(:has(> .rb.big)) {
+  max-width: none;
+}
+/* קבוצת "עמוד": שלוש שורות קבועות ותיבות בחירה צרות יותר (היו 6 תיבות רחבות זו ליד זו) */
+.ribbon [data-g='l_page'] .rgroup-body {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 2px 6px;
+  max-width: none;
+  align-content: start;
+}
+[data-g='l_page'] .rsel {
+  max-width: 140px;
+  height: 24px;
+}
+[data-g='l_page'] .rsel[title='סוג המספרים'] {
+  max-width: 64px;
+}
+[data-g='l_page'] .rsel[title='קישוט מספר העמוד'] {
+  max-width: 58px;
+}
+.paste-opt {
+  background: var(--pop);
+  color: var(--ink);
+}
+.paste-opt:hover {
+  background: var(--acc-soft);
+}
+.newdoc-card .tpl-x {
+  color: var(--muted);
+}
+.ref-row.cur {
+  background: rgba(184, 134, 47, 0.24);
+  font-weight: 600;
+}
+.sys-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+  background: var(--pop);
+}
+.sys-item.cur {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.sys-ord .btn.sm {
+  padding: 0 5px;
+  font-size: 9px;
+  line-height: 13px;
+}
+.frm.frm2 {
+  grid-template-columns: 120px minmax(0, 1fr) 120px minmax(0, 1fr);
+}
+.sf-pair select {
+  max-width: 120px;
+}
+.sf-pair input[type='text'] {
+  min-width: 0;
+  max-width: 8em;
+}
+.rc-items label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12.5px;
+  min-width: 0;
+}
+/* לשוניות פנימיות בחלון (חלון הפסקה) */
+.inner-tabs {
+  margin: 2px 0 10px;
+}
+.inner-tabs-box .frm {
+  min-height: 250px;
+  align-content: start;
+}
+.inner-tabs-box .frm[hidden] {
+  display: none;
+}
+/* פס התראה קבוע מעל המסמך (ui/shell/alertbar.js) */
+.alert-bar.hidden {
+  display: none;
+}
+.alert-bar .ab-row.info {
+  background: #f3efe6;
+  border-color: var(--line);
+  color: var(--ink);
+}
+/* שורת המצב – קבוצת תצוגות אחת וזום מקובץ */
+.status .view-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.status .zoom-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.status .wl-toggle[hidden] {
+  display: none;
+}
+.cols-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #ccc);
+  border-radius: 6px;
+  background: var(--field, #fff);
+  cursor: pointer;
+  font: inherit;
+}
+/* שוליים מראה בפריסת הדפסה – רקע לכל עמוד, מוזז בעמוד זוגי (ui/pages/pagewrite/mirror.js) */
+.paper.pw-on.pw-mirror {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  z-index: 0;
+}
+.pl-pane-note b {
+  display: block;
+  font-size: 1.05em;
+  margin-bottom: 6px;
+}
+
+/* שוליים מותאמים (ui/dialogs/margins.js): השדות ולידם תצוגה מקדימה של העמוד */
+.mg-dlg {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.mg-dlg .mg-preview {
+  flex: none;
+  padding: 6px;
+  background: var(--panel, #f3f3f3);
+  border-radius: 6px;
+}
+
+/* טפסים שבהם כל תווית היא עמודה (כותרת מעל השדה): תיבת סימון צמודה לטקסט שלה ולא מתוחה לכל הרוחב,
+   ושדה לא נמתח לגובה של התא שלידו */
+.page-setup label {
+  align-content: start;
+}
+.page-setup label:has(> input:is([type='checkbox'], [type='radio'])) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page-setup input:is([type='checkbox'], [type='radio']) {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+/* שורת הסבר בתוך טופס בשתי עמודות – לכל הרוחב, כדי שלא תזיז את השורות שאחריה */
+.frm > .hint {
+  grid-column: 1 / -1;
+}
+/* עיצוב הדיבור המתחיל בחלון הסגנון: שלושה שדות קטנים בשורה, כל אחד עם כותרת */
+.lead-look {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 64px;
+  gap: 6px;
+}
+/* display של התווית גובר על hidden */
+.page-setup label[hidden],
+.lead-look[hidden] {
+  display: none;
+}
+.lead-look > div {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* חיפוש והחלפה: הכפתורים לא נדחקים אל מחוץ לחלון (גם "סגירה") */
+.findbar {
+  width: min(470px, calc(100% - 32px));
+}
+.findbar .fr {
+  flex-wrap: wrap;
+}
+.findbar .fr > input[type='text'] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.findbar .btn,
+.findbar .fr > select {
+  flex: none;
+  white-space: nowrap;
+}
+/* שוליים מותאמים: הטופס מצטמצם, והתצוגה המקדימה נשארת בתוך החלון */
+.mg-dlg .frm {
+  flex: 1 1 auto;
+  min-width: 0;
+  grid-template-columns: auto minmax(90px, 1fr);
+}
+/* חלון הסגנון: לשוניות, ובצד תצוגה מקדימה שלא נגללת */
+.style-ed {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.style-ed > .style-impact {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.style-ed > .style-preview-box {
+  position: sticky;
+  top: 0;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .style-ed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dlg:has(.style-ed) {
+  width: min(1000px, 96vw);
+}
+.style-ed-main {
+  min-width: 0;
+}
+.style-ed .frm {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+.lead-look,
+.lead-look > div,
+.lead-look > div > :is(select, input) {
+  min-width: 0;
+}
+.lead-look > div > :is(select, input) {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* חלון החיפוש וההחלפה מסודר: כותרת, רשת של תווית · שדה · סימן מיוחד · פעולות, אפשרויות במסגרת */
+.findbar {
+  width: min(520px, calc(100% - 32px));
+  padding: 6px 10px 10px;
+  gap: 8px;
+}
+.findbar .fhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.findbar .ftitle {
+  font-weight: 600;
+  font-size: 13px;
+}
+.findbar .fclose {
+  border: none;
+  background: none;
+}
+.findbar .fgrid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 6px 6px;
+  align-items: center;
+}
+.findbar .fgrid > .frow {
+  display: contents;
+}
+.findbar .fgrid .flab {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.findbar .fgrid input[type='text'] {
+  min-width: 0;
+  width: 100%;
+}
+.findbar .fbtns {
+  display: flex;
+  gap: 4px;
+}
+.findbar .fbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.findbar .fgap {
+  flex: 1;
+}
+.findbar fieldset.fopts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 4px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.findbar fieldset.fopts legend {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.findbar .fopts label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.findbar .fopts .fscope {
+  grid-column: 1 / -1;
+}

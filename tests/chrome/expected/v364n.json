@@ -1,0 +1,16 @@
+{
+ "before": [
+  "משנה ברורה",
+  "Frank Ruhl Libre"
+ ],
+ "after": [
+  "משנה ברורה",
+  "David Libre"
+ ],
+ "reset": [
+  "משנה ברורה",
+  "Frank Ruhl Libre"
+ ],
+ "focused": true,
+ "row": true
+}

@@ -1,0 +1,639 @@
+/* הגדרות והתאמת הממשק: הגדרות, מערכות ביאורים, קיצורים, סרגל וגישה מהירה, ערכות (לפי נושא – tools/css-topics.py --split07) */
+.sysdrop {
+  position: relative;
+}
+.keyin {
+  direction: ltr;
+  text-align: center;
+  font-family: monospace;
+  cursor: pointer;
+}
+.keyin.rec {
+  background: #fff3c4 !important;
+}
+.sec-card .sc-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.sec-card .sc-head input {
+  font-weight: 700;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.rib-cust {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rib-cust .rc-g {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  background: var(--paper);
+}
+.rib-cust .rc-g h4 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rib-cust label {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin: 1px 6px 1px 0;
+  font-size: 12px;
+}
+/* חיפוש בהגדרות */
+.set-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.set-h {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  margin: 12px 0 4px;
+  color: var(--acc);
+}
+.set-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.special-chars .sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.special-chars .sc-ch {
+  font:
+    20px 'Frank Ruhl Libre',
+    serif;
+  line-height: 1.2;
+}
+/* גרירה לסידור (SortableJS) */
+.sc-drag {
+  cursor: grab;
+  color: var(--muted);
+  padding: 0 4px;
+  user-select: none;
+  font-size: 14px;
+}
+/* קבצים אחרונים (ui/dialogs/recent.js) */
+.rc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.rc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rc-row:hover,
+.rc-row:focus {
+  background: rgba(184, 134, 47, 0.12);
+  outline: none;
+}
+.rc-main {
+  flex: 1;
+  min-width: 0;
+}
+.rc-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-path {
+  font-size: 11.5px;
+  color: var(--muted, #888);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: ltr;
+  text-align: right;
+}
+.rc-time {
+  font-size: 12px;
+  color: var(--muted, #888);
+  white-space: nowrap;
+}
+/* הגדרות › מערכות הערות – רשימה מימין וטופס משמאל */
+.sys-md {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.sys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: sticky;
+  top: 0;
+}
+.sys-item:hover {
+  border-color: var(--acc2);
+}
+.sys-color {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.sys-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.sys-name b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sys-name small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sys-ord {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sys-add {
+  margin-top: 4px;
+}
+.sf-pair {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.sys-del {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.sys-form .keyin {
+  width: 110px;
+}
+/* התאמת הסרגל – לשונית אחת, קבוצות כאקורדיון */
+.rc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 8px;
+}
+.rc-tab {
+  border: 1px solid var(--line);
+  background: var(--pop);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 3px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.rc-acc {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 560px;
+}
+.rc-grp {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--pop);
+}
+.rc-grp.off .rc-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.rc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.rc-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  text-align: start;
+  cursor: pointer;
+  padding: 3px 0;
+}
+.rc-name:disabled {
+  cursor: default;
+}
+.rc-name small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.rc-caret {
+  width: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.rc-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
+  padding: 4px 30px 8px 10px;
+  border-top: 1px solid var(--line);
+}
+.rc-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+.rc-tabname {
+  width: 140px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 6px;
+  background: var(--pop);
+  color: var(--ink);
+}
+.rc-gtab {
+  height: 24px;
+  font-size: 12px;
+  max-width: 110px;
+}
+.rc-gbody {
+  border-top: 1px solid var(--line);
+  padding: 4px 8px 8px;
+}
+.rc-ilist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 18px;
+}
+.rc-it {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  background: var(--pop);
+}
+.rc-it:hover {
+  background: rgba(184, 134, 47, 0.08);
+}
+.rc-it.off .rc-nm {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.rc-it .sc-drag {
+  cursor: grab;
+  color: var(--muted);
+}
+.rc-ic {
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+}
+.rc-ic svg {
+  width: 15px;
+  height: 15px;
+}
+.rc-sp {
+  width: 13px;
+}
+.rc-nm {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-nm small,
+.rc-sz {
+  color: var(--muted);
+  font-size: 11px;
+}
+.rc-menu {
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px dashed var(--line);
+  padding: 3px 4px;
+}
+.rc-mhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-mlist {
+  margin-inline-start: 26px;
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 6px;
+}
+.rc-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.rc-menu .rc-adds {
+  margin-inline-start: 26px;
+}
+.rc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.rc-sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+.rc-setsel {
+  height: 26px;
+  min-width: 150px;
+}
+.uc-dlg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.uc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.uc-row > span:first-child {
+  min-width: 70px;
+  color: var(--muted);
+}
+.uc-name {
+  flex: 1;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 8px;
+}
+.uc-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 34px);
+  gap: 4px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.uc-ic {
+  width: 34px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.uc-ic svg {
+  width: 18px;
+  height: 18px;
+}
+/* כותרת מדור בבורר הסמלים – שורה שלמה ברשת */
+.uc-sec {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.uc-ic:hover {
+  background: rgba(184, 134, 47, 0.12);
+}
+.uc-ownrow {
+  margin-top: 6px;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.uc-own {
+  width: 80px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 6px;
+  text-align: center;
+}
+.uc-search {
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 8px;
+  margin-bottom: 6px;
+}
+.uc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.uc-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: start;
+  border: none;
+  background: none;
+  color: var(--ink);
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font: 13px var(--ui-font);
+}
+.uc-item:hover,
+.uc-item:focus {
+  background: rgba(184, 134, 47, 0.12);
+  outline: none;
+}
+.uc-item small {
+  color: var(--muted);
+}
+.uc-item-ic {
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+}
+.uc-item-ic svg {
+  width: 15px;
+  height: 15px;
+}
+/* חלון ההגדרות: נושאים בעמודה בצד, תוכן עם כותרת, תיאור וקפיצה לסעיפים */
+.dlg.settings {
+  width: min(1180px, 96vw);
+  height: min(860px, 92vh);
+}
+.dlg.settings .dlg-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.set-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.set-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--line);
+  padding-inline-end: 8px;
+}
+.set-nav .tab2 {
+  text-align: start;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-weight: 600;
+  background: none;
+  cursor: pointer;
+}
+.set-nav .tab2::after {
+  content: attr(data-sub);
+  display: block;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.set-nav .tab2:hover {
+  background: var(--hover, rgba(0, 0, 0, 0.05));
+}
+.set-nav .tab2.active {
+  background: rgba(138, 90, 28, 0.12);
+  color: var(--acc);
+  box-shadow: inset -3px 0 0 var(--acc);
+}
+.set-content {
+  overflow: auto;
+  min-height: 0;
+  padding-inline-end: 4px;
+}
+.set-title {
+  font-size: 19px;
+  margin: 2px 0 2px;
+}
+.set-about {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.set-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.set-found {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.set-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.set-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.set-hit:hover {
+  border-color: var(--acc);
+}
+.set-hit small {
+  color: var(--muted);
+}
+/* חלון צר: הנושאים בשורה מעל התוכן */
+@media (max-width: 760px) {
+  .set-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .set-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border: 0;
+    padding: 0;
+  }
+  .set-nav .tab2::after {
+    display: none;
+  }
+}

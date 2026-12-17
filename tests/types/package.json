@@ -1,0 +1,11 @@
+{
+  "name": "ktavya-typecheck",
+  "private": true,
+  "description": "בדיקת טיפוסים (@ts-check) לקבצים השבירים. התקנה: npm install, הרצה: npx tsc -p .",
+  "devDependencies": {
+    "typescript": "^6.0.2",
+    "prosemirror-state": "^1.4.4", "prosemirror-view": "^1.44.0", "prosemirror-model": "^1.25.13", "prosemirror-transform": "^1.12.7",
+    "prosemirror-history": "^1.5.2", "prosemirror-commands": "^1.7.2", "prosemirror-keymap": "^1.2.3", "prosemirror-tables": "^1.8.5",
+    "prosemirror-schema-list": "^1.6.1", "fflate": "^0.8.3"
+  }
+}

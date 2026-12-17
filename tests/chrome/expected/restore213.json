@@ -1,0 +1,33 @@
+{
+ "first": {
+  "tabs": [
+   "חיבור חדש",
+   "מסמך [Word+חבילה]"
+  ],
+  "active": "מסמך",
+  "wiped": false,
+  "toast": false
+ },
+ "reopened": {
+  "tabs": [
+   "חיבור חדש",
+   "מסמך [Word+חבילה]"
+  ],
+  "active": "מסמך",
+  "wiped": false,
+  "toast": false
+ },
+ "saveWord": true,
+ "wiped": {
+  "tabs": [
+   "חיבור חדש"
+  ],
+  "active": "חיבור חדש",
+  "wiped": true,
+  "toast": true
+ },
+ "fresh": {
+  "view": "write",
+  "blocks": "heading:חיבור חדש | paragraph:שלום"
+ }
+}

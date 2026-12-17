@@ -1,0 +1,398 @@
+// סביבת העבודה: החלוניות (מבנה, כתיבה, שולחן ביאורים, עמודים), המחיצה ביניהן, התצוגות והזום
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { services } from '../../ctx/services.js'
+import { events } from '../../ctx/events.js'
+import { saveDocView } from './docview.js'
+import { el } from '../../util.js'
+import { closeNote } from '../../editor/notes.js'
+import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
+
+const clampZoom = z => Math.max(0.5, Math.min(2.5, z))
+
+export class Workspace {
+  constructor() {
+    this.outlinePane = el('div', { class: 'outline' })
+    this.paper = el('div', { class: 'paper' })
+    this.editorPane = el('div', { class: 'editor-pane' }, this.paper)
+    this.deskPane = el('div', { class: 'desk-pane hidden' })
+    this.pagesPane = el('div', { class: 'pages-pane' })
+    // לשונית שליפה בקצה חלונית הצד: לחיצה מחביאה או שולפת את החלונית
+    this.sideHandle = el(
+      'button',
+      { class: 'side-handle', title: 'הצגה/הסתרה של חלונית הצד (Ctrl+\\)', onclick: () => this.toggleOutline() },
+      el('span', {}, 'מבנה · ביאורים')
+    )
+    this.divider = el('div', {
+      class: 'pane-resizer',
+      role: 'separator',
+      tabindex: '0',
+      title: 'רוחב חלון הכתיבה',
+      'aria-label': 'רוחב חלון הכתיבה'
+    })
+    // ידית לשינוי רוחב חלונית הצד (גרירה, חצים, לחיצה כפולה = רוחב רגיל); הרוחב נשמר ב־prefs.sideWidth
+    this.sideResizer = el('div', {
+      class: 'side-resizer',
+      role: 'separator',
+      tabindex: '0',
+      'aria-orientation': 'vertical',
+      title: 'גרירה: הקטנה או הגדלה של חלונית הצד (לחיצה כפולה: רוחב רגיל)',
+      'aria-label': 'רוחב חלונית הצד'
+    })
+    // לשונית שליפה גם לחלונית העמודים (השמאלית): לחיצה מציגה או מסתירה את העימוד לצד הכתיבה
+    this.pagesHandle = el(
+      'button',
+      {
+        class: 'side-handle pages-handle',
+        title: 'הצגה/הסתרה של חלונית העימוד (F6)',
+        onclick: () => this.togglePages()
+      },
+      el('span', {}, 'עימוד · עמודים')
+    )
+    this.el = el(
+      'div',
+      { class: 'main' },
+      this.outlinePane,
+      this.sideResizer,
+      this.sideHandle,
+      this.editorPane,
+      this.deskPane,
+      this.divider,
+      this.pagesPane,
+      this.pagesHandle
+    )
+    this.el.style.setProperty('--write-frac', userPrefs.prefs.writeFrac || 0.5)
+    this.installDivider()
+    this.installSideResizer()
+    this.pinch = 0
+    this.pinchFrame = 0
+  }
+
+  // רכיבים שנוצרים אחרי החלוניות
+  /** @param {{
+   * status: import('./statusbar.js').StatusBar,
+   * pv: ReturnType<typeof import('../pages/pageview.js').createPageView>,
+   * outline: ReturnType<typeof import('./outline.js').createOutline>,
+   * desk: import('../notes/notesdesk.js').NotesDesk
+   * }} components */
+  attach({ status, pv, outline, desk }) {
+    this.status = status
+    this.pv = pv
+    this.outline = outline
+    this.desk = desk
+    if (this.attached) return
+    this.attached = true
+    events.on('tab', () => this.applyLayout())
+    // מעבר בין פריסת הדפסה לעימוד תורני (מההגדרות או מהפקודה) משנה את החלונות
+    let pl = null
+    events.on('meta', () => {
+      const now = printLayoutOn()
+      if (pl !== null && now !== pl) this.applyLayout()
+      pl = now
+    })
+    events.on('tab', () => {
+      pl = printLayoutOn()
+    })
+  }
+
+  // ---------- מחיצה בין הכתיבה לעמודים ----------
+  splitSize(value) {
+    const v = Math.max(0.24, Math.min(0.76, value))
+    this.el.style.setProperty('--write-frac', v)
+    userPrefs.prefs.writeFrac = v
+    userPrefs.savePrefs()
+  }
+  installDivider() {
+    const d = this.divider
+    d.onpointerdown = e => {
+      d.setPointerCapture(e.pointerId)
+      e.preventDefault()
+    }
+    d.onpointermove = e => {
+      if (!d.hasPointerCapture(e.pointerId)) return
+      const r = this.editorPane.getBoundingClientRect()
+      this.splitSize((r.right - e.clientX) / (this.editorPane.clientWidth + this.pagesPane.clientWidth))
+    }
+    d.onkeydown = e => {
+      if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+        this.splitSize((userPrefs.prefs.writeFrac || 0.5) + (e.key === 'ArrowLeft' ? 0.03 : -0.03))
+        e.preventDefault()
+        clearTimeout(this.fitT)
+        this.fitT = setTimeout(() => this.fitBoth(), 400)
+      }
+    }
+    // בסוף גרירת המחיצה – שני החלונות מותאמים לרוחב (העמודים, ודפי הכתיבה בתצוגת דפים)
+    d.onpointerup = e => {
+      if (d.hasPointerCapture(e.pointerId)) d.releasePointerCapture(e.pointerId)
+      this.fitBoth()
+    }
+  }
+  /** התאמה לרוחב של חלון העמודים ושל חלון הכתיבה (בתצוגת דפים: הדף ממלא את רוחב החלון; ברציף הטקסט ממילא נפרש לרוחב) */
+  fitBoth() {
+    requestAnimationFrame(() => {
+      try {
+        if (this.pagesPane.offsetWidth > 60) this.pv?.fitWidth()
+      } catch (e) {}
+      if (userPrefs.prefs.writeLayout !== 'pages' || this.editorPane.offsetWidth < 60) return
+      const sheet = this.paper.querySelector('.pw-sheet, .pw-page, .standard-sheet') || this.paper
+      const z = userPrefs.prefs.zoom || 1,
+        natural = sheet.getBoundingClientRect().width / z
+      if (!(natural > 50)) return
+      const want = clampZoom(Math.round(((this.editorPane.clientWidth - 40) / natural) * 100) / 100)
+      if (Math.abs(want - z) < 0.02) return
+      userPrefs.prefs.zoom = want
+      userPrefs.savePrefs()
+      this.applyLayout()
+    })
+  }
+
+  // ---------- רוחב חלונית הצד ----------
+  static SIDE_DEFAULT = 270
+  static SIDE_MIN = 170
+  sideWidth(px, save = true) {
+    const max = Math.max(Workspace.SIDE_MIN, Math.min(640, Math.round(window.innerWidth * 0.5)))
+    const w = px == null ? null : Math.round(Math.max(Workspace.SIDE_MIN, Math.min(max, px)))
+    if (w == null) this.el.style.removeProperty('--side-w')
+    else this.el.style.setProperty('--side-w', w + 'px')
+    this.sideResizer.setAttribute('aria-valuenow', String(w || Workspace.SIDE_DEFAULT))
+    if (save) {
+      userPrefs.prefs.sideWidth = w
+      userPrefs.savePrefs()
+    }
+    return w
+  }
+  installSideResizer() {
+    const d = this.sideResizer,
+      pane = this.outlinePane
+    if (userPrefs.prefs.sideWidth) this.sideWidth(userPrefs.prefs.sideWidth, false)
+    let start = null
+    d.onpointerdown = e => {
+      d.setPointerCapture(e.pointerId)
+      e.preventDefault()
+      start = {
+        x: e.clientX,
+        w: pane.getBoundingClientRect().width,
+        rtl: getComputedStyle(this.el).direction === 'rtl'
+      }
+      document.body.classList.add('side-resizing')
+    }
+    d.onpointermove = e => {
+      if (!start || !d.hasPointerCapture(e.pointerId)) return
+      const dx = e.clientX - start.x
+      this.sideWidth(start.w + (start.rtl ? -dx : dx), false)
+    }
+    const end = e => {
+      if (!start) return
+      start = null
+      document.body.classList.remove('side-resizing')
+      userPrefs.prefs.sideWidth = parseInt(this.el.style.getPropertyValue('--side-w')) || null
+      userPrefs.savePrefs()
+    }
+    d.onpointerup = end
+    d.onpointercancel = end
+    d.ondblclick = () => this.sideWidth(null)
+    d.onkeydown = e => {
+      if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+      const rtl = getComputedStyle(this.el).direction === 'rtl',
+        grow = (e.key === 'ArrowLeft') === rtl
+      this.sideWidth(pane.getBoundingClientRect().width + (grow ? 20 : -20))
+      e.preventDefault()
+    }
+  }
+
+  // ---------- תצוגות ----------
+  // כתיבה על הדף (עריכה בעימוד עצמו)
+  setOnPage(on) {
+    userPrefs.prefs.onPage = !!on
+    userPrefs.savePrefs()
+    if (on && userPrefs.prefs.view !== 'pages') {
+      this.setView('pages')
+      if (userPrefs.prefs.view !== 'pages') {
+        userPrefs.prefs.onPage = false
+        userPrefs.savePrefs()
+      }
+    } else this.applyLayout()
+    if (on && userPrefs.prefs.onPage) {
+      try {
+        if (this.pv.state.zoom < 0.95) {
+          this.pv.fitWidth()
+          if (this.pv.state.zoom > 1.25) this.pv.setZoom(1.25)
+        }
+      } catch {}
+      docState.view.focus({ preventScroll: true })
+      this.pv.onPage?.draw()
+      if (!userPrefs.prefs.onPageHint) {
+        userPrefs.prefs.onPageHint = true
+        userPrefs.savePrefs()
+        services.toast(
+          'כתיבה על הדף: לוחצים על הטקסט בעמוד וכותבים. לחיצה על ציון פותחת את הביאור. העימוד מתעדכן תוך כדי כתיבה.',
+          [],
+          9000
+        )
+      }
+    }
+  }
+
+  setView(v) {
+    // בפריסת הדפסה דפי הכתיבה הם העימוד. חלונית העימוד נפתחת גם בפריסת הדפסה (ובה הבחירה בין פריסת ההדפסה לתבנית);
+    // "על הדף" – רק כשהעימוד לפי תבנית
+    if (v === 'onpage' && plPrintPages()) return this.printLayoutView(v)
+    if (v === 'onpage') return this.setOnPage(true)
+    if (v !== 'pages' && userPrefs.prefs.onPage && v !== userPrefs.prefs.view) {
+      userPrefs.prefs.onPage = false
+    }
+    if (docState.meta?.leaflet && v !== 'write') {
+      services.toast('בעלון העמודים מעוצבים בחופשיות, בלי עימוד תורני אוטומטי.')
+      return
+    }
+    if (docState.meta?.word && v !== 'write') {
+      services.toast(
+        'במסמך Word אין עימוד תורני. להפעלתו אפשר להמיר את המסמך לחיבור כתביא.',
+        [{ label: 'המרה לחיבור כתביא', run: () => services.file.convertWord() }],
+        7000
+      )
+      return
+    }
+    const was = userPrefs.prefs.view
+    if (v === was) return this.applyLayout()
+    if (v === 'notes' && docState.activeInner && !docState.activeInner.isDesk) closeNote(docState.activeInner)
+    if (v === 'notes') userPrefs.prefs.prevView = was
+    userPrefs.prefs.view = v
+    userPrefs.savePrefs()
+    this.applyLayout()
+    if (v === 'notes') this.desk.show()
+    else if (this.desk.active) this.desk.hide()
+    if (v === 'split' || v === 'pages') this.pv.run()
+  }
+
+  printLayoutView(v) {
+    if (userPrefs.prefs.view !== 'notes' && userPrefs.prefs.view !== 'write') {
+      userPrefs.prefs.view = 'write'
+      userPrefs.savePrefs()
+    }
+    if (userPrefs.prefs.view === 'notes') return this.setView('write')
+    if (userPrefs.prefs.writeLayout !== 'pages') return this.setWriteLayout('pages')
+    this.applyLayout()
+    services.toast(
+      'העימוד של החיבור הוא פריסת ההדפסה. לכתיבה על הדף בוחרים תבנית עימוד ברשימה של חלונית העימוד.',
+      [],
+      6000
+    )
+  }
+
+  applyLayout() {
+    const { outline, zoom } = userPrefs.prefs
+    // מסמך Word נערך תמיד בחלון הכתיבה בתצוגת דפים (בלי העימוד התורני)
+    const word = !!docState.meta?.word,
+      leaf = !!docState.meta?.leaflet
+    // חיבור בפריסת הדפסה – דפי הכתיבה הם העמודים. חלונית העימוד בכל זאת נפתחת (בחירת עימוד אחר)
+    const pl = printLayoutOn()
+    const v = word || leaf ? 'write' : userPrefs.prefs.view
+    // בעלון חלון העלון מחליף את חלון הכתיבה ואת חלונית העמודים
+    this.editorPane.classList.toggle('hidden', leaf || v === 'pages' || v === 'notes')
+    this.pagesPane.classList.toggle('hidden', leaf || v === 'write' || v === 'notes')
+    this.deskPane.classList.toggle('hidden', v !== 'notes')
+    this.el.classList.toggle('split', v === 'split')
+    this.outlinePane.classList.toggle('hidden', !outline)
+    this.outlinePane.inert = !outline
+    this.sideResizer.classList.toggle('hidden', !outline)
+    this.sideHandle.classList.toggle('closed', !outline)
+    this.sideHandle.setAttribute('aria-expanded', String(!!outline))
+    const pagesOpen = v === 'split' || v === 'pages'
+    this.pagesHandle.classList.toggle('hidden', v === 'notes' || word || leaf)
+    this.divider.classList.toggle('hidden', leaf)
+    this.pagesHandle.classList.toggle('closed', !pagesOpen)
+    this.pagesHandle.setAttribute('aria-expanded', String(pagesOpen))
+    // כתיבה על הדף = תצוגת עמודים + העורך מוסתר מחוץ למסך (מקבל את ההקלדה)
+    const onpage = v === 'pages' && !!userPrefs.prefs.onPage && !word && !leaf
+    document.body.classList.toggle('onpage', onpage)
+    this.status.sync({
+      view: onpage ? 'onpage' : v,
+      zoom,
+      outline,
+      writeLayout: word ? 'pages' : userPrefs.prefs.writeLayout,
+      printLayout: pl
+    })
+    this.paper.style.zoom = zoom
+    if (outline) this.outline.render()
+    services.pageWrite?.sync()
+    services.leaflet?.sync()
+    events.emit('view-changed')
+  }
+
+  // חלונית העימוד נפתחת ונסגרת בלחיצה, כמו חלונית הצד
+  togglePages() {
+    if (docState.meta?.word || docState.meta?.leaflet) return
+    const v = userPrefs.prefs.view
+    if (v === 'split') this.setView('write')
+    else if (v === 'pages') this.setView('split')
+    else this.setView('split')
+  }
+
+  // תצוגת דפים / תצוגה רציפה בחלון הכתיבה
+  setWriteLayout(mode) {
+    if (docState.meta?.word) {
+      services.toast('מסמך Word מוצג תמיד בתצוגת דפים, כמו ב־Word')
+      return
+    }
+    if (mode !== 'pages' && mode !== 'flow') mode = userPrefs.prefs.writeLayout === 'pages' ? 'flow' : 'pages'
+    if (userPrefs.prefs.view === 'pages' || userPrefs.prefs.view === 'notes') userPrefs.prefs.view = 'write'
+    if (docState.activeInner && !docState.activeInner.isDesk) closeNote(docState.activeInner)
+    userPrefs.prefs.writeLayout = mode
+    userPrefs.savePrefs()
+    saveDocView() // גם לחיבור הזה
+    this.applyLayout()
+    services.toast(mode === 'pages' ? 'תצוגת דפים: כל הביאורים בתחתית כל עמוד, ניתנים לעריכה' : 'תצוגה רציפה')
+  }
+
+  toggleOutline() {
+    userPrefs.prefs.outline = !userPrefs.prefs.outline
+    userPrefs.savePrefs()
+    this.applyLayout()
+  }
+
+  // ---------- זום ----------
+  zoom(d) {
+    const pv = this.pv
+    if (userPrefs.prefs.view === 'pages') {
+      if (d === 0) pv.fitWidth()
+      else pv.setZoom(pv.state.zoom + d * 0.1)
+      return
+    }
+    userPrefs.prefs.zoom = d === 0 ? 1 : clampZoom(Math.round((userPrefs.prefs.zoom + d * 0.1) * 10) / 10)
+    userPrefs.savePrefs()
+    this.applyLayout()
+  }
+
+  // צביטה בשתי אצבעות על משטח המגע (וגם Ctrl+גלגלת) מגדילה רק את המסמך שמתחת לסמן, לא את כל התוכנה.
+  // הדפדפן מדווח על צביטה כ־wheel עם ctrlKey; ביטול ברירת המחדל מונע את הזום של הדפדפן.
+  onWheel(e) {
+    if (!e.ctrlKey) return
+    e.preventDefault()
+    const inPages = !!e.target.closest?.('.pages-pane')
+    this.pinch += e.deltaY
+    if (this.pinchFrame) return
+    this.pinchFrame = requestAnimationFrame(() => {
+      this.pinchFrame = 0
+      const factor = Math.exp(-this.pinch / 300)
+      this.pinch = 0
+      if (inPages || userPrefs.prefs.view === 'pages') this.pv.setZoom(this.pv.state.zoom * factor)
+      else {
+        userPrefs.prefs.zoom = clampZoom(Math.round(userPrefs.prefs.zoom * factor * 100) / 100)
+        userPrefs.savePrefs()
+        this.applyLayout()
+      }
+    })
+  }
+
+  installZoomGestures() {
+    window.addEventListener('wheel', e => this.onWheel(e), { passive: false })
+    // Ctrl+0 / Ctrl+= / Ctrl+- של הדפדפן עצמו לא יגדילו את הממשק: הפקודות של כתביא מטפלות בהם
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && ['=', '+', '-', '0'].includes(e.key) && !e.defaultPrevented) {
+        e.preventDefault()
+        this.zoom(e.key === '0' ? 0 : e.key === '-' ? -1 : 1)
+      }
+    })
+  }
+}

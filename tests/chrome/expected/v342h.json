@@ -1,0 +1,19 @@
+{
+ "defSide": "right",
+ "firstPlace": "right",
+ "keys": [
+  "inner",
+  "outer",
+  "inner+outer",
+  "outer"
+ ],
+ "allRight": true,
+ "row": true,
+ "set": [
+  30,
+  30
+ ],
+ "wider": true,
+ "cancelRestores": true,
+ "errors": 0
+}

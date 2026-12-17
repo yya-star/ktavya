@@ -1,0 +1,35 @@
+{
+ "paraBreaks": 3,
+ "digits": 5,
+ "threeDigits": [
+  "345"
+ ],
+ "lineBreak": 1,
+ "anyChar": 1,
+ "joined": [
+  "שורה שבורה מ PDF באמצע משפט",
+  "מספר 12 ו־345",
+  "לפני↵אחרי"
+ ],
+ "found": "מספר (12) ו־345",
+ "split": [
+  "שורה שבורה מ PDF באמצע משפט",
+  "מספר (12)",
+  "345",
+  "לפני↵אחרי"
+ ],
+ "noBreak": "לפני אחרי",
+ "specialMenu": [
+  9,
+  6
+ ],
+ "count": "1 מתוך 3",
+ "selAll": {
+  "type": "kystyle",
+  "ranges": 3
+ },
+ "selParas": {
+  "ranges": 1,
+  "whole": true
+ }
+}

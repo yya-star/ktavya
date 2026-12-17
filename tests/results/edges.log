@@ -1,0 +1,13 @@
+S02 exit journal PASS 12
+S02 terminated process PASS 13
+E04/E05 13 PASS [{'dx2': 0, 'dx3': 0, 'lines': 11, 'width': 485, 'indent': ''}, {'dx2': 0, 'dx3': 0, 'lines': 10, 'width': 485, 'indent': ''}, {'dx2': 0, 'dx3': 0, 'lines': 10, 'width': 485, 'indent': ''}, {'dx2': 0.01, 'dx3': 0, 'lines': 10, 'width': 485, 'indent': ''}, {'dx2': 0.01, 'dx3': 0, 'lines': 10, 'width': 485, 'indent': ''}]
+E04/E05 16 PARTIAL [{'dx2': 0, 'dx3': 0, 'lines': 16, 'width': 400, 'indent': ''}, {'dx2': 0.01, 'dx3': 0, 'lines': 15, 'width': 400, 'indent': ''}, {'dx2': 0.01, 'dx3': 0, 'lines': 16, 'width': 400, 'indent': ''}, {'dx2': 0.01, 'dx3': -52.98, 'lines': 15, 'width': 400, 'indent': ''}, {'dx2': 0, 'dx3': 0, 'lines': 15, 'width': 400, 'indent': ''}]
+N10 char PASS {'attached': True}
+N10 note PASS {'attached': False}
+L01 1 PASS {'pages': 10, 'wide': [], 'pairs': [], 'crowns': [], 'checked': 154, 'wrong': [], 'overflow': []}
+L01 2 PASS {'pages': 9, 'wide': [], 'pairs': [], 'crowns': [], 'checked': 154, 'wrong': [], 'overflow': []}
+L01 3 PASS {'pages': 10, 'wide': [], 'pairs': [], 'crowns': [], 'checked': 154, 'wrong': [], 'overflow': []}
+L14 oversized image PASS לא ניתן להפיק את העמודים: קטע אינו נכנס לעמוד במידות שנבחרו. הגדילו את העמוד או הקטינו את הטבלה, התמונה או הגופן.
+L04 0 PASS {'pages': 1, 'wide': [[457, 38]], 'pairs': [223, 223], 'crowns': [], 'checked': 4, 'wrong': [], 'overflow': []}
+L04 18 PASS {'pages': 1, 'wide': [[457, 70]], 'pairs': [223, 223], 'crowns': [], 'checked': 4, 'wrong': [], 'overflow': []}
+L04 1350 PASS {'pages': 4, 'wide': [[457, 70], [457, 1570], [457, 4120], [457, 6670]], 'pairs': [223, 223], 'crowns': [], 'checked': 4, 'wrong': [], 'overflow': []}

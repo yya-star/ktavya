@@ -1,0 +1,250 @@
+// תפריטי לחיצה ימנית (בעורך, בעמוד ובביאור)
+import { NodeSelection, TextSelection } from 'prosemirror-state'
+import { docState } from '../ctx/doc.js'
+import { userPrefs } from '../ctx/prefs.js'
+import { services } from '../ctx/services.js'
+import { commands, runCommand } from '../commands.js'
+import { openNoteById, findNote, openNoteViews } from '../editor/notes.js'
+import { noteOpenPref } from './shell/docview.js'
+const editModeNow = () => (userPrefs.prefs.writeLayout === 'pages' ? 'pages' : noteOpenPref())
+import { moveMarkerBy } from '../editor/markermove.js'
+import { menu } from '../ui/dom.js'
+import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
+import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
+import { colsActive } from '../doc/sections.js'
+import { colsMenuItems } from '../editor/colstag.js'
+
+function command(id, prepare = () => true) {
+  const command = commands.get(id)
+  if (!command || (docState.meta.word && WORD_OFF.has(id))) return null
+  return {
+    label: command.name,
+    run: () => {
+      if (prepare()) runCommand(id)
+    }
+  }
+}
+
+function editorFor(dom) {
+  const views = [
+    docState.view,
+    docState.activeInner?.innerView,
+    services.pageWrite?.live?.innerView,
+    ...openNoteViews().map(n => n.innerView),
+    ...[...(services.desk?.cards?.values() || [])].map(n => n.innerView)
+  ]
+  return views.find(view => view?.dom === dom && !view.isDestroyed)
+}
+
+function editorItems(view, target, point) {
+  const image = target.closest('figure.img-ed')
+  const table = target.closest('td,th')
+  const initial = view.state
+  const hit = point && view.posAtCoords({ left: point.x, top: point.y })
+  const selection = initial.selection
+  const prepare = () => {
+    if (view.isDestroyed || !view.dom.isConnected || docState.tab !== tab) return false
+    if (view.state.doc === initial.doc) {
+      let sel
+      if (image) {
+        let pos
+        initial.doc.descendants((n, p) => {
+          if (n.type.name === 'image' && view.nodeDOM(p) === image) pos = p
+        })
+        if (pos != null) sel = NodeSelection.create(initial.doc, pos)
+      } else if (hit && (selection.empty || hit.pos < selection.from || hit.pos > selection.to)) {
+        sel = TextSelection.near(initial.doc.resolve(hit.pos))
+      }
+      if (sel) view.dispatch(view.state.tr.setSelection(sel))
+    }
+    view.focus()
+    return true
+  }
+  const tab = docState.tab
+  const items = (...ids) => ids.map(id => command(id, prepare))
+  const box = target.closest('.wo-box')
+  if (box)
+    return [
+      {
+        label: 'עריכת תיבת טקסט',
+        run: () => {
+          box.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+        }
+      },
+      ...items('copy', 'undo')
+    ]
+  if (image) return items('image_props', 'image_crop', 'image_caption', 'image_wrap', 'image_anchor_para')
+  const note = view !== docState.view
+  /** @typedef {{label:string,run:()=>void}} Action */
+  /** @type {Array<Action | '-' | {label:string, sub:Array<Action | '-'>}>} */
+  const base = items('cut', 'copy', 'paste')
+  const submenu = (label, ...ids) => {
+    const sub = items(...ids).filter(Boolean)
+    if (sub.length) base.push({ label, sub })
+  }
+  submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
+  base.push('-')
+  if (note) base.push(...items('back_to_anchor', 'note_nested'))
+  if (table) {
+    base.push(...items('table_row', 'table_col'))
+    submenu('הוספה לפני', 'table_row_before', 'table_col_before')
+    submenu('עיצוב טבלה', 'table_fill', 'table_header', 'table_header_through')
+    submenu('מיזוג ופיצול תאים', 'table_merge', 'table_split')
+    submenu('מחיקה מהטבלה', 'table_delrow', 'table_delcol')
+  }
+  if (!docState.meta.leaflet && !table && !note) {
+    const series = docState.meta.systems.filter(s => !s.nestedOnly && (!docState.meta.word || WORD_SYSTEMS.has(s.id)))
+    // כל הסדרות בתפריט משנה אחד – כדי שהתפריט לא יתארך
+    if (series.length)
+      base.push({
+        label: 'הוספת ביאור',
+        sub: series.map(s => ({
+          label: s.name,
+          run: () => {
+            if (prepare()) runCommand('note:' + s.id)
+          }
+        }))
+      })
+  }
+  if (!note && !table && !docState.meta.leaflet && colsActive(docState.meta))
+    base.push({
+      label: 'טורים לפסקה',
+      sub: colsMenuItems().map(x =>
+        x === '-'
+          ? x
+          : {
+              ...x,
+              run: () => {
+                if (prepare()) x.run()
+              }
+            }
+      )
+    })
+  if (!note && !table && !docState.meta.leaflet && editModeNow() === 'inline')
+    submenu('תצוגת ביאורים', 'note_fold', 'note_open_all', 'note_close_all', 'note_fold_type')
+  if (base.at(-1) !== '-') base.push('-')
+  if (!note) base.push(...items('para_dialog'))
+  submenu('עיצוב טקסט', 'mark_bold', 'mark_italic', 'mark_underline', 'font_dialog')
+  base.push(...items('styles_pane'))
+  if (!note && !docState.meta.leaflet)
+    base.push({
+      label: 'מנהל הסגנונות…',
+      run: () => {
+        if (prepare()) import('./styles/stylemanager.js').then(m => m.openStyleManager())
+      }
+    })
+  return base
+}
+
+function markerItems(id) {
+  const tab = docState.tab
+  const find = () => docState.tab === tab && findNote(docState.view.state.doc, id)
+  const go = () => {
+    if (!find()) return
+    if (['pages', 'notes'].includes(userPrefs.prefs.view)) services.ui.setView('write')
+    openNoteById(id)
+  }
+  const move = direction => () => {
+    const mark = find(),
+      view = docState.view
+    if (!mark || !view.state.doc.resolve(mark.pos).parent.isTextblock) return
+    view.focus()
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, mark.pos)))
+    moveMarkerBy(view, direction)
+  }
+  const items = [{ label: 'פתיחת הביאור', run: go }]
+  const mark = find()
+  if (mark && docState.view.state.doc.resolve(mark.pos).parent.isTextblock && !docState.meta.word)
+    items.push({ label: 'הזזת הציון מילה קדימה', run: move(1) }, { label: 'הזזת הציון מילה אחורה', run: move(-1) })
+  if (docState.activeInner) items.push(command('back_to_anchor'))
+  return items
+}
+
+function itemsAt(target, point) {
+  const piece = target.closest('.pages-wrap .flow-piece')
+  const marker = target.closest('.nref[data-nid],.nmark[data-nid]')
+  if (marker) return markerItems(marker.dataset.nid)
+  const sys = target.closest('.note-strip [data-sys],.pw-sys[data-sys]')
+  const series = docState.meta.systems.find(s => s.id === sys?.dataset.sys)
+  const head = target.closest('.pw-shead')
+  if (series && (head || target.closest('.note-strip'))) {
+    const more = head?.querySelector('.pw-smenu')
+    return [
+      more
+        ? { label: 'מפריד וכותרות', run: () => more.click() }
+        : { label: 'פתיחת ביאור · ' + series.name, run: () => runCommand('note:' + series.id) },
+      command('systems_settings'),
+      command('view_notes')
+    ]
+  }
+  const editor = editorFor(target.closest('.ProseMirror'))
+  if (editor) return editorItems(editor, target, point)
+  const row = target.closest('.pw-row[data-nid],.desk-card[data-nid]')
+  if (row) return markerItems(row.dataset.nid)
+  const frame = target.closest('.ly-frame')
+  if (frame && docState.meta.leaflet) {
+    const tab = docState.tab
+    const select = () => {
+      if (docState.tab !== tab || !services.leaflet.frame(frame.dataset.id)) return false
+      services.leaflet.select(frame.dataset.id)
+      return true
+    }
+    const ids = ['ly_dup', 'ly_lock', 'ly_front', 'ly_back', 'ly_wrap']
+    if (frame.dataset.type === 'text') ids.push('ly_continue', 'ly_link')
+    return ids.map(id => command(id, select))
+  }
+  if (target.closest('.ly-scroll'))
+    return ['ly_text', 'ly_image', 'ly_page_add', 'ly_zoom_fit', 'print'].map(id => command(id))
+  if (target.closest('.pages-wrap'))
+    return [
+      piece ? { label: 'תיקון הטקסט בקטע', run: () => editPrintedFragment(piece) } : null,
+      ...['print_book_pages', 'preflight', 'layout_settings', 'view_write'].map(id => command(id))
+    ]
+  if (target.closest('.paper,.pw-w'))
+    return ['standard_page', 'check_page_objects', 'print_write_pages', 'print_book_pages'].map(id => command(id))
+  if (target.closest('.style-cards')) {
+    const card = target.closest('.style-card')
+    return card
+      ? [
+          { label: 'החלת הסגנון', run: () => card.querySelector('.sty-item').click() },
+          { label: 'עריכת הסגנון', run: () => card.querySelector('.style-edit').click() }
+        ]
+      : []
+  }
+  if (target.closest('.desk-main')) return ['view_write', 'systems_settings'].map(id => command(id))
+  return []
+}
+
+export function installContextMenus() {
+  function show(event, keyboard = false) {
+    if (
+      (event.shiftKey && !keyboard) ||
+      event.defaultPrevented ||
+      !docState.meta ||
+      !event.target.closest ||
+      event.target.closest('input,textarea,select,.dlg,.menu,.docx-preview')
+    )
+      return
+    const target = event.target
+    const point = keyboard || (!event.clientX && !event.clientY) ? null : { x: event.clientX, y: event.clientY }
+    const items = itemsAt(target, point).filter(Boolean)
+    if (!items.length) return
+    event.preventDefault()
+    let anchor = point || target
+    if (!point) {
+      const view = editorFor(target.closest('.ProseMirror'))
+      if (view) {
+        const rect = view.coordsAtPos(view.state.selection.head)
+        anchor = {
+          x: Math.max(8, Math.min(innerWidth - 8, rect.right)),
+          y: Math.max(8, Math.min(innerHeight - 8, rect.bottom))
+        }
+      }
+    }
+    menu(anchor, items)
+  }
+  document.addEventListener('contextmenu', event => show(event))
+  document.addEventListener('keydown', event => {
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) show(event, true)
+  })
+}

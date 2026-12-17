@@ -1,0 +1,85 @@
+@media screen {
+  body .dlg.ot-dialog {
+    width: min(340px, 95vw);
+    --table-ink: var(--ui-accent, #236897);
+    --grid-border: var(--ui-line, #b5c9d5);
+  }
+  .ot-picker {
+    display: grid;
+    gap: 14px;
+    direction: rtl;
+  }
+  .ot-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .ot-picker output {
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .ot-picker .ot-grid button,
+  .ot-picker .ot-color {
+    padding: 0;
+    aspect-ratio: 1;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    cursor: pointer;
+    border: 1px solid var(--grid-border);
+    background: transparent;
+    border-radius: 3px;
+  }
+  .ot-picker .ot-grid button.ot-on {
+    border-color: var(--table-ink);
+    background: color-mix(in srgb, var(--table-ink) 17%, transparent);
+  }
+  .ot-picker :is(.ot-grid, .ot-palette) button:is(:hover, :focus-visible, [aria-pressed='true']) {
+    outline: 2px solid var(--table-ink);
+    outline-offset: 1px;
+  }
+  .ot-dimensions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .ot-dimensions label,
+  .ot-picker label.ot-custom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .ot-dimensions input[type='number'] {
+    width: 62px;
+    text-align: center;
+    min-width: 0;
+  }
+  .ot-picker .ot-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .ot-picker .ot-check input {
+    margin: 0;
+  }
+  .ot-palette {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .ot-picker .ot-color {
+    border-color: #0002;
+    border-radius: 6px;
+    aspect-ratio: 1.24;
+  }
+  .ot-picker input[type='color'] {
+    padding: 1px;
+    width: 58px;
+    height: 30px;
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,17 @@
+{
+ "tab": true,
+ "text": "הכפתור לא ברור [תמונה 1] [תמונה 2] ",
+ "pending": 2,
+ "entries": 1,
+ "captions": [
+  "תמונה 1",
+  "תמונה 2"
+ ],
+ "html": true,
+ "boxCleared": true,
+ "full": {
+  "toast": true,
+  "pending": 0,
+  "text": ""
+ }
+}

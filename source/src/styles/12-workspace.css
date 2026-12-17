@@ -1,0 +1,115 @@
+@media screen {
+  body .ribbon-tabs .va-map {
+    min-height: 24px;
+    color: var(--ui-accent, #14645d);
+    font-weight: 700;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  body .ribbon.ribbon-fit:not(.collapsed) {
+    gap: 4px;
+    align-items: stretch;
+  }
+  body .ribbon-fit .va-target {
+    outline: 2px solid var(--ui-accent, #19796e);
+    outline-offset: -2px;
+  }
+  body .ribbon-fit .rgroup-title {
+    font-weight: 600;
+  }
+  body .ribbon-fit .rgroup[data-g='h_cols'] .rb,
+  body .ribbon-fit .rgroup[data-g='l_cols'] .rb {
+    background: color-mix(in srgb, var(--ui-accent, #16766b) 8%, transparent);
+    border-radius: 5px;
+  }
+  body .ribbon-fit .rgroup[data-g='h_cols'] .rb:hover,
+  body .ribbon-fit .rgroup[data-g='l_cols'] .rb:is(.on, :hover) {
+    background: color-mix(in srgb, var(--ui-accent, #16766b) 22%, transparent);
+  }
+  body .dlg.va-dialog {
+    width: min(910px, 95vw);
+    max-width: 96vw;
+  }
+  body .va-dialog .dlg-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 16px;
+  }
+  .va-dialog button:not(.dlg-x) {
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+    background: transparent;
+    border: 1px solid transparent;
+    color: inherit;
+    border-radius: 5px;
+    padding: 6px 9px;
+  }
+  .va-tools,
+  .va-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .va-tools input {
+    flex: 1;
+    min-width: 130px;
+    font: inherit;
+    padding: 9px;
+    border: 1px solid var(--ui-line, #a4b4bd);
+    border-radius: 6px;
+  }
+  .va-nav {
+    border-block-end: 1px solid var(--ui-line, #aaa);
+    padding-block-end: 8px;
+  }
+  .va-dialog .va-nav button[aria-pressed='true'] {
+    background: #175b64;
+    color: white;
+  }
+  .va-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+    gap: 10px;
+    overflow: auto;
+    align-items: start;
+    height: min(51vh, 455px);
+    align-content: start;
+    padding: 2px;
+  }
+  .va-grid section {
+    display: grid;
+    border: 1px solid var(--ui-line, #adbcc3);
+    border-radius: 9px;
+    padding: 5px;
+    min-width: 0;
+  }
+  .va-grid button.va-reveal,
+  .va-dialog button:not(.dlg-x):hover {
+    background: color-mix(in srgb, var(--ui-accent, #19726a) 11%, transparent);
+    font-weight: 600;
+  }
+  .va-grid button.va-link {
+    color: var(--ui-accent, #165e65);
+    text-decoration: underline;
+  }
+  .va-dialog button:focus-visible,
+  .ribbon-fit button:focus-visible {
+    outline: 2px solid var(--ui-accent, #297771);
+  }
+}
+@media screen {
+  body .rtab.va-context:not([hidden]) {
+    background: #145f68;
+    color: white;
+    border-radius: 6px;
+  }
+  body .rtab.va-context[hidden] {
+    display: none !important;
+  }
+}

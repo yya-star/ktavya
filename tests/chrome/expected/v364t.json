@@ -1,0 +1,35 @@
+{
+ "tab": "ב",
+ "shiftTab": "א",
+ "rowsAfterLastTab": 3,
+ "inNewRow": true,
+ "hoverCursor": true,
+ "guide": true,
+ "widened": 61,
+ "allSet": true,
+ "keptTotal": true,
+ "shownWidth": true,
+ "gridCols": [
+  406,
+  284
+ ],
+ "fixed": true,
+ "roundTrip": true,
+ "dom": [
+  "horiz",
+  "center",
+  "middle"
+ ],
+ "centered": true,
+ "even": true,
+ "xml": {
+  "insideV": true,
+  "insideH": true,
+  "jc": true,
+  "vAlign": 1
+ },
+ "groups": [
+  true,
+  true
+ ]
+}

@@ -1,0 +1,186 @@
+/* עמודים ועימוד: תצוגת העמודים, ניסוי עימוד, התאמה לעמודים, הכנה להדפסה, מפת עמודים (לפי נושא – tools/css-topics.py --split07) */
+.pages-pane {
+  flex: 1;
+  overflow: auto;
+  background: #d6d0c6;
+  min-width: 0;
+  position: relative;
+  border-inline-start: 1px solid var(--line);
+}
+body.theme-dark .pages-pane {
+  background: #3a3631;
+}
+.pages-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  background: rgba(250, 248, 244, 0.95);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+body.theme-dark .pages-head {
+  background: rgba(46, 43, 39, 0.95);
+}
+.pages-head .issues {
+  color: #a35a00;
+  cursor: pointer;
+}
+/* safe center – עמוד רחב מהחלונית מתחיל בקצה ולא נחתך מצד שאי אפשר לגלול אליו */
+.pages-wrap {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 16px;
+}
+/* זה לצד זה – לפי כיוון החלונית (מימין לשמאל: העמוד הראשון מימין) */
+.pages-wrap.spread {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: safe center;
+  align-items: flex-start;
+}
+.layout-busy {
+  position: absolute;
+  top: 40px;
+  left: 12px;
+  background: var(--paper);
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.pages-pane {
+  background: #e5ded2;
+}
+.pages-head {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.split .pages-pane {
+  flex: calc(1 - var(--write-frac, 0.5)) 1 0;
+}
+.layout-error {
+  background: #fff4dc;
+  color: #633e13;
+  padding: 18px;
+}
+.pages-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.trial-controls input {
+  width: 5em;
+}
+.trial-frame {
+  position: relative;
+  overflow: hidden;
+  background: #e5ded2;
+  margin-top: 8px;
+}
+.trial-sheet {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  transform-origin: top right;
+}
+.trial-measure {
+  position: fixed;
+  right: -30000px;
+  top: 0;
+  width: 2400px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pages-head {
+  flex-wrap: nowrap;
+  gap: 3px;
+  overflow-x: auto;
+  justify-content: flex-start;
+}
+.pages-head .info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+/* שורת מידע בתחתית חלונית העמודים */
+.pages-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 10px;
+  background: rgba(250, 248, 244, 0.95);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+body.theme-dark .pages-foot {
+  background: rgba(46, 43, 39, 0.95);
+}
+.pages-foot .issues {
+  color: #a35a00;
+  cursor: pointer;
+}
+/* עמוד ריק לפני פרק */
+.blank-page .pnum,
+.blank-page .phead,
+.blank-page .rhead {
+  visibility: hidden;
+}
+/* בדיקה לפני הדפסה, אשף, התאמה, עלון */
+.pf {
+  min-width: min(640px, 80vw);
+}
+.pr-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: min(560px, 80vw);
+}
+.pr-ico {
+  font-size: 22px;
+}
+.pr-desc {
+  font-size: 12.5px;
+  color: #666;
+  line-height: 1.4;
+}
+.pr-intro {
+  margin: 0 0 0.5em;
+}
+.fit-status {
+  min-height: 1.4em;
+  color: #555;
+}
+/* כתיבה על הדף */
+.pages-wrap {
+  position: relative;
+}
+.lm-mark {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+  z-index: 3;
+}
+.lm-1 {
+  background: rgba(255, 215, 0, 0.3);
+}
+.lm-2 {
+  background: rgba(255, 140, 0, 0.34);
+}
+.lm-3 {
+  background: rgba(230, 30, 30, 0.32);
+}

@@ -1,0 +1,788 @@
+/* עמודי הספר: העימוד התורני, דף שער, תצוגה מקדימה (סודר לפי נושא – tools/css-topics.py) */
+.tplcard .tp-ic {
+  font-size: 30px;
+  color: var(--acc);
+}
+.tplcard .tp-d {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* ----- עמודים ----- */
+.page {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  flex: none;
+  overflow: hidden;
+  color: #111;
+}
+.page .win {
+  position: absolute;
+}
+.pv.stream {
+  position: relative;
+}
+.pv .i2a {
+  float: right;
+  width: 0;
+}
+.pv .i2b {
+  float: right;
+  clear: right;
+}
+.pv p,
+.pv .sn {
+  orphans: 1;
+  widows: 1;
+}
+.pv.sec-stream p.secp {
+  margin: 0;
+  text-align: justify;
+  text-align-last: auto;
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+}
+.pv.sec-stream .sn p,
+.pv.sec-stream p {
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  margin: 0;
+}
+.pv.body-stream p.sn {
+  font-size: 10.5pt;
+  line-height: calc(10.5pt * 1.45);
+  margin: 0 0 2pt;
+  text-align: justify;
+  text-align-last: auto;
+}
+.page .margin-note p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.pv.sec-stream.sep .sn {
+  margin: 0;
+  text-align: justify;
+}
+.pv .sn .nlead {
+  font-weight: 700;
+}
+.pv .nmark {
+  line-height: 0;
+  font-weight: 700;
+  padding-inline-start: 0.06em;
+  white-space: nowrap;
+}
+.pv .inl-note {
+  font-size: 0.8em;
+  font-family: 'Noto Rashi Hebrew', 'Frank Ruhl Libre', serif;
+}
+.pv .pagebreak {
+  height: 0;
+  margin: 0;
+  border: none;
+}
+.pv .endtitle {
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.15em;
+  margin: 1.2em 0 0.5em;
+}
+.pv p.sn {
+  margin: 0 0 0.25em;
+}
+.page .notes-rule {
+  position: absolute;
+  border-top: 0.6pt solid #333;
+}
+.page .col-rule {
+  position: absolute;
+  border-right: 0.4pt solid #999;
+}
+.page .sec-title {
+  text-align: center;
+  font-weight: 700;
+  font-family: 'Frank Ruhl Libre', serif;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.page .phead {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 10pt;
+  color: #333;
+  padding-bottom: 2px;
+}
+.page .phead.rule {
+  border-bottom: 0.5pt solid #555;
+}
+.page .phead span:only-child {
+  margin: 0 auto;
+}
+.page .pnum {
+  position: absolute;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 10.5pt;
+  color: #222;
+}
+.page .margin-note {
+  text-align: right;
+  color: #222;
+  hyphens: none;
+}
+.page [data-nid],
+.page [data-bid] {
+  cursor: default;
+}
+.page.flash {
+  outline: 3px solid var(--acc2);
+}
+.page .hl-target {
+  background: rgba(255, 213, 79, 0.6);
+}
+.page-num-tag {
+  position: absolute;
+  top: -18px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.sheet-shell > .page {
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform-origin: top right;
+}
+.flow-frame,
+.flow-margin {
+  position: absolute;
+}
+.flow-frame {
+  display: grid;
+  gap: 4mm;
+  direction: rtl;
+}
+.flow-column,
+.flow-lane {
+  min-width: 0;
+  display: flow-root;
+}
+.flow-band {
+  display: grid;
+  gap: 3mm;
+  align-items: start;
+}
+.flow-piece {
+  display: flow-root;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.flow-note {
+  display: flow-root;
+  text-align: justify;
+}
+.flow-titles {
+  font-family: 'Frank Ruhl Libre', serif;
+  text-align: center;
+  font-weight: bold;
+  font-size: 10pt;
+  border-top: 0.5pt solid #817965;
+  line-height: 1.5;
+}
+.flow-bottom:not(:empty) {
+  border-top: 0.4pt solid #96928c;
+}
+.flow-margin {
+  line-height: 1.2;
+}
+.margin-group .flow-note {
+  font-size: 8pt !important;
+}
+.flow-around .flow-lane:nth-child(2) {
+  border-inline: 1px solid #d4ccbc;
+  padding-inline: 1.5mm;
+}
+.flow-piece figure {
+  margin: 0;
+}
+.flow-piece img {
+  max-width: 100%;
+}
+.flow-note-editor {
+  max-width: none;
+  min-width: 0;
+  z-index: 14;
+  box-shadow: none;
+  border: 1px solid #dccdb3;
+  border-inline-start: 3px solid var(--nc, #8a5a1c);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.flow-parallel > .flow-lane + div {
+  border-inline-start: 1px solid #d2cec1;
+  padding-inline-start: 3mm;
+}
+.rb:focus-visible,
+button:focus-visible,
+.pane-resizer:focus-visible {
+  outline: 2px solid #b8862f;
+  outline-offset: 1px;
+}
+.desk-editor .note-editor {
+  padding: 8px 14px 10px;
+  min-height: 34px;
+  outline: none;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.pages-head .page-jump {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.page-jump input {
+  width: 4.4em;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  text-align: center;
+}
+.bookmark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px;
+  flex-wrap: wrap;
+}
+.bookmark-row input,
+.bookmark-row span {
+  flex: 1;
+  min-width: 8em;
+}
+.flow-bodybox,
+.flow-notesbox {
+  display: flow-root;
+  min-width: 0;
+}
+.flow-notesbox > .flow-band:first-child:not(.flow-titles) {
+  background: linear-gradient(#96928c, #96928c) no-repeat top right/33% 0.5pt;
+  padding-top: 1.2mm;
+}
+.flow-notesbox > .flow-bottom:first-child {
+  border-top: 0;
+}
+/* "בלי מפריד" (או מפרידים של כל מערכת): בלי הקו הקבוע מעל המדור התחתון ומעל כותרות המדורים.
+   הקו נשאר שקוף ולא מוסר, כדי שהמידות והעימוד לא ישתנו */
+.adaptive-page[data-rule='none'] .flow-bottom,
+.adaptive-page[data-rule='none'] .flow-titles {
+  border-top-color: transparent;
+}
+.flow-probe {
+  position: absolute;
+  visibility: hidden;
+  inset-inline: 0;
+}
+.pages-head .page-jump {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.pages-head .page-jump input {
+  width: 48px;
+}
+/* עימוד בטורים וגמרא/שו"ע עם ביאורים בתחתית */
+.flow-cols > .flow-span {
+  column-span: all;
+}
+.flow-cols > .flow-piece h1,
+.flow-cols > .flow-piece h2,
+.flow-cols > .flow-piece h3,
+.flow-cols > .flow-piece h4 {
+  break-after: avoid;
+}
+.flow-band > .lane-body:not(:first-child) {
+  border-inline-start: 1px solid #d4ccbc;
+  padding-inline-start: 1.5mm;
+}
+.flow-band > .lane-body:not(:last-child) {
+  border-inline-end: 1px solid #d4ccbc;
+  padding-inline-end: 1.5mm;
+}
+/* עמודים: תמונות בראש העמוד ובתחתיתו, דף שער */
+.flow-floats {
+  display: flow-root;
+}
+.flow-floats.top:not(:empty) {
+  margin-bottom: 4mm;
+}
+.flow-floats.bottom:not(:empty) {
+  margin-top: 4mm;
+}
+.flow-floats figure.img {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+section.titlepage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.page section.titlepage {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+}
+.page section.titlepage::before {
+  display: none;
+}
+/* גמרא ושו"ע – פירושי הצד כטורים צפים והגוף זורם ביניהם */
+.flow-wrap {
+  display: flow-root;
+  direction: rtl;
+}
+.flow-wrap > .flow-side {
+  display: flow-root;
+  min-width: 0;
+}
+/* תבניות דף שער */
+section.titlepage.tp-frame {
+  border: 4px double #6b4a22;
+  box-shadow:
+    inset 0 0 0 6px #fff,
+    inset 0 0 0 7px #6b4a22;
+  padding: 9% 8%;
+}
+section.titlepage.tp-gate {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none' fill='none' stroke='%235a3d1e' stroke-width='.5'><path d='M50 6 L96 27 H4 Z'/><path d='M50 10 L88 26 H12 Z' stroke-width='.25'/><circle cx='50' cy='19' r='3.2' stroke-width='.3'/><rect x='4' y='27' width='92' height='8'/><path d='M4 33 H96' stroke-width='.25'/><rect x='6' y='35' width='16' height='4'/><rect x='78' y='35' width='16' height='4'/><rect x='8' y='39' width='12' height='81'/><rect x='80' y='39' width='12' height='81'/><path d='M11 41 V118 M14 41 V118 M17 41 V118 M83 41 V118 M86 41 V118 M89 41 V118' stroke-width='.2'/><rect x='6' y='120' width='16' height='4'/><rect x='78' y='120' width='16' height='4'/><path d='M25 124 V60 A25 22 0 0 1 75 60 V124' stroke-width='.4'/><path d='M27 124 V60 A23 20 0 0 1 73 60 V124' stroke-width='.2'/><rect x='8' y='124' width='84' height='4'/><rect x='4' y='128' width='92' height='7'/></svg>")
+    no-repeat center/100% 100%;
+  padding: 50% 28% 22%;
+  justify-content: flex-start;
+}
+section.titlepage.tp-full {
+  border-top: 3px double #6b4a22;
+  border-bottom: 3px double #6b4a22;
+  padding: 6% 4%;
+}
+.ky-doc section.titlepage.tp-gate {
+  aspect-ratio: 5/7;
+  border: 0;
+}
+.ky-doc section.titlepage.tp-frame {
+  border: 4px double #6b4a22;
+  border-radius: 0;
+}
+.page section.titlepage.tp-frame {
+  border: 4px double #6b4a22;
+  padding: 9% 8%;
+}
+.page section.titlepage.tp-gate {
+  padding: 50% 28% 22%;
+}
+.page section.titlepage.tp-full {
+  border-top: 3px double #6b4a22;
+  border-bottom: 3px double #6b4a22;
+  padding: 6% 4%;
+}
+.pw-side .pw-txt.sh-plain {
+  font-weight: 600;
+}
+.pw-side .pw-txt.sh {
+  line-height: 1.3;
+}
+/* מפריד ההערות (data-rule על העמוד; ציור בלבד, בלי שינוי במידות) */
+.adaptive-page .flow-notesbox > .flow-band:first-child:not(.flow-titles) {
+  position: relative;
+}
+.adaptive-page:not([data-rule='short']) .flow-notesbox > .flow-band:first-child:not(.flow-titles) {
+  background: none;
+}
+.adaptive-page .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  position: absolute;
+  pointer-events: none;
+  inset-inline: 0;
+  margin-inline: auto;
+  top: -4.5px;
+  height: 9px;
+  width: var(--rw, 33%);
+  color: #6d624f;
+  text-align: center;
+  font:
+    6px/9px 'Frank Ruhl Libre',
+    'Noto Serif Hebrew',
+    serif;
+  white-space: pre;
+}
+.adaptive-page[data-rule='torah'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '◆';
+  font-size: 8.5px;
+  background:
+    linear-gradient(#6d624f, #6d624f) no-repeat left center/calc(50% - 9px) 0.6pt,
+    linear-gradient(#6d624f, #6d624f) no-repeat right center/calc(50% - 9px) 0.6pt;
+}
+.adaptive-page[data-rule='center'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '';
+  background: linear-gradient(#6d624f, #6d624f) no-repeat center/100% 0.6pt;
+}
+.adaptive-page[data-rule='full'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '';
+  width: 100%;
+  background: linear-gradient(#6d624f, #6d624f) no-repeat center/100% 0.5pt;
+}
+.adaptive-page[data-rule='double'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '';
+  top: -2px;
+  height: 4px;
+  box-sizing: border-box;
+  border-block: 0.5pt solid #6d624f;
+}
+.adaptive-page[data-rule='thickthin'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '';
+  width: 100%;
+  top: -2.5px;
+  height: 4px;
+  box-sizing: border-box;
+  border-top: 1.3pt solid #4f4638;
+  border-bottom: 0.4pt solid #4f4638;
+}
+.adaptive-page[data-rule='orn'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '❦';
+  font-size: 9px;
+  top: -6px;
+  height: 11px;
+  line-height: 11px;
+}
+.adaptive-page[data-rule='stars'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '✻   ✻   ✻';
+}
+.adaptive-page[data-rule='dots'] .flow-notesbox > .flow-band:first-child:not(.flow-titles)::before {
+  content: '·   ·   ·   ·   ·';
+  font-size: 9px;
+}
+.page .notes-rule[data-k]:not([data-k='short']) {
+  border-top: 0;
+  height: 9px;
+  margin-top: -4.5px;
+  color: #6d624f;
+  text-align: center;
+  font:
+    6px/9px 'Frank Ruhl Libre',
+    serif;
+  white-space: pre;
+}
+.page .notes-rule[data-k='torah'] {
+  background:
+    linear-gradient(#6d624f, #6d624f) no-repeat left center/calc(50% - 9px) 0.6pt,
+    linear-gradient(#6d624f, #6d624f) no-repeat right center/calc(50% - 9px) 0.6pt;
+}
+.page .notes-rule[data-k='torah']::before {
+  content: '◆';
+  font-size: 8.5px;
+}
+.page .notes-rule[data-k='center'],
+.page .notes-rule[data-k='full'] {
+  background: linear-gradient(#6d624f, #6d624f) no-repeat center/100% 0.6pt;
+}
+.page .notes-rule[data-k='double'] {
+  height: 4px;
+  margin-top: -2px;
+  box-sizing: border-box;
+  border-block: 0.5pt solid #6d624f;
+}
+.page .notes-rule[data-k='thickthin'] {
+  height: 4px;
+  margin-top: -2px;
+  box-sizing: border-box;
+  border-top: 1.3pt solid #4f4638;
+  border-bottom: 0.4pt solid #4f4638;
+}
+.page .notes-rule[data-k='orn']::before {
+  content: '❦';
+  font-size: 9px;
+}
+.page .notes-rule[data-k='stars']::before {
+  content: '✻   ✻   ✻';
+}
+.page .notes-rule[data-k='dots']::before {
+  content: '·   ·   ·   ·   ·';
+  font-size: 9px;
+}
+/* כותרות צד – סגנונות (data-side על העטיפה: l=בשוליים השמאליים, r=בימניים) */
+.sh-box {
+  border: 0.6pt solid currentColor;
+  padding: 0.3mm 0.8mm;
+}
+.sh-round {
+  border: 0.6pt solid currentColor;
+  border-radius: 2mm;
+  padding: 0.3mm 1.2mm;
+}
+.sh-shade {
+  background: #ebe3d3;
+  padding: 0.3mm 0.8mm;
+}
+.sh-under {
+  border-bottom: 0.6pt solid currentColor;
+  padding-bottom: 0.3mm;
+}
+.sh-lines {
+  border-block: 0.6pt solid currentColor;
+  padding-block: 0.3mm;
+}
+.sh-orn::before,
+.sh-orn::after {
+  content: '◆';
+  font-size: 0.55em;
+  vertical-align: 0.2em;
+  padding-inline: 0.25em;
+}
+[data-side='l'] .sh-tab,
+.sh-tab[data-side='l'] {
+  border-left: 2pt solid currentColor;
+  padding-left: 1mm;
+  background: #f2ece0;
+}
+[data-side='r'] .sh-tab,
+.sh-tab[data-side='r'] {
+  border-right: 2pt solid currentColor;
+  padding-right: 1mm;
+  background: #f2ece0;
+}
+[data-side='l'] .sh-rule,
+.sh-rule[data-side='l'] {
+  border-right: 0.8pt solid currentColor;
+  padding-right: 1mm;
+}
+[data-side='r'] .sh-rule,
+.sh-rule[data-side='r'] {
+  border-left: 0.8pt solid currentColor;
+  padding-left: 1mm;
+}
+.sh.sha-center {
+  text-align: center !important;
+  text-align-last: center !important;
+}
+[data-side='l'] .sh.sha-text,
+.sh.sha-text[data-side='l'],
+[data-side='r'] .sh.sha-edge,
+.sh.sha-edge[data-side='r'] {
+  text-align: right !important;
+  text-align-last: right !important;
+}
+[data-side='r'] .sh.sha-text,
+.sh.sha-text[data-side='r'],
+[data-side='l'] .sh.sha-edge,
+.sh.sha-edge[data-side='l'] {
+  text-align: left !important;
+  text-align-last: left !important;
+}
+.shp-page .flow-notesbox {
+  margin-top: 8px;
+}
+.ly-host .flow-piece h1,
+.ly-host .flow-piece h2,
+.ly-host .flow-piece h3,
+.ly-host .flow-piece h4 {
+  margin-top: 0;
+}
+.note-tool[aria-pressed='true'] {
+  outline: 2px solid var(--nc);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.note-tool:focus-visible,
+.style-edit:focus-visible,
+.pw-lab:focus-visible {
+  outline: 2px solid #2179aa;
+}
+.style-filters input,
+.style-filters select,
+.page-setup input,
+.page-setup select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 5px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.page-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.page-setup [role='alert'] {
+  grid-column: 1/-1;
+  color: #983d31;
+}
+.page-setup .page-check input {
+  width: auto;
+}
+.box-runs {
+  display: grid;
+  gap: 8px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.box-runs input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.box-runs textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 3em;
+  font: inherit;
+  color: inherit;
+}
+/* תמונות זעירות לתבניות ספר */
+.bk-thumb {
+  width: 64px;
+  height: 86px;
+  margin: 0 auto 6px;
+  background: #fff;
+  border: 1px solid #d9cfbd;
+  border-radius: 2px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px #0001;
+}
+.bk-body {
+  flex: 1;
+}
+.bk-notes {
+  border-top: 1px solid #b9ab92;
+  padding-top: 3px;
+}
+.bk-notes i {
+  height: 1.5px;
+  background: #b3a58c;
+}
+.bk-notes.c2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4px;
+}
+.bk-row {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+.bk-side {
+  width: 28%;
+}
+.bk-side i {
+  height: 1.5px;
+  background: #b3a58c;
+}
+.bk-row .bk-body {
+  flex: 1;
+}
+.flow-ncols {
+  column-gap: 4mm;
+  gap: 4mm;
+}
+.op-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.op-caret {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: #1a1a1a;
+  display: none;
+}
+.op-caret.blink {
+  animation: opblink 1.05s steps(1) infinite;
+}
+.op-caret.blink2 {
+  animation: opblink2 1.05s steps(1) infinite;
+}
+.op-sel {
+  position: absolute;
+  background: rgba(80, 130, 220, 0.28);
+  border-radius: 1px;
+}
+/* דפי הקדשה, לעילוי נשמת, שער פנימי, עמוד ריק */
+section.titlepage.tp-dedication {
+  border: 1px solid #8a6a3a;
+  box-shadow:
+    inset 0 0 0 5px #fff,
+    inset 0 0 0 6px #8a6a3a;
+  padding: 18% 10%;
+}
+section.titlepage.tp-memorial {
+  border: 2.5px solid #222;
+  box-shadow:
+    inset 0 0 0 6px #fff,
+    inset 0 0 0 7px #222;
+  padding: 20% 10%;
+}
+section.titlepage.tp-section > p:first-child {
+  border-top: 1px solid #6b4a22;
+  padding-top: 1.2em;
+  margin-inline: 12%;
+}
+section.titlepage.tp-section > p:last-child {
+  border-bottom: 1px solid #6b4a22;
+  padding-bottom: 1.2em;
+  margin-inline: 12%;
+}
+.page section.titlepage.tp-dedication {
+  border: 1px solid #8a6a3a;
+  padding: 18% 10%;
+}
+.page section.titlepage.tp-memorial {
+  border: 2.5px solid #222;
+  padding: 20% 10%;
+}
+.page section.titlepage.tp-section > p:first-child {
+  border-top: 1px solid #6b4a22;
+  padding-top: 1.2em;
+  margin-inline: 12%;
+}
+section.titlepage.tp-section > p:last-child {
+  border-bottom: 1px solid #6b4a22;
+  padding-bottom: 1.2em;
+  margin-inline: 12%;
+}
+.page section.titlepage.tp-blank p {
+  visibility: hidden;
+}
+.ky-doc section.titlepage.tp-blank {
+  min-height: 6em;
+}
+.pv .sectbreak,
+.pv .colbreak {
+  height: 0;
+  margin: 0;
+  border: none;
+}
+.pv .flow-piece:has(> .colbreak) {
+  break-after: column;
+}
+.ProseMirror .xref.ProseMirror-selectednode,
+.ProseMirror .ixe.ProseMirror-selectednode {
+  outline: 2px solid var(--acc, #b8862f);
+}
+.pv .ixe,
+.standard-sheet .ixe {
+  display: none;
+}
+/* הקו מעל כותרות הפירושים (תבנית משנה ברורה) נעלם כשבוחרים "ללא מפריד" – שקוף, כדי שהעימוד לא יזוז */
+.adaptive-page[data-rule='none'] .flow-titles {
+  border-top-color: transparent;
+}

@@ -1,0 +1,267 @@
+// שורת הכותרת: שם התוכנה, לשוניות החיבורים, כפתור "+" וסרגל הגישה המהירה עם מצב השמירה
+import { cmdIcon, uiIcon } from '../icons.js'
+import { labelOf, iconHtml, isLibIcon } from './ribbon/custom.js'
+import { editCommandDlg } from '../dialogs/uicust.js'
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { services } from '../../ctx/services.js'
+import { events } from '../../ctx/events.js'
+import { el } from '../../util.js'
+import { runCommand, commands } from '../../commands.js'
+import { makeSortable, moveItem } from '../sortable.js'
+import { store } from '../../io/storage.js'
+import { versionsDialog } from '../dialogs.js'
+import { dialog, menu, promptDlg } from '../dom.js'
+import * as F from '../../io/fileops.js'
+
+export const APP_VERSION = '3.64'
+
+import { qaList } from './quick-access.js'
+export { qaList, QA_DEFAULT } from './quick-access.js'
+// אייקוני SVG אחידים (ui/icons.js) במקום אמוג'ים
+const QA_TITLES = {
+  open: 'פתיחה (Ctrl+O)',
+  save: 'שמירה (Ctrl+S)',
+  undo: 'ביטול (Ctrl+Z)',
+  redo: 'ביצוע מחדש (Ctrl+Y)',
+  styles_pane: 'חלונית סגנונות (Alt+Shift+S)',
+  settings: 'הגדרות – עם חיפוש בכל האפשרויות'
+}
+const keyLabel = k => String(k).replace('Mod', 'Ctrl').replace(/-/g, '+')
+
+export class TitleBar {
+  constructor() {
+    this.tabsEl = el('div', { class: 'doctabs' })
+    // גלגלת העכבר גוללת את הלשוניות כשאין להן מקום (פס הגלילה מוסתר)
+    this.tabsEl.addEventListener(
+      'wheel',
+      e => {
+        if (this.tabsEl.scrollWidth > this.tabsEl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          this.tabsEl.scrollLeft -= e.deltaY
+          e.preventDefault()
+        }
+      },
+      { passive: false }
+    )
+    this.saveEl = el('button', { class: 'savestate', onclick: () => this.showSaveInfo() })
+    const brand = el('div', { class: 'brand', title: `כתביא ${APP_VERSION} – מעבד תמלילים תורני` }, 'כתביא')
+    const newTabBtn = el(
+      'button',
+      { class: 'newtab', title: 'חיבור חדש (תבניות נוספות: Alt+N)', onclick: () => services.file.newDoc() },
+      '+'
+    )
+    // סרגל גישה מהירה: תמיד גלוי ליד הלשוניות
+    // הכפתורים לפי userPrefs.prefs.qa – אפשר לגרור לסידור, ולהוסיף/להסיר בהגדרות › ממשק
+    this.qaCmds = el('div', { class: 'qa-cmds' })
+    const qbtn = (cmd, ic, title) => el('button', { class: 'tb-btn', title, onclick: () => runCommand(cmd) }, ic)
+    const qa = el(
+      'div',
+      { class: 'qa', role: 'toolbar', 'aria-label': 'גישה מהירה' },
+      this.qaCmds,
+      el('span', { class: 'qa-sep' }),
+      this.saveEl,
+      qbtn('help', '?', 'עזרה'),
+      el(
+        'button',
+        { class: 'tb-btn leave-focus', onclick: () => services.ui.focusMode(), title: 'חזרה מכתיבה ממוקדת' },
+        'חזרה לסרגלים'
+      )
+    )
+    // מראה אופיס: חיפוש פקודה באמצע שורת הכותרת (במראה הקלאסי – מוסתר; F2 עובד בשניהם)
+    const search = el(
+      'button',
+      {
+        type: 'button',
+        class: 'tb-search',
+        title: 'חיפוש פקודה (F2)',
+        onmousedown: e => e.preventDefault(),
+        onclick: () => runCommand('palette')
+      },
+      el('span', { class: 'tb-search-ic', html: uiIcon('search') }),
+      el('span', {}, 'חיפוש פקודה'),
+      el('kbd', {}, 'F2')
+    )
+    this.el = el('div', { class: 'titlebar' }, brand, this.tabsEl, newTabBtn, search, qa)
+    events.on('tabs', () => this.renderTabs())
+    events.on('qa', () => this.renderQA())
+    this.renderQA()
+    makeSortable(this.qaCmds, {
+      onMove: (a, b) => {
+        userPrefs.prefs.qa = moveItem(qaList(), a, b)
+        userPrefs.savePrefs()
+        this.renderQA()
+      }
+    })
+    events.on('saved', () => {
+      this.renderTabs()
+      this.renderSave()
+    })
+  }
+
+  renderQA() {
+    this.qaCmds.replaceChildren(
+      ...qaList().map(id => {
+        if (id === '|') return el('span', { class: 'qa-sep' })
+        const c = commands.get(id)
+        if (!c) return el('span', { class: 'qa-sep', hidden: true })
+        // סמל בצורת HTML/SVG (למשל סמלי היישור) מוצג כסמל ולא כטקסט
+        const lab = labelOf(id),
+          ic = lab.icon
+            ? isLibIcon(lab.icon)
+              ? iconHtml(lab.icon)
+              : lab.icon
+            : cmdIcon(c) || (lab.name || c.name).slice(0, 2) // סמל אישי
+        // HTML רק לסמל SVG שלנו; סמל או שם אישיים – תמיד כטקסט
+        const isHtml = lab.icon ? isLibIcon(lab.icon) : !!cmdIcon(c) && /^</.test(ic)
+        return el(
+          'button',
+          {
+            class: 'tb-btn qa-cmd',
+            'data-cmd': id,
+            oncontextmenu: e => {
+              e.preventDefault()
+              menu({ x: e.clientX, y: e.clientY }, [
+                { label: 'שינוי שם וסמל…', run: () => editCommandDlg(id) },
+                {
+                  label: 'הסרה מסרגל הגישה המהירה',
+                  run: () => {
+                    userPrefs.prefs.qa = qaList().filter(x => x !== id)
+                    userPrefs.savePrefs()
+                    this.renderQA()
+                  }
+                },
+                { label: 'התאמת הממשק…', run: () => services.ui.settings('ui') }
+              ])
+            },
+            title: lab.name || QA_TITLES[id] || c.name + (c.key ? ' (' + keyLabel(c.key) + ')' : ''),
+            onclick: () => runCommand(id),
+            ...(isHtml ? { html: ic } : {})
+          },
+          ...(isHtml ? [] : [ic])
+        )
+      })
+    )
+  }
+
+  renderTabs() {
+    this.tabsEl.innerHTML = ''
+    for (const t of docState.tabs) this.tabsEl.append(this.tabElement(t))
+    // בלי פס גלילה – הלשונית הפעילה תמיד גלויה
+    this.tabsEl.querySelector('.doctab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+
+  tabElement(t) {
+    const tab = el(
+      'div',
+      {
+        class: 'doctab' + (t === docState.tab ? ' active' : ''),
+        title: (t.fileName ? t.fileName : 'לא נשמר לקובץ') + ' – לחיצה כפולה לשינוי שם'
+      },
+      el('span', { class: 'dt-title' }, t.meta.title),
+      t.dirty ? el('span', { class: 'dt-dirty', title: 'יש שינויים שלא נשמרו לקובץ' }, '●') : null,
+      el(
+        'button',
+        {
+          class: 'dt-x',
+          title: 'סגירת הלשונית',
+          onclick: e => {
+            e.stopPropagation()
+            F.closeTab(t)
+          }
+        },
+        '✕'
+      )
+    )
+    tab.addEventListener('click', () => {
+      if (t !== docState.tab) F.switchTab(t)
+    })
+    tab.addEventListener('dblclick', () => this.renameTab(t))
+    // לחיצה ימנית על לשונית
+    tab.addEventListener('contextmenu', e => {
+      e.preventDefault()
+      menu({ x: e.clientX, y: e.clientY }, [
+        { label: 'מעבר לחיבור', run: () => F.switchTab(t) },
+        { label: 'שינוי שם החיבור', run: () => this.renameTab(t) },
+        { label: 'סגירת החיבור', run: () => F.closeTab(t) }
+      ])
+    })
+    return tab
+  }
+
+  async renameTab(t) {
+    const n = await promptDlg('שם החיבור', 'שם החיבור:', t.meta.title)
+    if (!n) return
+    t.meta.title = n
+    if (t === docState.tab) {
+      F.markChanged()
+      F.setDocTitle(n)
+    }
+    this.renderTabs()
+  }
+
+  renderSave() {
+    const t = docState.tab,
+      saveEl = this.saveEl
+    if (!t) return
+    let cls = '',
+      txt = ''
+    delete saveEl.dataset.file
+    if (t.draftError || !store.available) {
+      cls = 'err'
+      txt = '⚠ אין שמירת טיוטות – שמור לקובץ'
+    } else if (t.draftDirty) {
+      txt = 'שומר טיוטה…'
+    } else if (t.dirty) {
+      cls = 'warn'
+      txt =
+        'טיוטה נשמרה ' +
+        (t.lastDraftSave ? t.lastDraftSave.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '') +
+        ' · לא נשמר לקובץ'
+    } else {
+      cls = 'ok'
+      txt = t.downloaded ? 'עותק נשלח להורדה ✓' : t.fileName ? 'נשמר ✓' : 'טיוטה מקומית ✓'
+      if (t.fileName) saveEl.dataset.file = t.fileName
+    }
+    saveEl.className = 'savestate ' + cls
+    saveEl.textContent = txt
+    saveEl.title =
+      (t.fileName ? 'קובץ: ' + t.fileName + '\n' : '') +
+      (t.draftError || !store.available ? 'שמירת הטיוטה אינה זמינה. ' : 'טיוטה נשמרת אוטומטית במחשב. ') +
+      'Ctrl+S שומר לקובץ. לחיצה – פרטי שמירה.'
+  }
+
+  showSaveInfo() {
+    const tab = docState.tab
+    const time = value => (value ? new Date(value).toLocaleTimeString('he-IL') : 'אין רישום בהפעלה זו')
+    dialog({
+      title: 'שמירת החיבור · ' + tab.meta.title,
+      size: 'small',
+      body: el(
+        'div',
+        {},
+        tab.draftError ? el('p', {}, 'שמירת הטיוטה האחרונה נכשלה') : null,
+        el('p', {}, 'טיוטה במחשב · ' + time(tab.lastDraftSave)),
+        el('p', {}, (tab.downloaded ? 'עותק נשלח להורדה · ' : 'שמירה מאומתת בהפעלה זו · ') + time(tab.lastFileSave)),
+        el('p', {}, tab.dirty ? 'יש עריכה שטרם נשמרה לקובץ' : 'אין שינויים ממתינים לקובץ')
+      ),
+      buttons: [
+        {
+          label: 'שמירה בשם',
+          cls: 'pri',
+          click: close => {
+            close()
+            return F.saveAs()
+          }
+        },
+        {
+          label: 'היסטוריית החיבור',
+          click: close => {
+            close()
+            return versionsDialog()
+          }
+        },
+        { label: 'סגירה' }
+      ]
+    })
+  }
+}
