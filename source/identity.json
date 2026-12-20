@@ -1,8 +1,8 @@
 {
-  "name": "רושם",
-  "tagline": "כתיבה שעושה רושם",
-  "home": "Ktavya",
-  "instance": "Ktavya.Standalone.Wails3",
-  "wndclass": "KtavyaStandaloneWails3",
-  "port": "47860"
+  "name": "רושם – ניסוי Word",
+  "tagline": "",
+  "home": "RoshemWord",
+  "instance": "Roshem.WordView",
+  "wndclass": "RoshemWordView",
+  "port": "47960"
 }
