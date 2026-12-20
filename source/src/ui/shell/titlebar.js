@@ -13,6 +13,7 @@ import { store } from '../../io/storage.js'
 import { versionsDialog } from '../dialogs.js'
 import { dialog, menu, promptDlg } from '../dom.js'
 import * as F from '../../io/fileops.js'
+import { APP_NAME, APP_TAGLINE } from '../../app/identity.js'
 
 export const APP_VERSION = '3.70'
 
@@ -44,7 +45,11 @@ export class TitleBar {
       { passive: false }
     )
     this.saveEl = el('button', { class: 'savestate', onclick: () => this.showSaveInfo() })
-    const brand = el('div', { class: 'brand', title: `רושם ${APP_VERSION} – כתיבה שעושה רושם` }, 'רושם')
+    const brand = el(
+      'div',
+      { class: 'brand', title: `${APP_NAME} ${APP_VERSION}` + (APP_TAGLINE ? ` – ${APP_TAGLINE}` : '') },
+      APP_NAME
+    )
     const newTabBtn = el(
       'button',
       { class: 'newtab', title: 'חיבור חדש (תבניות נוספות: Alt+N)', onclick: () => services.file.newDoc() },

@@ -1,6 +1,7 @@
 """Build a single offline HTML from the editable ES modules with stock Python."""
 from pathlib import Path
 import base64
+import html
 import json
 import posixpath
 import re
@@ -45,4 +46,8 @@ css = (ROOT / 'vendor/fonts.css').read_text(encoding='utf-8') + '\n' + ''.join(p
 look = (ROOT / 'src/styles' / LOOKS[0]).read_text(encoding='utf-8')
 look_lab = (ROOT / 'src/styles' / LOOKS[1]).read_text(encoding='utf-8')
 runtime = (ROOT / 'vendor/runtime.js').read_text(encoding='utf-8').replace('</script','<\\/script')
-out.write_bytes(('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">'+icons+'<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src &apos;self&apos;; img-src data: blob:; object-src &apos;none&apos;; frame-src &apos;self&apos; blob:"><title>רושם – כתיבה שעושה רושם</title><style>'+css+'</style><style id="ky-look">'+look+'</style><style id="ky-look-lab" media="not all">'+look_lab+'</style></head><body><noscript>יש להפעיל JavaScript לכתיבה.</noscript><script>'+runtime+'</script><script type="importmap">'+json.dumps({'imports':modules})+'</script><script type="module">import "ky/src/main.js"</script></body></html>').encode('utf-8'))
+# שם המהדורה (identity.json): בכותרת הדף ובמודול src/app/identity.js. גרסה ניסיונית שמותקנת לצד הרגילה – בשם משלה
+ident = json.loads((ROOT / 'identity.json').read_text(encoding='utf-8'))
+page_title = ident['name'] + (' – ' + ident['tagline'] if ident['tagline'] else '')
+runtime = 'globalThis.KY_APP=' + json.dumps({'name': ident['name'], 'tagline': ident['tagline']}).replace('<', '\\u003c') + ';\n' + runtime
+out.write_bytes(('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">'+icons+'<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src &apos;self&apos;; img-src data: blob:; object-src &apos;none&apos;; frame-src &apos;self&apos; blob:"><title>'+html.escape(page_title)+'</title><style>'+css+'</style><style id="ky-look">'+look+'</style><style id="ky-look-lab" media="not all">'+look_lab+'</style></head><body><noscript>יש להפעיל JavaScript לכתיבה.</noscript><script>'+runtime+'</script><script type="importmap">'+json.dumps({'imports':modules})+'</script><script type="module">import "ky/src/main.js"</script></body></html>').encode('utf-8'))

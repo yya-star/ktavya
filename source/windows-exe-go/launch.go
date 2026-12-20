@@ -34,7 +34,7 @@ func profileArgs(u string) []string {
 	if strings.HasPrefix(u, "file:") || os.Getenv("KTAVYA_SHARED_PROFILE") != "" {
 		return nil
 	}
-	dir := filepath.Join(localBase(), "Ktavya", "browser")
+	dir := filepath.Join(localBase(), appHome, "browser")
 	prefs := filepath.Join(dir, "Default", "Preferences")
 	if _, err := os.Stat(prefs); err != nil {
 		os.MkdirAll(filepath.Dir(prefs), 0700)
@@ -125,7 +125,7 @@ func main() {
 		return
 	}
 	base := localBase()
-	home := filepath.Join(base, "Ktavya")
+	home := filepath.Join(base, appHome)
 	oldDir := filepath.Join(base, "KtavYad-Studio")
 	data := filepath.Join(home, "data")
 	os.MkdirAll(data, 0700)

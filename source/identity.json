@@ -1,0 +1,8 @@
+{
+  "name": "רושם",
+  "tagline": "כתיבה שעושה רושם",
+  "home": "Ktavya",
+  "instance": "Ktavya.Standalone.Wails3",
+  "wndclass": "KtavyaStandaloneWails3",
+  "port": "47860"
+}

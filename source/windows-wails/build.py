@@ -1,5 +1,5 @@
 """Build the Wails launcher from the Ktavya source tree. Python 3.10+, Go 1.26.12+."""
-import argparse, hashlib, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 import wails_adapter
 P = pathlib.Path
 here = P(__file__).resolve().parent
@@ -40,6 +40,14 @@ def check_bridge():
                 sys.exit(f'bridge.js: {mod} no longer exports {name}')
 
 
+def identity_flags():
+    """identity.json names this edition: its data folder, window and port (identity.go)."""
+    keys = {'name': 'appName', 'tagline': 'appTagline', 'home': 'appHome', 'instance': 'appInstance',
+            'wndclass': 'appWndClass', 'port': 'appPort'}
+    ident = json.loads((src / 'identity.json').read_text(encoding='utf-8'))
+    return ' '.join(f'-X "main.{var}={ident[key]}"' for key, var in keys.items())
+
+
 check_bridge()
 out.mkdir(parents=True,exist_ok=True)
 env=dict(os.environ,GOWORK='off',GOTOOLCHAIN='local',CGO_ENABLED='0',GOFLAGS='')
@@ -53,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
     work=P(folder)
     for pat in ('*.go','*.syso','go.mod','go.sum','bridge.js'):
         for f in here.glob(pat): shutil.copyfile(f,work/f.name)
-    for name in ('server','fonts','migrate','pdf','hide_other','hide_windows','resetprefs','plugins','server_test','pdf_test','plugins_test'):
+    for name in ('server','fonts','migrate','pdf','hide_other','hide_windows','resetprefs','plugins','identity','server_test','pdf_test','plugins_test'):
         shutil.copyfile(old/(name+'.go'),work/(name+'.go'))
     run(sys.executable,src/'build.py',work/'KtavYad.html')
     if args.test:
@@ -77,7 +85,7 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
     run('go','vet','-mod=vendor','-tags=production','.')
     exe=out/f'Ktavya-{version}-Wails3.exe'
     run('go','build','-mod=vendor','-tags=production',
-        '-buildvcs=false','-trimpath','-ldflags=-H windowsgui -s -w','-o',exe,'.')
+        '-buildvcs=false','-trimpath','-ldflags=-H windowsgui -s -w '+identity_flags(),'-o',exe,'.')
     print(exe.name,exe.stat().st_size,hashlib.sha256(exe.read_bytes()).hexdigest())
     if args.nsis:
         flags='/D' if os.name=='nt' else '-D'

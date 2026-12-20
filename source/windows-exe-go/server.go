@@ -39,7 +39,7 @@ const (
 )
 
 var (
-	basePort    = envInt("KTAVYA_PORT", 47860) // לבדיקות: פורט אחר
+	basePort    = envInt("KTAVYA_PORT", appPortNumber()) // לבדיקות: פורט אחר
 	graceAfter  = time.Duration(envInt("KTAVYA_GRACE_MS", 30000)) * time.Millisecond
 	firstClient = time.Duration(envInt("KTAVYA_FIRST_MS", 120000)) * time.Millisecond
 )

@@ -35,7 +35,7 @@ func installed() bool {
 }
 func message(s string, flags uintptr) bool {
 	text, _ := syscall.UTF16PtrFromString(s)
-	title, _ := syscall.UTF16PtrFromString("רושם " + appVersion)
+	title, _ := syscall.UTF16PtrFromString(appName + " " + appVersion)
 	ret, _, _ := syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), flags|0x180000)
 	return ret == 6
 }
@@ -50,7 +50,7 @@ func main() {
 	// Reset and leave, before the single-instance check and without a window.
 	if len(os.Args) > 1 && os.Args[1] == "--reset-prefs" {
 		if base := os.Getenv("LOCALAPPDATA"); base != "" {
-			resetPrefsIfAsked(filepath.Join(base, "Ktavya", "data"))
+			resetPrefsIfAsked(filepath.Join(base, appHome, "data"))
 		}
 		return
 	}
@@ -75,7 +75,7 @@ func runDesktop() error {
 	if base == "" {
 		return errors.New("תיקיית הנתונים המקומית אינה זמינה")
 	}
-	home := filepath.Join(base, "Ktavya")
+	home := filepath.Join(base, appHome)
 	profile := filepath.Join(home, "webview2")
 	fonts := filepath.Join(home, "wails-fonts")
 	for _, dir := range []string{fonts, filepath.Join(profile, "Default")} {
@@ -106,16 +106,16 @@ func runDesktop() error {
 	}
 	assets := h.assets()
 	desktop := application.New(application.Options{
-		Name: "רושם", Description: "רושם " + appVersion,
+		Name: appName, Description: appName + " " + appVersion,
 		Assets: application.AssetOptions{Handler: assets, DisableLogging: true},
-		SingleInstance: &application.SingleInstanceOptions{UniqueID: "Ktavya.Standalone.Wails3", OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+		SingleInstance: &application.SingleInstanceOptions{UniqueID: appInstance, OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
 			if len(d.Args) < 2 {
 				send("", false)
 				return
 			}
 			send(fileArg(d.Args[1:], d.WorkingDir))
 		}},
-		Windows: application.WindowsOptions{WndClass: "KtavyaStandaloneWails3", WebviewUserDataPath: profile, AdditionalBrowserArgs: []string{"--lang=he-IL", "--disable-extensions",
+		Windows: application.WindowsOptions{WndClass: appWndClass, WebviewUserDataPath: profile, AdditionalBrowserArgs: []string{"--lang=he-IL", "--disable-extensions",
 			// Layout of a large document runs on timers; a covered window must not slow it down.
 			"--disable-background-timer-throttling", "--disable-renderer-backgrounding",
 			"--disable-backgrounding-occluded-windows"},
@@ -155,7 +155,7 @@ func runDesktop() error {
 		}
 	}
 	win := desktop.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name: "main", Title: "רושם – כתיבה שעושה רושם", URL: h.appURL(query),
+		Name: "main", Title: appTitle(), URL: h.appURL(query),
 		Width: 1280, Height: 850, MinWidth: 640, MinHeight: 440, StartState: application.WindowStateMaximised,
 		DevToolsEnabled: false, ZoomControlEnabled: false, EnableFileDrop: true,
 	})

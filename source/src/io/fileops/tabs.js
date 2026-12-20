@@ -12,6 +12,7 @@ import { events } from '../../ctx/events.js'
 import { newDocMeta } from '../../doc/model.js'
 import { orphanKey, fixIds } from '../../editor/plugins.js'
 import { el, newId } from '../../util.js'
+import { APP_NAME } from '../../app/identity.js'
 import { dialog, toast } from '../../ui/dom.js'
 import { closeNote } from '../../editor/notes.js'
 import { rememberPlace } from '../../editor/place.js'
@@ -65,11 +66,11 @@ let titleBase = '',
   ack = null
 export function setDocTitle(n) {
   titleBase = n
-  document.title = n + ' – רושם' + (ack && Date.now() < ack.until ? ' ·' + ack.id : '')
+  document.title = n + ' – ' + APP_NAME + (ack && Date.now() < ack.until ? ' ·' + ack.id : '')
 }
 export function ackOpen(id) {
   ack = { id, until: Date.now() + 3000 }
-  setDocTitle(titleBase || docState.tab?.meta.title || 'רושם')
+  setDocTitle(titleBase || docState.tab?.meta.title || APP_NAME)
   setTimeout(() => {
     if (ack?.id === id) {
       ack = null
