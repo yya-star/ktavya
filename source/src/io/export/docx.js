@@ -19,6 +19,7 @@ import { wordStyles } from './docxstyles.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hfEdges } from '../../doc/hfedges.js'
 import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
+import { customMarkSystems, markedReference, markInNote } from './docxmarks.js'
 
 // רוחב טקסט בנקודות (לקירוב של הזחת שורה שנייה). בלי DOM – הערכה לפי מספר האותיות
 let measureCtx = null
@@ -42,6 +43,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const r = (meta.systems.find(s => s.id === sid) || {}).role
     return r === 'foot' ? 'footnote' : r === 'end' ? 'endnote' : r === 'side' ? 'inline' : 'end'
   }
+  const marked = customMarkSystems(groups, modeOf) // כמה סדרות באותו מקום – סימן מותאם לכל הערה
   let bm = 1
   const refs = wordRefs(doc, meta) // קישורים, סימניות, הפניות, מפתח ותוכן עניינים
   const comments = wordComments(doc, meta) // הערות מגיה
@@ -154,12 +156,16 @@ export function exportDOCX(doc, meta, opts = {}) {
       return textRun(' (', [], {}) + inline(n, { size: 10 }) + textRun(')', [], {})
     if (m === 'footnote') {
       const fid = footnotes.length + 1
-      footnotes.push({ fid, n })
+      const mark = marked.has(n.attrs.sys) && l ? { ref: l.mark, note: l.label } : null
+      footnotes.push({ fid, n, mark })
+      if (mark) return markedReference('footnote', fid, refStyle(n.attrs.sys), mark.ref)
       return `<w:r><w:rPr><w:rStyle w:val="${refStyle(n.attrs.sys)}"/><w:rtl/></w:rPr><w:footnoteReference w:id="${fid}"/></w:r>`
     }
     if (m === 'endnote') {
       const eid = endnotes.length + 1
-      endnotes.push({ eid, n })
+      const mark = marked.has(n.attrs.sys) && l ? { ref: l.mark, note: l.label } : null
+      endnotes.push({ eid, n, mark })
+      if (mark) return markedReference('endnote', eid, refStyle(n.attrs.sys), mark.ref)
       return `<w:r><w:rPr><w:rStyle w:val="${refStyle(n.attrs.sys)}"/><w:rtl/></w:rPr><w:endnoteReference w:id="${eid}"/></w:r>`
     }
     const b = bm++
@@ -500,7 +506,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   for (let i = 0; i < footnotes.length; i++) {
     const f = footnotes[i]
     const noteFont = P.note || P.body
-    fnXml += `<w:footnote w:id="${f.fid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'FootnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:footnoteRef/></w:r>${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:footnote>`
+    fnXml += `<w:footnote w:id="${f.fid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'FootnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${f.mark ? markInNote(refStyle(f.n.attrs.sys), f.mark.note) : `<w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:footnoteRef/></w:r>`}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:footnote>`
   }
   fnXml += '</w:footnotes>'
   refs.setPart('endnotes')
@@ -508,7 +514,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   for (let i = 0; i < endnotes.length; i++) {
     const f = endnotes[i],
       noteFont = P.note || P.body
-    enXml += `<w:endnote w:id="${f.eid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'EndnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:endnoteRef/></w:r>${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:endnote>`
+    enXml += `<w:endnote w:id="${f.eid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'EndnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${f.mark ? markInNote(refStyle(f.n.attrs.sys), f.mark.note) : `<w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:endnoteRef/></w:r>`}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:endnote>`
   }
   enXml += '</w:endnotes>'
   refs.setPart('document')

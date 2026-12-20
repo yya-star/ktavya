@@ -29,6 +29,7 @@ import { listReader, mergeCaptions } from './lists.js'
 import { wordModeReader } from './wordpara.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
+import { customMarkSkips } from './notemarks.js'
 
 export async function readDocx(buffer, opts = {}) {
   const read = zipParts(buffer)
@@ -140,6 +141,7 @@ export async function readDocx(buffer, opts = {}) {
       if (word(note, kind) && !attr(note, 'type')) notes.set(reference + ':' + attr(note, 'id'), note)
     }
   }
+  const markSkips = customMarkSkips(body, notes) // סימנים מותאמים של הערות – לא טקסט
   const warnings = new Set()
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 },
@@ -226,6 +228,7 @@ export async function readDocx(buffer, opts = {}) {
     }
   }
   function inline(node, marks = [], inNote = false) {
+    if (markSkips.has(node)) return []
     // שומרים את הציור ואת שני ענפי התאימות כשעורכים טקסט סמוך.
     // תמונה שעומדת לבד היא עדיין צומת תמונה רגיל שאפשר לערוך.
     if (WM && !inNote && ['AlternateContent', 'drawing', 'pict'].includes(node.localName)) {
