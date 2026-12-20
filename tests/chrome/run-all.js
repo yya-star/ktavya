@@ -221,6 +221,8 @@ const SUITE = [
   S('v368a'),
   S('vw1'),
   S('vw2'),
+  S('vw3'),
+  S('vw4', null, {}, { defaults: true }),
   S('v368l'),
   S('v368p'),
   S('v369r'),
@@ -309,6 +311,8 @@ async function runScenario(browser, t) {
         if (!('writeLayout' in o)) o.writeLayout = 'flow'
         if (!('noteStrip' in o)) o.noteStrip = 'off'
         if (!('newDocLayout' in o)) o.newDocLayout = 'torani'
+        // שמירה כ־‎.ktav – הבדיקות של השמירה נבנו עליה (vw4 בודק את השמירה כ־docx)
+        if (!('saveFormat' in o)) o.saveFormat = 'ktav'
         localStorage.setItem(k, JSON.stringify(o))
       } catch (e) {}
     })

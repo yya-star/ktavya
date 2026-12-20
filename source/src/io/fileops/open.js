@@ -186,6 +186,8 @@ export async function openFile(file, handle = null) {
     if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
     const buffer = await file.arrayBuffer()
     const result = await readDocx(buffer)
+    if (result.ktMeta && userPrefs.prefs.saveFormat !== 'ktav')
+      return await openRoshemDocx(file, handle, buffer, result)
     // מסמך Word רגיל נפתח במצב תאימות; מסמך שיוצא מרושם (עם הגדרות רושם שמורות) – כמו קודם
     if (result.ktMeta || userPrefs.prefs.docxOpen === 'convert')
       previewDocx(file.name, result, () => openWord(file, handle, buffer))
@@ -199,6 +201,22 @@ export async function openFile(file, handle = null) {
       buttons: [{ label: 'סגירה', cls: 'pri' }]
     })
   }
+}
+
+// קובץ Word שיוצא מרושם נפתח ישר כחיבור, והשמירה חוזרת לאותו קובץ (nativedocx.js). קובץ שכבר פתוח – עוברים אליו
+async function openRoshemDocx(file, handle, buffer, result) {
+  for (const t of docState.tabs)
+    if (handle && t.handle && !t.meta.word && (await sameTarget(handle, t.handle))) return switchTab(t)
+  const name = result.title || file.name.replace(/\.docx$/i, '')
+  const tab = makeTab(result.doc, metaFromDocx(name, result, false), {
+    handle,
+    fileName: file.name,
+    wordHash: handle ? await sha256(new Uint8Array(buffer)) : null
+  })
+  if (handle) tab.fileStamp = { lastModified: file.lastModified, size: file.size }
+  addTab(tab)
+  for (const w of result.warnings) toast(w, [], 8000)
+  return tab
 }
 
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון

@@ -30,6 +30,7 @@ import { wordModeReader } from './wordpara.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 import { customMarkSkips } from './notemarks.js'
+import { dropStyleEcho } from './styleecho.js'
 
 export async function readDocx(buffer, opts = {}) {
   const read = zipParts(buffer)
@@ -516,8 +517,8 @@ export async function readDocx(buffer, opts = {}) {
             ...frame,
             ...extras
           }
-          if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
+          if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           if (pendingDrop) {
             attrs.dropcap = pendingDrop.lines === 3 ? true : pendingDrop.lines
             content = [schema.text(pendingDrop.text), ...content]
@@ -583,6 +584,8 @@ export async function readDocx(buffer, opts = {}) {
     doc = RR.resolve(doc)
     for (const [k, v] of Object.entries(RR.counts)) if (v) counts[k] = v
   }
+  // קובץ שיוצא מרושם: מה שנכתב ל־Word רק בגלל הסגנון חוזר להיות לפי הסגנון
+  if (ktMeta && !WM) doc = dropStyleEcho(doc, ktMeta)
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))

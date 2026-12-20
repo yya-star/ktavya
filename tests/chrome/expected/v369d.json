@@ -4,6 +4,7 @@
  "choices": [
   "previous/studio",
   "word/full",
+  "docx/ktav",
   "button/typing"
  ],
  "pref": "typing",

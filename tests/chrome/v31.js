@@ -140,7 +140,9 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       dlg = () => [...document.querySelectorAll('.dlg')].at(-1),
       btn = t => [...(dlg()?.querySelectorAll('.dlg-foot .btn') || [])].find(b => b.textContent === t),
       res = {}
-    // ---- מחיקה ----
+    // שמירה כ־‎.ktav – הבדיקה קוראת את הטקסט שנכתב
+    app.prefs.saveFormat = 'ktav'
+    // ----מחיקה ----
     openLeaflet('folded')
     await w(1500)
     const L = app.leaflet,

@@ -14,6 +14,7 @@ import { noteRecent } from './recent.js'
 
 import { sameTarget, reserveTarget } from './target.js'
 import { inspectFile, sha256, sameBytes, unchanged } from './content.js'
+import { wantsDocx, docxPayload } from './nativedocx.js'
 
 // הודעת כישלון שמירה ברורה. 423 = הקובץ נעול (פתוח ב־Word או בתוכנה אחרת, או מוגן מפני כתיבה) – windows-exe-go/server.go
 // התראת שמירה לכל לשונית (פס קבוע מעל המסמך), ונסגרת כשהשמירה מצליחה
@@ -103,7 +104,8 @@ function askOverwrite(target, reason) {
   )
 }
 
-async function payloadFor(tab, word) {
+async function payloadFor(tab, word, docx) {
+  if (docx) return docxPayload(tab)
   if (!word) {
     const text = JSON.stringify(serializeTab(tab), null, 1)
     return { text, blob: new Blob([text], { type: 'application/json' }), detail: '', hash: null, bytes: null }
@@ -132,14 +134,17 @@ async function saveDocument(tab, opts) {
   const source = tab.handle,
     id = tab.docId,
     revision = tab.revision || 0,
-    word = !!tab.meta.word
+    word = !!tab.meta.word,
+    // חיבור רושם שנשמר כ־docx (nativedocx.js); קובץ בינרי – נבדק לפי חתימת תוכן, כמו מסמך Word
+    docx = wantsDocx(tab),
+    bin = word || docx
   const tracked = docState.tabs.includes(tab)
   const current = () =>
     tab.docId === id && tab.handle === source && (!tracked || docState.tabs.includes(tab)) && !!tab.meta.word === word
   const name = word
     ? tab.wordFile || safeName(tab.meta.title) + '.docx'
-    : tab.fileName || safeName(tab.meta.title) + '.ktav'
-  let target = !opts.as && (!word || /\.docx$/i.test(source?.name || '')) ? source : null
+    : tab.fileName || safeName(tab.meta.title) + (docx ? '.docx' : '.ktav')
+  let target = !opts.as && (!bin || /\.docx$/i.test(source?.name || '')) ? source : null
   if (!target && opts.quiet) return null
   if (tab === docState.tab) tab.state = docState.view.state
   let payload, release
@@ -155,7 +160,7 @@ async function saveDocument(tab, opts) {
             if (!current()) return
             if (tab === docState.tab) tab.state = docState.view.state
             try {
-              const latest = await payloadFor(tab, word)
+              const latest = await payloadFor(tab, word, docx)
               if (current()) downloadBlob(name, latest.blob)
             } catch (e) {
               toast(saveError(e))
@@ -168,7 +173,7 @@ async function saveDocument(tab, opts) {
     return null
   }
   try {
-    payload = await payloadFor(tab, word)
+    payload = await payloadFor(tab, word, docx)
     if (!current()) return null
     let copy = !!opts.copy
     // בחלון השמירה אפשר לבחור שוב את קובץ המקור – גם ב"שמירה בשם" מתייחסים אליו כמקור.
@@ -176,7 +181,7 @@ async function saveDocument(tab, opts) {
       const picked = !target
       if (picked) {
         if (!canFS() || !FSA.showSaveFilePicker) return await downloadCopy(tab, name, payload)
-        target = await chooseTarget(name, word, copy)
+        target = await chooseTarget(name, bin, copy)
         if (!target || !current()) return null
       }
       const same = target === source ? true : await sameTarget(target, source)
@@ -191,7 +196,7 @@ async function saveDocument(tab, opts) {
       let before = null,
         reason = null
       try {
-        before = await inspectFile(target, word)
+        before = await inspectFile(target, bin)
       } catch (e) {
         if (e.status === 423) return stop(saveError(e))
         reason = readMessage
@@ -200,7 +205,7 @@ async function saveDocument(tab, opts) {
       if (before) {
         if (copy && source && same === null && (before.size !== 0 || source.name === target.name))
           return stop('לא ניתן לוודא שהעותק נפרד מהמקור. בחרו שם קובץ חדש.')
-        if (same) reason = conflict(tab, before, word)
+        if (same) reason = conflict(tab, before, bin)
         else if (before.size || before.text) reason = 'במיקום שנבחר כבר קיים קובץ'
       }
       if (reason) {
@@ -214,10 +219,10 @@ async function saveDocument(tab, opts) {
           continue
         }
         // אם הקריאה נכשלה – קודם מתאוששים ורק אז מחליפים. התמונה הזו שומרת רק על הכתיבה המאושרת הזו.
-        if (!before) before = await inspectFile(target, word)
+        if (!before) before = await inspectFile(target, bin)
         if (copy && source && same === null) return stop('לא ניתן לוודא שהעותק נפרד מהמקור.')
       }
-      if (!word && before.text) {
+      if (!bin && before.text) {
         if (picked && !same) parseFile(before.text)
         if (!opts.quiet)
           await store.addVersion(
@@ -228,15 +233,15 @@ async function saveDocument(tab, opts) {
           )
       }
       if (!current()) return null
-      if (((target.disk || word) && !before.hash) || (word && !payload.hash))
+      if (((target.disk || bin) && !before.hash) || (bin && !payload.hash))
         return stop('לא ניתן לחשב חתימת תוכן. בחרו הורדת עותק.')
       release = await reserveTarget(target)
       const check = async () => {
-        if (!current() || !unchanged(before, await inspectFile(target, word), word) || !current())
+        if (!current() || !unchanged(before, await inspectFile(target, bin), bin) || !current())
           throw new Error(changedMessage)
       }
       let stamp = null
-      if (word) {
+      if (bin) {
         const file = await writeVerified(target, payload.blob, before.hash, check, async file =>
           sameBytes(new Uint8Array(await file.arrayBuffer()), payload.bytes)
         )
@@ -245,8 +250,8 @@ async function saveDocument(tab, opts) {
       if (!current()) return null
       tab.handle = target
       tab.fileName = target.name
-      if (word) {
-        tab.wordFile = target.name
+      if (bin) {
+        if (word) tab.wordFile = target.name
         tab.fileStamp = stamp
         tab.wordHash = payload.hash
       } else {
@@ -258,12 +263,14 @@ async function saveDocument(tab, opts) {
       if (!tab.dirty) tab.restoredDirty = false
       tab.lastFileSave = new Date()
       if (opts.quiet) tab.lastAutoSave = tab.lastFileSave
-      if (picked || word) noteRecent(tab)
+      if (picked || bin) noteRecent(tab)
       saveOk(tab)
       if (!opts.quiet) {
         const status = tab.dirty
           ? 'נשמרה גרסה של ' + target.name + '. יש שינויים חדשים שטרם נשמרו.'
-          : (word ? 'נשמר כמסמך Word: ' : 'נשמר ואומת: ') + target.name + payload.detail
+          : (word ? 'נשמר כמסמך Word: ' : docx ? 'נשמר כקובץ Word ואומת: ' : 'נשמר ואומת: ') +
+            target.name +
+            payload.detail
         toast(status, [], 7000)
       }
       await saveDraft(tab)

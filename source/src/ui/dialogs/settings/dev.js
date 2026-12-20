@@ -83,6 +83,27 @@ export function tDev(c, redraw) {
         'me'
       )
     ),
+    el('h4', { class: 'frm-sec' }, 'קבצים'),
+    el(
+      'div',
+      { class: 'frm' },
+      ...row(
+        'שמירת חיבור חדש',
+        sel(
+          [
+            ['docx', 'כקובץ Word ‏(‎.docx) – נפתח גם ב־Word'],
+            ['ktav', 'כקובץ רושם ‏(‎.ktav)']
+          ],
+          p.saveFormat === 'ktav' ? 'ktav' : 'docx',
+          v => {
+            p.saveFormat = v
+            save()
+            redraw()
+          }
+        ),
+        'me'
+      )
+    ),
     el('h4', { class: 'frm-sec' }, 'טורים'),
     el(
       'div',

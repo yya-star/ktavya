@@ -8,7 +8,8 @@
 export const HINTS_NS = 'urn:ktavya:hints'
 export const HINT_MARK = '_kth'
 // מאפייני פסקה בלי מקבילה ב־Word
-export const HINT_KEYS = ['indent2', 'lastCenter', 'ending', 'nudge', 'track']
+// דיבור המתחיל (lead, leadEnd) – ב־Word הדגשה בפועל; עיטור כותרת (deco) – ב־Word כותרת רגילה
+export const HINT_KEYS = ['indent2', 'lastCenter', 'ending', 'nudge', 'track', 'lead', 'leadEnd', 'deco']
 
 /**
  * המאפיינים שנקבעו ישירות בפסקה (לא מהסגנון) ונשמרים כרמז

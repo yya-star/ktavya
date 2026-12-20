@@ -1,0 +1,27 @@
+{
+ "pref": "docx",
+ "first": "file",
+ "name": "מחברת כתיבה.docx",
+ "zip": true,
+ "tab": {
+  "fileName": "מחברת כתיבה.docx",
+  "dirty": false,
+  "word": false
+ },
+ "second": "file",
+ "picks": 1,
+ "dirtyAfter": false,
+ "saved": {
+  "notes": 10,
+  "paras": 5,
+  "text": "מ שוב תוספתחברת כתיבהפסקה 1 המ"
+ },
+ "opened": {
+  "notes": 10,
+  "paras": 5,
+  "text": "מ שוב תוספתחברת כתיבהפסקה 1 המ",
+  "word": false,
+  "fileName": "מחברת כתיבה.docx",
+  "dialog": false
+ }
+}

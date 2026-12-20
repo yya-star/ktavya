@@ -222,6 +222,13 @@ export function exportDOCX(doc, meta, opts = {}) {
     listNum = numbering.listNum
   /** @type {[string, any][]} */
   const hints = []
+  // סימנייה נסתרת שעוטפת את הפסקה, ורשומה בחלק הנסתר של הקובץ (doc/wordhints.js)
+  function hintMark(payload) {
+    const k = String(hints.length + 1),
+      id = 700000 + hints.length
+    hints.push([k, payload])
+    return [`<w:bookmarkStart w:id="${id}" w:name="${HINT_MARK}${k}"/>`, `<w:bookmarkEnd w:id="${id}"/>`]
+  }
   function para(node, extraInd = 0, prefix = '', num = null) {
     const st = P[node.attrs.style || meta.settings.defaultStyle] || P.body
     const { n: lead, until } = leadOf(meta, node)
@@ -273,13 +280,9 @@ export function exportDOCX(doc, meta, opts = {}) {
     let open = '',
       close = ''
     if (ha || hang) {
-      const k = String(hints.length + 1),
-        id = 700000 + hints.length
       // at – ההזחה מההתחלה שנכתבה עם הקירוב; בקריאה בודקים שגם היא לא השתנתה ב־Word
       const at = Math.round((a.indent ?? st.indent ?? 0) * 240) + hang
-      hints.push([k, { ...(ha ? { a: ha } : {}), ...(hang ? { hang, at, i: a.indent ?? null } : {}) }])
-      open = `<w:bookmarkStart w:id="${id}" w:name="${HINT_MARK}${k}"/>`
-      close = `<w:bookmarkEnd w:id="${id}"/>`
+      ;[open, close] = hintMark({ ...(ha ? { a: ha } : {}), ...(hang ? { hang, at, i: a.indent ?? null } : {}) })
     }
     // הדיבור המתחיל: סגנון התו "מילה פותחת" ועיצוב הסגנון של הפסקה (editor/plugins.js leadLook)
     const look = leadLook(meta, node)
@@ -303,8 +306,10 @@ export function exportDOCX(doc, meta, opts = {}) {
       const h = meta.styles.heading[n.attrs.level] || {}
       const pre = num.heads.get(n.attrs.id)
       const fl = takeFloat()
+      const ha = hintAttrs(n.attrs)
+      const [open, close] = ha ? hintMark({ a: ha }) : ['', '']
       return refs.wrapPara(
-        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${pre ? textRun(pre + ' ', [], { font: h.font, size: h.size, bold: true }) : ''}${inline(n, { font: h.font, size: h.size, bold: true })}</w:p>`,
+        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${open}${fl}${pre ? textRun(pre + ' ', [], { font: h.font, size: h.size, bold: true }) : ''}${inline(n, { font: h.font, size: h.size, bold: true })}${close}</w:p>`,
         n.attrs.id
       )
     }
