@@ -1,0 +1,23 @@
+{
+ "defaultPref": "word",
+ "word": {
+  "body": true,
+  "lastCenter": "auto"
+ },
+ "full": {
+  "body": false,
+  "lastCenter": "center"
+ },
+ "back": {
+  "body": true,
+  "lastCenter": "auto"
+ },
+ "pages": {
+  "body": true,
+  "lastCenter": "auto"
+ },
+ "pagesFull": {
+  "body": false,
+  "lastCenter": "center"
+ }
+}

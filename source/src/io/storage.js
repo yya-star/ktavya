@@ -331,7 +331,8 @@ export const PREF_DEFAULTS = {
   userTemplates: [],
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
-  colAutoAlign: false // יישור טורים שקט כמה שניות אחרי שמפסיקים להקליד (חלון "טורים")
+  colAutoAlign: false, // יישור טורים שקט כמה שניות אחרי שמפסיקים להקליד (חלון "טורים")
+  writeView: 'word' // חלון הכתיבה: כמו ש־Word יציג ('word') או עם כל העיצוב של רושם ('full') – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const num = (lo, hi) => v => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi
@@ -374,6 +375,7 @@ const PREF_CHECKS = {
   newDocLayout: v => v === 'print' || v === 'torani',
   colAlign: v => v === 'button' || v === 'typing',
   colAutoAlign: v => typeof v === 'boolean',
+  writeView: v => v === 'word' || v === 'full',
   ribbonCustom: isObj,
   uiSets: isObj,
   uiSet: v => typeof v === 'string' // עיצוב הממשק וערכות עיצוב

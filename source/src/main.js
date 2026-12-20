@@ -333,6 +333,8 @@ class KtavYadApp {
     document.getElementById('ky-look-lab')?.setAttribute('media', lab ? 'all' : 'not all')
     document.body.classList.toggle('look-lab', lab)
     document.body.classList.toggle('onpage-ui', !!app.prefs.onPageUI)
+    // חלון הכתיבה כמו ש־Word יציג; העיצוב המלא של רושם – בחלונית העימוד (styles/24-wordview.css)
+    document.body.classList.toggle('word-view', app.prefs.writeView === 'word')
   }
 }
 

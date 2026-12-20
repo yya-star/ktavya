@@ -220,6 +220,7 @@ const SUITE = [
   S('v367r'),
   S('v368a'),
   S('vw1'),
+  S('vw2'),
   S('v368l'),
   S('v368p'),
   S('v369r'),

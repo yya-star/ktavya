@@ -3,6 +3,7 @@
  "tab": "למפתחים",
  "choices": [
   "previous/studio",
+  "word/full",
   "button/typing"
  ],
  "pref": "typing",

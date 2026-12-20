@@ -56,6 +56,33 @@ export function tDev(c, redraw) {
         'me'
       )
     ),
+    el('h4', { class: 'frm-sec' }, 'חלון הכתיבה'),
+    el(
+      'div',
+      { class: 'frm' },
+      ...row(
+        'תצוגה',
+        sel(
+          [
+            ['word', 'כמו ש־Word יציג (העיצוב המלא – בחלונית העימוד)'],
+            ['full', 'עם כל העיצוב של רושם']
+          ],
+          p.writeView === 'full' ? 'full' : 'word',
+          v => {
+            p.writeView = v
+            save()
+            services.applyTheme()
+            const pw = services.pageWrite
+            if (pw?.active) {
+              pw.invalidate()
+              pw.paginate(true)
+            }
+            redraw()
+          }
+        ),
+        'me'
+      )
+    ),
     el('h4', { class: 'frm-sec' }, 'טורים'),
     el(
       'div',
