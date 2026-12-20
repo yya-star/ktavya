@@ -1,0 +1,21 @@
+{
+ "hiddenBefore": true,
+ "hiddenAfter": false,
+ "saved": {
+  "lead": 2,
+  "leadFmt": {
+   "bold": false,
+   "font": "Noto Rashi Hebrew",
+   "scale": 0.9
+  }
+ },
+ "editor": {
+  "text": "אמר רבי",
+  "style": "font-weight: 400; font-family: \"Noto Rashi Hebrew\", \"Noto Serif Hebrew\", serif; font-size: 0.9em;"
+ },
+ "word": {
+  "bold": false,
+  "rashi": true,
+  "size": "23"
+ }
+}

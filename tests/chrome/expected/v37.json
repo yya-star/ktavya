@@ -1,0 +1,51 @@
+{
+ "big": "scale:160",
+ "hang": "scale:80,sup",
+ "normal": "",
+ "nun": true,
+ "detect": [
+  4,
+  2,
+  0,
+  0,
+  3
+ ],
+ "leads": [
+  0,
+  4,
+  2,
+  0,
+  0,
+  3
+ ],
+ "divineFind": [
+  "יהוה>ה׳",
+  "יהוה>ה׳",
+  "אלהים>אלקים",
+  "אלהים>אלקים",
+  "אלהינו>אלקינו",
+  "אלהים>אלקים"
+ ],
+ "divineItems": 2,
+ "afterFix": "בראשית ברא אלקים את השמים",
+ "pnum": "◆ א ◆",
+ "missingDlg": true,
+ "fontFixed": "Frank Ruhl Libre",
+ "order": "מבוא.docx | פרק 2.docx | סימן ג.docx | סימן יב.docx | סימן טו.docx",
+ "merge": {
+  "tabs": 1,
+  "heads": [
+   "סימן ב",
+   "סימן א",
+   "סימן ג"
+  ],
+  "breaks": 4,
+  "active": true
+ },
+ "whatsNew": true,
+ "tour": {
+  "steps": 6,
+  "closed": true
+ },
+ "errors": []
+}

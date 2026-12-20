@@ -1,0 +1,139 @@
+/* סרגל מעל חלון הכתיבה (ui/pages/ruler.js) */
+.ruler {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  height: 22px;
+  background: var(--bg, #f1ece3);
+  border-bottom: 1px solid var(--line, #d6cfc2);
+  user-select: none;
+}
+.ruler-track {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.ruler-page {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: #ddd6c9;
+}
+.ruler-text {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: #fff;
+}
+.ruler-tick {
+  position: absolute;
+  bottom: 4px;
+  width: 1px;
+  height: 6px;
+  background: #8a8174;
+  font: 9px/1 var(--ui-font);
+  color: #6d6457;
+}
+.ruler-tick.half {
+  height: 3px;
+}
+.ruler-tick:not(:empty) {
+  width: 0;
+  height: auto;
+  bottom: 5px;
+  transform: translateX(-50%);
+}
+.ruler-gap {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: #ddd6c9;
+  cursor: ew-resize;
+}
+.ruler-h {
+  position: absolute;
+  width: 0;
+  height: 0;
+  cursor: ew-resize;
+  z-index: 1;
+}
+.ruler-h::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  border: 5px solid transparent;
+}
+/* שורה ראשונה: משולש למטה בחצי העליון; התחלה וסוף: משולש למעלה בחצי התחתון; שניהם: ריבוע מתחת */
+.ruler-first::before {
+  top: 0;
+  border-top: 7px solid var(--acc, #8a5a1c);
+  border-bottom: 0;
+}
+.ruler-start::before,
+.ruler-end::before {
+  top: 9px;
+  border-bottom: 7px solid var(--acc, #8a5a1c);
+  border-top: 0;
+}
+.ruler-both::before {
+  top: 16px;
+  width: 8px;
+  height: 4px;
+  left: -4px;
+  border: 0;
+  background: var(--acc, #8a5a1c);
+}
+.ruler-margin-r,
+.ruler-margin-l {
+  top: 3px;
+  width: 6px;
+  height: 16px;
+  margin-left: -3px;
+}
+.ruler-margin-r::before,
+.ruler-margin-l::before {
+  display: none;
+}
+.ruler-guide {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 100%;
+  min-height: 100vh;
+  border-left: 1px dotted #555;
+  pointer-events: none;
+  z-index: 5;
+}
+.ruler-tip {
+  position: absolute;
+  top: 23px;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #333;
+  color: #fff;
+  font: 11px var(--ui-font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* "מראה" בסוף הסרגל (בצד שמאל) */
+.ruler-mirror {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  background: var(--bg, #f1ece3);
+  font: 12px/1 var(--ui-font);
+  color: #4a4238;
+  cursor: pointer;
+}
+.ruler-mirror[hidden] {
+  display: none;
+}
+.ruler-mirror input {
+  margin: 0;
+}

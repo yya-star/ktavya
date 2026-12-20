@@ -1,0 +1,53 @@
+{
+ "print": {
+  "head": [
+   "שם החיבור",
+   "",
+   "סימן א׳ סימן ב"
+  ],
+  "foot": [
+   "",
+   "1 מתוך 3",
+   ""
+  ],
+  "pages": true,
+  "total": true
+ },
+ "book": {
+  "head": [
+   "שם החיבור",
+   "",
+   "סימן א׳ סימן ב"
+  ],
+  "foot": [
+   "",
+   "1 מתוך 3",
+   ""
+  ],
+  "many": true
+ },
+ "word": {
+  "tabs": true,
+  "title": true,
+  "styleref": true,
+  "page": true
+ },
+ "fromClassic": [
+  "",
+  "{פרק}",
+  "",
+  "",
+  "{עמוד}",
+  ""
+ ],
+ "inserted": "{עמוד}",
+ "applied": {
+  "top": "{עמוד}",
+  "pageNum": "bottom-center",
+  "header": true
+ },
+ "cleared": {
+  "zones": false,
+  "pageNum": "bottom-center"
+ }
+}

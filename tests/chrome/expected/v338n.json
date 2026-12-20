@@ -1,0 +1,42 @@
+{
+ "notes": {
+  "writing": {
+   "checked": 10,
+   "late": []
+  },
+  "mb-right": {
+   "checked": 2,
+   "late": []
+  },
+  "mb-left": {
+   "checked": 2,
+   "late": []
+  },
+  "mb-fixed": {
+   "checked": 2,
+   "late": []
+  },
+  "gemara": {
+   "checked": 1,
+   "late": []
+  },
+  "sa": {
+   "checked": 1,
+   "late": []
+  },
+  "columns": {
+   "checked": 100,
+   "late": []
+  },
+  "parallel": {
+   "checked": 8,
+   "late": []
+  },
+  "large": {
+   "checked": 300,
+   "late": []
+  }
+ },
+ "headsAlone": [],
+ "headsTried": 17
+}

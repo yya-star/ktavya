@@ -1,0 +1,13 @@
+N01open {'mark': 18, 'id': 'nxhn49579nl', 'gap': True, 'source': 'פסקה'}
+N01return True
+N02reuse True
+N02mouse True
+N06 {'gap': 32.29374694824219, 'remaining': 140.390625, 'note': True}
+N11orphan True
+N11undo True
+E03 {'type': 'text', 'marks': [{'type': 'bold'}], 'text': 'פסק'}
+S01disk {'bytes': 22146, 'format': 'ktav-yad', 'notes': 12}
+S01open True
+S03 True
+S04 {'books': 2, 'opened': 2, 'versions': 2, 'sameDoc': True}
+U03 {'width': 1366, 'height': 768, 'dialogFits': True, 'bodyWidth': 1366, 'innerOverflow': 0}

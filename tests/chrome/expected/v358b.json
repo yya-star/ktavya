@@ -1,0 +1,9 @@
+{
+ "statusOneLine": true,
+ "statusFits": true,
+ "longStyleOneLine": true,
+ "viewAfterOpen": "write",
+ "toast": true,
+ "fastMs": true,
+ "smallKeepsView": "split"
+}

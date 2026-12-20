@@ -1,0 +1,607 @@
+{
+ "format": "ktav-yad",
+ "version": 1,
+ "generator": "כתב יד • מהדורת כתיבה 1.0",
+ "docId": "dxe5sbggc213",
+ "saved": "2026-12-05T21:29:38.080Z",
+ "meta": {
+  "title": "דף גמרא",
+  "created": "2026-12-05T21:29:36.970Z",
+  "systems": [
+   {
+    "id": "s1",
+    "name": "ביאור",
+    "role": "main",
+    "key": "Mod-1",
+    "markFmt": "paren-heb",
+    "labelFmt": "paren-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.8,
+    "markFont": "",
+    "reset": "none",
+    "edit": "line",
+    "color": "#7a4b12",
+    "open": "{",
+    "close": "}",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s2",
+    "name": "הרחבה",
+    "role": "ext",
+    "key": "Mod-2",
+    "markFmt": "star",
+    "labelFmt": "star",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.75,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#1d5e8c",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s3",
+    "name": "ציונים ומקורות",
+    "role": "source",
+    "key": "Mod-3",
+    "markFmt": "bracket-heb",
+    "labelFmt": "bracket-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "inline",
+    "color": "#5b6b2a",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s4",
+    "name": "הערות שוליים",
+    "role": "foot",
+    "key": "Mod-4",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#6a3d8f",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s5",
+    "name": "הערות סוף",
+    "role": "end",
+    "key": "Mod-5",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": ".",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "panel",
+    "color": "#8f3d3d",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s6",
+    "name": "כותרת צד",
+    "role": "side",
+    "key": "Mod-6",
+    "markFmt": "none",
+    "labelFmt": "none",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#2d6b5e",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   }
+  ],
+  "styles": {
+   "para": {
+    "body": {
+     "name": "גוף",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "next": "body"
+    },
+    "dibur": {
+     "name": "פסקה עם דיבור המתחיל",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 2,
+     "spaceAfter": 4,
+     "next": "dibur"
+    },
+    "seif": {
+     "name": "סעיף (הזחת שורה שנייה)",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": true,
+     "indent2": true,
+     "lead": 1,
+     "spaceAfter": 4,
+     "next": "seif"
+    },
+    "source": {
+     "name": "מקור / ציטוט",
+     "font": "Noto Rashi Hebrew",
+     "size": 11.5,
+     "lh": 1.5,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "indent": 1.5,
+     "next": "body"
+    },
+    "summary": {
+     "name": "סיכום ממורכז",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "center",
+     "lastCenter": true,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 6,
+     "next": "body"
+    },
+    "note": {
+     "name": "גוף הערה",
+     "font": "Frank Ruhl Libre",
+     "size": 10.5,
+     "lh": 1.45,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 0,
+     "next": "note"
+    }
+   },
+   "heading": {
+    "1": {
+     "font": "Frank Ruhl Libre",
+     "size": 22,
+     "deco": "frame",
+     "num": "none",
+     "align": "center"
+    },
+    "2": {
+     "font": "Frank Ruhl Libre",
+     "size": 17,
+     "deco": "lines",
+     "num": "siman",
+     "align": "center"
+    },
+    "3": {
+     "font": "Frank Ruhl Libre",
+     "size": 14.5,
+     "deco": "plain",
+     "num": "seif",
+     "align": "right"
+    },
+    "4": {
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "deco": "underline",
+     "num": "none",
+     "align": "right"
+    }
+   },
+   "chars": {
+    "dibur": {
+     "name": "דיבור המתחיל",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    },
+    "source": {
+     "name": "מקור",
+     "bold": false,
+     "font": "",
+     "scale": 0.82,
+     "paren": false
+    },
+    "quote": {
+     "name": "ציטוט",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "spaced": {
+     "name": "הדגשה במרווח",
+     "bold": false,
+     "font": "",
+     "scale": 1
+    },
+    "rashi": {
+     "name": "כתב רש״י",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "inline_note": {
+     "name": "ביאור משולב",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.82
+    },
+    "lead": {
+     "name": "מילה פותחת",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    }
+   },
+   "headingNumbering": {
+    "hier": false
+   }
+  },
+  "layout": {
+   "template": "gemara",
+   "page": {
+    "size": "A4",
+    "w": 210,
+    "h": 297,
+    "top": 20,
+    "bottom": 20,
+    "inner": 22,
+    "outer": 18,
+    "mirror": true,
+    "header": true,
+    "headerText": "auto",
+    "pageNum": "bottom-center",
+    "pageNumFmt": "heb",
+    "firstPage": 1,
+    "headerRule": true
+   },
+   "body": {
+    "columns": 1,
+    "sideWidth": 0.28,
+    "sideGap": 5,
+    "expand": true
+   },
+   "widows": 2,
+   "orphans": 2,
+   "notesGap": 3,
+   "ruleWidth": 0.33,
+   "sections": [
+    {
+     "id": "x1",
+     "title": "פירוש פנימי",
+     "systems": [
+      "s1"
+     ],
+     "position": "inner",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Noto Rashi Hebrew",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "until",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x2",
+     "title": "פירוש חיצוני",
+     "systems": [
+      "s2"
+     ],
+     "position": "outer",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Noto Rashi Hebrew",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "until",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x3",
+     "title": "ציונים",
+     "systems": [
+      "s3"
+     ],
+     "position": "bottom",
+     "columns": 3,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 8.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x4",
+     "title": "הערות",
+     "systems": [
+      "s4"
+     ],
+     "position": "bottom",
+     "columns": 2,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x5",
+     "title": "הערות סוף",
+     "systems": [
+      "s5"
+     ],
+     "position": "end",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x6",
+     "title": "כותרות צד",
+     "systems": [
+      "s6"
+     ],
+     "position": "margin",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 8.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "review",
+     "title": "בירורים פרטיים",
+     "systems": [],
+     "position": "hidden",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    }
+   ]
+  },
+  "layouts": {},
+  "settings": {
+   "triggers": true,
+   "backspaceMarker": "char",
+   "graphemeDelete": true,
+   "shiftEnter": "break",
+   "reopenMarker": true,
+   "copyNotes": true,
+   "pasteMode": "match",
+   "defaultStyle": "body"
+  },
+  "profiles": [
+   {
+    "id": "full",
+    "name": "ספר מלא",
+    "hide": []
+   }
+  ],
+  "profile": "full"
+ },
+ "doc": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxe5sau4cyx",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "דף גמרא"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxe5saupf512",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 1 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג1־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג1־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג1־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג1־43 העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה־ג1־54 את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים־ג1־65 מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב־ג1־76 במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים־ג1־87 בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה־ג1־98 המבהירה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe5sadrjry",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א1־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־א1־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־א1־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־א1־43 העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה־א1־54 את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים־א1־65 מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב־א1־76 במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים־א1־87 בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה־א1־98 המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה־א1־109 ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר־א1־120 כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר־א1־131 הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה־א1־142 קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע־א1־153 לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה־א1־164"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe5sad9ogz",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב1־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ב1־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ב1־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ב1־43 העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה־ב1־54 את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים־ב1־65 מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב־ב1־76 במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים־ב1־87 בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה־ב1־98 המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה־ב1־109 ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר־ב1־120 כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר־ב1־131 הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה־ב1־142 קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת קטע־ב1־153 לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה־ב1־164 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב1־175 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה"
+       }
+      ]
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe5sanq4w10",
+       "sys": "s3",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "ציון 1 לעיון נוסף."
+       }
+      ]
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxe5safzcu11",
+       "sys": "s6",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "כותרת צד"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "orphans": []
+}

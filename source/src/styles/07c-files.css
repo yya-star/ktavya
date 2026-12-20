@@ -1,0 +1,152 @@
+/* קבצים: מסמך חדש ותבניות, דוגמאות, גרסאות, איחוד וייבוא Word, חלונית עבודה (לפי נושא – tools/css-topics.py --split07) */
+.rsel {
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  padding: 0 4px;
+  max-width: 170px;
+}
+.tplcards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tplcard {
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--paper);
+}
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 9px;
+}
+.example-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 12px;
+  text-align: start;
+}
+.example-card:hover {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.example-card strong {
+  font:
+    700 19px 'Frank Ruhl Libre',
+    serif;
+  color: var(--acc);
+}
+.example-card span {
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.rev-report section {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.query-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.query-row .btn {
+  text-align: start;
+}
+.query-list {
+  margin-block: 12px;
+}
+.docx-preview[open] {
+  display: flex;
+  width: min(740px, calc(100vw - 32px));
+  padding: 0;
+}
+.docx-preview::backdrop {
+  background: #17282380;
+}
+.docx-preview-paper {
+  background: var(--paper);
+  color: #2a2520;
+  padding: 1rem;
+  margin-top: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 1rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.docx-preview-paper > p {
+  margin: 0 0 0.6rem;
+}
+.docx-note-list {
+  padding-inline-start: 1.75rem;
+}
+.rev-report p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.3em 0 0.7em;
+}
+/* חלון "חדש" עם קטגוריות */
+.newdoc-cats {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.newdoc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.newdoc-card {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  padding: 10px;
+  text-align: start;
+  cursor: pointer;
+}
+.newdoc-card:hover,
+.newdoc-card:focus-visible {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.newdoc-thumb {
+  height: 90px;
+  margin-bottom: 8px;
+  background: #fff;
+  border: 1px solid #e3dccf;
+  position: relative;
+  overflow: hidden;
+}
+.merge-list {
+  max-height: 45vh;
+  overflow: auto;
+  padding-inline-start: 22px;
+  margin: 6px 0;
+}
+.merge-list .merge-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.newdoc-card {
+  position: relative;
+}
+.newdoc-sub {
+  grid-column: 1/-1;
+  font-weight: 600;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--line, #ddd);
+  padding-bottom: 2px;
+}

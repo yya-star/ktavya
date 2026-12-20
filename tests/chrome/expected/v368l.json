@@ -1,0 +1,26 @@
+{
+ "first": [
+  1,
+  null
+ ],
+ "bold": "ועיקר",
+ "off": 0,
+ "formChoices": [
+  "none",
+  "1",
+  "2",
+  "3",
+  "until"
+ ],
+ "saved": [
+  "words",
+  1
+ ],
+ "ribbonMenu": [
+  "lead_first",
+  "lead_more",
+  "lead_less",
+  "lead_until",
+  "lead_off"
+ ]
+}

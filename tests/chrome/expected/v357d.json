@@ -1,0 +1,27 @@
+{
+ "defaultMode": "note",
+ "backspaceNote": {
+  "notes": 1,
+  "text": "אבגדהוהערהזחט"
+ },
+ "deleteNote": {
+  "notes": 1,
+  "text": "אבגדהוהערהזחט"
+ },
+ "backspaceSide": {
+  "notes": 2,
+  "text": "אבגהערהדההערהזחט"
+ },
+ "deleteSide": {
+  "notes": 2,
+  "text": "אבגהערהדהוהערהחט"
+ },
+ "charMode": {
+  "notes": 2,
+  "text": "אבהערהדהוהערהזחט"
+ },
+ "emptyHeading": {
+  "handled": true,
+  "type": "paragraph"
+ }
+}

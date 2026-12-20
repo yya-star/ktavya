@@ -1,0 +1,21 @@
+{
+ "instant": {
+  "typed": true,
+  "noLeftover": true
+ },
+ "caret": {
+  "shown": true,
+  "found": true,
+  "near": true
+ },
+ "docHasTyped": true,
+ "afterDelete": {
+  "around": true,
+  "match": true
+ },
+ "undoRestores": true,
+ "pageAfterUndo": true,
+ "redo": true,
+ "focus": true,
+ "errors": []
+}

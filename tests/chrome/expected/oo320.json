@@ -1,0 +1,41 @@
+{
+ "rt-sections": {
+  "pages": 2,
+  "ktavya": {
+   "section_break": 2,
+   "column_break": 1
+  },
+  "lostAfterOnlyoffice": []
+ },
+ "rt-refs": {
+  "pages": 2,
+  "ktavya": {
+   "toc": 1,
+   "heading": 2,
+   "xref": 3,
+   "index_entry": 3,
+   "link": 2,
+   "note": 1,
+   "index_block": 1
+  },
+  "lostAfterOnlyoffice": []
+ },
+ "rt-headers": {
+  "pages": 4,
+  "ktavya": {
+   "heading": 1,
+   "frame": 2
+  },
+  "lostAfterOnlyoffice": []
+ },
+ "rt-comments": {
+  "pages": 1,
+  "ktavya": {
+   "heading": 1,
+   "comment": 1,
+   "comments": "משה כהן:לבדוק את המקור בגמרא"
+  },
+  "lostAfterOnlyoffice": []
+ },
+ "errors": []
+}

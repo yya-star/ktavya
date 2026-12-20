@@ -1,0 +1,46 @@
+{
+ "ui": {
+  "n": 1,
+  "author": "המגיה",
+  "text": "לבדוק את המקור",
+  "hl": 1,
+  "rows": 1,
+  "doneHidden": true,
+  "afterUndo": false
+ },
+ "docx": {
+  "comments": [
+   [
+    "c1",
+    "משה כהן",
+    "שורה א\nשורה ב",
+    true
+   ],
+   [
+    "c2",
+    "",
+    "בביאור",
+    false
+   ]
+  ],
+  "marks": [
+   "מוערך:c1",
+   "ביאור:c2"
+  ],
+  "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+  "blobType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+ },
+ "templates": {
+  "saved": 1,
+  "hasDoc": true,
+  "sub": true,
+  "title": "חיבור חדש",
+  "hdr": "{שם}",
+  "text": "פרק ראשון",
+  "tabs": 4,
+  "afterDelete": 0,
+  "inPrefs": 0,
+  "cardsLeft": 0
+ },
+ "errors": []
+}

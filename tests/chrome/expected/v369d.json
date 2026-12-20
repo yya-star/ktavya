@@ -1,0 +1,12 @@
+{
+ "newNoRules": true,
+ "tab": "למפתחים",
+ "choices": [
+  "previous/studio",
+  "button/typing"
+ ],
+ "pref": "typing",
+ "typingRules": true,
+ "noQuestion": true,
+ "backNoRules": true
+}

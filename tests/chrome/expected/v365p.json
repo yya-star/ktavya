@@ -1,0 +1,29 @@
+{
+ "manifest": {
+  "ok": null,
+  "badId": true,
+  "newerApi": "התוסף דורש גרסה חדשה יותר של רושם",
+  "unknownPerm": "התוסף דורש הרשאות שרושם עוד לא מכיר (teleport) – נדרשת גרסה חדשה יותר"
+ },
+ "tab": true,
+ "frame": true,
+ "sandbox": "allow-scripts allow-forms",
+ "ready": {
+  "sys": 6,
+  "before": "«מתוסף»"
+ },
+ "inserted": true,
+ "note": 1,
+ "selEvent": "«מתוסף»",
+ "denied": "לתוסף אין הרשאה \"edit\"",
+ "left": true,
+ "afterRemove": {
+  "tabs": 0,
+  "frames": 0
+ },
+ "command": "תוספים…",
+ "dialog": [
+  "התקנה מקובץ…",
+  "טעינה מתיקייה…"
+ ]
+}

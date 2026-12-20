@@ -1,0 +1,49 @@
+{
+ "badCommand": "הקיצור של הפקודה a אינו תקין",
+ "command": {
+  "name": "סימון מקורות",
+  "group": "תוסף: תוסף refs",
+  "key": "Mod-Alt-F9",
+  "mapped": "plg.refs.scan"
+ },
+ "quiet": true,
+ "ribbonTab": true,
+ "ribbonButtons": [
+  "plg.refs.scan"
+ ],
+ "cmd": {
+  "c": "scan",
+  "paras": 6,
+  "n": 6,
+  "cur": {
+   "para": "ID",
+   "offset": 2
+  },
+  "key": "ID",
+  "after": "§"
+ },
+ "marks": 6,
+ "markState": 6,
+ "inDoc": true,
+ "markClick": "ID",
+ "change": {
+  "paragraphs": [
+   "ID"
+  ]
+ },
+ "layout": {
+  "template": "regular",
+  "presets": 6,
+  "wrong": "השדה top מקבל רק number",
+  "id": "ID"
+ },
+ "marginStep": 1,
+ "system": 1,
+ "systemName": "הגהות המחבר",
+ "denied": "לתוסף אין הרשאה \"layout\"",
+ "off": {
+  "command": false,
+  "tab": false,
+  "marks": 0
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "skip": {
+  "asked": true,
+  "go": true
+ },
+ "cancel": {
+  "asked": true,
+  "go": false
+ },
+ "align": {
+  "asked": true,
+  "go": true
+ },
+ "afterAlign": true
+}
