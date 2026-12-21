@@ -227,6 +227,7 @@ const SUITE = [
   S('vw6', null, {}, { defaults: true }),
   S('vw7'),
   S('vw8'),
+  S('vw9'),
   S('v368l'),
   S('v368p'),
   S('v369r'),

@@ -37,6 +37,7 @@ import { FSA, safeName } from './picker.js'
 import { addTab, closeTab, emptyDoc, makeTab, switchTab } from './tabs.js'
 import { latestDraft, saveDraft } from './drafts.js'
 import { applyNewDocLayout } from '../../ui/pages/printlayout.js'
+import { roshemStyleLayer } from '../../word/wordmode/stylelayer.js'
 
 // בודקים שוב את הלשונית המקורית אחרי ההשוואה (האסינכרונית) של זהות הקובץ בדפדפן.
 async function findSource(source, bridge = false) {
@@ -71,6 +72,8 @@ export async function openWord(file, handle = null, buffer = null) {
   meta.word.warnings = result.warnings
   // קובץ של רושם: סדרות הביאורים שלו (מההגדרות הנסתרות; ב־Word – לפי הסגנון של כל הערה)
   if (result.ktMeta && result.systems?.length) meta.systems = result.systems
+  // והסגנון של רושם מעל הסגנונות של Word (stylelayer.js)
+  if (result.ktMeta) roshemStyleLayer(meta, result.ktMeta)
   const doc = labelDoc(result.doc, meta)
   const tab = makeTab(doc, meta, {
     handle,
