@@ -303,6 +303,7 @@ export async function writeWordDocx(doc, meta, P) {
   doc.forEach(n => {
     body += block(n)
   })
+  marks?.patchNotes(noteParts)
   body = renumberNotes(body, noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   hints?.finish()

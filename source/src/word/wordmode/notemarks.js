@@ -20,6 +20,13 @@ export function wordNoteMarks(doc, meta, stylesXml, sysKind) {
   const used = { footnote: new Set(), endnote: new Set() }
   for (const l of num.labels.values()) used[sysKind(l.sys)]?.add(l.sys)
   const marked = sid => (used[sysKind(sid)]?.size || 0) > 1
+  /** @type {[string, string, string][]} סוג, מזהה ההערה בקובץ, הסימן בתוך ההערה */
+  const pending = []
+  const remember = (refXml, m) => {
+    const kind = /<w:endnoteReference/.test(refXml) ? 'endnote' : 'footnote',
+      id = /w:id="(-?\d+)"/.exec(refXml)?.[1]
+    if (id != null) pending.push([kind, id, m.note])
+  }
   return {
     /** סגנונות הסדרה, אם הם בקובץ @param {string} sid */
     style(sid) {
@@ -41,17 +48,41 @@ export function wordNoteMarks(doc, meta, stylesXml, sysKind) {
         return c.type.name !== 'note'
       })
       let i = 0
-      return xml.replace(/(Reference\b[^>]*w:customMarkFollows[^>]*\/>\s*<w:t[^>]*>)[^<]*(<\/w:t>)/g, (all, a, b) => {
+      return xml.replace(REF, (all, a, b) => {
         const m = notes[i] && this.mark(notes[i])
         i++
-        return m ? a + X(m.ref) + b : all
+        if (!m) return all
+        remember(a, m)
+        return a + X(m.ref) + b
       })
     },
     /** ציון שלא נערך: הסימן המותאם שלו לפי המספור הנוכחי @param {string} xml @param {any} n */
     refresh(xml, n) {
       const m = this.mark(n)
       if (!m || !xml.includes('w:customMarkFollows')) return xml
-      return xml.replace(/(Reference\b[^>]*w:customMarkFollows[^>]*\/>\s*<w:t[^>]*>)[^<]*(<\/w:t>)/, `$1${X(m.ref)}$2`)
+      return xml.replace(new RegExp(REF.source), (all, a, b) => {
+        remember(a, m)
+        return a + X(m.ref) + b
+      })
+    },
+    /** הסימן בתחילת ההערה עצמה (בתחתית העמוד), בהערות שלא נערכו – לפני שמספרים מחדש את ההערות
+     * @param {Record<string, { items: Map<string, string> }>} noteParts */
+    patchNotes(noteParts) {
+      for (const [kind, id, mark] of pending) {
+        const items = noteParts[kind]?.items,
+          x = items?.get(id)
+        if (x)
+          items.set(
+            id,
+            x.replace(NOTE_MARK, (all, a, b) => a + X(mark) + b)
+          )
+      }
     }
   }
 }
+
+// ציון עם סימן מותאם: הסימן הוא ה־w:t שאחרי הציון באותה ריצה
+const REF = /(<w:(?:foot|end)noteReference\b[^>]*w:customMarkFollows[^>]*\/>\s*<w:t[^>]*>)[^<]*(<\/w:t>)/g
+// הסימן בתחילת ההערה: הריצה הראשונה בסגנון הציון של סדרה, שיש בה טקסט
+const NOTE_MARK =
+  /(<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:rStyle w:val="KtavyaRef_[^"]*"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>)[^<]*(<\/w:t>)/

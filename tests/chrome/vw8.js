@@ -33,6 +33,11 @@ const refs = [
     /<w:rStyle w:val="([^"]+)"\/>(?:<w:rtl\/>)?<\/w:rPr><w:footnoteReference( w:customMarkFollows="1")? w:id="\d+"\/>(?:<w:t[^>]*>([^<]*)<\/w:t>)?/g
   )
 ]
+const fn = new TextDecoder().decode(await read('word/footnotes.xml', true))
+// הסימן בתחילת כל הערה, לפי הסדר בקובץ (אחרי המספור מחדש – כסדר ההופעה)
+const inNotes = [...fn.matchAll(/<w:footnote w:id="\d+">([\s\S]*?)<\/w:footnote>/g)].map(
+  m => /KtavyaRef_[^"]*"\/>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>([^<]*)</.exec(m[1])?.[1] || ''
+)
 const back = await readDocx(out.bytes.buffer)
 const notes = []
 back.doc.descendants(n => {
@@ -43,6 +48,7 @@ app.prefs.wordFull = false
 return {
   firstRefs: refs.slice(0, 4).map(m => [m[1], !!m[2], m[3] || '']),
   count: refs.length,
+  inNotes: inNotes.slice(0, 4),
   notes: notes.slice(0, 4),
   noMarkInText: !/\(א\)ביאור|^\(/.test(back.doc.textContent)
 }
