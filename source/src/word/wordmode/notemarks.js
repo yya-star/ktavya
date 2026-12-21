@@ -66,7 +66,7 @@ export function wordNoteMarks(doc, meta, stylesXml, sysKind) {
       })
     },
     /** הסימן בתחילת ההערה עצמה (בתחתית העמוד), בהערות שלא נערכו – לפני שמספרים מחדש את ההערות
-     * @param {Record<string, { items: Map<string, string> }>} noteParts */
+     * @param {any} noteParts */
     patchNotes(noteParts) {
       for (const [kind, id, mark] of pending) {
         const items = noteParts[kind]?.items,
