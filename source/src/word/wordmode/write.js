@@ -18,6 +18,7 @@ import { escXmlDv } from './view.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { renumberNotes, finishParts } from './parts.js'
 import { wordHints } from './hints.js'
+import { wordNoteMarks } from './notemarks.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
@@ -107,6 +108,8 @@ export async function writeWordDocx(doc, meta, P) {
   }
 
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
+  // סימן מותאם וסגנון לכל סדרת הערות (notemarks.js); null – לא קובץ של רושם
+  const marks = wordNoteMarks(doc, meta, text('word/styles.xml'), sysKind)
   function rPr(marks, txt) {
     const r = {}
     for (const m of marks) {
@@ -168,12 +171,15 @@ export async function writeWordDocx(doc, meta, P) {
   }
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
-    if (o && o[0] === nodeSig(n)) return o[1]
+    if (o && o[0] === nodeSig(n)) return marks ? marks.refresh(o[1], n) : o[1]
     const kind = sysKind(n.attrs.sys),
       part = noteParts[kind]
     const id = part.next++
-    const ref = kind === 'endnote' ? P.endRef : P.footRef,
-      txtStyle = kind === 'endnote' ? P.endText : P.footText
+    // קובץ של רושם עם כמה סדרות: סגנון הסדרה והסימן שלה (notemarks.js)
+    const own = marks?.style(n.attrs.sys),
+      mk = marks?.mark(n)
+    const ref = own?.ref || (kind === 'endnote' ? P.endRef : P.footRef),
+      txtStyle = own?.text || (kind === 'endnote' ? P.endText : P.footText)
     const refPr = `<w:rPr>${ref ? `<w:rStyle w:val="${X(ref)}"/>` : '<w:vertAlign w:val="superscript"/>'}<w:rtl/></w:rPr>`
     const pp = `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
     const paras = [[]]
@@ -181,11 +187,13 @@ export async function writeWordDocx(doc, meta, P) {
     const body = paras
       .map(
         (ks, i) =>
-          `<w:p>${pp}${i === 0 ? `<w:r>${refPr}<w:${kind}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>` : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
+          `<w:p>${pp}${i === 0 ? `<w:r>${refPr}${mk ? `<w:t xml:space="preserve">${X(mk.note)}</w:t>` : `<w:${kind}Ref/>`}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>` : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
       )
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
     report.newNotes++
+    if (mk)
+      return `<w:r>${refPr}<w:${kind}Reference w:customMarkFollows="1" w:id="${id}"/><w:t xml:space="preserve">${X(mk.ref)}</w:t></w:r>`
     return `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
   }
   const pageW = meta.layout.page
@@ -237,7 +245,7 @@ export async function writeWordDocx(doc, meta, P) {
     const o = P.orig?.[n.attrs.id]
     if (o && o[0] === nodeSig(n)) {
       report.kept++
-      return o[1]
+      return marks ? marks.refreshPara(o[1], n) : o[1]
     }
     report.rewritten++
     const sameProps = o && o[2] === attrSig(n)
