@@ -1,0 +1,15 @@
+{
+ "pref": "word",
+ "buttonDoesNothing": true,
+ "noAlignInWriting": true,
+ "noQuestion": true,
+ "word": {
+  "segments": 6,
+  "uneven": 0
+ },
+ "full": {
+  "segments": 6,
+  "uneven": 5
+ },
+ "alignedInPrint": true
+}

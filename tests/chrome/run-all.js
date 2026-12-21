@@ -220,9 +220,10 @@ const SUITE = [
   S('v367r'),
   S('v368a'),
   S('vw1'),
-  S('vw2'),
+  S('vw2', null, {}, { defaults: true }),
   S('vw3'),
   S('vw4', null, {}, { defaults: true }),
+  S('vw5', null, {}, { defaults: true }),
   S('v368l'),
   S('v368p'),
   S('v369r'),
@@ -323,6 +324,8 @@ async function runScenario(browser, t) {
         if (!('newDocLayout' in o)) o.newDocLayout = 'torani'
         // שמירה כ־‎.ktav – הבדיקות של השמירה נבנו עליה (vw4 בודק את השמירה כ־docx)
         if (!('saveFormat' in o)) o.saveFormat = 'ktav'
+        // חלון הכתיבה עם כל העיצוב ויישור הטורים בו – הבדיקות של היישור נבנו עליו (vw2, vw5 בודקים את "כמו Word")
+        if (!('writeView' in o)) o.writeView = 'full'
         localStorage.setItem(k, JSON.stringify(o))
       } catch (e) {}
     })

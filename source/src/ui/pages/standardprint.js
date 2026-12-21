@@ -4,6 +4,8 @@ import { el } from '../../util.js'
 import { printRoot } from './pdfprint.js'
 import { offerAlign } from './colalign.js'
 import { sheetContext, buildSheets } from './printsheet.js'
+import { alignBuilt } from './sheetalign.js'
+import { wordView } from './wordview.js'
 
 // opts.into – בונים את הגיליונות לתוך אלמנט (תצוגה מקדימה) ולא מדפיסים; מחזיר { W, H, count, from }
 export async function standardPrint(opts = {}) {
@@ -23,7 +25,9 @@ export async function standardPrint(opts = {}) {
   document.body.append(root)
   root.classList.add('preparing-sheets')
   try {
-    buildSheets(ctx, [...pw.pages.keys()], root)
+    const shells = buildSheets(ctx, [...pw.pages.keys()], root)
+    // חלון הכתיבה כמו Word: הטורים בו לא מיושרים, וכל עמוד מיושר כאן – כמו בחלונית העימוד
+    if (wordView()) alignBuilt(ctx, shells, 'pw-print-cols')
   } catch (error) {
     root.replaceChildren()
     services.toast(error.message)

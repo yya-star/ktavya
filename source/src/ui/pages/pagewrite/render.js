@@ -23,6 +23,7 @@ import { hfFontStyle } from '../../../doc/headers.js'
 import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
+import { writeAligned } from '../wordview.js'
 
 // "יישור טורים": השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) תופסת שורה שלמה בסוף הטור האחרון, והטור נראה
 // קצר בשורה. בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה
@@ -327,7 +328,7 @@ export class PWRender {
     // גבול עמוד באמצע פסקה שבטורים – בלוק ברוחב מלא בתוך הפסקה (cin), ולפניו מרווח בגובה 0 שמיישר את השורה שלפניו
     const colInfo = this.colInfo,
       inCols = pos => colsAt(colInfo, pos) > 0, // גם בלוק עם טורים משלו
-      aligned = !!colInfo && this.alignCss.has(docState.tab)
+      aligned = !!colInfo && writeAligned(this, docState.tab)
     for (const page of pages)
       if (page.brk) {
         const cin = page.brk.kind === 'inline' && inCols(page.brk.pos)

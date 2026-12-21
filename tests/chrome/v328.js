@@ -86,6 +86,10 @@ async function compare(p) {
     window.print = () => {
       window.__printed = (window.__printed || 0) + 1
     }
+    // דפי הכתיבה עם יישור הטורים, ושמירה כ־‎.ktav – כמו בשאר הבדיקות (run-all.js)
+    const k = 'ktav-studio-prefs',
+      o = JSON.parse(localStorage.getItem(k) || '{}')
+    localStorage.setItem(k, JSON.stringify({ writeView: 'full', saveFormat: 'ktav', ...o }))
   })
   await p.goto('file://' + process.argv[2])
   await w(2500)
@@ -166,14 +170,15 @@ async function compare(p) {
     o.docxCols6=/<w:cols[^>]*w:num="6"/.test(s);o.docxSep=/<w:cols[^>]*w:sep="1"/.test(s)
     o.docxBalance=(s.match(/<w:sectPr/g)||[]).length===1&&!/_ktcolb/.test(s)   // 3.37: בלי מעבר איזון בסוף
     const r=await readDocx(buf);let sb=[];r.doc.forEach(n=>{if(n.type.name==='section_break')sb.push(n.attrs)})
-    o.docxBack=sb.length===1&&sb[0].cols===6&&sb[0].colRule===true
+    // קובץ של רושם: טורי הגוף חוזרים מההגדרות השמורות בקובץ, בלי מעבר מקטע כפול בתחילת החיבור (io/docx/styleecho.js)
+    o.docxBack=sb.length===0&&r.ktMeta?.layout?.body?.columns===6&&r.ktMeta.layout.body.colRule===true
     // כותרת ברוחב מלא בתחילת החיבור ובאמצעו, גוף בשני טורים: בקריאה חוזרת – מעבר מקטע אחד בשני טורים
     const m2=PL.applyNewDocLayout(newDocMeta('וורד2'));m2.layout.body.columns=2;m2.styles.heading[1]={...m2.styles.heading[1],cols:1}
     const d2=S.nodes.doc.create(null,[h('פתיחה'),p(long.repeat(4)),h('פרק'),p(long.repeat(4))])
     const b2=await exportDOCX(d2,m2,{}).blob.arrayBuffer(),s2=new XMLSerializer().serializeToString(await (zipParts(b2))('word/document.xml'))
     o.docxHeadRuns=(s2.match(/<w:sectPr/g)||[]).length===4&&(s2.match(/_ktcols/g)||[]).length===2&&(s2.match(/_ktcolb/g)||[]).length===1
     const r2=await readDocx(b2);sb=[];r2.doc.forEach(n=>{if(n.type.name==='section_break')sb.push(n.attrs)})
-    o.docxHeadBack=sb.length===1&&sb[0].cols===2
+    o.docxHeadBack=sb.length===0&&r2.ktMeta?.layout?.body?.columns===2&&r2.doc.firstChild.type.name==='heading'
   `)
   )
 

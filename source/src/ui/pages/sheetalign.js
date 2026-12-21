@@ -208,3 +208,22 @@ export function alignSheets(flows, rooms = []) {
   for (const j of left) j.flow.dataset.uneven = '1'
   return left.length
 }
+
+/** יישור הגיליונות שנבנו (printsheet.js buildSheets): כמה כל זרימה יכולה להתארך – עד הביאורים או הערות הסיום,
+ * ולכל היותר עד השוליים התחתונים
+ * @param {any} ctx sheetContext @param {Element[]} shells @param {string} flowClass */
+export function alignBuilt(ctx, shells, flowClass) {
+  const flows = [],
+    rooms = []
+  for (const s of shells) {
+    const flow = s.querySelector('.' + flowClass)
+    if (!flow || !s.firstElementChild) continue
+    const sheet = s.firstElementChild.getBoundingClientRect()
+    let limit = sheet.top + ctx.geom.H - ctx.geom.bottom
+    for (const a of s.querySelectorAll('.pw-print-area'))
+      if (!a.querySelector('.pw-running-print')) limit = Math.min(limit, a.getBoundingClientRect().top)
+    flows.push(flow)
+    rooms.push(limit - flow.getBoundingClientRect().bottom)
+  }
+  alignSheets(flows, rooms)
+}

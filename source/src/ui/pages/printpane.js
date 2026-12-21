@@ -11,7 +11,7 @@ import { events } from '../../ctx/events.js'
 import { pwKey } from './pagewrite/shared.js'
 import { mirrorShift } from './pagewrite/mirror.js'
 import { sheetContext, buildSheets } from './printsheet.js'
-import { alignSheets } from './sheetalign.js'
+import { alignBuilt } from './sheetalign.js'
 
 const SLICE_MS = 40 // זמן בנייה רצוף (בערך), ואז הדף מגיב (הקלדה, גלילה)
 
@@ -169,20 +169,7 @@ export class PrintPane {
     const failed = (k, e) =>
       el('div', { class: 'standard-print-shell' }, el('article', { class: 'standard-sheet pl-sheet-error' }, e.message))
     const inner = buildSheets(ctx, indices, this.host, 'pw-pane-cols', failed)
-    // כמה כל זרימה יכולה להתארך: עד הביאורים / הערות הסיום, ולכל היותר עד השוליים התחתונים
-    const flows = [],
-      rooms = []
-    for (const s of inner) {
-      const flow = s.querySelector('.pw-pane-cols')
-      if (!flow) continue
-      const sheet = s.firstElementChild.getBoundingClientRect()
-      let limit = sheet.top + ctx.geom.H - ctx.geom.bottom
-      for (const a of s.querySelectorAll('.pw-print-area'))
-        if (!a.querySelector('.pw-running-print')) limit = Math.min(limit, a.getBoundingClientRect().top)
-      flows.push(flow)
-      rooms.push(limit - flow.getBoundingClientRect().bottom)
-    }
-    alignSheets(flows, rooms)
+    alignBuilt(ctx, inner, 'pw-pane-cols')
     return inner.map((s, i) => {
       const sheet = s.firstElementChild,
         k = indices[i]

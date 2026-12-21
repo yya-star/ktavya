@@ -22,6 +22,10 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     window.print = () => {
       window.__printed = (window.__printed || 0) + 1
     }
+    // דפי הכתיבה עם יישור הטורים, ושמירה כ־‎.ktav – כמו בשאר הבדיקות (run-all.js)
+    const k = 'ktav-studio-prefs',
+      o = JSON.parse(localStorage.getItem(k) || '{}')
+    localStorage.setItem(k, JSON.stringify({ writeView: 'full', saveFormat: 'ktav', ...o }))
   })
   await p.goto('file://' + process.argv[2])
   await w(2500)

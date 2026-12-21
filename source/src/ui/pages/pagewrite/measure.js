@@ -9,6 +9,7 @@ import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, NOTE_COL_GAP } from '.
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
+import { writeAligned } from '../wordview.js'
 
 // בטורים בלוק נחתך לכמה מלבנים (אחד בכל טור) – הראשון והאחרון; x באמצע המלבן (לזיהוי הטור, pagewrite/cols.js)
 const cx = r => (r.left + r.right) / 2
@@ -282,7 +283,7 @@ export class PWMeasure {
     // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
     const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
     const capacity = g.contentH - (this.capCut?.get(ctx.k) || 0) - colPen - headH - (ctx.capAdj || 0)
-    const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
+    const aligned = writeAligned(this, docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
     const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
     const L0 = leaves[i]

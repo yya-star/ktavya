@@ -20,6 +20,7 @@ import { printLayoutOn } from './printlayout.js'
 import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
 import { currentCols, colsCss, colRows, makeEffY } from './pagewrite/cols.js'
 import { exactCols, exactOver } from './pagewrite/exactfit.js'
+import { writeAligned } from './wordview.js'
 // כאן הליבה (מחזור החיים והעימוד). שאר השיטות בקבצים לפי נושא בתיקייה pagewrite/, ומצטרפות למחלקה בסוף הקובץ.
 export { pwKey, pageWritePlugin, PW_SEPS } from './pagewrite/shared.js'
 
@@ -436,7 +437,7 @@ export class PageWrite {
       fresh = []
       let guard = 0,
         from = startPage > 0 ? (mapped.get(old[startPage - 1].uid) ?? 0) : 0
-      const aligned = !!this.alignCss?.has(docState.tab)
+      const aligned = writeAligned(this, docState.tab)
       while (state && guard++ < 100000) {
         let page, next
         for (let tries = 0; ; tries++) {
