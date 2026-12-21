@@ -1,0 +1,14 @@
+{
+ "firstTypes": [
+  ".docx",
+  ".ktav"
+ ],
+ "docx": true,
+ "asTypes": [
+  ".docx",
+  ".ktav"
+ ],
+ "ktav": true,
+ "fileName": "ב.ktav",
+ "againKtav": true
+}

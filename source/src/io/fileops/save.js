@@ -84,12 +84,15 @@ function conflict(tab, before, word) {
   return textStamp(before.text) === tab.textSig ? null : changedMessage
 }
 
-async function chooseTarget(name, word, copy) {
+const WORD_TYPE = { description: 'מסמך Word', accept: { [DOCX_TYPE]: ['.docx'] } }
+const KTAV_TYPE = { description: 'חיבור רושם', accept: { 'application/json': ['.ktav'] } }
+// both – חיבור רושם (לא "מצב Word"): אפשר לבחור את שני הפורמטים, והנוכחי ראשון
+async function chooseTarget(name, word, copy, both = false) {
+  const types = word ? [WORD_TYPE] : [KTAV_TYPE]
+  if (both) types.push(word ? KTAV_TYPE : WORD_TYPE)
   return FSA.showSaveFilePicker({
     suggestedName: copy ? name.replace(/\.(docx|ktav)$/i, ' - עותק.$1') : name,
-    types: word
-      ? [{ description: 'מסמך Word', accept: { [DOCX_TYPE]: ['.docx'] } }]
-      : [{ description: 'חיבור רושם', accept: { 'application/json': ['.ktav'] } }]
+    types
   })
 }
 
@@ -134,9 +137,10 @@ async function saveDocument(tab, opts) {
   const source = tab.handle,
     id = tab.docId,
     revision = tab.revision || 0,
-    word = !!tab.meta.word,
-    // חיבור רושם שנשמר כ־docx (nativedocx.js); קובץ בינרי – נבדק לפי חתימת תוכן, כמו מסמך Word
-    docx = wantsDocx(tab),
+    word = !!tab.meta.word
+  // חיבור רושם שנשמר כ־docx (nativedocx.js); קובץ בינרי – נבדק לפי חתימת תוכן, כמו מסמך Word.
+  // ב"שמירה בשם" הפורמט נקבע לפי הקובץ שנבחר
+  let docx = wantsDocx(tab),
     bin = word || docx
   const tracked = docState.tabs.includes(tab)
   const current = () =>
@@ -181,8 +185,15 @@ async function saveDocument(tab, opts) {
       const picked = !target
       if (picked) {
         if (!canFS() || !FSA.showSaveFilePicker) return await downloadCopy(tab, name, payload)
-        target = await chooseTarget(name, bin, copy)
+        target = await chooseTarget(name, bin, copy, !word)
         if (!target || !current()) return null
+        const asDocx = /\.docx$/i.test(target.name || '')
+        if (!word && asDocx !== docx) {
+          docx = asDocx
+          bin = docx
+          payload = await payloadFor(tab, word, docx)
+          if (!current()) return null
+        }
       }
       const same = target === source ? true : await sameTarget(target, source)
       if (copy && same) return stop('נבחר הקובץ המקורי. לעותק נפרד בחרו קובץ אחר.')
