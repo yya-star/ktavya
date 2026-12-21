@@ -88,6 +88,7 @@ const WORD_TYPE = { description: 'מסמך Word', accept: { [DOCX_TYPE]: ['.docx
 const KTAV_TYPE = { description: 'חיבור רושם', accept: { 'application/json': ['.ktav'] } }
 // both – חיבור רושם (לא "מצב Word"): אפשר לבחור את שני הפורמטים, והנוכחי ראשון
 async function chooseTarget(name, word, copy, both = false) {
+  /** @type {any[]} */
   const types = word ? [WORD_TYPE] : [KTAV_TYPE]
   if (both) types.push(word ? KTAV_TYPE : WORD_TYPE)
   return FSA.showSaveFilePicker({
