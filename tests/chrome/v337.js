@@ -92,7 +92,8 @@ const sb = []
 r2.doc.forEach(n => {
   if (n.type.name === 'section_break') sb.push(n.attrs)
 })
-o.wordBack = sb.length === 1 && sb[0].cols === 2
+// קובץ של רושם: טורי הגוף חוזרים מההגדרות השמורות, בלי מעבר מקטע כפול בתחילת החיבור (io/docx/styleecho.js)
+o.wordBack = sb.length === 0 && r2.ktMeta?.layout?.body?.columns === 2
 // סגנון כותרת: "בתוך הטור"
 o.errs = errs.length ? errs.slice(0, 3).join(' | ') : 0
 return o
