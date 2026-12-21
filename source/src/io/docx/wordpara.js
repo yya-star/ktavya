@@ -6,10 +6,11 @@ import { readFrame } from './frame.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
+import { applyHint } from '../../doc/wordhints.js'
 import { attr, child } from './parts.js'
 
 // inline – קריאת התוכן של פסקה (מ־read.js); curPara – הסגנון של הפסקה שבקריאה (לעיצוב הריצות)
-export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
+export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline, hintOf = null }) {
   let curPara = null
   function wordRunMarks(run, props, marks, inNote) {
     const txt = run.textContent
@@ -97,6 +98,8 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       breakBefore: p.pageBefore ? 'page' : null,
       wnum: d.num?.numId != null ? (d.num.numId === '0' ? '0' : d.num.numId + ':' + (d.num.ilvl || 0)) : null
     }
+    // קובץ של רושם (מצב Word מלא): העיצוב ש־Word לא מכיר, מהרמז שעוטף את הפסקה (doc/wordhints.js)
+    if (hintOf?.has(node)) applyHint(attrs, hintOf.get(node), em)
     curPara = R
     const parts = inline(node)
     curPara = null

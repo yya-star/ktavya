@@ -44,7 +44,8 @@ export async function readDocx(buffer, opts = {}) {
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
   const WM = opts.word ? await wordContext(read, styles, numbering) : null
   // רמזי עיצוב של רושם לפסקאות שאין להן מקבילה ב־Word (לא במצב Word – שם הפסקה נשמרת כמו במקור)
-  const hintOf = WM ? new Map() : hintsByParagraph(main, await readKtavyaHints(read), word)
+  // במצב Word – רק בקובץ של רושם (מצב Word מלא, prefs.wordFull); פסקה שלא נערכה נשמרת עם הסימנייה שלה
+  const hintOf = WM && !ktMeta ? new Map() : hintsByParagraph(main, await readKtavyaHints(read), word)
   const W = WM
     ? { styles: {}, chars: {}, orig: {}, notes: {}, objects: {}, boxTexts: {}, tables: {}, styleNum: {} }
     : null
@@ -151,7 +152,7 @@ export async function readDocx(buffer, opts = {}) {
     { sectionAfter } = S // מקטעים
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
-  const WR = WM ? wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) : null // מצב Word
+  const WR = WM ? wordModeReader({ WM, W, warnings, counts, xmlOf, inline, hintOf }) : null // מצב Word
   const wordRunMarks = WR?.wordRunMarks,
     wordParagraph = WR?.wordParagraph
   const captions = new Set()

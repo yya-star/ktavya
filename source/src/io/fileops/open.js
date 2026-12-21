@@ -69,6 +69,8 @@ export async function openWord(file, handle = null, buffer = null) {
   const name = result.title || file.name.replace(/\.docx$/i, '')
   const meta = wordMeta(name, result)
   meta.word.warnings = result.warnings
+  // קובץ של רושם: סדרות הביאורים שלו (מההגדרות הנסתרות; ב־Word – לפי הסגנון של כל הערה)
+  if (result.ktMeta && result.systems?.length) meta.systems = result.systems
   const doc = labelDoc(result.doc, meta)
   const tab = makeTab(doc, meta, {
     handle,
@@ -186,6 +188,8 @@ export async function openFile(file, handle = null) {
     if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
     const buffer = await file.arrayBuffer()
     const result = await readDocx(buffer)
+    // ניסיוני (prefs.wordFull): גם קובץ של רושם נפתח במצב Word, עם הסדרות והרמזים שלו (openWord)
+    if (result.ktMeta && userPrefs.prefs.wordFull) return await openWord(file, handle, buffer)
     if (result.ktMeta && userPrefs.prefs.saveFormat !== 'ktav')
       return await openRoshemDocx(file, handle, buffer, result)
     // מסמך Word רגיל נפתח במצב תאימות; מסמך שיוצא מרושם (עם הגדרות רושם שמורות) – כמו קודם

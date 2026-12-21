@@ -45,12 +45,13 @@ const same = (a, b) => Math.abs((a ?? 0) - b) < 0.051
  * והזחת שורה שנייה לא מוחלת (גם לא מהסגנון). רמז בלי קירוב חל תמיד, גם אם הטקסט נערך ב־Word.
  * @param {Record<string, any>} attrs
  * @param {{ a?: Record<string, any>, hang?: number, at?: number, i?: number | null }} hint
+ * @param {(twips: number) => number} [toEm] במצב Word ההזחות נמדדות לפי גודל הגופן של הפסקה (io/docx/wordpara.js)
  */
-export function applyHint(attrs, hint) {
+export function applyHint(attrs, hint, toEm = em) {
   const a = { ...(hint.a || {}) }
   if (hint.hang) {
-    const startSame = hint.at == null || same(attrs.indent, em(hint.at))
-    if (attrs.firstIndent != null && same(attrs.firstIndent, -em(hint.hang)) && startSame) {
+    const startSame = hint.at == null || same(attrs.indent, toEm(hint.at))
+    if (attrs.firstIndent != null && same(attrs.firstIndent, -toEm(hint.hang)) && startSame) {
       attrs.firstIndent = null
       attrs.indent = hint.i ?? null
     } else a.indent2 = false

@@ -103,6 +103,18 @@ export function tDev(c, redraw) {
           }
         ),
         'me'
+      ),
+      ...row(
+        'מצב Word מלא',
+        chk(
+          !!p.wordFull,
+          v => {
+            p.wordFull = v
+            save()
+          },
+          'ניסיוני: קובץ Word של רושם נפתח במצב Word – נשמר כמעט כמו שהוא, עם הביאורים והעיצוב של רושם'
+        ),
+        'me'
       )
     ),
     el('h4', { class: 'frm-sec' }, 'טורים'),

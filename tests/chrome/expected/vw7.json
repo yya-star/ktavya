@@ -1,0 +1,24 @@
+{
+ "pref": false,
+ "wordMode": true,
+ "opened": {
+  "notes": {
+   "s1": 5,
+   "s2": 5
+  },
+  "hinted": 5,
+  "center": 5,
+  "i2": 5
+ },
+ "ktMeta": true,
+ "back": {
+  "notes": {
+   "s1": 5,
+   "s2": 5
+  },
+  "hinted": 4,
+  "center": 4,
+  "i2": 4
+ },
+ "kept": 5
+}

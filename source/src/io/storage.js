@@ -341,6 +341,7 @@ export const PREF_DEFAULTS = {
   paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
   plPane: 'sheets', // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
   saveFormat: 'docx', // חיבור חדש נשמר כקובץ Word ('docx', io/fileops/nativedocx.js) או ‎.ktav ('ktav') – הגדרות › למפתחים
+  wordFull: false, // ניסיוני: קובץ Word של רושם נפתח במצב Word (נשמר כמעט כמו שהוא) עם השכבה של רושם – הגדרות › למפתחים
   writeView: 'word' // חלון הכתיבה: כמו ש־Word יציג ('word') או עם כל העיצוב של רושם ('full') – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -386,6 +387,7 @@ const PREF_CHECKS = {
   colAutoAlign: v => typeof v === 'boolean',
   writeView: v => v === 'word' || v === 'full',
   saveFormat: v => v === 'docx' || v === 'ktav',
+  wordFull: v => typeof v === 'boolean',
   plPane: v => v === 'sheets' || v === 'note',
   ruler: v => typeof v === 'boolean',
   printVia: v => v === 'pdf' || v === 'browser',
