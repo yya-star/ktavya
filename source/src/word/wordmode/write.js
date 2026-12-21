@@ -17,6 +17,7 @@ import { nodeSig, attrSig } from '../wordimport.js'
 import { escXmlDv } from './view.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { renumberNotes, finishParts } from './parts.js'
+import { wordHints } from './hints.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
@@ -61,6 +62,8 @@ export async function writeWordDocx(doc, meta, P) {
     if (!name.endsWith('/')) files[name] = /** @type {Uint8Array} */ (await read(name, true))
   const dec = new TextDecoder()
   const text = name => (files[name] ? dec.decode(files[name]) : null)
+  // מצב Word מלא: רמזים של רושם גם לפסקאות שנערכו (hints.js); null – אין בקובץ חלק רמזים
+  const hints = wordHints(files)
   const docXml = text('word/document.xml')
   const documentElement = /<w:document\b[^>]*>/.exec(docXml)?.[0]
   const bodyOpen = /<w:body\b[^>]*>/.exec(docXml)
@@ -239,11 +242,12 @@ export async function writeWordDocx(doc, meta, P) {
     report.rewritten++
     const sameProps = o && o[2] === attrSig(n)
     const ppr = sameProps ? leadingPPr(o[1]) || pPr(n) : pPr(n)
+    const out = xml => (hints ? hints.wrap(n, xml) : xml)
     if (!sameProps && o?.[3]) {
       const updated = patchParagraph(n, o, documentElement, ppr, runs)
-      if (updated) return updated
+      if (updated) return out(updated)
     }
-    return `<w:p>${ppr}${runs(n)}</w:p>`
+    return out(`<w:p>${ppr}${runs(n)}</w:p>`)
   }
   const rels = []
   const media = []
@@ -293,6 +297,7 @@ export async function writeWordDocx(doc, meta, P) {
   })
   body = renumberNotes(body, noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
+  hints?.finish()
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
   const out = zipSync(files, { level: 6 })
   return { bytes: out, report }
