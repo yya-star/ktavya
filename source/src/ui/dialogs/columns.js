@@ -146,7 +146,8 @@ const levelOf = scope =>
 // initialScope: 'para' | 'doc' | 'notes' | אחד מתחומי הסגנון ('body', 'h:1'…)
 export function columnsDialog(initialScope = 'para') {
   let closeMe = null
-  if (docState.activeInner) return toast('כדי לשנות טורי גוף יש לחזור תחילה לגוף החיבור')
+  // מתוך ביאור – הטורים של הביאורים
+  if (docState.activeInner) initialScope = 'notes'
   const M = docState.meta,
     L = M.layout
   // בעימוד ספר תורני אין טורי גוף – רק סוגי ההערות

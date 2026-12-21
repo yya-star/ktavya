@@ -49,6 +49,19 @@ export function tUI(c, redraw, ctx) {
         'me'
       ),
       ...row(
+        'חלונית הצד',
+        chk(
+          !!p.paneExtras,
+          v => {
+            p.paneExtras = v
+            userPrefs.savePrefs()
+            events.emit('ribbon')
+          },
+          'גם "הערות" (הערות מגיה) ו"משוב"'
+        ),
+        'me'
+      ),
+      ...row(
         'ערכת צבעים',
         sel(
           [

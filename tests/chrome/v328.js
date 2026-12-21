@@ -14,7 +14,7 @@ const SETUP = `
   const long='והנה בגמרא מבואר שהדין כך הוא, ואף שיש מקום לומר אחרת, מכל מקום העיקר כדברי הראשונים. '
   const heights=()=>{const pw=app.pageWrite,g=pw.geom(),r=pw.ratio();let top=pw.paper.getBoundingClientRect().top
     return pw.pages.every(pg=>{const e=pw.pageEls.get(pg.uid);const hh=(e.foot.getBoundingClientRect().bottom-top)/r;top=e.gap.getBoundingClientRect().bottom;return Math.abs(hh-g.H)<=2.5})}
-  const open=async(kids,meta)=>{addTab(makeTab(S.nodes.doc.create(null,kids),meta));app.ui.setView('write');await w(3000)}
+  const open=async(kids,meta)=>{delete meta.settings.plPaginate;addTab(makeTab(S.nodes.doc.create(null,kids),meta));app.ui.setView('write');await w(3000)}
 `
 // שורות הטקסט בדפי הכתיבה (יחסית לראש כל עמוד) – נשמרות ב־window.__src לפני ההדפסה
 const GRAB = `
@@ -220,7 +220,7 @@ async function compare(p) {
   )
   printCheck(await compare(p), 'end')
 
-  // 7. חלונית העימוד בפריסת הדפסה: נפתחת, "פריסת הדפסה" ברשימה, ובחירת תבנית – כותבים בפריסת הדפסה ומעמדים לפי התבנית
+  // 7. חלונית העימוד בפריסת הדפסה: נפתחת עם עמודי ההדפסה, "פריסת הדפסה" ברשימה, ובחירת תבנית – כותבים בפריסת הדפסה ומעמדים לפי התבנית
   Object.assign(
     out,
     await ev(`
@@ -230,14 +230,14 @@ async function compare(p) {
     o.paneHandle=!document.querySelector('.pages-handle').classList.contains('hidden')
     app.ui.togglePages();await w(1200)
     o.paneOpens=app.prefs.view==='split'&&!pane.classList.contains('hidden')&&app.pageWrite.active
-    o.paneNote=!!pane.querySelector('.pl-pane-note')&&sel.value===PLm.PRINT_TPL
+    o.paneSheets=!!pane.querySelector('.pl-shell')&&sel.value===PLm.PRINT_TPL
     o.splitBtns=[...document.querySelectorAll('.view-seg .seg')].filter(b=>b.hidden).length===0
     app.ui.setTemplate('regular');await w(2500)
     o.tplKeepsPL=PLm.printLayoutOn()&&!PLm.plPrintPages()&&app.pageWrite.active&&sel.value==='regular'
     o.tplPanePages=pane.querySelectorAll('.sheet-shell').length>=1
     o.tplPrintsBook=!app.ui.writingPrintSelected()
     app.ui.setTemplate(PLm.PRINT_TPL);await w(1500)
-    o.backToPrint=PLm.plPrintPages()&&!!pane.querySelector('.pl-pane-note')
+    o.backToPrint=PLm.plPrintPages()&&!!pane.querySelector('.pl-shell')
     app.ui.setView('write')
   `)
   )

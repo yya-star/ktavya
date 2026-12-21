@@ -30,18 +30,18 @@
   "copyPaste": true,
   "noteAlign": "left",
   "sideBase": [
-   "1:r:-/sh-plain,-/sh-plain,-/sh-plain",
-   "2:r:rgb(45, 91, 138)/sh-plain,-/sh-plain,-/sh-plain",
+   "1:r:-/sh-plain,-/sh-plain,-/sh-plain,rgb(45, 91, 138)/sh-plain",
+   "2:r:-/sh-plain,-/sh-plain,-/sh-plain",
    "3:r:-/sh-plain,-/sh-plain,-/sh-plain",
    "4:r:-/sh-plain,-/sh-plain,-/sh-plain",
-   "5:r:-/sh-plain,-/sh-plain"
+   "5:r:-/sh-plain"
   ],
   "sideVar": [
-   "1:r:-/sh-plain,-/sh-plain,-/sh-plain",
-   "2:l:rgb(45, 91, 138)/sh-box,rgb(138, 28, 28)/sh-box,rgb(138, 28, 28)/sh-box",
+   "1:r:-/sh-plain,-/sh-plain,-/sh-plain,rgb(45, 91, 138)/sh-plain",
+   "2:l:rgb(138, 28, 28)/sh-box,rgb(138, 28, 28)/sh-box,rgb(138, 28, 28)/sh-box",
    "3:r:-/sh-plain,-/sh-plain,-/sh-plain",
    "4:l:rgb(138, 28, 28)/sh-box,rgb(138, 28, 28)/sh-box,rgb(138, 28, 28)/sh-box",
-   "5:r:-/sh-plain,-/sh-plain"
+   "5:r:-/sh-plain"
   ],
   "scopes": [
    "all",
@@ -57,6 +57,7 @@
   "sepLabel": [
    "מדור 1",
    "מדור 1",
+   "מדור 1",
    "מדור 1"
   ],
   "classic": {
@@ -67,7 +68,7 @@
     2,
     2
    ],
-   "lefts": 2
+   "lefts": 3
   },
   "follow": [
    2,

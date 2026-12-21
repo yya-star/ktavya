@@ -293,13 +293,31 @@ export function systemForm(meta, s, changed, redraw) {
             ],
             String(noteColsOf(meta, s)),
             v => {
-              if (+v > 1) s.pwCols = +v
-              else delete s.pwCols
+              // גם טור אחד נשמר: בעימוד הבסיסי ברירת המחדל שני טורים (doc/basiclayout.js)
+              s.pwCols = +v
               // הערות שוליים: אותו מספר גם בקובץ Word (w15:footnoteColumns)
               if (s.role === 'foot') {
                 if (+v > 1) meta.settings.footCols = +v
                 else delete meta.settings.footCols
               }
+              changed()
+            }
+          )
+        )),
+    // בפריסת הדפסה כל ביאור בשורה משלו; ב"עימוד בסיסי" (doc/basiclayout.js) אפשר ברצף
+    ...(s.role === 'end' || s.role === 'side'
+      ? []
+      : row(
+          'בעימוד הבסיסי',
+          sel(
+            [
+              ['', 'כל ביאור בשורה חדשה'],
+              ['1', 'ברצף – הביאור הבא באותה שורה']
+            ],
+            s.pwRunIn ? '1' : '',
+            v => {
+              if (v) s.pwRunIn = true
+              else delete s.pwRunIn
               changed()
             }
           )

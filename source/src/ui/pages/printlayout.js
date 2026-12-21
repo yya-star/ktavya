@@ -9,6 +9,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { setWordEdges } from '../../doc/hfedges.js'
+import { isBasicLayout, bottomOrder } from '../../doc/basiclayout.js'
 
 export const printLayoutOn = (meta = docState.meta) =>
   !!meta && !meta.word && !meta.leaflet && meta.settings?.printLayout === true
@@ -16,7 +17,12 @@ export const printLayoutOn = (meta = docState.meta) =>
 // "פריסת הדפסה" (ברירת המחדל – דפי הכתיבה הם מה שיודפס) או תבנית (settings.plPaginate = 'template' – העימוד התורני לפי התבנית)
 export const PRINT_TPL = '__print'
 export const PRINT_TPL_NAME = 'פריסת הדפסה (דפי הכתיבה)'
-export const plPrintPages = (meta = docState.meta) => printLayoutOn(meta) && meta.settings.plPaginate !== 'template'
+export const plPrintPages = (meta = docState.meta) =>
+  printLayoutOn(meta) && meta.settings.plPaginate !== 'template' && meta.settings.plPaginate !== 'basic'
+// "עימוד בסיסי": העימוד במנוע התורני, לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
+export const BASIC_TPL = '__basic'
+export const BASIC_TPL_NAME = 'עימוד בסיסי (לפי פריסת ההדפסה)'
+export const plBasic = (meta = docState.meta) => isBasicLayout(meta)
 
 // תבניות במסך "מסמך חדש" שהן עימוד תורני מובהק (לא ספר רגיל)
 const TORANI_PRESETS = new Set(['classic', 'mb', 'sa', 'gemara'])
@@ -28,6 +34,12 @@ export function applyNewDocLayout(meta, preset = null) {
   if (meta.settings.printLayout && meta.layout?.page) {
     setWordEdges(meta.layout.page) // כותרות במרחק של Word
     meta.layout.page.mirror = false // כמו ב־Word: בלי שוליים מראה, אלא אם בוחרים (בסרגל או בחלון השוליים)
+  }
+  // ביאורים בתחתית העמוד בשני טורים (doc/model.js noteColsOf); טור אחד – בבחירה לכל סוג ביאור.
+  // חלונית העימוד וההדפסה – "עימוד בסיסי" (doc/basiclayout.js); "פריסת הדפסה" ברשימת התבניות מחזירה את הקודם
+  if (meta.settings.printLayout) {
+    meta.settings.noteCols = 2
+    meta.settings.plPaginate = 'basic'
   }
   return meta
 }
@@ -56,9 +68,4 @@ export function setPrintLayout(on) {
   )
 }
 
-// סדר המערכות בתחתית העמוד: כמו בהגדרות, והערות השוליים (תפקיד foot) תמיד הכי למטה
-export function bottomOrder(systems) {
-  const ids = systems.map(s => s.id),
-    foot = new Set(systems.filter(s => s.role === 'foot').map(s => s.id))
-  return [...ids.filter(id => !foot.has(id)), ...ids.filter(id => foot.has(id))]
-}
+export { bottomOrder }

@@ -601,6 +601,29 @@ tr.pw-w.pw-row > td {
   margin: 0;
   color: var(--muted, #555);
 }
+/* חלונית העימוד בפריסת הדפסה: גיליונות ההדפסה (ui/pages/printpane.js) */
+.sheet-shell > .standard-sheet {
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform-origin: top right;
+  box-shadow: 0 1px 4px #0003;
+}
+.pl-sheet-error {
+  padding: 24px;
+  color: #a33;
+}
+/* מקום הבנייה של הגיליונות: בדף (המיקומים נמדדים), מחוץ לחלון ובלי זום */
+.pl-sheets-build {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  width: 4000px;
+  height: 4000px;
+  contain: strict;
+  visibility: hidden;
+  pointer-events: none;
+}
 /* שורת כותרת של טבלה שחוזרת בראש כל עמוד בפריסת הדפסה (pagewrite/render.js headCopy) */
 table.pw-headrep {
   width: 100%;

@@ -19,6 +19,7 @@ import { PWMargin } from './pagewrite/margin.js'
 import { printLayoutOn } from './printlayout.js'
 import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
 import { currentCols, colsCss, colRows, makeEffY } from './pagewrite/cols.js'
+import { exactCols, exactOver } from './pagewrite/exactfit.js'
 // כאן הליבה (מחזור החיים והעימוד). שאר השיטות בקבצים לפי נושא בתיקייה pagewrite/, ומצטרפות למחלקה בסוף הקובץ.
 export { pwKey, pageWritePlugin, PW_SEPS } from './pagewrite/shared.js'
 
@@ -398,6 +399,7 @@ export class PageWrite {
       const rows = colInfo ? colRows(view.dom, colInfo) : null
       ctx.colInfo = colInfo
       ctx.colLh = colInfo ? this.bodyLh(view.dom) / ratio : 0
+      ctx.exact = !!colInfo && exactCols()
       ctx.Y = colInfo ? makeEffY(rows, b0, ratio) : v => (v - b0) / ratio
       if (!full && startPage > 0) {
         state = this.stateAt(ctx, old[startPage - 1].brk.kind, mapped.get(old[startPage - 1].uid))
@@ -432,7 +434,9 @@ export class PageWrite {
         })
       const dirtyTo = full ? Infinity : dirty.to
       fresh = []
-      let guard = 0
+      let guard = 0,
+        from = startPage > 0 ? (mapped.get(old[startPage - 1].uid) ?? 0) : 0
+      const aligned = !!this.alignCss?.has(docState.tab)
       while (state && guard++ < 100000) {
         let page, next
         for (let tries = 0; ; tries++) {
@@ -441,6 +445,24 @@ export class PageWrite {
           ;({ page, next } = this.onePage(ctx, state))
           if (win.all || ctx.maxEnd <= this.windowEndPos(win, old, mapped) || tries > 40) break
           this.extendWindow(win, old, win.to + 4, ctx)
+        }
+        // הערכה מדויקת בטורים: העמוד נבדק בבלוק טורים משלו; חורג – אותו עמוד שוב עם פחות מקום (exactfit.js)
+        if (ctx.exact) {
+          ctx.capAdj = 0
+          for (let t = 0; t < 4; t++) {
+            const over = exactOver(this, ctx, from, page, aligned)
+            if (over <= 0.5) break
+            // ההערכה של העימוד לגובה העמוד יכולה להיות נמוכה מהאמיתי ביותר מהחריגה – אם הגבול לא זז, שורה שלמה
+            const was = page.brk?.pos
+            ctx.capAdj += over + 0.5
+            ;({ page, next } = this.onePage(ctx, state))
+            if (page.brk?.pos === was) {
+              ctx.capAdj += ctx.colLh
+              ;({ page, next } = this.onePage(ctx, state))
+            }
+          }
+          ctx.capAdj = 0
+          from = page.brk?.pos ?? from
         }
         fresh.push(page)
         if (!page.brk) break

@@ -127,8 +127,8 @@ export function colsCss(info) {
   const P = '.pw-on.pw-cols>.ProseMirror'
   return `${P}{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
 ${P}>.pw-span,${P}>.pw-w,${P} .pw-w.pw-cin{column-span:all}
-.pw-print-cols{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
-.pw-print-cols>.pw-span,.pw-print-cols>.pw-w,.pw-print-cols .pw-w.pw-cin{column-span:all}
+.pw-print-cols,.pw-pane-cols{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
+.pw-print-cols>.pw-span,.pw-print-cols>.pw-w,.pw-print-cols .pw-w.pw-cin,.pw-pane-cols>.pw-span{column-span:all}
 .pw-print-cols .pw-w,.pw-print-cols .pw-cspc{visibility:hidden}`
 }
 

@@ -127,8 +127,8 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
     sys.smartIndent = indentChk.querySelector('input').checked
     sys.lastCenter = lastChk.querySelector('input').checked
     const c = +d.cols
-    if (c > 1) sys.pwCols = c
-    else delete sys.pwCols
+    // רק כשהשתנה; גם טור אחד נשמר – בעימוד הבסיסי ברירת המחדל שני טורים (doc/basiclayout.js)
+    if (c !== noteColsOf(meta, sys) || sys.pwCols != null) sys.pwCols = c
     // הערות שוליים: אותו מספר גם בקובץ Word (w15:footnoteColumns)
     if (sys.role === 'foot') {
       if (c > 1) meta.settings.footCols = c

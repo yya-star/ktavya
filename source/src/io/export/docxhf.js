@@ -3,8 +3,12 @@
 // כותרת רגילה או לפי doc/headers.js, מספר עמוד בשדה PAGE. {פרק} = STYLEREF 1 (רמת כותרת – עובד בכל שפת Word).
 import { customHeaders, headerTemplate, headerParts, zonesOn, zonesFor, zoneParts } from '../../doc/headers.js'
 
-export function wordHeadersFooters(meta, textRun) {
+export function wordHeadersFooters(meta, textRun0) {
   const pg = meta.layout.page
+  // גופן וגודל הכותרות (hfFont, hfSize) – גם לשדות
+  const hfSize = pg.hfSize > 0 ? pg.hfSize : 10
+  const textRun = (t, marks, extra = {}) =>
+    textRun0(t, marks, { ...extra, size: extra.size != null ? hfSize : undefined, font: pg.hfFont || extra.font })
   const headerText = pg.header
     ? pg.headerText && !['title', 'auto'].includes(pg.headerText)
       ? pg.headerText

@@ -6,7 +6,7 @@ import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { TextScanner, BRACKETS } from './textops.js'
 
-const KIND_DEFAULTS = { what: 'all', pct: 85, charStyle: '', bold: false, color: '', live: false }
+const KIND_DEFAULTS = { what: 'all', pct: 85, charStyle: '', font: '', bold: false, color: '', live: false }
 
 // ההגדרות לכל סוג. הגדרה ישנה (אחת לכל הסוגים) מועתקת לכל סוג
 export function bracketPrefs() {

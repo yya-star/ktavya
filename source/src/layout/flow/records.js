@@ -7,13 +7,30 @@ import { sideConf, styleSide, decorateRule, ruleStyle } from '../../doc/notelook
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
 import { headingStart } from '../../doc/pagerules.js'
 
+// מדור "ברצף" (sec.runIn): כל ביאור ממשיך באותה שורה אחרי הקודם, כמו במשנה ברורה. בכל העמוד – לא בשוליים.
+// FlowRecords.runIn – הגדרה ב"למפתחים" (layout/adaptive.js); כבוי – כל ביאור בשורה חדשה, כמו קודם
+// מדור עם הזחת שורה שנייה או שורה אחרונה במרכז – כל ביאור פסקה משלו, ולכן לא ברצף
+const runInSec = (sec, system) =>
+  !!sec &&
+  !!sec.runIn &&
+  sec.position !== 'margin' &&
+  sec.position !== 'end' &&
+  !sec.indent2 &&
+  !sec.lastCenter &&
+  !system?.smartIndent &&
+  !system?.lastCenter
+
 export class FlowRecords {
+  static runIn = false
+
   // ctx: {doc, meta, num, ser, sys, sectionFor, template}
   constructor(ctx) {
     Object.assign(this, ctx)
-    this.seriesRules = this.meta.systems.some(
-      s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel
-    )
+    this.seriesRules =
+      !this.meta.layout.body?.laneBySection &&
+      this.meta.systems.some(
+        s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel
+      )
     this.expected = new Map() // מפתח יחידה → סוף הטווח שלה (לבדיקת הכיסוי בסוף)
     this.listInfo = new Map(listLabels(ctx.doc).map(l => [l.pos, l.label]))
     this.seq = 0
@@ -30,6 +47,7 @@ export class FlowRecords {
       key,
       ends,
       note: !!sec,
+      runIn: FlowRecords.runIn && runInSec(sec, sec && this.sys(n.attrs.sys)),
       attrs: n.attrs,
       render: (from, to) => this.render(n, sec, absolute, ends.at(-1), key, from, to, float)
     }
@@ -42,6 +60,10 @@ export class FlowRecords {
       ? n.content.cut(Math.min(from, n.content.size), Math.min(to, n.content.size))
       : n.content
     const el = sec ? this.renderNote(n, sec, max, from, to, part) : this.renderBlock(n, absolute, max, from, to, part)
+    if (FlowRecords.runIn && runInSec(sec, this.sys(n.attrs.sys))) {
+      box.classList.add('runin')
+      el.style.textAlignLast = ''
+    }
     if (sec && this.seriesRules && sec.position !== 'margin') {
       box.dataset.series = n.attrs.sys
       const rule = elem('div', 'pw-sep series-rule')
@@ -152,6 +174,8 @@ export class FlowRecords {
     if (s.position === 'left' || s.position === 'outer') return 'left'
     if (template === 'mb' && s.position === 'bottom') return s.id === 'x1' ? 'right' : s.id === 'x2' ? 'left' : 'bottom'
     if (template === 'parallel' && s.id === 'x1') return 'right'
+    // העימוד הבסיסי (doc/basiclayout.js): אזור תחתון לכל מדור, כמו בפריסת ההדפסה
+    if (this.meta.layout.body?.laneBySection && s.position === 'bottom') return 'b:' + s.id
     return 'bottom'
   }
 
@@ -233,7 +257,7 @@ export class FlowRecords {
           endRecords.push(rec)
           return true
         }
-        group[this.laneFor(section)].push(rec)
+        ;(group[this.laneFor(section)] ||= []).push(rec)
         return true
       })
       groups.push(group)

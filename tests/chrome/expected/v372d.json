@@ -1,0 +1,16 @@
+{
+ "defaults": {
+  "ruler": false,
+  "printVia": "pdf",
+  "paneExtras": false
+ },
+ "rulerWithoutPref": false,
+ "rulerOn": true,
+ "tabsDefault": "מבנה|מאפיינים|ביאורים|סגנונות|יתומות",
+ "tabsWithExtras": "מבנה|מאפיינים|ביאורים|סגנונות|הערות|יתומות|משוב",
+ "newDoc": {
+  "printLayout": true,
+  "paginate": "basic",
+  "noteCols": 2
+ }
+}

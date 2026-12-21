@@ -2,6 +2,7 @@
 import { geometry, pageLabel, pageNumText } from '../layout.js'
 import { elem, px } from './stream.js'
 import { MM } from '../../util.js'
+import { hfFontStyle } from '../../doc/headers.js'
 import { ruleStyle, toraniRuleStyle, sideConf, sideIsLeft } from '../../doc/notelook.js'
 
 export class PageFlow {
@@ -35,11 +36,12 @@ export class PageFlow {
     const page = (this.page = elem('article', 'page adaptive-page pv ky-doc'))
     page.dataset.page = String(this.pageIndex)
     Object.assign(page.style, { width: px(geom.pw), height: px(geom.ph) })
-    page.dataset.rule = meta.systems.some(
-      s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel
-    )
-      ? 'none'
-      : toraniRuleStyle(meta)
+    // בעימוד הבסיסי לכל אזור מדור מפריד משלו (footlanes.js sectionHead) – בלי הקו הקבוע
+    page.dataset.rule =
+      meta.layout.body.laneBySection ||
+      meta.systems.some(s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel)
+        ? 'none'
+        : toraniRuleStyle(meta)
     page.style.setProperty('--rw', Math.max(0.05, Math.min(1, meta.layout.ruleWidth || 0.33)) * 100 + '%')
     this.stage.append(page)
     this.pages.push(page)
@@ -79,7 +81,8 @@ export class PageFlow {
       Object.assign(h.style, {
         top: px(Math.max(2, geom.top - (P.headerGap ?? 9) * MM)),
         right: px(geom.mR),
-        width: px(geom.cw)
+        width: px(geom.cw),
+        ...hfFontStyle(P)
       })
       page.append(h)
     }
@@ -90,6 +93,7 @@ export class PageFlow {
       else if (P.pageNum.includes('inner'))
         pageNo.style[geom.spineRight ? 'right' : 'left'] = px(geom.spineRight ? geom.mR : geom.mL)
       else Object.assign(pageNo.style, { width: '100%', textAlign: 'center' })
+      Object.assign(pageNo.style, hfFontStyle(P))
       page.append(pageNo)
     }
   }

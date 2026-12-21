@@ -7,7 +7,7 @@ import { clone, hashString } from '../util.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { disk, ls, driveStore } from './disk.js'
 
-export const GENERATOR = 'רושם 3.70'
+export const GENERATOR = 'רושם 0.3.72'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {
@@ -332,6 +332,14 @@ export const PREF_DEFAULTS = {
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
   colAutoAlign: false, // יישור טורים שקט כמה שניות אחרי שמפסיקים להקליד (חלון "טורים")
+  notesRunIn: 'on', // עימוד הספר: ביאורים במדור "ברצף" – באותה שורה ('on') או כל ביאור בשורה חדשה ('off', הקודם) – הגדרות › למפתחים
+  longParts: 'on', // עימוד הספר: קטע ארוך בלי רווחים ושרשרת "שמור עם הבאה" ארוכה מעמוד – מתחלקים ('on') או כמו קודם ('off') – הגדרות › למפתחים
+  soloNotes: 'cols', // עימוד הספר: מדור יחיד בעמוד – כותרת באמצע ושני טורים ('cols') או הקודם ('wide') – הגדרות › למפתחים
+  colEstimate: 'safe', // העמודים בטורים: ההערכה עם מרווח ביטחון ('safe') או ניסיוני – כל עמוד נבדק בבלוק טורים משלו ('exact') – הגדרות › למפתחים
+  ruler: false, // הסרגל מעל הדף (תצוגה › סרגל)
+  printVia: 'pdf', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
+  paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
+  plPane: 'sheets', // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
   saveFormat: 'docx', // חיבור חדש נשמר כקובץ Word ('docx', io/fileops/nativedocx.js) או ‎.ktav ('ktav') – הגדרות › למפתחים
   writeView: 'word' // חלון הכתיבה: כמו ש־Word יציג ('word') או עם כל העיצוב של רושם ('full') – הגדרות › למפתחים
 }
@@ -378,6 +386,14 @@ const PREF_CHECKS = {
   colAutoAlign: v => typeof v === 'boolean',
   writeView: v => v === 'word' || v === 'full',
   saveFormat: v => v === 'docx' || v === 'ktav',
+  plPane: v => v === 'sheets' || v === 'note',
+  ruler: v => typeof v === 'boolean',
+  printVia: v => v === 'pdf' || v === 'browser',
+  paneExtras: v => typeof v === 'boolean',
+  notesRunIn: v => v === 'on' || v === 'off',
+  longParts: v => v === 'on' || v === 'off',
+  soloNotes: v => v === 'cols' || v === 'wide',
+  colEstimate: v => v === 'exact' || v === 'safe',
   ribbonCustom: isObj,
   uiSets: isObj,
   uiSet: v => typeof v === 'string' // עיצוב הממשק וערכות עיצוב

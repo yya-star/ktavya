@@ -9,6 +9,10 @@ export const elem = (tag, cls, text) => {
   return e
 }
 export const px = n => n + 'px'
+// קטעים ארוכים (הגדרה ב"למפתחים", layout/adaptive.js): רווח ברוחב אפס הוא נקודת חיתוך, ורצף ארוך בלי רווח
+// נחתך בין אותיות (לא לפני ניקוד וטעמים) – אחרת קטע כזה גבוה מעמוד לא נכנס לשום עמוד
+export const cutOpts = { long: true }
+const LONG_RUN = 40
 export function boundaries(node) {
   // טבלה מתפצלת אוטומטית בין שורות
   if (node.type.name === 'table' && node.childCount > 1) {
@@ -20,7 +24,13 @@ export function boundaries(node) {
   const ends = [0]
   node.forEach((c, offset) => {
     if (c.isText) {
-      for (const m of c.text.matchAll(/\s+/gu)) ends.push(offset + m.index + m[0].length)
+      if (!cutOpts.long) for (const m of c.text.matchAll(/\s+/gu)) ends.push(offset + m.index + m[0].length)
+      else
+        for (const m of c.text.matchAll(/[^\s\u200b]+|[\s\u200b]+/gu)) {
+          if (/^[\s\u200b]/u.test(m[0])) ends.push(offset + m.index + m[0].length)
+          else if (m[0].length > LONG_RUN)
+            for (let i = 1; i < m[0].length; i++) if (!/\p{M}/u.test(m[0][i])) ends.push(offset + m.index + i)
+        }
     } else if (c.type.name === 'hard_break') ends.push(offset + c.nodeSize)
   })
   ends.push(Math.max(1, node.content.size))
@@ -139,6 +149,55 @@ export class Stream {
   }
   static ids = new WeakMap()
 
+  // מוסיף לנתיב כמה שיותר ביאורים ברצף שלמים מהמקום הנוכחי, כל עוד fits(): קבוצות שגדלות פי 2, ובקבוצה שחורגת –
+  // חיפוש בינארי. הביאורים שבנתיב הם תמיד התחלה רציפה של הרשימה. מחזיר כמה נכנסו
+  gallop(lane, fits, ledger) {
+    const stop = Math.min(this.stop, this.records.length),
+      els = [],
+      show = count => {
+        for (let x = els.length - 1; x >= count; x--) if (els[x].isConnected) els[x].remove()
+        for (let x = 0; x < count; x++) if (!els[x].isConnected) lane.append(els[x])
+      }
+    let good = 0,
+      size = 1
+    for (;;) {
+      const at = this.i + els.length
+      let added = 0
+      for (; added < size && at + added < stop && this.records[at + added].runIn; added++) {
+        const r = this.records[at + added],
+          el = r.render(r.ends[at + added === this.i ? this.k : 0], r.ends.at(-1))
+        lane.append(el)
+        typeset(el)
+        els.push(el)
+      }
+      if (!added) break
+      if (fits()) {
+        good = els.length
+        if (added < size) break
+        size *= 2
+        continue
+      }
+      let lo = good,
+        hi = els.length - 1
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2)
+        show(mid)
+        if (fits()) lo = mid
+        else hi = mid - 1
+      }
+      good = lo
+      break
+    }
+    show(good)
+    for (let x = 0; x < good; x++) {
+      const r = this.records[this.i]
+      ledger.push([r.key, r.ends[this.k], r.ends.at(-1)])
+      this.i++
+      this.k = 0
+    }
+    return good
+  }
+
   consumeRaw(host, limit, ledger, lineLimit = Infinity, top0 = null, wkey = null) {
     const start = top0 ?? host.getBoundingClientRect().top
     const cache = Number.isFinite(lineLimit) ? null : Stream.cache,
@@ -146,7 +205,18 @@ export class Stream {
     let pieces = 0,
       linesUsed = 0,
       drawnLines = 0,
-      tail = null
+      tail = null,
+      iso = null,
+      hostTop = 0,
+      kept = 0,
+      laneKey = null
+    const settle = () => {
+      const lane = iso.lane
+      host.append(...[...lane.children].slice(kept))
+      host.style.textAlignLast = lane.style.textAlignLast
+      iso.box.remove()
+      iso = null
+    }
     while (this.pending) {
       const item = this.records[this.i],
         ends = item.ends
@@ -154,11 +224,61 @@ export class Stream {
         last = ends.length - 1
       let fragment,
         fragTop = null
-      const heights = cache ? new Map() : null
+      // ביאורים ברצף מצוירים בעותק מבודד של הנתיב (isolate): כל ציור שם לא מחייב חישוב מחדש של כל העמוד. בסוף הם
+      // עוברים לנתיב שבעמוד (settle). המדידות מתורגמות למקום של הנתיב בעמוד
+      if (item.runIn && cache && !iso) {
+        hostTop = host.getBoundingClientRect().top
+        kept = host.childElementCount
+        iso = isolate(host)
+        // נתיב שמתחיל ריק: מה שיש בו נקבע לגמרי לפי נקודת ההתחלה, ולכן הגובה אחרי כל ביאור נשמר במטמון לפיה
+        if (!kept) {
+          let id = Stream.ids.get(this.records)
+          if (!id) {
+            id = Stream.ids.size + 1 + 'r' + Math.random()
+            Stream.ids.set(this.records, id)
+          }
+          laneKey = 'RL|' + id + '|' + this.i + '|' + this.k + '|' + width
+        } else laneKey = null
+      }
+      if (!item.runIn && iso) settle()
+      const target = iso ? iso.lane : host
+      // ביאור ברצף מתחיל בדרך כלל באמצע שורה, ואז הגובה שלו תלוי בקודם – בלי המטמון. בנתיב ריק הוא מתחיל בתחילת שורה
+      // ומתנהג כמו ביאור רגיל. הגובה שלו נמדד לפי תחתית הנתיב (תחתית השורה האחרונה – הוא תמיד האחרון בנתיב)
+      const first = item.runIn && !target.childElementCount
+      const useCache = cache && (!item.runIn || (iso && laneKey) || first)
+      // בנתיב כזה הגובה של כל ביאור ברצף נמדד מראש הנתיב (הוא כולל את כל מה שלפניו)
+      const fromTop = item.runIn && iso && laneKey
+      const boxOf = el => {
+        if (!iso) return el.getBoundingClientRect()
+        // הראש נמדד רק כשצריך אותו (בדרך כלל רק התחתית)
+        const h = target.getBoundingClientRect(),
+          off = hostTop - h.top,
+          bottom = h.bottom + off
+        return {
+          get top() {
+            return first || fromTop ? hostTop : el.getBoundingClientRect().top + off
+          },
+          bottom
+        }
+      }
+      // כמה ביאורים שלמים ברצף בבת אחת: מדידה אחת לקבוצה במקום מדידה לכל ביאור (התוצאה זהה – הגובה רק גדל)
+      if (iso && !laneKey && Number.isFinite(limit)) {
+        const laneBottom = () => {
+          const h = target.getBoundingClientRect()
+          return h.bottom - h.top + hostTop
+        }
+        const n = this.gallop(target, () => laneBottom() - start <= limit + 0.12, ledger)
+        if (n) {
+          pieces += n
+          tail = laneBottom()
+          continue
+        }
+      }
+      const heights = useCache ? new Map() : null
       const draw = end => {
         const next = item.render(from, ends[end])
         if (fragment) fragment.replaceWith(next)
-        else host.append(next)
+        else target.append(next)
         fragment = next
         typeset(next)
         if (Number.isFinite(lineLimit)) {
@@ -178,8 +298,8 @@ export class Stream {
             }
           if (linesUsed + drawnLines > lineLimit) return false
         }
-        const nextBox = next.getBoundingClientRect(),
-          wide = next.scrollWidth <= next.clientWidth + 1
+        const nextBox = boxOf(next),
+          wide = item.runIn || next.scrollWidth <= next.clientWidth + 1
         if (heights) {
           if (fragTop == null) fragTop = nextBox.top
           heights.set(end, wide ? nextBox.bottom - nextBox.top : Infinity)
@@ -187,15 +307,15 @@ export class Stream {
         return nextBox.bottom - start <= limit + 0.12 && wide
       }
       // מטמון: לפי הגובה שנמדד כבר לקטע הזה ברוחב הזה, בלי למדוד שוב (הקטעים בנתיב נערמים זה על זה בדיוק)
-      const ck = cache && item.key + '|' + this.k + '|' + width
+      const ck = useCache && (fromTop ? laneKey + '|' + this.i + '|' + this.k : item.key + '|' + this.k + '|' + width)
       let k = null,
         top = null
-      if (cache) {
+      if (useCache) {
         if (tail == null) {
-          const prev = host.lastElementChild
-          tail = top0 != null && !prev ? top0 : prev ? prev.getBoundingClientRect().bottom : start
+          const prev = target.lastElementChild
+          tail = top0 != null && !prev ? top0 : prev ? boxOf(prev).bottom : start
         }
-        top = tail
+        top = fromTop ? hostTop : tail
         const room = start + limit - top + 0.12,
           e = cache.get(ck)
         let h = null
@@ -215,7 +335,7 @@ export class Stream {
         if (k === this.k) break
         if (k != null) {
           const next = item.render(from, ends[k])
-          host.append(next)
+          target.append(next)
           typeset(next)
           tail = top + h
         }
@@ -228,7 +348,7 @@ export class Stream {
           // ניחוש לפי הגובה: מתחילים ליד נקודת החיתוך הצפויה ומתקדמים בצעדים של כשורה, ואז חיפוש בינארי
           if (!Number.isFinite(lineLimit) && hi - lo > 8) {
             const b = fragment.getBoundingClientRect(),
-              room = limit - (b.top - start)
+              room = limit - (boxOf(fragment).top - start)
             if (b.height > 0 && room > 0) {
               const remaining = last - this.k,
                 step = Math.max(1, Math.round(remaining / Math.max(1, countLines(fragment))))
@@ -260,7 +380,7 @@ export class Stream {
           k = lo
           const pre = k
           const save = fin => {
-            if (!cache || !heights.has(pre + 1) || Math.abs(fragTop - top) > 0.01) return
+            if (!useCache || !heights.has(pre + 1) || Math.abs(fragTop - top) > 0.01) return
             let c = cache.get(ck)
             if (!c) {
               c = { full: new Map(), parts: [] }
@@ -282,9 +402,9 @@ export class Stream {
           }
           draw(k)
           // אלמנה בביאור: לא משאירים שורה בודדת של ביאור להמשך; מעבירים איתה שורה נוספת
-          if (item.note && Stream.widows > 1) k = this.noWidow(item, host, draw, () => fragment, k)
+          if (item.note && Stream.widows > 1) k = this.noWidow(item, target, draw, () => fragment, k)
           save(k)
-        } else if (cache && Math.abs(fragTop - top) <= 0.01) {
+        } else if (useCache && Math.abs(fragTop - top) <= 0.01) {
           let c = cache.get(ck)
           if (!c) {
             c = { full: new Map(), parts: [] }
@@ -292,21 +412,37 @@ export class Stream {
           }
           c.full.set(ends[last], heights.get(last))
         }
-        if (cache) tail = fragment.getBoundingClientRect().bottom
+        if (cache) tail = boxOf(fragment).bottom
       }
       ledger.push([item.key, from, ends[k]])
       pieces++
       linesUsed += drawnLines
       if (k < last) {
         this.k = k
+        // הביאור ממשיך בעמוד הבא: השורה האחרונה כאן מיושרת לשני הצדדים
+        if (item.runIn) target.style.textAlignLast = 'justify'
         break
       }
       this.i++
       this.k = 0
     }
+    if (iso) settle()
     this.tail = tail
     return pieces
   }
+}
+
+// עותק מבודד של נתיב (עם מה שכבר יש בו), באותו מקום בעץ ובאותו רוחב: אלמנט עם contain: strict ומידות קבועות,
+// ולכן שינוי בתוכו לא מחייב חישוב מחדש של העמוד
+function isolate(host) {
+  const box = document.createElement('div'),
+    width = getComputedStyle(host).width
+  box.style.cssText = `position:absolute;top:0;right:0;width:${width};height:20000px;contain:strict;visibility:hidden;pointer-events:none`
+  const lane = host.cloneNode(true)
+  lane.style.width = width
+  box.append(lane)
+  ;(host.parentElement || host).append(box)
+  return { box, lane }
 }
 
 // מספר השורות המוצגות בקטע (לפי מרכזי השורות של התוכן)

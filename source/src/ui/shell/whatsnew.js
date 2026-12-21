@@ -26,10 +26,12 @@ export function whatsNewDialog(from) {
     ]
   })
 }
+// מ־0.3.72 מספרי הגרסה בקידומת 0. – 3.71 ו־0.3.71 הם אותה גרסה
 const cmpVer = (a, b) => {
-  const x = String(a).split('.').map(Number),
-    y = String(b).split('.').map(Number)
-  return x[0] - y[0] || (x[1] || 0) - (y[1] || 0)
+  const parts = v => String(v).replace(/^0\./, '').split('.').map(Number)
+  const x = parts(a),
+    y = parts(b)
+  return x[0] - y[0] || (x[1] || 0) - (y[1] || 0) || (x[2] || 0) - (y[2] || 0)
 }
 
 // בהפעלה: מי שעדכן – הודעה עם "מה חדש"; מי שפותח בפעם הראשונה – הצעה לסיור

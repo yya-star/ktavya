@@ -103,8 +103,8 @@ export function noteColsPanel(meta) {
     apply() {
       rows.forEach((r, i) => {
         if (r.print !== start[i][0]) {
-          if (r.print > 1) r.sys.pwCols = r.print
-          else delete r.sys.pwCols
+          // גם טור אחד נשמר: בעימוד הבסיסי ברירת המחדל שני טורים (doc/basiclayout.js)
+          r.sys.pwCols = r.print
           // הערות שוליים: אותו מספר גם בקובץ Word (w15:footnoteColumns)
           if (r.sys.role === 'foot') {
             if (r.print > 1) meta.settings.footCols = r.print

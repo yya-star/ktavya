@@ -5,9 +5,12 @@ import { paginate } from './paginate.js'
 import { buildPages, pageLabel } from './pages.js'
 import { computeLineStarts } from './lines.js'
 import { applySection } from '../../doc/sections.js'
+import { isBasicLayout, basicMeta } from '../../doc/basiclayout.js'
 
 // ---------- ממשק פשוט ----------
 export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
+  // חיבור בפריסת הדפסה ב"עימוד בסיסי": הפריסה נבנית מנתוני פריסת ההדפסה (doc/basiclayout.js)
+  if (isBasicLayout(meta)) meta = basicMeta(meta)
   if (meta.layout.body.engine !== 'classic') {
     const { adaptiveLayout } = await import('../adaptive.js')
     const segs = chapterSegments(doc, meta)

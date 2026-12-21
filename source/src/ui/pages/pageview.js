@@ -17,8 +17,9 @@ import { openLayoutProfiles } from './layoutprofiles.js'
 import { editPrintedFragment } from './fragmentedit.js'
 import { menu } from '../dom.js'
 import { OnPage, onPageActive } from './onpage.js'
-import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages } from './printlayout.js'
+import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages, BASIC_TPL, BASIC_TPL_NAME, plBasic } from './printlayout.js'
 import { printRoot } from './pdfprint.js'
+import { PrintPane, plPaneSheets } from './printpane.js'
 
 const ONPAGE_OPT = '__onpage' // אפשרות "כתיבה על הדף" בבורר התבניות – לא תבנית
 
@@ -45,13 +46,16 @@ export function createPageView(pane) {
   for (const [k, t] of Object.entries(TEMPLATES)) tplSel.append(el('option', { value: k }, t.name))
   // "פריסת הדפסה" ברשימה – מוצגת כשהחיבור בפריסת הדפסה, או לבחירה כדי לעבור אליה
   const plOpt = el('option', { value: PRINT_TPL }, PRINT_TPL_NAME)
-  tplSel.prepend(plOpt)
+  // "עימוד בסיסי": העימוד התורני לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
+  const basicOpt = el('option', { value: BASIC_TPL }, BASIC_TPL_NAME)
+  tplSel.prepend(plOpt, basicOpt)
+  const tplValue = meta => (plPrintPages(meta) ? PRINT_TPL : plBasic(meta) ? BASIC_TPL : currentTemplateKey(meta))
   const onpageOpt = el('option', { value: ONPAGE_OPT, title: 'כתיבה ישירות בעמודי הספר המעומדים' })
   tplSel.append(onpageOpt)
   tplSel.addEventListener('change', () => {
     if (tplSel.value !== ONPAGE_OPT) return services.ui.setTemplate(tplSel.value)
     services.ui.onPage(!onPageActive())
-    tplSel.value = plPrintPages(docState.meta) ? PRINT_TPL : currentTemplateKey(docState.meta)
+    tplSel.value = tplValue(docState.meta)
   })
   const issuesEl = el('span', { class: 'issues' })
   const zoomOut = el('button', { class: 'tb-btn', title: 'הקטנה', onclick: () => setZoom(state.zoom - 0.1) }, '−')
@@ -100,7 +104,7 @@ export function createPageView(pane) {
   )
   jump.addEventListener('submit', e => {
     e.preventDefault()
-    if (state.result && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1)
+    if ((state.result || sheets.count) && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1)
   })
   tplSel.classList.add('tpl-sel')
   // שורת המידע (מספר העמודים והערות העימוד): למעלה, למטה או מוסתרת – לפי בחירה
@@ -214,11 +218,13 @@ export function createPageView(pane) {
     reuse: {}
   }
   function sizeShells() {
+    sheets.zoom = state.zoom
     for (const shell of wrap.querySelectorAll(':scope > .sheet-shell')) {
-      const page = shell.firstElementChild
-      shell.style.width = parseFloat(page.style.width) * state.zoom + 'px'
-      shell.style.height = parseFloat(page.style.height) * state.zoom + 'px'
-      page.style.transform = 'scale(' + state.zoom + ')'
+      // גיליון של פריסת הדפסה יכול להיות מחוץ לדף (printpane.js) – המידה שמורה במעטפת
+      const page = shell.querySelector(':scope > .page, :scope > .standard-sheet')
+      shell.style.width = parseFloat(shell.dataset.w || page.style.width) * state.zoom + 'px'
+      shell.style.height = parseFloat(shell.dataset.h || page.style.height) * state.zoom + 'px'
+      if (page) page.style.transform = 'scale(' + state.zoom + ')'
     }
   }
   // fit – הזום עוקב אחרי רוחב החלונית (גם כשמגדילים או מקטינים אותה); הגדלה או הקטנה ידנית מבטלות את המעקב
@@ -249,8 +255,31 @@ export function createPageView(pane) {
     spread.classList.toggle('on', !!userPrefs.prefs.spread)
     if (userPrefs.prefs.pageFit) fitWidth()
   }
+  // פריסת הדפסה: העמודים כמו שיודפסו (printpane.js)
+  const sheets = new PrintPane(wrap, () => (userPrefs.prefs.pageFit ? fitWidth() : sizeShells()))
   setZoom(state.zoom, !!userPrefs.prefs.pageFit)
   applySpread()
+  async function showSheets() {
+    if (!sheets.count) busy.style.display = ''
+    if (!(await sheets.update())) return // דפי הכתיבה עוד מתעמדים – העדכון אחרי העימוד (pagewrite)
+    const n = sheets.count
+    pageInput.max = n
+    pageInput.value = Math.min(n, Math.max(1, pageInput.valueAsNumber || 1))
+    info.textContent = n + ' עמ׳'
+    const L = sheets.last
+    const uneven = wrap.querySelectorAll('.pl-shell [data-uneven]').length
+    info.title =
+      n +
+      ' עמודים · פריסת הדפסה' +
+      (L ? ' · נבנו ' + L.built + ' עמודים ב־' + L.ms + ' מ״ש' : '') +
+      (uneven ? ' · ' + uneven + ' עמודים שהטורים בהם לא שווים (העמוד מלא)' : '')
+  }
+  events.on(
+    'pagewrite',
+    debounce(() => {
+      if (docState.meta && plPrintPages(docState.meta) && plPaneSheets()) run()
+    }, 200)
+  )
 
   async function run(force) {
     if (pane.classList.contains('hidden') && force !== true) return
@@ -266,15 +295,18 @@ export function createPageView(pane) {
     const doc = docState.view.state.doc
     try {
       const meta = docState.meta
-      plOpt.hidden = !!(meta.word || meta.leaflet)
+      plOpt.hidden = basicOpt.hidden = !!(meta.word || meta.leaflet)
       fillMyOptions(tplSel)
       tplSel.append(onpageOpt)
-      tplSel.value = plPrintPages(meta) ? PRINT_TPL : currentTemplateKey(meta)
+      tplSel.value = tplValue(meta)
       // העימוד הוא פריסת ההדפסה – אין עימוד תורני להציג; הסבר במקום העמודים
       if (plPrintPages(meta)) {
         state.result = null
         info.textContent = ''
         issuesEl.textContent = ''
+        busy.style.display = 'none'
+        if (plPaneSheets()) return await showSheets()
+        sheets.reset()
         wrap.replaceChildren(
           el(
             'div',
@@ -421,7 +453,7 @@ export function createPageView(pane) {
   }
 
   function gotoPage(i) {
-    const p = wrap.querySelector(`.page[data-page="${i}"]`)
+    const p = wrap.querySelector(`.page[data-page="${i}"], .pl-shell[data-page="${i}"]`)
     if (!p) return
     pageInput.value = i + 1
     p.scrollIntoView({ block: 'start' })
@@ -429,7 +461,7 @@ export function createPageView(pane) {
     setTimeout(() => p.classList.remove('flash'), 900)
   }
   function currentPage() {
-    const pages = [...wrap.querySelectorAll('.page')]
+    const pages = [...wrap.querySelectorAll('.page, .pl-shell')]
     const top = pane.getBoundingClientRect().top + 40
     let cur = 0
     pages.forEach((p, i) => {
@@ -440,7 +472,7 @@ export function createPageView(pane) {
   pane.addEventListener(
     'scroll',
     debounce(() => {
-      if (state.result && document.activeElement !== pageInput) pageInput.value = currentPage() + 1
+      if ((state.result || sheets.count) && document.activeElement !== pageInput) pageInput.value = currentPage() + 1
     }, 100)
   )
   function revealCaret() {
@@ -595,6 +627,7 @@ export function createPageView(pane) {
     toggleSync: () => sync.click(),
     run,
     schedule,
+    sheets,
     setZoom,
     fitWidth,
     gotoPage,

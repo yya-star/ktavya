@@ -5,6 +5,7 @@ import { ruleStyle, toraniRuleStyle, sideConf, sideIsLeft, styleSide } from '../
 import { geometry, sectionSide } from './measure.js'
 import { windowClone } from './lines.js'
 import { NUM_H } from '../../doc/hfedges.js'
+import { hfFontStyle } from '../../doc/headers.js'
 
 // ---------- בניית עמודים ----------
 export function buildPages(meta, M, pages, container, opts = {}) {
@@ -198,6 +199,7 @@ export function buildPages(meta, M, pages, container, opts = {}) {
         const head = document.createElement('div')
         head.className = 'phead' + (P.headerRule ? ' rule' : '')
         head.style.cssText = `top:${P.headerEdge != null ? P.headerEdge * MM : Math.max(4 * MM, geom.top - 11 * MM)}px;right:${geom.mR}px;width:${geom.cw}px`
+        Object.assign(head.style, hfFontStyle(P))
         const headText = document.createElement('span')
         headText.textContent = txt
         head.append(headText)
@@ -222,6 +224,7 @@ export function buildPages(meta, M, pages, container, opts = {}) {
             ? `left:${geom.mL}px`
             : `right:${geom.mR}px`
           : `right:0;width:100%;text-align:center`)
+      Object.assign(num.style, hfFontStyle(P))
       page.append(num)
     }
     container.append(page)

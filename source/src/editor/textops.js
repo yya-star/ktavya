@@ -101,11 +101,12 @@ export class TextScanner {
   }
 
   // סימונים שמוחלים לפי בחירה בדיאלוג
-  static marksFor({ pct, charStyle, bold, color }) {
+  static marksFor({ pct, charStyle, font, bold, color }) {
     const M = schema.marks,
       marks = []
     if (pct && pct !== 100) marks.push(M.scale.create({ pct }))
     if (charStyle && M[charStyle]) marks.push(M[charStyle].create())
+    if (font) marks.push(M.font.create({ family: font }))
     if (bold) marks.push(M.bold.create())
     if (color) marks.push(M.color.create({ color }))
     return marks

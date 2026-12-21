@@ -1,4 +1,4 @@
-// דיאלוג "עיצוב סוגריים": לכל סוג סוגריים הגדרה משלו – מה לעצב (הסוגריים, התוכן או שניהם), גודל, סגנון תו,
+// דיאלוג "עיצוב סוגריים": לכל סוג סוגריים הגדרה משלו – מה לעצב (הסוגריים, התוכן או שניהם), גודל, סגנון תו, גופן,
 // הדגשה וצבע, והאם להחיל גם בזמן ההקלדה (editor/bracketlive.js). "החלה" – בכל החיבור או בבחירה, צעד ביטול אחד.
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
@@ -6,6 +6,7 @@ import { schema } from '../../doc/schema.js'
 import { dialog, toast } from '../dom.js'
 import { TextScanner, BRACKETS } from '../../editor/textops.js'
 import { bracketPrefs, saveBracketPrefs } from '../../editor/bracketlive.js'
+import { fontSelect } from '../../doc/fonts.js'
 
 const CHAR_STYLES = [
   ['', 'ללא'],
@@ -56,6 +57,7 @@ export class BracketsDialog {
         bits = []
       if (s.pct !== 100) bits.push(s.pct + '%')
       if (s.charStyle) bits.push(CHAR_STYLES.find(c => c[0] === s.charStyle)?.[1] || '')
+      if (s.font) bits.push(s.font)
       if (s.bold) bits.push('מודגש')
       if (s.live) bits.push('בהקלדה')
       return KIND_LABEL[k] + (bits.length ? ' · ' + bits.join(', ') : '')
@@ -148,6 +150,13 @@ export class BracketsDialog {
         line(
           'סגנון תו',
           select(CHAR_STYLES, s.charStyle, 'סגנון תו', v => (s.charStyle = v))
+        ),
+        line(
+          'גופן',
+          fontSelect({ empty: 'ללא שינוי', current: s.font || '', attrs: { 'aria-label': 'גופן' } }, v => {
+            s.font = v
+            refresh()
+          })
         ),
         line(
           'עוד',
@@ -247,6 +256,7 @@ export class BracketsDialog {
         M.rashi,
         M.quote,
         M.inline_note,
+        M.font,
         M.bold,
         M.color
       ])

@@ -40,8 +40,9 @@ export function createOutline(pane, dockBody) {
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה)
   const allTabs = () => [
-    ...T,
+    ...T.filter(([k]) => (k !== 'comments' && k !== 'feedback') || userPrefs.prefs.paneExtras || tab === k),
     ...installedPlugins()
       .filter(p => p.enabled && p.manifest.pane && !pluginsOnLeft())
       .map(p => /** @type {[string,string]} */ (['plugin:' + p.manifest.id, p.manifest.pane.title]))

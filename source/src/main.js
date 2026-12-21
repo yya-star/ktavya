@@ -63,7 +63,7 @@ import { Startup } from './app/startup.js'
 import { printCurrent, printWriting, writingPrintSelected } from './ui/pages/printmode.js'
 import { installContextMenus } from './ui/contextmenu.js'
 import { GlobalEvents } from './app/globalevents.js'
-import { printLayoutOn, setPrintLayout, PRINT_TPL } from './ui/pages/printlayout.js'
+import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
 import { useMyLayout, saveLayoutAsTemplate, importLayoutTemplates } from './ui/dialogs/mylayouts.js'
 import { layoutWizard } from './ui/dialogs/layoutwizard.js'
@@ -272,6 +272,14 @@ class KtavYadApp {
       },
       // "פריסת הדפסה" ברשימת התבניות. תבנית בחיבור בפריסת הדפסה – ממשיכים לכתוב בפריסת הדפסה, והעימוד וההדפסה לפי התבנית
       setTemplate: t => {
+        if (t === BASIC_TPL) {
+          if (!printLayoutOn()) setPrintLayout(true)
+          app.meta.settings.plPaginate = 'basic'
+          app.metaChanged()
+          toast('העימוד: עימוד בסיסי – לפי מה שנקבע בפריסת ההדפסה, במנוע העימוד התורני.')
+          if (app.prefs.view === 'write') setView('split')
+          return
+        }
         if (t === PRINT_TPL) {
           if (printLayoutOn()) {
             delete app.meta.settings.plPaginate
@@ -280,11 +288,20 @@ class KtavYadApp {
           } else setPrintLayout(true)
           return
         }
+        // בפריסת הדפסה טורי הגוף שייכים לחיבור ולא לתבנית – נשמרים במעבר לתבנית אחרת
+        const B = app.meta.layout.body || {},
+          keep = printLayoutOn() ? { columns: B.columns, colGap: B.colGap, colRule: B.colRule } : null
         let name = TEMPLATE_NAMES[t]
         if (t.startsWith(MINE)) {
           name = useMyLayout(app.meta, t)
           if (!name) return toast('התבנית לא נמצאה.')
         } else switchTemplate(app.meta, t)
+        if (keep) {
+          const body = (app.meta.layout.body = app.meta.layout.body || {})
+          for (const [k, v] of Object.entries(keep))
+            if (v == null) delete body[k]
+            else body[k] = v
+        }
         if (printLayoutOn()) app.meta.settings.plPaginate = 'template'
         app.metaChanged()
         toast('תבנית העימוד: ' + name + '. התוכן לא השתנה.')

@@ -27,7 +27,11 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "${APPNAME} ${VERSION}"
 
-VIProductVersion "${VERSION}.0.0"
+; ארבעה חלקים (release.ps1 מעביר VIVER; בלי – ${VERSION}.0.0)
+!ifndef VIVER
+  !define VIVER "${VERSION}.0.0"
+!endif
+VIProductVersion "${VIVER}"
 VIAddVersionKey /LANG=1037 "ProductName" "${APPNAME_EN}"
 VIAddVersionKey /LANG=1037 "FileDescription" "${APPNAME_EN} Setup"
 VIAddVersionKey /LANG=1037 "FileVersion" "${VERSION}"

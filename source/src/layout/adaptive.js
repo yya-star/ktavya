@@ -5,7 +5,9 @@ import { sideConf, hasSideVariants, restyleSide } from '../doc/notelook.js'
 import { computeNumbering } from '../editor/plugins.js'
 import { docCSS } from '../doc/docstyles.js'
 import { makeSerializer, pageLabel } from './layout.js'
-import { elem, Stream } from './flow/stream.js'
+import { elem, Stream, cutOpts } from './flow/stream.js'
+import { FootLanes } from './flow/footlanes.js'
+import { userPrefs } from '../ctx/prefs.js'
 import { FlowRecords } from './flow/records.js'
 import { PageFlow } from './flow/pageflow.js'
 import { FootLayout } from './flow/footlayout.js'
@@ -54,6 +56,9 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   })
   const issues = []
 
+  // ביאורים ברצף – בביאורים שבתחתית העמוד (משנה ברורה, רגיל); בדף גמרא ובשולחן ערוך הפירושים בצדדים נשארים כמו שהם
+  FlowRecords.runIn = userPrefs.prefs?.notesRunIn !== 'off' && (template === 'mb' || template === 'regular')
+  cutOpts.long = FootLayout.longChains = longParts()
   const records = new FlowRecords({ doc, meta, num, ser, sys, sectionFor, template })
   const groups = records.groups(range)
   // מקטע שמתחיל בעמוד אי־זוגי/זוגי – עמוד ריק לפניו אם צריך (FootLayout/GroupLayout מטפלים ב־parity)
@@ -77,6 +82,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   // הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
   const byGroup = L.body.notesPlace === 'group' && template !== 'mb' && !(template === 'regular' && cols === 1)
   Stream.widows = Math.max(1, L.widows || 2)
+  FootLanes.solo = soloNotes()
   const flow = new PageFlow({ meta, stage, pageOff, lanes: byGroup ? cols : 1 })
   const resume = byGroup ? null : Reuse.plan(opts.reuse, doc, meta, groups, pageOff, range, tocEntries)
   if (!resume) flow.newColumn()
@@ -91,6 +97,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
         if (opts.stale()) throw Object.assign(Error('החיבור השתנה במהלך העימוד'), { stale: true })
         Stream.cache = cache
         Stream.widows = widows
+        FootLanes.solo = soloNotes()
       }
     : null
   try {
@@ -174,11 +181,24 @@ function checkCoverage(ledger, expected) {
 // עימוד חוזר בזמן הכתיבה. reuse הוא אובייקט שחלונית העמודים שומרת בין עימוד לעימוד.
 // אם ההגדרות זהות והבלוקים שבראש החיבור לא השתנו (ProseMirror שומר את אותם צמתים), העמודים
 // שתלויים רק בבלוקים שלפני השינוי משוכפלים מהעימוד הקודם, והעימוד ממשיך מהמצב שנשמר בתחילת העמוד הבא.
+// מדור יחיד בעמוד (FootLanes.solo) – הגדרה ב"למפתחים"
+const soloNotes = () => (userPrefs.prefs?.soloNotes === 'wide' ? 'wide' : 'cols')
+const longParts = () => userPrefs.prefs?.longParts !== 'off'
+
 const Reuse = {
   sig(meta, pageOff, range, tocEntries, doc) {
     const toc = hasNode(doc, 'toc'),
       ix = hasNode(doc, 'index_block')
-    return JSON.stringify([meta, pageOff, range, toc ? tocEntries : 0, ix ? collectIndex(doc, meta) : 0])
+    return JSON.stringify([
+      meta,
+      pageOff,
+      range,
+      toc ? tocEntries : 0,
+      ix ? collectIndex(doc, meta) : 0,
+      soloNotes(),
+      longParts(),
+      FlowRecords.runIn
+    ])
   },
   plan(reuse, doc, meta, groups, pageOff, range, tocEntries) {
     const prev = reuse?.last

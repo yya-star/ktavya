@@ -276,11 +276,12 @@ export class PWMeasure {
     let { i, li, y0, carry, ei = 0, endOnly = false, flushPos = Infinity } = state
     const { leaves, notes, heights, g } = ctx
     const endNotes = ctx.endNotes || []
-    // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור
-    const colPen = ctx.colLh ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
+    // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור.
+    // בהערכה המדויקת (exactfit.js) אין מרווח ביטחון: כל עמוד נבדק מיד, ו־capAdj – כמה מקום להוריד בחישוב החוזר
+    const colPen = ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
     // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
     const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
-    const capacity = g.contentH - (this.capCut?.get(ctx.k) || 0) - colPen - headH
+    const capacity = g.contentH - (this.capCut?.get(ctx.k) || 0) - colPen - headH - (ctx.capAdj || 0)
     const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
     const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0

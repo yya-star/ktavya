@@ -10,6 +10,7 @@ import { wordRefs } from './docxrefs.js'
 import { wordComments } from './docxcomments.js'
 import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
+import { noteColsOf } from '../../doc/model.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
@@ -491,7 +492,8 @@ export function exportDOCX(doc, meta, opts = {}) {
       a.includes('w:val="continuous"') ? m : a + '<w:titlePg/><w:bidi/></w:sectPr>'
     ) // עמוד ראשון שונה בכל מקטע   // כותרות עליונות/תחתונות בכל מקטע
   // הערות שוליים בטורים: Word 2013 ואילך קורא את w15:footnoteColumns בסוף כל sectPr; גרסאות ישנות מדלגות (mc:Ignorable)
-  const footCols = Math.min(3, Math.round(+meta.settings?.footCols || 1))
+  const foot = meta.systems?.find(s => s.role === 'foot'),
+    footCols = Math.min(3, Math.round(+(foot ? noteColsOf(meta, foot) : meta.settings?.footCols) || 1))
   let sectXml = sect
   if (footCols > 1) {
     const fc = `<w15:footnoteColumns w:val="${footCols}"/></w:sectPr>`

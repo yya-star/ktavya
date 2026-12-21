@@ -4,7 +4,17 @@
 // ברירת המחדל – בלי שינוי: כל עוד hdrOdd / hdrEven / hdrDiffOddEven / hdrFirst לא הוגדרו, הכותרת לפי headerText כמו קודם.
 // משמש את layout/flow/pagefinish.js (עימוד), ui/dialogs/headers.js (חלון) ו־io/export/docx.js (STYLEREF, titlePg, evenAndOddHeaders).
 
+import { cssFont } from './schema.js'
+
 export const HEADER_TOKENS = { chapter: '{פרק}', title: '{שם}' }
+
+// גופן וגודל הכותרות ומספר העמוד (P.hfFont, P.hfSize בנקודות). סגנון על האלמנט עצמו, כדי שיעבור עם העותק להדפסה
+export function hfFontStyle(P) {
+  const s = {}
+  if (P?.hfFont) s.fontFamily = cssFont(P.hfFont) + ',serif'
+  if (P?.hfSize > 0) s.fontSize = P.hfSize + 'pt'
+  return s
+}
 
 export const customHeaders = P => !!(P && (P.hdrOdd != null || P.hdrEven != null || P.hdrDiffOddEven || P.hdrFirst))
 

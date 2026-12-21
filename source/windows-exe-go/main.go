@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const appVersion = "3.70"
+const appVersion = "0.3.72"
 
 //go:embed KtavYad.html
 var app []byte

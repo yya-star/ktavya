@@ -1,12 +1,12 @@
 // חלון "כותרת עליונה ותחתונה": לכל כותרת שלושה אזורים – ימין, מרכז, שמאל – ובכל אזור טקסט ושדות
 // (מספר העמוד, הכותרת הנוכחית, שם החיבור…; doc/headers.js). זוגי ואי־זוגי, עמוד ראשון שונה, קו מתחת לכותרת.
-// "חזרה לכותרת הרגילה" מוחק את האזורים ומחזיר את הכותרת ומספר העמוד שהיו.
+// "חזרה לכותרת הרגילה" מוחק את האזורים ומחזיר את הכותרת ומספר העמוד שהיו. הגופן והגודל – לכותרות ולמספר העמוד, בכל מקרה.
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { el } from '../../util.js'
-import { ZONE_FIELDS, zonesFromClassic, setZones, clearZones, fillZone } from '../../doc/headers.js'
+import { ZONE_FIELDS, zonesFromClassic, setZones, clearZones, fillZone, hfFontStyle } from '../../doc/headers.js'
 import { dialog } from '../dom.js'
-import { chk } from './controls.js'
+import { chk, sel, num } from './controls.js'
 
 const ZONE_NAMES = ['ימין', 'מרכז', 'שמאל']
 const SAMPLE = { page: 'ז', pages: 'קכ', chapter: 'פרק שני', h1: 'פרק שני', h2: 'סימן ג', title: 'שם החיבור' }
@@ -14,7 +14,13 @@ const SAMPLE = { page: 'ז', pages: 'קכ', chapter: 'פרק שני', h1: 'פר�
 export function headersDialog() {
   const P = docState.meta.layout.page
   const Z = JSON.parse(JSON.stringify(P.hfZones || zonesFromClassic(P)))
-  const st = { diff: !!P.hdrDiffOddEven, first: !!P.hdrFirst, rule: P.headerRule !== false }
+  const st = {
+    diff: !!P.hdrDiffOddEven,
+    first: !!P.hdrFirst,
+    rule: P.headerRule !== false,
+    font: P.hfFont || '',
+    size: P.hfSize || null
+  }
   let lastInput = null
   const inputs = []
   const zoneRow = (part, kind, label) =>
@@ -76,9 +82,12 @@ export function headersDialog() {
     el('div', { class: 'hfz-prev-line' }, ...z.map((t, i) => el('span', { class: 'hfz hfz' + i }, fillZone(t, SAMPLE))))
   const prev = el('div', { class: 'hfz-prev', 'aria-hidden': 'true' })
   const paint = () => {
-    const top = zone(Z.top.odd)
+    const top = zone(Z.top.odd),
+      bottom = zone(Z.bottom.odd),
+      font = hfFontStyle({ hfFont: st.font })
     top.classList.toggle('rule', st.rule)
-    prev.replaceChildren(top, el('div', { class: 'hfz-prev-body' }), zone(Z.bottom.odd))
+    for (const line of [top, bottom]) line.style.fontFamily = font.fontFamily || ''
+    prev.replaceChildren(top, el('div', { class: 'hfz-prev-body' }), bottom)
   }
   const showEven = () => {
     evenBlock.hidden = !st.diff
@@ -90,6 +99,26 @@ export function headersDialog() {
     el('div', { class: 'hfz-tools' }, fieldSel, el('span', { class: 'hint' }, 'השדה נכנס לאזור שהסמן היה בו.')),
     oddBlock,
     evenBlock,
+    el(
+      'div',
+      { class: 'hfz-font' },
+      el('span', {}, 'גופן:'),
+      sel('font-opt', st.font, v => {
+        st.font = v
+        paint()
+      }),
+      el('span', {}, 'גודל:'),
+      num(
+        st.size,
+        v => {
+          st.size = v
+        },
+        0.5,
+        6,
+        30
+      ),
+      el('span', { class: 'hint' }, 'נקודות; ריק – 10')
+    ),
     el(
       'div',
       { class: 'hfz-opts' },
@@ -137,6 +166,10 @@ export function headersDialog() {
         cls: 'pri',
         click: () => {
           Object.assign(P, { hdrDiffOddEven: st.diff, hdrFirst: st.first, headerRule: st.rule })
+          if (st.font) P.hfFont = st.font
+          else delete P.hfFont
+          if (st.size > 0) P.hfSize = st.size
+          else delete P.hfSize
           setZones(P, Z)
           editorHooks.metaChanged()
         }

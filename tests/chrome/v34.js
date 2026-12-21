@@ -162,6 +162,8 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       )
     app.view.dispatch(app.view.state.tr.replaceWith(0, app.view.state.doc.content.size, kids))
     await w(300)
+    // העימוד לפי התבנית – לא "עימוד בסיסי" של חיבור חדש
+    delete app.meta.settings.plPaginate
     const lay = async () => {
       const o = document.createElement('div')
       document.body.append(o)

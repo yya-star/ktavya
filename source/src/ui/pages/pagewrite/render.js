@@ -19,6 +19,7 @@ import { fillPlRefs } from './refs.js'
 import { drawSheets, mirrorIndents } from './mirror.js'
 import { headCopy } from './headrep.js'
 import { hfEdges } from '../../../doc/hfedges.js'
+import { hfFontStyle } from '../../../doc/headers.js'
 import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
@@ -243,6 +244,9 @@ export class PWRender {
       if (!p.zoneSig && p.num.textContent !== num) p.num.textContent = num
       p.num.classList.toggle('pl', printLayout)
       p.num.classList.toggle('outer', printLayout && docState.meta.layout.page.pageNum === 'bottom-outer')
+      const font = printLayout ? hfFontStyle(docState.meta.layout.page) : {}
+      p.num.style.fontFamily = font.fontFamily || ''
+      p.num.style.fontSize = font.fontSize || ''
       for (const n of pg.notes) {
         seen.add(n.id)
         this.updateRow(this.buildRow(n), n)
@@ -582,10 +586,12 @@ export class PWRender {
   setHead(box, h, k) {
     // כמו ב־Word – ראש הכותרת במרחק הקבוע שלה מקצה הדף (doc/hfedges.js). הגוף מתחיל אחריה (geom), ולכן היא לא עולה עליו
     const P = docState.meta.layout.page,
-      top = (hfEdges(P).head * 96) / 25.4
+      top = (hfEdges(P).head * 96) / 25.4,
+      font = hfFontStyle(P),
+      fontSig = (font.fontFamily || '') + (font.fontSize || '')
     if (h?.zones) {
       const z = h.zones.top
-      const sig = 'z|' + (z ? z.join('|') : '-') + '|' + h.rule + '|' + top
+      const sig = 'z|' + (z ? z.join('|') : '-') + '|' + h.rule + '|' + top + '|' + fontSig
       if (box.dataset.sig === sig) return
       box.dataset.sig = sig
       box.hidden = false
@@ -594,7 +600,7 @@ export class PWRender {
           ? [
               el(
                 'div',
-                { class: 'pw-head pw-zones' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px' } },
+                { class: 'pw-head pw-zones' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
                 ...zoneSpans(z)
               )
             ]
@@ -602,7 +608,7 @@ export class PWRender {
       )
       return
     }
-    const sig = h ? h.text + '|' + h.num + '|' + h.rule + '|' + top : ''
+    const sig = h ? h.text + '|' + h.num + '|' + h.rule + '|' + top + '|' + fontSig : ''
     if (box.dataset.sig === sig) return
     box.dataset.sig = sig
     box.hidden = false
@@ -611,7 +617,7 @@ export class PWRender {
         ? [
             el(
               'div',
-              { class: 'pw-head' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px' } },
+              { class: 'pw-head' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
               el('span', {}, h.text),
               ...(h.num ? [el('span', { class: 'pw-hnum' }, h.num)] : [])
             )

@@ -15,9 +15,9 @@
    "body": 4,
    "notes": 4,
    "bodyAboveNotes": true,
-   "bodyBottom": 499,
-   "notesTop": 534,
-   "notesBottom": 745,
+   "bodyBottom": 524,
+   "notesTop": 560,
+   "notesBottom": 739,
    "pageH": 794
   },
   {
@@ -25,9 +25,9 @@
    "body": 2,
    "notes": 5,
    "bodyAboveNotes": true,
-   "bodyBottom": 246,
-   "notesTop": 301,
-   "notesBottom": 745,
+   "bodyBottom": 222,
+   "notesTop": 283,
+   "notesBottom": 739,
    "pageH": 794
   },
   {
@@ -36,7 +36,7 @@
    "notes": 4,
    "bodyAboveNotes": true,
    "bodyBottom": 370,
-   "notesTop": 412,
+   "notesTop": 428,
    "notesBottom": 745,
    "pageH": 794
   },
@@ -47,7 +47,7 @@
    "bodyAboveNotes": true,
    "bodyBottom": 222,
    "notesTop": 338,
-   "notesBottom": 745,
+   "notesBottom": 739,
    "pageH": 794
   },
   {
@@ -56,7 +56,7 @@
    "notes": 4,
    "bodyAboveNotes": true,
    "bodyBottom": 273,
-   "notesTop": 412,
+   "notesTop": 428,
    "notesBottom": 745,
    "pageH": 794
   }

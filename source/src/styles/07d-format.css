@@ -810,6 +810,18 @@
   min-width: 0;
   font: inherit;
 }
+.hfz-font {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.hfz-font select {
+  max-width: 14em;
+}
+.hfz-font input {
+  width: 4.5em;
+}
 .hfz-opts {
   display: flex;
   flex-direction: column;

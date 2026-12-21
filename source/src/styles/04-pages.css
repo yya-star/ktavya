@@ -185,6 +185,20 @@
   display: flow-root;
   text-align: justify;
 }
+/* ביאורים ברצף (layout/flow/records.js): כל ביאור ממשיך באותה שורה. לנתיב עצמו אין גובה שורה משלו,
+   כדי שהשורות יהיו בגובה של הביאורים */
+.flow-lane:has(> .flow-piece.runin) {
+  font-size: 0;
+  line-height: 0;
+  text-align: justify;
+}
+.flow-piece.runin,
+.flow-piece.runin > .flow-note {
+  display: inline;
+}
+.flow-piece.runin + .flow-piece.runin > .flow-note::before {
+  content: ' ';
+}
 .flow-titles {
   font-family: 'Frank Ruhl Libre', serif;
   text-align: center;

@@ -15,7 +15,7 @@ import { dialog, menu, promptDlg } from '../dom.js'
 import * as F from '../../io/fileops.js'
 import { APP_NAME, APP_TAGLINE } from '../../app/identity.js'
 
-export const APP_VERSION = '3.70'
+export const APP_VERSION = '0.3.72'
 
 import { qaList } from './quick-access.js'
 export { qaList, QA_DEFAULT } from './quick-access.js'

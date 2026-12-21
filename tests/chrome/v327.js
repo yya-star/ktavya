@@ -49,6 +49,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       // חיבור הדוגמה בפריסת הדפסה, עם הערת שוליים וביאור באותה פסקה
       const s = sampleDoc()
       PL.applyNewDocLayout(s.meta)
+      delete s.meta.settings.plPaginate // הדפסה של דפי הכתיבה, לא "עימוד בסיסי" של חיבור חדש
       const N = schema.nodes,
         note = (sys, t) => N.note.create({ id: newId('n'), sys }, schema.text(t))
       const extra = N.paragraph.create({ id: newId() }, [
@@ -272,7 +273,9 @@ const w = ms => new Promise(r => setTimeout(r, ms))
           )
         )
       const doc = S.nodes.doc.create(null, [p(long.repeat(8)), S.nodes.table.create(null, rows), p(long)])
-      addTab(makeTab(doc, PL.applyNewDocLayout(newDocMeta('טבלה'))))
+      const tm = PL.applyNewDocLayout(newDocMeta('טבלה'))
+      delete tm.settings.plPaginate
+      addTab(makeTab(doc, tm))
       app.ui.setView('write')
       await w(2500)
       const pw = app.pageWrite,

@@ -46,7 +46,7 @@
  "endPrintSamePlace": true,
  "paneHandle": true,
  "paneOpens": true,
- "paneNote": true,
+ "paneSheets": true,
  "splitBtns": true,
  "tplKeepsPL": true,
  "tplPanePages": true,

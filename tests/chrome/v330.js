@@ -10,7 +10,9 @@ const { schema: S } = await import('ky/src/doc/schema.js')
 const { newId } = await import('ky/src/util.js')
 const p = t => S.nodes.paragraph.create({ id: newId() }, S.text(t)),
   long = 'והנה בגמרא מבואר שהדין כך הוא, ואף שיש מקום לומר אחרת, מכל מקום העיקר כדברי הראשונים. '
+// הבדיקה – הדפסה של דפי הכתיבה, לא "עימוד בסיסי" של חיבור חדש
 const open = async (kids, meta) => {
+  delete meta.settings.plPaginate
   F.addTab(F.makeTab(S.nodes.doc.create(null, kids), meta))
   app.ui.setView('write')
   await w(3000)

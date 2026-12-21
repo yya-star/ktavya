@@ -2,7 +2,7 @@
 // ובפריסת הדפסה גם קצוות השוליים (ימין/שמאל – גם רוחב כותרות הצד, שיושבות בשוליים) והרווח בין טורי החיבור.
 // כל גרירה היא פעולה אחת: ההזחות – טרנזקציה אחת (Ctrl+Z), השוליים והרווח – כמו שינוי בחלון ההגדרות.
 // בסוף הסרגל בפריסת הדפסה – תיבת "מראה" (שוליים מראה: בעמוד זוגי הצדדים מתחלפים).
-// מוצג כש־prefs.ruler אינו false (תצוגה › סרגל).
+// מוצג כש־prefs.ruler הוא true (תצוגה › סרגל); כברירת מחדל מוסתר.
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
@@ -16,7 +16,7 @@ const INDENT_TYPES = new Set(['paragraph', 'heading'])
 const round = (v, step) => Math.round(v / step) * step
 const cm = mm => (Math.round(mm) / 10).toLocaleString('he-IL', { maximumFractionDigits: 1 }) + ' ס״מ'
 
-export const rulerOn = () => userPrefs.prefs?.ruler !== false
+export const rulerOn = () => userPrefs.prefs?.ruler === true
 
 /** הפסקאות שבבחירה שיש להן הזחות: [{ node, pos }] – הראשונה היא זו שהסמן בה */
 function selectedBlocks(state) {

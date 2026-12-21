@@ -3,7 +3,7 @@ import { activeCommand, currentBlock, currentStyle } from './selection.js'
 // פקדים מיוחדים (גופן, גודל, צבעים, סגנון...) ועדכון מצב הכפתורים
 import { showSystemNotes } from '../notelist.js'
 import { paragraphActions, measureGroup, updateParagraphControls } from './paragraph.js'
-import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages } from '../../pages/printlayout.js'
+import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages, BASIC_TPL, BASIC_TPL_NAME, plBasic } from '../../pages/printlayout.js'
 import { el, HEADING_FORMATS } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
@@ -171,11 +171,14 @@ export function special(kind, g) {
       }
     } else {
       if (!docState.meta?.word && !docState.meta?.leaflet)
-        select.append(el('option', { value: PRINT_TPL }, PRINT_TPL_NAME))
+        select.append(
+          el('option', { value: PRINT_TPL }, PRINT_TPL_NAME),
+          el('option', { value: BASIC_TPL }, BASIC_TPL_NAME)
+        )
       for (const [id, name] of Object.entries(TEMPLATES).map(([k, v]) => [k, v.name]))
         select.append(el('option', { value: id }, name))
       fillMyOptions(select)
-      select.value = plPrintPages() ? PRINT_TPL : currentTemplateKey(docState.meta) || 'mb'
+      select.value = plPrintPages() ? PRINT_TPL : plBasic() ? BASIC_TPL : currentTemplateKey(docState.meta) || 'mb'
       select.onchange = () => services.ui.setTemplate(select.value)
     }
     return el('label', { class: 'labeled-control' }, el('span', { class: 'lc-text' }, label), select)

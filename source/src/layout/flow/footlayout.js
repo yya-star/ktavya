@@ -4,16 +4,23 @@
 import { measureIndent, typeset } from '../typography.js'
 import { MM } from '../../util.js'
 import { Stream, elem, px, countLines } from './stream.js'
-import { FootLanes, NOTE_LANES, ALL_LANES } from './footlanes.js'
+import { FootLanes, NOTE_LANES } from './footlanes.js'
 import { sideConf } from '../../doc/notelook.js'
 
 export class FootLayout extends FootLanes {
+  static longChains = true
   constructor(flow, groups, { L, sections, issues, cols = 1, yieldTo = null, resume = null }) {
     super()
     Object.assign(this, { flow, L, sections, issues, cols, yieldTo, resume })
     this.pageLog = [] // מצב הזרימה בתחילת כל עמוד, לעימוד חוזר מהעמוד שהשתנה
     this.items = [] // רצף הגוף: {rec,gi,heading} / {break:true} / ביאורי סוף {end:true}
-    this.laneRecs = { right: [], left: [], bottom: [], margin: [] }
+    // העימוד הבסיסי: אזור תחתון לכל מדור ('b:' + המזהה), אחרי הזוג ואחרי התחתון המשותף
+    this.bLanes = L.body.laneBySection
+      ? sections.filter(s => s.position === 'bottom' && s.systems?.length).map(s => 'b:' + s.id)
+      : []
+    this.noteLanes = [...NOTE_LANES, ...this.bLanes]
+    this.allLanes = [...this.noteLanes, 'margin']
+    this.laneRecs = Object.fromEntries(this.allLanes.map(x => [x, []]))
     groups.forEach((gr, gi) => {
       if (gr.break) {
         this.items.push(gr.parity ? { break: true, parity: gr.parity } : { break: true })
@@ -32,9 +39,9 @@ export class FootLayout extends FootLanes {
           cols: gr.cols || cols
         })
       else for (const r of gr.bottom) this.items.push({ rec: r, gi, end: true })
-      if (gr.body.length) for (const lane of ALL_LANES) for (const r of gr[lane]) this.laneRecs[lane].push(r)
+      if (gr.body.length) for (const lane of this.allLanes) for (const r of gr[lane] || []) this.laneRecs[lane].push(r)
     })
-    this.lanes = Object.fromEntries(ALL_LANES.map(x => [x, new Stream(this.laneRecs[x])]))
+    this.lanes = Object.fromEntries(this.allLanes.map(x => [x, new Stream(this.laneRecs[x])]))
     this.widows = Math.max(1, L.widows || 2)
     this.orphans = Math.max(1, L.orphans || 2)
     this.notesGap = (L.notesGap ?? 3) * MM
@@ -79,7 +86,7 @@ export class FootLayout extends FootLanes {
     return cut.bi < this.items.length && !this.items[cut.bi].break ? this.items[cut.bi].rec.ends[cut.e] : 0
   }
   forkLanes() {
-    return Object.fromEntries(NOTE_LANES.map(x => [x, this.lanes[x].fork()]))
+    return Object.fromEntries(this.noteLanes.map(x => [x, this.lanes[x].fork()]))
   }
   commitLanes(S) {
     for (const lane in S) {
@@ -137,7 +144,9 @@ export class FootLayout extends FootLanes {
         el = it.rec.render(it.rec.ends[w.from], it.rec.ends[w.to])
       if (it.end) el.classList.add('flow-end')
       const cols = this.colsAt(w.b)
-      if (it.heading && cols > 1) el.classList.add('flow-span')
+      // כותרת בגוף בטורים – לרוחב כל הטורים; בעימוד הבסיסי (doc/basiclayout.js) כמו בפריסת ההדפסה: בטור, ולרוחב
+      // מלא רק כשהסגנון שלה בטור אחד (ואז colsAt כבר 1)
+      if (it.heading && cols > 1 && !this.L.body.headInCols) el.classList.add('flow-span')
       this.hostFor(cols).append(el)
       typeset(el)
       pieces.push({ ...w, el })
@@ -195,7 +204,7 @@ export class FootLayout extends FootLanes {
     const endOff = this.endOffset(cut)
     const S = {},
       need = {}
-    for (const lane of NOTE_LANES) {
+    for (const lane of this.noteLanes) {
       S[lane] = this.lanes[lane].fork()
       need[lane] = this.stopFor(lane, cut.bi, endOff)
       S[lane].stop = need[lane]
@@ -203,7 +212,7 @@ export class FootLayout extends FootLanes {
     notes.replaceChildren()
     notes.style.marginTop = px(ps.length ? this.notesGap : 0)
     const led = []
-    if (NOTE_LANES.some(x => S[x].pending)) {
+    if (this.noteLanes.some(x => S[x].pending)) {
       const limit = colTop + g.ch - notes.getBoundingClientRect().top
       if (limit < 12) return { ok: false }
       this.placeNotes(notes, S, limit, led)
@@ -217,7 +226,7 @@ export class FootLayout extends FootLanes {
   snapshot() {
     return {
       cur: { ...this.cur },
-      lanes: Object.fromEntries(ALL_LANES.map(x => [x, [this.lanes[x].i, this.lanes[x].k]])),
+      lanes: Object.fromEntries(this.allLanes.map(x => [x, [this.lanes[x].i, this.lanes[x].k]])),
       carry: [...this.carry],
       ledger: this.flow.ledger.length,
       issues: this.issues.length
@@ -227,7 +236,7 @@ export class FootLayout extends FootLanes {
     if (!this.giKey) {
       this.giKey = new Map()
       for (const it of this.items) if (it.rec) this.giKey.set(it.rec.key, it.gi)
-      for (const l of ALL_LANES) for (const r of this.laneRecs[l]) this.giKey.set(r.key, r.gi)
+      for (const l of this.allLanes) for (const r of this.laneRecs[l]) this.giKey.set(r.key, r.gi)
     }
     let dep = -1
     for (const [key] of this.flow.ledger.slice(from)) {
@@ -251,7 +260,7 @@ export class FootLayout extends FootLanes {
     this.pageLog = log
     this.cur = { ...snap.cur }
     this.carry = [...snap.carry]
-    for (const x of ALL_LANES) {
+    for (const x of this.allLanes) {
       this.lanes[x].i = snap.lanes[x][0]
       this.lanes[x].k = snap.lanes[x][1]
     }
@@ -416,7 +425,10 @@ export class FootLayout extends FootLanes {
           // שרשרת – "פרק ג" ומיד "סימן א" – חוזרים אחורה כל עוד גם הבלוק הקודם כותרת או "שמור עם הבאה",
           // כדי שאף אחד מהם לא יישאר לבד בתחתית; לא מרוקנים את העמוד (עוצרים בבלוק הראשון שלו)
           while (headBlock - 1 > cur.bi && (items[headBlock - 1].heading || items[headBlock - 1].keepNext)) headBlock--
-          best = { bi: headBlock - 1, e: this.lastEnd(headBlock - 1) }
+          // שרשרת שממלאת את כל העמוד (גם הבלוק הראשון בו שייך אליה) לא נכנסת לשום עמוד – כמו ב־Word, מתעלמים ממנה
+          const whole =
+            FootLayout.longChains && headBlock - 1 === cur.bi && (items[cur.bi].heading || items[cur.bi].keepNext)
+          if (!whole) best = { bi: headBlock - 1, e: this.lastEnd(headBlock - 1) }
         }
       }
     }
@@ -463,7 +475,7 @@ export class FootLayout extends FootLanes {
   fallback(best) {
     const { items, cur, g, notes, flow } = this
     let led
-    const carried = NOTE_LANES.some(x => this.lanes[x].pending)
+    const carried = this.noteLanes.some(x => this.lanes[x].pending)
     // עמוד שיש בו רק תמונות שנדחו
     if (!best && cur.bi >= items.length && !carried && !this.lanes.margin.pending && this.carry.length) {
       this.renderBody({ bi: cur.bi, e: 0 })
@@ -495,7 +507,7 @@ export class FootLayout extends FootLanes {
       this.renderBody(best)
       const endOff = it.rec.ends[e],
         S = {}
-      for (const lane of NOTE_LANES) {
+      for (const lane of this.noteLanes) {
         S[lane] = this.lanes[lane].fork()
         S[lane].stop = this.stopFor(lane, cur.bi, endOff)
       }

@@ -2,11 +2,16 @@
 // השיטות הועברו כמות שהן; FootLayout יורש מכאן.
 import { MM } from '../../util.js'
 import { elem, px, countLines } from './stream.js'
+import { decorateRule, ruleStyle } from '../../doc/notelook.js'
 
 export const NOTE_LANES = ['right', 'left', 'bottom']
 export const ALL_LANES = ['right', 'left', 'bottom', 'margin']
 
 export class FootLanes {
+  // מדור אחד בלבד מימין או משמאל בעמוד: 'cols' – כותרת באמצע ושני טורים לרוחב העמוד (כמו משנה ברורה בלי ביאור הלכה);
+  // 'wide' – הכותרת בצד שלו וטור אחד לרוחב העמוד. נקבע בתחילת כל עימוד (layout/adaptive.js)
+  static solo = 'cols'
+
   // בגוף מעורב – הריצה האחרונה אם היא באותו מספר טורים, אחרת ריצה חדשה
   hostFor(c) {
     if (!this.mixed) return this.body
@@ -63,7 +68,20 @@ export class FootLanes {
       streams.forEach((st, i) => st.consume(hosts[i], cap, led))
       if (at === led.length) row.remove()
     }
-    if (r.pending || l.pending) {
+    if ((r.pending || l.pending) && r.pending !== l.pending && FootLanes.solo === 'cols') {
+      const id = r.pending ? 'x1' : 'x2',
+        sc = this.sections.find(z => z.id === id),
+        st = r.pending ? r : l
+      let title = null
+      if (sc?.showTitle && roomIn(host, limit) > 40) {
+        title = flow.band(host, [1], 'flow-titles')
+        title.hosts[0].textContent = sc.title
+      }
+      const before = led.length,
+        room = roomIn(host, limit) - 1
+      if (room > 8) this.fillCols(host, st, 2, room, led)
+      if (before === led.length && title) title.row.remove()
+    } else if (r.pending || l.pending) {
       const names = ['x1', 'x2'].map((id, i) => {
         const sc = this.sections.find(z => z.id === id)
         return [r, l][i].pending && sc?.showTitle ? sc.title : ''
@@ -113,6 +131,38 @@ export class FootLanes {
         else fillIn([bt], [1], 'flow-bottom', room)
       }
     }
+    // העימוד הבסיסי: אזור לכל מדור, זה אחר זה – המפריד של המערכת (כמו בפריסת ההדפסה) והטורים של המדור
+    for (const id of this.bLanes) {
+      const st = S[id]
+      if (!st.pending) continue
+      const sc = this.sections.find(z => 'b:' + z.id === id),
+        cols = Math.max(1, Math.min(3, +sc.columns || 1))
+      const head = this.sectionHead(sc.systems[0])
+      host.append(head)
+      const before = led.length,
+        room = roomIn(host, limit) - 1
+      if (room > 8) {
+        if (cols > 1) this.fillCols(host, st, cols, room, led)
+        else fillIn([st], [1], 'flow-bottom', room)
+      }
+      if (before === led.length) head.remove()
+    }
+  }
+  // המפריד שמעל אזור של מדור – כמו בפריסת ההדפסה (pagewrite/render.js buildHead): הסגנון של המפריד, ושם המערכת על
+  // הקו (אם אין למפריד טקסט משלו ולא כובו השמות)
+  sectionHead(sysId) {
+    const meta = this.flow.meta,
+      sys = meta.systems.find(s => s.id === sysId),
+      head = elem('div', 'pw-shead flow-shead'),
+      sep = elem('div', 'pw-sep')
+    sep.dataset.k = ruleStyle(meta, sysId)
+    decorateRule(sep, sys)
+    if (!sep.classList.contains('sep-label') && meta.settings?.pwTitles !== false && sys?.name) {
+      sep.classList.add('sep-label')
+      sep.replaceChildren(elem('i', ''), elem('span', 'sep-text', sys.name), elem('i', ''))
+    }
+    head.append(sep)
+    return head
   }
   // טורים מאוזנים: הגובה הקטן ביותר שבו כל הביאורים הדרושים נכנסים בטורים; אם אין כזה – מילוי עד הגובה הפנוי
   fillCols(host, st, cols, cap, led) {
@@ -134,6 +184,19 @@ export class FootLanes {
       tryH(cap, true)
       return
     }
+    // ביאורים ברצף נמדדים בלי מטמון, ולכן במקום חיפוש בינארי: הגובה בטור אחד מחולק במספר הטורים, ומשם שורה אחר שורה
+    if (st.records[st.i]?.runIn) {
+      const { row, hosts } = flow.band(host, Array(cols).fill(1), 'flow-bottom flow-ncols')
+      st.fork().consume(hosts[0], cap * cols, [])
+      const one = hosts[0].getBoundingClientRect().height,
+        t = hosts[0].querySelector('.flow-note'),
+        lineH = t ? parseFloat(getComputedStyle(t).lineHeight) || 16 : 16
+      row.remove()
+      let h = Math.min(cap, Math.ceil(one / cols))
+      for (let n = 0; n < cols + 2 && h < cap && !tryH(h + 1, false); n++) h = Math.min(cap, h + lineH)
+      tryH(Math.min(cap, Math.ceil(h) + 1), true)
+      return
+    }
     let lo = 0,
       hi = cap
     for (let n = 0; n < 9 && hi - lo > 2; n++) {
@@ -147,7 +210,7 @@ export class FootLanes {
   // כל ביאור שעוגן עד החיתוך הושלם, חוץ מהאחרון, שהתחיל בעמוד (שתי שורות לפחות); ביאור שנמשך מעמוד קודם התקדם
   lanesOk(S, need, root) {
     this.splitNote = false
-    for (const lane of NOTE_LANES) {
+    for (const lane of this.noteLanes) {
       const st = S[lane],
         n = need[lane],
         base = this.lanes[lane]
@@ -196,7 +259,7 @@ export class FootLanes {
     const flow = this.flow
     let t0 = performance.now()
     if (this.resume) this.restore(this.resume)
-    while (this.cur.bi < this.items.length || ALL_LANES.some(x => this.lanes[x].pending) || this.carry.length) {
+    while (this.cur.bi < this.items.length || this.allLanes.some(x => this.lanes[x].pending) || this.carry.length) {
       if (this.yieldTo && performance.now() - t0 > 30) {
         await this.yieldTo()
         t0 = performance.now()

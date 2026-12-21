@@ -33,11 +33,13 @@ export const ROLES = {
 }
 
 // טורים לביאורי מערכת בפריסת הדפסה (1–3). להערות שוליים גם footCols (טורי הערות השוליים בקובץ Word).
-// הערות סוף וכותרות צד לא נכנסות לבלוק הביאורים שבתחתית העמוד, ולכן תמיד טור אחד
+// ברירת המחדל של החיבור – settings.noteCols: בחיבור חדש בפריסת הדפסה 2 (printlayout.js applyNewDocLayout); בחיבור
+// קיים ובקובץ Word שנפתח – טור אחד, כמו שהיה.
+// הערות סוף וכותרות צד לא נכנסות לבלוק שבתחתית העמוד, ולכן תמיד טור אחד
 export function noteColsOf(meta, sys) {
   const s = typeof sys === 'string' ? meta.systems.find(x => x.id === sys) : sys
   if (!s || s.role === 'end' || s.role === 'side') return 1
-  const v = s.pwCols || (s.role === 'foot' ? meta.settings?.footCols : 0) || 1
+  const v = s.pwCols || (s.role === 'foot' ? meta.settings?.footCols : 0) || meta.settings?.noteCols || 1
   return Math.min(3, Math.max(1, Math.round(+v) || 1))
 }
 

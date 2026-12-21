@@ -44,9 +44,7 @@ const r2 = await layoutDocument(doc2, e.meta, m, o)
 const pair = r2.pages[0].querySelector('.flow-pair'),
   wide = r2.pages[0].querySelector('.flow-wide')
 out.wideTouches =
-  !!pair &&
-  !!wide &&
-  Math.abs(wide.getBoundingClientRect().top - pair.children[0].lastElementChild.getBoundingClientRect().bottom) < 2
+  !!pair && !!wide && Math.abs(wide.getBoundingClientRect().top - pair.children[0].getBoundingClientRect().bottom) < 2
 // "בלי מפריד": הקו מעל המדור התחתון שקוף (המידות לא משתנות)
 const fake = document.createElement('article')
 fake.className = 'page adaptive-page'

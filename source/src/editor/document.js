@@ -134,6 +134,8 @@ export class DocumentEditor {
           return false
         },
         focus() {
+          // הסמן חזר לגוף: עורכי הביאורים קובעים את activeInner כשהם מקבלים מיקוד, וכאן הוא מתאפס
+          if (docState.activeInner) docState.activeInner = null
           events.emit('selection')
           return false
         }
