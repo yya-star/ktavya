@@ -1,0 +1,46 @@
+{
+ "menu": [
+  "צרים",
+  "רגילים",
+  "רחבים",
+  "ספר קודש",
+  "כמו Word",
+  "מראה (ספר דו־צדדי)"
+ ],
+ "narrow": {
+  "page": {
+   "top": 12,
+   "bottom": 12,
+   "inner": 14,
+   "outer": 12,
+   "mirror": true
+  },
+  "name": "צרים"
+ },
+ "mirror": {
+  "page": {
+   "top": 25.4,
+   "bottom": 25.4,
+   "inner": 31.8,
+   "outer": 25.4,
+   "mirror": true
+  },
+  "name": "מראה (ספר דו־צדדי)"
+ },
+ "pagesShown": 2,
+ "pagesAfter": 1,
+ "custom": {
+  "page": {
+   "top": 30,
+   "bottom": 25.4,
+   "inner": 31.8,
+   "outer": 25.4,
+   "mirror": false
+  },
+  "name": ""
+ },
+ "ribbon": [
+  "מותאמים",
+  "שוליים מותאמים…"
+ ]
+}

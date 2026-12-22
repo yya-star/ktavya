@@ -1,0 +1,19 @@
+{
+ "typingUneven": true,
+ "noRulesWhileTyping": true,
+ "progress": true,
+ "aligned": true,
+ "noProgressAfter": true,
+ "keptOnEdit": true,
+ "staleAfterEdit": true,
+ "oddUneven": true,
+ "oddAligned": true,
+ "track": true,
+ "undoOne": true,
+ "pageCutAligned": true,
+ "autoWaits": true,
+ "autoAligned": true,
+ "autoStops": true,
+ "autoAgain": true,
+ "ribbon": true
+}

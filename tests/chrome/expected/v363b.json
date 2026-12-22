@@ -1,0 +1,16 @@
+{
+ "bottom": "bottom",
+ "active": true,
+ "pBdr": true,
+ "readBack": [
+  "bottom"
+ ],
+ "none": null,
+ "menu": [
+  "para_border_box",
+  "para_border_bottom",
+  "para_border_top",
+  "para_border_topbottom",
+  "para_border_none"
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "htmlHasNote": true,
+ "same": [
+  "הערה",
+  "הערה"
+ ],
+ "other": [
+  "הערה",
+  "הערה"
+ ],
+ "keepWord": {
+  "highlight": {
+   "color": "#ffff00"
+  },
+  "font": {
+   "family": "David"
+  },
+  "size": {
+   "pt": 16
+  }
+ },
+ "matchWord": []
+}

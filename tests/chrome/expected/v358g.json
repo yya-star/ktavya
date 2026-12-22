@@ -1,0 +1,15 @@
+{
+ "labels": [
+  "החלה על הפסקה",
+  "הזחת שורה שנייה",
+  "שורה אחרונה במרכז",
+  "עריכת הסגנון…"
+ ],
+ "after": {
+  "indent2": true,
+  "lastCenter": true,
+  "firstIndent": 0
+ },
+ "changed": true,
+ "checkmarks": 2
+}

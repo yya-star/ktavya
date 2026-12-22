@@ -1,0 +1,106 @@
+/* נגישות – פועל רק כשהמשתמש ביקש זאת ב־Windows; במצב רגיל אין שום שינוי */
+
+/* "הצגת אנימציות" כבוי ב־Windows: בלי מעברי צבע/תנועה בממשק בלבד. לא כלל גורף (*) – הוא שינה את העימוד
+   (נמצא ב־exh/v337: במחשב שבו האנימציות כבויות העימוד יצא שונה), ולכן רק רכיבי הממשק */
+@media (prefers-reduced-motion: reduce) {
+  .ribbon *,
+  .status *,
+  .dlg-back,
+  .dlg,
+  .menu,
+  .side-handle,
+  .toast {
+    transition: none !important;
+  }
+}
+
+/* ניגודיות גבוהה של Windows: הדפדפן מוחק צבעי רקע, ולכן מצב "פעיל" ובחירה מסומנים בצבעי המערכת ובמסגרת */
+@media (forced-colors: active) {
+  .seg.on,
+  .status .note-open-seg .seg.on,
+  .rb-btn.on,
+  button.on,
+  .tab.active,
+  .ol-tab.active,
+  .tab2.active,
+  [aria-pressed='true'],
+  [aria-selected='true'] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+    outline: 1px solid HighlightText;
+  }
+  .ProseMirror .nref > .nl {
+    forced-color-adjust: none;
+    color: LinkText;
+    border: 1px solid LinkText;
+    border-radius: 2px;
+  }
+  .ProseMirror-selectednode {
+    outline: 2px solid Highlight !important;
+  }
+  .note-pop,
+  .note-panel,
+  .menu,
+  .dlg,
+  .note-inline {
+    border: 1px solid CanvasText !important;
+  }
+  .grp-badge {
+    border: 1px solid CanvasText;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 1px;
+  }
+  .page,
+  .pw-sheet,
+  .sheet {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* כפתורים קטנים – לפחות 24×24 (קל יותר לפגוע, גם במסך מגע). בלי לשנות את המראה, רק את שטח הלחיצה */
+.dt-x {
+  min-width: 24px;
+  min-height: 24px;
+  margin-block: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+} /* margin שלילי: שורת הלשוניות לא גדלה */
+.tb-btn {
+  min-width: 24px;
+  min-height: 24px;
+  box-sizing: border-box;
+}
+.newtab {
+  min-height: 24px;
+  box-sizing: border-box;
+}
+.status button {
+  min-height: 24px;
+  box-sizing: border-box;
+}
+.status .zoom-grp button {
+  min-width: 24px;
+}
+
+/* ביקורת 17: חלון צר (ui/shell/narrow.js) – כפתורי הביאורים בשורת הלשוניות מציגים רק נקודה בצבע הסדרה; השם בריחוף (title) */
+.nstrip-icons .note-tool[data-sys] {
+  font-size: 0;
+  min-width: 24px;
+  padding-inline: 4px;
+}
+.nstrip-icons .note-tool[data-sys]::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nc, #777);
+}
+.rtab.rtab-more {
+  white-space: nowrap;
+}

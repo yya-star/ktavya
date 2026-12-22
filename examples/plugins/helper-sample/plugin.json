@@ -1,0 +1,11 @@
+{
+  "id": "helper-sample",
+  "name": "חלק מקומי לדוגמה",
+  "version": "1.0",
+  "api": 2,
+  "description": "מראה איך תוסף פונה לתוכנה מקומית שהוא מביא איתו (למשל לקריאת מאגר במחשב).",
+  "permissions": ["read", "helper"],
+  "helper": "helper.exe",
+  "main": "index.html",
+  "pane": { "title": "מקומי" }
+}

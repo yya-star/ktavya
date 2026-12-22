@@ -1,0 +1,109 @@
+{
+  "commands/keys.js": {
+    "2345": 1
+  },
+  "commands/layout.js": {
+    "18047": 1
+  },
+  "ctx.js": {
+    "2322": 1
+  },
+  "doc/fonts.js": {
+    "2339": 4
+  },
+  "doc/schema.js": {
+    "2322": 8,
+    "2339": 3,
+    "2542": 1
+  },
+  "editor/document.js": {
+    "2307": 2,
+    "2345": 1,
+    "2353": 1
+  },
+  "editor/hebletters.js": {
+    "6133": 1
+  },
+  "editor/imageview.js": {
+    "2345": 1
+  },
+  "editor/markermove.js": {
+    "2339": 5
+  },
+  "editor/notes/view.js": {
+    "2339": 1,
+    "2345": 2
+  },
+  "editor/plugins.js": {
+    "2339": 5
+  },
+  "editor/seifnum.js": {
+    "2345": 2
+  },
+  "layout/adaptive.js": {
+    "2353": 1,
+    "6133": 1
+  },
+  "layout/engine/api.js": {
+    "6133": 1
+  },
+  "layout/engine/lines.js": {
+    "2339": 2
+  },
+  "layout/engine/measure.js": {
+    "2339": 13,
+    "6133": 1
+  },
+  "layout/engine/pages.js": {
+    "6133": 1
+  },
+  "layout/engine/serialize.js": {
+    "2345": 1,
+    "2551": 1
+  },
+  "layout/flow/bandlayout.js": {
+    "2339": 8,
+    "6133": 1
+  },
+  "layout/flow/footlanes.js": {
+    "2339": 80,
+    "2551": 2
+  },
+  "layout/flow/footlayout.js": {
+    "2339": 16,
+    "6133": 1
+  },
+  "layout/flow/grouplayout.js": {
+    "2339": 13
+  },
+  "layout/flow/pageflow.js": {
+    "2339": 4,
+    "6133": 2
+  },
+  "layout/flow/records.js": {
+    "2339": 16
+  },
+  "layout/flow/stream.js": {
+    "18047": 1,
+    "18048": 3,
+    "2339": 1,
+    "6133": 2
+  },
+  "layout/justify.js": {
+    "2339": 1
+  },
+  "layout/typography.js": {
+    "2339": 16,
+    "2345": 2
+  },
+  "main.js": {
+    "2339": 1
+  },
+  "ui/pages/fitpages.js": {
+    "2554": 1
+  },
+  "ui/pages/pagewrite/measure.js": {
+    "2339": 1,
+    "8024": 1
+  }
+}

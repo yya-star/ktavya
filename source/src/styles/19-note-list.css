@@ -1,0 +1,52 @@
+/* רשימת הביאורים בחלונית הצד – מסך בלבד, לא המסמך ולא ההדפסה */
+@media screen {
+  .ol-tools .nl-query,
+  .ol-tools .nl-system {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .nl-filters {
+    display: flex;
+    gap: 5px 12px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .nl-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    color: var(--ink);
+    font-size: 12px;
+  }
+  .ol-tools .nl-check input[type='checkbox'] {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    flex: none;
+    padding: 0;
+  }
+  .nl-count {
+    font-size: 12px;
+    color: var(--muted);
+    width: 100%;
+    line-height: 1.4;
+  }
+  .nl-result {
+    display: block;
+    width: 100%;
+    text-align: start;
+    border: 0;
+    border-inline-start: 3px solid var(--nc);
+    color: var(--ink);
+    min-height: 43px;
+  }
+  .nl-result:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: -2px;
+  }
+  .nl-more {
+    width: 100%;
+    margin-block: 5px;
+  }
+}

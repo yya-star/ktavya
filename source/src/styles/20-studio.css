@@ -1,0 +1,296 @@
+/* הסידור החדש של הרצועה (body.ribbon-studio). Screen-only chrome; no selectors target document or print nodes. */
+@media screen {
+  body.ribbon-studio {
+    --studio-accent: #245ca6;
+    --studio-hover: #e4eefc;
+    --studio-line: #d4deeb;
+    --studio-rail: #f2f6fb;
+    --studio-surface: #fff;
+    --studio-caption: #52647c;
+  }
+  body.ribbon-studio.theme-dark {
+    --studio-accent: #99c3ff;
+    --studio-hover: #304969;
+    --studio-line: #3d4c63;
+    --studio-rail: #222c3a;
+    --studio-surface: #293647;
+    --studio-caption: #bec9d9;
+  }
+  body.ribbon-studio.theme-sepia {
+    --studio-accent: #345d93;
+    --studio-hover: #e5e7e3;
+    --studio-line: #d5cdbd;
+    --studio-rail: #eee8dc;
+    --studio-surface: #faf4e8;
+    --studio-caption: #655d4d;
+  }
+  body.ribbon-studio .titlebar {
+    background: var(--studio-rail);
+    border-color: var(--studio-line);
+    min-height: 40px;
+  }
+  body.ribbon-studio .titlebar .doctab {
+    border-color: transparent;
+    border-radius: 7px;
+    background: transparent;
+  }
+  body.ribbon-studio .titlebar .doctab.active {
+    color: var(--studio-accent);
+    background: var(--studio-surface);
+    border-color: var(--studio-line);
+    border-bottom: 1px solid var(--studio-line);
+  }
+  body.ribbon-studio .ribbon-tabs {
+    background: var(--studio-rail);
+    border-color: var(--studio-line);
+    padding-inline: 8px;
+    gap: 2px;
+    align-items: center;
+  }
+  body.ribbon-studio .ribbon-tabs .rtab {
+    color: var(--studio-caption);
+    border-radius: 6px 6px 0 0;
+    border-bottom: 2px solid transparent;
+    padding: 6px 8px 5px;
+    font-weight: 500;
+    font-size: 13px;
+  }
+  body.ribbon-studio .ribbon-tabs .rtab.active {
+    color: var(--studio-accent);
+    background: var(--studio-surface);
+    border-bottom-color: var(--studio-accent);
+    font-weight: 700;
+  }
+  body.ribbon-studio .ribbon-tabs .rtab:hover {
+    color: var(--studio-accent);
+    background: var(--studio-hover);
+  }
+  body.ribbon-studio .ribbon-tabs :is(.va-context, .va-note-tools) {
+    color: var(--studio-accent);
+    border: 1px solid var(--studio-line);
+    border-radius: 6px;
+    background: var(--studio-hover);
+  }
+  body.ribbon-studio .ribbon-tabs .va-map {
+    color: var(--studio-accent);
+    background: var(--studio-surface);
+    border-color: var(--studio-line);
+    border-radius: 6px;
+  }
+  body.ribbon-studio .ribbon {
+    background: var(--studio-surface);
+    border-color: var(--studio-line);
+    padding-block: 4px;
+    padding-inline: 4px;
+    gap: 0;
+    box-shadow: 0 2px 4px #10284b0b;
+  }
+  body.ribbon-studio .ribbon > .rgroup {
+    border-color: var(--studio-line);
+    padding-inline: 6px;
+  }
+  body.ribbon-studio .ribbon .rgroup-title {
+    color: var(--studio-caption);
+    font-weight: 600;
+    margin-top: 3px;
+    border-top: 1px solid var(--studio-line);
+    padding-top: 3px;
+    font-size: 11px;
+  }
+  body.ribbon-studio .ribbon .rb {
+    border-radius: 4px;
+    font-family: var(--ui-font);
+  }
+  body.ribbon-studio .ribbon .rb:is(:hover, .on, [aria-pressed='true']) {
+    background: var(--studio-hover);
+    border-color: var(--studio-line);
+    color: var(--studio-accent);
+  }
+  body.ribbon-studio .ribbon.studio-context {
+    border-block-start: 2px solid var(--studio-accent);
+  }
+  body.ribbon-studio .studio-context .rb.lblb.icon-only .lbl {
+    display: inline;
+  }
+  body.ribbon-studio .outline,
+  body.ribbon-studio .outline .ol-tabs,
+  body.ribbon-studio .status {
+    background: var(--studio-rail);
+    border-color: var(--studio-line);
+  }
+  body.ribbon-studio .ol-tabs {
+    gap: 3px;
+    padding: 5px;
+  }
+  body.ribbon-studio .ol-tabs .ol-tab {
+    background: var(--studio-surface);
+    border: 1px solid var(--studio-line);
+    border-radius: 5px;
+    padding: 4px 5px;
+    font-size: 12px;
+    flex: 1 0 auto;
+  }
+  body.ribbon-studio .ol-tabs .ol-tab.active {
+    color: var(--studio-accent);
+    background: var(--studio-hover);
+    border-color: var(--studio-accent);
+  }
+  body.ribbon-studio .ol-body {
+    background: var(--studio-surface);
+  }
+  body.ribbon-studio .vp-properties section {
+    background: var(--studio-rail);
+    border: 1px solid var(--studio-line);
+    padding: 8px;
+    border-radius: 7px;
+  }
+  body.ribbon-studio .vp-properties {
+    --accent: var(--studio-accent);
+    --rule: var(--studio-line);
+    gap: 8px;
+  }
+  body.ribbon-studio .va-dialog .va-nav button[aria-pressed='true'] {
+    background: var(--studio-accent);
+    color: var(--studio-surface);
+  }
+  body.ribbon-studio .va-category {
+    color: var(--studio-accent);
+    font-weight: 700;
+    padding: 6px 9px;
+    border-bottom: 1px solid var(--studio-line);
+  }
+  body.ribbon-studio :is(.ribbon, .ribbon-tabs, .ol-tabs, .titlebar, .status, .va-dialog) :focus-visible {
+    outline: 2px solid var(--studio-accent);
+    outline-offset: -2px;
+  }
+}
+@media screen {
+  body.ribbon-studio .ol-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.2fr) minmax(0, 0.9fr) 22px;
+  }
+  body.ribbon-studio .ol-tabs .ol-tab {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.ribbon-studio .ol-tabs .ol-close {
+    min-width: 24px;
+  }
+  body.ribbon-studio .ribbon .rb.studio-limited {
+    opacity: 0.58;
+    text-decoration: dotted underline;
+  }
+  body.ribbon-studio .ribbon .sg .sg-card {
+    width: 76px;
+  }
+  body.ribbon-studio .ribbon .rgroup[data-g='h_style'] .sg {
+    background: var(--studio-rail);
+  }
+  body.ribbon-studio .ribbon .rgroup[data-g='h_font'] select[data-k='font'] {
+    width: min(155px, 36vw);
+  }
+}
+/* Consistent navigation and command surfaces inside dialogs and file backstage. */
+@media screen {
+  body.ribbon-studio .dlg {
+    border: 1px solid var(--studio-line);
+    background: var(--studio-surface);
+    border-radius: 10px;
+  }
+  body.ribbon-studio .dlg-head,
+  body.ribbon-studio .dlg-foot {
+    background: var(--studio-rail);
+    border-color: var(--studio-line);
+  }
+  body.ribbon-studio .dlg-head h2 {
+    color: var(--studio-accent);
+    font-weight: 700;
+  }
+  body.ribbon-studio .dlg .btn.pri {
+    color: var(--studio-surface);
+    background: var(--studio-accent);
+    border-color: var(--studio-accent);
+  }
+  body.ribbon-studio .dlg .btn:not(.pri):not(.danger):hover,
+  body.ribbon-studio .dlg .tab2:hover {
+    border-color: var(--studio-line);
+    background: var(--studio-hover);
+  }
+  body.ribbon-studio .dlg .tab2.active {
+    color: var(--studio-accent);
+    border-color: var(--studio-accent);
+  }
+  body.ribbon-studio .dlg.settings .set-nav {
+    background: var(--studio-rail);
+    padding: 6px;
+    border: 1px solid var(--studio-line);
+    border-radius: 8px;
+  }
+  body.ribbon-studio .dlg.settings .set-nav .tab2 {
+    border-radius: 5px;
+    padding: 5px 8px;
+  }
+  body.ribbon-studio .dlg.settings .set-nav .tab2.active {
+    background: var(--studio-hover);
+    color: var(--studio-accent);
+    box-shadow: inset -3px 0 var(--studio-accent);
+  }
+  body.ribbon-studio .dlg.settings .set-content {
+    border: 1px solid var(--studio-line);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  body.ribbon-studio .dlg.settings .set-title,
+  body.ribbon-studio .dlg.settings .frm-sec {
+    color: var(--studio-accent);
+  }
+  body.ribbon-studio .dlg.settings .frm-sec {
+    border-color: var(--studio-line);
+    padding-block: 5px;
+  }
+  body.ribbon-studio .dlg.settings .scope {
+    font-size: 10px;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  body.ribbon-studio .dlg.settings .set-search {
+    border: 1px solid var(--studio-line);
+    background: var(--studio-rail);
+    border-radius: 6px;
+    min-height: 34px;
+    padding-inline: 10px;
+  }
+  body.ribbon-studio .sm-sidebar {
+    background: var(--studio-rail);
+    border-color: var(--studio-line);
+  }
+  body.ribbon-studio .sm-search,
+  body.ribbon-studio .sm-list {
+    border-color: var(--studio-line);
+  }
+  body.ribbon-studio .menu {
+    border: 1px solid var(--studio-line);
+    border-radius: 7px;
+    background: var(--studio-surface);
+  }
+  body.ribbon-studio .menu .mi:is(:hover, .hl, :focus-visible) {
+    background: var(--studio-hover);
+    color: var(--studio-accent);
+  }
+  body.ribbon-studio .menu .msep {
+    border-color: var(--studio-line);
+  }
+  body.ribbon-studio .palette {
+    border-color: var(--studio-line);
+    background: var(--studio-surface);
+  }
+  body.ribbon-studio .backstage {
+    background: var(--studio-rail);
+  }
+}
+@media screen and (min-width: 900px) {
+  body.ribbon-studio .dlg.settings:has(.set-nav > .tab2:first-child.active) {
+    width: min(980px, 96vw);
+  }
+}

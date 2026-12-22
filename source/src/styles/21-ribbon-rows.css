@@ -1,0 +1,53 @@
+/* גובה אחד לרצועה בכל הלשוניות (prefs.ribbonRows: שתיים או שלוש שורות). קבוצה שלא נכנסת מצטמצמת
+   ולא מגדילה את הרצועה – כך המסמך לא קופץ במעבר בין לשוניות. בחלון צר (קבוצה אחת) – בלי גובה קבוע. */
+@media screen and (min-width: 780px) {
+  body {
+    --ribbon-h: 78px;
+  }
+  body.ribbon-rows-3 {
+    --ribbon-h: 100px;
+  }
+  body .ribbon.ribbon-fit:not(.collapsed) {
+    height: var(--ribbon-h);
+    min-height: 0;
+    max-height: var(--ribbon-h);
+    overflow-y: hidden;
+    box-sizing: border-box;
+  }
+  body .ribbon.ribbon-fit > .rgroup {
+    min-height: 0;
+  }
+  body.ribbon-rows-3 .ribbon.ribbon-fit .rgroup-body.of-cols {
+    min-height: 74px;
+  }
+}
+
+/* קיפול בשלבים (ui/shell/ribbon/workspace.js): תוויות יורדות, ואחר כך קבוצה הופכת לכפתור במקומה */
+@media screen {
+  .ribbon .rgroup > .ribbon-fold {
+    display: none;
+  }
+  body .ribbon .rgroup.ribbon-tight:not(.ribbon-pop) .rb.lblb:has(.ic-s svg) .lbl,
+  body .ribbon .rgroup.ribbon-tight:not(.ribbon-pop) .rb.has-menu:has(.ic-s svg) .lbl {
+    display: none;
+  }
+  body .ribbon .rgroup.ribbon-folded > .ribbon-fold {
+    display: flex;
+    flex: 1;
+  }
+  body .ribbon .rgroup.ribbon-folded > .rgroup-title,
+  body .ribbon .rgroup.ribbon-folded:not(.ribbon-pop) > .rgroup-body {
+    display: none !important;
+  }
+  body .ribbon .rgroup.ribbon-folded.ribbon-pop > .rgroup-body {
+    position: fixed;
+    z-index: 60;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    padding: 6px 8px;
+    max-width: none;
+    height: auto;
+  }
+}

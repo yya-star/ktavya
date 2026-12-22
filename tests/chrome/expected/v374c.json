@@ -1,0 +1,99 @@
+{
+ "mb": {
+  "word": {
+   "pages": true,
+   "converged": true,
+   "early": true,
+   "same": true
+  },
+  "again": {
+   "converged": true,
+   "same": true
+  },
+  "newNote": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  },
+  "newPara": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  }
+ },
+ "regular": {
+  "word": {
+   "pages": true,
+   "converged": true,
+   "early": true,
+   "same": true
+  },
+  "again": {
+   "converged": true,
+   "same": true
+  },
+  "newNote": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  },
+  "newPara": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  }
+ },
+ "columns": {
+  "word": {
+   "pages": true,
+   "converged": true,
+   "early": true,
+   "same": true
+  },
+  "again": {
+   "converged": true,
+   "same": true
+  },
+  "newNote": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  },
+  "newPara": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  }
+ },
+ "basic": {
+  "basic": true,
+  "word": {
+   "pages": true,
+   "converged": true,
+   "early": true,
+   "same": true
+  },
+  "again": {
+   "converged": true,
+   "same": true
+  },
+  "newNote": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  },
+  "newPara": {
+   "pages": true,
+   "converged": false,
+   "early": false,
+   "same": true
+  }
+ }
+}

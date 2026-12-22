@@ -1,0 +1,712 @@
+// שיטות של PageWrite (דפי הכתיבה), לפי נושא. המחלקה עצמה ב־pagewrite.js מצרפת את כל החלקים (composeParts).
+// ציור העמודים: שורות ביאור, כותרות, קטעים חתוכים (כותרות הצד ב־sides.js).
+import { TextSelection } from 'prosemirror-state'
+import { Decoration, DecorationSet } from 'prosemirror-view'
+import { DOMSerializer } from 'prosemirror-model'
+import { schema } from '../../../doc/schema.js'
+import { docState } from '../../../ctx/doc.js'
+import { el } from '../../../util.js'
+import { closeNote } from '../../../editor/notes.js'
+import { decorateRule, ruleStyle } from '../../../doc/notelook.js'
+import { pwKey, headRows, NOTE_COL_GAP } from './shared.js'
+import { NotesAcc } from './notesacc.js'
+import { printLayoutOn, bottomOrder } from '../printlayout.js'
+import { runningHeads, bottomNumber } from './heads.js'
+
+// שלושה אזורים של כותרת: ימין, מרכז, שמאל (בכיוון הדף – הראשון מימין)
+const zoneSpans = z => z.map((t, i) => el('span', { class: 'hfz hfz' + i }, t))
+import { fillPlRefs } from './refs.js'
+import { drawSheets, mirrorIndents } from './mirror.js'
+import { headCopy } from './headrep.js'
+import { hfEdges } from '../../../doc/hfedges.js'
+import { hfFontStyle } from '../../../doc/headers.js'
+import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
+import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
+import { colsAt } from './cols.js'
+
+// "יישור טורים": השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) תופסת שורה שלמה בסוף הטור האחרון, והטור נראה
+// קצר בשורה. בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה
+function freeLine(decos, view, pos) {
+  const $p = view.state.doc.resolve(pos)
+  if ($p.depth < 1 || !$p.parent.isTextblock) return
+  const from = $p.before(),
+    dom = view.nodeDOM(from)
+  if (!dom?.style) return
+  const lh = parseFloat(dom.style.getPropertyValue('--pw-lh')) || parseFloat(getComputedStyle(dom).lineHeight)
+  if (!lh) return
+  decos.push(Decoration.node(from, $p.after(), { class: 'pw-cinp', style: '--pw-lh:' + lh.toFixed(2) + 'px' }))
+  decos.push(Decoration.inline($p.start(), $p.end(), { class: 'pw-cinl' }))
+}
+
+export class PWRender {
+  // ---------- שורת ביאור (סטטית או עורך חי) ----------
+  ser() {
+    if (this.serializer) return this.serializer
+    const nodes = { ...DOMSerializer.nodesFromSchema(schema) }
+    nodes.note = n => {
+      const label = docState.labels.get(n.attrs.id)
+      const content =
+        docState.meta.settings.showNestedOnWritingPages === true
+          ? el('span', { class: 'pw-nested-text' }, ' (', this.ser().serializeFragment(n.content), ')')
+          : null
+      return el(
+        'span',
+        { class: 'nref pw-nested', 'data-sys': n.attrs.sys, 'data-nid': n.attrs.id },
+        el('span', { class: 'nl' }, label?.mark || '◦'),
+        content
+      )
+    }
+    return (this.serializer = new DOMSerializer(nodes, DOMSerializer.marksFromSchema(schema)))
+  }
+  staticContent(node) {
+    const frag = this.ser().serializeFragment(node.content)
+    return frag.childNodes.length ? frag : el('span', { class: 'pw-empty' }, 'ביאור ריק')
+  }
+  // measureOnly=true: אלמנט חד־פעמי למדידה
+  buildRow(n, persist = true) {
+    if (persist && this.rows.has(n.id)) return this.rows.get(n.id)
+    const lab = el(
+      'button',
+      { type: 'button', class: 'pw-lab', title: 'חזרה לציון בגוף החיבור', 'aria-label': 'חזרה לציון בגוף החיבור' },
+      this.labelOf(n) || '↩'
+    )
+    const txt = el('div', { class: 'pw-txt ky-doc', dir: 'rtl' }, this.staticContent(n.node))
+    if (docState.sys(n.sys)?.smartIndent) {
+      txt.classList.add('smart-indent')
+      const indent = this.indentCache.get(n.node)
+      if (indent != null) txt.style.setProperty('--ky-indent', indent + 'px')
+    }
+    const row = {
+      id: n.id,
+      el: el('div', { class: 'pw-row', 'data-nid': n.id, 'data-sys': n.sys }, lab, txt),
+      lab,
+      txt,
+      node: n.node,
+      labText: lab.textContent
+    }
+    if (persist) {
+      lab.addEventListener('mousedown', e => e.preventDefault())
+      lab.addEventListener('click', e => {
+        e.preventDefault()
+        e.stopPropagation()
+        if (this.live?.row === row) closeNote(this.live)
+        else {
+          const pos = this.posOf(n.id)
+          if (pos == null) return
+          this.unmount()
+          const v = docState.view
+          v.dispatch(
+            v.state.tr
+              .setSelection(TextSelection.near(v.state.doc.resolve(pos + v.state.doc.nodeAt(pos).nodeSize)))
+              .scrollIntoView()
+          )
+          v.focus()
+        }
+      })
+      row.el.addEventListener('mousedown', e => {
+        if (e.button !== 0 || lab.contains(e.target)) return
+        if (row.live && row.txt.contains(e.target)) return
+        e.preventDefault()
+        e.stopPropagation()
+        this.mount(row, { x: e.clientX, y: e.clientY })
+      })
+      this.rows.set(n.id, row)
+    }
+    return row
+  }
+  updateRow(row, n) {
+    row.el.dataset.sys = n.sys
+    const lt = this.labelOf(n)
+    if (lt !== row.labText) {
+      row.lab.textContent = lt
+      row.labText = lt
+    }
+    if (row.live) return
+    const show = docState.meta.settings.showNestedOnWritingPages === true
+    if (row.node !== n.node || row.showNested !== show) {
+      row.node = n.node
+      row.showNested = show
+      row.txt.replaceChildren(this.staticContent(n.node))
+    }
+  }
+  buildHead(sysId, settings) {
+    const s = docState.sys(sysId)
+    const sep = el('div', { class: 'pw-sep', 'data-k': ruleStyle(docState.meta, sysId) })
+    decorateRule(sep, s)
+    // בתצוגת דפים שם המערכת מופיע על קו המפריד (כשאין למפריד טקסט משלו). בהדפסה – רק לפי "טקסט במפריד".
+    const onLine = settings.pwTitles !== false && !s.sepLabel
+    const head = el(
+      'div',
+      { class: 'pw-shead' + (s.sepLabel ? ' has-label' : '') + (onLine ? ' name-on-line' : '') },
+      sep
+    )
+    markGroup(head, s)
+    head.title = GROUPS[noteGroup(s)].tip // הקבוצה (התג ב־CSS, בלי לשנות את הטקסט)
+    if (settings.pwTitles !== false) {
+      const name = el('span', { class: 'pw-sname', title: 'לחיצה לשינוי שם המערכת' }, s.name)
+      const menu = el('button', { class: 'pw-smenu', title: 'מפריד וכותרות', 'aria-label': 'המפריד של ' + s.name }, '⋯')
+      if (onLine) {
+        sep.classList.add('sep-label')
+        name.classList.add('sep-text')
+        sep.replaceChildren(el('i'), name, el('i'), menu)
+      } else head.append(el('div', { class: 'pw-stitle' }, name, menu))
+      name.addEventListener('mousedown', e => {
+        if (e.button !== 0) return
+        e.stopPropagation()
+        if (name.isContentEditable) return
+        e.preventDefault()
+        this.editName(name, sysId)
+      })
+      menu.addEventListener('mousedown', e => {
+        e.preventDefault()
+        e.stopPropagation()
+      })
+      menu.onclick = () => this.sepMenu(menu, sysId)
+    }
+    return head
+  }
+
+  // ---------- ציור ----------
+  pageEl(uid) {
+    if (this.pageEls.has(uid)) return this.pageEls.get(uid)
+    const fill = el('div', { class: 'pw-fill', title: 'לחיצה: סוף הטקסט בעמוד' })
+    const notesBox = el('div', { class: 'pw-notes' })
+    const num = el('span', { class: 'pw-num' })
+    const foot = el('div', { class: 'pw-foot' }, num)
+    const gap = el('div', { class: 'pw-gap' })
+    const top = el('div', { class: 'pw-top', title: 'לחיצה: תחילת העמוד' })
+    const endBox = el('div', { class: 'pw-endbox', hidden: true }) // הערות סיום אחרי הטקסט
+    const p = {
+      uid,
+      el: el('div', { class: 'pw-end' }, endBox, fill, notesBox, foot, gap, top),
+      endBox,
+      fill,
+      notesBox,
+      num,
+      foot,
+      gap,
+      top,
+      sig: null
+    }
+    const pg = () => this.pageByUid?.get(uid)
+    fill.addEventListener('mousedown', e => {
+      e.preventDefault()
+      this.toBody(pg(), -1)
+    })
+    foot.addEventListener('mousedown', e => {
+      e.preventDefault()
+      this.toBody(pg(), -1)
+    })
+    top.addEventListener('mousedown', e => {
+      e.preventDefault()
+      this.toBody(pg(), 1)
+    })
+    gap.addEventListener('mousedown', e => e.preventDefault())
+    this.pageEls.set(uid, p)
+    return p
+  }
+
+  render(pages, g, sides, settings, fresh) {
+    const view = docState.view
+    const hadFocus = this.live?.innerView?.hasFocus()
+    // בפריסת הדפסה הערות השוליים תמיד הכי למטה
+    const sysOrder = printLayoutOn() ? bottomOrder(docState.meta.systems) : docState.meta.systems.map(s => s.id)
+    const seen = new Set()
+    const all = !this.renderedSig || this.renderedSig !== this.sysSig('', settings) + sysOrder.join(',')
+    this.renderedSig = this.sysSig('', settings) + sysOrder.join(',')
+    const header = docState.meta.word ? '' : settings.standardHeader || ''
+    // בפריסת הדפסה הכותרת הרצה ומספר העמוד לפי הגדרות העמוד של החיבור (כמו בעימוד הספר ובשמירה ל־Word)
+    const printLayout = printLayoutOn()
+    this.paper.classList.toggle('pw-pl', printLayout)
+    const heads = printLayout ? runningHeads(pages, docState.meta, view) : null
+    if (printLayout) this.setHead(this.firstHeader, heads[0], 0)
+    else {
+      this.firstHeader.textContent = header
+      this.firstHeader.hidden = !header
+    }
+    this.pageByUid = new Map(pages.map(p => [p.uid, p]))
+    const acc0 = new NotesAcc(this.lastHeights || { row: new Map(), head: new Map(), pad: 0, lh: 0, rowPad: 0 })
+    pages.forEach((pg, k) => {
+      const p = this.pageEl(pg.uid)
+      p.el.classList.toggle('last', !pg.brk)
+      if (printLayout) this.setHead(p.top, heads[k + 1], k + 1)
+      else p.top.textContent = header
+      const num = printLayout
+        ? bottomNumber(docState.meta, k)
+        : settings.standardNumbers === false || docState.meta.word
+          ? ''
+          : String(k + 1)
+      if (printLayout && heads[k]?.zones) this.setFootZones(p, heads[k].zones.bottom)
+      else if (p.zoneSig) {
+        p.zoneSig = ''
+        p.num.replaceChildren()
+      }
+      if (!p.zoneSig && p.num.textContent !== num) p.num.textContent = num
+      p.num.classList.toggle('pl', printLayout)
+      p.num.classList.toggle('outer', printLayout && docState.meta.layout.page.pageNum === 'bottom-outer')
+      const font = printLayout ? hfFontStyle(docState.meta.layout.page) : {}
+      p.num.style.fontFamily = font.fontFamily || ''
+      p.num.style.fontSize = font.fontSize || ''
+      for (const n of pg.notes) {
+        seen.add(n.id)
+        this.updateRow(this.buildRow(n), n)
+      }
+      for (const n of pg.endList || []) {
+        seen.add(n.id)
+        this.updateRow(this.buildRow(n), n)
+      }
+      this.renderEnd(p, pg, sysOrder, settings)
+      if (!fresh.has(pg) && !all && p.sig != null) return
+      // בלוק הביאורים של העמוד
+      const bySys = new Map()
+      for (const n of pg.notes) {
+        if (!bySys.has(n.sys)) bySys.set(n.sys, [])
+        bySys.get(n.sys).push(n)
+      }
+      const order = [...bySys.keys()].sort((a, b) => sysOrder.indexOf(a) - sysOrder.indexOf(b))
+      pg.order = order.flatMap(s => bySys.get(s))
+      const isPart = n => !!n.from || n.count != null
+      const sig = order
+        .map(
+          s =>
+            this.sysSig(s, settings) +
+            ':' +
+            bySys
+              .get(s)
+              .map(
+                n =>
+                  n.id +
+                  (isPart(n)
+                    ? '@' +
+                      (n.from || 0) +
+                      '+' +
+                      n.count +
+                      '/' +
+                      Math.round(acc0.partH(n, n.from || 0, n.count ?? null))
+                    : '')
+              )
+              .join(',')
+        )
+        .join(';')
+      if (sig !== p.sig) {
+        p.sig = sig
+        const blocks = order.map(s =>
+          el(
+            'div',
+            { class: 'pw-sys', 'data-sys': s },
+            this.buildHead(s, settings),
+            ...bySys.get(s).map(n => (isPart(n) ? this.clipEl(n, acc0) : this.wholeEl(n)))
+          )
+        )
+        p.notesBox.replaceChildren(...blocks)
+      }
+      p.notesBox.hidden = !pg.notes.length
+    })
+    for (const uid of [...this.pageEls.keys()]) if (!this.pageByUid.has(uid)) this.pageEls.delete(uid)
+    // שורות של ביאורים שנמחקו
+    const sideSet = new Set(sides.map(n => n.id))
+    for (const [id, row] of this.rows)
+      if (!seen.has(id) && !sideSet.has(id)) {
+        if (row.live) this.unmount()
+        row.el.remove()
+        this.rows.delete(id)
+      }
+    this.pages = pages
+    // הגבולות (המפתח לפי זהות העמוד: עמוד שלא השתנה שומר על אותו widget)
+    const decos = []
+    // כמה גבולות באותו מיקום (עמודי הערות סיום) – הסדר לפי מספר העמוד
+    const sideOf = new Map(pages.map((pg, k) => [pg.uid, -1000 + k]))
+    const spec = (pg, side) => ({
+      key: 'pw' + pg.uid + (pg.brk?.row ? 'r' : ''),
+      pwUid: pg.uid,
+      side: side < 0 ? sideOf.get(pg.uid) : side,
+      marks: [],
+      stopEvent: () => true,
+      ignoreSelection: true
+    })
+    // גבול עמוד באמצע פסקה שבטורים – בלוק ברוחב מלא בתוך הפסקה (cin), ולפניו מרווח בגובה 0 שמיישר את השורה שלפניו
+    const colInfo = this.colInfo,
+      inCols = pos => colsAt(colInfo, pos) > 0, // גם בלוק עם טורים משלו
+      aligned = !!colInfo && this.alignCss.has(docState.tab)
+    for (const page of pages)
+      if (page.brk) {
+        const cin = page.brk.kind === 'inline' && inCols(page.brk.pos)
+        if (cin && aligned) freeLine(decos, view, page.brk.pos)
+        if (cin)
+          decos.push(
+            Decoration.widget(page.brk.pos, () => el('span', { class: 'pw-cspc', contenteditable: 'false' }), {
+              key: 'pwc' + page.uid,
+              side: sideOf.get(page.uid) - 0.5,
+              marks: [],
+              ignoreSelection: true
+            })
+          )
+        const kind = cin ? 'cin' : page.brk.row ? 'row' : page.brk.kind === 'endpage' ? 'block' : page.brk.kind
+        decos.push(
+          Decoration.widget(page.brk.pos, () => this.wrap(page.uid, kind, page.brk.pos), {
+            ...spec(page, -1),
+            key:
+              'pw' +
+              page.uid +
+              (cin
+                ? 'c'
+                : page.brk.row
+                  ? 'r' + (headRows(view.state.doc, page.brk.pos)?.sig || '')
+                  : page.brk.kind === 'endpage'
+                    ? 'e'
+                    : '')
+          })
+        )
+      }
+    const last = pages[pages.length - 1]
+    decos.push(
+      Decoration.widget(view.state.doc.content.size, () => this.wrap(last.uid, 'end'), {
+        ...spec(last, 1),
+        key: 'pwend' + last.uid,
+        pwUid: null
+      })
+    )
+    view.dispatch(
+      view.state.tr.setMeta(pwKey, { set: DecorationSet.create(view.state.doc, decos) }).setMeta('addToHistory', false)
+    )
+    // קריאות ואחריהן כתיבות: יישור הגבולות לרוחב הדף והמילוי – רק בעמודים חדשים או בגבול חדש
+    const ratio = this.ratio()
+    const pr = this.paper.getBoundingClientRect()
+    const fixes = []
+    for (const page of pages) {
+      const p = this.pageEls.get(page.uid),
+        w = p.el.parentElement
+      if (!w) continue
+      const isNew = fresh.has(page) || all || !w.dataset.fixed
+      if (!isNew) continue
+      const r = w.getBoundingClientRect(),
+        cs = getComputedStyle(w)
+      const rtl = getComputedStyle(w.parentElement || w).direction !== 'ltr'
+      const nh =
+        (p.notesBox.hidden ? 0 : p.notesBox.getBoundingClientRect().height / ratio) +
+        (p.endBox.hidden ? 0 : p.endBox.getBoundingClientRect().height / ratio)
+      const inline = w.classList.contains('pw-inline'),
+        host = w.parentElement
+      fixes.push({
+        inline,
+        lineW: inline ? host.clientWidth : 0,
+        W: r.width / ratio,
+        w,
+        p,
+        pg: page,
+        rtl,
+        mr: parseFloat(cs.marginRight) || 0,
+        ml: parseFloat(cs.marginLeft) || 0,
+        dr: (pr.right - r.right) / ratio,
+        dl: (r.left - pr.left) / ratio,
+        nh,
+        recalc: fresh.has(page) || all
+      })
+    }
+    for (const f of fixes) {
+      // גבול באמצע פסקה מקבל שוליים שליליים בצד הסוף: תיבת השוליים שלו קצרה מעט מהשורה, וכך הוא נכנס גם ליד הזחה של שורה שנייה
+      // (תיבה רחבה מהשורה ולו בשבר פיקסל נדחקת אל מתחת לצף). המיקום על המסך לא משתנה.
+      const start = f.rtl ? f.mr - f.dr : f.ml - f.dl
+      const endM = f.inline ? Math.min(0, f.lineW - f.W - start - 2) + 'px' : '0px'
+      if (f.rtl) {
+        f.w.style.marginRight = start + 'px'
+        f.w.style.marginLeft = endM
+      } else {
+        f.w.style.marginLeft = start + 'px'
+        f.w.style.marginRight = endM
+      }
+      f.w.dataset.fixed = '1'
+      if (f.recalc || f.pg.fill == null)
+        f.pg.fill = Math.max(0, g.contentH - (f.pg.endY - f.pg.y0) - f.nh - (f.pg.headH || 0))
+      f.p.fill.style.height = f.pg.fill + 'px'
+    }
+    this.splitIndents(ratio)
+    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
+    const upToDate = aligned && this.alignedDoc === view.state.doc
+    const kept = aligned ? this.alignCss.get(docState.tab) : null
+    balanceCols(this.balEl, docState.view?.dom, colInfo && { ...colInfo, aligned: upToDate, kept }, ratio)
+    if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
+    // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
+    if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio)
+    drawSheets(this, pages, g, ratio) // שוליים מראה
+    mirrorIndents(this) // הזחות מראה לפסקה
+    // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
+    if (fillPlRefs(this)) {
+      if ((this.refPasses = (this.refPasses || 0) + 1) <= 2) {
+        this.needFull = true
+        this.schedule()
+      }
+    } else this.refPasses = 0
+    this.assignHomes()
+    this.renderSides(sides, g)
+    if (hadFocus && this.live?.innerView && !this.live.innerView.hasFocus()) this.live.innerView.focus()
+  }
+
+  // ---------- ביאור שמתחלק בין עמודים ----------
+  // כל חלק הוא חלון (.pw-clip) בגובה השורות שלו. בחלון "הבית" נמצאת השורה עצמה (וגם העורך כשעורכים), בשאר – העתק,
+  // מוזז למעלה בשורות שכבר הוצגו. כשהסמן עובר לשורה שבחלק אחר, השורה עוברת לחלון ההוא.
+  wholeEl(n) {
+    const row = this.rows.get(n.id)
+    row.el.style.marginTop = ''
+    row.homeClip = null
+    return row.el
+  }
+  clipEl(n, acc0) {
+    const from = n.from || 0
+    const clip = el('div', {
+      class: 'pw-clip',
+      'data-nid': n.id,
+      'data-from': String(from),
+      'data-count': n.count == null ? '' : String(n.count)
+    })
+    clip.style.height = acc0.realH(n, from, n.count ?? null) + 'px'
+    // מערכת בטורים: חלון בגובה קבוע אינו מתחלק בין טורי הבלוק, ולכן החלון עצמו בטורים – השורות של החלק
+    // ממלאות את הטור הראשון ואחריו את השני, ברוחב כל הבלוק
+    const c = acc0.cols(n)
+    if (c > 1) {
+      clip.classList.add('pw-clip-cols')
+      clip.style.height = acc0.colPartH(n, from, n.count ?? null) + 'px'
+      clip.style.columnCount = String(c)
+      clip.style.columnGap = NOTE_COL_GAP + 'px'
+    }
+    if (from) clip.classList.add('pw-cont')
+    clip.addEventListener('mousedown', e => {
+      const row = this.rows.get(n.id)
+      if (!row || (row.el.parentElement === clip && (row.live || e.target.closest('.pw-lab')))) return
+      if (e.target.closest('.pw-lab')) {
+        e.preventDefault()
+        e.stopPropagation()
+        row.lab.click()
+        return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      this.setHome(row, clip)
+      this.mount(row, { x: e.clientX, y: e.clientY })
+    })
+    return clip
+  }
+  clipsOf(id) {
+    return [...this.paper.querySelectorAll(`.pw-clip[data-nid="${CSS.escape(id)}"]`)].sort(
+      (a, b) => a.dataset.from - b.dataset.from
+    )
+  }
+  cloneRow(row, from) {
+    const c = row.el.cloneNode(true)
+    c.classList.remove('live')
+    c.classList.add('pw-clone')
+    c.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'))
+    c.style.marginTop = -(from * (this.lhPx || 0)) + 'px'
+    return c
+  }
+  setHome(row, clip) {
+    const clips = this.clipsOf(row.id)
+    if (!clips.includes(clip)) return
+    const had = row.live?.innerView?.hasFocus()
+    if (row.el.parentElement !== clip) {
+      clip.replaceChildren(row.el)
+      row.el.style.marginTop = -(+clip.dataset.from * (this.lhPx || 0)) + 'px'
+    }
+    row.homeClip = clip
+    for (const c of clips) if (c !== clip) c.replaceChildren(this.cloneRow(row, +c.dataset.from))
+    if (had) row.live.innerView.focus()
+  }
+  assignHomes() {
+    const ids = new Set([...this.paper.querySelectorAll('.pw-clip')].map(c => c.dataset.nid))
+    for (const id of ids) {
+      const row = this.rows.get(id),
+        clips = this.clipsOf(id)
+      if (!row || !clips.length) continue
+      const home =
+        (row.live && row.homeClip && clips.find(c => c.dataset.from === row.homeClip.dataset.from)) || clips[0]
+      this.setHome(row, home)
+    }
+  }
+  relocateLive() {
+    const noteView = this.live
+    if (!noteView?.innerView || !noteView.row.homeClip) return
+    const clips = this.clipsOf(noteView.row.id)
+    if (clips.length < 2) return
+    const ratio = this.ratio(),
+      lh = (this.lhPx || 0) * ratio
+    if (!lh) return
+    let c
+    try {
+      c = noteView.innerView.coordsAtPos(noteView.innerView.state.selection.head)
+    } catch (e) {
+      return
+    }
+    const top = noteView.row.el.getBoundingClientRect().top + ((this.rowPadPx || 0) / 2) * ratio
+    const line = Math.floor(((c.top + c.bottom) / 2 - top) / lh)
+    const target =
+      clips.find(
+        k => line >= +k.dataset.from && (k.dataset.count === '' || line < +k.dataset.from + +k.dataset.count)
+      ) || (line < 0 ? clips[0] : clips[clips.length - 1])
+    if (target !== noteView.row.el.parentElement) {
+      this.setHome(noteView.row, target)
+      noteView.innerView.focus()
+      target.scrollIntoView({ block: 'nearest' })
+    }
+  }
+
+  // פסקה עם "הזחת שורה שנייה" שגבול העמוד נופל בה אחרי השורה הראשונה: גבול העמוד תופס את מקום השורה השנייה,
+  // ולכן תחום ההזחה (typography.js, ‎--ky-s) מתחיל אחריו – בשורה השנייה האמיתית שבראש העמוד הבא.
+  // בלי זה הגבול (רחב כמו הדף) לא נכנס ליד ההזחה, נדחק למטה, והעמוד יוצא ארוך מהמחושב.
+  splitIndents(ratio) {
+    const rules = []
+    for (const w of this.paper.querySelectorAll('p.smart-indent > span.pw-w.pw-inline')) {
+      const p = w.parentElement
+      if (!p.dataset.bid) continue
+      const lh = parseFloat(getComputedStyle(p).lineHeight) || 0
+      const wr = w.getBoundingClientRect(),
+        top = (wr.top - p.getBoundingClientRect().top) / ratio
+      if (top < lh * 1.88)
+        rules.push(
+          '.pw-on:not(.pw-measure) .ProseMirror [data-bid="' +
+            CSS.escape(p.dataset.bid) +
+            '"]{--ky-s:calc(1.5lh + ' +
+            (wr.height / ratio).toFixed(2) +
+            'px)}'
+        )
+    }
+    const css = rules.join('\n')
+    if (this.indentEl && this.indentEl.textContent !== css) this.indentEl.textContent = css
+  }
+
+  // כותרת תחתונה בשלושה אזורים במקום מספר העמוד (doc/headers.js)
+  setFootZones(p, z) {
+    const sig = z ? z.join('|') : '-'
+    if (p.zoneSig === sig) return
+    p.zoneSig = sig
+    p.num.replaceChildren(...(z ? zoneSpans(z) : []))
+    p.num.classList.toggle('pw-zones', !!z)
+  }
+
+  // כותרת רצה בראש עמוד k (פריסת הדפסה): טקסט, ומספר עמוד כשהוא למעלה
+  setHead(box, h, k) {
+    // כמו ב־Word – ראש הכותרת במרחק הקבוע שלה מקצה הדף (doc/hfedges.js). הגוף מתחיל אחריה (geom), ולכן היא לא עולה עליו
+    const P = docState.meta.layout.page,
+      top = (hfEdges(P).head * 96) / 25.4,
+      font = hfFontStyle(P),
+      fontSig = (font.fontFamily || '') + (font.fontSize || '')
+    if (h?.zones) {
+      const z = h.zones.top
+      const sig = 'z|' + (z ? z.join('|') : '-') + '|' + h.rule + '|' + top + '|' + fontSig
+      if (box.dataset.sig === sig) return
+      box.dataset.sig = sig
+      box.hidden = false
+      box.replaceChildren(
+        ...(z
+          ? [
+              el(
+                'div',
+                { class: 'pw-head pw-zones' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
+                ...zoneSpans(z)
+              )
+            ]
+          : [])
+      )
+      return
+    }
+    const sig = h ? h.text + '|' + h.num + '|' + h.rule + '|' + top + '|' + fontSig : ''
+    if (box.dataset.sig === sig) return
+    box.dataset.sig = sig
+    box.hidden = false
+    box.replaceChildren(
+      ...(h
+        ? [
+            el(
+              'div',
+              { class: 'pw-head' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
+              el('span', {}, h.text),
+              ...(h.num ? [el('span', { class: 'pw-hnum' }, h.num)] : [])
+            )
+          ]
+        : [])
+    )
+  }
+
+  // הערות סיום של העמוד (אחרי הטקסט), לפי מערכות, עם המפריד של כל מערכת
+  renderEnd(p, pg, sysOrder, settings) {
+    const list = pg.endList || []
+    const sig = list.map(n => n.id).join(',') + '|' + this.renderedSig
+    if (p.endSig === sig) return
+    p.endSig = sig
+    const bySys = new Map()
+    for (const n of list) {
+      if (!bySys.has(n.sys)) bySys.set(n.sys, [])
+      bySys.get(n.sys).push(n)
+    }
+    const order = [...bySys.keys()].sort((a, b) => sysOrder.indexOf(a) - sysOrder.indexOf(b))
+    p.endBox.replaceChildren(
+      ...order.map(s =>
+        el(
+          'div',
+          { class: 'pw-sys', 'data-sys': s },
+          this.buildHead(s, settings),
+          ...bySys.get(s).map(n => this.wholeEl(n))
+        )
+      )
+    )
+    p.endBox.hidden = !list.length
+  }
+
+  // בטורים הגובה האמיתי של עמוד ידוע רק אחרי האיזון: מתקנים את המילוי, ועמוד שחרג מקבל capCut ועימוד חוזר אחד
+  // קודם מודדים את כל העמודים ורק אחר כך כותבים: מדידה אחרי כל כתיבה מחשבת מחדש את פריסת החיבור כולו
+  // בכל עמוד, ובחיבור של מאות עמודים זה נמשך דקות. גובה העמוד תלוי רק במילוי שלו, לא בעמודים שלפניו.
+  colFix(pages, g, ratio) {
+    let top = this.paper.getBoundingClientRect().top,
+      over = false
+    const heights = pages.map(pg => {
+      const p = this.pageEls.get(pg.uid)
+      if (!p?.el.isConnected) return null
+      const h = (p.foot.getBoundingClientRect().bottom - top) / ratio
+      top = p.gap.getBoundingClientRect().bottom
+      return h
+    })
+    pages.forEach((pg, k) => {
+      const p = this.pageEls.get(pg.uid)
+      if (heights[k] == null) return
+      const d = heights[k] - g.H
+      if (Math.abs(d) > 0.5) {
+        const fill = (pg.fill || 0) - d
+        if (fill < 0) {
+          this.capCut.set(k, (this.capCut.get(k) || 0) - fill + 1)
+          over = true
+        }
+        pg.fill = Math.max(0, fill)
+        p.fill.style.height = pg.fill + 'px'
+      }
+    })
+    if (over && (this.colFixes = (this.colFixes || 0) + 1) <= (pages.length > BIG_DOC_PAGES ? 1 : 3)) {
+      this.capFix = true
+      setTimeout(() => this.paginate(true), 0)
+    } else if (!over) this.colFixes = 0
+  }
+
+  wrap(uid, kind, pos) {
+    const p = this.pageEl(uid)
+    if (kind === 'row') {
+      // מספר העמודות האמיתי: colspan גדול מדי מחלק את רוחב הטבלה (table-layout:fixed) בין עמודות ריקות
+      const row = docState.view.state.doc.nodeAt(pos)
+      let cols = 0
+      row &&
+        row.forEach(c => {
+          cols += c.attrs.colspan || 1
+        })
+      // גבול עמוד בתוך טבלה – שורת טבלה שבתא שלה (ברוחב 0, כדי לא להרחיב את הטבלה) תיבה ברוחב הדף
+      const box = el('div', { class: 'pw-rowbox' }, p.el)
+      const td = el('td', { colspan: String(Math.max(1, cols)) }, box)
+      // שורת כותרת שחוזרת בראש העמוד הבא (כמו "חזור כשורת כותרת" ב־Word): עותק של שורות הכותרת אחרי הגבול
+      const rep = headCopy(pos)
+      if (rep) td.append(rep)
+      return el('tr', { class: 'pw-w pw-row', contenteditable: 'false' }, td)
+    }
+    const w = document.createElement(kind === 'inline' ? 'span' : 'div')
+    w.className = 'pw-w pw-' + kind
+    w.contentEditable = 'false'
+    w.dataset.pwUid = String(uid) // לכללי איזון הטורים (colbal.js)
+    w.append(p.el)
+    return w
+  }
+}

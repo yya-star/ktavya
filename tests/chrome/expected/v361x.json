@@ -1,0 +1,21 @@
+{
+ "active": true,
+ "afterBold": [
+  ":שלום ",
+  "bold:עולם",
+  ":א"
+ ],
+ "rashi": [
+  ":שלום ",
+  "bold:עולם",
+  ":א",
+  "rashi:ב"
+ ],
+ "offActive": false,
+ "off": [
+  ":שלום ",
+  "bold:עולם",
+  ":א",
+  "rashi:בג"
+ ]
+}

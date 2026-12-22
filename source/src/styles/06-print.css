@@ -1,0 +1,240 @@
+/* הדפסה (סודר לפי נושא – tools/css-topics.py) */
+.sheet-shell {
+  position: relative;
+  flex: none;
+}
+.pf-row {
+  display: flex;
+  gap: 6px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pf-row:hover {
+  background: var(--acc-soft);
+}
+.pf-lab {
+  font-weight: 700;
+  min-width: 1.4em;
+}
+.pf-text {
+  flex: 1;
+  text-align: justify;
+}
+/* הפקה לדפוס */
+.press-sheet {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  break-after: page;
+  page-break-after: always;
+}
+.press-sheet:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+.press-sheet .crop-mark {
+  position: absolute;
+  border-top: 0.25pt solid #000;
+  border-left: 0.25pt solid #000;
+}
+.press-sheet .press-info {
+  position: absolute;
+  font:
+    7pt system-ui,
+    sans-serif;
+  color: #000;
+  direction: rtl;
+}
+/* חלון עיצוב כותרות צד – תצוגה מקדימה */
+.shp-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.shp-side .hint {
+  margin-bottom: 4px;
+}
+.shp-page {
+  position: relative;
+  width: 300px;
+  height: 290px;
+  background: #fff;
+  border: 1px solid #d8cfbf;
+  box-shadow: 0 2px 8px #3a2a1418;
+  direction: rtl;
+  font:
+    9px/1.45 'Frank Ruhl Libre',
+    'Noto Serif Hebrew',
+    serif;
+  color: #222;
+  overflow: hidden;
+}
+.shp-col {
+  position: absolute;
+  top: 22px;
+  bottom: 18px;
+  right: 54px;
+  left: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: justify;
+}
+.shp-page.shp-left .shp-col {
+  right: 40px;
+  left: 54px;
+}
+.shp-margin {
+  position: absolute;
+  top: 30px;
+  width: 44px;
+  font-size: 8px;
+  line-height: 1.25;
+}
+.shp-margin[data-side='l'] {
+  left: 5px;
+}
+.shp-margin[data-side='r'] {
+  right: 5px;
+}
+.shp-notes {
+  padding-top: 1.2mm;
+  font-size: 7.5px;
+  line-height: 1.4;
+}
+@media (max-width: 760px) {
+  .shp-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+.standard-print-shell {
+  position: relative;
+  break-inside: avoid;
+  break-after: page;
+}
+.standard-print-shell:last-child {
+  break-after: auto;
+}
+.standard-print-shell {
+  overflow: hidden;
+}
+.pf-sum {
+  font-weight: 600;
+  color: #9a3b1c;
+  margin: 0.2em 0 0.6em;
+}
+.pf-sum.ok {
+  color: #2e6b2e;
+}
+.pf-list {
+  max-height: 55vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #faf7f0;
+  border-inline-start: 4px solid #c9b78a;
+}
+.pf-row.pf-error {
+  border-color: #c0392b;
+  background: #fdf1ef;
+}
+.pf-row.pf-warn {
+  border-color: #d4a017;
+}
+.pf-row.pf-info {
+  border-color: #8aa1b5;
+  background: #f4f7fa;
+}
+.pf-ico {
+  flex: none;
+}
+.pf-kind {
+  flex: none;
+  font-weight: 600;
+  min-width: 7em;
+}
+.pf-msg {
+  flex: 1;
+  line-height: 1.45;
+}
+.pf-badge {
+  border: 0;
+  border-radius: 10px;
+  padding: 1px 8px;
+  margin-inline-end: 6px;
+  background: #fbefc9;
+  color: #7a5a00;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.pf-badge.err {
+  background: #f8d7d2;
+  color: #8e2418;
+}
+.pp-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+}
+.pp-bar {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.pp-info {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.pp-issues {
+  font-size: 12.5px;
+  color: #8a5a00;
+}
+.pp-issues .ok {
+  color: #2d7a3a;
+}
+.pp-host {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #7d7f84;
+  border-radius: 6px;
+  padding: 14px;
+}
+.pp-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 0 auto 18px;
+  position: relative;
+  flex-direction: row;
+}
+.pp-sheet {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  flex: none;
+}
+.pp-n {
+  position: absolute;
+  bottom: -16px;
+  inset-inline: 0;
+  text-align: center;
+  font-size: 11px;
+  color: #eee;
+}

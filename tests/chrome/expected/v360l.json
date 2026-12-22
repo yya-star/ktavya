@@ -1,0 +1,24 @@
+{
+ "start": [
+  "all",
+  "not all"
+ ],
+ "labRules": true,
+ "tab": true,
+ "on": {
+  "media": [
+   "not all",
+   "all"
+  ],
+  "pref": true,
+  "bodyClass": true
+ },
+ "backEnabled": true,
+ "back": {
+  "media": [
+   "all",
+   "not all"
+  ],
+  "pref": false
+ }
+}
