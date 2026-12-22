@@ -1,0 +1,220 @@
+/* מעטפת במסך בלבד. אין לשנות את משתני הנייר/הגופן ברמת המסמך.
+   המראה הניסיוני נטען מאוחר בקובץ הבנוי; ספציפיות המתג שומרת על הקדימות. */
+@media screen {
+  body.visual-surfaces {
+    --v-surface: #ffffff;
+    --v-raised: #f7f9fc;
+    --v-canvas: #e8eef5;
+    --v-line: #d3deea;
+    --v-control-line: #75879c;
+    --v-ink: #192d45;
+    --v-muted: #52677f;
+    --v-accent: #185abd;
+    --v-hover: #edf3fc;
+    --v-selected: #e5efff;
+    --v-action: #185abd;
+    --v-action-hover: #124b9e;
+    --v-on-action: #fff;
+  }
+  body.visual-surfaces:not(.look-office):not(.theme-dark):not(.theme-sepia),
+  body.visual-surfaces.theme-sepia {
+    --v-surface: #faf3e4;
+    --v-raised: #f2e8d6;
+    --v-canvas: #e4d9c3;
+    --v-line: #d4c3a5;
+    --v-control-line: #877354;
+    --v-ink: #352e23;
+    --v-muted: #6b5c47;
+    --v-accent: #784d1f;
+    --v-hover: #f1e3ce;
+    --v-selected: #ecdbbf;
+    --v-action: #784d1f;
+    --v-action-hover: #624015;
+  }
+  body.visual-surfaces.theme-dark {
+    --v-surface: #1d2939;
+    --v-raised: #263648;
+    --v-canvas: #111c2a;
+    --v-line: #50647b;
+    --v-control-line: #8297af;
+    --v-ink: #eaf0fa;
+    --v-muted: #b7c7dc;
+    --v-accent: #99c3ff;
+    --v-hover: #30445f;
+    --v-selected: #283f5f;
+    --v-action: #234f91;
+    --v-action-hover: #2d5da3;
+    --v-on-action: #fff;
+  }
+
+  /* הגדרות משתנים מקומיות לרכיבי המעטפת בלבד, ובכל אחת משלוש הערכות.
+     --paper נשאר מחוץ לרשימה כדי שהדוגמאות והדפים לא יחליפו צבע. */
+  body.visual-surfaces:is(
+      .look-office:not(.theme-dark):not(.theme-sepia),
+      :where(.theme-dark, .theme-sepia),
+      :not(.look-office)
+    )
+    :is(
+      .titlebar,
+      .ribbon-tabs,
+      .ribbon,
+      .status,
+      .outline,
+      .side-handle,
+      .pages-head,
+      .note-strip,
+      .dlg:not(.pp-dlg, .layout-trial),
+      .menu,
+      .palette,
+      .sg-pop,
+      .backstage,
+      .fp-box,
+      .findbar,
+      .toast
+    ) {
+    --ui-surface: var(--v-surface);
+    --ui-raised: var(--v-raised);
+    --ui-canvas: var(--v-canvas);
+    --ui-chrome: var(--v-raised);
+    --ui-line: var(--v-line);
+    --ui-ink: var(--v-ink);
+    --ui-muted: var(--v-muted);
+    --ui-accent: var(--v-accent);
+    --ui-hover: var(--v-hover);
+    --ui-selected: var(--v-selected);
+    --ui-action: var(--v-action);
+    --ui-action-hover: var(--v-action-hover);
+    --ui-on-action: var(--v-on-action);
+    --ui-shadow: 0 8px 24px #142b3820, 0 1px 3px #142b3810;
+    --panel: var(--v-surface);
+    --bg: var(--v-raised);
+    --line: var(--v-line);
+    --ink: var(--v-ink);
+    --muted: var(--v-muted);
+    --acc: var(--v-accent);
+    --acc2: var(--v-accent);
+    --acc-soft: var(--v-hover);
+    --sel: var(--v-selected);
+    --field: var(--v-raised);
+    --field-ink: var(--v-ink);
+    --pop: var(--v-surface);
+    --pop-line: var(--v-line);
+    color: var(--v-ink);
+    accent-color: var(--v-accent);
+  }
+  body.visual-surfaces:is(
+      .look-office:not(.theme-dark):not(.theme-sepia),
+      :where(.theme-dark, .theme-sepia),
+      :not(.look-office)
+    )
+    :is(
+      .titlebar,
+      .ribbon-tabs,
+      .ribbon,
+      .status,
+      .outline,
+      .side-handle,
+      .pages-head,
+      .note-strip,
+      .menu,
+      .palette,
+      .sg-pop,
+      .backstage,
+      .fp-box,
+      .findbar,
+      .toast
+    ) {
+    /* אין כאן משטח מסמך. חלונות ודוגמאות העיצוב אינם מאמצים ערך נייר זה. */
+    --paper: var(--v-surface);
+  }
+  body.visual-surfaces :is(.menu, .palette, .fp-box, .findbar, .dlg:not(.pp-dlg, .layout-trial), .backstage) {
+    background-color: var(--v-surface);
+    border-color: var(--v-line);
+    color: var(--v-ink);
+  }
+  body.visual-surfaces .dlg-head h2 {
+    color: var(--v-ink);
+  }
+  body.visual-surfaces
+    :is(.dlg, .menu, .palette, .fp-box, .findbar, .backstage, .outline)
+    :is(button.btn:not(.pri), input:not([type='checkbox']):not([type='radio']):not([type='color']), select, textarea) {
+    background-color: var(--v-raised);
+    color: var(--v-ink);
+    border-color: var(--v-control-line);
+  }
+  body.visual-surfaces
+    :is(.ribbon, .ribbon-tabs, .pages-head)
+    :is(.rsel, .ribbon-narrow-tabs, .ribbon-narrow-groups, .rsize-box, .tpl-sel) {
+    background-color: var(--v-surface);
+    color: var(--v-ink);
+    border-color: var(--v-control-line);
+  }
+  body.visual-surfaces
+    :is(.dlg, .backstage, .status)
+    :is(.btn.pri, .bn-scope button.on, .view-seg .seg.on, .note-open-seg .seg.on, .rc-tab.active) {
+    background-color: var(--v-action);
+    color: var(--v-on-action);
+    border-color: var(--v-action);
+  }
+  body.visual-surfaces :is(.dlg, .backstage) .btn.pri:not(:disabled):hover {
+    background-color: var(--v-action-hover);
+    border-color: var(--v-action-hover);
+  }
+  body.visual-surfaces :is(.dlg, .menu, .palette, .backstage, .outline) .btn.danger {
+    color: #9d2525;
+  }
+  body.visual-surfaces.theme-dark :is(.dlg, .menu, .palette, .backstage, .outline) .btn.danger {
+    color: #ffb4ab;
+  }
+  body.visual-surfaces .dlg.settings .set-content .settings-sections button.btn[aria-pressed='true'],
+  body.visual-surfaces .dlg .style-filter button[aria-pressed='true'] {
+    /* 14-settings-sections.css משתמש ב-important לצבע הקודם. */
+    background: var(--v-action) !important;
+    color: var(--v-on-action);
+    border-color: var(--v-action);
+  }
+  body.visual-surfaces
+    :is(
+      .palette,
+      .menu,
+      .fp-box,
+      .findbar,
+      .dlg,
+      .outline,
+      .ribbon,
+      .ribbon-tabs,
+      .titlebar,
+      .status,
+      .pages-head,
+      .backstage
+    )
+    :is(button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--v-accent);
+    outline-offset: -2px;
+  }
+
+  /* דוגמה של טקסט מודפס בסטטוס כהה נשארת עם נייר ודיו קריאים. */
+  body.visual-surfaces.theme-dark .dlg .style-preview-box {
+    background-color: #f6f2ea;
+    color: #252c30;
+  }
+  body.visual-surfaces.theme-dark
+    .dlg
+    .style-preview-box
+    :is(.style-specimen, .next-sample, .style-preview-note, .style-preview-choice) {
+    color: #252c30;
+  }
+}
+@media screen and (forced-colors: active) {
+  body.visual-surfaces
+    :is(.dlg, .palette, .menu, .outline, .ribbon, .ribbon-tabs, .titlebar, .status, .pages-head, .backstage)
+    :focus-visible {
+    outline-color: Highlight;
+  }
+  body.visual-surfaces .dlg.settings .set-content .settings-sections button.btn[aria-pressed='true'],
+  body.visual-surfaces .dlg .style-filter button[aria-pressed='true'] {
+    background: Highlight !important;
+    color: HighlightText;
+    border-color: HighlightText;
+  }
+}

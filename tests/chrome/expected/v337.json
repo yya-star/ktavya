@@ -1,0 +1,16 @@
+{
+ "on": true,
+ "noneWhileTyping": true,
+ "rules": true,
+ "equal": true,
+ "browserUneven": true,
+ "notInMeasure": true,
+ "settingOff": true,
+ "settingBack": true,
+ "heights": true,
+ "dlgCheck": true,
+ "wordOneSect": true,
+ "wordChanges": true,
+ "wordBack": true,
+ "errs": 0
+}

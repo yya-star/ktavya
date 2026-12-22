@@ -1,0 +1,39 @@
+{
+ "first": {
+  "asked": [
+   "otz",
+   "nope"
+  ],
+  "installed": true,
+  "folder": true,
+  "granted": [
+   "read",
+   "helper"
+  ],
+  "nope": false
+ },
+ "helper": {
+  "got": {
+   "ref": "שו״ע או״ח א"
+  },
+  "by": "otz"
+ },
+ "calls": [
+  "otz:lookup"
+ ],
+ "again": [],
+ "update": {
+  "asked": [
+   "otz:update"
+  ],
+  "granted": [
+   "read",
+   "helper",
+   "edit"
+  ],
+  "version": "2"
+ },
+ "removed": true,
+ "picked": "תוסף עם חלק מקומי מותקן רק במתקין שלו",
+ "noLauncher": "החלק המקומי של התוסף זמין רק ברושם המותקן"
+}

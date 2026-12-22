@@ -1,0 +1,55 @@
+{
+ "out": [
+  [
+   "heading",
+   "",
+   "כותרת",
+   "",
+   ""
+  ],
+  [
+   "paragraph",
+   "",
+   "טקסט אדום מודגש גדולהערת שוליי",
+   "",
+   "color#c00000,highlight#fff2a8,size18"
+  ],
+  [
+   "image",
+   "",
+   "",
+   "50:data:image/png;base64,",
+   ""
+  ],
+  [
+   "page_break",
+   "",
+   "",
+   "",
+   ""
+  ],
+  [
+   "paragraph",
+   "ltr",
+   "English paragraph here",
+   "",
+   ""
+  ],
+  [
+   "paragraph",
+   "",
+   "אחרי מעבר עמוד",
+   "",
+   ""
+  ]
+ ],
+ "counts": {
+  "footnotes": 1,
+  "endnotes": 0,
+  "tables": 0,
+  "images": 1,
+  "pageBreaks": 1
+ },
+ "warnings": [],
+ "title": "מחברת כתיבה"
+}

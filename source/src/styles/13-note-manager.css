@@ -1,0 +1,164 @@
+/* מעטפת הגדרות מערכות הביאורים, לא דפי המסמך */
+.look-lab .dlg.settings .sys-manager .sys-search {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  color: var(--ui-ink);
+  background: var(--ui-surface);
+  box-sizing: border-box;
+  font: inherit;
+}
+.look-lab .sys-manager .sys-empty {
+  font-size: 11px;
+  margin: 2px 3px 5px;
+}
+.look-lab .sys-manager .sys-item[hidden] {
+  display: none !important;
+}
+.look-lab .sys-manager .sys-count {
+  color: var(--muted);
+  margin-top: 2px;
+  font-size: 10px;
+}
+.look-lab .sys-manager .sys-item.cur {
+  box-shadow: inset -3px 0 var(--ui-accent, var(--acc));
+}
+.look-lab .sys-manager .sys-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--ui-line);
+  padding: 3px 0 9px;
+  margin-bottom: 10px;
+}
+.look-lab .sys-manager .sys-heading-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+.look-lab .sys-manager .sys-heading-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.look-lab .sys-sample {
+  border: 1px solid var(--ui-line);
+  background: var(--ui-raised);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+.look-lab .sys-sample-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.look-lab .sys-sample-head small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.look-lab .sys-sample-paper {
+  background: #fffefa;
+  color: #252c30;
+  border: 1px solid #d8d9d4;
+  padding: 9px 13px;
+  border-radius: 5px;
+  font-family: 'Frank Ruhl Libre', 'Noto Serif Hebrew', serif;
+}
+.look-lab .sys-sample-body {
+  font-size: 17px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.look-lab .sys-sample-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-inline: auto;
+  min-height: 5px;
+  font: 11px var(--ui-font);
+}
+.look-lab .sys-sample-divider[hidden] {
+  display: none;
+}
+.look-lab .sys-sample-divider::before,
+.look-lab .sys-sample-divider::after {
+  content: '';
+  flex: 1;
+  border-top: var(--rule-size, 1px) solid currentColor;
+}
+.look-lab .sys-sample-divider[data-rule='short'] {
+  margin-inline: 0 auto;
+}
+.look-lab .sys-sample-divider[data-rule='double']::before,
+.look-lab .sys-sample-divider[data-rule='double']::after {
+  border-top: max(3px, calc(var(--rule-size) * 3)) double currentColor;
+}
+.look-lab .sys-sample-divider[data-rule='thickthin']::before,
+.look-lab .sys-sample-divider[data-rule='thickthin']::after {
+  height: 3px;
+  border-bottom: 1px solid currentColor;
+}
+.look-lab .sys-sample-divider:is([data-rule='orn'], [data-rule='stars'], [data-rule='dots'])::before,
+.look-lab .sys-sample-divider:is([data-rule='orn'], [data-rule='stars'], [data-rule='dots'])::after {
+  border: 0;
+}
+.look-lab .sys-sample-note {
+  font-size: 14px;
+  text-align: justify;
+  line-height: 1.4;
+  column-gap: 10px;
+}
+.look-lab .sys-key-warning {
+  font-size: 12px;
+  color: var(--ui-ink);
+  border-inline-start: 3px solid #b38744;
+  padding: 4px 8px;
+  margin-top: 8px;
+}
+.look-lab .dlg.settings .sys-form-tabbed .inner-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.look-lab .dlg.settings .sys-form-tabbed .inner-tabs-box .frm {
+  min-height: 0;
+  grid-template-columns: minmax(100px, 36%) minmax(0, 1fr);
+}
+.look-lab .dlg.settings .sys-form-tabbed .inner-tabs-box .frm > .l {
+  align-self: center;
+}
+.look-lab .dlg.settings .sys-form-tabbed .frm[hidden] {
+  display: none !important;
+}
+.look-lab .dlg.settings .sys-manager .sys-detail {
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  .look-lab .dlg.settings .sys-manager .sys-list {
+    position: static;
+    max-height: 205px;
+  }
+  .look-lab .dlg.settings .sys-manager .sys-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+@media (max-width: 540px) {
+  .look-lab .dlg.settings .sys-form-tabbed .inner-tabs-box .frm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* גבול מסך ב-RTL: מודאל אינו מזיז את חלון היישום הצידה. */
+@media (min-width: 1220px) {
+  .look-lab .dlg.settings .sys-form-tabbed .inner-tabs-box .frm {
+    grid-template-columns: minmax(105px, 18%) minmax(0, 1fr) minmax(105px, 18%) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+}

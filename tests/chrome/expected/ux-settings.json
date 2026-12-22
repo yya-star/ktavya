@@ -1,0 +1,14 @@
+{
+ "savedMargin": 49,
+ "option": "הזחה מיוחדת",
+ "shortcut": "save",
+ "notExecuted": true,
+ "printSection": [
+  "הדפסה",
+  "הדפסה רגילה",
+  "בדיקת שמות קדושים"
+ ],
+ "keyboard": true,
+ "rollback": true,
+ "hiddenStyle": true
+}

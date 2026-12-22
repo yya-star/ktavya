@@ -1,0 +1,122 @@
+// @ts-check
+// תמונות, תיבות טקסט ואובייקטים בקריאת Word (הוצא מ־read.js כדי שיישאר קטן; בלי שינוי בהתנהגות).
+// c – ההקשר של readDocx: { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text }
+import { schema } from '../../doc/schema.js'
+import { newId } from '../../util.js'
+import { boxLayers } from '../../word/wordobjects.js'
+import { child, imageSizes, word } from './parts.js'
+
+// מצב Word – ציור או תיבת טקסט ליד טקסט נשמרים כמו שהם (word_object), כדי שעריכת הטקסט שלידם לא תפגע בהם.
+// מחזיר null כשהאובייקט לא מהסוג הזה (והקריאה ממשיכה כרגיל)
+export function wordObjectInline(node, c) {
+  const { W, images, counts, xmlOf } = c
+
+  const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]
+  const pic = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
+  const rns = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const src = pic && images.get(pic.getAttributeNS(rns, 'embed') || pic.getAttributeNS(rns, 'id'))
+  let owner = node.parentNode
+  while (owner && !word(owner, 'p')) owner = owner.parentNode
+  const mixed =
+    owner && [...owner.getElementsByTagNameNS('*', 't')].some(t => !node.contains(t) && t.textContent.trim())
+  if (box || (mixed && src)) {
+    const key = newId('obj'),
+      extent = node.getElementsByTagNameNS('*', 'extent')[0]
+    const paras = box
+      ? [...box.getElementsByTagNameNS('*', 'p')].map(p =>
+          [...p.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('')
+        )
+      : []
+    const label = box
+      ? paras.join('\n')
+      : node.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr') || 'תמונה'
+    if (box) {
+      const first = boxLayers(node)[0]
+      if (first) W.boxTexts[key] = first.map(row => row.map(t => t.textContent))
+    }
+    const raw = xmlOf(node)
+    const props = word(node.parentNode, 'r') && child(node.parentNode, 'rPr')
+    W.objects[key] = word(node.parentNode, 'r') ? '<w:r>' + (props ? xmlOf(props) : '') + raw + '</w:r>' : raw
+    if (src && !box) counts.images = (counts.images || 0) + 1
+    return [
+      schema.nodes.word_object.create({
+        key,
+        label,
+        src: box ? '' : src,
+        w: Number(extent?.getAttribute('cx') || 0) / 36000,
+        h: Number(extent?.getAttribute('cy') || 0) / 36000
+      })
+    ]
+  }
+  return null
+}
+
+// תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
+export function drawingInline(node, marks, inNote, c) {
+  const { images, counts, warnings, textW, inline, line, text } = c
+
+  const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
+  const rid =
+    blip &&
+    (blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') ||
+      blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'))
+  const src = rid && images.get(rid)
+  if (src && !inNote) {
+    const cx = +(node.getElementsByTagNameNS('*', 'extent')[0]?.getAttribute('cx') || 0)
+    const width = cx ? Math.max(10, Math.min(100, Math.round((cx / textW) * 100))) : 60
+    counts.images = (counts.images || 0) + 1
+    // חיתוך, עטיפה, עיגון לראש/תחתית העמוד וכיתוב (descr)
+    const a = { id: newId(), src, width }
+    const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
+    if (rect)
+      for (const [k, n] of [
+        ['cropL', 'l'],
+        ['cropT', 't'],
+        ['cropR', 'r'],
+        ['cropB', 'b']
+      ]) {
+        const v = +(rect.getAttribute(n) || 0) / 1000
+        if (v > 0 && v < 90) a[k] = Math.round(v * 10) / 10
+      }
+    const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+    if (anchor) {
+      const vAl = anchor
+        .getElementsByTagNameNS('*', 'positionV')[0]
+        ?.getElementsByTagNameNS('*', 'align')[0]?.textContent
+      const hAl = anchor
+        .getElementsByTagNameNS('*', 'positionH')[0]
+        ?.getElementsByTagNameNS('*', 'align')[0]?.textContent
+      if (hAl === 'left' || hAl === 'right' || hAl === 'center') a.align = hAl
+      if ((vAl === 'top' || vAl === 'bottom') && anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0])
+        a.anchor = vAl
+      else if (
+        anchor.getElementsByTagNameNS('*', 'wrapSquare')[0] ||
+        anchor.getElementsByTagNameNS('*', 'wrapTight')[0]
+      ) {
+        a.wrap = 'around'
+        if (a.align === 'center') a.align = 'right'
+      }
+      const d = anchor.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr')
+      if (d) a.caption = d
+    }
+    const sz = imageSizes.get(src)
+    if (sz && sz[0]) {
+      a.natW = sz[0]
+      a.natH = sz[1]
+    }
+    return [{ split: 'image', node: schema.nodes.image.create(a) }]
+  }
+  // תיבת טקסט – הטקסט שלה נכנס במקומה (קודם: ציון "[תמונה או אובייקט]", ולעתים פעמיים)
+  const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]
+  if (box) {
+    warnings.add('הטקסט של תיבות טקסט יובא במקומן כטקסט רגיל.')
+    const paras = Array.from(box.getElementsByTagNameNS(box.namespaceURI, 'p'))
+    return paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, marks, inNote)])
+  }
+  warnings.add(
+    inNote
+      ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.'
+      : 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.'
+  )
+  return [text('[תמונה או אובייקט]')]
+}

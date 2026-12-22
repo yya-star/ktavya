@@ -1,0 +1,34 @@
+{
+ "saved": {
+  "base": "mb",
+  "roles": "main0 ext0 source0 foot0 end0 side0 ",
+  "inUse": "הספר שלי"
+ },
+ "key": true,
+ "other": {
+  "cols": 3,
+  "last": true,
+  "side": 0.3,
+  "tpl": "mb",
+  "name": "הספר שלי"
+ },
+ "allAssigned": true,
+ "sa": {
+  "tpl": "sa",
+  "mine": false
+ },
+ "back": {
+  "cols": 3,
+  "name": "הספר שלי"
+ },
+ "ribbonOption": true,
+ "imported": [
+  "הספר שלי (2)"
+ ],
+ "bad": "קובץ התבנית אינו תקין: סוג העימוד",
+ "newDoc": {
+  "name": "הספר שלי",
+  "cols": 3
+ },
+ "left": 0
+}

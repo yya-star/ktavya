@@ -1,0 +1,9 @@
+{
+ "labels": "{\"undo\":{\"name\":\"img src=x onerror=\\\"window.__pwn++\\\"\"},\"redo\":{\"icon\":\"img src=x onerror=\\\"window.__pwn++\\\"\"},\"save\":{\"name\":\"img src=x onerror=\\\"window.__pwn++\\\"\",\"icon\":\"★\"},\"mark_bold\":{\"name\":\"מודגש שלי\",\"icon\":\"✎\"},\"copy\":{}}",
+ "noAngle": true,
+ "copyDropped": true,
+ "injectedImg": 0,
+ "normalIcon": true,
+ "directAsText": true,
+ "pwn": 0
+}

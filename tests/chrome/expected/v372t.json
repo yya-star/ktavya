@@ -1,0 +1,14 @@
+{
+ "mb": {
+  "tpl": "mb",
+  "cols": 2,
+  "gap": 6,
+  "rule": true
+ },
+ "sa": {
+  "tpl": "sa",
+  "cols": 2
+ },
+ "backToMb": 3,
+ "bookTemplateCols": 1
+}

@@ -1,0 +1,36 @@
+{
+ "print": {
+  "head": {
+   "david": true,
+   "size": "13pt"
+  },
+  "num": {
+   "david": true,
+   "size": "13pt"
+  }
+ },
+ "sheet": {
+  "david": true,
+  "size": "13pt"
+ },
+ "plain": {
+  "david": false,
+  "size": ""
+ },
+ "book": {
+  "head": {
+   "david": true,
+   "size": "13pt"
+  },
+  "num": {
+   "david": true,
+   "size": "13pt"
+  }
+ },
+ "word": true,
+ "dialog": true,
+ "applied": {
+  "font": true,
+  "size": 12
+ }
+}

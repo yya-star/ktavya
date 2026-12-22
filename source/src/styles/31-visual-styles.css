@@ -1,0 +1,225 @@
+/* הבחירה, טיוטת הסגנון והדוגמה נשארות באותו עורך גם כאשר הרוחב משתנה. */
+@media screen {
+  body.visual-styles .dlg.style-manager:has(.style-ed) {
+    width: min(1220px, 96vw);
+    height: min(760px, 92vh);
+  }
+  body.visual-styles .dlg.style-manager .sm-workspace {
+    grid-template-columns: clamp(240px, 22vw, 272px) minmax(0, 1fr);
+    min-width: 0;
+  }
+  body.visual-styles .dlg.style-manager :is(.sm-sidebar, .sm-footer) {
+    background-color: var(--v-raised, var(--panel));
+  }
+  body.visual-styles .dlg.style-manager .sm-sidebar {
+    gap: 8px;
+    padding: 12px;
+  }
+  body.visual-styles .dlg.style-manager :is(.sm-search, .sm-kind) {
+    min-width: 0;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--v-control-line, var(--line));
+    border-radius: 5px;
+    font-size: 14px;
+    color: var(--v-ink, var(--field-ink));
+    background: var(--v-surface, var(--field));
+  }
+  body.visual-styles .dlg.style-manager .sm-only {
+    min-height: 28px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  body.visual-styles .dlg.style-manager .sm-row {
+    padding: 6px 8px;
+    gap: 2px;
+    border-inline-start: 3px solid transparent;
+    border-radius: 5px;
+  }
+  body.visual-styles .dlg.style-manager .sm-row:not(.active):hover {
+    background-color: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-styles .dlg.style-manager .sm-row.active {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-selected, var(--acc-soft));
+    border-color: transparent;
+    border-inline-start-color: var(--v-accent, var(--ink));
+    box-shadow: none;
+  }
+  body.visual-styles .dlg.style-manager .sm-used {
+    font-size: 12px;
+    color: var(--v-accent, var(--ink));
+  }
+  body.visual-styles .dlg.style-manager .sm-detail {
+    background-color: var(--v-surface, var(--panel));
+  }
+  body.visual-styles .dlg.style-manager .sm-head {
+    padding: 10px 16px;
+    gap: 6px 12px;
+    overflow-wrap: anywhere;
+  }
+  body.visual-styles .dlg.style-manager .sm-title {
+    font-size: 20px;
+    line-height: 1.25;
+    margin: 2px 0 0;
+  }
+  body.visual-styles .dlg.style-manager .sm-filter-alert:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 4px 8px;
+    padding: 4px 8px;
+    border-inline-start: 3px solid var(--v-accent, var(--ink));
+    background: var(--v-selected, var(--acc-soft));
+  }
+  body.visual-styles .dlg.style-manager .sm-filter-alert .sm-count {
+    display: block;
+    color: var(--v-ink, var(--ink));
+    line-height: 1.4;
+    font-size: 13px;
+  }
+  body.visual-styles .dlg.style-manager .sm-filter-alert .btn {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  body.visual-styles .dlg.style-manager .sm-editor {
+    padding: 12px 16px;
+    min-width: 0;
+  }
+  body.visual-styles .dlg.style-manager .style-ed {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 320px);
+    gap: 12px 16px;
+    align-items: start;
+  }
+  body.visual-styles .dlg.style-manager .style-ed .frm {
+    align-content: start;
+    min-height: 0;
+    gap: 6px 10px;
+  }
+  body.visual-styles .dlg.style-manager .style-ed .frm > .l {
+    color: var(--v-ink, var(--ink));
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  body.visual-styles .dlg.style-manager .style-ed .frm > :is(select, input[type='text'], input[type='number']) {
+    height: 32px;
+    font-size: 14px;
+    min-width: 0;
+    max-width: min(100%, 320px);
+  }
+  body.visual-styles .dlg.style-manager .style-ed > .style-preview-box {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-width: 0;
+    min-height: 0;
+    overflow-wrap: anywhere;
+    padding: 12px;
+    border-radius: 6px;
+    /* הדוגמה בלבד נראית כמו הנייר בגרסה המודפסת. */
+    background: var(--paper);
+    color: #252c30;
+  }
+  body.visual-styles
+    .dlg.style-manager
+    .style-preview-box
+    :is(.style-preview-note, .style-preview-choice, .next-sample) {
+    color: #475763;
+    font-size: 12px;
+  }
+  body.visual-styles .dlg.style-manager .sm-preview-toggle {
+    display: none;
+  }
+  body.visual-styles .dlg.style-manager :is(.sm-footer, .sm-save) {
+    padding: 8px 12px;
+  }
+  body.visual-styles .dlg.style-manager .btn {
+    min-height: 28px;
+    font-size: 13px;
+  }
+  body.visual-styles .dlg.style-manager .sm-save .btn {
+    min-height: 32px;
+    font-size: 14px;
+  }
+  body.visual-styles .dlg.style-manager .sm-save .pri {
+    font-weight: 600;
+  }
+  body.visual-styles .dlg.style-manager .sm-status.pending {
+    color: var(--v-accent, var(--ink));
+  }
+  @media (max-width: 1000px) {
+    body.visual-styles .dlg.style-manager .style-ed {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    body.visual-styles .dlg.style-manager .style-ed > .sm-preview-toggle {
+      display: block;
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: start;
+    }
+    body.visual-styles .dlg.style-manager .sm-preview-toggle::after {
+      content: ' ▾';
+    }
+    body.visual-styles .dlg.style-manager .sm-preview-toggle[aria-expanded='true']::after {
+      content: ' ▴';
+    }
+    body.visual-styles .dlg.style-manager .sm-preview-toggle[aria-expanded='false'] + .style-preview-box {
+      display: none;
+    }
+    body.visual-styles .dlg.style-manager .style-ed > .style-preview-box {
+      position: static;
+      grid-row: 3;
+      grid-column: 1;
+    }
+    body.visual-styles .dlg.style-manager .style-ed-main {
+      grid-row: 4;
+    }
+    body.visual-styles .dlg.style-manager :is(.sm-save, .sm-footer, .sm-head, .sm-editor) {
+      padding: 8px 10px;
+    }
+  }
+  @media (max-width: 680px) {
+    body.visual-styles .dlg.style-manager .sm-workspace {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(168px, 32%) minmax(0, 1fr) auto;
+    }
+    body.visual-styles .dlg.style-manager .sm-sidebar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(60px, 1fr);
+      gap: 4px 8px;
+      padding: 6px 8px;
+    }
+    body.visual-styles .dlg.style-manager .sm-sidebar .sm-list {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      min-height: 0;
+    }
+    body.visual-styles .dlg.style-manager .sm-sidebar > .btn {
+      font-size: 12px;
+    }
+    body.visual-styles .dlg.style-manager .sm-title {
+      font-size: 18px;
+    }
+    body.visual-styles .dlg.style-manager .style-options {
+      flex-wrap: wrap;
+    }
+    body.visual-styles .dlg.style-manager .sm-editor {
+      min-height: 100px;
+    }
+    body.visual-styles .dlg.style-manager .sm-detail {
+      overflow: auto;
+    }
+  }
+  @media (max-width: 450px) {
+    body.visual-styles .dlg.style-manager .style-ed .frm {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    body.visual-styles .dlg.style-manager .sm-filter-alert:not([hidden]) {
+      flex-wrap: wrap;
+    }
+  }
+}

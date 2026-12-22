@@ -1,0 +1,10 @@
+{
+ "pref": false,
+ "optHidden": true,
+ "ribbon": false,
+ "on": {
+  "optHidden": false,
+  "label": "✎ כתיבה על הדף",
+  "ribbon": true
+ }
+}

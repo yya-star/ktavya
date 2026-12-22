@@ -1,0 +1,20 @@
+{
+ "ours": [
+  "ראשון",
+  "שני"
+ ],
+ "allChecked": true,
+ "buttons": [
+  "שמירת המסומנים ויציאה",
+  "יציאה בלי לשמור",
+  "ביטול"
+ ],
+ "result": true,
+ "closed": true,
+ "savedFirst": true,
+ "savedSecond": false,
+ "dirty": {
+  "first": false,
+  "second": true
+ }
+}

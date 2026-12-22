@@ -1,0 +1,52 @@
+{
+ "heading1Deco": "plain",
+ "printMode": "book",
+ "printLayoutWriting": {
+  "on": true,
+  "writing": false
+ },
+ "afterTorani": {
+  "printMode": "book",
+  "writing": false
+ },
+ "plain": [
+  "ט״ו",
+  "ט״ז",
+  "קט״ו",
+  "ר״ע",
+  "רע״ב",
+  "רצ״ח",
+  "ש״ד",
+  "שמ״ד",
+  "תר״ע",
+  "תרצ״ח",
+  "תש״ד",
+  "תשמ״ד",
+  "ה׳תשמ״ד"
+ ],
+ "reordered": [
+  "ט״ו",
+  "ט״ז",
+  "קט״ו",
+  "ע״ר",
+  "ער״ב",
+  "רח״צ",
+  "ד״ש",
+  "שד״מ",
+  "תע״ר",
+  "תרח״צ",
+  "תד״ש",
+  "תשד״מ",
+  "ה׳תשד״מ"
+ ],
+ "newDoc": {
+  "footerEdge": 7,
+  "colGap": 8
+ },
+ "afterSwitch": {
+  "footerEdge": 7,
+  "colGap": 8
+ },
+ "toraniCols": "2",
+ "errors": 0
+}

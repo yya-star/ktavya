@@ -1,0 +1,24 @@
+{
+ "defaults": [
+  "visible",
+  "button"
+ ],
+ "partialAtOpen": true,
+ "fewPages": true,
+ "markedStale": true,
+ "typedLayout": true,
+ "skipAfterLaid": true,
+ "scrollMore": true,
+ "fullOnClick": true,
+ "manyPages": true,
+ "convergedFull": true,
+ "noOldTail": true,
+ "partialAgain": true,
+ "oldTail": true,
+ "totalKept": true,
+ "pauseNotYet": true,
+ "pauseLater": true,
+ "saveNotYet": true,
+ "saveLayout": true,
+ "scopeAll": true
+}

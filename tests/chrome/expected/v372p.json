@@ -1,0 +1,53 @@
+{
+ "defaults": {
+  "newDoc": 2,
+  "existing": 1
+ },
+ "choice": {
+  "paginate": "basic",
+  "basic": true,
+  "printPages": false,
+  "layoutKept": true
+ },
+ "back": {
+  "paginate": null,
+  "printPages": true
+ },
+ "sections": [
+  "מדור 1:bottom:2:false",
+  "מדור 2:bottom:2:false",
+  "מדור 3:bottom:2:false",
+  "הערות סוף:end:1:false",
+  "כותרת צד:margin:1:false",
+  "הערות שוליים:bottom:2:false"
+ ],
+ "withSys": [
+  "מדור 1:bottom:2:true"
+ ],
+ "runIn": {
+  "pages": 1,
+  "notes": 12,
+  "runin": 8,
+  "areas": [
+   "מדור 1:2",
+   "הערות שוליים:2"
+  ]
+ },
+ "plain": {
+  "pages": 1,
+  "notes": 12,
+  "runin": 0,
+  "areas": [
+   "מדור 1:2",
+   "הערות שוליים:2"
+  ]
+ },
+ "oneCol": [
+  "מדור 1:1",
+  "הערות שוליים:2"
+ ],
+ "headSpan": {
+  "basic": 0,
+  "regular": 1
+ }
+}

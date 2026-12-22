@@ -1,0 +1,271 @@
+// הפיכת המסמך לקבוצות של רשומות זרימה: גוף כל פסקה וביאוריה לפי נתיב (ימין, שמאל, תחתון, שוליים, סוף)
+import { colsFor } from '../../doc/sections.js'
+import { listLabels, leadRange } from '../../editor/plugins.js'
+import { elem, boundaries } from './stream.js'
+import { Bidi } from '../../editor/bidi.js'
+import { sideConf, styleSide, decorateRule, ruleStyle } from '../../doc/notelook.js'
+import { ctxSpaceMap } from '../../doc/ctxspace.js'
+import { headingStart } from '../../doc/pagerules.js'
+
+// מדור "ברצף" (sec.runIn): כל ביאור ממשיך באותה שורה אחרי הקודם, כמו במשנה ברורה. בכל העמוד – לא בשוליים.
+// FlowRecords.runIn – הגדרה ב"למפתחים" (layout/adaptive.js); כבוי – כל ביאור בשורה חדשה, כמו קודם
+// מדור עם הזחת שורה שנייה או שורה אחרונה במרכז – כל ביאור פסקה משלו, ולכן לא ברצף
+const runInSec = (sec, system) =>
+  !!sec &&
+  !!sec.runIn &&
+  sec.position !== 'margin' &&
+  sec.position !== 'end' &&
+  !sec.indent2 &&
+  !sec.lastCenter &&
+  !system?.smartIndent &&
+  !system?.lastCenter
+
+export class FlowRecords {
+  static runIn = false
+  static justifyCut = false
+
+  // ctx: {doc, meta, num, ser, sys, sectionFor, template}
+  constructor(ctx) {
+    Object.assign(this, ctx)
+    this.seriesRules =
+      !this.meta.layout.body?.laneBySection &&
+      this.meta.systems.some(
+        s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel
+      )
+    this.expected = new Map() // מפתח יחידה → סוף הטווח שלה (לבדיקת הכיסוי בסוף)
+    this.listInfo = new Map(listLabels(ctx.doc).map(l => [l.pos, l.label]))
+    this.seq = 0
+    this.ctxSpace = ctxSpaceMap(ctx.doc, ctx.meta) // בלי רווח בין פסקאות באותו סגנון
+  }
+
+  // רשומה: מפתח, נקודות חיתוך אפשריות, ו־render(from,to) שמצייר קטע
+  // float: תמונה בעטיפת טקסט שמצוירת בתחילת הקטע הראשון של הפסקה
+  record(n, sec = null, absolute = 0, float = null) {
+    const key = n.attrs.id || 'unit-' + ++this.seq,
+      ends = boundaries(n)
+    this.expected.set(key, ends.at(-1))
+    return {
+      key,
+      ends,
+      note: !!sec,
+      runIn: FlowRecords.runIn && runInSec(sec, sec && this.sys(n.attrs.sys)),
+      attrs: n.attrs,
+      render: (from, to) => this.render(n, sec, absolute, ends.at(-1), key, from, to, float)
+    }
+  }
+
+  render(n, sec, absolute, max, key, from, to, float = null) {
+    const box = elem('div', 'flow-piece')
+    Object.assign(box.dataset, { flowId: key, from: String(from), to: String(to) })
+    const part = n.inlineContent
+      ? n.content.cut(Math.min(from, n.content.size), Math.min(to, n.content.size))
+      : n.content
+    const el = sec ? this.renderNote(n, sec, max, from, to, part) : this.renderBlock(n, absolute, max, from, to, part)
+    if (FlowRecords.runIn && runInSec(sec, this.sys(n.attrs.sys))) {
+      box.classList.add('runin')
+      // קטע שנחתך (ממשיך בעמוד הבא או ברוחב מלא) – השורה האחרונה שלו היא אמצע ביאור ומיושרת לשני הצדדים
+      if (!(FlowRecords.justifyCut && to < max)) el.style.textAlignLast = ''
+    }
+    if (sec && this.seriesRules && sec.position !== 'margin') {
+      box.dataset.series = n.attrs.sys
+      const rule = elem('div', 'pw-sep series-rule')
+      rule.dataset.k = ruleStyle(this.meta, n.attrs.sys)
+      decorateRule(rule, this.sys(n.attrs.sys))
+      box.append(rule)
+    }
+    if (float && !from) {
+      // התמונה צפה בתחילת הפסקה, והקטע גבוה לפחות כמוה
+      const fig = this.ser.serializeNode(float)
+      el.prepend(fig)
+      el.classList.add('has-float')
+      box.classList.add('flow-float')
+    }
+    box.append(Bidi.isolateDOM(el))
+    return box
+  }
+
+  renderNote(n, sec, max, from, to, part) {
+    const { ser, num } = this
+    const system = this.sys(n.attrs.sys),
+      p = elem('div', 'flow-note')
+    p.dataset.nid = n.attrs.id
+    p.style.fontFamily = '"' + String(sec.font).replaceAll('"', '') + '",serif'
+    p.style.fontSize = sec.fontSize + 'pt'
+    p.style.lineHeight = String(sec.lh || 1.45)
+    // הזחת שורה שנייה ושורה אחרונה במרכז – לפי מערכת הביאורים או לפי המדור
+    if (!from && (system.smartIndent || sec.indent2)) p.classList.add('smart-indent')
+    if (to === max && (system.lastCenter || sec.lastCenter)) p.style.textAlignLast = 'center'
+    if (!from) {
+      const label = num.labels.get(n.attrs.id)?.label
+      if (label) p.append(elem('span', 'sl', label + '\u00a0'))
+    }
+    const lead = leadRange(n, sec.lead === 'words' ? sec.leadN : 0, sec.lead === 'until' ? '.' : null)
+    const stop = lead ? Math.min(to, lead.to) : from
+    if (stop > from) {
+      const span = elem('span', 'lead')
+      span.append(ser.serializeFragment(n.content.cut(from, stop)))
+      p.append(span, ser.serializeFragment(n.content.cut(stop, Math.min(to, n.content.size))))
+    } else p.append(ser.serializeFragment(part))
+    if (sec.align && sec.align !== 'justify') p.style.textAlign = sec.align
+    else if (to < max) p.style.textAlignLast = 'justify'
+    if (sec.position === 'margin') {
+      p.classList.add('side-note')
+      styleSide(
+        p,
+        n.attrs.look
+          ? sideConf(this.meta, { look: n.attrs.look })
+          : this.sideLook || (this.sideLook = sideConf(this.meta)),
+        system.color || '#555'
+      )
+    }
+    return p
+  }
+
+  renderBlock(n, absolute, max, from, to, part) {
+    const a = { ...n.attrs }
+    if (from) {
+      a.indent2 = false
+      a.lead = 0
+      a.leadEnd = null
+      a.firstIndent = 0
+      a.spaceBefore = 0
+      a.dropcap = false
+    }
+    const cs = this.ctxSpace.get(n.attrs.id)
+    if (cs) {
+      if (cs.top) a.spaceBefore = 0
+      if (cs.bottom) a.spaceAfter = 0
+    }
+    let src = n.inlineContent ? n.type.create(a, part, n.marks) : n
+    if (n.type.name === 'table' && n.childCount > 1 && (from > 0 || to < max)) {
+      // בהמשך טבלה חוזרת שורת הכותרת (אם השורה הראשונה כולה תאי כותרת)
+      let rows = n.content.cut(from, to)
+      const head = n.firstChild,
+        isHead =
+          head.childCount && [...Array(head.childCount).keys()].every(i => head.child(i).type.name === 'table_header')
+      if (from > 0 && isHead) rows = rows.addToStart(head)
+      src = n.type.create(n.attrs, rows, n.marks)
+    }
+    const el = this.ser.serializeNode(src)
+    if (n.type.name === 'table' && from > 0) el.classList?.add('table-cont')
+    if (el.classList.contains('i2')) {
+      el.classList.add('smart-indent')
+      el.querySelectorAll(':scope > .i2a,:scope > .i2b').forEach(x => x.remove())
+    }
+    if (to < max) {
+      el.style.textAlignLast = 'justify'
+      el.style.marginBottom = 0
+      el.classList.remove('goblet')
+    }
+    if (from) el.querySelector(':scope > .hnum')?.remove()
+    if (n.type.name.includes('list')) {
+      const labels = []
+      n.descendants((child, pos) => {
+        if (child.type.name === 'list_item') labels.push(this.listInfo.get(absolute + 1 + pos))
+      })
+      el.querySelectorAll('li').forEach((li, i) => (li.dataset.label = labels[i] || ''))
+    }
+    return el
+  }
+
+  // נתיב של ביאור לפי מיקום המדור ותבנית העימוד
+  laneFor(s) {
+    const template = this.template
+    if (s.position === 'margin') return 'margin'
+    if (s.position === 'right' || s.position === 'inner') return 'right'
+    if (s.position === 'left' || s.position === 'outer') return 'left'
+    if (template === 'mb' && s.position === 'bottom') return s.id === 'x1' ? 'right' : s.id === 'x2' ? 'left' : 'bottom'
+    if (template === 'parallel' && s.id === 'x1') return 'right'
+    // העימוד הבסיסי (doc/basiclayout.js): אזור תחתון לכל מדור, כמו בפריסת ההדפסה
+    if (this.meta.layout.body?.laneBySection && s.position === 'bottom') return 'b:' + s.id
+    return 'bottom'
+  }
+
+  // קבוצה לכל בלוק בטווח: {body,right,left,bottom,margin,heading}; מעבר עמוד = {break:true}; ביאורי סוף בקבוצה אחרונה
+  groups(range = [0, Infinity]) {
+    const groups = [],
+      endRecords = []
+    const kids = []
+    this.doc.forEach((block, pos, bi) => kids.push([block, pos, bi]))
+    const brk = parity => {
+      if (!groups.length) return
+      if (!groups.at(-1).break) groups.push({ break: true })
+      if (parity) groups.at(-1).parity = parity
+    }
+    let float = null,
+      contCols = null
+    for (let j = 0; j < kids.length; j++) {
+      const [block, pos, bi] = kids[j]
+      if (bi < range[0] || bi >= range[1]) continue
+      const type = block.type.name
+      if (type === 'page_break') {
+        groups.push({ break: true })
+        continue
+      }
+      // מעבר מקטע – גבול בין קטעי עימוד (layout/engine/api.js chapterSegments); מעבר טור בגוף של טור אחד = עמוד חדש
+      // מקטע רציף (באותו עמוד) – מספר טורים חדש מכאן; סגנון פסקה עם טורים משלו גובר (doc/sections.js colsFor)
+      if (type === 'section_break') {
+        if (block.attrs.start === 'continuous') contCols = block.attrs.cols ?? null
+        continue
+      }
+      const cols = colsFor(this.meta, block, contCols)
+      if (type === 'column_break' && cols < 2) {
+        groups.push({ break: true })
+        continue
+      }
+      // ליטוש עמוד: פסקה שמתחילה בעמוד חדש
+      if (block.attrs.breakBefore) brk()
+      // פתיחת פרק; או לפי סגנון הכותרת (doc/pagerules.js) – עמוד חדש / אי־זוגי / זוגי
+      const hs = headingStart(this.meta, block)
+      if (hs) brk(hs === 'page' ? null : hs)
+      // תמונה בעטיפת טקסט נצמדת לפסקה שאחריה
+      if (type === 'image' && block.attrs.wrap === 'around' && block.attrs.anchor === 'para') {
+        const nextBlock = kids[j + 1]
+        if (nextBlock && nextBlock[2] < range[1] && nextBlock[0].isTextblock && !nextBlock[0].attrs.breakBefore) {
+          float = block
+          continue
+        }
+      }
+      // דף שער: עמוד משלו
+      if (type === 'title_page') brk()
+      const group = {
+        body: [this.record(block, null, pos, float)],
+        right: [],
+        left: [],
+        bottom: [],
+        margin: [],
+        heading: type === 'heading',
+        bi,
+        cols
+      }
+      float = null
+      if (type === 'image' && (block.attrs.anchor === 'top' || block.attrs.anchor === 'bottom'))
+        group.pageFloat = block.attrs.anchor
+      if (block.attrs.keepTogether) group.keep = true
+      if (block.attrs.keepNext && type !== 'heading') group.keepNext = true
+      if (block.attrs.nudge) group.nudge = block.attrs.nudge
+      if (block.attrs.widow != null) group.widow = block.attrs.widow // שורה יתומה/אלמנה לפסקה
+      const gi = groups.length
+      block.descendants((n, off) => {
+        if (n.type.name !== 'note') return true
+        if (this.sys(n.attrs.sys).nestedOnly) return false
+        const section = this.sectionFor.get(n.attrs.sys)
+        if (!section || section.position === 'hidden') return false
+        if (section.position === 'inline') return true
+        const rec = this.record(n, section)
+        rec.gi = gi
+        rec.off = off
+        if (section.position === 'end') {
+          endRecords.push(rec)
+          return true
+        }
+        ;(group[this.laneFor(section)] ||= []).push(rec)
+        return true
+      })
+      groups.push(group)
+      if (type === 'title_page' && j + 1 < kids.length) groups.push({ break: true })
+    }
+    if (endRecords.length) groups.push({ body: [], right: [], left: [], margin: [], bottom: endRecords })
+    return groups
+  }
+}
