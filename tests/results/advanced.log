@@ -1,0 +1,18 @@
+metaUndo True
+metaRedo True
+N03before {'boundary': True, 'returned': True}
+N04 20
+N08 {'line': {'id': 'nxhwlx9anbl', 'text': 'לפני המילה', 'box': 'note-pop flow-note-editor', 'gap': True}, 'paragraph': {'id': 'nxhwlx9anbl', 'text': 'לפני המילה', 'box': 'note-pop flow-note-editor', 'gap': True}, 'panel': {'id': 'nxhwlx9anbl', 'text': 'לפני המילה', 'box': 'note-panel-body-inner note-panel-body', 'gap': False}, 'popup': {'id': 'nxhwlx9anbl', 'text': 'לפני המילה', 'box': 'note-pop', 'g
+N07 True
+N12 True
+N09copy {'before': 12, 'after': 16, 'unique': True}
+L08-4 {'pages': 1, 'wide': [], 'pairs': [], 'crowns': [4, 4], 'checked': 6, 'wrong': [], 'overflow': []}
+L08-2 {'pages': 1, 'wide': [], 'pairs': [], 'crowns': [2, 2], 'checked': 6, 'wrong': [], 'overflow': []}
+L08-0 {'pages': 1, 'wide': [], 'pairs': [], 'crowns': [], 'checked': 6, 'wrong': [], 'overflow': []}
+L12hidden True
+L11 True
+P01style True
+P01undo True
+review True
+S03quota ⚠ אין שמירה בדפדפן – שמור לקובץ
+large-reopen {'seconds': 1.37, 'notes': 300, 'expected': 300, 'pages': 30, 'wide': [], 'pairs': [], 'crowns': [], 'checked': 460, 'wrong': [], 'overflow': []}

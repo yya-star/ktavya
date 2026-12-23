@@ -1,0 +1,17 @@
+{
+ "defaultOn": true,
+ "near": true,
+ "clicks": true,
+ "misplaced": [],
+ "continues": true,
+ "noNull": true,
+ "sectionsLinked": true,
+ "cell": true,
+ "searchFocus": true,
+ "font": {
+  "colorHidden": true,
+  "colorShown": true,
+  "inside": true
+ },
+ "off": true
+}

@@ -1,0 +1,45 @@
+{
+ "w0": 270,
+ "wDrag": 392,
+ "saved": 392,
+ "wMin": 170,
+ "wKey": 190,
+ "wReset": 270,
+ "savedReset": null,
+ "home0": [
+  "h_font",
+  "h_para",
+  "h_indent",
+  "h_style",
+  "h_edit",
+  "h_notes",
+  "h_clip"
+ ],
+ "homeRight": [
+  "h_notes",
+  "h_font",
+  "h_para",
+  "h_indent",
+  "h_style",
+  "h_edit",
+  "h_clip"
+ ],
+ "notesX": 1395,
+ "homeBack": "h_clip",
+ "findBtns": [],
+ "rowHidden": "false",
+ "afterToggle": [
+  "true",
+  "חדש",
+  true
+ ],
+ "ctrlH": [
+  "true",
+  "חדש",
+  true
+ ],
+ "ctrlFkeeps": [
+  "true",
+  "חדש"
+ ]
+}

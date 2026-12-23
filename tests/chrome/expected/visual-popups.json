@@ -1,0 +1,9 @@
+{
+ "wrap": true,
+ "keyboard": true,
+ "down": true,
+ "chosenOnce": true,
+ "focusRestored": true,
+ "reversible": true,
+ "doc": true
+}

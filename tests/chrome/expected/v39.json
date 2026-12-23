@@ -1,0 +1,41 @@
+{
+ "off": {
+  "palette": 0,
+  "newdoc": {
+   "shown": false,
+   "cats": [
+    "ספר תורני"
+   ]
+  },
+  "tabs": false,
+  "lyCmds": 0,
+  "lyKeys": 0
+ },
+ "settingsRow": true,
+ "on": {
+  "palette": 1,
+  "newdoc": {
+   "shown": true,
+   "cats": [
+    "ספר תורני",
+    "עלון",
+    "מודעה / הזמנה"
+   ]
+  },
+  "tabs": false,
+  "lyCmds": 40,
+  "lyKeys": 0,
+  "saved": true
+ },
+ "leafletDocWhileOff": {
+  "isLeaflet": true,
+  "lyText": true,
+  "newHidden": true,
+  "tab": true
+ },
+ "font": {
+  "embeddedOnly": true,
+  "installedWarn": true
+ },
+ "errors": []
+}

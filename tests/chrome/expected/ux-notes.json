@@ -1,0 +1,11 @@
+{
+ "started": true,
+ "cancel": true,
+ "tab": true,
+ "blur": true,
+ "command": true,
+ "note": true,
+ "warning": true,
+ "legacy": true,
+ "restored": true
+}

@@ -1,0 +1,8 @@
+node_modules/
+/source/KtavYad.html
+/source/windows-exe-go/KtavYad.html
+*.exe
+__pycache__/
+*.pyc
+/out/
+/source/word-layout/out/

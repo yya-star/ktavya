@@ -1,0 +1,58 @@
+{
+ "old": [
+  "side-toggle",
+  "st-words",
+  "st-notes",
+  "st-print-source",
+  "st-pos",
+  "wl-toggle",
+  "note-open-seg",
+  "view-seg",
+  "zoom-grp"
+ ],
+ "oldMenu": [
+  "      ביאורים ברצףF8"
+ ],
+ "tidy": [
+  "side-toggle",
+  "st-words",
+  "view-seg",
+  "zoom-grp",
+  "seg seg-more"
+ ],
+ "menu": [
+  "5 מילים · ביאור אחד · סגנון: גוף",
+  "✓ כתיבה בדפים",
+  "כתיבה ברצף",
+  "איפה הביאורים נפתחים (בכתיבה ברצף) ◂",
+  "      ביאורים ברצףF8",
+  "להדפסה: משנה ברורה…",
+  "מה מוצג בשורה ◂"
+ ],
+ "flow": "flow",
+ "noteOpen": [
+  "✓ מתחת לשורה",
+  "מרחפת",
+  "בזרימה",
+  "מתחת לפסקה",
+  "חלונית בתחתית החלון"
+ ],
+ "chosen": [
+  "✓ מרחפת"
+ ],
+ "withStyle": [
+  "side-toggle",
+  "st-words",
+  "st-pos",
+  "view-seg",
+  "zoom-grp",
+  "seg seg-more"
+ ],
+ "savedChoice": [
+  "style"
+ ],
+ "without": true,
+ "moreName": "ביאורים ברצף ▾",
+ "oneLine": true,
+ "offAgain": true
+}

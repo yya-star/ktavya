@@ -1,0 +1,425 @@
+/* כלי קובץ וניהול: משטחי פעולה, לא התוכן המיובא או תצוגת הנייר. */
+@media screen {
+  body.visual-file-dialogs .backstage {
+    background: var(--v-raised, var(--bg));
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-file-dialogs .backstage .bs-side {
+    width: clamp(168px, 20vw, 240px);
+    gap: 4px;
+    padding: 16px 10px;
+    background: var(--v-surface, var(--panel));
+    border-inline-end: 1px solid var(--v-line, var(--line));
+  }
+  body.visual-file-dialogs .backstage .bs-side button {
+    min-width: 0;
+    min-height: 35px;
+    padding: 8px 10px;
+    color: var(--v-ink, var(--ink));
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    line-height: 1.35;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .backstage .bs-side .bs-back {
+    margin-block-end: 12px;
+    color: var(--v-ink, var(--ink));
+    border-color: var(--v-control-line, var(--line));
+    background: var(--v-raised, var(--bg));
+    font-weight: 600;
+  }
+  body.visual-file-dialogs .backstage .bs-side .bs-ribbon {
+    opacity: 1;
+    border-block-start-color: var(--v-line, var(--line));
+    font-size: 12px;
+  }
+  body.visual-file-dialogs .backstage .bs-ic {
+    flex-shrink: 0;
+    color: var(--v-accent, var(--ink));
+  }
+  body.visual-file-dialogs .backstage .bs-content {
+    min-width: 0;
+    padding: clamp(16px, 3vw, 36px);
+  }
+  body.visual-file-dialogs .backstage .bs-content h2 {
+    margin: 0 0 18px;
+    padding-block-end: 12px;
+    border-block-end: 1px solid var(--v-line, var(--line));
+    font-size: clamp(21px, 2vw, 28px);
+    font-weight: 650;
+    color: var(--v-ink, var(--ink));
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .backstage .bs-content h3 {
+    margin: 20px 0 9px;
+    padding-inline-start: 9px;
+    border-inline-start: 3px solid var(--v-accent, var(--ink));
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-file-dialogs .backstage .bs-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+    gap: 8px;
+  }
+  body.visual-file-dialogs .backstage .bs-grid button {
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 8px;
+    background: var(--v-surface, var(--panel));
+    color: var(--v-ink, var(--ink));
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .backstage :is(.bs-side, .bs-grid) button:is(:hover, :focus-visible) {
+    background: var(--v-hover, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+    border-color: var(--v-control-line, var(--line));
+  }
+  body.visual-file-dialogs .backstage button:focus-visible,
+  body.visual-file-dialogs .rc-row:focus-visible {
+    outline: 2px solid var(--v-accent, var(--ink));
+    outline-offset: -2px;
+  }
+
+  /* קטגוריות ותבניות: התיאור קריא, תצוגות הנייר נשארות בגודלן. */
+  body.visual-file-dialogs .dlg .newdoc-cats {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block-end: 9px;
+    border-block-end: 1px solid var(--v-line, var(--line));
+  }
+  body.visual-file-dialogs .dlg .newdoc-cats .btn {
+    min-height: 34px;
+    font-weight: 500;
+    border-color: var(--v-control-line, var(--line));
+  }
+  body.visual-file-dialogs .dlg .newdoc-cats .btn[aria-selected='true'] {
+    background: var(--v-selected, var(--sel));
+    color: var(--v-ink, var(--ink));
+    border-color: var(--v-accent, var(--ink));
+    font-weight: 600;
+    box-shadow: inset 0 -2px var(--v-accent, var(--ink));
+  }
+  body.visual-file-dialogs .dlg :is(.newdoc-grid, .example-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 186px), 1fr));
+    gap: 10px;
+  }
+  body.visual-file-dialogs .dlg .example-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) {
+    min-width: 0;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 9px;
+    padding: 12px;
+    background: var(--v-surface, var(--panel));
+    color: var(--v-ink, var(--ink));
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    transition:
+      border-color 120ms,
+      background-color 120ms;
+  }
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card):is(:hover, :focus-visible) {
+    background: var(--v-hover, var(--acc-soft));
+    border-color: var(--v-accent, var(--ink));
+  }
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) strong {
+    color: var(--v-ink, var(--ink));
+    font: 600 15px/1.4 var(--ui-font);
+  }
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) > span:not(.tpl-x) {
+    color: var(--v-muted, var(--muted));
+    font: 12.5px/1.45 var(--ui-font);
+  }
+  body.visual-file-dialogs .dlg .newdoc-card.tpl-mine {
+    padding-inline-end: 34px;
+  }
+  body.visual-file-dialogs .dlg .newdoc-card .tpl-x {
+    inset-inline-end: 6px;
+    inset-block-start: 6px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    color: var(--v-muted, var(--muted));
+    border-radius: 4px;
+  }
+  body.visual-file-dialogs .dlg .newdoc-card .tpl-x:hover {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-selected, var(--sel));
+  }
+  body.visual-file-dialogs .dlg .newdoc-sub {
+    margin-top: 10px;
+    padding-block-end: 6px;
+    font-size: 14px;
+    border-color: var(--v-line, var(--line));
+    color: var(--v-ink, var(--ink));
+  }
+
+  /* קבצים אחרונים: שם, נתיב וזמן נפרדים, פעולות נשארות זמינות גם בלי ריחוף. */
+  body.visual-file-dialogs .dlg .rc-list {
+    gap: 5px;
+    padding: 2px;
+  }
+  body.visual-file-dialogs .rc-list .rc-row {
+    gap: 9px;
+    padding: 7px 9px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 7px;
+    background: var(--v-surface, var(--panel));
+  }
+  body.visual-file-dialogs .rc-list .rc-row:is(:hover, :focus-within) {
+    border-color: var(--v-control-line, var(--line));
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-file-dialogs .rc-list .rc-name {
+    display: block;
+    padding: 0;
+    font: 600 14px/1.5 var(--ui-font);
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-file-dialogs .rc-list :is(.rc-time, .rc-path) {
+    font-size: 12px;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-file-dialogs .rc-list button {
+    flex: none;
+    min-width: 30px;
+    min-height: 30px;
+  }
+  body.visual-file-dialogs .rc-list .rc-pin {
+    opacity: 1;
+  }
+  body.visual-file-dialogs .rc-list .rc-pin.on {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-selected, var(--sel));
+    border-color: var(--v-accent, var(--ink));
+    box-shadow: inset 0 -2px var(--v-accent, var(--ink));
+  }
+
+  /* טיוטות ושחזור: סדר פעולות קיים נשמר; שמות ארוכים אינם מרחיבים את החלון. */
+  body.visual-file-dialogs .dlg:is(.file-versions, .file-library) {
+    width: min(940px, 96vw);
+  }
+  body.visual-file-dialogs .dlg:is(.file-versions, .file-library) .tbl {
+    margin: 8px 0 0;
+  }
+  body.visual-file-dialogs .dlg:is(.file-versions, .file-library) .tbl td {
+    padding: 9px 7px;
+    border-block-end-color: var(--v-line, var(--line));
+    color: var(--v-ink, var(--ink));
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+  body.visual-file-dialogs .dlg:is(.file-versions, .file-library) .tbl td:last-child {
+    white-space: normal !important; /* הפעולות היו מוגדרות בשורה אחת בתוך תג ה-HTML. */
+    min-width: min(175px, 32vw);
+  }
+  body.visual-file-dialogs .dlg:is(.file-versions, .file-library) .tbl td:last-child button {
+    min-height: 29px;
+    margin: 0 0 4px 4px;
+  }
+  body.visual-file-dialogs .dlg.file-library .draft-unsaved {
+    color: #87520b !important;
+  }
+  body.visual-file-dialogs.theme-dark .dlg.file-library .draft-unsaved {
+    color: #ffcf85 !important;
+  }
+  body.visual-file-dialogs .dlg.file-library [role='status']:not(:empty) {
+    margin-block: 8px;
+    padding: 8px;
+    border-inline-start: 3px solid var(--v-control-line, var(--line));
+    background: var(--v-raised, var(--bg));
+  }
+
+  /* תוספים: מסגרת והפרדת ההרשאות מפעולת ההסרה, ללא שינוי בתוכן ההרשאות. */
+  body.visual-file-dialogs .dlg .plg-list {
+    gap: 8px;
+  }
+  body.visual-file-dialogs .dlg .plg-row {
+    padding: 12px;
+    gap: 10px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 8px;
+    background: var(--v-surface, var(--panel));
+  }
+  body.visual-file-dialogs .dlg .plg-row > input {
+    flex-shrink: 0;
+    margin-block-start: 4px;
+  }
+  body.visual-file-dialogs .dlg .plg-row .plg-main {
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .dlg .plg-row .plg-main > b {
+    font-size: 15px;
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-file-dialogs .dlg :is(.plg-meta, .plg-perms) {
+    color: var(--v-muted, var(--muted));
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .dlg .plg-perms {
+    margin-block-start: 7px;
+    padding-block: 7px;
+    padding-inline: 27px 8px;
+    border-inline-start: 2px solid var(--v-control-line, var(--line));
+    background: var(--v-raised, var(--bg));
+  }
+  body.visual-file-dialogs .dlg .plg-actions {
+    border-block-start: 1px solid var(--v-line, var(--line));
+    padding-block-start: 10px;
+  }
+
+  /* מסלולי ייבוא, השוואה וייצוא: רק ממשק בחירת הפעולה, לא תצוגת המסמך. */
+  body.visual-file-dialogs .dlg .merge-list {
+    margin-block: 10px;
+  }
+  body.visual-file-dialogs .dlg .merge-list li {
+    min-height: 35px;
+    gap: 7px;
+    padding: 5px 3px;
+    border-block-end: 1px solid var(--v-line, var(--line));
+  }
+  body.visual-file-dialogs .dlg .docx-risks {
+    padding: 10px 12px;
+    border-radius: 7px;
+    line-height: 1.5;
+  }
+  body.visual-file-dialogs .docx-preview .word-page-choice {
+    padding: 9px;
+    border: 1px solid var(--v-line, var(--line));
+    background: var(--v-raised, var(--bg));
+    border-radius: 6px;
+  }
+  body.visual-file-dialogs .docx-preview .dlg-foot {
+    flex-wrap: wrap;
+  }
+  body.visual-file-dialogs .dlg .rev-report section {
+    padding: 10px 12px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 7px;
+    margin-block: 8px;
+  }
+
+  /* היכרות ועדכונים. גודל הטבעת ומיקום הכרטיס נשלטים בידי הסיור. */
+  body.visual-file-dialogs .tour-box {
+    background: var(--v-surface, var(--panel));
+    color: var(--v-ink, var(--ink));
+    border-color: var(--v-control-line, var(--line));
+    border-radius: 8px;
+    max-width: calc(100vw - 20px);
+  }
+  body.visual-file-dialogs .tour-box .tour-n {
+    color: var(--v-muted, var(--muted));
+    font-variant-numeric: tabular-nums;
+  }
+  body.visual-file-dialogs .tour-box .tour-btns {
+    flex-wrap: wrap;
+  }
+  body.visual-file-dialogs .tour-box .tour-btns button {
+    min-height: 28px;
+  }
+  body.visual-file-dialogs .dlg .whatsnew h3 {
+    padding-block: 7px 5px;
+    border-block-end: 1px solid var(--v-line, var(--line));
+    color: var(--v-ink, var(--ink));
+    font-size: 14px;
+  }
+  body.visual-file-dialogs .dlg .whatsnew li {
+    padding-block: 3px;
+  }
+  body.visual-file-dialogs .alert-bar .ab-row {
+    gap: 7px;
+    padding-inline: 10px;
+    flex-wrap: wrap;
+  }
+  body.visual-file-dialogs .alert-bar .ab-row.info {
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+    border-color: var(--v-line, var(--line));
+  }
+  body.visual-file-dialogs .alert-bar .ab-row .ab-msg {
+    overflow-wrap: anywhere;
+  }
+  body.visual-file-dialogs .alert-bar :is(.ab-x, .btn) {
+    flex-shrink: 0;
+    min-height: 27px;
+  }
+  body.visual-file-dialogs .alert-bar .ab-x {
+    opacity: 1;
+    min-width: 25px;
+  }
+  body.visual-file-dialogs .alert-bar button:focus-visible,
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card, .rc-list button, .plg-row button):focus-visible,
+  body.visual-file-dialogs .tour-box button:focus-visible {
+    outline: 2px solid var(--v-accent, var(--ink));
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 760px) {
+    body.visual-file-dialogs .backstage .bs-side {
+      width: clamp(136px, 27vw, 180px);
+      padding-inline: 7px;
+    }
+    body.visual-file-dialogs .backstage .bs-side button {
+      padding-inline: 7px;
+    }
+    body.visual-file-dialogs .dlg .rc-list .rc-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    body.visual-file-dialogs .rc-list .rc-time {
+      grid-column: 1;
+      grid-row: 2;
+      white-space: normal;
+    }
+    body.visual-file-dialogs .rc-list .rc-row > button {
+      grid-row: 1 / span 2;
+    }
+  }
+  @media (max-width: 520px) {
+    body.visual-file-dialogs .backstage {
+      display: block;
+      overflow-y: auto;
+    }
+    body.visual-file-dialogs .backstage .bs-side {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      border-inline-end: none;
+      border-block-end: 1px solid var(--v-line, var(--line));
+      overflow-y: visible;
+    }
+    body.visual-file-dialogs .backstage .bs-side :is(.bs-back, .bs-ribbon) {
+      grid-column: span 2;
+      margin-block: 0;
+    }
+    body.visual-file-dialogs .backstage .bs-gap {
+      display: none;
+    }
+    body.visual-file-dialogs .backstage .bs-content {
+      overflow-y: visible;
+      padding: 14px;
+    }
+    body.visual-file-dialogs .dlg .plg-row {
+      flex-wrap: wrap;
+    }
+    body.visual-file-dialogs .dlg .plg-row .plg-main {
+      flex-basis: calc(100% - 48px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) {
+      transition: none;
+    }
+  }
+}

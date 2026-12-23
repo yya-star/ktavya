@@ -1,0 +1,992 @@
+{
+ "format": "ktav-yad",
+ "version": 1,
+ "generator": "כתב יד • מהדורת כתיבה 1.0",
+ "docId": "dxeb7w058x6b",
+ "saved": "2026-12-05T21:29:45.130Z",
+ "meta": {
+  "title": "מקור ונוסח מקביל",
+  "created": "2026-12-05T21:29:44.010Z",
+  "systems": [
+   {
+    "id": "s1",
+    "name": "ביאור",
+    "role": "main",
+    "key": "Mod-1",
+    "markFmt": "paren-heb",
+    "labelFmt": "paren-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.8,
+    "markFont": "",
+    "reset": "none",
+    "edit": "line",
+    "color": "#7a4b12",
+    "open": "{",
+    "close": "}",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s2",
+    "name": "הרחבה",
+    "role": "ext",
+    "key": "Mod-2",
+    "markFmt": "star",
+    "labelFmt": "star",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.75,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#1d5e8c",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s3",
+    "name": "ציונים ומקורות",
+    "role": "source",
+    "key": "Mod-3",
+    "markFmt": "bracket-heb",
+    "labelFmt": "bracket-heb",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "inline",
+    "color": "#5b6b2a",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s4",
+    "name": "הערות שוליים",
+    "role": "foot",
+    "key": "Mod-4",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": "",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#6a3d8f",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s5",
+    "name": "הערות סוף",
+    "role": "end",
+    "key": "Mod-5",
+    "markFmt": "num",
+    "labelFmt": "num",
+    "prefix": "",
+    "suffix": ".",
+    "raise": true,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "panel",
+    "color": "#8f3d3d",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   },
+   {
+    "id": "s6",
+    "name": "כותרת צד",
+    "role": "side",
+    "key": "Mod-6",
+    "markFmt": "none",
+    "labelFmt": "none",
+    "prefix": "",
+    "suffix": "",
+    "raise": false,
+    "markSize": 0.7,
+    "markFont": "",
+    "reset": "none",
+    "edit": "popup",
+    "color": "#2d6b5e",
+    "open": "",
+    "close": "",
+    "lead": "words",
+    "leadN": 0
+   }
+  ],
+  "styles": {
+   "para": {
+    "body": {
+     "name": "גוף",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "next": "body"
+    },
+    "dibur": {
+     "name": "פסקה עם דיבור המתחיל",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 2,
+     "spaceAfter": 4,
+     "next": "dibur"
+    },
+    "seif": {
+     "name": "סעיף (הזחת שורה שנייה)",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "justify",
+     "lastCenter": true,
+     "indent2": true,
+     "lead": 1,
+     "spaceAfter": 4,
+     "next": "seif"
+    },
+    "source": {
+     "name": "מקור / ציטוט",
+     "font": "Noto Rashi Hebrew",
+     "size": 11.5,
+     "lh": 1.5,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 4,
+     "indent": 1.5,
+     "next": "body"
+    },
+    "summary": {
+     "name": "סיכום ממורכז",
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "lh": 1.55,
+     "align": "center",
+     "lastCenter": true,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 6,
+     "next": "body"
+    },
+    "note": {
+     "name": "גוף הערה",
+     "font": "Frank Ruhl Libre",
+     "size": 10.5,
+     "lh": 1.45,
+     "align": "justify",
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "spaceAfter": 0,
+     "next": "note"
+    }
+   },
+   "heading": {
+    "1": {
+     "font": "Frank Ruhl Libre",
+     "size": 22,
+     "deco": "frame",
+     "num": "none",
+     "align": "center"
+    },
+    "2": {
+     "font": "Frank Ruhl Libre",
+     "size": 17,
+     "deco": "lines",
+     "num": "siman",
+     "align": "center"
+    },
+    "3": {
+     "font": "Frank Ruhl Libre",
+     "size": 14.5,
+     "deco": "plain",
+     "num": "seif",
+     "align": "right"
+    },
+    "4": {
+     "font": "Frank Ruhl Libre",
+     "size": 13,
+     "deco": "underline",
+     "num": "none",
+     "align": "right"
+    }
+   },
+   "chars": {
+    "dibur": {
+     "name": "דיבור המתחיל",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    },
+    "source": {
+     "name": "מקור",
+     "bold": false,
+     "font": "",
+     "scale": 0.82,
+     "paren": false
+    },
+    "quote": {
+     "name": "ציטוט",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "spaced": {
+     "name": "הדגשה במרווח",
+     "bold": false,
+     "font": "",
+     "scale": 1
+    },
+    "rashi": {
+     "name": "כתב רש״י",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.95
+    },
+    "inline_note": {
+     "name": "ביאור משולב",
+     "bold": false,
+     "font": "Noto Rashi Hebrew",
+     "scale": 0.82
+    },
+    "lead": {
+     "name": "מילה פותחת",
+     "bold": true,
+     "font": "",
+     "scale": 1
+    }
+   },
+   "headingNumbering": {
+    "hier": false
+   }
+  },
+  "layout": {
+   "template": "parallel",
+   "page": {
+    "size": "A4",
+    "w": 210,
+    "h": 297,
+    "top": 20,
+    "bottom": 20,
+    "inner": 22,
+    "outer": 18,
+    "mirror": true,
+    "header": true,
+    "headerText": "auto",
+    "pageNum": "bottom-center",
+    "pageNumFmt": "heb",
+    "firstPage": 1,
+    "headerRule": true
+   },
+   "body": {
+    "columns": 1,
+    "sideWidth": 0.26,
+    "sideGap": 5,
+    "expand": true
+   },
+   "widows": 2,
+   "orphans": 2,
+   "notesGap": 3,
+   "ruleWidth": 0.33,
+   "sections": [
+    {
+     "id": "x1",
+     "title": "ביאור",
+     "systems": [
+      "s1"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x2",
+     "title": "הרחבה",
+     "systems": [
+      "s2"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x3",
+     "title": "מקורות",
+     "systems": [
+      "s3"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x4",
+     "title": "הערות",
+     "systems": [
+      "s4"
+     ],
+     "position": "bottom",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 9.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x5",
+     "title": "הערות",
+     "systems": [
+      "s5"
+     ],
+     "position": "end",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": false,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "x6",
+     "title": "כותרות צד",
+     "systems": [
+      "s6"
+     ],
+     "position": "margin",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 9,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": false,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    },
+    {
+     "id": "review",
+     "title": "בירורים פרטיים",
+     "systems": [],
+     "position": "hidden",
+     "columns": 1,
+     "widthFrac": 1,
+     "sideBySide": false,
+     "runIn": true,
+     "fontSize": 10.5,
+     "lh": 1.45,
+     "font": "Frank Ruhl Libre",
+     "showTitle": true,
+     "rule": true,
+     "labelBold": true,
+     "lead": "none",
+     "leadN": 2,
+     "contMark": true
+    }
+   ]
+  },
+  "layouts": {},
+  "settings": {
+   "triggers": true,
+   "backspaceMarker": "char",
+   "graphemeDelete": true,
+   "shiftEnter": "break",
+   "reopenMarker": true,
+   "copyNotes": true,
+   "pasteMode": "match",
+   "defaultStyle": "body"
+  },
+  "profiles": [
+   {
+    "id": "full",
+    "name": "ספר מלא",
+    "hide": []
+   }
+  ],
+  "profile": "full"
+ },
+ "doc": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "heading",
+    "attrs": {
+     "id": "bxeb7v8dwx5m",
+     "style": null,
+     "align": null,
+     "lastCenter": null,
+     "indent2": null,
+     "lead": null,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null,
+     "level": 2,
+     "deco": "lines",
+     "numbered": false,
+     "subtitle": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "מקור ונוסח מקביל"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vexsn5p",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 1 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג1־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג1־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג1־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג1־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vr51t5n",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א1־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vu1nm5o",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב1־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vpq1o5s",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 2 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג2־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג2־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג2־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג2־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v74zq5q",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א2־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v04425r",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב2־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vytej5v",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 3 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג3־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג3־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג3־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג3־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vxoji5t",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א3־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vgm7o5u",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב3־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vxbif5y",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 4 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג4־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג4־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג4־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג4־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v572d5w",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א4־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vhi0z5x",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב4־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vq69t61",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 5 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג5־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג5־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג5־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג5־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v97hd5z",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א5־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vvff560",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב5־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vftj864",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 6 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג6־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג6־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג6־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג6־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v3uv762",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א6־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vl12u63",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב6־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vk30u67",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 7 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג7־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג7־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג7־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג7־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vtk7o65",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א7־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vf3sk66",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב7־10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "attrs": {
+     "id": "bxeb7vr0se6a",
+     "style": null,
+     "align": null,
+     "lastCenter": false,
+     "indent2": false,
+     "lead": 0,
+     "leadEnd": null,
+     "dropcap": null,
+     "indent": null,
+     "firstIndent": null,
+     "spaceBefore": null,
+     "spaceAfter": null,
+     "lineHeight": null,
+     "keepNext": null,
+     "font": null,
+     "size": null
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "פסקה 8 המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ג8־10 סדר הדברים בשעת העריכה המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף־ג8־21 הערה קצרה המבהירה את סדר הדברים בשעת העריכה המחבר כותב במחברת־ג8־32 קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת־ג8־43 העריכה המחבר כותב במחברת קטע לדוגמה"
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7vidti68",
+       "sys": "s1",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־א8־10 סדר הדברים בשעת העריכה"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " ובהמשך הפסקה נרשם פרט נוסף."
+     },
+     {
+      "type": "note",
+      "attrs": {
+       "id": "nxeb7v262x69",
+       "sys": "s2",
+       "done": false
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את־ב8־10"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "orphans": []
+}

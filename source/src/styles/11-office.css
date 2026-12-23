@@ -1,0 +1,410 @@
+/* מראה אופיס (app.prefs.look = 'office'; body.look-office): חיפוש פקודה באמצע שורת הכותרת, לשוניות עם קו כחול,
+   רצועה לבנה, שמות קבוצות עם חץ לחלון הקבוצה, ו"קובץ" כחלון מלא. הצבעים רק במעטפת – לא בחיבור עצמו.
+   שורת הכותרת נשארת בהירה כמו במראה הקלאסי (המשתמשים העדיפו אותה על פס כחול).
+   בערכה הכהה ובקלף נשארים צבעי הערכה, ורק המבנה (חיפוש, חצים, "קובץ") משתנה. */
+
+/* ----- מבנה: בכל הערכות ----- */
+.tb-search,
+.rg-launch {
+  display: none;
+}
+.look-office .tb-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 340px;
+  min-width: 150px;
+  height: 26px;
+  padding: 0 10px;
+  margin-inline: auto;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: text;
+}
+.look-office .tb-search kbd {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.look-office .tb-search .ki {
+  width: 16px;
+  height: 16px;
+}
+.look-office .doctabs {
+  flex: 0 1 auto;
+}
+.look-office .rgroup-title {
+  position: relative;
+  padding-inline: 14px;
+}
+.look-office .rg-launch {
+  display: inline-flex;
+  position: absolute;
+  inset-inline-end: -8px;
+  bottom: -5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+}
+.look-office .rg-launch .ki {
+  width: 12px;
+  height: 12px;
+}
+.look-office .rg-launch:hover {
+  background: var(--acc-soft);
+  color: var(--ink);
+}
+
+/* ----- צבעי אופיס: בערכה הבהירה ----- */
+.look-office:not(.theme-dark):not(.theme-sepia) {
+  --of-blue: #185abd;
+  --of-blue-hover: #2a6ccc;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) :is(.titlebar, .ribbon-tabs, .ribbon, .status, .outline, .backstage) {
+  --panel: #ffffff;
+  --bg: #f3f3f3;
+  --line: #e1dfdd;
+  --ink: #242424;
+  --muted: #616161;
+  --acc: #185abd;
+  --acc2: #185abd;
+  --acc-soft: #ebebeb;
+  --sel: #d6e4f7;
+}
+.look-office .tb-search {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--muted);
+}
+.look-office .tb-search:hover {
+  border-color: var(--acc);
+  background: var(--panel);
+  color: var(--ink);
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .ribbon-tabs {
+  background: var(--bg);
+  border-bottom: 0;
+  padding-top: 2px;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .rtab {
+  color: #424242;
+  border-radius: 4px 4px 0 0;
+}
+.look-office .rtab.active {
+  font-weight: 600;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .rtab:hover {
+  background: #e6e6e6;
+}
+/* רצועה ברוחב מלא – בלי שוליים בצדדים, כדי שהקבוצות לא יתקפלו מוקדם יותר מבמראה הקלאסי */
+.look-office:not(.theme-dark):not(.theme-sepia) .ribbon {
+  border-top: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .ribbon-tabs + .ribbon,
+.look-office:not(.theme-dark):not(.theme-sepia) .ribbon {
+  background: var(--panel);
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .rb:hover {
+  border-color: transparent;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .rb.on {
+  border-color: #b4cdee;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .rb .ki-f {
+  color: #424242;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .editor-pane {
+  background: #ebebeb;
+}
+.look-office:not(.theme-dark):not(.theme-sepia) .status {
+  background: #f3f3f3;
+}
+
+/* ----- "קובץ" כחלון מלא (ui/shell/backstage.js) ----- */
+.backstage {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--ui-font);
+}
+.bs-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 220px;
+  flex: none;
+  padding: 10px 0;
+  background: var(--of-blue, var(--acc));
+  overflow-y: auto;
+}
+.bs-side button,
+.bs-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bs-side button {
+  padding: 9px 18px;
+  color: #fff;
+  font-size: 14px;
+}
+.bs-side button:hover,
+.bs-side button:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+.bs-side .bs-back {
+  margin-bottom: 8px;
+}
+.bs-gap {
+  flex: 1;
+}
+.bs-side .bs-ribbon {
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+.bs-ic {
+  display: inline-flex;
+  width: 20px;
+  justify-content: center;
+}
+.bs-ic .ki {
+  width: 20px;
+  height: 20px;
+}
+.bs-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 36px;
+}
+.bs-content h2 {
+  margin: 0 0 18px;
+  font-size: 26px;
+  font-weight: 400;
+}
+.bs-content h3 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.bs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.bs-grid button {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+.bs-grid button:hover,
+.bs-grid button:focus-visible {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  outline: none;
+}
+
+/* ----- סידור הסרגל בשורות מאוזנות (ui/shell/ribbon/rows.js) – בשני המראות; כאן כדי לבוא אחרי כללי הרצועה הכלליים ----- */
+.rgroup-body.of-cols {
+  flex-wrap: nowrap;
+  max-width: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 54px;
+  padding-inline: 2px;
+}
+.of-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 2px;
+  align-items: center;
+  align-content: center;
+}
+/* בשורות אין מקום לכיתוב מעל בורר – שם הקבוצה אומר אותו, והבורר שומר את aria-label */
+.of-rows .labeled-control .lc-text {
+  display: none;
+}
+
+/* ----- גודלי הכפתורים ברצועה במראה אופיס ----- */
+.look-office .rb:not(.big) {
+  min-width: 24px;
+  height: 24px;
+}
+.look-office .rb.icon-only {
+  padding: 0 4px;
+  gap: 1px;
+}
+.look-office .rb.icon-only .lbl {
+  display: none;
+}
+.look-office .rb:not(.big) .ki {
+  width: 16px;
+  height: 16px;
+}
+.look-office .rb.big {
+  height: 52px;
+  min-width: 44px;
+  flex-direction: column;
+  gap: 2px;
+}
+.look-office .rb.big .lbl {
+  display: block;
+}
+.look-office .rb.big .ic .ki {
+  width: 24px;
+  height: 24px;
+}
+.look-office .rsel {
+  height: 24px;
+}
+.look-office .rb .mchev {
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+/* ----- גלריית סגנונות (ui/shell/ribbon/stylegallery.js) ----- */
+.sg {
+  display: flex;
+  align-items: stretch;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.sg-cards {
+  display: flex;
+}
+.sg-card {
+  width: 96px;
+  margin: 3px 0 3px 3px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.sg-card:hover {
+  border-color: var(--line);
+  background: var(--acc-soft);
+}
+/* במצב כהה הגלריה נשארת בצבע הדף (--paper בהיר) – הדוגמאות בה בדיו כהה, כמו בדף עצמו */
+.theme-dark .sg-card:not(:hover) {
+  color: #2a2620;
+}
+.sg-card.on {
+  border: 2px solid var(--acc);
+}
+.sg-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+.sg-side {
+  display: grid;
+  grid-template-columns: 24px 24px;
+  grid-template-rows: 24px 24px;
+  align-self: center;
+  margin-inline: 2px;
+}
+/* "כל הסגנונות" לצד שני חצי הדפדוף – שלושתם 24 פיקסלים ברצועה נמוכה */
+.sg-side .sg-nav:last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.sg-nav {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sg-nav:hover {
+  background: var(--acc-soft);
+  color: var(--ink);
+}
+.sg-nav .ki {
+  width: 13px;
+  height: 13px;
+}
+.sg-pop {
+  position: fixed;
+  z-index: 950;
+  width: 330px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.sg-pop input[type='search'] {
+  width: 100%;
+}
+.sg-used {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.sg-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  overflow-y: auto;
+}
+.sg-list .sg-card {
+  width: auto;
+  height: 46px;
+  margin: 0;
+  border-color: var(--line);
+}
+.sg-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.sg-foot button {
+  border: 0;
+  background: none;
+  color: var(--acc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+}

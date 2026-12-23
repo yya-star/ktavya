@@ -1,0 +1,36 @@
+{
+ "layout": {
+  "pages": 3,
+  "heads": [
+   "∅|nonum",
+   "כותרות – חלק א|num",
+   "פרק ראשון|num"
+  ],
+  "frame": [
+   "solid",
+   "rgb(238, 238, 238)",
+   true
+  ],
+  "tab": {
+   "flex": "flow-root",
+   "leaderWide": true,
+   "dotted": "dotted"
+  },
+  "editorTab": true
+ },
+ "docx": {
+  "roundtrip": {
+   "border": "box",
+   "shade": "#eeeeee",
+   "indentEnd": 3,
+   "tabs": "20:start:none;120:end:dot"
+  },
+  "kt": true
+ },
+ "headersDialog": [
+  true,
+  true,
+  null
+ ],
+ "errors": []
+}

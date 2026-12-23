@@ -1,0 +1,11 @@
+{
+ "header": true,
+ "headerRollback": true,
+ "columns": true,
+ "marginGrid": true,
+ "marginRollback": true,
+ "table": true,
+ "printWizard": true,
+ "preview": true,
+ "unchanged": true
+}

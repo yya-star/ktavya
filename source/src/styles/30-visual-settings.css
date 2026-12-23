@@ -1,0 +1,197 @@
+/* ריווח חלון ההגדרות. התווית נשארת צמודה לפקד שלה ב־DOM, כולל תחולת השינוי. */
+@media screen {
+  body.visual-settings .dlg.settings:has(.set-nav) {
+    width: min(1180px, 96vw);
+    height: min(800px, 92vh);
+  }
+  body.visual-settings .dlg.settings > .dlg-body {
+    padding: 12px;
+  }
+  body.visual-settings .dlg.settings .set-search {
+    flex: none;
+    height: 34px;
+    padding-inline: 12px;
+    font-size: 14px;
+    margin: 0 0 12px;
+  }
+  body.visual-settings .dlg.settings .set-grid {
+    grid-template-columns: clamp(180px, 18vw, 216px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+  }
+  body.visual-settings .dlg.settings .set-nav {
+    min-width: 0;
+    padding: 4px;
+    gap: 4px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 8px;
+    background: var(--v-raised, var(--panel));
+  }
+  body.visual-settings .dlg.settings .set-nav button.tab2 {
+    min-height: 32px;
+    padding: 6px 8px;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    border-radius: 5px;
+    color: var(--v-ink, var(--ink));
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.32;
+    white-space: normal;
+  }
+  body.visual-settings .dlg.settings .set-nav button.tab2::after {
+    color: var(--v-muted, var(--muted));
+    font-size: 12px;
+  }
+  body.visual-settings .dlg.settings .set-nav button.tab2.active {
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-accent, var(--ink));
+    border-inline-start-color: currentColor;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  body.visual-settings .dlg.settings .set-nav button.tab2:not(.active):hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-settings .dlg.settings .set-content {
+    padding: 4px 12px 12px;
+    min-width: 0;
+    scroll-padding-block: 12px;
+  }
+  body.visual-settings .dlg.settings .set-title {
+    margin: 0 0 4px;
+    color: var(--v-ink, var(--ink));
+    font-size: 20px;
+  }
+  body.visual-settings .dlg.settings .set-about {
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  body.visual-settings .dlg.settings .settings-sections button.btn {
+    min-height: 28px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  body.visual-settings .dlg.settings .settings-sections button[aria-pressed='true'] {
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* שורות עליונות בלבד. טבלאות, רשימות מערכת ועורכי טווחים נשארים בפריסה המקורית. */
+  body.visual-settings .dlg.settings:has(.set-nav .tab2) .set-topic > .frm:not(.frm2) {
+    grid-template-columns: minmax(230px, 34%) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 16px;
+    margin-block: 8px 16px;
+  }
+  body.visual-settings .dlg.settings .set-topic > .frm > .l:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    min-width: 0;
+    color: var(--v-ink, var(--ink));
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  body.visual-settings .dlg.settings .set-topic > .frm > .l .scope {
+    flex: none;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 1px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  body.visual-settings .dlg.settings .set-topic > .frm > :is(select, input[type='text'], input[type='number']) {
+    height: 32px;
+    min-width: 0;
+    max-width: min(100%, 380px);
+    font-size: 14px;
+  }
+  body.visual-settings .dlg.settings .set-topic > .frm > label:has(> input[type='checkbox']) {
+    min-height: 30px;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  body.visual-settings .dlg.settings .set-topic > .frm > label > input[type='checkbox'] {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin: 0;
+  }
+  body.visual-settings .dlg.settings .set-topic h4.frm-sec {
+    font-size: 14px;
+    color: var(--v-accent, var(--ink));
+    padding-block: 4px;
+    margin-block: 8px 2px;
+  }
+  body.visual-settings .dlg.settings .set-hit {
+    gap: 2px;
+    padding: 8px 12px;
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-settings .dlg.settings .set-hit small {
+    font-size: 12px;
+  }
+  body.visual-settings .dlg.settings .dlg-foot {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 12px;
+  }
+  body.visual-settings .dlg.settings .set-live-info {
+    margin-inline-start: auto;
+    font-size: 12px;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-settings .dlg.settings:has(.set-nav .tab2[data-topic='common'].active) .set-topic > .hint:first-child {
+    display: none;
+  }
+  @media (max-width: 960px) {
+    body.visual-settings .dlg.settings:has(.set-nav .tab2) .set-topic > .frm:not(.frm2) {
+      grid-template-columns: minmax(144px, 30%) minmax(0, 1fr);
+      column-gap: 12px;
+    }
+    body.visual-settings .dlg.settings .set-topic > .frm > .l:not([hidden]) {
+      flex-direction: column;
+      align-items: start;
+      gap: 2px;
+    }
+  }
+  @media (max-width: 820px) {
+    body.visual-settings .dlg.settings .set-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 8px;
+    }
+    body.visual-settings .dlg.settings .set-nav {
+      flex-flow: row wrap;
+      max-height: 96px;
+    }
+    body.visual-settings .dlg.settings .set-nav button.tab2 {
+      min-height: 30px;
+      padding-block: 4px;
+      font-size: 13px;
+    }
+    body.visual-settings .dlg.settings .set-content {
+      padding-inline: 4px;
+    }
+  }
+  @media (max-width: 550px) {
+    body.visual-settings .dlg.settings:has(.set-nav .tab2) .set-topic > .frm:not(.frm2) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 4px;
+    }
+    body.visual-settings .dlg.settings .set-topic > .frm > .l:not([hidden]) {
+      flex-direction: row;
+      align-items: center;
+      margin-top: 6px;
+    }
+    body.visual-settings .dlg.settings .dlg-foot > .btn {
+      padding-inline: 8px;
+      min-height: 32px;
+    }
+  }
+}

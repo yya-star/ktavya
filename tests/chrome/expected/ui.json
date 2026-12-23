@@ -1,0 +1,112 @@
+{
+ "views": {
+  "F5": [
+   "write",
+   true,
+   false,
+   false
+  ],
+  "F6": [
+   "split",
+   true,
+   true,
+   false
+  ],
+  "F7": [
+   "pages",
+   false,
+   true,
+   false
+  ],
+  "F8": [
+   "notes",
+   false,
+   false,
+   true
+  ],
+  "back": "pages",
+  "view_write": "write",
+  "view_split": "split",
+  "view_pages": "pages",
+  "view_notes": "notes"
+ },
+ "side": {
+  "hasX": true,
+  "afterX": false,
+  "ctrlBackslash": true,
+  "handle": true,
+  "afterHandle": false,
+  "afterHandle2": true,
+  "statusBtn": true,
+  "afterStatus": false,
+  "cmd": false,
+  "sideTabs": [
+   "מבנה",
+   "מאפיינים",
+   "ביאורים",
+   "סגנונות",
+   "יתומות"
+  ]
+ },
+ "pageshead": {
+  "tplOptions": 8,
+  "zoomIn": [
+   "60%",
+   "70%"
+  ],
+  "zoomBack": "60%",
+  "fitChanged": true,
+  "spread": false,
+  "print": 0,
+  "info": true,
+  "jump": true,
+  "tplChanged": true,
+  "pagesAfter": true,
+  "infoBottom": true
+ },
+ "quick": {
+  "n": 9,
+  "titles": [
+   "פתיחה",
+   "שמירה",
+   "ביטול",
+   "ביצוע",
+   "חלונית",
+   "הגדרות",
+   "טיוטה",
+   "עזרה",
+   "חזרה"
+  ],
+  "undo": true,
+  "redo": true
+ },
+ "tabs": {
+  "plus": 1,
+  "tabEls": true,
+  "hasClose": true,
+  "closed": 1
+ },
+ "palette": {
+  "open": false,
+  "closed": true
+ },
+ "ribbonTabs": {
+  "קובץ": 26,
+  "בית": 51,
+  "עיצוב תורני": 12,
+  "כותרות": 7,
+  "הוספה": 17,
+  "פריסה": 18,
+  "הפניות": 14,
+  "ביאורים": 21,
+  "עימוד ספר": 17,
+  "סקירה": 13,
+  "תצוגה": 20,
+  "מפת הכלים": 20,
+  "": 17,
+  "כלי ביאור": 17,
+  "⌘": 17,
+  "⚙": 17
+ },
+ "consoleErrors": []
+}

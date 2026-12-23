@@ -1,0 +1,51 @@
+{
+ "paragraph": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "heading": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "quote": {
+  "mb": "ok",
+  "regular": "ok",
+  "book mb": "ok",
+  "book sa": "ok",
+  "book gemara": "ok"
+ },
+ "item": {
+  "mb": "ok",
+  "regular": "ok",
+  "book mb": "ok",
+  "book sa": "ok",
+  "book gemara": "ok"
+ },
+ "list": {
+  "mb": "ok",
+  "regular": "ok",
+  "book mb": "ok",
+  "book sa": "ok",
+  "book gemara": "ok"
+ },
+ "note": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "crowded": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "many": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "table": {
+  "mb": "ok",
+  "regular": "ok"
+ },
+ "cells": [
+  true,
+  true
+ ]
+}

@@ -1,0 +1,488 @@
+/* צבעים ופריסת פקדים בחלונות העיצוב בלבד; מידות הנייר, דפי התצוגה וההדפסה אינן משתנות. */
+@media screen {
+  body.visual-layout-dialogs .dlg {
+    --vl-accent: var(--v-accent, var(--acc));
+    --vl-control: var(--v-control-line, #847967);
+  }
+  body.visual-layout-dialogs.theme-dark .dlg {
+    --vl-accent: var(--v-accent, #a5caff);
+    --vl-control: var(--v-control-line, #9b9a96);
+  }
+  /* טורים, שוליים, כותרות, מידות עמוד והגדרות פסקה. */
+  body.visual-layout-dialogs .dlg .cols-now,
+  body.visual-layout-dialogs .dlg .cols-scope,
+  body.visual-layout-dialogs .dlg .hfz-tools {
+    background: var(--v-raised, var(--panel));
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  body.visual-layout-dialogs .dlg .cols-now,
+  body.visual-layout-dialogs .dlg .hfz-tools {
+    line-height: 1.5;
+  }
+  body.visual-layout-dialogs .dlg .cols-dlg > [role='status']:not([hidden]) {
+    border-inline-start: 3px solid var(--vl-accent);
+    border-radius: 6px;
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+  body.visual-layout-dialogs .dlg .cols-dlg > [role='status'] button {
+    margin: 2px 4px;
+  }
+  body.visual-layout-dialogs .dlg .cols-main {
+    grid-template-columns: minmax(104px, max-content) minmax(0, 1fr);
+    gap: 12px;
+  }
+  body.visual-layout-dialogs .dlg .cols-nav {
+    padding-inline-end: 10px;
+    gap: 4px;
+  }
+  body.visual-layout-dialogs .dlg .cols-level {
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 7px 10px;
+    color: var(--v-muted, var(--muted));
+    line-height: 1.3;
+  }
+  body.visual-layout-dialogs .dlg .cols-level.on {
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+    box-shadow: inset -3px 0 var(--vl-accent);
+  }
+  body.visual-layout-dialogs .dlg .cols-level:hover:not(.on, :disabled) {
+    background: var(--v-hover, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg .cols-presets {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body.visual-layout-dialogs .dlg .cols-preset {
+    min-width: 58px;
+    padding: 7px 9px;
+    gap: 5px;
+    color: var(--v-ink, var(--ink));
+    background: var(--v-surface, var(--panel));
+    border-color: var(--vl-control);
+  }
+  body.visual-layout-dialogs .dlg .cols-preset.on {
+    background: var(--v-selected, var(--acc-soft));
+    border-color: var(--vl-accent);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--vl-accent);
+  }
+  body.visual-layout-dialogs .dlg .cols-preset:not(.on):hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-layout-dialogs .dlg .cols-scope-hint {
+    line-height: 1.5;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-layout-dialogs .dlg .notecols {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  body.visual-layout-dialogs .dlg .notecols-tbl th {
+    background: var(--v-raised, var(--panel));
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-layout-dialogs .dlg .notecols-tbl :is(th, td) {
+    padding: 7px 8px;
+    border-color: var(--v-line, var(--line));
+  }
+
+  body.visual-layout-dialogs .dlg .mg-dlg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+  }
+  body.visual-layout-dialogs .dlg .mg-dlg .frm {
+    grid-template-columns: minmax(100px, 43%) minmax(0, 1fr);
+    gap: 8px 10px;
+    align-items: center;
+    min-width: 0;
+  }
+  body.visual-layout-dialogs .dlg .mg-preview {
+    background: var(--v-raised, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--v-line, var(--line));
+    border-radius: 8px;
+  }
+  body.visual-layout-dialogs .dlg .page-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px 12px;
+  }
+  body.visual-layout-dialogs .dlg .page-setup > label {
+    color: var(--v-ink, var(--ink));
+    font-weight: 500;
+    min-width: 0;
+    gap: 5px;
+  }
+  body.visual-layout-dialogs .dlg .page-setup > label:first-child {
+    grid-column: 1 / -1;
+  }
+  body.visual-layout-dialogs .dlg .page-setup > label :is(input, select):not([type='checkbox'], [type='radio']) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 30px;
+  }
+  body.visual-layout-dialogs .dlg .page-setup .page-check {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+  body.visual-layout-dialogs .dlg .page-setup > [role='alert']:not(:empty),
+  body.visual-layout-dialogs .dlg .range-error:not([hidden]) {
+    color: #a12828;
+    background: #fff0ef;
+    border-inline-start: 3px solid #ba392f;
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .page-setup > [role='alert']:not(:empty),
+  body.visual-layout-dialogs.theme-dark .dlg .range-error:not([hidden]) {
+    color: #ffc7c3;
+    background: #542c2d;
+    border-color: #ed958c;
+  }
+  body.visual-layout-dialogs .dlg .hfz-tools,
+  body.visual-layout-dialogs .dlg .hfz-font {
+    flex-wrap: wrap;
+  }
+  body.visual-layout-dialogs .dlg .hfz-tools select {
+    max-width: 100%;
+    min-height: 30px;
+  }
+  body.visual-layout-dialogs .dlg .hfz-block {
+    min-inline-size: 0;
+    border-color: var(--v-line, var(--line));
+    border-radius: 8px;
+    padding: 8px 12px 12px;
+    margin-block-end: 12px;
+  }
+  body.visual-layout-dialogs .dlg .hfz-block legend {
+    color: var(--vl-accent);
+    padding-inline: 6px;
+  }
+  body.visual-layout-dialogs .dlg .hfz-row {
+    grid-template-columns: minmax(76px, 7.5em) repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+    margin-top: 8px;
+  }
+  body.visual-layout-dialogs .dlg .hfz-row input {
+    width: 100%;
+    min-height: 30px;
+    box-sizing: border-box;
+  }
+  body.visual-layout-dialogs .dlg .hfz-row:focus-within .hfz-label {
+    color: var(--vl-accent);
+    font-weight: 600;
+  }
+  body.visual-layout-dialogs .dlg .hfz-opts {
+    gap: 7px;
+    margin-block: 12px;
+  }
+
+  body.visual-layout-dialogs .dlg.layout-paragraph > .dlg-body > .hint {
+    background: var(--v-raised, var(--panel));
+    border-inline-start: 3px solid var(--vl-accent);
+    border-radius: 6px;
+    padding: 8px 10px;
+    line-height: 1.5;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-layout-dialogs .dlg:is(.layout-paragraph, .layout-section) .frm h4.frm-sec {
+    padding-block: 5px;
+    color: var(--vl-accent);
+    border-color: var(--v-line, var(--line));
+    font-size: 13px;
+  }
+  body.visual-layout-dialogs .dlg:is(.layout-paragraph, .layout-section) .frm label.l {
+    color: var(--v-ink, var(--ink));
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  body.visual-layout-dialogs .dlg:is(.layout-paragraph, .layout-section) .frm {
+    grid-template-columns: minmax(100px, 38%) minmax(0, 1fr);
+    align-items: center;
+  }
+  body.visual-layout-dialogs .dlg:is(.layout-paragraph, .layout-section) .frm > :is(input, select, div) {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* בורר טבלה וצבעים, עורך תמונה. אין כלל שמשנה את המשטח הנערך. */
+  body.visual-layout-dialogs .dlg.ot-dialog {
+    --table-ink: var(--vl-accent);
+    --grid-border: var(--vl-control);
+  }
+  body.visual-layout-dialogs .dlg .ot-picker {
+    gap: 12px;
+  }
+  body.visual-layout-dialogs .dlg .ot-picker output {
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+    padding: 8px;
+    border-radius: 6px;
+  }
+  body.visual-layout-dialogs .dlg .ot-grid button.ot-on {
+    box-shadow: inset 0 0 0 1px var(--table-ink);
+  }
+  body.visual-layout-dialogs .dlg .ot-dimensions label {
+    flex-wrap: wrap;
+  }
+  body.visual-layout-dialogs .dlg .ot-picker .ot-check {
+    color: var(--v-ink, var(--ink));
+    min-height: 24px;
+  }
+  body.visual-layout-dialogs .dlg .ot-picker .ot-color {
+    border-color: var(--vl-control);
+  }
+  body.visual-layout-dialogs .dlg .imgd {
+    grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+    gap: 14px;
+  }
+  body.visual-layout-dialogs .dlg .imgd-side,
+  body.visual-layout-dialogs .dlg .imgd-main {
+    min-width: 0;
+  }
+  body.visual-layout-dialogs .dlg .imgd-row {
+    gap: 4px;
+    margin-bottom: 9px;
+  }
+  body.visual-layout-dialogs .dlg .imgd-row > span {
+    color: var(--v-ink, var(--ink));
+    font-weight: 500;
+  }
+  body.visual-layout-dialogs .dlg .imgd-side h4 {
+    color: var(--vl-accent);
+    border-bottom: 1px solid var(--v-line, var(--line));
+    padding-bottom: 5px;
+    margin-block: 14px 8px;
+  }
+  body.visual-layout-dialogs .dlg .imgd-row > :is(input, select) {
+    min-width: 0;
+    min-height: 30px;
+  }
+  body.visual-layout-dialogs .dlg .imgd-cropn {
+    gap: 6px 10px;
+  }
+
+  /* אשפים: בחירה נבחרת מסומנת גם בגבול וגם בצבע, ותיאור הפעולה נשאר קריא. */
+  body.visual-layout-dialogs .dlg .lw-steps {
+    gap: 6px;
+    margin-block-end: 14px;
+  }
+  body.visual-layout-dialogs .dlg .lw-steps li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border-radius: 5px 5px 0 0;
+    padding: 7px 8px;
+    background: var(--v-raised, var(--panel));
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-layout-dialogs .dlg .lw-steps li.on {
+    border-color: var(--vl-accent);
+    background: var(--v-selected, var(--acc-soft));
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg .lw-steps li.done {
+    border-color: var(--vl-accent);
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg .lw-qt,
+  body.visual-layout-dialogs .dlg .lw-sec-name {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg .lw-sec {
+    border-color: var(--v-line, var(--line));
+    background: var(--v-raised, var(--panel));
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  body.visual-layout-dialogs .dlg .lw-choice button,
+  body.visual-layout-dialogs .dlg .lw-card,
+  body.visual-layout-dialogs .dlg .pr-card {
+    border-color: var(--vl-control);
+    background: var(--v-surface, var(--panel));
+    color: var(--v-ink, var(--ink));
+    border-radius: 7px;
+  }
+  body.visual-layout-dialogs .dlg :is(.lw-choice button, .lw-card, .pr-card):hover:not(.on, :disabled) {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-layout-dialogs .dlg :is(.lw-choice button, .lw-card, .pr-card).on {
+    color: var(--v-ink, var(--ink));
+    border-color: var(--vl-accent);
+    background: var(--v-selected, var(--acc-soft));
+    box-shadow: inset 0 0 0 1px var(--vl-accent);
+  }
+  body.visual-layout-dialogs .dlg .pr-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    gap: 10px;
+  }
+  body.visual-layout-dialogs .dlg .pr-card {
+    border-width: 1px;
+    line-height: 1.5;
+    gap: 6px;
+  }
+  body.visual-layout-dialogs .dlg :is(.pr-desc, .lw-card span, .fit-status) {
+    color: var(--v-muted, var(--muted));
+    line-height: 1.5;
+  }
+  body.visual-layout-dialogs .dlg .fit-status:not(:empty) {
+    border-radius: 6px;
+    background: var(--v-raised, var(--panel));
+    padding: 8px 10px;
+  }
+
+  /* דוח לפני הדפסה: הכותרת והטקסט בכל סעיף קריאים גם במצב כהה. */
+  body.visual-layout-dialogs .dlg .pf {
+    min-width: 0;
+  }
+  body.visual-layout-dialogs .dlg .pf-row {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-raised, var(--panel));
+    border-inline-start-color: #bc8500;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  body.visual-layout-dialogs .dlg .pf-row.pf-error {
+    border-inline-start-color: #ba392f;
+    background: #fff0ef;
+    color: #62231c;
+  }
+  body.visual-layout-dialogs .dlg .pf-row.pf-info {
+    border-inline-start-color: var(--vl-accent);
+    background: var(--v-selected, var(--acc-soft));
+  }
+  body.visual-layout-dialogs .dlg .pf-sum {
+    color: #964020;
+  }
+  body.visual-layout-dialogs .dlg .pf-sum.ok {
+    color: #256b40;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .pf-row.pf-error {
+    background: #542c2d;
+    color: #ffc7c3;
+    border-inline-start-color: #ed958c;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .pf-sum {
+    color: #ffba8a;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .pf-sum.ok {
+    color: #a2e0b0;
+  }
+
+  /* מעטפת תצוגה מקדימה וניווט בלבד. אין שינוי לגובה פסי הפעולות או גודל הדף. */
+  body.visual-layout-dialogs .dlg:is(.pp-dlg, .pdf-preview, .layout-trial) > :is(.dlg-head, .dlg-foot) {
+    background: var(--v-raised, var(--panel));
+    border-color: var(--v-line, var(--line));
+  }
+  body.visual-layout-dialogs .dlg:is(.pp-dlg, .pdf-preview, .layout-trial) > .dlg-head h2 {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg .pp-bar,
+  body.visual-layout-dialogs .dlg .trial-controls,
+  body.visual-layout-dialogs .dlg .trial-nav {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-layout-dialogs .dlg :is(.pp-info, .lw-real-status, .pdf-hint) {
+    color: var(--v-muted, var(--muted));
+    font-variant-numeric: tabular-nums;
+  }
+  body.visual-layout-dialogs .dlg .pp-issues {
+    color: #8c5900;
+  }
+  body.visual-layout-dialogs .dlg .pp-issues .ok {
+    color: #256b40;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .pp-issues {
+    color: #ffd19a;
+  }
+  body.visual-layout-dialogs.theme-dark .dlg .pp-issues .ok {
+    color: #a2e0b0;
+  }
+  body.visual-layout-dialogs
+    .dlg
+    :is(
+      .cols-dlg,
+      .mg-dlg,
+      .page-setup,
+      .hfz-dlg,
+      .ot-picker,
+      .imgd-side,
+      .lw-step,
+      .lw-modes,
+      .lw-real-bar,
+      .pr,
+      .pf,
+      .fit,
+      .pp-bar,
+      .trial-controls,
+      .trial-nav
+    )
+    :is(button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--vl-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media screen and (max-width: 680px) {
+  body.visual-layout-dialogs .dlg .cols-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-layout-dialogs .dlg .cols-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-inline-end: 0;
+    padding-block-end: 8px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--v-line, var(--line));
+  }
+  body.visual-layout-dialogs .dlg .cols-level.on {
+    box-shadow: inset 0 -2px var(--vl-accent);
+  }
+  body.visual-layout-dialogs .dlg .mg-dlg,
+  body.visual-layout-dialogs .dlg .imgd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-layout-dialogs .dlg .mg-preview {
+    justify-self: center;
+    max-width: 100%;
+    overflow: auto;
+  }
+  body.visual-layout-dialogs .dlg .hfz-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.visual-layout-dialogs .dlg .hfz-row > .hfz-label {
+    grid-column: 1 / -1;
+  }
+  body.visual-layout-dialogs .dlg .pf-row {
+    flex-wrap: wrap;
+  }
+  body.visual-layout-dialogs .dlg .pf-msg {
+    min-width: min(180px, 100%);
+  }
+}
+@media screen and (max-width: 440px) {
+  body.visual-layout-dialogs .dlg:is(.layout-paragraph, .layout-section) .frm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-layout-dialogs .dlg .page-setup,
+  body.visual-layout-dialogs .dlg .pr-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-layout-dialogs .dlg .lw-steps {
+    flex-wrap: wrap;
+  }
+  body.visual-layout-dialogs .dlg .lw-steps li {
+    flex: 1 1 100px;
+  }
+}

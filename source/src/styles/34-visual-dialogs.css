@@ -1,0 +1,319 @@
+/* מסגרת משותפת לחלונות פעולה. עיצוב המעטפת בלבד, ללא שינוי בדוגמאות ובדפי עימוד. */
+@media screen {
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) {
+    --vd-surface: var(--v-surface, var(--ui-surface, var(--panel)));
+    --vd-raised: var(--v-raised, var(--ui-raised, var(--bg)));
+    --vd-line: var(--v-line, var(--ui-line, var(--line)));
+    --vd-control: var(--v-control-line, var(--ui-line, var(--line)));
+    --vd-ink: var(--v-ink, var(--ui-ink, var(--ink)));
+    --vd-muted: var(--v-muted, var(--ui-muted, var(--muted)));
+    --vd-focus: var(--v-accent, var(--ui-accent, var(--acc)));
+    --vd-hover: var(--v-hover, var(--ui-hover, var(--acc-soft)));
+    --vd-selected: var(--v-selected, var(--ui-selected, var(--sel)));
+    --vd-action: var(--v-action, var(--ui-action, var(--acc)));
+    --vd-action-hover: var(--v-action-hover, var(--ui-action-hover, var(--acc)));
+    background: var(--vd-surface);
+    border: 1px solid var(--vd-line);
+    border-radius: 10px;
+    box-shadow:
+      0 16px 48px #142b383b,
+      0 2px 8px #142b381c;
+  }
+  body.visual-dialogs.theme-dark .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) {
+    --vd-focus: var(--v-accent, var(--ui-accent, #e0be78));
+    --vd-control: var(--v-control-line, var(--ui-line, #887f72));
+    box-shadow:
+      0 16px 48px #0007,
+      0 2px 8px #0004;
+  }
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) > .dlg-head,
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) > .dlg-foot {
+    flex: none;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--vd-raised);
+    border-color: var(--vd-line);
+  }
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) > .dlg-head {
+    justify-content: space-between;
+    min-height: 52px;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-head
+    > h2 {
+    min-width: 0;
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--vd-ink);
+    overflow-wrap: anywhere;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-head
+    > .dlg-x {
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    line-height: 1;
+    color: var(--vd-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-head
+    > .dlg-x:hover {
+    background: var(--vd-hover);
+    color: var(--vd-ink);
+    border-color: var(--vd-line);
+  }
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) > .dlg-body {
+    min-height: 0;
+    min-width: 0;
+    padding: 16px 20px;
+    scrollbar-width: thin;
+  }
+  body.visual-dialogs .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview)) > .dlg-foot {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn {
+    min-height: 34px;
+    min-width: 80px;
+    max-width: 100%;
+    padding: 5px 14px;
+    border: 1px solid var(--vd-control);
+    border-radius: 6px;
+    color: var(--vd-ink);
+    background: var(--vd-surface);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn:not(.pri):not(:disabled):hover {
+    background: var(--vd-hover);
+    border-color: var(--vd-focus);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn.pri {
+    color: #fff;
+    background: var(--vd-action);
+    border-color: var(--vd-action);
+    font-weight: 600;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn.pri:not(:disabled):hover {
+    color: #fff;
+    background: var(--vd-action-hover);
+    border-color: var(--vd-action-hover);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn.pri.danger {
+    color: #fff;
+    background: #ad303d;
+    border-color: #ad303d;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn.pri.danger:not(:disabled):hover {
+    color: #fff;
+    background: #932632;
+    border-color: #932632;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-foot
+    > .btn:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+  }
+
+  /* רק טפסים רגילים בגוף החלון; מבנים מורכבים מטופלים במעטפת הייעודית שלהם. */
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm:not(.frm2), .dlg-body > :where(.inner-tabs-box) > .frm) {
+    grid-template-columns: minmax(124px, 36%) minmax(0, 1fr);
+    gap: 8px 14px;
+    align-items: center;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > * {
+    min-width: 0;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > .l {
+    color: var(--vd-ink);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > :is(select, input[type='text'], input[type='number'], input[type='search']) {
+    min-height: 32px;
+    max-width: 100%;
+    padding-inline: 8px;
+    border: 1px solid var(--vd-control);
+    border-radius: 5px;
+    background: var(--v-raised, var(--field));
+    color: var(--vd-ink);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > :is(select, input[type='text'], input[type='search']) {
+    width: min(100%, 420px);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > h4.frm-sec {
+    margin-block: 8px 2px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--vd-line);
+    background: var(--vd-raised);
+    color: var(--vd-ink);
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 4px;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    > h4.frm-sec:first-child {
+    margin-block-start: 0;
+  }
+
+  /* אין שינוי בלוגיקה של החלפת לשונית או במצב hidden של הטפסים. */
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-body
+    > .inner-tabs-box
+    > .inner-tabs {
+    margin: 0 0 14px;
+    padding: 4px;
+    gap: 4px;
+    background: var(--vd-raised);
+    border: 1px solid var(--vd-line);
+    border-radius: 7px;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-body
+    > .inner-tabs-box
+    > .inner-tabs
+    > .tab2 {
+    min-height: 32px;
+    padding: 4px 10px;
+    flex: 1 1 auto;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: var(--vd-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-body
+    > .inner-tabs-box
+    > .inner-tabs
+    > .tab2:hover {
+    color: var(--vd-ink);
+    background: var(--vd-hover);
+  }
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-body
+    > .inner-tabs-box
+    > .inner-tabs
+    > .tab2.active {
+    color: var(--vd-ink);
+    background: var(--vd-selected);
+    border-color: var(--vd-focus);
+    box-shadow: inset 0 -2px var(--vd-focus);
+    font-weight: 600;
+  }
+
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > :is(.dlg-head, .dlg-foot)
+    > button:focus-visible,
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm, .dlg-body > :where(.inner-tabs-box) > .frm)
+    :is(button, input, select, textarea):focus-visible,
+  body.visual-dialogs
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    > .dlg-body
+    > .inner-tabs-box
+    > .inner-tabs
+    > .tab2:focus-visible {
+    outline: 2px solid var(--vd-focus);
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 560px) {
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      > :is(.dlg-head, .dlg-body, .dlg-foot) {
+      padding-inline: 12px;
+    }
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      > .dlg-head
+      > h2 {
+      font-size: 16px;
+    }
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      > .dlg-foot
+      > .btn {
+      min-width: 0;
+      flex: 0 1 auto;
+      padding-inline: 10px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      :is(.dlg-body > .frm:not(.frm2), .dlg-body > :where(.inner-tabs-box) > .frm) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 5px;
+    }
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      :is(.dlg-body > .frm:not(.frm2), .dlg-body > :where(.inner-tabs-box) > .frm)
+      > .l:not([hidden]) {
+      margin-block-start: 5px;
+    }
+    body.visual-dialogs
+      .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+      > .dlg-body
+      > .frm.frm2 {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+}

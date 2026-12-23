@@ -1,0 +1,93 @@
+{
+ "marks": 5,
+ "hangInWord": true,
+ "part": true,
+ "back": [
+  {
+   "i2": true,
+   "lc": true,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "i2": null,
+   "lc": null,
+   "end": "goblet",
+   "fi": null,
+   "ind": null
+  },
+  {
+   "i2": null,
+   "lc": null,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "i2": null,
+   "lc": true,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "i2": true,
+   "lc": null,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "i2": true,
+   "lc": null,
+   "end": null,
+   "fi": null,
+   "ind": null
+  }
+ ],
+ "roundTrip": true,
+ "notice": true,
+ "edited": [
+  {
+   "word": "ראשונה",
+   "i2": true,
+   "lc": true,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "word": "שנייה",
+   "i2": null,
+   "lc": null,
+   "end": "goblet",
+   "fi": null,
+   "ind": null
+  },
+  {
+   "word": "שלישית",
+   "i2": null,
+   "lc": null,
+   "end": null,
+   "fi": null,
+   "ind": null
+  },
+  {
+   "word": "חמישית",
+   "i2": false,
+   "lc": null,
+   "end": null,
+   "fi": -4.5,
+   "ind": 3.3
+  },
+  {
+   "word": "שישית",
+   "i2": false,
+   "lc": null,
+   "end": null,
+   "fi": -2.8,
+   "ind": 4.8
+  }
+ ]
+}

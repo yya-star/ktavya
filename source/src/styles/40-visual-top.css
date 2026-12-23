@@ -1,0 +1,46 @@
+/* סידור ראש המסך (visualTop): חיפוש אחד, גלגל שיניים אחד, ומפת הכלים כתצוגה בתוך מרכז הפקודות. */
+@media screen {
+  /* במראה אופיס החיפוש בשורת הכותרת; במראה הקלאסי הוא מוסתר שם, ולכן נשאר זה שבשורת הלשוניות */
+  body.visual-top.ux-navigation .ribbon-tabs > .va-map,
+  body.visual-top.ux-navigation.look-office .ribbon-tabs > .ux-find-command {
+    display: none;
+  }
+  .palette:not(.pl-map) > :is(.va-nav, .va-grid),
+  .palette.pl-map > :is(.pl-list, .pl-details, .pl-help, .ux-context),
+  .palette.pl-map .pl-toolbar > :is(select, .pl-count) {
+    display: none !important;
+  }
+  .palette.pl-map > .va-grid {
+    flex: 1 1 auto;
+    height: min(62vh, 520px);
+    min-height: 0;
+  }
+  .palette > :is(.va-nav, .va-grid) button {
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+    background: transparent;
+    border: 1px solid transparent;
+    color: inherit;
+    border-radius: 5px;
+    padding: 5px 9px;
+  }
+  .palette > .va-nav button[aria-pressed='true'] {
+    background: var(--v-selected, var(--sel));
+    border-color: var(--v-accent, var(--acc));
+    font-weight: 600;
+  }
+  .palette > .va-grid button.va-reveal {
+    color: var(--v-accent, var(--acc));
+    font-weight: 600;
+  }
+  .palette > :is(.va-nav, .va-grid) button:not(:disabled):hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+}
+/* בחלון צר סרגל הגישה המהירה נגלל או מוסתר, ולכן שם נשאר גלגל השיניים שליד הלשוניות */
+@media screen and (min-width: 780px) {
+  body.visual-top.ux-navigation.qa-has-settings .ribbon-tabs > .rtab-gear {
+    display: none;
+  }
+}

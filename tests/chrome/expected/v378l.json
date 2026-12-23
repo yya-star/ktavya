@@ -1,0 +1,59 @@
+{
+ "mb": {
+  "engine": "lines",
+  "bad": [
+   0,
+   0
+  ],
+  "less": true,
+  "wide": 0,
+  "notLonger": true,
+  "allText": true
+ },
+ "mbWide": {
+  "engine": "lines",
+  "bad": [
+   0,
+   0
+  ],
+  "less": true,
+  "wide": 0,
+  "notLonger": true,
+  "allText": true
+ },
+ "regular": {
+  "engine": "lines",
+  "bad": [
+   0,
+   0
+  ],
+  "less": true,
+  "wide": 0,
+  "notLonger": true,
+  "allText": true
+ },
+ "columns": {
+  "engine": "lines",
+  "bad": [
+   0,
+   0
+  ],
+  "less": true,
+  "wide": 0,
+  "notLonger": true,
+  "allText": true
+ },
+ "rich": {
+  "engine": "lines",
+  "bad": [
+   0,
+   0
+  ],
+  "less": true,
+  "wide": 1,
+  "notLonger": true,
+  "allText": true
+ },
+ "differ": 0,
+ "docOff": true
+}

@@ -1,0 +1,29 @@
+{
+ "David": {
+  "missing": false,
+  "listed": true,
+  "original": true
+ },
+ "FrankRuehl": {
+  "missing": false,
+  "listed": true,
+  "original": true
+ },
+ "Guttman Rashi": {
+  "missing": false,
+  "listed": true,
+  "original": true
+ },
+ "embeddedListed": true,
+ "newLoaded": [
+  [
+   "400",
+   "700"
+  ],
+  [
+   "400",
+   "700"
+  ]
+ ],
+ "styleTag": false
+}

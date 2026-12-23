@@ -1,0 +1,645 @@
+// שיטות של PageWrite (דפי הכתיבה), לפי נושא. המחלקה עצמה ב־pagewrite.js מצרפת את כל החלקים (composeParts).
+// מדידה וחלוקה לעמודים: שורות, גבהים, פיצול ביאורים.
+import { schema } from '../../../doc/schema.js'
+import { docState } from '../../../ctx/doc.js'
+import { el } from '../../../util.js'
+import { measureIndent } from '../../../layout/typography.js'
+import { ruleStyle } from '../../../doc/notelook.js'
+import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, NOTE_COL_GAP } from './shared.js'
+import { NotesAcc } from './notesacc.js'
+import { colsAt } from './cols.js'
+import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
+
+// בטורים בלוק נחתך לכמה מלבנים (אחד בכל טור) – הראשון והאחרון; x באמצע המלבן (לזיהוי הטור, pagewrite/cols.js)
+const cx = r => (r.left + r.right) / 2
+function edgeRects(dom) {
+  const rs = dom.getClientRects()
+  if (rs.length < 2) {
+    const box = dom.getBoundingClientRect()
+    return [box, box]
+  }
+  return [rs[0], rs[rs.length - 1]]
+}
+
+export class PWMeasure {
+  markWidth(pos, ratio) {
+    const d = docState.view.nodeDOM(pos)
+    const nl = d?.querySelector?.(':scope > .nl')
+    return nl ? nl.getBoundingClientRect().width / ratio : null
+  }
+  // רוחב כל ציון בגוף (לזיהוי מספור מחדש שמשנה שורות)
+  recordMarks(all, ratio, full) {
+    if (full) this.markW = new Map()
+    for (const n of all) {
+      const mark = docState.labels.get(n.id)?.mark || ''
+      const cached = this.markW.get(n.id)
+      if (cached && cached.mark === mark) continue
+      const width = this.markWidth(n.pos, ratio)
+      if (width != null) this.markW.set(n.id, { mark, w: width })
+    }
+  }
+  // חלון מדידה: גבולות העמודים win.from..win.to יוצאים מהזרימה; מה שאחריהם נשאר במקומו (הוא מתחת, ולא משפיע)
+  extendWindow(win, old, to, ctx) {
+    if (win.all) return
+    const prevTo = win.to
+    win.to = Math.min(old.length - 1, Math.max(win.to, to))
+    for (let j = win.from; j <= win.to; j++) this.pageEls.get(old[j]?.uid)?.el.parentElement?.classList.add('pw-m')
+    if (win.to >= old.length - 1) win.all = true
+    if (ctx && win.to !== prevTo) {
+      ctx.rects.clear()
+      ctx.lineCache.clear()
+      const b = docState.view.dom.getBoundingClientRect().top
+      ctx.Y = v => (v - b) / ctx.ratio
+    }
+  }
+  windowEndPos(win, old, mapped) {
+    if (win.all) return Infinity
+    const p = old[win.to + 1]
+    if (!p || !p.brk) return Infinity
+    const b = mapped.get(p.uid)
+    return b == null ? Infinity : b
+  }
+  // העמודים הישנים מ־j והלאה: האם גובה הביאורים שלהם לא השתנה (למשל מספור חדש שמשנה רוחב תווית)
+  tailSame(old, j, heights) {
+    for (let q = j; q < old.length; q++) {
+      const acc = new NotesAcc(heights)
+      acc.addItems(old[q].notes)
+      if (Math.abs(acc.h - (old[q].est || 0)) > 0.5) return false
+    }
+    return true
+  }
+  // מצב ההתחלה של עמוד שמתחיל בגבול ישן (במיקום pos)
+  stateAt(ctx, kind, pos) {
+    if (pos == null) return null
+    const { leaves } = ctx
+    if (kind === 'block') {
+      const i = leaves.findIndex(L => L.blockPos === pos || L.pos >= pos)
+      if (i < 0) return null
+      const e = this.blockEdges(ctx, leaves[i].blockPos)
+      return e ? { i, li: 0, y0: e.top } : null
+    }
+    const i = lowerBound(leaves, pos + 1) - 1
+    const leaf = leaves[i]
+    if (!leaf || !leaf.text || pos <= leaf.pos || pos >= leaf.end) return null
+    const lines = this.linesOf(ctx, leaf)
+    for (let li = 1; li < lines.length; li++) {
+      const s = this.lineStart(ctx, leaf, lines, li)
+      if (s === pos) {
+        leaf.lineStarts = leaf.lineStarts || []
+        leaf.lineStarts[li] = s
+        return { i, li, y0: (lines[li - 1].b + lines[li].t) / 2 }
+      }
+      if (s != null && s > pos) break
+    }
+    return null
+  }
+
+  // היחידות שאפשר לשבור ביניהן: פסקה/כותרת (נחתכת בין שורות) או בלוק אטומי (תמונה, טבלה, מפריד, דף שער)
+  // בפריסת הדפסה (rows) טבלה נחתכת בין שורות: כל שורה היא יחידה, וגבול עמוד בין שורות הוא שורת טבלה (render.js wrap)
+  leaves(doc, rows = false) {
+    const out = []
+    const visit = (node, pos, blockPos, depth) => {
+      const name = node.type.name,
+        role = node.type.spec.tableRole
+      if (
+        node.isTextblock ||
+        node.isAtom ||
+        node.isLeaf ||
+        (role === 'table' && !rows) ||
+        (role === 'row' && rows) ||
+        name === 'title_page'
+      ) {
+        // עמוד חדש לפני פסקה ("מתחילה בעמוד חדש") ולפני כותרת לפי סגנונה או "פתיחת פרק" (doc/pagerules.js); parity – אי־זוגי/זוגי
+        const top = pos === blockPos && depth <= 1,
+          start = top ? headingStart(docState.meta, node) : null
+        out.push({
+          pos,
+          end: pos + node.nodeSize,
+          node,
+          blockPos,
+          depth,
+          text: node.isTextblock,
+          heading: name === 'heading',
+          row: role === 'row',
+          parity: start === 'odd' || start === 'even' ? start : null,
+          keepLines: top ? headingKeepLines(docState.meta, node) : 0,
+          forceBefore: name === 'title_page' || (top && (!!node.attrs.breakBefore || !!start)),
+          forceAfter:
+            name === 'page_break' ||
+            name === 'title_page' ||
+            (name === 'section_break' && node.attrs.start !== 'continuous')
+        }) // מקטע רציף – בלי עמוד חדש
+        return
+      }
+      let first = true
+      node.forEach((child, off) => {
+        const cp = pos + 1 + off
+        visit(child, cp, first ? blockPos : cp, depth + 1)
+        first = false
+      })
+    }
+    doc.forEach((node, off) => visit(node, off, off, 1))
+    return out
+  }
+  // מדידת יחידה (בעצלות, רק כשצריך)
+  rect(ctx, leaf) {
+    if (leaf.end > ctx.maxEnd) ctx.maxEnd = leaf.end
+    let lineRects = ctx.rects.get(leaf)
+    if (lineRects) return lineRects
+    const dom = ctx.view.nodeDOM(leaf.pos)
+    if (!(dom instanceof HTMLElement))
+      lineRects = { top: 0, bottom: 0, mt: 0, mb: 0, rtl: true, dom: null, missing: true }
+    else {
+      const style = getComputedStyle(dom),
+        [f, l] = edgeRects(dom)
+      lineRects = {
+        dom,
+        top: ctx.Y(f.top, cx(f)),
+        bottom: ctx.Y(l.bottom, cx(l)),
+        mt: parseFloat(style.marginTop) || 0,
+        mb: parseFloat(style.marginBottom) || 0,
+        rtl: style.direction !== 'ltr'
+      }
+    }
+    ctx.rects.set(leaf, lineRects)
+    return lineRects
+  }
+
+  // שורות של פסקה (במצב מדידה): מקבצים את המלבנים לפי גובה
+  linesOf(ctx, leaf) {
+    if (ctx.lineCache.has(leaf)) return ctx.lineCache.get(leaf)
+    const leafRect = this.rect(ctx, leaf)
+    const lines = []
+    if (leafRect.dom) {
+      // רק צומתי טקסט של הפסקה עצמה (לא תוכן של גבול עמוד שנמצא בתוכה)
+      const range = document.createRange(),
+        rects = []
+      const walker = document.createTreeWalker(leafRect.dom, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: n =>
+          n.nodeType === 1
+            ? /** @type {Element} */ (n).classList.contains('pw-w')
+              ? NodeFilter.FILTER_REJECT
+              : NodeFilter.FILTER_SKIP
+            : NodeFilter.FILTER_ACCEPT
+      })
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        range.selectNodeContents(node)
+        for (const r of range.getClientRects())
+          if (r.height > 0) rects.push({ t: ctx.Y(r.top, cx(r)), b: ctx.Y(r.bottom, cx(r)) })
+      }
+      rects.sort((a, b) => a.t - b.t)
+      for (const r of rects) {
+        const last = lines[lines.length - 1]
+        if (last && r.t < last.b - 2) {
+          last.b = Math.max(last.b, r.b)
+          last.t = Math.min(last.t, r.t)
+        } else lines.push({ ...r })
+      }
+    }
+    ctx.lineCache.set(leaf, lines)
+    return lines
+  }
+
+  // המיקום שבו מתחילה שורה j של הפסקה: חיפוש בינארי על המיקומים (סדר השורות עולה עם המיקום)
+  lineStart(ctx, leaf, lines, j) {
+    const { view, doc, Y } = ctx
+    const line = lines[j]
+    const out = p => {
+      const $p = doc.resolve(p)
+      return $p.depth > leaf.depth ? $p.before(leaf.depth + 1) : p
+    }
+    const after = p => {
+      const $p = doc.resolve(p)
+      return $p.depth > leaf.depth ? $p.after(leaf.depth + 1) : p
+    }
+    const midY = p => {
+      try {
+        const coords = view.coordsAtPos(p, 1)
+        return Y((coords.top + coords.bottom) / 2, cx(coords))
+      } catch (e) {
+        return null
+      }
+    }
+    const pred = p => {
+      const y = midY(p)
+      return y != null && y >= line.t - 0.5
+    }
+    let lo = leaf.pos + 1,
+      hi = leaf.end - 1
+    for (let guard = 0; lo < hi && guard < 64; guard++) {
+      const m = (lo + hi) >> 1,
+        a = out(m)
+      if (pred(a)) hi = a
+      else lo = after(m + 1)
+    }
+    lo = out(lo)
+    const y = midY(lo)
+    if (y == null || y < line.t - 0.5 || y > line.b + 0.5 || lo <= leaf.pos + 1) return null
+    return lo
+  }
+
+  // גבולות מדויקים לשבירה לפני בלוק: סוף העמוד (תחתית האח הקודם + השוליים שלו) ותחילת העמוד הבא
+  blockEdges(ctx, blockPos) {
+    const { view, Y } = ctx
+    const dom = view.nodeDOM(blockPos)
+    if (!(dom instanceof HTMLElement)) return null
+    const blockNode = ctx.doc.nodeAt(blockPos)
+    if (blockNode && blockPos + blockNode.nodeSize > ctx.maxEnd) ctx.maxEnd = blockPos + blockNode.nodeSize
+    const style = getComputedStyle(dom)
+    const firstEdge = edgeRects(dom)[0]
+    const top = Y(firstEdge.top, cx(firstEdge)) - (parseFloat(style.marginTop) || 0)
+    let prev = dom.previousElementSibling
+    while (prev && prev.classList.contains('pw-w')) prev = prev.previousElementSibling
+    let end = top
+    if (prev) {
+      const l = edgeRects(prev)[1]
+      end = Y(l.bottom, cx(l)) + (parseFloat(getComputedStyle(prev).marginBottom) || 0)
+    }
+    return { end, top }
+  }
+
+  // גובה שורות הכותרת של טבלה שחוזרות בראש עמוד שמתחיל באמצע הטבלה
+  headRepH(ctx, L) {
+    if (!L?.row || L.blockPos !== L.pos) return 0
+    const info = headRows(ctx.doc, L.blockPos)
+    if (!info) return 0
+    const tbl = docState.view.nodeDOM(info.tablePos)
+    const table = tbl?.matches?.('table') ? tbl : tbl?.querySelector?.('table')
+    if (!table) return 0
+    const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count)
+    return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
+  }
+
+  // עמוד אחד: מוסיפים כל עוד הגוף והביאורים שעוגנו בו נכנסים
+  /** @param {any} ctx @param {{i: number, li: number, y0: number, carry?: {n: any, from: number}}} st */
+  onePage(ctx, state) {
+    let { i, li, y0, carry, ei = 0, endOnly = false, flushPos = Infinity } = state
+    const { leaves, notes, heights, g } = ctx
+    const endNotes = ctx.endNotes || []
+    // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור.
+    // בהערכה המדויקת (exactfit.js) אין מרווח ביטחון: כל עמוד נבדק מיד, ו־capAdj – כמה מקום להוריד בחישוב החוזר
+    const colPen = ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
+    // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
+    const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
+    const capacity = g.contentH - (this.capCut?.get(ctx.k) || 0) - colPen - headH - (ctx.capAdj || 0)
+    const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
+    const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
+    // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
+    const L0 = leaves[i]
+    if (
+      !endOnly &&
+      li === 0 &&
+      L0?.parity &&
+      ctx.k > 0 &&
+      !state.blankDone &&
+      (L0.parity === 'odd') !== pageIsOdd(docState.meta, ctx.k)
+    ) {
+      const page = {
+        uid: ++this.uidSeq,
+        y0,
+        endY: y0,
+        notes: [],
+        est: 0,
+        brk: { kind: 'block', pos: L0.blockPos, forced: true, blank: true },
+        carryIn: carry || null,
+        carryOut: carry || null,
+        endList: [],
+        endH: 0,
+        headH: 0
+      }
+      return { page, next: { ...state, blankDone: true } }
+    }
+    const notesAcc = new NotesAcc(heights)
+    // המשך ביאור מהעמוד הקודם: עד 60% מהעמוד, והשאר ממשיך הלאה
+    if (carry && heights.lh) {
+      const rest = notesAcc.lines(carry.n) - carry.from
+      const max = Math.max(
+        2,
+        Math.floor((capacity * 0.6 - heights.pad - (heights.head.get(carry.n.sys) || 0) - heights.rowPad) / heights.lh)
+      )
+      notesAcc.addPart(carry.n, carry.from, rest > max ? max : null)
+    }
+    let endY = y0,
+      pageBreak = null,
+      placedAny = false,
+      nextY0 = null
+    const hist = []
+    // הערות סיום שהגיע זמנן (לפני המיקום P) – אחרי הטקסט בעמוד, כל עוד יש מקום; false = נשארו לעמוד הבא
+    const endList = []
+    let endH = 0,
+      endState = null
+    const flushEnd = P => {
+      const seen = new Set(endList.map(n => n.sys))
+      while (ei < endNotes.length && endNotes[ei].pos < P) {
+        const n = endNotes[ei],
+          h =
+            (heights.row.get(n.id) || 0) +
+            (seen.has(n.sys) ? 0 : heights.head.get(n.sys) || 0) +
+            (endList.length ? 0 : heights.pad)
+        if (endY - y0 + notesAcc.h + endH + h > capacity + 0.5 && (endList.length || placedAny)) return false
+        endList.push(n)
+        endH += h
+        seen.add(n.sys)
+        ei++
+        placedAny = true
+      }
+      return true
+    }
+    const endPage = (pos, P) => {
+      pageBreak = { kind: 'endpage', pos }
+      endState = { flushPos: P }
+    }
+    if (endOnly) {
+      if (!flushEnd(flushPos)) endPage(i < leaves.length ? leaves[i].blockPos : ctx.doc.content.size, flushPos)
+      else if (i < leaves.length) {
+        pageBreak = { kind: 'block', pos: leaves[i].blockPos, forced: true }
+        nextY0 = y0
+      }
+      i = pageBreak ? i : leaves.length
+    }
+    const blockBreak = idx => {
+      const L = leaves[idx],
+        e = this.blockEdges(ctx, L.blockPos)
+      pageBreak = { kind: 'block', pos: L.blockPos }
+      if (L.row && L.blockPos === L.pos) pageBreak.row = true
+      if (e) {
+        endY = e.end
+        nextY0 = e.top
+      }
+    }
+    while (!endOnly && i < leaves.length) {
+      const leaf = leaves[i],
+        leafRect = this.rect(ctx, leaf)
+      if (leafRect.missing) {
+        i++
+        li = 0
+        continue
+      }
+      if (leaf.forceBefore && placedAny) {
+        blockBreak(i)
+        pageBreak.forced = true
+        break
+      } // forced – עמוד חדש מכוון (כותרת 'עמוד ראשון שונה')
+      const from = li ? (leaf.lineStarts?.[li] ?? leaf.pos) : leaf.pos
+      const notesHere = notesIn(from, leaf.end)
+      const whole = leafRect.bottom + leafRect.mb
+      let fitW = notesAcc.fit(notesHere, capacity + 0.5 - (whole - y0))
+      // הפסקה נכנסת רק אם ביאור נחתך: קודם חיתוך בתוך הפסקה שבו כל הביאורים נשלמים בעמוד
+      if (fitW?.split && leaf.text) {
+        const done = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true, true)
+        if (done) {
+          notesAcc.add(done.notes, done.res)
+          endY = done.endY
+          pageBreak = { kind: 'inline', pos: done.pos }
+          li = done.next
+          nextY0 = done.nextTop
+          placedAny = true
+          break
+        }
+      }
+      if (fitW) {
+        hist.push({ i, endY, snap: notesAcc.snap() })
+        notesAcc.add(notesHere, fitW)
+        endY = whole
+        placedAny = true
+        i++
+        li = 0
+        // ביאור נחתך בעמוד: עוד גוף רק היה מקצר אותו (עד שתי שורות) – העמוד נגמר כאן
+        if (fitW.split && i < leaves.length) {
+          blockBreak(i)
+          break
+        }
+        if (leaf.forceAfter && i < leaves.length) {
+          if (endNotes.length && leaf.node.type.name === 'section_break' && !flushEnd(leaf.pos)) {
+            endPage(leaves[i].blockPos, leaf.pos)
+            break
+          }
+          blockBreak(i)
+          pageBreak.forced = true
+          break
+        }
+        continue
+      }
+      // חיתוך פסקה שבטורים מוסיף שורה ריקה (pw-cspc) לפני גבול העמוד; ביישור היא בלי גובה (render.js freeLine)
+      const cn = ctx.colLh && !aligned ? colsAt(ctx.colInfo, leaf.pos, true) : 0 // גם בלוק עם טורים משלו
+      const cut = cn ? capacity - ctx.colLh / cn : capacity
+      let split = leaf.text ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
+      if (!split && !placedAny && leaf.text) split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
+      // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
+      const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
+      if (split && keepN && split.next < keepN) {
+        const last = hist[hist.length - 1]
+        i = last.i
+        notesAcc.restore(last.snap)
+        endY = last.endY
+        blockBreak(i)
+        break
+      }
+      if (split) {
+        notesAcc.add(split.notes, split.res)
+        endY = split.endY
+        pageBreak = { kind: 'inline', pos: split.pos }
+        li = split.next
+        nextY0 = split.nextTop
+        placedAny = true
+        break
+      }
+      if (!placedAny) {
+        // שום דבר לא נכנס והעמוד ריק: לוקחים את היחידה כולה (העמוד מתארך) כדי לא להיתקע
+        notesAcc.add(notesHere)
+        endY = whole
+        placedAny = true
+        i++
+        li = 0
+        if (i < leaves.length) blockBreak(i)
+        break
+      }
+      // כותרת לא נשארת אחרונה בעמוד
+      if (li === 0 && hist.length > 1 && leaves[i - 1]?.heading && hist[hist.length - 1].i === i - 1) {
+        const last = hist[hist.length - 1]
+        i = last.i
+        notesAcc.restore(last.snap)
+        endY = last.endY
+      }
+      blockBreak(i)
+      break
+    }
+    if (!pageBreak && ei < endNotes.length && !flushEnd(Infinity)) endPage(ctx.doc.content.size, Infinity)
+    if (!pageBreak) notesAcc.unsplit()
+    const carryOut = pageBreak ? notesAcc.carryOut() : null
+    const page = {
+      uid: ++this.uidSeq,
+      y0,
+      endY,
+      notes: notesAcc.list,
+      est: notesAcc.h,
+      brk: pageBreak,
+      carryIn: carry || null,
+      carryOut,
+      endList,
+      endH,
+      headH
+    }
+    if (!pageBreak) return { page, next: null }
+    if (endState)
+      return {
+        page,
+        next: {
+          i,
+          li: 0,
+          y0: endOnly ? y0 : i < leaves.length ? this.blockTop(ctx, leaves[i], endY) : endY,
+          carry: carryOut,
+          ei,
+          endOnly: true,
+          flushPos: endState.flushPos
+        }
+      }
+    if (nextY0 == null) {
+      const leafRect = leaves[i] && this.rect(ctx, leaves[i])
+      nextY0 = leafRect ? leafRect.top - leafRect.mt : endY
+    }
+    return { page, next: { i, li, y0: nextY0, carry: carryOut, ei } }
+  }
+  blockTop(ctx, L, dflt) {
+    const R = this.rect(ctx, L)
+    return R && !R.missing ? R.top - R.mt : dflt
+  }
+
+  // החיתוך הגדול ביותר בתוך פסקה שנכנס עם הביאורים שלו. strict: כללי אלמנה ויתומה וביאורים.
+  // חיתוך שבו ביאור נחתך לעמוד הבא – רק אם אין חיתוך נמוך יותר שבו כל הביאורים נשלמים בלי להשאיר רווח ריק;
+  // whole: רק חיתוך כזה
+  trySplit(ctx, leaf, li, y0, acc, cap, notesIn, strict, whole = false) {
+    const lines = this.linesOf(ctx, leaf)
+    const lineCount = lines.length
+    if (lineCount - li < 2) return null
+    let splitCut = null
+    leaf.lineStarts = leaf.lineStarts || []
+    const from = li ? (leaf.lineStarts[li] ?? leaf.pos) : leaf.pos
+    for (let k = lineCount - 2; k >= li; k--) {
+      const onPage = k - li + 1,
+        rest = lineCount - 1 - k
+      if (strict && li === 0 && onPage < ORPHANS && lineCount > ORPHANS) continue
+      if (strict && rest < WIDOWS && lineCount > WIDOWS) continue
+      // גבול תיבת השורה: באמצע בין המלבנים של שתי השורות (המלבן של הטקסט קטן מגובה השורה)
+      const mid = (lines[k].b + lines[k + 1].t) / 2
+      if (mid - y0 + acc.minH() > cap + 0.5) continue
+      let pos = leaf.lineStarts[k + 1]
+      if (pos == null) {
+        pos = this.lineStart(ctx, leaf, lines, k + 1)
+        if (pos == null) continue
+        leaf.lineStarts[k + 1] = pos
+      }
+      if (pos <= from) continue
+      const notesHere = notesIn(from, pos)
+      const room = cap + 0.5 - (mid - y0)
+      const res = acc.fit(notesHere, room)
+      const cutHere = { pos, endY: mid, notes: notesHere, res: res || null, next: k + 1, nextTop: mid }
+      if (!strict) return cutHere
+      if (!res) continue
+      if (!res.split) {
+        // כל הביאורים נשלמים; מתקבל אם הרווח הריק שנשאר קטן משורה וחצי של גוף
+        const gap = room - acc.with(notesHere),
+          lineH = lines[k + 1].t - lines[k].t
+        if (!whole) return cutHere
+        return gap < lineH * 1.5 ? cutHere : null
+      }
+      if (!splitCut && !whole) return cutHere
+    }
+    return splitCut
+  }
+
+  // ---------- מדידת ביאורים ----------
+  sysSig(sysId, settings) {
+    const sys = docState.sys(sysId)
+    return [
+      sys.name,
+      sys.color,
+      sys.ruleWidth,
+      sys.ruleColor,
+      sys.ruleThickness,
+      sys.ruleSpace,
+      sys.sepLabel,
+      !!sys.smartIndent,
+      !!sys.lastCenter,
+      docState.meta.layout.sections.find(sec => sec.systems?.includes(sysId))?.align,
+      settings.showNestedOnWritingPages === true,
+      ruleStyle(docState.meta, sysId),
+      settings.pwTitles !== false,
+      noteCols(sysId)
+    ].join('|')
+  }
+  labelOf(n) {
+    const label = docState.labels.get(n.id)
+    return label ? label.label || label.mark || '' : ''
+  }
+  measureNotes(notes, settings) {
+    const todo = [],
+      heads = new Map()
+    const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map() }
+    for (const n of notes) {
+      const key = n.sys + '|' + this.labelOf(n) + '|' + this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width
+      const cached = this.hcache.get(n.node)
+      if (cached && cached.key === key) res.row.set(n.id, cached.h)
+      else todo.push({ n, key })
+      if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width)
+    }
+    const headTodo = [...heads].filter(([s, k]) => this.headCache.get(s)?.key !== k)
+    if (todo.length || headTodo.length || this.padH == null) {
+      const els = []
+      this.mnotes.replaceChildren()
+      const box = el('div', { class: 'pw-sys' })
+      this.mnotes.append(box)
+      for (const t of todo) {
+        const row = this.buildRow(t.n, false)
+        const group = el('div', { class: 'pw-sys', 'data-sys': t.n.sys }, row.el)
+        // מערכת בטורים: הביאור נמדד ברוחב טור
+        const c = noteCols(t.n.sys)
+        if (c > 1) group.style.width = `calc((100% - ${(c - 1) * NOTE_COL_GAP}px) / ${c})`
+        box.append(group)
+        els.push([t, row.el])
+      }
+      const hEls = headTodo.map(([s, k]) => {
+        const head = this.buildHead(s, settings)
+        box.append(head)
+        return [s, k, head]
+      })
+      const ratio = this.ratio()
+      const padTop = parseFloat(getComputedStyle(this.mnotes).paddingTop) || 0,
+        padBot = parseFloat(getComputedStyle(this.mnotes).paddingBottom) || 0
+      this.padH = padTop + padBot
+      // גובה שורה בביאור ומרווח השורה (לחלוקת ביאור ארוך בין עמודים)
+      const probeRow = this.buildRow(
+        { id: '_', sys: notes[0]?.sys || 's1', node: schema.nodes.note.create({ id: '_' }, schema.text('א')) },
+        false
+      )
+      box.append(probeRow.el)
+      const lineH = parseFloat(getComputedStyle(probeRow.txt).lineHeight)
+      const rcs = getComputedStyle(probeRow.el)
+      this.lhPx = lineH > 0 ? lineH : 0
+      this.rowPadPx = (parseFloat(rcs.paddingTop) || 0) + (parseFloat(rcs.paddingBottom) || 0)
+      // הזחת שורה שנייה: נמדדת בשורה עצמה לפני מדידת הגובה (היא יכולה להוסיף שורות)
+      for (const [t, e] of els) {
+        const txt = e.querySelector('.pw-txt.smart-indent')
+        if (!txt) continue
+        const indent = measureIndent(txt, false)
+        txt.style.setProperty('--ky-indent', indent + 'px')
+        this.indentCache.set(t.n.node, indent)
+      }
+      for (const [t, e] of els) {
+        const height = e.getBoundingClientRect().height / ratio
+        this.hcache.set(t.n.node, { key: t.key, h: height })
+        res.row.set(t.n.id, height)
+      }
+      for (const [s, k, e] of hEls) this.headCache.set(s, { key: k, h: e.getBoundingClientRect().height / ratio })
+      this.mnotes.replaceChildren()
+    }
+    for (const s of heads.keys()) {
+      res.head.set(s, this.headCache.get(s)?.h || 0)
+      if (noteCols(s) > 1) res.cols.set(s, noteCols(s))
+    }
+    res.pad = this.padH || 0
+    res.lh = this.lhPx || 0
+    res.rowPad = this.rowPadPx || 0
+    return res
+  }
+}

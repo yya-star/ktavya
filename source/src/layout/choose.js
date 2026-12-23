@@ -1,0 +1,82 @@
+// בחירת מנוע העימוד. שני המנועים עצמאיים: הקודם (engine, flow) ומנוע השורות (lines). אף אחד מהם לא מייבא מהשני,
+// ומה שמשותף להם – סידור התוכן ל־DOM, מידות הדף והגימור של עמודים מוכנים – נמסר למנוע השורות מכאן
+import { layoutDocument as previousEngine } from './engine/api.js'
+import { makeSerializer } from './engine/serialize.js'
+import { geometry } from './engine/measure.js'
+import { pageNumText, pageLabel } from './engine/pages.js'
+import { writeRefPages } from './refpages.js'
+import { typeset } from './typography.js'
+import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
+import { userPrefs } from '../ctx/prefs.js'
+
+// הפניה לעמוד נמדדת עם המספר שלה, כשהוא ידוע (ctx.refs)
+const serializer = ctx => {
+  const ser = makeSerializer(ctx),
+    { xref } = ser.nodes
+  ser.nodes.xref = node => {
+    const spec = xref(node)
+    if (node.attrs.show === 'page') spec.dom.textContent = ctx.refs.get(node.attrs.to || '') ?? spec.dom.textContent
+    return spec
+  }
+  return ser
+}
+
+export const linesEngineOn = () => userPrefs.prefs?.layoutEngine === 'lines'
+
+/** @param {import('prosemirror-model').Node} doc @param {any} meta
+ * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
+export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
+  if (!linesEngineOn()) {
+    if (opts.reuse) opts.reuse.lines = null
+    return previousEngine(doc, meta, measureRoot, pagesRoot, opts)
+  }
+  const m = isBasicLayout(meta) ? basicMeta(meta) : meta
+  try {
+    const { layoutLines } = await import('./lines/api.js')
+    const { PageFinish } = await import('./flow/pagefinish.js')
+    const { loadImages } = await import('./adaptive.js')
+    const settings = {
+      stale: opts.stale,
+      progress: opts.progress,
+      runIn: userPrefs.prefs?.notesRunIn !== 'off',
+      // אותה הגדרה כמו ביישור הטורים של המנוע הקודם (ui/pages/bookalign.js), אבל תמיד ולא רק בלחיצה
+      alignCols:
+        userPrefs.prefs?.bookColAlign !== false &&
+        !!(m.layout.body.alignCols ?? (isBasicLayout(meta) || m.layout.template === 'mb')),
+      // מדור אחד בלבד בעמוד במשנה ברורה: בשני טורים, או לרוחב העמוד
+      solo: userPrefs.prefs?.soloNotes === 'wide' ? 'wide' : 'cols',
+      // בלי רווח ריק בין הגוף לביאורים; אותו מתג בשני המנועים
+      fullPages: userPrefs.prefs?.bookFill !== 'off',
+      reuse: opts.reuse,
+      lazy: opts.lazy,
+      makeSerializer: serializer,
+      loadImages,
+      typeset,
+      geometry,
+      pageNumText,
+      pageLabel,
+      writeRefs: writeRefPages,
+      runningHeads: PageFinish.runningHeads,
+      // הזחות מראה ודף שער נקבעים לפי מידות בדף, ולכן רק הם מצריכים את העמוד בתוך הדף
+      finishPage: (page, index, stage) => {
+        if (!page.querySelector('[data-mirror],section.titlepage')) return
+        if (!page.isConnected) stage.append(page)
+        PageFinish.titlePages([page])
+        PageFinish.mirrorIndents([page], index)
+      }
+    }
+    const r = await layoutLines(doc, m, measureRoot, settings)
+    // העמודים ששמורים לעימוד חוזר של המנוע הקודם אינם אלה שבחלונית עכשיו
+    if (opts.reuse) opts.reuse.last = null
+    // החלונית מציגה את העמודים בעצמה: מה שלא השתנה נשאר במקומו
+    if (!opts.lazy) pagesRoot.replaceChildren(r.style.cloneNode(true), ...r.pages)
+    return r
+  } catch (e) {
+    if (!e.unsupported) throw e
+    if (opts.reuse) opts.reuse.lines = null
+    const r = await previousEngine(doc, meta, measureRoot, pagesRoot, opts)
+    // לא תקלה בחיבור, ולכן לא בהערות העימוד: החלונית מציגה את זה בפרטי העימוד
+    r.fallback = e.unsupported
+    return r
+  }
+}

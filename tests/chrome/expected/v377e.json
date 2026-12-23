@@ -1,0 +1,95 @@
+{
+ "list": {
+  "engine": true,
+  "pages": null,
+  "text": null,
+  "clean": true,
+  "issues": 0,
+  "labels": "1. 2. ◦ ◦ 3. 4. 5. 6. 7. 8.",
+  "cut": true,
+  "quote": true
+ },
+ "table": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "parts": true,
+  "heads": true,
+  "starts": true
+ },
+ "images": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "top": 1,
+  "bottom": 1,
+  "around": true
+ },
+ "refs": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "title": true,
+  "toc": true,
+  "xref": 1,
+  "index": 8,
+  "columns": 2
+ },
+ "side": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "notes": 12,
+  "near": true
+ },
+ "sideMany": true,
+ "end": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "notes": true
+ },
+ "inline": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "notes": 12
+ },
+ "shapes": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0,
+  "second": true,
+  "seconds": 6,
+  "caps": 2,
+  "tab": true
+ },
+ "columns": {
+  "engine": true,
+  "pages": true,
+  "text": true,
+  "clean": true,
+  "issues": 0
+ },
+ "mb": {
+  "engine": true,
+  "pages": true,
+  "text": false,
+  "clean": true,
+  "issues": 0
+ }
+}

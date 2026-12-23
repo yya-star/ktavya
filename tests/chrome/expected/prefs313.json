@@ -1,0 +1,51 @@
+{
+ "load": {
+  "theme": "sepia",
+  "zoom": 1,
+  "writeLayout": "pages",
+  "autosaveMin": 5,
+  "hidden": [
+   "b_bold"
+  ],
+  "orderIsObj": true,
+  "keys": {
+   "italic": "Mod-Shift-i"
+  },
+  "modules": {},
+  "openTabsArr": true,
+  "outline": false,
+  "ver": 6,
+  "fixed": [
+   "autosaveMin",
+   "modules",
+   "openTabs",
+   "ver 0→6",
+   "writeLayout",
+   "zoom"
+  ]
+ },
+ "after": {
+  "order": [
+   "g_x",
+   "g_y"
+  ],
+  "fixed": [],
+  "icon": 2
+ },
+ "reset": {
+  "theme": "light",
+  "hidden": 0,
+  "tabsKept": true,
+  "def": 0
+ },
+ "check": {
+  "keptGood": true,
+  "fixedBad": true,
+  "version": true,
+  "orderPersists": true,
+  "secondLoadClean": true,
+  "icon": true,
+  "reset": true
+ },
+ "errors": []
+}

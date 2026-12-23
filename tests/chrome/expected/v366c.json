@@ -1,0 +1,14 @@
+{
+ "pages": 2,
+ "split": true,
+ "bothCols": true,
+ "balanced": true,
+ "clipCols": true,
+ "hint": {
+  "book": 2,
+  "shown": true,
+  "before": 1
+ },
+ "after": 2,
+ "hiddenAfter": true
+}

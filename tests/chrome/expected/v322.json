@@ -1,0 +1,39 @@
+{
+ "docx": {
+  "fnRels": true,
+  "docRelsNoLink": true,
+  "links": [
+   "כאן→https://example.com/a"
+  ],
+  "styleref": true,
+  "sects": [
+   "page+title",
+   "cont"
+  ],
+  "dupB": false,
+  "rtlLast": true,
+  "noteTextXref": true
+ },
+ "rtlTab": [
+  "141.1:end:dot",
+  "141.1:start:dot"
+ ],
+ "editing": {
+  "keptMarks": [
+   "comment",
+   "link"
+  ],
+  "frameCleared": true,
+  "comment": {
+   "afterAdd": 2,
+   "afterOneUndo": 1,
+   "marksLeft": 0
+  }
+ },
+ "sectFirst": [
+  "page+first",
+  "blank",
+  "page+first"
+ ],
+ "errors": []
+}

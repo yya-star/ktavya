@@ -1,0 +1,72 @@
+{
+ "first": {
+  "screen": true,
+  "tabs": [
+   "חיבור חדש (ריק)"
+  ],
+  "toast": false,
+  "recent": [],
+  "rows": []
+ },
+ "doubleClick": {
+  "screen": false,
+  "tabs": [
+   "קובץ ראשון"
+  ],
+  "toast": true,
+  "recent": [],
+  "rows": []
+ },
+ "screen": {
+  "screen": true,
+  "tabs": [
+   "חיבור חדש (ריק)"
+  ],
+  "toast": false,
+  "recent": [],
+  "rows": [
+   "חיבור חדש",
+   "קובץ ראשון"
+  ]
+ },
+ "fromSession": {
+  "screen": false,
+  "tabs": [
+   "קובץ ראשון"
+  ],
+  "toast": false,
+  "recent": [],
+  "rows": []
+ },
+ "closed": {
+  "screen": true,
+  "tabs": [
+   "חיבור חדש (ריק)"
+  ],
+  "toast": false,
+  "recent": [
+   "קובץ ראשון"
+  ],
+  "rows": [
+   "חיבור חדש"
+  ]
+ },
+ "fromRecent": {
+  "screen": false,
+  "tabs": [
+   "קובץ ראשון"
+  ],
+  "toast": false,
+  "recent": [],
+  "rows": []
+ },
+ "fromEvent": {
+  "screen": false,
+  "tabs": [
+   "קובץ שני"
+  ],
+  "toast": false,
+  "recent": [],
+  "rows": []
+ }
+}

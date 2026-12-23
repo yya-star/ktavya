@@ -1,0 +1,50 @@
+/* מנוע השורות (layout/lines): כל שורה חושבה מראש, והדפדפן רק מיישר אותה */
+.lines-page .ln {
+  display: block;
+  white-space: nowrap;
+}
+/* גוף בטורים: החיתוך חושב מראש (layout/lines/columns.js), והדפדפן רק מציב */
+.lines-page .ln-cols {
+  display: grid;
+}
+.lines-page .ln-col {
+  position: relative;
+  min-width: 0;
+}
+.lines-page .ruled > .ln-col + .ln-col::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--gap) / -2);
+  border-inline-start: 0.5pt solid #222;
+}
+/* שורה של ביאורים ברצף: בלי גובה משלה, כדי שהגובה יהיה של הביאורים */
+.lines-page .ln.run {
+  font-size: 0;
+  line-height: 0;
+  text-align: justify;
+}
+.lines-page .ln-rule {
+  display: flow-root;
+}
+/* האות הפותחת מונחת בראש הפסקה, והשורות שלידה צרות ממנה (layout/lines/shape.js) */
+.lines-page .ln:has(> .ln-cap) {
+  position: relative;
+}
+.lines-page .ln-cap {
+  position: absolute;
+  inset-inline-start: 0;
+}
+/* עוטף של רשימה או ציטוט: המרווחים שבתוכו לא יוצאים ממנו, כדי שהקו של ציטוט יהיה רציף */
+.lines-page .ln-wrap {
+  display: flow-root;
+}
+.lines-page .has-float figcaption {
+  white-space: normal;
+}
+
+/* כותרת ארוכה שנשברה לשורות: העיטור שבצדי הכותרת היה תופס שורה משלו מעליה ומתחתיה */
+.lines-page :is(h1, h2, h3, h4, h5, h6):has(> .ln)::before,
+.lines-page :is(h1, h2, h3, h4, h5, h6):has(> .ln)::after {
+  content: none !important;
+}

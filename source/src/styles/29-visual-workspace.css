@@ -1,0 +1,145 @@
+/* מעטפת המסך בלבד. מרווחי הדפים, הרוחב הטבעי והזום משותפים למנגנוני המדידה. */
+@media screen {
+  body.visual-workspace:not(.focus) .main > :is(.editor-pane, .pages-pane) {
+    background-color: var(--v-canvas, var(--bg));
+  }
+  body.visual-workspace .main > :is(.editor-pane, .pages-pane):focus-within {
+    box-shadow: inset 0 2px var(--v-accent, var(--acc));
+  }
+  body.visual-workspace .main :is(.pages-head, .pages-foot),
+  body.visual-workspace .outline > :is(.ol-tabs, .ol-tools),
+  body.visual-workspace .status {
+    background-color: var(--v-raised, var(--panel));
+    border-color: var(--v-line, var(--line));
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-workspace.look-office:not(.theme-dark):not(.theme-sepia) .status {
+    background-color: var(--v-raised, var(--panel));
+  }
+  body.visual-workspace .main :is(.pages-head, .pages-foot) .issues {
+    color: #915100;
+    font-weight: 600;
+  }
+  body.visual-workspace.theme-dark .main :is(.pages-head, .pages-foot) .issues {
+    color: #ffcc80;
+  }
+  body.visual-workspace .main > .side-handle {
+    color: var(--v-muted, var(--muted));
+    background: var(--v-raised, var(--panel));
+    border-color: var(--v-line, var(--line));
+  }
+  body.visual-workspace .main > .side-handle:is(.closed, :hover, :focus-visible),
+  body.visual-workspace .main .ol-tab:is(:hover, :focus-visible) {
+    color: var(--v-accent, var(--acc));
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-workspace .main > :is(.pane-resizer, .side-resizer):is(:hover, :focus-visible) {
+    background: var(--v-accent, var(--acc));
+  }
+  body.visual-workspace .main .ol-tabs .ol-tab.active,
+  body.visual-workspace .outline .ol-item.cur {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-selected, var(--sel));
+    font-weight: 600;
+  }
+  body.visual-workspace .main .ol-tabs .ol-tab.active {
+    box-shadow: inset 0 -2px var(--v-accent, var(--acc));
+    border-block-end-color: transparent;
+  }
+  body.visual-workspace .outline .ol-item.cur {
+    box-shadow: inset -3px 0 var(--v-accent, var(--acc));
+  }
+  body.visual-workspace .outline .ol-note .sysn {
+    font-size: 12px;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-workspace .outline .ol-note .lab {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-workspace .outline .ol-note:hover,
+  body.visual-workspace .note-strip .note-tool:hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-workspace .note-strip .note-tool[aria-pressed='true'] {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-selected, var(--sel));
+    outline-color: var(--v-accent, var(--acc));
+  }
+  /* הספרה מציינת את מיקום המערכת בסרגל, גם כשהצבעים דומים. */
+  body.visual-workspace .note-strip.nstrip-icons .note-tool[data-sys]::before {
+    content: attr(data-series-index);
+    color: inherit;
+    background: transparent;
+    width: auto;
+    height: auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  body.visual-workspace .status .status-controls {
+    min-width: 0;
+    gap: clamp(5px, 0.7vw, 10px);
+    font-variant-numeric: tabular-nums;
+  }
+  body.visual-workspace .status .view-seg .seg.on,
+  body.visual-workspace .status .note-open-seg:not(.dim) .seg.on {
+    background: var(--v-action, var(--acc));
+    color: var(--v-on-action, #fff);
+  }
+  body.visual-workspace .status .st-print-source:not([hidden]) {
+    color: var(--v-accent, var(--acc));
+    background: var(--v-surface, var(--panel));
+    border-color: var(--v-control-line, var(--line));
+  }
+  body.visual-workspace .status .st-print-source:is(:hover, :focus-visible) {
+    background: var(--v-hover, var(--acc-soft));
+    text-decoration: underline;
+  }
+  body.visual-workspace :is(.status, .note-strip, .pages-head, .outline) :focus-visible,
+  body.visual-workspace .main > .side-handle:focus-visible {
+    outline: 2px solid var(--v-accent, var(--acc));
+    outline-offset: -2px;
+  }
+  body.visual-workspace.theme-dark:not(.visual-surfaces)
+    :is(.status .st-print-source:not([hidden]), .main > .side-handle.closed, .main .ol-tab:hover) {
+    color: #99c3ff;
+  }
+  body.visual-workspace .status .seg.on:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -3px;
+  }
+}
+@media screen and (max-width: 779px) {
+  /* במקום הסתרה מוחלטת, בורר יחיד עם שמות הסדרות ופעולות ההקשר. */
+  body.visual-workspace:not(.focus)
+    .ribbon-tabs
+    .note-strip.in-tabs:not([hidden]):not(.collapsed):has(.visual-note-menu:not([hidden])) {
+    display: flex !important;
+    padding-inline: 2px;
+  }
+  body.visual-workspace .ribbon-tabs .note-strip.in-tabs > :not(.visual-note-menu) {
+    display: none;
+  }
+  body.visual-workspace .ribbon-tabs .note-strip.in-tabs:not(.collapsed) > .visual-note-menu:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 24px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--v-ink, var(--ink));
+    background: var(--v-surface, var(--panel));
+    border: 1px solid var(--v-control-line, var(--line));
+    border-radius: 5px;
+    padding: 2px 6px;
+  }
+  body.visual-workspace .ribbon-tabs .note-strip.in-tabs:not(.collapsed) > .visual-note-menu:not([hidden]):hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+}
+@media screen and (max-width: 740px) {
+  body.visual-workspace .status .st-print-source:not([hidden]) {
+    display: inline-block;
+    min-width: 92px;
+    max-width: 124px;
+  }
+}

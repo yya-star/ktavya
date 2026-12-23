@@ -1,0 +1,9 @@
+{
+ "button": true,
+ "cleanAtStart": true,
+ "noAutoLayout": true,
+ "marked": true,
+ "clickLayout": true,
+ "clearedAfterClick": true,
+ "metaLayout": true
+}

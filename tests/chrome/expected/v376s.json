@@ -1,0 +1,194 @@
+{
+ "setup": {
+  "first": {
+   "screen": true,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [],
+   "recent": [],
+   "openTabs": 0,
+   "kept": 0,
+   "drafts": 0
+  },
+  "screen": false,
+  "tabs": [
+   "ראשון",
+   "שני"
+  ],
+  "rows": [],
+  "recent": [],
+  "openTabs": 2,
+  "kept": 0,
+  "drafts": 2
+ },
+ "screen": {
+  "screen": true,
+  "tabs": [
+   "חיבור חדש (ריק)"
+  ],
+  "rows": [
+   "שני *",
+   "ראשון *"
+  ],
+  "recent": [
+   "חיבור שמור"
+  ],
+  "openTabs": 2,
+  "kept": 2,
+  "drafts": 2,
+  "focus": true
+ },
+ "openOne": {
+  "before": {
+   "screen": true,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [
+    "שני *",
+    "ראשון *"
+   ],
+   "recent": [
+    "חיבור שמור"
+   ],
+   "openTabs": 2,
+   "kept": 2,
+   "drafts": 2
+  },
+  "after": {
+   "screen": false,
+   "tabs": [
+    "שני"
+   ],
+   "rows": [],
+   "recent": [],
+   "openTabs": 1,
+   "kept": 1,
+   "drafts": 2
+  },
+  "text": "שניתוכן שני"
+ },
+ "newDoc": {
+  "before": {
+   "screen": true,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [
+    "שני *",
+    "ראשון *"
+   ],
+   "recent": [
+    "חיבור שמור"
+   ],
+   "openTabs": 1,
+   "kept": 2,
+   "drafts": 2
+  },
+  "blank": {
+   "screen": false,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [],
+   "recent": [],
+   "openTabs": 1,
+   "kept": 2,
+   "drafts": 2
+  },
+  "typed": {
+   "screen": false,
+   "tabs": [
+    "חיבור חדש"
+   ],
+   "rows": [],
+   "recent": [],
+   "openTabs": 1,
+   "kept": 2,
+   "drafts": 3
+  }
+ },
+ "remove": {
+  "before": {
+   "screen": true,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [
+    "חיבור חדש *",
+    "שני *",
+    "ראשון *"
+   ],
+   "recent": [
+    "חיבור שמור"
+   ],
+   "openTabs": 1,
+   "kept": 3,
+   "drafts": 3
+  },
+  "removed": {
+   "screen": true,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [
+    "שני *",
+    "ראשון *"
+   ],
+   "recent": [
+    "חיבור שמור"
+   ],
+   "openTabs": 0,
+   "kept": 2,
+   "drafts": 3
+  },
+  "escaped": {
+   "screen": false,
+   "tabs": [
+    "חיבור חדש (ריק)"
+   ],
+   "rows": [],
+   "recent": [],
+   "openTabs": 0,
+   "kept": 2,
+   "drafts": 3
+  }
+ },
+ "launcher": {
+  "screen": false,
+  "tabs": [
+   "חיבור חדש (ריק)"
+  ],
+  "rows": [],
+  "recent": [],
+  "openTabs": 0,
+  "kept": 2,
+  "drafts": 3
+ },
+ "off": true,
+ "restored": {
+  "screen": false,
+  "tabs": [
+   "שני",
+   "ראשון"
+  ],
+  "rows": [],
+  "recent": [],
+  "openTabs": 2,
+  "kept": 0,
+  "drafts": 3
+ },
+ "openAll": {
+  "screen": false,
+  "tabs": [
+   "שני",
+   "ראשון"
+  ],
+  "rows": [],
+  "recent": [],
+  "openTabs": 2,
+  "kept": 0,
+  "drafts": 3
+ }
+}

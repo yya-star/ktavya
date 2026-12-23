@@ -1,0 +1,18 @@
+{
+ "shown": true,
+ "handles": true,
+ "bothTip": "1 ס״מ",
+ "both": [
+  true,
+  null
+ ],
+ "otherPara": null,
+ "undone": null,
+ "first": true,
+ "end": true,
+ "marginTip": "2.7 ס״מ",
+ "margin": 5,
+ "gapBand": true,
+ "gap": true,
+ "hidden": true
+}

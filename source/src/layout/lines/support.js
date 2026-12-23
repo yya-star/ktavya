@@ -1,0 +1,59 @@
+// מה מנוע השורות יודע לעמד. מה שלא – החיבור כולו עובר למנוע הקודם (layout/choose.js), כדי ששום תוכן לא ייעלם
+const BLOCKS = new Set([
+  'paragraph',
+  'heading',
+  'divider',
+  'image',
+  'table',
+  'ordered_list',
+  'bullet_list',
+  'blockquote',
+  'toc',
+  'index_block',
+  'title_page',
+  'page_break',
+  'section_break',
+  'column_break'
+])
+const INLINE = new Set(['text', 'hard_break', 'xref', 'index_entry', 'word_object'])
+const PLACES = new Set(['bottom', 'margin', 'end', 'inline'])
+
+/** זורקים כשמתגלה באמצע העימוד דבר שהמנוע לא תומך בו */
+export const notSupported = why => Object.assign(Error(why), { unsupported: why })
+
+/** מה בחיבור לא נתמך (טקסט להודעה), או null
+ * @param {import('prosemirror-model').Node} doc @param {any} meta
+ * @param {{ sectionFor: Map<string, any> }} ctx */
+export function unsupported(doc, meta, { sectionFor }) {
+  const L = meta.layout,
+    nested = new Set(meta.systems.filter(s => s.nestedOnly).map(s => s.id))
+  if (typeof Intl.v8BreakIterator !== 'function') return 'הדפדפן הזה'
+  if (!['regular', 'mb'].includes(L.template)) return 'התבנית הזו'
+  if (L.body.engine === 'classic') return 'המנוע הישן של החיבור'
+  if (L.template === 'regular' && L.body.notesPlace === 'group' && (L.body.columns || 1) > 1)
+    return 'ביאורים אחרי כל פסקה'
+  if (L.justLadder) return 'סולם יישור'
+  if (meta.settings?.bidi === 'auto') return 'כיווניות אוטומטית'
+  let why = null
+  doc.forEach(block => {
+    if (why) return
+    const type = block.type.name
+    if (!BLOCKS.has(type)) return (why = 'סוג פסקה: ' + type)
+    if (type === 'section_break' && ['top', 'bottom', 'inner', 'outer'].some(k => block.attrs[k] != null))
+      return (why = 'מקטע עם שוליים משלו')
+    if (type === 'heading' && block.attrs.tpl) return (why = 'תבנית משלו לפרק')
+    if (type === 'paragraph' && block.attrs.wl) return (why = 'מספור של Word')
+    block.descendants(n => {
+      if (why) return false
+      const t = n.type.name
+      if (t === 'note') {
+        if (nested.has(n.attrs.sys)) return false
+        const place = sectionFor.get(n.attrs.sys)?.position || 'hidden'
+        if (place === 'hidden') return false
+        if (!PLACES.has(place)) why = 'ביאורים בצד העמוד'
+      } else if (n.isInline && !INLINE.has(t)) why = 'רכיב בתוך השורה: ' + t
+      return !why
+    })
+  })
+  return why
+}

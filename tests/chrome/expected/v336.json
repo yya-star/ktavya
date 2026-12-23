@@ -1,0 +1,11 @@
+{
+ "count": true,
+ "sel": true,
+ "highlight": true,
+ "boldOnly": true,
+ "alignOnly": true,
+ "typingSafe": true,
+ "cmd": true,
+ "icon": true,
+ "errs": 0
+}

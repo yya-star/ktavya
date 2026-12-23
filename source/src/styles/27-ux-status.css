@@ -1,0 +1,30 @@
+/* מקור העמודים מופיע לצד מונה העמודים, עם גישה לתצוגה מקדימה. */
+@media screen {
+  body .status .st-print-source:not([hidden]) {
+    min-width: 0;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+  }
+  body .status .st-print-source:hover,
+  body .status .st-print-source:focus-visible {
+    color: var(--ink);
+    background: var(--acc-soft);
+  }
+  body .status .st-print-source[hidden] {
+    display: none;
+  }
+  @media (max-width: 1080px) {
+    body .status .st-print-source:not([hidden]) {
+      max-width: 124px;
+    }
+  }
+  @media (max-width: 740px) {
+    body .status .st-print-source:not([hidden]) {
+      display: none;
+    }
+  }
+}
