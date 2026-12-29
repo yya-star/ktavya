@@ -1,0 +1,11 @@
+{
+ "docHasBad": true,
+ "xmlBad": [],
+ "parts": 14,
+ "separated": true,
+ "clean": "א ב  ג דהו",
+ "pasteText": "שורה אחתשורה שתיים",
+ "pasteTextBad": false,
+ "pasteHtmlBad": false,
+ "pasteHtml": true
+}

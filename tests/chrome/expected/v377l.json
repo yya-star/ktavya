@@ -1,0 +1,20 @@
+{
+ "default": "lines",
+ "badValue": "lines",
+ "engine": true,
+ "sameLines": true,
+ "sameText": true,
+ "pagesClose": true,
+ "inPage": true,
+ "heights": true,
+ "noWide": true,
+ "notesStart": true,
+ "keepTogether": true,
+ "headNotLast": true,
+ "fallback": true,
+ "paneBefore": true,
+ "picker": "book",
+ "paneAfter": true,
+ "click": true,
+ "paneBack": true
+}

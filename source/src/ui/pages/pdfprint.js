@@ -1,0 +1,203 @@
+// @ts-check
+// הדפסה דרך PDF. כל נקודות ההדפסה (עמודי הכתיבה, עמודי הספר וההפקה לדפוס, העלון) בונות את #print-root כמו קודם
+// וקוראות ל־printRoot במקום window.print. במפעיל של Windows: העמודים נשלחים כ־HTML עצמאי, המפעיל מייצר PDF ב־Edge נסתר
+// (windows-exe-go/pdf.go), וה־PDF מוצג בתצוגה מקדימה בתוך רושם – משם "הדפסה" (חלון בחירת המדפסת של ה־PDF) או "שמירה כ־PDF".
+// בלי מפעיל (קובץ HTML שנפתח ישירות) או אם ה־PDF נכשל – חלון ההדפסה של הדפדפן, כמו קודם.
+import { docState } from '../../ctx/doc.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { services } from '../../ctx/services.js'
+import { el } from '../../util.js'
+import { disk, diskApi } from '../../io/disk.js'
+import { dialog } from '../dom.js'
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const browserPrint = () => window.print()
+
+/** כל הסגנונות של הדף (כולל גופנים מוטמעים ושינויים שנעשו בקוד) כטקסט אחד */
+function allCss() {
+  return [...document.styleSheets]
+    .map(s => {
+      try {
+        return [...s.cssRules].map(r => r.cssText).join('\n')
+      } catch (e) {
+        return ''
+      }
+    })
+    .join('\n')
+}
+const toDataUrl = blob =>
+  new Promise((res, rej) => {
+    const r = new FileReader()
+    r.onload = () => res(r.result)
+    r.onerror = rej
+    r.readAsDataURL(blob)
+  })
+
+/** #print-root כדף HTML עצמאי: תמונות blob: ו־canvas הופכים ל־data: (Edge הנסתר הוא דף אחר ולא רואה אותם) */
+export async function standaloneHtml(root) {
+  const copy = root.cloneNode(true)
+  const srcCanvas = [...root.querySelectorAll('canvas')],
+    dstCanvas = [...copy.querySelectorAll('canvas')]
+  srcCanvas.forEach((c, i) => {
+    try {
+      const img = el('img', { src: c.toDataURL(), style: c.getAttribute('style') || '' })
+      img.className = c.className
+      dstCanvas[i]?.replaceWith(img)
+    } catch (e) {}
+  })
+  for (const img of copy.querySelectorAll('img[src^="blob:"]')) {
+    try {
+      img.src = await toDataUrl(await (await fetch(img.src)).blob())
+    } catch (e) {
+      services.logError?.(e, 'pdf: תמונה')
+    }
+  }
+  const h = document.documentElement
+  return (
+    '<!DOCTYPE html><html dir="' +
+    esc(h.dir || 'rtl') +
+    '" lang="' +
+    esc(h.lang || 'he') +
+    '"><head><meta charset="utf-8"><title>' +
+    esc(docState.meta?.title || 'רושם') +
+    '</title>' +
+    '<style>' +
+    allCss().replace(/<\/style/gi, '<\\/style') +
+    '</style></head><body class="' +
+    esc(document.body.className) +
+    '">' +
+    copy.outerHTML +
+    '</body></html>'
+  )
+}
+
+let busy = false
+/** הדפסת #print-root: במפעיל – PDF ותצוגה מקדימה; אחרת – חלון ההדפסה של הדפדפן */
+// שינוי חד־פעמי בעמודים לפני ההדפסה הבאה (הדפסת חוברת – ui/pages/booklet.js). נמחק אחרי דקה אם ההדפסה לא הגיעה לכאן
+let pending = null,
+  pendingTimer = 0
+export function beforeNextPrint(fn) {
+  pending = fn
+  clearTimeout(pendingTimer)
+  pendingTimer = setTimeout(() => {
+    pending = null
+  }, 60000)
+}
+
+export async function printRoot() {
+  const root = document.getElementById('print-root')
+  if (pending && root) {
+    const fn = pending
+    pending = null
+    clearTimeout(pendingTimer)
+    try {
+      fn(root)
+    } catch (e) {
+      services.logError?.(e, 'print: before')
+      services.toast('הסידור לחוברת נכשל – מודפס כרגיל')
+    }
+  }
+  // ברירת המחדל במפעיל: PDF – חלון ההדפסה של הדפדפן לא שומר על כל העיצוב של הגיליונות. חלון הדפדפן – לפי ההגדרה
+  if (!disk.on || !root || !root.children.length || userPrefs.prefs.printVia === 'browser') return browserPrint()
+  if (busy) return
+  busy = true
+  services.toast('מכין את ה־PDF…')
+  let res
+  try {
+    res = await diskApi('/api/pdf', { HTML: await standaloneHtml(root) })
+  } catch (e) {
+    busy = false
+    services.logError?.(e, 'pdf')
+    services.toast('ה־PDF לא נוצר – נפתח חלון ההדפסה של הדפדפן')
+    return browserPrint()
+  }
+  busy = false
+  window.dispatchEvent(new Event('afterprint')) // הניקוי שכל נקודת הדפסה עושה אחרי ההדפסה
+  showPdf(res.url)
+}
+
+/** תצוגה מקדימה של ה־PDF בתוך רושם */
+export function showPdf(url) {
+  const frame = el('iframe', { class: 'pdf-frame', title: 'תצוגה מקדימה להדפסה', 'data-pdf': url })
+  // ה־PDF נטען כ־blob ולא מהכתובת עצמה – תוכנות הורדה (IDM ודומיהן) תופסות קישור ל־PDF ומורידות אותו במקום להציג
+  fetch(url)
+    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('PDF ' + r.status))))
+    .then(b => {
+      frame.src = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })) + '#view=FitH'
+    })
+    .catch(e => {
+      services.logError?.(e, 'pdf: preview')
+      // העמודים להדפסה כבר נוקו (afterprint), ולכן לא מדפיסים מכאן – מציעים את הדרך הרגילה
+      d.close?.(null)
+      services.toast(
+        'התצוגה המקדימה של ה־PDF לא נטענה. אפשר להדפיס שוב – בהגדרות › הדפסה: "חלון ההדפסה של הדפדפן".',
+        [],
+        9000
+      )
+    })
+  const name = (docState.meta?.title || 'חיבור').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf'
+  const d = dialog({
+    title: 'הדפסה – תצוגה מקדימה',
+    size: 'pdf-preview',
+    body: el(
+      'div',
+      { class: 'pdf-wrap' },
+      frame,
+      el(
+        'div',
+        { class: 'hint pdf-hint' },
+        'כך העמודים יודפסו. בחלון ההדפסה כדאי לבחור "גודל אמיתי" (ולא "התאמה לדף"), כדי שהשוליים יישארו מדויקים.'
+      )
+    ),
+    buttons: [
+      {
+        label: 'הדפסה…',
+        cls: 'pri',
+        close: false,
+        click: () => {
+          try {
+            frame.contentWindow.focus()
+            frame.contentWindow.print()
+          } catch (e) {
+            services.toast('אפשר להדפיס גם מהכפתור שבסרגל ה־PDF')
+          }
+          return false
+        }
+      },
+      {
+        label: 'שמירה כ־PDF…',
+        close: false,
+        click: () => {
+          savePdf(url, name)
+          return false
+        }
+      },
+      { label: 'סגירה' }
+    ]
+  })
+  return d
+}
+
+async function savePdf(url, name) {
+  const blob = await (await fetch(url)).blob()
+  const picker = /** @type {any} */ (window).showSaveFilePicker // File System Access API (Edge/Chrome)
+  if (picker) {
+    try {
+      const h = await picker.call(window, {
+        suggestedName: name,
+        types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }]
+      })
+      const w = await h.createWritable()
+      await w.write(blob)
+      await w.close()
+      services.toast('נשמר: ' + h.name)
+      return
+    } catch (e) {
+      if (e?.name === 'AbortError') return
+    }
+  }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name })
+  document.body.append(a)
+  a.click()
+  a.remove()
+}

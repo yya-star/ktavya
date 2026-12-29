@@ -1,0 +1,11 @@
+{
+ "off": {
+  "tab": false,
+  "cmdNew": false
+ },
+ "on": {
+  "tab": true,
+  "cmdNew": true
+ },
+ "errors": 0
+}

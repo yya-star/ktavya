@@ -1,0 +1,20 @@
+{
+ "office": true,
+ "pasteFluent": true,
+ "alignOurs": true,
+ "search": true,
+ "launcher": true,
+ "gallery": true,
+ "galleryApplies": true,
+ "galleryCurrent": true,
+ "allStyles": true,
+ "searchHeadings": true,
+ "popClosed": true,
+ "fileIsTab": true,
+ "backstage": true,
+ "backstageClosed": true,
+ "credit": true,
+ "classic": true,
+ "noMoreFolding": true,
+ "classicNoSearch": true
+}

@@ -1,0 +1,136 @@
+{
+ "oldTabs": [
+  "קובץ",
+  "בית",
+  "הוספה",
+  "מבנה ועיצוב",
+  "ביאורים",
+  "פריסה",
+  "עימוד ספר",
+  "הפניות",
+  "סקירה",
+  "תצוגה"
+ ],
+ "oldQa": [
+  "open",
+  "save",
+  "undo",
+  "redo",
+  "styles_pane",
+  "settings"
+ ],
+ "oldQaPlace": "qa",
+ "tabs": [
+  "קובץ",
+  "בית",
+  "הוספה",
+  "עיצוב",
+  "פריסה",
+  "הפניות",
+  "סקירה",
+  "תצוגה",
+  "עזרה",
+  "* הערות",
+  "* עיצוב תורני",
+  "* עימוד הספר"
+ ],
+ "home": [
+  "h_clip",
+  "h_font",
+  "h_para",
+  "h_style",
+  "h_edit",
+  "h_torah"
+ ],
+ "lost": [],
+ "qa": [
+  "save",
+  "undo",
+  "redo"
+ ],
+ "qaPlace": "qa-cmds",
+ "gears": 1,
+ "toolsOpen": true,
+ "noteMenu": [
+  "הערות א׳Ctrl+1",
+  "הערות ב׳Ctrl+2",
+  "הערות ג׳Ctrl+3",
+  "הערות שולייםCtrl+4",
+  "הערות סוףCtrl+5"
+ ],
+ "notes": [
+  "הערות א׳",
+  "הערות ב׳",
+  "הערות ב׳"
+ ],
+ "lead": "ועיקר",
+ "leadOn": true,
+ "shapes": [
+  [
+   "mb",
+   "template",
+   false
+  ],
+  [
+   "regular",
+   "basic",
+   false
+  ]
+ ],
+ "notesKept": 3,
+ "references": [
+  "ref_contents",
+  "ref_notes",
+  "ref_sources",
+  "ref_fig",
+  "ref_index",
+  "ref_cross"
+ ],
+ "footnote": [
+  "notefoot הערת שוליים",
+  "noteend הערת סוף"
+ ],
+ "file": {
+  "tab": "references",
+  "side": [
+   "חזרה",
+   "חדש ואחרונים",
+   "פתיחת קובץ",
+   "שמירה",
+   "שמירה בשם",
+   "סגירת המסמך",
+   "יציאה מרושם",
+   "הדפסה וייצוא",
+   "תבניות ומסמכים",
+   "גרסאות וגיבוי",
+   " הכנה לדפוס",
+   "הגדרות",
+   "כל הפקודות כרצועה"
+  ],
+  "shapes": 6,
+  "print": [
+   "print",
+   "print_preview",
+   "print_write_pages",
+   "print_book_pages",
+   "print_booklet",
+   "export_docx",
+   "export_html",
+   "export_md",
+   "export_txt"
+  ],
+  "closed": true,
+  "asTab": "file"
+ },
+ "ownGroup": true,
+ "indentOnce": 1,
+ "ownQa": [
+  "undo",
+  "find"
+ ],
+ "back": [
+  true,
+  true
+ ],
+ "backLost": []
+}

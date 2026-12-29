@@ -1,0 +1,139 @@
+/* הצפיפות של הרצועה במראה אופיס: גובה קרוב ל־Word, שלוש שורות נמוכות של כפתורים עם שם, ושתי שורות בגופן ובפסקה. */
+@media screen and (min-width: 780px) {
+  body.visual-office.familiar-ui.look-office {
+    &.ribbon-rows-3 {
+      --ribbon-h: 88px;
+    }
+    & .ribbon.ribbon-fit:not(.collapsed) {
+      padding-block: 3px 2px;
+    }
+    &.ribbon-rows-3 .ribbon.ribbon-fit .rgroup-body.of-cols {
+      min-height: 66px;
+      gap: 2px;
+      padding-inline: 0;
+    }
+    & .ribbon > .rgroup {
+      padding-inline: 4px;
+    }
+    & .ribbon > .rgroup > .rgroup-title {
+      line-height: 14px;
+      padding-block: 0;
+    }
+    /* שורה אחת מתוך שלוש: 22 פיקסלים */
+    & .ribbon .of-rows {
+      gap: 0 2px;
+    }
+    & .ribbon .of-rows > .rb:not(.big),
+    & .ribbon .rb-split > .rb:not(.big) {
+      height: 22px;
+      min-height: 22px;
+    }
+    /* בגופן ובפסקה יש שתי שורות, ולכן מקום לכפתורים גבוהים ולאייקון גדול יותר */
+    & .ribbon .ribbon-lines .of-rows {
+      gap: 0 1px;
+    }
+    & .ribbon .ribbon-lines .of-rows > .rb:not(.big) {
+      height: 28px;
+      padding-inline: 3px;
+    }
+    & .ribbon .ribbon-lines .rb:not(.big) .ki {
+      width: 18px;
+      height: 18px;
+    }
+    & .ribbon .ribbon-lines .rsel:not(.rsize) {
+      width: 146px;
+    }
+    & .ribbon .rsize-box .rsize {
+      width: 32px;
+    }
+    & .ribbon .rsize-box .rsize-arrow {
+      width: 18px;
+      border-inline-start: 0;
+    }
+
+    /* כלים תורניים: שני טורים של שלוש שורות */
+    & .ribbon > .rgroup[data-g='h_torah'] .of-rows {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-items: start;
+      width: auto !important;
+      column-gap: 6px;
+    }
+    & .ribbon .rgroup.ribbon-tight:not(.ribbon-pop) .rb-split > :not(.rb-check) .lbl {
+      display: none;
+    }
+    /* הנעילה בלי השם לא מובנת, ולכן השם נשאר גם כשהקבוצה מצטמצמת */
+    & .ribbon .rgroup.ribbon-tight:not(.ribbon-pop) .rb.lblb[data-cmd='fixed_format']:has(.ic-s svg) .lbl {
+      display: block;
+    }
+
+    /* כפתור בשני חלקים (splitbutton.js, ובפסקה om-split): קו דק בין האייקון לחץ, ובריחוף מסגרת סביב
+       שניהם ורקע כהה רק בחלק שהלחיצה תפעיל */
+    & .ribbon :is(.rb-split, .om-split) {
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    & .ribbon :is(.split-more, .om-more) {
+      width: 15px;
+      min-width: 0;
+      padding: 0;
+      font-size: 9px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(var(--wd-line, var(--line)) 0 0) right / 1px 55% no-repeat;
+    }
+    & .ribbon .rb-split > .rb:first-child {
+      border-radius: 0;
+      padding-inline: 4px;
+    }
+    & .ribbon :is(.rb-split, .om-split):hover {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--wd-line, var(--line));
+    }
+    & .ribbon .rb-split:hover > .rb,
+    & .ribbon .om-split:hover > button {
+      background-color: transparent;
+    }
+    & .ribbon .rb-split:hover > .rb:hover,
+    & .ribbon .om-split:hover > button:hover {
+      background-color: var(--wd-on, var(--acc-soft));
+    }
+    & .ribbon :is(.rb-split, .om-split):hover > :is(.split-more, .om-more) {
+      background-size: 1px 100%;
+    }
+    & .ribbon .ribbon-lines .rb-split > .rb {
+      height: 28px;
+    }
+    & .ribbon .ribbon-lines .rb-split > .rb:first-child {
+      padding-inline: 3px;
+    }
+    & .ribbon .om-split button.om-hierarchy {
+      width: 38px;
+    }
+
+    /* צבע הטקסט והמרקר: הפס מתחת לסימן הוא הצבע שהלחיצה תיתן */
+    & .ribbon .rb.paint > .ic-s {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 21px;
+      padding-bottom: 3px;
+      box-sizing: border-box;
+      border-bottom: 3px solid var(--paint);
+      font-size: 14px;
+      line-height: 1;
+    }
+    & .ribbon .rb.paint .ki {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
+@media screen {
+  .layout-dlg .dlg-head .set-live-info {
+    font-weight: normal;
+    font-size: 12px;
+  }
+}

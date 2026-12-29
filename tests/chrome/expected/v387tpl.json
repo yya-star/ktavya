@@ -1,0 +1,88 @@
+{
+ "applied": [
+  {
+   "body": "David Libre 15",
+   "head": "arch custom",
+   "mark": "num",
+   "rule": "orn"
+  },
+  true,
+  "gate"
+ ],
+ "kept": 9,
+ "restored": true,
+ "back": [
+  {
+   "body": "David Libre 15",
+   "head": "arch custom",
+   "mark": "num",
+   "rule": "orn"
+  },
+  9
+ ],
+ "other": [
+  20,
+  20,
+  "num"
+ ],
+ "missing": [
+  "עיטור הכותרות",
+  "המפריד שלפני ההערות",
+  "דף השער"
+ ],
+ "cleaned": [
+  {
+   "lh": 1.5
+  },
+  {
+   "size": 18
+  },
+  null,
+  null
+ ],
+ "hostile": {
+  "para.__proto__.x": 1,
+  "mark.main-0.role": "x"
+ },
+ "plain": true,
+ "list": [
+  "parallel",
+  "regular",
+  "classic",
+  "mb",
+  "sa",
+  "gemara",
+  "nehardea",
+  "friedman"
+ ],
+ "classic": [
+  "classic:2,2,2,2",
+  "regular:1,1,1,1",
+  "classic:2,2,2,2"
+ ],
+ "written": 1,
+ "merged": [
+  "שונתה*",
+  "מהתוסף"
+ ],
+ "keptApp": [
+  [
+   "roshem",
+   "roshem-office"
+  ],
+  20
+ ],
+ "unsure": 2,
+ "deleted": [
+  "מהתוסף",
+  "שונתה*"
+ ],
+ "rewritten": [
+  2,
+  2
+ ],
+ "removed": [
+  1,
+  1
+ ]
+}

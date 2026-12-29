@@ -1,0 +1,135 @@
+{
+ "groups": [
+  "t_para",
+  "t_chars",
+  "t_letters",
+  "t_br",
+  "hd_lv"
+ ],
+ "start": "false,false,false,false,false",
+ "lead": [
+  [
+   "true",
+   "מילה ראשונה",
+   "[1,null,null,null,null,null,null,null]"
+  ],
+  [
+   "true",
+   "שתי מילים",
+   "[2,null,null,null,null,null,null,null]"
+  ],
+  [
+   "false",
+   "שתי מילים",
+   "[0,null,null,null,null,null,null,null]"
+  ],
+  [
+   "true",
+   "שתי מילים",
+   "[2,null,null,null,null,null,null,null]"
+  ]
+ ],
+ "until": [
+  [
+   "true",
+   "עד הנקודה",
+   "[0,\".\",null,null,null,null,null,null]"
+  ],
+  [
+   "false",
+   "עד הנקודה",
+   "[0,null,null,null,null,null,null,null]"
+  ]
+ ],
+ "indent": [
+  [
+   "true",
+   "הזחת שורה ראשונה",
+   "[0,null,null,1.5,false,null,null,null]"
+  ],
+  [
+   "true",
+   "הזחה תלויה",
+   "[0,null,null,-1.5,false,1.5,null,null]"
+  ],
+  [
+   "true",
+   "הזחת שורה שנייה",
+   "[0,null,null,0,true,null,null,null]"
+  ],
+  [
+   "false",
+   "הזחת שורה שנייה",
+   "[0,null,null,0,false,null,null,null]"
+  ]
+ ],
+ "drop": [
+  [
+   "true",
+   "אות פתיחה גדולה",
+   "[0,null,2,0,false,null,null,null]"
+  ],
+  [
+   "false",
+   "אות פתיחה גדולה",
+   "[0,null,false,0,false,null,null,null]"
+  ]
+ ],
+ "toggles": [
+  [
+   "true",
+   "שורה אחרונה במרכז",
+   "[0,null,false,0,false,null,true,null]"
+  ],
+  [
+   "false",
+   "שורה אחרונה במרכז",
+   "[0,null,false,0,false,null,false,null]"
+  ],
+  [
+   "true",
+   "סיום בצורת כוס",
+   "[0,null,false,0,false,null,false,\"goblet\"]"
+  ],
+  [
+   "false",
+   "סיום בצורת כוס",
+   "[0,null,false,0,false,null,false,null]"
+  ]
+ ],
+ "cleared": 1,
+ "restored": 3,
+ "style": {
+  "sections": "גופן · צורת הפסקה · ריווח",
+  "topics": "מסגרת… מספור… טאבים… טורים… עוד הגדרות…"
+ },
+ "checkOn": "1",
+ "checkOff": "",
+ "checkBack": "3",
+ "topic": [
+  true,
+  false,
+  false
+ ],
+ "invalidShown": true,
+ "saved": [
+  3,
+  14
+ ],
+ "heading": {
+  "sections": "גופן · צורת הכותרת · ריווח",
+  "topics": "מסגרת… מספור… טאבים… עימוד… עוד הגדרות…"
+ },
+ "para": [
+  "כניסות ומרווחים",
+  "גופן ועיצוב",
+  "מסגרת",
+  "טורים ועימוד",
+  "טאבים"
+ ],
+ "inherited": [
+  "",
+  true
+ ],
+ "off": 0
+}

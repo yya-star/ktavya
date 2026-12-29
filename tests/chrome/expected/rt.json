@@ -1,0 +1,17 @@
+{
+ "out": [
+  "heading1 ראשית",
+  "heading3 סעיף א׳ סעיף",
+  "ordered_list:heb:1 אחדשתייםתתשלוש",
+  "paragraph באמצע",
+  "ordered_list:heb:1:cont ארבע",
+  "ordered_list:decimal:5 חמש"
+ ],
+ "warnings": [],
+ "counts": {
+  "footnotes": 0,
+  "endnotes": 0,
+  "tables": 0,
+  "lists": 4
+ }
+}

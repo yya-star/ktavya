@@ -1,0 +1,12 @@
+{
+  "pinKeyDoesNotOpen": true,
+  "search": true,
+  "pin": true,
+  "removeKeyDoesNotOpen": true,
+  "remove": true,
+  "actionsAligned": true,
+  "backstage": true,
+  "noMatch": true,
+  "reset": true,
+  "legacy": true
+}

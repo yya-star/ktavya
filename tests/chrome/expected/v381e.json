@@ -1,0 +1,14 @@
+{
+ "pair": {
+  "enough": true,
+  "even": true,
+  "inside": true,
+  "texts": true
+ },
+ "one": {
+  "enough": true,
+  "even": true,
+  "inside": true,
+  "texts": true
+ }
+}

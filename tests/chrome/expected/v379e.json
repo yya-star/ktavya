@@ -1,0 +1,92 @@
+{
+ "tabs": [
+  "title",
+  true,
+  true,
+  "below",
+  true
+ ],
+ "rows3": true,
+ "rows2": true,
+ "cells": [
+  "plain רגיל",
+  "mb משנה ברורה",
+  "gemara גמרא",
+  "sa שו״ע"
+ ],
+ "marked": [
+  [
+   "plain"
+  ],
+  [
+   "gemara"
+  ],
+  "gemara",
+  [
+   "plain"
+  ],
+  [
+   "mb"
+  ]
+ ],
+ "panel": {
+  "on": [
+   "plain"
+  ],
+  "templates": true
+ },
+ "dialog": "הגדרות עימוד",
+ "topics": [
+  "צורת הדף",
+  "העמוד",
+  "כותרות ומספרי עמודים",
+  "הטקסט והפרקים",
+  "ההערות בדף",
+  "מדורים",
+  "הפקה"
+ ],
+ "missing": [],
+ "twice": [],
+ "preview": 2,
+ "modeScopes": [
+  "נשמר בחיבור",
+  "העדפה אישית"
+ ],
+ "modeLive": true,
+ "defaultLive": true,
+ "marginLive": true,
+ "marginBack": true,
+ "modeBack": true,
+ "leadCount": 2,
+ "leads": [
+  [
+   "אמר",
+   "1.3em",
+   "700"
+  ],
+  [
+   "תנו",
+   "1.3em",
+   "700"
+  ]
+ ],
+ "leadUndo": true,
+ "leadAll": 3,
+ "leadsAll": [
+  "אמר",
+  "סליק",
+  "תנו"
+ ],
+ "leadOff": 0,
+ "leadDialog": [
+  "עיצוב מילה ראשונה",
+  2,
+  true
+ ],
+ "old": [
+  "title",
+  0,
+  false
+ ],
+ "oldDialog": "הגדרות"
+}

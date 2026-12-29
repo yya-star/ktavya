@@ -1,0 +1,10 @@
+{
+ "valid": true,
+ "reload": true,
+ "single": true,
+ "backup": true,
+ "corrupt": true,
+ "retained": true,
+ "protectedDraft": true,
+ "undo": true
+}

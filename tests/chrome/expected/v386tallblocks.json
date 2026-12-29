@@ -1,0 +1,15 @@
+{
+ "engine": "lines",
+ "header": true,
+ "body": true,
+ "legal": [
+  false,
+  true,
+  false
+ ],
+ "endnote": [
+  2,
+  2
+ ],
+ "clipped": false
+}

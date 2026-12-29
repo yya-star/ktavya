@@ -1,0 +1,164 @@
+{
+ "source": {
+  "notes": [
+   {
+    "id": "0",
+    "type": "separator",
+    "text": ""
+   },
+   {
+    "id": "1",
+    "type": "continuationSeparator",
+    "text": ""
+   },
+   {
+    "id": "2",
+    "type": "",
+    "text": "טקסט ההערה הראשונה."
+   },
+   {
+    "id": "3",
+    "type": "",
+    "text": "הערה שנייה עם הדגשה."
+   }
+  ],
+  "refs": [
+   "2",
+   "3"
+  ],
+  "unique": true,
+  "refsToNotes": true
+ },
+ "unchanged": {
+  "notes": [
+   {
+    "id": "0",
+    "type": "separator",
+    "text": ""
+   },
+   {
+    "id": "1",
+    "type": "continuationSeparator",
+    "text": ""
+   },
+   {
+    "id": "2",
+    "type": "",
+    "text": "טקסט ההערה הראשונה."
+   },
+   {
+    "id": "3",
+    "type": "",
+    "text": "הערה שנייה עם הדגשה."
+   }
+  ],
+  "refs": [
+   "2",
+   "3"
+  ],
+  "unique": true,
+  "refsToNotes": true
+ },
+ "added": {
+  "notes": [
+   {
+    "id": "0",
+    "type": "separator",
+    "text": ""
+   },
+   {
+    "id": "1",
+    "type": "continuationSeparator",
+    "text": ""
+   },
+   {
+    "id": "2",
+    "type": "",
+    "text": "הערה חדשה"
+   },
+   {
+    "id": "3",
+    "type": "",
+    "text": "טקסט ההערה הראשונה."
+   },
+   {
+    "id": "4",
+    "type": "",
+    "text": "הערה שנייה עם הדגשה."
+   }
+  ],
+  "refs": [
+   "2",
+   "3",
+   "4"
+  ],
+  "unique": true,
+  "refsToNotes": true
+ },
+ "reopened": [
+  "הערה חדשה",
+  "טקסט ההערה הראשונה.",
+  "הערה שנייה עם הדגשה."
+ ],
+ "breakWritten": true,
+ "breakInNote": {
+  "notes": [
+   {
+    "id": "0",
+    "type": "separator",
+    "text": ""
+   },
+   {
+    "id": "1",
+    "type": "continuationSeparator",
+    "text": ""
+   },
+   {
+    "id": "2",
+    "type": "",
+    "text": "הערה חדשה"
+   },
+   {
+    "id": "3",
+    "type": "",
+    "text": "טקסט ההערה הראשונה."
+   },
+   {
+    "id": "4",
+    "type": "",
+    "text": "הערה שנייה עם הדגשה."
+   }
+  ],
+  "refs": [
+   "2",
+   "3",
+   "4"
+  ],
+  "unique": true,
+  "refsToNotes": true
+ },
+ "breakNoteDeleted": {
+  "notes": [
+   {
+    "id": "0",
+    "type": "separator",
+    "text": ""
+   },
+   {
+    "id": "1",
+    "type": "continuationSeparator",
+    "text": ""
+   },
+   {
+    "id": "2",
+    "type": "",
+    "text": "הערה שנייה עם הדגשה."
+   }
+  ],
+  "refs": [
+   "2"
+  ],
+  "unique": true,
+  "refsToNotes": true
+ }
+}

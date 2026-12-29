@@ -1,0 +1,45 @@
+{
+ "body": [
+  "letters",
+  "lines",
+  "opening"
+ ],
+ "headings": 4,
+ "note": [
+  "letters",
+  "lines",
+  "opening",
+  "marks",
+  "place"
+ ],
+ "share": [
+  "David Libre",
+  8,
+  140,
+  true
+ ],
+ "many": true,
+ "dead": [],
+ "lost": [],
+ "stuck": [],
+ "together": {
+  "body": {
+   "size": 11,
+   "wordSpace": 120
+  },
+  "dibur": {
+   "size": 11,
+   "wordSpace": 120
+  },
+  "seif": {
+   "size": 15,
+   "wordSpace": 120
+  }
+ },
+ "simple": 14,
+ "preview": [
+  14,
+  true
+ ],
+ "untouched": true
+}

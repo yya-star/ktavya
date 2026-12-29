@@ -1,0 +1,79 @@
+{
+ "bad": {},
+ "noteGap": true,
+ "joinSame": [
+  true,
+  true,
+  true
+ ],
+ "firstIndent": [
+  "0px",
+  true
+ ],
+ "letters": [
+  "rgb(136, 68, 34)",
+  "700",
+  "400"
+ ],
+ "nikud": true,
+ "none": true,
+ "columns": true,
+ "title": [
+  true,
+  18,
+  "right"
+ ],
+ "opener": [
+  1,
+  true
+ ],
+ "saved": [
+  null,
+  null,
+  null,
+  3,
+  true,
+  true,
+  "David Libre",
+  18,
+  "right"
+ ],
+ "lead": [
+  "דיבור המתחיל",
+  "דיבור:",
+  "דיבור: המתחיל – פירוש.",
+  "מילה-מחוברת וכו׳,",
+  null
+ ],
+ "chars": [
+  [
+   ".",
+   ".:"
+  ],
+  [
+   ".",
+   ".:"
+  ],
+  [
+   ". ",
+   "."
+  ],
+  [
+   "-",
+   "-"
+  ],
+  [
+   ",;",
+   ",;"
+  ]
+ ],
+ "all": [
+  [
+   "Frank Ruhl Libre"
+  ],
+  [
+   10
+  ],
+  13
+ ]
+}

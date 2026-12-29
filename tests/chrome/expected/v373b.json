@@ -1,0 +1,16 @@
+{
+ "basic": {
+  "unevenBefore": true,
+  "aligned": true,
+  "samePages": true,
+  "tplOffAsBefore": true,
+  "notWhileTyping": true
+ },
+ "mb": {
+  "unevenBefore": true,
+  "aligned": true,
+  "samePages": true,
+  "tplOffAsBefore": true,
+  "notWhileTyping": true
+ }
+}

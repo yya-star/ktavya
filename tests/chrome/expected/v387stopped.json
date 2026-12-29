@@ -1,0 +1,17 @@
+{
+ "gemara": {
+  "stopped": true,
+  "same": true,
+  "errors": []
+ },
+ "sa": {
+  "stopped": true,
+  "same": true,
+  "errors": []
+ },
+ "mb-right": {
+  "stopped": true,
+  "same": true,
+  "errors": []
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "book": {
+  "same": true,
+  "indented": true
+ },
+ "lines": {
+  "same": true,
+  "indented": true
+ }
+}

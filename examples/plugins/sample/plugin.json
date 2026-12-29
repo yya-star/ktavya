@@ -1,0 +1,24 @@
+{
+  "id": "sample",
+  "name": "תוסף לדוגמה",
+  "version": "1.0",
+  "api": 2,
+  "description": "מראה את הטקסט הנבחר, מכניס טקסט וביאור, ומסמן מילה בחיבור. נקודת התחלה לכתיבת תוסף.",
+  "permissions": [
+    "read",
+    "edit",
+    "mark"
+  ],
+  "main": "index.html",
+  "pane": {
+    "title": "דוגמה"
+  },
+  "commands": [
+    {
+      "id": "mark-hey",
+      "name": "סימון המילה \"ה׳\"",
+      "icon": "ה׳",
+      "key": "Mod-Alt-F8"
+    }
+  ]
+}

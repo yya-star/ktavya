@@ -1,0 +1,30 @@
+{
+ "paneOpen": true,
+ "noDialog": true,
+ "tabLabel": "הערות (1)",
+ "rows": 1,
+ "jumped": true,
+ "paneStillOpen": true,
+ "doneHidden": true,
+ "paraTabs": [
+  "מסגרת…",
+  "טורים ועימוד…",
+  "טאבים…",
+  "עוד הגדרות…"
+ ],
+ "visiblePanels": 1,
+ "border": "box",
+ "alertShown": "בדיקה",
+ "alertActed": true,
+ "seg": [
+  "דפים",
+  "רציפה",
+  "כתיבה",
+  "כתיבה ועימוד",
+  "עמודים"
+ ],
+ "viewOnpage": "  על הדף ▾",
+ "layoutBtnHidden": true,
+ "layoutBtnBack": true,
+ "errors": 0
+}

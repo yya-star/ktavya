@@ -1,0 +1,64 @@
+{
+ "pages": 5,
+ "bad": 0,
+ "marks": "",
+ "labels": 0,
+ "leads": [
+  "דיבור 1.",
+  "דיבור 2.",
+  "הרחבה 1.",
+  "הרחבה 2."
+ ],
+ "out": [
+  {
+   "page": 1,
+   "body": 4,
+   "notes": 4,
+   "bodyAboveNotes": true,
+   "bodyBottom": 524,
+   "notesTop": 560,
+   "notesBottom": 739,
+   "pageH": 794
+  },
+  {
+   "page": 2,
+   "body": 2,
+   "notes": 5,
+   "bodyAboveNotes": true,
+   "bodyBottom": 222,
+   "notesTop": 283,
+   "notesBottom": 739,
+   "pageH": 794
+  },
+  {
+   "page": 3,
+   "body": 3,
+   "notes": 4,
+   "bodyAboveNotes": true,
+   "bodyBottom": 370,
+   "notesTop": 428,
+   "notesBottom": 745,
+   "pageH": 794
+  },
+  {
+   "page": 4,
+   "body": 2,
+   "notes": 3,
+   "bodyAboveNotes": true,
+   "bodyBottom": 222,
+   "notesTop": 338,
+   "notesBottom": 739,
+   "pageH": 794
+  },
+  {
+   "page": 5,
+   "body": 2,
+   "notes": 4,
+   "bodyAboveNotes": true,
+   "bodyBottom": 273,
+   "notesTop": 428,
+   "notesBottom": 745,
+   "pageH": 794
+  }
+ ]
+}

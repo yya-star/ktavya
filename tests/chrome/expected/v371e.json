@@ -1,0 +1,8 @@
+{
+ "pages": true,
+ "noOverflow": true,
+ "noCapCut": true,
+ "fullPages": true,
+ "safeNoOverflow": true,
+ "exactFuller": true
+}

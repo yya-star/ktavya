@@ -1,0 +1,24 @@
+{
+  "ordinary": true,
+  "bound": true,
+  "priorBound": true,
+  "split": true,
+  "body": {
+    "checked": true,
+    "squeezed": true,
+    "withinBound": true,
+    "engine": "lines",
+    "text": true,
+    "marks": true,
+    "restore": true
+  },
+  "notes": {
+    "checked": true,
+    "squeezed": true,
+    "withinBound": true,
+    "engine": "lines",
+    "text": true,
+    "marks": true,
+    "restore": true
+  }
+}

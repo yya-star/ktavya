@@ -1,0 +1,125 @@
+/* סידור הטפסים (visualForms): תיבת סימון צמודה לטקסט שלה, שם השדה צמוד לשדה, והגדרות לפי מקום השמירה. */
+@media screen {
+  body.visual-forms .dlg .chk-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-height: 26px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  body.visual-forms .dlg .frm2 > .chk-row {
+    grid-column: span 2;
+  }
+  /* התווית של התיבה מתפרקת לתיבה ולהסבר, כדי ששם ההגדרה יעמוד ביניהם; סדר ה־DOM (שם ואז פקד) נשאר לקורא מסך ולחיפוש */
+  body.visual-forms .dlg .chk-row > .chk-line {
+    display: contents !important;
+  }
+  body.visual-forms .dlg .chk-row input[type='checkbox'] {
+    order: 0;
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin: 0;
+    align-self: center;
+    cursor: pointer;
+  }
+  body.visual-forms .dlg .chk-row > label:not(.chk-line) {
+    order: 1;
+    flex: none;
+    max-width: 60%;
+    color: var(--v-ink, var(--ink));
+    font-size: inherit;
+    cursor: pointer;
+  }
+  body.visual-forms .dlg .chk-row > .chk-line > span {
+    order: 2;
+    min-width: 0;
+    color: var(--v-muted, var(--muted));
+    font-size: 13px;
+    cursor: pointer;
+  }
+  body.visual-forms .dlg .chk-set {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin-top: 4px;
+  }
+  body.visual-forms .dlg .chk-set > .chk-row {
+    font-size: 13px;
+  }
+  body.visual-forms .dlg .chk-set > .chk-row > label {
+    max-width: none;
+    white-space: nowrap;
+  }
+  body.visual-forms .dlg .chk-cell {
+    text-align: center;
+    cursor: pointer;
+  }
+  body.visual-forms .dlg .chk-cell input {
+    cursor: pointer;
+  }
+
+  /* מקום השמירה: כותרת אחת לקבוצה */
+  body.visual-forms .dlg .scope-grouped > .scope {
+    display: none;
+  }
+  body.visual-forms .dlg .scope-head {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  body.visual-forms .dlg.settings .scope-head > .scope,
+  body.visual-forms .dlg.settings h4 > .scope {
+    margin: 0;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* שם השדה תופס רק את הרוחב שהוא צריך */
+  body.visual-forms.visual-forms .dlg.settings:has(.set-nav .tab2) .set-topic > .frm:not(.frm2) {
+    grid-template-columns: fit-content(270px) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  body.visual-forms.visual-forms .dlg.settings .set-topic > .frm > :is(select, input[type='text']) {
+    max-width: min(100%, 520px);
+  }
+  body.visual-forms.visual-forms
+    .dlg:not(:where(.settings, .style-manager, .pp-dlg, .layout-trial, .pdf-preview))
+    :is(.dlg-body > .frm:not(.frm2), .dlg-body > :where(div) > .frm:not(.frm2)) {
+    grid-template-columns: fit-content(42%) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  body.visual-forms .dlg .frm > * {
+    min-width: 0;
+  }
+  body.visual-forms .dlg .frm > :is(select, input) {
+    max-width: 100%;
+  }
+
+  /* טבלת סגנונות הפסקה: הרוחב לשם ולגופן, לא למספרים */
+  body.visual-forms .para-styles th {
+    white-space: normal;
+    vertical-align: bottom;
+    line-height: 1.25;
+  }
+  body.visual-forms .para-styles input[type='number'] {
+    width: 54px;
+  }
+  body.visual-forms .para-styles td:first-child {
+    min-width: 132px;
+  }
+  body.visual-forms .para-styles td:nth-child(2) {
+    min-width: 132px;
+  }
+  body.visual-forms .para-styles td:nth-child(5) {
+    min-width: 106px;
+  }
+  @media (max-width: 550px) {
+    body.visual-forms.visual-forms .dlg .frm:not(.frm2) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+}

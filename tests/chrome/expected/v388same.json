@@ -1,0 +1,72 @@
+{
+ "gemara-short": [
+  "lines",
+  7,
+  -1723331174
+ ],
+ "gemara-long": [
+  "lines",
+  10,
+  -303768783
+ ],
+ "gemara-first": [
+  "lines",
+  4,
+  886918382
+ ],
+ "gemara-second": [
+  "lines",
+  4,
+  211446650
+ ],
+ "sa-short": [
+  "lines",
+  8,
+  1825455764
+ ],
+ "sa-long": [
+  "lines",
+  10,
+  -1879001077
+ ],
+ "sa-first": [
+  "lines",
+  4,
+  -1617924642
+ ],
+ "sa-second": [
+  "lines",
+  4,
+  -1347786120
+ ],
+ "mb-short": [
+  "lines",
+  8,
+  63402920
+ ],
+ "mb-long": [
+  "lines",
+  11,
+  1068654801
+ ],
+ "mb-first": [
+  "lines",
+  5,
+  2007292479
+ ],
+ "mb-second": [
+  "lines",
+  4,
+  1873999189
+ ],
+ "example-gemara": [
+  "lines",
+  1,
+  97071766
+ ],
+ "example-sa": [
+  "lines",
+  1,
+  -1583973946
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "first": [
+  "page_setup",
+  "page_setup",
+  "page_setup",
+  "page_setup"
+ ],
+ "custom": true,
+ "selectionRestored": true,
+ "rejected": true,
+ "size": [
+  169,
+  238
+ ],
+ "live": [
+  178,
+  249
+ ],
+ "reverted": [
+  169,
+  238
+ ],
+ "wordCancel": true,
+ "errors": 0
+}

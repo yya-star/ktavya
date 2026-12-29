@@ -1,0 +1,43 @@
+{
+ "defaults": [
+  "visibleBig",
+  "auto"
+ ],
+ "oldButton": "auto",
+ "oldLimits": [
+  "visibleBig",
+  "auto"
+ ],
+ "chosenLimits": [
+  "visible",
+  "pause"
+ ],
+ "chosenButton": "button",
+ "chosenAll": "all",
+ "partialAtOpen": true,
+ "fewPages": true,
+ "markedStale": true,
+ "typedLayout": true,
+ "skipAfterLaid": true,
+ "scrollMore": true,
+ "fullOnClick": true,
+ "manyPages": true,
+ "convergedFull": true,
+ "noOldTail": true,
+ "partialAgain": true,
+ "oldTail": true,
+ "totalKept": true,
+ "pauseNotYet": true,
+ "pauseLater": true,
+ "pausePartial": true,
+ "saveNotYet": true,
+ "saveLayout": true,
+ "scopeAll": true,
+ "bookWaits": true,
+ "bookLater": true,
+ "linesNow": [
+  true,
+  "lines",
+  true
+ ]
+}

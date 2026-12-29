@@ -1,0 +1,42 @@
+{
+ "side": 220,
+ "fit": {
+  "tight": true,
+  "whole": true,
+  "scroll": false
+ },
+ "smaller": true,
+ "manual": {
+  "tight": true,
+  "whole": true,
+  "scroll": false
+ },
+ "given": true,
+ "tiny": {
+  "zoom": 0.1,
+  "whole": true,
+  "pane": true
+ },
+ "back": {
+  "tight": true,
+  "whole": true,
+  "scroll": false,
+  "same": true
+ },
+ "bars": [
+  {
+   "tone": true,
+   "right": "0px",
+   "left": "1px"
+  },
+  {
+   "tone": true,
+   "right": "1px",
+   "left": "0px"
+  }
+ ],
+ "last": "הוסף תבנית…",
+ "wizard": true,
+ "kept": true,
+ "errors": 0
+}

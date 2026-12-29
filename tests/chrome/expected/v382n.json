@@ -1,0 +1,55 @@
+{
+ "fresh": {
+  "1024": true,
+  "1100": true
+ },
+ "contained": true,
+ "dismissed": true,
+ "before": [
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  },
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  },
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  }
+ ],
+ "open": true,
+ "inside": [
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  },
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  },
+  {
+   "first": true,
+   "active": true,
+   "available": true,
+   "fit": true
+  }
+ ],
+ "closed": true,
+ "menu": true,
+ "extra": true,
+ "nested": true,
+ "back": true,
+ "errors": 0
+}

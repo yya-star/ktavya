@@ -1,0 +1,38 @@
+{
+ "plain": "pages",
+ "buttons": [
+  [
+   "דפים",
+   true
+  ],
+  [
+   "רציפה",
+   true
+  ]
+ ],
+ "pressed": [
+  "true",
+  "false"
+ ],
+ "small": [
+  "pages",
+  "pages",
+  "pages"
+ ],
+ "template": "flow",
+ "pressedFlow": "true",
+ "basic": "pages",
+ "again": "flow",
+ "print": "pages",
+ "gemara": "pages",
+ "unchosen": "pages",
+ "chosen": "pages",
+ "chosenStays": "pages",
+ "back": "pages",
+ "nextBook": "pages",
+ "shortcut": "flow",
+ "migrated": {
+  "print": "flow"
+ },
+ "fresh": {}
+}

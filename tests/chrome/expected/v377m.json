@@ -1,0 +1,42 @@
+{
+ "default": {
+  "engine": true,
+  "pagesClose": true,
+  "text": true,
+  "inPage": true,
+  "starts": true,
+  "pairs": true,
+  "wide": true,
+  "titles": "משנה ברורה,ביאור הלכה",
+  "even": true,
+  "splits": true,
+  "full": true,
+  "next": true
+ },
+ "runIn": {
+  "engine": true,
+  "pagesClose": true,
+  "text": true,
+  "inPage": true,
+  "starts": true,
+  "pairs": true,
+  "wide": true,
+  "titles": "משנה ברורה,ביאור הלכה",
+  "even": true,
+  "splits": true,
+  "full": true,
+  "next": true
+ },
+ "shared": true,
+ "solo": true,
+ "soloTitle": 1,
+ "soloWide": true,
+ "noExpand": true,
+ "ratio": true,
+ "gap": [
+  5,
+  8
+ ],
+ "rules": "none",
+ "rulesInWide": false
+}

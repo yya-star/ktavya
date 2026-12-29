@@ -1,0 +1,43 @@
+{
+ "items": [
+  "הערות א׳",
+  "הערות ב׳",
+  "הערות ג׳",
+  "הערות שוליים",
+  "הערות סוף",
+  "כותרת צד"
+ ],
+ "cols": 0,
+ "cur": "הערות ב׳",
+ "renamedInList": "הרחבה חדשה",
+ "renamedInMeta": "הרחבה חדשה",
+ "afterMove": [
+  "הערות א׳",
+  "הערות ג׳",
+  "הרחבה חדשה"
+ ],
+ "curAfterMove": "הרחבה חדשה",
+ "added": 1,
+ "curNew": "מערכת 7",
+ "deleted": true,
+ "sepInForm": true,
+ "rcTabs": 11,
+ "groupsShown": [
+  "גופן",
+  "פסקה",
+  "הזחה",
+  "סגנונות",
+  "עריכה וחיפוש",
+  "ביאורים",
+  "לוח",
+  "רשימות וסדר",
+  "החלת עיצוב"
+ ],
+ "itemsBeforeOpen": 0,
+ "itemsOpen": 9,
+ "boldHidden": true,
+ "counter": "15",
+ "boldBack": true,
+ "restored": "הערות ב׳",
+ "errors": 0
+}

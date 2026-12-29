@@ -1,0 +1,20 @@
+{
+ "skipsHidden": true,
+ "refocus": true,
+ "back": true,
+ "count": true,
+ "restore": true,
+ "priority": true,
+ "expanded": true,
+ "wrap": true,
+ "wrapBoth": true,
+ "split": true,
+ "hidden": true,
+ "escape": true,
+ "word": true,
+ "failed": true,
+ "closed": true,
+ "oldAlerts": true,
+ "oldFile": true,
+ "oldDrafts": true
+}

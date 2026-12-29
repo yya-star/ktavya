@@ -1,0 +1,11 @@
+{
+ "editor": true,
+ "tab": true,
+ "previous": true,
+ "view": [
+  "write",
+  "flow"
+ ],
+ "draft": true,
+ "errors": 0
+}

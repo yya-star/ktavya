@@ -1,0 +1,92 @@
+// תבניות מוכנות שהמידות שלהן נלקחו מספרים מודפסים. המידות באחוזים מרוחב הטקסט, ולכן הן נשמרות גם בדף אחר.
+// look – הגודל והריווח של הטקסט; הם חוזרים למה שהיה כשעוברים לתבנית אחרת (doc/looks.js)
+const body = (size, lh) =>
+  Object.fromEntries(
+    ['body', 'dibur', 'seif'].flatMap(id => [
+      [`para.${id}.size`, size],
+      [`para.${id}.lh`, lh]
+    ])
+  )
+const put = (L, page, body, sections) => {
+  Object.assign(L.page, page)
+  Object.assign(L.body, body)
+  for (const s of L.sections) Object.assign(s, sections[s.id])
+}
+const RASHI = 'Noto Rashi Hebrew',
+  SQUARE = 'Frank Ruhl Libre'
+
+export const PRINTED_PAGES = {
+  // נמדד משבעה עמודים (עבודה זרה ב.–ה.): פירוש 26.2%, רווח 3.5%, גוף 40.5%, ורווח של 2.9% בין שורות הפתיחה
+  nehardea: {
+    name: 'גמרא, נהרדעא',
+    desc: 'שורות פתיחה, שומרי דף, מדורים בשוליים ומספור דף ועמוד',
+    base: 'gemara',
+    look: body(10, 1.03),
+    layout(L) {
+      const side = { sideGap: 3.5, sideLine: false, catchword: true, fontSize: 7.25, lh: 1.255 },
+        margin = {
+          position: 'margin',
+          showTitle: true,
+          sep: 'torah',
+          fontSize: 6.75,
+          lh: 1.25,
+          runIn: true,
+          columns: 1
+        }
+      put(
+        L,
+        {
+          ...{ size: '210×280 מ״מ', w: 210, h: 280, top: 20, bottom: 18, inner: 38, outer: 39, mirror: true },
+          ...{ headerRule: false, pageNum: 'top-outer', pageNumFmt: 'daf', firstDaf: 2 }
+        },
+        { sideWidth: 0.262, gapUnit: 'pct', crownLines: 4, crownGap: 2.9, crownAfter: 1, catchword: true },
+        {
+          x1: { ...side, lead: 'until' },
+          x2: { ...side, lead: 'words', leadN: 1, leadFont: SQUARE, leadSize: 125 },
+          x3: { ...margin, marginSide: 'inner' },
+          x4: { ...margin, marginSide: 'inner' },
+          x6: { ...margin, marginSide: 'outer', title: 'גיליון' }
+        }
+      )
+    }
+  },
+  // נמדד מדף אחד (יורה דעה קפט): טור צר 24.9%, רווח 2.65%, ושני זוגות של פירושים
+  friedman: {
+    name: 'שולחן ערוך, פריעדמאן',
+    desc: 'שמות מעל הפירושים, שורות פתיחה, וזוג פירושים נוסף בתחתית',
+    base: 'sa',
+    look: body(11, 1.15),
+    layout(L) {
+      const side = {
+          ...{ sideGap: 2.65, sideLine: false, crown: 4, titleAt: 'gap', titleSize: 11 },
+          ...{ fontSize: 9.5, lh: 1.21, font: RASHI }
+        },
+        pair = { position: 'bottom', showTitle: true, runIn: true, fontSize: 8, lh: 1.18, columns: 1 }
+      put(
+        L,
+        {
+          ...{ size: 'A4', w: 210, h: 297, top: 19, bottom: 16, inner: 19.3, outer: 44.5, mirror: true },
+          ...{ headerRule: false, pageNum: 'top-outer' }
+        },
+        { sideWidth: 0.249, gapUnit: 'pct', crownGap: 2.65, crownAfter: 1 },
+        {
+          x1: side,
+          x2: side,
+          x3: { ...pair, font: RASHI },
+          x4: { ...pair, font: SQUARE },
+          x6: {
+            showTitle: true,
+            title: 'הגהות',
+            marginSide: 'outer',
+            runIn: false,
+            font: RASHI,
+            fontSize: 7.5,
+            lh: 1.2
+          }
+        }
+      )
+      L.notesGap = 2
+      L.groups = { pairs: [['x3', 'x4']] }
+    }
+  }
+}

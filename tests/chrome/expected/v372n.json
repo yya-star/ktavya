@@ -1,0 +1,18 @@
+{
+ "now": {
+  "pages": 1,
+  "notes": 8,
+  "lines": 1,
+  "titleHosts": 1,
+  "title": "משנה ברורה",
+  "noteCols": 2
+ },
+ "before": {
+  "pages": 1,
+  "notes": 8,
+  "lines": 8,
+  "titleHosts": 2,
+  "title": "משנה ברורה|",
+  "noteCols": 1
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "before": true,
+ "filled": true,
+ "inside": [
+  0,
+  0
+ ],
+ "notLonger": true,
+ "allText": true,
+ "issues": 0,
+ "wide": true,
+ "touch": true,
+ "level": true,
+ "pairGap": [
+  5,
+  8
+ ],
+ "docOff": true,
+ "short": [
+  true,
+  true
+ ]
+}

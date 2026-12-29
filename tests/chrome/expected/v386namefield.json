@@ -1,0 +1,13 @@
+{
+ "committed": [
+  "first name",
+  "second"
+ ],
+ "finished": [
+  false,
+  true,
+  true,
+  true
+ ],
+ "closed": true
+}
