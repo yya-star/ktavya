@@ -1,0 +1,9 @@
+N note geometry [{'n': 8, 'dx2': -0.02, 'dx3': 0, 'center': 1.51}]
+E07 body geometry [{'n': 7, 'dx2': 0, 'dx3': -0.02, 'center': 4.05}, {'n': 7, 'dx2': 0.01, 'dx3': 0, 'center': 6.2}, {'n': 7, 'dx2': 0.01, 'dx3': 0, 'center': 8.95}, {'n': 7, 'dx2': 0.01, 'dx3': 0, 'center': 11.2}, {'n': 7, 'dx2': 0.01, 'dx3': 0, 'center': 3.95}]
+E04 print geometry [{'n': 11, 'dx2': 0.01, 'dx3': 0, 'center': 1.44}, {'n': 13, 'dx2': 0, 'dx3': 15.59, 'center': -0.08}, {'n': 2, 'dx2': -44.74, 'dx3': None, 'center': -18.29}, {'n': 9, 'dx2': 0, 'dx3': 0, 'center': 0}, {'n': 2, 'dx2': -44.74, 'dx3': None, 'center': -17.99}, {'n': 12, 'dx2': 0, 'dx3': 0, 'center': 4.52}, {'n': 2, 'dx2': -44.74, 'dx3': None, 'center': -17.99}, {'n': 12, 'dx2': 0, 'dx3': 0, 'center': 6.17}, {'n': 2, 'dx2': -44.74, 'dx3': None, 'center': -18.29}, {'n': 11, 'dx2': 0, 'dx3': 0, 'center': 1.59}, {'n': 2, 'dx2': -45.04, 'dx3': None, 'center': -17.84}]
+S06 export txt {'size': 8190, 'realComment': True, 'queryOmitted': True}
+S06 export html {'size': 14252, 'realComment': True, 'queryOmitted': True}
+S06 export md {'size': 8329, 'realComment': True, 'queryOmitted': True}
+S06 export docx {'size': 23521, 'realComment': True, 'queryOmitted': True}
+P01 invalid True
+U03 125 percent {'w': 1092, 'h': 614, 'body': 1093, 'fits': True}

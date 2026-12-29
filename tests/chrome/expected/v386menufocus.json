@@ -1,0 +1,11 @@
+{
+  "hoverEscape": true,
+  "clickFocus": true,
+  "clickEscape": true,
+  "moveCloses": true,
+  "dialogVisible": true,
+  "dialogEscape": true,
+  "dialogTab": true,
+  "dismissDialog": true,
+  "noOrphan": true
+}

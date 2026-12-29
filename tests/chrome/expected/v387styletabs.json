@@ -1,0 +1,69 @@
+{
+ "applied": true,
+ "styleTabs": "120:end:dot",
+ "editor": [
+  [
+   "line",
+   1
+  ],
+  [
+   "dot",
+   1
+  ],
+  [
+   "",
+   0
+  ],
+  [
+   "",
+   0
+  ],
+  [
+   "",
+   0
+  ]
+ ],
+ "langs": [
+  "",
+  "",
+  "en",
+  "false"
+ ],
+ "typed": [
+  "dot",
+  1
+ ],
+ "lines": [
+  [
+   "line",
+   1
+  ],
+  [
+   "dot",
+   1
+  ],
+  [
+   "",
+   1
+  ]
+ ],
+ "book": [
+  [
+   "line",
+   1
+  ],
+  [
+   "dot",
+   1
+  ],
+  [
+   "",
+   1
+  ]
+ ],
+ "word": [
+  true,
+  "<w:lang w:val=\"en-US\" w:bidi=\"en-US\"/>",
+  "<w:noProof/>"
+ ]
+}

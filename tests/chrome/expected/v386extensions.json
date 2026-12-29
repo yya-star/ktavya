@@ -1,0 +1,8 @@
+{
+ "ordinary": true,
+ "root": true,
+ "meta": true,
+ "attrs": true,
+ "copy": true,
+ "draft": true
+}

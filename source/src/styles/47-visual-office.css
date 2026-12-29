@@ -1,0 +1,186 @@
+/* מראה אופיס (visualOffice, יחד עם הממשק המוכר): לשוניות על פס כחול, רצועה אפורה שקטה וקווים בין הקבוצות, כמו ב־Word.
+   רק בערכה הבהירה; הערכות האחרות נשארות בצבעים שלהן. */
+@media screen {
+  body.visual-office.familiar-ui.look-office:not(.theme-dark, .theme-sepia) {
+    --wd-blue: #2b579a;
+    --wd-blue-over: #3e6db5;
+    --wd-face: #f3f2f1;
+    --wd-line: #c8c6c4;
+    --wd-ink: #323130;
+    --wd-over: #dedcda;
+    --wd-on: #c8c6c4;
+    --ic-blue: #1e6fbf;
+    --ic-sky: #b9d7f3;
+    --ic-orange: #c4681a;
+    --ic-amber: #f6d27a;
+    --ic-pink: #d9668a;
+    --ic-green: #3a8a4d;
+    --ic-red: #d13438;
+    --ic-paper: #fff;
+    --own-ink: #8a4b08;
+
+    /* הפס הכחול: שורת הכותרת ושורת הלשוניות */
+    & :is(.titlebar, .ribbon-tabs) {
+      --vr-rail: var(--wd-blue);
+      --vr-ink: #fff;
+      --vr-muted: #dbe5f3;
+      --vr-line: transparent;
+      --vr-control-line: #8fabd3;
+      --vr-accent: #fff;
+      --vr-hover: var(--wd-blue-over);
+      --vr-selected: var(--wd-blue-over);
+      --vr-surface: var(--wd-blue-over);
+      background: var(--wd-blue);
+      border-bottom: 0;
+    }
+    & .titlebar :is(.brand, .tb-btn, .newtab, .doctab .dt-x, .doctab .dt-dirty) {
+      color: #fff;
+    }
+    & .titlebar .doctab.active {
+      box-shadow: inset 0 -2px #fff;
+    }
+    & .titlebar :is(.savestate, .tb-search) {
+      color: #fff;
+      background: #ffffff24;
+      border-color: transparent;
+    }
+    & .titlebar .tb-search :is(kbd, span, .ki) {
+      color: #eef3fa;
+    }
+    & .titlebar .qa-sep {
+      background: #ffffff59;
+    }
+    & .titlebar :is(.tb-btn, .newtab, .tb-search) .ki path {
+      fill: currentColor !important;
+    }
+
+    & .ribbon-tabs > .rtab {
+      color: #fff;
+      border-color: transparent;
+      border-radius: 0;
+      font-weight: 400;
+    }
+    & .ribbon-tabs > .rtab:not(:disabled):hover {
+      color: #fff;
+      background: var(--wd-blue-over);
+    }
+    & .ribbon-tabs > .rtab[data-tab]:is(.active, [aria-current='page']) {
+      color: var(--wd-blue);
+      background: var(--wd-face);
+      box-shadow: none;
+      font-weight: 600;
+    }
+    & .ribbon-tabs > .rtab[data-tab='file']:not(.active) {
+      color: #fff;
+      background: transparent;
+      font-weight: 400;
+    }
+    /* הלשוניות של רושם: פס זהב דק מעליהן */
+    & .ribbon-tabs > .rtab.rtab-own {
+      box-shadow: inset 0 2px #f6d27a;
+    }
+    & .ribbon-tabs > .rtab.rtab-own.active {
+      color: var(--own-ink);
+      box-shadow: inset 0 2px #c4681a;
+    }
+    & .ribbon-tabs > .rtab.rtab-own::before {
+      background: #8fabd3;
+    }
+    & .ribbon-tabs .note-strip-toggle {
+      color: #fff;
+    }
+    & .ribbon-tabs .note-tool {
+      color: var(--wd-ink);
+      background: #fff;
+    }
+
+    /* הרצועה */
+    & .ribbon {
+      --vr-surface: var(--wd-face);
+      --vr-rail: var(--wd-face);
+      --vr-ink: var(--wd-ink);
+      --vr-muted: #605e5c;
+      --vr-line: var(--wd-line);
+      --vr-accent: var(--wd-blue);
+      --vr-hover: var(--wd-over);
+      --vr-selected: var(--wd-on);
+      background: var(--wd-face);
+      border-top: 0;
+      border-bottom: 1px solid var(--wd-line);
+    }
+    & .ribbon > .rgroup {
+      background: none;
+      border-color: transparent;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & .ribbon > .rgroup:not(:last-child) {
+      box-shadow: -1px 0 var(--wd-line);
+    }
+    & .ribbon > .rgroup > .rgroup-title {
+      font-weight: 400;
+      box-shadow: none;
+      border: 0;
+    }
+    & .ribbon button.rb:not(:disabled):hover {
+      background: var(--wd-over);
+      border-color: transparent;
+    }
+    & .ribbon button.rb:is(.on, [aria-pressed='true'], [aria-expanded='true']):not(:disabled) {
+      background: var(--wd-on);
+      border-color: transparent;
+      box-shadow: none;
+      border-radius: 2px;
+    }
+    & .ribbon .rgroup.ribbon-folded:not(.ribbon-pop) > .ribbon-fold {
+      background: none;
+      box-shadow: none;
+    }
+    & .ribbon .rgroup.ribbon-folded.ribbon-pop > .rgroup-body {
+      background: var(--wd-face);
+    }
+    & .ribbon :is(.rsel, .rsize-box) {
+      background: #fff;
+      border-color: #a19f9d;
+      border-radius: 0;
+    }
+    & .ribbon .sg-card {
+      background: #fff;
+    }
+
+    /* במסך "קובץ" הרשימה על הכחול, כמו ב־Word */
+    & .bs-side {
+      background: var(--wd-blue);
+      border: 0;
+      padding-inline: 0;
+    }
+    & .bs-side button {
+      color: #fff;
+      border-radius: 0;
+      padding-inline: 20px;
+    }
+    & .bs-side button .bs-ic {
+      color: #fff;
+      --ic-blue: #fff;
+      --ic-sky: transparent;
+      --ic-orange: #fff;
+      --ic-amber: transparent;
+      --ic-green: #fff;
+    }
+    & .bs-side button:is(:hover, :focus-visible) {
+      color: #fff;
+      background: var(--wd-blue-over);
+    }
+    & .bs-side .bs-page[aria-current] {
+      color: #fff;
+      background: #1e3f73;
+    }
+    & .bs-side .bs-back {
+      background: none;
+      border: 0;
+    }
+    & .bs-side hr {
+      border-color: #ffffff4d;
+    }
+  }
+}

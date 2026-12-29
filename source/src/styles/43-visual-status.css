@@ -1,0 +1,24 @@
+/* סידור שורת המצב (visualStatus): פחות פריטים, והכפתור "עוד" בסוף השורה. */
+@media screen {
+  body .status .st-off:not(#_) {
+    display: none !important;
+  }
+  body.visual-status .status .status-controls {
+    flex: 1;
+    gap: 12px;
+  }
+  /* המידע בצד אחד, התצוגות והזום בצד השני */
+  body.visual-status .status .status-controls > .sp {
+    display: block;
+    flex: 1;
+  }
+  body.visual-status .status .st-pages,
+  body.visual-status .status .st-words {
+    display: inline;
+    white-space: nowrap;
+  }
+  body.visual-status .status .status-controls > .seg-more {
+    border-radius: 5px;
+    padding: 2px 8px;
+  }
+}

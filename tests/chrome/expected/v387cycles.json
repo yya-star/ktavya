@@ -1,0 +1,13 @@
+{
+ "read": true,
+ "cycles": [
+  [
+   "layout/lines/blocks.js",
+   "layout/lines/content.js"
+  ],
+  [
+   "ui/shell/plugindock.js",
+   "ui/shell/sidebars.js"
+  ]
+ ]
+}

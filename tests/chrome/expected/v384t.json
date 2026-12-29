@@ -1,0 +1,69 @@
+{
+ "missing": [],
+ "tried": true,
+ "dead": [],
+ "lost": [],
+ "locked": {
+  "regular": "method mbExpand pairRatio pairGaps crownLines openGap gapUnit catchBody notesPlace bodyCols mbPrint sideWidth sideGap",
+  "mb": "crownLines openGap gapUnit catchBody notesPlace bodyCols sideWidth sideGap",
+  "sa": "mbExpand pairRatio pairGaps crownLines notesPlace columns bodyCols mbPrint sideGap vAlign",
+  "gemara": "mbExpand pairRatio pairGaps notesPlace columns bodyCols mbPrint sideGap vAlign",
+  "parallel": "mbExpand pairRatio pairGaps crownLines openGap gapUnit catchBody columns bodyCols lastCenter noteGap mbPrint sideWidth sideGap vAlign",
+  "nehardea": "mbExpand pairRatio pairGaps notesPlace columns bodyCols mbPrint sideGap vAlign",
+  "friedman": "mbExpand pairRatio pairGaps crownLines notesPlace columns bodyCols mbPrint sideGap vAlign"
+ },
+ "pure": true,
+ "topics": 8,
+ "sketch": 4,
+ "undo": [
+  true,
+  false,
+  true
+ ],
+ "found": [
+  "תוספת לכריכה (מ״מ)"
+ ],
+ "foundNotes": true,
+ "asks": true,
+ "closed": true,
+ "docSame": true,
+ "applied": [
+  "צדדים",
+  "sa",
+  "full",
+  null
+ ],
+ "marks": [
+  {
+   "toraniRule": "short",
+   "sideHead": {
+    "side": "left",
+    "look": "shade",
+    "align": "",
+    "bold": false,
+    "color": "",
+    "font": "",
+    "size": 0,
+    "mirror": false,
+    "at": "line"
+   }
+  },
+  "left",
+  "plain"
+ ],
+ "cleaned": {
+  "sideHead": {
+   "side": "left",
+   "look": "plain",
+   "align": "",
+   "color": "",
+   "bold": false,
+   "mirror": false,
+   "font": "",
+   "size": 0,
+   "at": "line"
+  }
+ },
+ "dropped": false,
+ "inline": true
+}

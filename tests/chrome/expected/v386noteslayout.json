@@ -1,0 +1,30 @@
+{
+  "sameFields": true,
+  "tabs": [
+    "כללי",
+    "מספור וסימנים",
+    "עיצוב סימן ההערה",
+    "אופן הכתיבה",
+    "פריסת ההערות",
+    "קו מפריד"
+  ],
+  "selectSystem": true,
+  "previewToggle": true,
+  "preview": true,
+  "findTab": true,
+  "findShared": true,
+  "accordion": true,
+  "findCard": true,
+  "live": true,
+  "addSection": true,
+  "assign": true,
+  "protectSection": true,
+  "reorder": true,
+  "removeSection": true,
+  "rollback": true,
+  "layoutSections": true,
+  "togglePreview": true,
+  "singleCard": true,
+  "selectSection": true,
+  "preset": true
+}

@@ -1,0 +1,211 @@
+/* רצועת רושם: מסגרת משימות, קבוצות קריאות ומצב פעולה מובחן.
+   מידות הסרגל, הקיפול, התצוגה הצרה ומדידות המסמך נשארים בידי המנגנונים הקיימים. */
+@media screen {
+  body.visual-ribbon :is(.titlebar, .ribbon-tabs, .ribbon) {
+    --vr-surface: var(--v-surface, var(--panel));
+    --vr-rail: var(--v-raised, var(--bg));
+    --vr-ink: var(--v-ink, var(--ink));
+    --vr-muted: var(--v-muted, var(--muted));
+    --vr-line: var(--v-line, var(--line));
+    --vr-control-line: var(--v-control-line, var(--line));
+    --vr-accent: var(--v-accent, var(--acc));
+    --vr-hover: var(--v-hover, var(--acc-soft));
+    --vr-selected: var(--v-selected, var(--sel));
+  }
+
+  body.visual-ribbon.theme-dark :is(.titlebar, .ribbon-tabs, .ribbon) {
+    --vr-accent: var(--v-accent, #e2bc78);
+    --vr-control-line: var(--v-control-line, #a29b8d);
+  }
+
+  body.visual-ribbon:is(
+      .look-office:not(.theme-dark):not(.theme-sepia),
+      :not(.look-office),
+      :where(.theme-dark, .theme-sepia)
+    )
+    :is(.titlebar, .ribbon-tabs, .ribbon) {
+    background-color: var(--vr-rail);
+    border-color: var(--vr-line);
+    color: var(--vr-ink);
+    scrollbar-color: var(--vr-control-line) transparent;
+  }
+
+  body.visual-ribbon .titlebar .brand {
+    color: var(--vr-accent);
+  }
+  body.visual-ribbon .titlebar .doctab {
+    background-color: transparent;
+    color: var(--vr-muted);
+    border-color: transparent;
+    border-radius: 5px 5px 0 0;
+  }
+  body.visual-ribbon .titlebar .doctab:hover {
+    background-color: var(--vr-hover);
+    color: var(--vr-ink);
+  }
+  body.visual-ribbon .titlebar .doctab.active {
+    background-color: var(--vr-surface);
+    color: var(--vr-ink);
+    border-color: var(--vr-line);
+    box-shadow: inset 0 -2px var(--vr-accent);
+  }
+  body.visual-ribbon .titlebar :is(.tb-btn, .newtab, .tb-search):not(:disabled):hover {
+    background-color: var(--vr-hover);
+    color: var(--vr-ink);
+    border-color: var(--vr-control-line);
+  }
+
+  body.visual-ribbon .ribbon-tabs > .rtab,
+  body.visual-ribbon .ribbon-tabs > .rtab[data-tab] {
+    color: var(--vr-ink);
+    border-radius: 5px 5px 0 0;
+    font-weight: 500;
+    background-color: transparent;
+    white-space: nowrap;
+  }
+  body.visual-ribbon .ribbon-tabs > .rtab:not(:disabled):hover {
+    background-color: var(--vr-hover);
+    color: var(--vr-ink);
+  }
+  body.visual-ribbon .ribbon-tabs > .rtab:is(.active, [aria-current='page']) {
+    background-color: var(--vr-surface);
+    color: var(--vr-accent);
+    border-color: var(--vr-line);
+    box-shadow: inset 0 -3px var(--vr-accent);
+    font-weight: 700;
+  }
+  /* פעולות ברצועת הלשוניות מובחנות מהלשוניות המחליפות קבוצות כלים. */
+  body.visual-ribbon .ribbon-tabs > :is(.va-map, .ux-find-command, .rtab-ic, .rtab-more) {
+    border-radius: 6px;
+    background-color: var(--vr-surface);
+    color: var(--vr-accent);
+    box-shadow: inset 0 0 0 1px var(--vr-line);
+  }
+  body.visual-ribbon .ribbon-tabs > .rtab[data-tab='file'] {
+    background-color: var(--vr-selected);
+    color: var(--vr-accent);
+    border-radius: 5px;
+    font-weight: 700;
+  }
+  body.visual-ribbon .ribbon-tabs > :is(.va-context, .va-note-tools):not([hidden]) {
+    background-color: var(--vr-selected);
+    color: var(--vr-ink);
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px var(--vr-accent);
+  }
+  body.visual-ribbon .ribbon-tabs > :is(.va-context, .va-note-tools)[aria-pressed='true'] {
+    box-shadow:
+      inset 0 -3px var(--vr-accent),
+      inset 0 0 0 1px var(--vr-accent);
+    font-weight: 700;
+  }
+
+  /* תחומי העבודה מוצגים כיחידות שקטות; מסגרת פנימית אינה משנה את רוחב הקבוצה. */
+  body.visual-ribbon .ribbon > .rgroup {
+    background-color: var(--vr-surface);
+    border-color: var(--vr-line);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--vr-line);
+  }
+  body.visual-ribbon .ribbon > .rgroup:focus-within {
+    box-shadow: inset 0 0 0 1px var(--vr-control-line);
+  }
+  body.visual-ribbon .ribbon > .rgroup.va-target {
+    outline: 2px solid var(--vr-accent);
+    outline-offset: -2px;
+  }
+  body.visual-ribbon .ribbon > .rgroup > .rgroup-title {
+    color: var(--vr-muted);
+    font-weight: 600;
+    border-color: var(--vr-line);
+    box-shadow: inset 0 1px var(--vr-line);
+  }
+  body.visual-ribbon .ribbon.studio-context > .rgroup > .rgroup-title,
+  body.visual-ribbon .ribbon > .rgroup.va-target > .rgroup-title {
+    color: var(--vr-accent);
+  }
+  body.visual-ribbon .ribbon > .rgroup .rg-launch {
+    color: var(--vr-accent);
+    border-radius: 4px;
+  }
+  body.visual-ribbon .ribbon > .rgroup .rg-launch:not(:disabled):hover {
+    color: var(--vr-ink);
+    background-color: var(--vr-hover);
+  }
+
+  /* פקודה מופעלת, פקודה מסומנת ופקודה לא זמינה אינן נראות אותו הדבר. */
+  body.visual-ribbon .ribbon button.rb {
+    color: var(--vr-ink);
+    border-radius: 5px;
+  }
+  body.visual-ribbon .ribbon button.rb:not(:disabled):hover {
+    background-color: var(--vr-hover);
+    border-color: var(--vr-control-line);
+  }
+  body.visual-ribbon .ribbon button.rb:is(.on, [aria-pressed='true'], [aria-expanded='true']):not(:disabled) {
+    background-color: var(--vr-selected);
+    border-color: var(--vr-accent);
+    color: var(--vr-ink);
+    box-shadow: inset 0 -2px var(--vr-accent);
+  }
+  body.visual-ribbon .ribbon button.rb.note-big:not(:disabled):is(:hover, .on, [aria-pressed='true']) {
+    /* סימון הסדרה נשאר קבוע גם בעת בחירה או ריחוף. */
+    border-bottom-color: var(--nc, var(--vr-accent));
+  }
+  body.visual-ribbon .ribbon button.rb:disabled {
+    opacity: 0.54;
+    cursor: default;
+  }
+  body.visual-ribbon .ribbon .rb .mchev {
+    color: var(--vr-muted);
+    opacity: 1;
+  }
+  body.visual-ribbon .ribbon :is(.rsel, .rsize-box),
+  body.visual-ribbon :is(.ribbon-narrow-tabs, .ribbon-narrow-groups) {
+    background-color: var(--vr-surface);
+    color: var(--vr-ink);
+    border-color: var(--vr-control-line);
+    border-radius: 5px;
+  }
+  body.visual-ribbon .ribbon :is(.rsel, .rsize-box):hover,
+  body.visual-ribbon :is(.ribbon-narrow-tabs, .ribbon-narrow-groups):hover {
+    border-color: var(--vr-accent);
+  }
+
+  body.visual-ribbon .ribbon .rgroup.ribbon-folded:not(.ribbon-pop) > .ribbon-fold {
+    background-color: var(--vr-rail);
+    box-shadow: inset 0 0 0 1px var(--vr-line);
+  }
+  body.visual-ribbon .ribbon .rgroup.ribbon-folded:not(.ribbon-pop) > .ribbon-fold:hover {
+    background-color: var(--vr-hover);
+  }
+  body.visual-ribbon .ribbon .rgroup.ribbon-folded.ribbon-pop > .rgroup-body {
+    background-color: var(--vr-surface);
+    border-color: var(--vr-control-line);
+    box-shadow: 0 10px 24px #10284b2b;
+  }
+
+  body.visual-ribbon :is(.titlebar, .ribbon-tabs, .ribbon) :is(button, input, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--vr-accent);
+    outline-offset: -2px;
+  }
+}
+@media screen and (max-width: 779px) {
+  body.visual-ribbon .ribbon.ribbon-fit > .rgroup:not(.ribbon-narrow-off) {
+    /* בורר הקבוצות כבר מציין את התחום; אין להקצות שורה נוספת לכותרת. */
+    box-shadow: none;
+    background-color: transparent;
+  }
+  body.visual-ribbon .ribbon-tabs .ribbon-narrow-tabs,
+  body.visual-ribbon .ribbon .ribbon-narrow-groups {
+    font-weight: 600;
+  }
+}
+@media screen and (forced-colors: active) {
+  body.visual-ribbon .ribbon-tabs > .rtab:is(.active, [aria-current='page']),
+  body.visual-ribbon .ribbon button.rb:is(.on, [aria-pressed='true'], [aria-expanded='true']),
+  body.visual-ribbon .ribbon .rgroup.va-target {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -1,0 +1,28 @@
+{
+ "categories": [
+  "all",
+  "para",
+  "heading",
+  "notes",
+  "char"
+ ],
+ "notes": true,
+ "usedNotes": true,
+ "search": true,
+ "keyboard": true,
+ "end": true,
+ "tabs": [
+  "כללי וגופן",
+  "פסקה וריווח",
+  "מסגרת ומספור",
+  "טאבים",
+  "עימוד",
+  "עוד הגדרות"
+ ],
+ "draft": true,
+ "return": true,
+ "revert": true,
+ "apply": true,
+ "restored": true,
+ "settingsLink": true
+}

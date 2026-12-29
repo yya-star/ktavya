@@ -1,0 +1,67 @@
+// הרצועה משתמשת בפקדי העורך הקיימים כדי לשמר בחירה וקיצורי מקשים.
+import { el } from '../../../util.js'
+import { docState } from '../../../ctx/doc.js'
+import { schema } from '../../../doc/schema.js'
+import { UNDERLINES } from '../../../doc/runfx.js'
+import { setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
+import { splitButton } from './splitbutton.js'
+import { commandMenuItem } from '../../commandmenu.js'
+import { userPrefs } from '../../../ctx/prefs.js'
+
+function lineChoices(main, underline) {
+  const mark = underline ? schema.marks.underline : schema.marks.strike
+  const apply = value => {
+    const view = docState.activeView()
+    if (!view?.editable || main.disabled || main.classList.contains('studio-limited')) return
+    if (value === 'none') removeMarkType(mark)
+    else if (underline) {
+      const { storedMarks, selection } = view.state
+      const marks = storedMarks || (selection.empty ? selection.$from.marks() : selection.$from.nodeAfter?.marks) || []
+      setMarkAttr(mark, { kind: value || null, color: mark.isInSet(marks)?.attrs.color || null })
+    } else setMarkAttr(mark, { double: value === 'double' || null })
+    view.focus()
+  }
+  const styles = underline
+    ? UNDERLINES
+    : [
+        ['', 'יחיד'],
+        ['double', 'כפול']
+      ]
+  return [
+    ...styles.map(([kind, label]) => ({ label, run: () => apply(kind) })),
+    '-',
+    { label: 'ללא', run: () => apply('none') },
+    { label: 'הגדרות גופן…', run: () => runCommand('font_dialog') }
+  ]
+}
+
+export function officeButton(node, item, group) {
+  if (!node.matches('button[data-cmd]')) return node
+  if (group === 'h_clip' && node.dataset.cmd === 'format_painter') {
+    const ids = ['format_copy', 'format_paste'].filter(id => !userPrefs.prefs.ribbon.hidden.includes(id))
+    if (!ids.length) return node
+    return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))
+  }
+  if (group !== 'h_font') return node
+  if (item === 'mark_underline' || item === 'mark_strike') {
+    const underline = item === 'mark_underline'
+    return splitButton(node, underline ? 'סוג קו תחתון' : 'סוג קו חוצה', () => lineChoices(node, underline))
+  }
+  return node
+}
+
+// סדר פסקה מימין לשמאל. שומרים על הרכיב המקורי של ההצללה בעת העברתו לשורת היישור.
+export function officeRows(body) {
+  const shade = body.querySelector('[data-action-kind="shade"]')
+  const lists = body.querySelector('.om-actions')
+  if (!lists) return
+  for (const cmd of ['dir_rtl', 'dir_ltr']) {
+    const button = body.querySelector('[data-cmd="' + cmd + '"]')
+    if (button) button.dataset.line = '1'
+  }
+  if (shade) {
+    const box = el('div', { class: 'om-actions', 'data-line': '2' }, shade)
+    const border = body.querySelector('.has-menu[data-line="2"]')
+    body.insertBefore(box, border)
+  }
+}

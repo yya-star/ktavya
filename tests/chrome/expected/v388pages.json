@@ -1,0 +1,266 @@
+{
+ "nehardea both": {
+  "engine": "lines",
+  "pages": 3,
+  "bad": [],
+  "catch": 4,
+  "side": [
+   26.2,
+   26.2
+  ],
+  "gap": [
+   3.5,
+   3.5
+  ],
+  "crown": [
+   4,
+   4
+  ],
+  "names": [],
+  "label": [
+   "ב.",
+   "ב:",
+   "ג."
+  ]
+ },
+ "nehardea first": {
+  "engine": "lines",
+  "pages": 2,
+  "bad": [],
+  "catch": 1,
+  "side": []
+ },
+ "nehardea second": {
+  "engine": "lines",
+  "pages": 2,
+  "bad": [],
+  "catch": 1,
+  "side": []
+ },
+ "nehardea short": {
+  "engine": "lines",
+  "pages": 2,
+  "bad": [],
+  "catch": 1,
+  "side": []
+ },
+ "nehardea margins": {
+  "engine": "lines",
+  "pages": 3,
+  "bad": [],
+  "catch": 1,
+  "side": [
+   "r2",
+   "l1"
+  ]
+ },
+ "nehardea many": {
+  "engine": "lines",
+  "pages": 3,
+  "bad": [],
+  "catch": 4,
+  "side": [
+   "r2",
+   "l1"
+  ]
+ },
+ "friedman both": {
+  "engine": "lines",
+  "pages": 4,
+  "bad": [],
+  "catch": 0,
+  "side": [
+   24.9,
+   24.9
+  ],
+  "gap": [
+   2.6,
+   2.6
+  ],
+  "crown": [
+   4,
+   4
+  ],
+  "names": [
+   "ביאור",
+   "הרחבה"
+  ],
+  "label": [
+   "א",
+   "ב",
+   "ג"
+  ]
+ },
+ "friedman first": {
+  "engine": "lines",
+  "pages": 2,
+  "bad": [],
+  "catch": 0,
+  "side": []
+ },
+ "friedman second": {
+  "engine": "lines",
+  "pages": 2,
+  "bad": [],
+  "catch": 0,
+  "side": []
+ },
+ "friedman short": {
+  "engine": "lines",
+  "pages": 3,
+  "bad": [],
+  "catch": 0,
+  "side": []
+ },
+ "friedman margins": {
+  "engine": "lines",
+  "pages": 3,
+  "bad": [],
+  "catch": 0,
+  "side": [
+   "l1"
+  ]
+ },
+ "friedman many": {
+  "engine": "lines",
+  "pages": 5,
+  "bad": [],
+  "catch": 0,
+  "side": [
+   "l1"
+  ]
+ },
+ "own gemara both": {
+  "pages": 5,
+  "bad": [],
+  "one": {
+   "side": [
+    20,
+    32
+   ],
+   "gap": [
+    2,
+    4
+   ],
+   "crown": [
+    3,
+    6
+   ],
+   "names": [
+    "פירוש פנימי"
+   ]
+  },
+  "next": {
+   "side": [
+    32,
+    20
+   ],
+   "gap": [
+    4,
+    2
+   ],
+   "crown": [
+    6,
+    3
+   ],
+   "names": [
+    "פירוש פנימי"
+   ]
+  }
+ },
+ "own gemara first": {
+  "pages": 2,
+  "bad": []
+ },
+ "own gemara second": {
+  "pages": 2,
+  "bad": []
+ },
+ "own gemara many": {
+  "pages": 6,
+  "bad": []
+ },
+ "own sa both": {
+  "pages": 6,
+  "bad": [],
+  "one": {
+   "side": [
+    20,
+    32
+   ],
+   "gap": [
+    2,
+    4
+   ],
+   "crown": [
+    3,
+    6
+   ],
+   "names": [
+    "ביאור"
+   ]
+  },
+  "next": {
+   "side": [
+    32,
+    20
+   ],
+   "gap": [
+    4,
+    2
+   ],
+   "crown": [
+    6,
+    3
+   ],
+   "names": [
+    "ביאור"
+   ]
+  }
+ },
+ "own sa first": {
+  "pages": 3,
+  "bad": []
+ },
+ "own sa second": {
+  "pages": 3,
+  "bad": []
+ },
+ "own sa many": {
+  "pages": 7,
+  "bad": []
+ },
+ "again nehardea": true,
+ "previous engine nehardea": [
+  "book",
+  true,
+  []
+ ],
+ "again friedman": true,
+ "previous engine friedman": [
+  "book",
+  true,
+  []
+ ],
+ "longMargin": [],
+ "saved nehardea": [
+  true,
+  2,
+  []
+ ],
+ "back nehardea": [
+  true,
+  true
+ ],
+ "saved friedman": [
+  true,
+  null,
+  []
+ ],
+ "back friedman": [
+  true,
+  true
+ ],
+ "builtin": [],
+ "foreign": 2
+}

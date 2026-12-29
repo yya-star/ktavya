@@ -1,0 +1,14 @@
+{
+ "noScroll": true,
+ "icons": true,
+ "more": true,
+ "activeVisible": true,
+ "menuItems": true,
+ "switched": true,
+ "wideAgain": true,
+ "w900": "write/true",
+ "w1200": "split/false",
+ "w1600": "split/true",
+ "w900write": "write/true",
+ "errors": 0
+}

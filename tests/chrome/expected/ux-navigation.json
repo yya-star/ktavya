@@ -1,0 +1,14 @@
+{
+ "tabs": "file,home,insert,torah,notes,page,layout,references,review,view",
+ "overflow": [],
+ "nested": "note_nested",
+ "reviewer": "comment_add",
+ "remove": "link_remove",
+ "unrelatedDelete": false,
+ "showFocus": true,
+ "direct": true,
+ "hint": true,
+ "revealed": true,
+ "unchanged": true,
+ "old": true
+}

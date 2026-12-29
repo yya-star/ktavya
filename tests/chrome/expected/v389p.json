@@ -1,0 +1,35 @@
+{
+ "regular": [
+  [],
+  true,
+  true
+ ],
+ "mb": [
+  [],
+  true,
+  true
+ ],
+ "gemara": [
+  [],
+  true,
+  true
+ ],
+ "friedman": [
+  [],
+  true,
+  true
+ ],
+ "sample": true,
+ "first": [
+  true,
+  2
+ ],
+ "moved": [
+  true,
+  2
+ ],
+ "changed": true,
+ "whole": true,
+ "last": true,
+ "top": true
+}

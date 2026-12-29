@@ -1,0 +1,144 @@
+@media screen {
+  body.visual-settings .dlg.settings.settings-organized .set-nav {
+    padding: 8px 6px;
+    gap: 3px;
+    background: var(--v-raised, var(--panel));
+  }
+  .settings-organized .set-search::placeholder {
+    color: var(--v-muted, var(--muted));
+    opacity: 1;
+  }
+  .settings-organized .set-topic-select {
+    display: none;
+  }
+  .settings-organized .set-nav-caption {
+    margin: 10px 8px 3px;
+    padding-top: 10px;
+    border-top: 1px solid var(--v-line, var(--line));
+    color: var(--v-muted, var(--muted));
+    font-size: 12px;
+    font-weight: 600;
+  }
+  body.visual-settings .dlg.settings.settings-organized .set-nav .tab2 {
+    padding: 7px 9px;
+    min-height: 35px;
+  }
+  body.visual-settings .dlg.settings.settings-organized .set-nav .tab2::after {
+    display: none;
+  }
+  body.visual-settings .dlg.settings.settings-organized .set-content {
+    padding: 6px 16px 12px;
+    scrollbar-gutter: stable;
+  }
+  .settings-organized .set-title {
+    padding-bottom: 8px;
+  }
+  body.visual-settings .dlg.settings.settings-organized .organized-sections {
+    position: sticky;
+    top: -6px;
+    z-index: 3;
+    padding: 8px 0 10px;
+    background: var(--v-surface, var(--pop));
+    border-bottom: 1px solid var(--v-line, var(--line));
+    gap: 5px;
+  }
+  body .dlg.settings.settings-organized .organized-sections .btn {
+    border-radius: 5px;
+    min-height: 30px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  body .dlg.settings.settings-organized .organized-sections .btn[aria-pressed='true'] {
+    background: var(--v-selected, var(--acc-soft)) !important;
+    border-color: var(--v-accent, var(--acc));
+    color: var(--v-accent, var(--ink)) !important;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .settings-organized .set-section-page {
+    min-width: 0;
+    padding: 2px 0 10px;
+    scroll-margin-top: 54px;
+  }
+  .settings-organized .set-section-page:not(.section-alone) + .set-section-page {
+    border-top: 1px solid var(--v-line, var(--line));
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .settings-organized .set-page-heading {
+    margin: 8px 0 10px;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .settings-organized .section-alone > .set-page-heading {
+    display: none;
+  }
+  body.visual-settings .dlg.settings.settings-organized .set-section-page > .frm:not(.frm2) {
+    grid-template-columns: minmax(165px, 34%) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 16px;
+    margin: 10px 0 18px;
+  }
+  .settings-organized .set-section-page > .frm > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .settings-organized .set-section-page > .frm > .l {
+    overflow-wrap: anywhere;
+    align-self: center;
+    color: var(--v-ink, var(--ink));
+    font-size: 14px;
+  }
+  .settings-organized .set-section-page > .frm > :is(select, input[type='text'], input[type='number']) {
+    min-height: 32px;
+    max-width: min(100%, 420px);
+  }
+  .settings-organized .set-section-page > .frm > div:not(.scope-head) {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .settings-organized .set-section-page > .frm > div > select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .settings-organized .set-found {
+    scroll-margin-top: 84px;
+  }
+  @media (max-width: 820px) {
+    body.visual-settings .dlg.settings.settings-organized .set-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    body.visual-settings .dlg.settings.settings-organized .set-topic-select {
+      display: block;
+      min-width: 0;
+      width: 100%;
+      min-height: 34px;
+      font: inherit;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding-inline: 8px;
+      color: var(--ink);
+      background: var(--pop);
+    }
+    body.visual-settings .dlg.settings.settings-organized .set-nav {
+      display: none;
+    }
+    body.visual-settings .dlg.settings.settings-organized .set-content {
+      padding-inline: 4px;
+    }
+  }
+  @media (max-width: 550px) {
+    body.visual-settings .dlg.settings.settings-organized .set-section-page > .frm:not(.frm2) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 5px;
+    }
+    .settings-organized .set-section-page > .frm > .l {
+      margin-top: 8px;
+    }
+    body.visual-settings .dlg.settings.settings-organized .organized-sections {
+      position: static;
+    }
+  }
+}

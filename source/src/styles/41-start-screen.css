@@ -1,0 +1,130 @@
+/* מסך הפתיחה (ui/shell/startscreen.js) */
+/* צבעי הממשק (28-visual-surfaces); כשהם כבויים – צבעי הערכה. --paper הוא צבע הדף, ונשאר בהיר גם בערכה הכהה */
+.start-screen {
+  --ss-back: var(--v-canvas, var(--bg));
+  --ss-surface: var(--v-surface, var(--panel));
+  --ss-ink: var(--v-ink, var(--ink));
+  --ss-muted: var(--v-muted, var(--muted));
+  --ss-accent: var(--v-accent, var(--acc));
+  --ss-line: var(--v-line, var(--line));
+  --ss-hover: var(--v-hover, var(--acc-soft));
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow-y: auto;
+  background: var(--ss-back);
+  color: var(--ss-ink);
+  font-family: var(--ui-font);
+}
+.ss-in {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 860px;
+  min-height: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 28px 24px 16px;
+}
+.ss-in h2 {
+  margin: 0;
+  font-size: 26px;
+  color: var(--ss-accent);
+}
+.ss-in h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.ss-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.ss-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ss-card strong {
+  font-size: 15px;
+}
+.ss-card span:last-child {
+  grid-column: 2;
+  font-size: 12.5px;
+  color: var(--ss-muted);
+}
+.ss-ic {
+  grid-row: span 2;
+  color: var(--ss-accent);
+}
+.ss-ic .ki {
+  width: 26px;
+  height: 26px;
+}
+.ss-new {
+  border-color: var(--ss-accent);
+}
+.ss-card:hover,
+.start-screen .rc-row:hover {
+  background: var(--ss-hover);
+}
+.start-screen :is(button, .rc-row, input):focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 1px;
+}
+.ss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+.ss-list {
+  margin-bottom: 18px;
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-line);
+  border-radius: 8px;
+  padding: 4px;
+}
+.ss-note {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: #7a4c00;
+  background: #fff0d1;
+}
+.ss-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ss-line);
+  font-size: 13px;
+}
+body .start-screen input {
+  accent-color: var(--ss-accent);
+}
+body .start-screen .btn {
+  color: var(--ss-ink);
+  background: var(--ss-surface);
+  border-color: var(--ss-line);
+}
+.start-screen .rc-path,
+.start-screen .rc-time {
+  color: var(--ss-muted);
+}
+.start-screen .rc-path {
+  direction: inherit;
+  font-size: 12px;
+}

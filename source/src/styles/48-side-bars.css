@@ -1,0 +1,299 @@
+/* סרגלי הצד (ui/shell/sidebars.js): שקטים, בצבע הרקע ובלי מסגרת. השם מופיע בריחוף */
+.side-bar[hidden] {
+  display: none;
+}
+@media screen {
+  .side-bar {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 40px;
+    box-sizing: border-box;
+    padding: 8px 4px;
+    background: color-mix(in srgb, var(--v-canvas, var(--bg)) 94%, var(--v-muted, var(--muted)));
+    border-inline-end: 1px solid var(--v-line, var(--line));
+  }
+  .side-bar-left {
+    border-inline-start: 1px solid var(--v-line, var(--line));
+    border-inline-end: 0;
+  }
+  .side-space {
+    flex: 1;
+  }
+  .side-ic {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--v-muted, var(--muted));
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .side-ic svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+  .side-ic svg path {
+    fill: currentColor !important;
+  }
+  .side-ic:hover {
+    color: var(--v-ink, var(--ink));
+    background: var(--v-hover, var(--acc-soft));
+  }
+  .side-ic[aria-pressed='true'] {
+    color: var(--v-accent, var(--acc));
+    background: var(--v-selected, var(--sel));
+  }
+  .side-ic:focus-visible {
+    outline: 2px solid var(--v-accent, var(--acc));
+    outline-offset: -2px;
+  }
+  .side-letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.3px solid currentColor;
+    border-radius: 4px;
+  }
+  .side-count {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    min-width: 14px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 14px;
+    color: #fff;
+    background: #b4531a;
+    border-radius: 7px;
+  }
+  .side-tip {
+    position: absolute;
+    inset-inline-start: calc(100% + 6px);
+    z-index: 40;
+    padding: 4px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: #fff;
+    background: #333c47;
+    border-radius: 4px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .side-bar-left .side-tip {
+    inset-inline: auto calc(100% + 6px);
+  }
+  .side-ic:is(:hover, :focus-visible) > .side-tip {
+    visibility: visible;
+  }
+  body.focus .side-bar {
+    display: none;
+  }
+  body.familiar-ui.side-bars :is(.main > .side-handle, .status .side-toggle, .pages-head > .to-plugin) {
+    display: none;
+  }
+  body.familiar-ui.side-bars .ol-tabs {
+    align-items: center;
+    min-height: 34px;
+  }
+  .ol-name {
+    flex: 1;
+    padding-inline: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+@media screen and (max-width: 999px) {
+  body.familiar-ui.side-bars .outline:not(.hidden) {
+    position: absolute;
+    z-index: 30;
+    inset-block: 0;
+    inset-inline-start: 40px;
+    width: 270px;
+    max-width: calc(100vw - 80px);
+    box-shadow: 0 0 14px #0004;
+  }
+  body.familiar-ui.side-bars .side-resizer {
+    display: none;
+  }
+}
+
+/* חיפוש והחלפה בתוך החלונית הימנית (ui/shell/find.js) */
+@media screen {
+  .ol-find {
+    flex: 1;
+    min-height: 0;
+  }
+  .ol-find[hidden] {
+    display: none;
+  }
+  body .ol-find > .findbar.docked {
+    position: static;
+    width: auto;
+    height: 100%;
+    max-height: none;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    gap: 8px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .findbar:not(.docked) .fmoreopts,
+  .docked .fclose,
+  body .ol-find > .docked:not(.with-options) :is(.fgroups, .ffmt) {
+    display: none;
+  }
+  .docked .fmoreopts {
+    margin-inline-start: auto;
+  }
+  body .ol-find > .docked .fgrid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  body .ol-find > .docked .fgrid .flab {
+    display: none;
+  }
+  body .ol-find > .docked .fgrid .fbtns {
+    grid-column: 1 / -1;
+  }
+  body .ol-find > .docked .fgroups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body .ol-find > .docked .fres {
+    flex: 1;
+    min-height: 120px;
+    max-height: none;
+  }
+}
+
+/* שורת החלון של המפעיל (ui/shell/windowframe.js) */
+@media screen {
+  .win-buttons {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10000;
+    display: flex;
+    direction: rtl;
+  }
+  .win-buttons > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 34px;
+    padding: 0;
+    color: var(--v-ink, var(--ink));
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  .win-buttons svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+  }
+  .win-buttons > button:hover {
+    background: #8886;
+  }
+  body .win-buttons > .win-close:hover {
+    color: #fff;
+    background: #c42b1c;
+  }
+  body.visual-office:not(.theme-dark, .theme-sepia):not(:has(> .start-screen)) .win-buttons > button {
+    color: #fff;
+  }
+  body.own-frame .titlebar {
+    padding-left: 140px;
+    user-select: none;
+  }
+  body.own-frame :is(.start-screen, .backstage) {
+    padding-top: 34px;
+    box-sizing: border-box;
+  }
+  .win-edge {
+    position: fixed;
+    z-index: 9990;
+    touch-action: none;
+  }
+  .win-edge-n,
+  .win-edge-s {
+    inset-inline: 0;
+    height: 4px;
+    cursor: ns-resize;
+  }
+  .win-edge-e,
+  .win-edge-w {
+    inset-block: 0;
+    width: 4px;
+    cursor: ew-resize;
+  }
+  .win-edge-n {
+    top: 0;
+  }
+  .win-edge-s {
+    bottom: 0;
+  }
+  .win-edge-e {
+    right: 0;
+  }
+  .win-edge-w {
+    left: 0;
+  }
+  .win-edge:is(.win-edge-ne, .win-edge-nw, .win-edge-se, .win-edge-sw) {
+    z-index: 10001;
+    width: 8px;
+    height: 8px;
+  }
+  .win-edge-ne,
+  .win-edge-nw {
+    top: 0;
+  }
+  .win-edge-se,
+  .win-edge-sw {
+    bottom: 0;
+  }
+  .win-edge-ne,
+  .win-edge-se {
+    right: 0;
+  }
+  .win-edge-nw,
+  .win-edge-sw {
+    left: 0;
+  }
+  .win-edge-ne,
+  .win-edge-sw {
+    cursor: nesw-resize;
+  }
+  .win-edge-nw,
+  .win-edge-se {
+    cursor: nwse-resize;
+  }
+  body.win-maximised .win-edge {
+    display: none;
+  }
+}
+@media print {
+  .side-bar,
+  .win-buttons,
+  .win-edge {
+    display: none;
+  }
+}

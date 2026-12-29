@@ -1,0 +1,114 @@
+{
+ "buttons": [
+  "find חיפוש והחלפה",
+  "struct מבנה",
+  "notes הערות",
+  "styles סגנונות",
+  "properties מאפיינים",
+  "comments הערות מגיה",
+  "pages עימוד",
+  "plugins ניהול תוספים"
+ ],
+ "width": 40,
+ "old": [
+  false,
+  false,
+  false
+ ],
+ "start": [],
+ "panes": {
+  "struct": [
+   [
+    "struct"
+   ],
+   "מבנה",
+   true,
+   0
+  ],
+  "notes": [
+   [
+    "notes"
+   ],
+   "הערות",
+   true,
+   0
+  ],
+  "styles": [
+   [
+    "styles"
+   ],
+   "סגנונות",
+   true,
+   0
+  ],
+  "properties": [
+   [
+    "properties"
+   ],
+   "מאפיינים",
+   true,
+   0
+  ],
+  "comments": [
+   [
+    "comments"
+   ],
+   "הערות מגיה",
+   true,
+   0
+  ]
+ },
+ "closed": [
+  [],
+  false
+ ],
+ "both": [
+  [
+   "struct",
+   "pages"
+  ],
+  true,
+  true
+ ],
+ "none": [
+  [],
+  false,
+  false
+ ],
+ "count": "1",
+ "noCount": true,
+ "room": 80,
+ "off": [
+  false,
+  true,
+  true
+ ],
+ "offFamiliar": [
+  false,
+  true
+ ],
+ "nativeFrame": [
+  0,
+  false
+ ],
+ "sameRow": true,
+ "order": [
+  "סגירה",
+  "הגדלה",
+  "מזעור"
+ ],
+ "max": [
+  "שחזור",
+  true,
+  false
+ ],
+ "log": [
+  "max",
+  "max",
+  "wails:resize:se-resize",
+  "wails:drag",
+  "wails:drag:doubleclick",
+  "min",
+  "close"
+ ]
+}

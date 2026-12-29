@@ -1,0 +1,27 @@
+{
+ "rows": [
+  "גוף החיבור",
+  "הערות א׳",
+  "הערות ב׳",
+  "הערות ג׳",
+  "הערות שוליים"
+ ],
+ "body": {
+  "indent2": true,
+  "leadEnd": ".",
+  "lead": 0
+ },
+ "preview": {
+  "bold": "ועיקר ",
+  "indent": "-48.5938px"
+ },
+ "allTemplates": true,
+ "more": true,
+ "tplOff": {
+  "sys": false,
+  "here": false,
+  "other": true
+ },
+ "likeSa": "until",
+ "command": "גוף וביאורים"
+}

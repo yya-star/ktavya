@@ -1,0 +1,32 @@
+{
+ "regular": {
+  "bad": [],
+  "refs": 0,
+  "met": true
+ },
+ "columns": {
+  "bad": [],
+  "refs": 0,
+  "met": true
+ },
+ "mb": {
+  "bad": [],
+  "refs": 0,
+  "met": true
+ },
+ "side": {
+  "bad": [],
+  "refs": 0,
+  "met": true
+ },
+ "engine": "lines",
+ "all": true,
+ "some": true,
+ "stay": true,
+ "tags": true,
+ "jump": true,
+ "print": true,
+ "full": true,
+ "back": "previous",
+ "again": "lines"
+}

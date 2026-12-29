@@ -1,0 +1,34 @@
+{
+ "fits": true,
+ "fitsAfterWriteZoom": true,
+ "manualKept": true,
+ "fitsAgain": true,
+ "mapAtStart": true,
+ "mapFolded": true,
+ "mapStays": true,
+ "located": true,
+ "places": [
+  "עמוד 1",
+  "המשך בעמוד 2"
+ ],
+ "markColored": true,
+ "rowAsUsual": true,
+ "hidden": true,
+ "pages": true,
+ "sameEnds": true,
+ "fitted": [
+  true,
+  false,
+  true
+ ],
+ "temporary": [
+  "write",
+  "split"
+ ],
+ "accepted": "write",
+ "english": [
+  true,
+  true,
+  true
+ ]
+}

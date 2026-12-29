@@ -1,0 +1,374 @@
+/* הממשק המוכר (familiarUi): הלשוניות שמיוחדות לרושם, "כלים תורניים", שמירה וביטול בתחילת השורה ומסך "קובץ" */
+@media screen {
+  body.familiar-ui {
+    --own-ink: #7a4b12;
+    --own-soft: #fbf1e2;
+  }
+  body.familiar-ui.theme-dark {
+    --own-ink: #e7bd84;
+    --own-soft: #3a2e1f;
+  }
+  body.familiar-ui .ribbon-tabs > .rtab.rtab-own {
+    color: var(--own-ink);
+  }
+  body.familiar-ui .ribbon-tabs > .rtab:not(.rtab-own, [hidden]) + .rtab.rtab-own {
+    margin-inline-start: 13px;
+  }
+  body.familiar-ui .ribbon-tabs > .rtab:not(.rtab-own, [hidden]) + .rtab.rtab-own::before {
+    content: '';
+    position: absolute;
+    inset-block: 6px;
+    inset-inline-start: -8px;
+    width: 1px;
+    background: var(--v-line, var(--line));
+  }
+  body.familiar-ui .ribbon-tabs > .rtab.rtab-own {
+    position: relative;
+  }
+  body.familiar-ui .ribbon-tabs > .rtab.rtab-own:not(:disabled):hover {
+    color: var(--own-ink);
+    background: var(--own-soft);
+  }
+  body.familiar-ui .ribbon-tabs > .rtab.rtab-own.active {
+    color: var(--own-ink);
+    box-shadow: inset 0 -3px var(--own-ink);
+  }
+  .rb-split {
+    display: inline-flex;
+    align-items: stretch;
+  }
+  .rb-split > .rb.big {
+    padding-inline-end: 2px;
+  }
+  body.familiar-ui .ribbon .rb-split > .split-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 18px;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    font-size: 11px;
+  }
+  .ribbon .rb.rb-check {
+    gap: 6px;
+  }
+  .rb-check > .cbx {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--muted);
+    border-radius: 3px;
+    background: var(--field, #fff);
+    font-size: 11px;
+    line-height: 1;
+  }
+  .rb-check[aria-checked='true'] > .cbx {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: #fff;
+  }
+  .rb-check[aria-checked='true'] > .cbx::before {
+    content: '✓';
+  }
+  .ribbon .rgroup[data-g='t_para'] .of-rows {
+    column-gap: 8px;
+  }
+  .rb-split:hover > .rb {
+    background: var(--v-hover, var(--acc-soft));
+  }
+
+  body.familiar-ui .titlebar > .qa-cmds {
+    align-self: center;
+    margin-inline: 2px 8px;
+  }
+  body.familiar-ui .titlebar > .qa-cmds .tb-btn {
+    padding: 4px 7px;
+    line-height: 1;
+  }
+  body.familiar-ui .titlebar > .qa-cmds .qa-sep {
+    width: 1px;
+    height: 18px;
+    margin-inline: 4px;
+    background: var(--line);
+  }
+  body.familiar-ui .titlebar > .qa > .qa-sep:first-child {
+    display: none;
+  }
+
+  .shape-panel,
+  .backstage {
+    --ss-surface: var(--v-surface, var(--panel));
+    --ss-accent: var(--v-accent, var(--acc));
+    --ss-line: var(--v-line, var(--line));
+    --ss-hover: var(--v-hover, var(--acc-soft));
+    --ss-muted: var(--v-muted, var(--muted));
+  }
+  .ribbon-panel.shape-panel {
+    width: 620px;
+    max-width: calc(100vw - 12px);
+  }
+  .shape-panel .shape-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .shape-links > .rb {
+    padding: 5px 12px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--ss-line);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .bs-side hr {
+    width: calc(100% - 20px);
+    margin: 8px 10px;
+    border: 0;
+    border-top: 1px solid var(--v-line, var(--line));
+  }
+  body .bs-side .bs-page[aria-current] {
+    font-weight: 700;
+    color: var(--ss-accent);
+    background: var(--v-selected, var(--sel));
+  }
+  .backstage .ss-shapes {
+    max-width: 960px;
+  }
+  .bs-recent {
+    max-width: 960px;
+  }
+  .bs-recent > button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 14px;
+    width: 100%;
+    padding: 9px 12px;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: var(--ss-surface);
+    border: 0;
+    border-bottom: 1px solid var(--ss-line);
+    cursor: pointer;
+  }
+  .bs-recent > button:hover {
+    background: var(--ss-hover);
+  }
+  .bs-recent bdi {
+    grid-row: 2;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--ss-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bs-recent time {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    font-size: 12px;
+    color: var(--ss-muted);
+  }
+  body .bs-grid.bs-wide {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    max-width: 960px;
+  }
+  .bs-wide button {
+    align-items: flex-start;
+  }
+  .bs-wide small {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ss-muted);
+  }
+}
+@media screen and (max-width: 779px) {
+  .titlebar .qa-gear {
+    display: none;
+  }
+  body.familiar-ui .titlebar > .qa-cmds {
+    flex: none;
+  }
+}
+@media screen and (max-width: 550px) {
+  body.familiar-ui .titlebar > .qa-cmds {
+    display: none;
+  }
+}
+
+/* גלריית צורות הדף ברצועה (ribbon/shapetools.js) וחלון "הגדרות עימוד" (dialogs/layoutsettings.js) */
+@media screen {
+  .shape-gal {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+  body .ribbon .shape-gal > .shape-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    width: 64px;
+    height: 58px;
+    padding: 2px;
+    border: 1px solid transparent;
+  }
+  body .ribbon .shape-gal > .shape-cell.on {
+    border-color: var(--v-accent, var(--acc));
+  }
+  .shape-cell .psh {
+    flex: none;
+    width: 34px;
+    height: 38px;
+    padding: 2px 3px;
+    box-shadow: none;
+  }
+  .shape-cell .shape-name {
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  body .ribbon .shape-gal > .shape-more {
+    width: 18px;
+    min-width: 18px;
+    height: 58px;
+    padding: 0;
+  }
+  .ss-shape.on {
+    border-color: var(--ss-accent);
+    box-shadow: inset 0 0 0 1px var(--ss-accent);
+  }
+
+  .layout-dlg {
+    --ss-surface: var(--v-surface, var(--panel));
+    --ss-accent: var(--v-accent, var(--acc));
+    --ss-line: var(--v-line, var(--line));
+    --ss-hover: var(--v-hover, var(--acc-soft));
+    --ss-muted: var(--v-muted, var(--muted));
+  }
+  body .dlg.settings.layout-dlg .set-grid.ly-grid {
+    grid-template-columns: 200px minmax(0, 1fr) 330px;
+  }
+  .ly-preview {
+    overflow: auto;
+    padding: 10px;
+    text-align: center;
+    border-inline-start: 1px solid var(--line);
+  }
+  .ly-preview > strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  body .dlg.settings.layout-dlg .set-grid.ly-grid.ly-wide {
+    grid-template-columns: 170px minmax(0, 1fr) 210px;
+  }
+  .ly-wide .ls-spread {
+    zoom: 0.6;
+  }
+  .layout-dlg .frm > div[style*='flex'],
+  .layout-dlg .frm > * > div[style*='flex'] {
+    flex-wrap: wrap;
+  }
+  .layout-dlg .frm :is(input, select) {
+    max-width: 100%;
+  }
+  .ly-note {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    background: var(--v-hover, var(--acc-soft));
+    border-radius: 6px;
+  }
+  .ly-more {
+    margin-top: 14px;
+  }
+  .ly-more > summary {
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .lead-sample {
+    margin: 12px 0 6px;
+    padding: 12px 14px;
+    font-size: 19px;
+    line-height: 1.6;
+    text-align: justify;
+    background: #fff;
+    color: #222;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+}
+@media screen and (max-width: 1000px) {
+  body .dlg.settings.layout-dlg .set-grid.ly-grid {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .ly-preview {
+    display: none;
+  }
+}
+@media screen and (max-width: 760px) {
+  body .dlg.settings.layout-dlg .set-grid.ly-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* המסמכים הפתוחים מתחת לסרגל */
+@media screen {
+  .docbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 29px;
+    box-sizing: border-box;
+    padding: 3px 10px 0;
+    background: var(--v-raised, var(--panel));
+    border-bottom: 1px solid var(--v-line, var(--line));
+  }
+  .docbar[hidden],
+  body.focus .docbar {
+    display: none;
+  }
+  .docbar .doctabs {
+    flex: 0 1 auto;
+  }
+  body .docbar .doctab {
+    box-sizing: border-box;
+    height: 25px;
+    padding: 2px 10px;
+    font-size: 12.5px;
+    color: var(--v-muted, var(--muted));
+    background: transparent;
+    border: 1px solid var(--v-line, var(--line));
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+  }
+  body .docbar .doctab:hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body .docbar .doctab.active {
+    color: var(--v-accent, var(--acc));
+    background: var(--v-surface, var(--paper));
+    box-shadow: inset 0 2px 0 var(--v-accent, var(--acc));
+  }
+  .docbar .doctab .dt-x {
+    color: inherit;
+  }
+  .docbar .newtab {
+    align-self: center;
+    width: 24px;
+    height: 21px;
+    padding: 0;
+    border-style: solid;
+    border-color: transparent;
+  }
+}

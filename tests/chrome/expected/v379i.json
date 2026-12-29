@@ -1,0 +1,97 @@
+{
+ "icon": [
+  "find",
+  true,
+  true,
+  0
+ ],
+ "focus": true,
+ "found": [
+  3,
+  "1 מתוך 3",
+  3
+ ],
+ "resultsInView": true,
+ "options": [
+  false,
+  true
+ ],
+ "fits": true,
+ "live": [
+  4,
+  "שלום"
+ ],
+ "one": [
+  3,
+  "ברכה שלום עולם. שלום לכם, ושלום על ישראל."
+ ],
+ "all": [
+  0,
+  "ברכה ברכה עולם. ברכה לכם, וברכה על ישראל."
+ ],
+ "closed": [
+  null,
+  false,
+  true,
+  0
+ ],
+ "again": [
+  "find",
+  true,
+  true,
+  4,
+  "ברכה"
+ ],
+ "byX": [
+  null,
+  false,
+  true,
+  0
+ ],
+ "key": [
+  "find",
+  true,
+  true,
+  4,
+  "false"
+ ],
+ "replace": "true",
+ "esc": [
+  "struct",
+  false,
+  true,
+  0,
+  true
+ ],
+ "other": [
+  "styles",
+  false,
+  true,
+  0
+ ],
+ "saved": "styles",
+ "focusMode": [
+  true,
+  false
+ ],
+ "back": [
+  "find",
+  true,
+  true,
+  4
+ ],
+ "off": [
+  false,
+  0,
+  "סגנונות"
+ ],
+ "floating": [
+  true,
+  false,
+  true
+ ],
+ "floatingClosed": [
+  false,
+  0
+ ]
+}

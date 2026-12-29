@@ -1,0 +1,21 @@
+{
+ "mb2": {
+  "better": true,
+  "over": 0,
+  "text": true,
+  "partial": true
+ },
+ "regular2": {
+  "better": true,
+  "over": 0,
+  "text": true,
+  "partial": true
+ },
+ "regular3": {
+  "better": true,
+  "over": 0,
+  "text": true,
+  "partial": true
+ },
+ "oneColumn": true
+}

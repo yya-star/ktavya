@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "para-styles",
+    "heading-styles",
+    "char-styles",
+    "all"
+  ],
+  "controlParity": true,
+  "defaultOne": true,
+  "list": true,
+  "rename": true,
+  "picker": true,
+  "heading": true,
+  "char": true,
+  "search": true,
+  "paragraph": true,
+  "add": true,
+  "rollback": true
+}

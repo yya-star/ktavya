@@ -1,0 +1,41 @@
+{
+ "prefDefault": "print",
+ "newDefault": true,
+ "newMb": false,
+ "newRegular": true,
+ "newWhenTorani": false,
+ "existing": true,
+ "pl": true,
+ "pagesView": true,
+ "staysWriting": true,
+ "footLast": true,
+ "heads": [
+  true,
+  true,
+  true
+ ],
+ "nums": [
+  "א",
+  "ב",
+  "ג"
+ ],
+ "indentStable": true,
+ "indentSane": true,
+ "pageHeights": [
+  true,
+  true,
+  true
+ ],
+ "previewSheets": true,
+ "previewNoPress": true,
+ "printed": true,
+ "painterCopies": true,
+ "painterNotInWord": true,
+ "offSplit": true,
+ "tableRowBreaks": true,
+ "tablePageHeights": true,
+ "tableCellsWide": true,
+ "printLines": true,
+ "printAllThere": true,
+ "printSamePlace": true
+}

@@ -1,0 +1,35 @@
+{
+ "run": [
+  2,
+  [
+   "n4",
+   "n9"
+  ],
+  2
+ ],
+ "plain": [
+  0,
+  [],
+  2
+ ],
+ "label": [
+  [
+   true,
+   true,
+   "center"
+  ],
+  [
+   true,
+   true,
+   "center"
+  ]
+ ],
+ "word": [
+  false,
+  false
+ ],
+ "book": [
+  true,
+  true
+ ]
+}

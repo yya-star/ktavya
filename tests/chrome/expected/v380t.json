@@ -1,0 +1,97 @@
+{
+ "made": [
+  {
+   "name": "שולחן ערוך",
+   "font": "David Libre",
+   "size": 20,
+   "bold": true
+  },
+  [
+   "wchar:t1"
+  ]
+ ],
+ "sameName": [
+  1,
+  true
+ ],
+ "replaced": [
+  "wchar:t1"
+ ],
+ "removed": [],
+ "edited": [
+  20,
+  20
+ ],
+ "direct": [
+  20,
+  11
+ ],
+ "pane": [
+  true,
+  true
+ ],
+ "found": [
+  "ראשון",
+  "רביעי"
+ ],
+ "cleared": [],
+ "xmlStyles": [
+  "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"KtavyaText_t1\"><w:name w:val=\"שולחן ערוך\"/><w:uiPriority w:val=\"1\"/><w:qFormat/><w:rPr><w:rFonts w:ascii=\"David\" w:hAnsi=\"David\" w:cs=\"David\"/><w:b/><w:bCs/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:style>",
+  "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"KtavyaText_t2\"><w:name w:val=\"heading 1 (טקסט)\"/><w:uiPriority w:val=\"1\"/><w:qFormat/><w:rPr><w:i/><w:iCs/><w:color w:val=\"8a1c1c\"/></w:rPr></w:style>"
+ ],
+ "xmlRun": "<w:r><w:rPr><w:rStyle w:val=\"KtavyaText_t1\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ראשון</w:t></w:r>",
+ "back": [
+  {
+   "t1": {
+    "name": "שולחן ערוך",
+    "font": "David Libre",
+    "size": 20,
+    "bold": true
+   },
+   "t2": {
+    "name": "heading 1 (טקסט)",
+    "italic": true,
+    "color": "#8a1c1c"
+   }
+  },
+  [
+   "wchar:t1"
+  ],
+  [
+   "wchar:t2"
+  ]
+ ],
+ "foreign": [
+  {
+   "t1": {
+    "name": "הרמ\"א",
+    "font": "David",
+    "bold": true,
+    "size": 13
+   }
+  },
+  [
+   "wchar:t1"
+  ],
+  []
+ ],
+ "pasted": [
+  [
+   [
+    "t1",
+    "t2"
+   ]
+  ],
+  [
+   "אחר",
+   "שולחן ערוך"
+  ]
+ ],
+ "deleted": [
+  [
+   "t2"
+  ],
+  [],
+  "ראשון שני שלישירביעי חמישי שישי"
+ ]
+}

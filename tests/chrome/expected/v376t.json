@@ -1,0 +1,33 @@
+{
+ "width": true,
+ "office": {
+  "search": 1,
+  "gear": 1,
+  "map": 0
+ },
+ "classic": {
+  "search": 1,
+  "gear": 1,
+  "map": 0
+ },
+ "noQaSettings": {
+  "search": 1,
+  "gear": 1,
+  "map": 0
+ },
+ "listFirst": true,
+ "map": true,
+ "places": true,
+ "filtered": true,
+ "enterOnlyFocuses": true,
+ "empty": "אין התאמה. אפשר לנסות מילה קצרה יותר או לעבור ל\"הכל\".",
+ "revealed": true,
+ "back": true,
+ "closed": true,
+ "off": {
+  "search": 2,
+  "gear": 2,
+  "map": 1
+ },
+ "offNoMap": true
+}

@@ -1,0 +1,13 @@
+{
+ "cellSelection": true,
+ "merged": 2,
+ "gridSpan": true,
+ "split": 6,
+ "headerCells": 4,
+ "tblHeader": 2,
+ "wrap": "around",
+ "anchor": "top",
+ "upper": "ENGLISH TEXT",
+ "lower": "english text",
+ "linkLeft": false
+}

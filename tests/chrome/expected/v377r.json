@@ -1,0 +1,30 @@
+{
+ "cols1": {
+  "engine": true,
+  "pagesClose": true,
+  "text": true,
+  "sameLines": true,
+  "inPage": true,
+  "shared": true,
+  "starts": true,
+  "full": true,
+  "heights": true
+ },
+ "cols2": {
+  "engine": true,
+  "pagesClose": true,
+  "text": true,
+  "sameLines": true,
+  "inPage": true,
+  "shared": true,
+  "starts": true,
+  "full": true,
+  "heights": true
+ },
+ "off": true,
+ "rules": true,
+ "ruleKinds": "full,stars",
+ "rulesInPage": true,
+ "shortPage": true,
+ "shortBody": true
+}

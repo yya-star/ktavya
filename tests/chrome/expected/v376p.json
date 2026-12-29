@@ -1,0 +1,108 @@
+{
+ "oldGroups": 10,
+ "lost": [
+  "palette"
+ ],
+ "twice": {
+  "last_center": [
+   "h_para",
+   "t_para"
+  ],
+  "para_dialog": [
+   "h_para",
+   "l_spacing"
+  ],
+  "pl_keep": [
+   "h_para",
+   "p_flow"
+  ],
+  "pl_break": [
+   "h_para",
+   "p_flow"
+  ],
+  "indent_less": [
+   "h_indent",
+   "t_para"
+  ],
+  "indent_more": [
+   "h_indent",
+   "t_para"
+  ],
+  "first_indent": [
+   "h_indent",
+   "t_para"
+  ],
+  "hanging_indent": [
+   "h_indent",
+   "t_para"
+  ],
+  "indent2": [
+   "h_indent",
+   "t_para"
+  ],
+  "style_body": [
+   "h_style",
+   "hd_lv"
+  ],
+  "h1": [
+   "h_style",
+   "hd_lv"
+  ],
+  "h2": [
+   "h_style",
+   "hd_lv"
+  ],
+  "h3": [
+   "h_style",
+   "hd_lv"
+  ],
+  "h4": [
+   "h_style",
+   "hd_lv"
+  ],
+  "styles_pane": [
+   "h_style",
+   "v_ui"
+  ],
+  "view_notes": [
+   "n_desk",
+   "v_mode"
+  ]
+ },
+ "torah": [
+  "t_para פסקה ואותיות",
+  "t_lead הדגשת מילים ראשונות",
+  "t_chars סימון טקסט",
+  "t_seif מספור סעיפים",
+  "hd_lv כותרות"
+ ],
+ "named": [],
+ "styleBold": [
+  "פתיחה"
+ ],
+ "first": [
+  "ועיקר",
+  "פתיחה"
+ ],
+ "more": [
+  "ועיקר הדברים",
+  "פתיחה"
+ ],
+ "until": [
+  "ועיקר הדברים כך הוא.",
+  "פתיחה"
+ ],
+ "back": [
+  "ועיקר",
+  "פתיחה"
+ ],
+ "toggledOff": [
+  "פתיחה"
+ ],
+ "panel": 4,
+ "panelClosed": true,
+ "keptGroup": "האותיות שלי",
+ "keptOnce": 1,
+ "keptMenu": true,
+ "offAgain": true
+}

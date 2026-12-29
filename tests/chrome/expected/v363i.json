@@ -1,0 +1,56 @@
+{
+ "current": [
+  [
+   2,
+   null,
+   null,
+   null
+  ],
+  [
+   0,
+   1.5,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   "#ffeecc"
+  ]
+ ],
+ "markerWritten": true,
+ "old": [
+  [
+   2,
+   null,
+   null,
+   null
+  ],
+  [
+   0,
+   1.6,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   "#ffeecc"
+  ]
+ ],
+ "ok": true
+}

@@ -1,0 +1,58 @@
+{
+ "few": {
+  "arrows": [
+   "hidden",
+   "hidden"
+  ],
+  "cut": 0,
+  "search": true
+ },
+ "some": {
+  "arrows": [
+   "hidden",
+   "hidden"
+  ],
+  "cut": 0,
+  "shrunk": true
+ },
+ "many": {
+  "arrows": [
+   "on",
+   "end"
+  ],
+  "search": 32,
+  "text": false,
+  "readable": true,
+  "active": true,
+  "row": true
+ },
+ "first": {
+  "arrows": [
+   "end",
+   "on"
+  ],
+  "shown": true
+ },
+ "stays": true,
+ "switched": true,
+ "last": {
+  "arrows": [
+   "on",
+   "end"
+  ],
+  "shown": true
+ },
+ "below": [
+  true,
+  2,
+  true
+ ],
+ "closed": {
+  "n": 2,
+  "arrows": [
+   "hidden",
+   "hidden"
+  ],
+  "search": true
+ }
+}

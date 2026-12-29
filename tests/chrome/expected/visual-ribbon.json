@@ -1,0 +1,11 @@
+{
+ "previous": true,
+ "previousRollback": true,
+ "studio": true,
+ "studioRollback": true,
+ "dark": true,
+ "sepia": true,
+ "light": true,
+ "independent": true,
+ "documentUnchanged": true
+}

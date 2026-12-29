@@ -1,0 +1,25 @@
+{
+ "target": true,
+ "unique": true,
+ "style": true,
+ "matches": [
+  [
+   "one",
+   "one"
+  ],
+  [
+   "two",
+   "two"
+  ]
+ ],
+ "states": [
+  [
+   "one",
+   false
+  ],
+  [
+   "two",
+   true
+  ]
+ ]
+}

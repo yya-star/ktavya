@@ -1,0 +1,10 @@
+{
+ "defaults": true,
+ "stable": [
+  true,
+  true,
+  true
+ ],
+ "measured": true,
+ "stopped": true
+}

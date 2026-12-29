@@ -1,0 +1,34 @@
+{
+ "tabs": [
+  "file",
+  "home",
+  "insert",
+  "design",
+  "page",
+  "references",
+  "review",
+  "view",
+  "help"
+ ],
+ "groups": [
+  "he_start: help tour guide_notes guide_shape guide_lead guide_word guide_print guide_lost",
+  "he_pro: guide_pro guide_types guide_book guide_text guide_parts guide_press guide_safe",
+  "he_keys: palette guide_keys",
+  "he_app: whats_new error_report guide_mine"
+ ],
+ "missing": [],
+ "folded": [],
+ "commands": true,
+ "first": "המסמך הראשון",
+ "topics": 15,
+ "search": true,
+ "credit": true,
+ "point": [
+  true,
+  true,
+  true
+ ],
+ "back": "סוגי הערות",
+ "closed": true,
+ "classic": true
+}

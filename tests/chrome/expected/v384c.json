@@ -1,0 +1,39 @@
+{
+ "mb": {
+  "open": true,
+  "hint": false,
+  "saved": 2,
+  "notesKept": true,
+  "changed": true,
+  "changedPrint": true,
+  "para": 3,
+  "paraChanged": true,
+  "basic": true,
+  "regular": 2
+ },
+ "gemara": {
+  "open": true,
+  "hint": true,
+  "saved": 2,
+  "notesKept": true,
+  "changed": false,
+  "changedPrint": false,
+  "para": 3,
+  "paraChanged": false,
+  "basic": true,
+  "regular": 2
+ },
+ "sa": {
+  "open": true,
+  "hint": true,
+  "saved": 2,
+  "notesKept": true,
+  "changed": false,
+  "changedPrint": false,
+  "para": 3,
+  "paraChanged": false,
+  "basic": true,
+  "regular": 2
+ },
+ "errors": 0
+}

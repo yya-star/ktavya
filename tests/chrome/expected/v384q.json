@@ -1,0 +1,25 @@
+{
+ "plainPages": true,
+ "plainStops": true,
+ "plain": {
+  "letter": true,
+  "words": true,
+  "erase": true,
+  "split": true,
+  "note": true,
+  "remove": true,
+  "start": true,
+  "end": true
+ },
+ "plainFits": true,
+ "plainOldFull": true,
+ "mixedPages": true,
+ "mixedStops": true,
+ "mixed": {
+  "words": true,
+  "split": true,
+  "start": true
+ },
+ "mixedFits": true,
+ "mixedOldFull": true
+}

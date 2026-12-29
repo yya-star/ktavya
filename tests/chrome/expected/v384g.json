@@ -1,0 +1,19 @@
+{
+ "start": [
+  "flow",
+  false
+ ],
+ "bigDoc": true,
+ "fullRuns": 1,
+ "fontLoaded": true,
+ "split": true,
+ "keptAfterKey": true,
+ "correctAfterKey": true,
+ "editShown": true,
+ "othersKept": true,
+ "sameText": true,
+ "stillFocused": true,
+ "closedCorrect": true,
+ "renumbered": true,
+ "errors": 0
+}

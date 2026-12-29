@@ -1,0 +1,22 @@
+{
+ "lines": {
+  "track": {
+   "changed": true,
+   "back": true
+  },
+  "frame": {
+   "changed": true,
+   "back": true
+  }
+ },
+ "book": {
+  "track": {
+   "changed": true,
+   "back": true
+  },
+  "frame": {
+   "changed": true,
+   "back": true
+  }
+ }
+}

@@ -1,0 +1,393 @@
+/* מסכי ניהול הביאורים והמגיה: ממשק בלבד, לא דף, דוגמאות מודפסות או תוכן העורך. */
+@media screen {
+  body.visual-note-dialogs .dlg.settings .sys-md {
+    grid-template-columns: minmax(170px, 205px) minmax(0, 1fr);
+    gap: 14px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-list {
+    min-width: 0;
+    max-height: min(56vh, 440px);
+    overflow: auto;
+    padding: 5px;
+    gap: 4px;
+    background: var(--v-raised, var(--panel));
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 8px;
+    scrollbar-gutter: stable;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-item:not([hidden]) {
+    gap: 6px;
+    min-height: 52px;
+    padding: 5px 6px;
+    border: 1px solid var(--v-line, var(--line));
+    border-inline-start: 3px solid transparent;
+    background: var(--v-surface, var(--pop));
+  }
+  body.visual-note-dialogs .dlg.settings .sys-item[hidden] {
+    display: none;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-item:not(.cur):hover {
+    border-color: var(--v-control-line, var(--line));
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-note-dialogs .dlg.settings .sys-item.cur {
+    border-color: var(--v-line, var(--line));
+    border-inline-start-color: var(--v-accent, var(--acc2));
+    background: var(--v-selected, var(--acc-soft));
+    box-shadow: none;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-name b {
+    color: var(--v-ink, var(--ink));
+    font-size: 13px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-name small {
+    color: var(--v-muted, var(--muted));
+    line-height: 1.4;
+    font-size: 11px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-ord .btn.sm {
+    min-width: 24px;
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    min-height: 32px;
+    min-width: 0;
+    width: 100%;
+    padding-inline: 8px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-empty {
+    color: var(--v-muted, var(--muted));
+    margin: 1px 3px 5px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-add {
+    min-height: 32px;
+    white-space: normal;
+    margin: 4px 0 0;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-detail,
+  body.visual-note-dialogs .dlg.settings .sys-form {
+    min-width: 0;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 0 10px;
+    margin-block-end: 10px;
+    border-bottom: 1px solid var(--v-line, var(--line));
+  }
+  body.visual-note-dialogs .dlg.settings .sys-heading-title {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-heading-meta {
+    color: var(--v-muted, var(--muted));
+    font-size: 12px;
+  }
+  /* התצוגה המקדימה בתוך המסגרת אינה מקבלת כללי עיצוב או מידות חדשים. */
+  body.visual-note-dialogs .dlg.settings .sys-sample {
+    border: 1px solid var(--v-line, var(--line));
+    background: var(--v-raised, var(--panel));
+    border-radius: 8px;
+  }
+  body.visual-note-dialogs .dlg.settings :is(.sys-form.frm, .sys-form-tabbed .inner-tabs-box .frm) {
+    grid-template-columns: minmax(112px, 34%) minmax(0, 1fr);
+    align-items: center;
+    gap: 7px 12px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-form .frm-sec {
+    color: var(--v-accent, var(--ink));
+    font-size: 13px;
+    padding-block-end: 5px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-form :is(.sf-pair, label.l) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-form :is(select, input[type='text'], input[type='number']) {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 30px;
+  }
+  body.visual-note-dialogs .dlg.settings .sys-del {
+    padding-block-start: 10px;
+    border-color: var(--v-line, var(--line));
+  }
+
+  /* רשימות יעדים והפניות: מצבי בחירה נראים גם ללא צבע המערכת. */
+  body.visual-note-dialogs .dlg.ref-dialog:has(.ref-picker) {
+    width: min(600px, 95vw);
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-picker {
+    min-width: 0;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-filters {
+    flex-wrap: wrap;
+    margin-block: 5px 6px;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-filters > input {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-filters > select {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-list {
+    padding: 0 4px 4px;
+    min-height: 100px;
+    max-height: min(34vh, 280px);
+    border-color: var(--v-line, var(--line));
+    background: var(--v-surface, var(--pop));
+    scroll-padding-block-start: 32px;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-group {
+    z-index: 1;
+    color: var(--v-muted, var(--muted));
+    background: var(--v-raised, var(--panel));
+    border-bottom: 1px solid var(--v-line, var(--line));
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-row {
+    min-height: 30px;
+    line-height: 1.45;
+    padding-block: 6px;
+    border-inline-start: 3px solid transparent;
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-row:hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-row.cur {
+    background: var(--v-selected, var(--acc-soft));
+    border-inline-start-color: var(--v-accent, var(--acc2));
+    color: var(--v-ink, var(--ink));
+    font-weight: 600;
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-status {
+    margin-block: 6px 0;
+    padding: 6px 8px;
+    border-inline-start: 3px solid var(--v-accent, var(--acc2));
+    border-radius: 4px;
+    background: var(--v-raised, var(--panel));
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-note-dialogs .dlg.bookmark-dialog .bookmark-row {
+    margin-block: 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--v-line, var(--line));
+    border-radius: 6px;
+    background: var(--v-surface, var(--panel));
+    gap: 6px;
+  }
+  body.visual-note-dialogs .dlg.bookmark-dialog .bookmark-row > :is(input, span, button) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .dlg.bookmark-dialog .bookmark-list {
+    margin-block-start: 10px;
+    max-height: 44vh;
+    overflow: auto;
+  }
+
+  /* כלים, סינון ותוצאות בחלונית הביאורים והערות המגיה. */
+  body.visual-note-dialogs .ol-tools :is(.nl-query, .nl-system) {
+    min-height: 30px;
+    border-color: var(--v-control-line, var(--line));
+  }
+  body.visual-note-dialogs .ol-tools .nl-filters {
+    gap: 3px 10px;
+  }
+  body.visual-note-dialogs .ol-tools .nl-count {
+    border-top: 1px solid var(--v-line, var(--line));
+    padding-block-start: 5px;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-note-dialogs .ol-body .nl-result {
+    text-align: start;
+    color: var(--v-ink, var(--ink));
+    background: var(--v-surface, var(--panel));
+    border: 1px solid var(--v-line, var(--line));
+    border-inline-start: 3px solid var(--nc, var(--acc));
+    border-radius: 6px;
+    padding: 7px 8px;
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .ol-body .nl-result:hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-note-dialogs .ol-body .nl-result .lab {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-note-dialogs .ol-body .nl-result .sysn {
+    color: var(--v-muted, var(--muted));
+    font-size: 11px;
+    margin-block-end: 3px;
+  }
+  body.visual-note-dialogs .ol-tools .cmt-showdone {
+    min-height: 30px;
+  }
+  body.visual-note-dialogs .ol-body .cmt-row {
+    margin-block: 5px;
+    padding: 9px;
+    border-color: var(--v-line, var(--line));
+    background: var(--v-surface, var(--pop));
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .ol-body .cmt-row.done {
+    border-inline-start: 3px solid var(--v-muted, var(--muted));
+    background: var(--v-raised, var(--panel));
+  }
+  body.visual-note-dialogs .ol-body .cmt-head {
+    flex-wrap: wrap;
+    color: var(--v-ink, var(--ink));
+    font-size: 12px;
+  }
+  body.visual-note-dialogs .ol-body .cmt-head .hint {
+    margin: 0;
+    color: var(--v-muted, var(--muted));
+  }
+  body.visual-note-dialogs .ol-body .cmt-quote:not(:disabled) {
+    color: var(--v-ink, var(--ink));
+    border-inline-start: 2px solid var(--v-accent, var(--acc2));
+    padding: 4px 6px;
+    margin-block: 6px;
+    background: var(--v-raised, var(--panel));
+  }
+  body.visual-note-dialogs .ol-body .cmt-quote:not(:disabled):hover {
+    background: var(--v-hover, var(--acc-soft));
+  }
+  body.visual-note-dialogs .ol-body .cmt-text {
+    line-height: 1.55;
+  }
+  body.visual-note-dialogs .ol-body .cmt-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--v-line, var(--line));
+    padding-block-start: 6px;
+    margin-block-start: 7px;
+  }
+  body.visual-note-dialogs .ol-body .cmt-actions .btn {
+    min-height: 28px;
+  }
+  body.visual-note-dialogs .dlg.cmt-dialog .dlg-body .hint {
+    background: var(--v-raised, var(--panel));
+    border-inline-start: 3px solid var(--v-accent, var(--acc2));
+    padding: 8px;
+    color: var(--v-ink, var(--ink));
+    overflow-wrap: anywhere;
+  }
+  body.visual-note-dialogs .dlg.cmt-dialog .dlg-body :is(input, textarea) {
+    min-height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--v-control-line, var(--line));
+    padding: 6px 8px;
+    background: var(--v-raised, var(--field));
+    color: var(--v-ink, var(--ink));
+  }
+
+  /* כותרת שולחן הביאורים בלבד; פריסת הכרטיסים וגוף החיבור נשארים ללא שינוי. */
+  body.visual-note-dialogs .desk-pane .desk-head {
+    background: var(--v-surface, var(--panel));
+    color: var(--v-ink, var(--ink));
+    gap: 6px 10px;
+    padding: 8px 12px;
+  }
+  body.visual-note-dialogs .desk-pane .desk-title {
+    font: 600 15px var(--ui-font);
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-note-dialogs .desk-pane .desk-head :is(.desk-q, select) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 30px;
+    color: var(--v-ink, var(--field-ink));
+    border-color: var(--v-control-line, var(--line));
+    background: var(--v-raised, var(--field));
+  }
+  body.visual-note-dialogs .desk-pane .desk-q {
+    flex: 1 1 180px;
+  }
+  body.visual-note-dialogs .desk-pane .desk-count {
+    color: var(--v-muted, var(--muted));
+    font-weight: 600;
+  }
+
+  /* חלון צורת המפרשים: שדות ולחצנים בלבד, ללא שינוי בדוגמה החיה. */
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-card {
+    border-color: var(--v-line, var(--line));
+    background: var(--v-raised, var(--panel));
+    border-radius: 8px;
+    padding: 12px;
+  }
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-presets {
+    gap: 5px;
+    margin-block: 7px 9px;
+  }
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-presets .btn {
+    min-height: 28px;
+    white-space: normal;
+  }
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-grid {
+    grid-template-columns: minmax(90px, 26%) minmax(0, 1fr);
+    gap: 7px 10px;
+  }
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-grid .l {
+    color: var(--v-ink, var(--ink));
+  }
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-radios label {
+    min-height: 26px;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  body.visual-note-dialogs
+    :is(.sys-md, .ref-dialog, .bookmark-dialog, .cmt-dialog, .notes-form-dialog, .desk-head)
+    :is(
+      button:not(:disabled),
+      input:not(:disabled),
+      select:not(:disabled),
+      textarea:not(:disabled),
+      [tabindex]
+    ):focus-visible,
+  body.visual-note-dialogs
+    :is(.ol-tools, .ol-body)
+    :is(.nl-result, .nl-query, .nl-system, .cmt-quote, .cmt-edit, .cmt-actions .btn):focus-visible {
+    outline: 2px solid var(--v-accent, var(--acc2));
+    outline-offset: 1px;
+  }
+}
+@media screen and (max-width: 960px) {
+  body.visual-note-dialogs .dlg.settings .sys-md {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-note-dialogs .dlg.settings .sys-list {
+    position: static;
+    max-height: 220px;
+  }
+}
+@media screen and (max-width: 530px) {
+  body.visual-note-dialogs .dlg.settings :is(.sys-form.frm, .sys-form-tabbed .inner-tabs-box .frm),
+  body.visual-note-dialogs .dlg.notes-form-dialog .nf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.visual-note-dialogs .dlg.ref-dialog .ref-filters > select {
+    flex: 1 1 100%;
+  }
+  body.visual-note-dialogs .dlg.bookmark-dialog .bookmark-row > span {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,19 @@
+{
+ "base": true,
+ "label": true,
+ "moved": true,
+ "newTab": true,
+ "newGroup": true,
+ "explode": true,
+ "menuOut": true,
+ "menuIn": true,
+ "future": true,
+ "reset": true,
+ "loadSet": true,
+ "importOk": true,
+ "importBad": true,
+ "ui": true,
+ "uiOpen": true,
+ "dlg": true,
+ "errs": 0
+}
