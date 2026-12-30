@@ -1,5 +1,6 @@
 // @ts-check
 // פתיחה: Word, קבצי ktav/טקסט, מסמך חדש, טיוטות וגרסאות
+import { applyNoteProps } from '../export/docxnoteprops.js'
 import { styleMapSection, applyStyleMap } from './stylemap.js'
 import { restoreDraftTab } from './restore.js'
 import { sameTarget } from './target.js'
@@ -232,7 +233,7 @@ export async function openFile(file, handle = null) {
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
 export function metaFromDocx(
   name,
-  { systems, ktMeta, page, tabStop, footCols, decor, bookmarks, comments, textStyles },
+  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, bookmarks, comments, textStyles },
   keepPage
 ) {
   const meta = newDocMeta(name)
@@ -244,6 +245,7 @@ export function metaFromDocx(
   }
   if (textStyles && Object.keys(textStyles).length) meta.styles.wchars = { ...meta.styles.wchars, ...textStyles }
   if (systems?.length) meta.systems = systems
+  if (noteProps) applyNoteProps(meta.systems, noteProps)
   // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
   if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
   else if (tabStop) meta.settings.tabStop = tabStop
@@ -283,6 +285,7 @@ function previewDocx(
     page,
     tabStop,
     footCols,
+    noteProps,
     decor,
     systems,
     ktMeta,
@@ -370,7 +373,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, tabStop, footCols, decor, bookmarks, comments, textStyles },
+          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, bookmarks, comments, textStyles },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc

@@ -6,7 +6,8 @@ import { schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { effective } from './format.js'
 
-export function insertBlock(node) {
+/** @param {import('prosemirror-model').Node} node @param {(tr: any) => any} [also] שינוי נוסף באותו צעד */
+export function insertBlock(node, also = tr => tr) {
   const v = docState.view
   const { state } = v
   const $t = state.selection.$to
@@ -18,7 +19,7 @@ export function insertBlock(node) {
     if (!tr.doc.resolve(after).nodeAfter?.isTextblock) tr.insert(after, schema.nodes.paragraph.create())
     tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(after + 1, tr.doc.content.size))))
   }
-  return done(v, tr)
+  return done(v, also(tr))
 }
 function done(view, tr) {
   view.dispatch(tr.scrollIntoView())

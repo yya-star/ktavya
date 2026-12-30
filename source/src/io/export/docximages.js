@@ -31,10 +31,13 @@ function imgSize(bytes, type) {
   return [4, 3]
 }
 // pg = meta.layout.page; textRun – מ־docx.js (לכיתוב ולתמונה חסרה)
-export function wordImages(pg, textRun, existing = null) {
+/** @param {any} pg @param {any} textRun @param {any} existing @param {(n: any) => string} captionOf פסקת הכיתוב */
+export function wordImages(pg, textRun, existing, captionOf) {
   const media = []
   /** @type {Record<string, any>} צורות, תרשימים ותיבות טקסט, לפי שם התמונה בקובץ – לעריכה חוזרת ברושם */
-  const objects = {}
+  const objects = {},
+    /** @type {Record<string, any>} מספור הכיתוב של תמונה עטופה: ב־Word הכיתוב שלה הוא רק הטקסט החלופי */
+    caps = {}
   // הטורים במקום שנכתב עכשיו (docx.js)
   let run = {}
   // תמונה בעטיפת טקסט נכנסת לתחילת הפסקה שאחריה
@@ -83,25 +86,24 @@ export function wordImages(pg, textRun, existing = null) {
     if (a.shape && !existing) objects[label] = a.shape
     const alt = a.alt || (a.shape ? describe(a) : '')
     const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
-    const capP = a.caption
-      ? `<w:p><w:pPr><w:pStyle w:val="Caption"/><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(a.caption, [], { size: 10 })}</w:p>`
-      : ''
+    const capP = a.caption ? captionOf(n) : '',
+      withCaption = xml => (a.cap?.above ? capP + xml : xml + capP)
     // עיגון לראש או לתחתית העמוד: תמונה צפה ביחס לשוליים, הטקסט מעליה ומתחתיה
     if (a.anchor === 'top' || a.anchor === 'bottom') {
       const h = { right: 'right', left: 'left', center: 'center' }[a.align] || 'center'
-      return (
-        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapTopAndBottom/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption) })}${pic}</wp:anchor></w:drawing></w:r></w:p>` +
-        capP
+      return withCaption(
+        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapTopAndBottom/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption) })}${pic}</wp:anchor></w:drawing></w:r></w:p>`
       )
     }
     if (a.wrap === 'around') {
       const h = a.align === 'left' ? 'left' : 'right'
       floatRun += `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${pic}</wp:anchor></w:drawing></w:r>`
-      if (existing) return '<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>' + capP
+      if (existing) return withCaption('<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>')
+      if (a.cap) caps[label] = a.cap
       return ''
     }
     let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline ${WP}><wp:extent cx="${cx}" cy="${cy}"/>${look.spread ? look.extent : ''}${docPr(k, label, { alt })}${pic}</wp:inline></w:drawing></w:r></w:p>`
-    return s + capP
+    return withCaption(s)
   }
-  return { image, takeFloat, media, objects }
+  return { image, takeFloat, media, objects, caps }
 }

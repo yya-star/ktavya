@@ -17,7 +17,7 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v)
 const inRange = (v, a, b) => (isNum(v) && v >= a && v <= b ? v : undefined)
 const oneOf = (v, list) => (typeof v === 'string' && Object.hasOwn(list, v) ? v : undefined)
 const RULES = Object.fromEntries(RULE_STYLES)
-const RESETS = { none: 1, h1: 1, h2: 1, h3: 1 }
+const RESETS = { none: 1, h1: 1, h2: 1, h3: 1, section: 1 }
 const ALIGNS = { right: 1, left: 1, center: 1, justify: 1 }
 const FREE_TEXT = /^(numBefore|numAfter|prefix|suffix)$/
 /** מחרוזת שמותר לה להיכנס לעיצוב הדף */

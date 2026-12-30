@@ -20,6 +20,7 @@ import { EDGE_MENU } from './shell/ribbon/tablegroups.js'
 import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
 import { pictureMenu } from './pictures/menu.js'
+import { refMenu } from './refmenu.js'
 
 function command(id, prepare = () => true, options = {}) {
   const command = commands.get(id)
@@ -126,6 +127,8 @@ function editorItems(view, target, point) {
       },
       ...items('copy', 'undo')
     ]
+  const auto = refMenu(view, target)
+  if (auto) return auto
   if (image)
     return [
       ...(modern ? [...items('cut', 'copy'), '-'] : []),
@@ -191,7 +194,7 @@ function editorItems(view, target, point) {
   }
   if (table) {
     for (const [label, ...ids] of TABLE_MENU) submenu(label, ...ids)
-    base.push(...items('table_props'))
+    base.push(...items('table_props', 'caption_add'))
     if (modern) {
       base.push('-')
       styleTools()

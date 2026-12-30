@@ -1,6 +1,6 @@
 // @ts-check
 // ייצוא ומטפל בהערות יתומות
-import { noteSide } from '../../doc/notelook.js'
+import { wordKind } from '../../doc/notenumbers.js'
 import { Node as PMNode } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
@@ -49,14 +49,7 @@ export async function exportAs(fmt) {
     const { totals } = notePlan(doc, modes)
     const summary = el('div', { class: 'hint', role: 'status', 'data-export-counts': 'notes' })
     const rows = tab.meta.systems.map((s, i) => {
-      const def =
-        s.role === 'foot' || noteSide(s)
-          ? 'footnote'
-          : s.role === 'end'
-            ? 'endnote'
-            : s.role === 'side'
-              ? 'inline'
-              : 'end'
+      const def = wordKind(tab.meta, s)
       modes[s.id] = def
       const sel = el('select', { id: 'export-system-' + i, 'data-export-system': s.id })
       for (const [k, n] of [

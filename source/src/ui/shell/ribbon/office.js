@@ -5,6 +5,7 @@ import { schema } from '../../../doc/schema.js'
 import { UNDERLINES } from '../../../doc/runfx.js'
 import { commands, lockPainter, setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
 import { splitButton } from './splitbutton.js'
+import { tocButton } from './tocgallery.js'
 import { splitCommands } from './catalog.js'
 import { commandMenuItem } from '../../commandmenu.js'
 import { userPrefs } from '../../../ctx/prefs.js'
@@ -61,6 +62,7 @@ export function officeButton(node, item, group) {
     if (!ids.length) return node
     return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))
   }
+  if (node.dataset.cmd === 'toc') return tocButton(node)
   if (node.dataset.cmd === 'table_choose') return splitButton(node, 'עוד דרכים להוסיף טבלה', tableChoices)
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {

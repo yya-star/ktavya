@@ -1,24 +1,27 @@
-// חלונות ההפניות – קישור (Ctrl+K), הפניה צולבת, סימון ערך למפתח, מפתח עניינים, תוכן עניינים.
+// חלונות הקישור (Ctrl+K) וההפניה הצולבת. תוכן עניינים – toc.js, מפתח – indexdlg.js.
 // כל חלון עובד על העורך שבו היה הסמן כשנפתח (גם בתוך ביאור). היעדים – doc/targets.js.
 import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { el, newId, stripNikud } from '../../util.js'
+import { settleFields } from '../../doc/autofields.js'
+import { refreshXrefs } from '../../editor/xref.js'
 import { schema } from '../../doc/schema.js'
-import { listTargets, targetText } from '../../doc/targets.js'
+import { listTargets } from '../../doc/targets.js'
 import { dialog } from '../dom.js'
 import { sel, txt, chk, row } from './controls.js'
-import { insertBlock } from '../../commands/insert.js'
 
 const KINDS = [
   ['heading', 'כותרות'],
   ['seif', 'סעיפים ממוספרים'],
+  ['caption', 'איורים וטבלאות'],
+  ['list', 'פריטים ברשימות'],
   ['note', 'ביאורים'],
   ['bookmark', 'סימניות']
 ]
 
 // בורר יעד מקובץ לפי סוג, עם חיפוש. רשימה מעוצבת (כמו בורר הגופנים) במקום select size=10; חצים ו־Enter במקלדת
-function targetPicker(targets, cur) {
+function targetPicker(targets, cur, changed = () => {}) {
   const ux = userPrefs.prefs.uxReferences !== false
   const list = el('div', { class: 'ref-list', tabindex: '0', role: 'listbox' })
   const status = el('div', { class: 'hint ref-status', role: 'status', style: { overflowWrap: 'anywhere' } })
@@ -48,6 +51,7 @@ function targetPicker(targets, cur) {
     row.setAttribute('aria-selected', 'true')
     chosen = options.get(row)
     sync()
+    changed()
     row.scrollIntoView({ block: 'nearest' })
   }
   const normalize = s => (ux ? stripNikud(s).toLowerCase() : s)
@@ -85,7 +89,7 @@ function targetPicker(targets, cur) {
         el(
           'div',
           { class: 'ref-empty' },
-          targets.length ? 'לא נמצא יעד' : 'אין עדיין כותרות, סעיפים ממוספרים, ביאורים או סימניות'
+          targets.length ? 'לא נמצא יעד' : 'אין עדיין כותרות, סעיפים ממוספרים, כיתובים, רשימות, ביאורים או סימניות'
         )
       )
     sync()
@@ -294,31 +298,44 @@ export function removeLink(view = docState.activeView()) {
   return true
 }
 
+const SHOWS = [
+  ['text', 'הטקסט של היעד'],
+  ['num', 'המספר (סעיף, כותרת, איור, ביאור)'],
+  ['body', 'טקסט הכיתוב בלי המספר'],
+  ['page', 'מספר העמוד'],
+  ['dir', 'לעיל / להלן']
+]
+
 // הפניה צולבת: עריכה כשהסמן על הפניה קיימת
 export function xrefDialog() {
   const view = docState.activeView()
   const cur = nodeAtSel(view.state, 'xref')
-  const st = { show: cur?.attrs.show || 'text' }
+  const st = { show: 'text', rel: false, word: true, link: true, ...cur?.attrs }
   const targets = listTargets(docState.view.state.doc, docState.meta)
-  const picker = targetPicker(targets, cur?.attrs.to || null)
+  const picker = targetPicker(targets, cur?.attrs.to || null, sync)
+  const show = sel(SHOWS, st.show, v => {
+    st.show = v
+    sync()
+  })
+  const word = chk(st.word, v => (st.word = v), 'עם המילה "עמוד"'),
+    rel = chk(st.rel, v => (st.rel = v), 'להוסיף "לעיל" או "להלן"'),
+    link = chk(st.link, v => (st.link = v), 'Ctrl+לחיצה עוברת ליעד')
+  // רק מה שיש לו משמעות ביעד ובתצוגה שנבחרו
+  function sync() {
+    if (!show) return
+    const caption = targets.some(t => t.kind === 'caption' && t.id === picker?.target())
+    show.querySelector('[value=body]').hidden = !caption
+    if (st.show === 'body' && !caption) show.value = st.show = 'text'
+    word.hidden = st.show !== 'page'
+    rel.hidden = st.show === 'dir'
+  }
+  sync()
   const body = el(
     'div',
     { class: 'frm' },
-    ...row(
-      'להציג',
-      sel(
-        [
-          ['text', 'הטקסט של היעד'],
-          ['num', 'המספר (סעיף / כותרת / ביאור)'],
-          ['page', 'מספר העמוד']
-        ],
-        st.show,
-        v => {
-          st.show = v
-        }
-      )
-    ),
+    ...row('להציג', show),
     picker.body,
+    el('div', { class: 'xref-more', style: { gridColumn: '1 / -1' } }, word, rel, link),
     el(
       'div',
       { class: 'hint', style: { gridColumn: '1 / -1' } },
@@ -328,14 +345,19 @@ export function xrefDialog() {
   const ok = () => {
     const to = picker.target()
     if (!to) return false
-    const t = targets.find(x => x.id === to)
     const node = schema.nodes.xref.create({
       to,
       show: st.show,
-      cache: st.show === 'page' ? '' : targetText(t, st.show)
+      rel: st.rel && st.show !== 'dir',
+      word: st.word && st.show === 'page',
+      link: st.link
     })
-    const tr = view.state.tr.replaceSelectionWith(node, false)
+    const { tr } = view.state
+    tr.replaceSelectionWith(node, false)
+    if (view === docState.view) settleFields(tr, docState.meta)
     view.dispatch(tr.scrollIntoView())
+    // הפניה בתוך ביאור: הטקסט שלה מחושב מהחיבור כולו, ולכן רק אחרי שהיא בתוכו
+    if (view !== docState.view) refreshXrefs()
     view.focus()
   }
   dialog({
@@ -348,181 +370,5 @@ export function xrefDialog() {
   picker.mounted()
 }
 
-// סימון ערך במפתח: ברירת המחדל – הטקסט המסומן
-export function indexEntryDialog() {
-  const view = docState.activeView(),
-    state = view.state
-  const cur = nodeAtSel(state, 'index_entry')
-  const st = cur
-    ? { ...cur.attrs }
-    : {
-        term: state.doc.textBetween(state.selection.from, state.selection.to, ' ').trim().slice(0, 80),
-        sub: null,
-        see: null
-      }
-  const body = el(
-    'div',
-    { class: 'frm' },
-    ...row(
-      'ערך',
-      txt(
-        st.term,
-        v => {
-          st.term = v.trim()
-        },
-        { style: { width: '100%' } }
-      )
-    ),
-    ...row(
-      'תת־ערך',
-      txt(
-        st.sub,
-        v => {
-          st.sub = v.trim() || null
-        },
-        { style: { width: '100%' }, placeholder: '(לא חובה)' }
-      )
-    ),
-    ...row(
-      'ראה',
-      txt(
-        st.see,
-        v => {
-          st.see = v.trim() || null
-        },
-        { style: { width: '100%' }, placeholder: 'הפניה לערך אחר במקום מספר (לא חובה)' }
-      )
-    ),
-    el(
-      'div',
-      { class: 'hint', style: { gridColumn: '1 / -1' } },
-      'הסימון אינו נראה בהדפסה. המפתח עצמו נבנה מכל הסימונים: הוספה › מפתח עניינים.'
-    )
-  )
-  const ok = () => {
-    if (!st.term) return false
-    const node = schema.nodes.index_entry.create(st)
-    const tr = view.state.tr
-    if (cur) tr.replaceSelectionWith(node, false)
-    else tr.insert(view.state.selection.to, node)
-    view.dispatch(tr.scrollIntoView())
-    view.focus()
-  }
-  dialog({
-    title: cur ? 'עריכת ערך במפתח' : 'סימון ערך למפתח',
-    size: 'small ref-dialog',
-    body,
-    buttons: [{ label: cur ? 'עדכון' : 'סימון', cls: 'pri', click: ok }, { label: 'ביטול' }]
-  })
-}
-
-// מפתח עניינים / תוכן עניינים: pos = בלוק קיים (עריכה בלחיצה כפולה) או null להוספה
-function blockDialog(type, pos, title, fields) {
-  const view = docState.view
-  const n = pos != null ? view.state.doc.nodeAt(pos) : nodeAtSel(view.state, type)
-  if (pos == null && n) pos = view.state.selection.from
-  const st = { ...schema.nodes[type].create().attrs, ...(n ? n.attrs : {}) }
-  const body = el('div', { class: 'frm' }, ...fields(st))
-  const ok = () => {
-    const attrs = { ...st, id: n ? n.attrs.id : newId() }
-    if (n) {
-      const tr = view.state.tr.setNodeMarkup(pos, null, attrs)
-      tr.setSelection(NodeSelection.create(tr.doc, pos))
-      view.dispatch(tr)
-    } else insertBlock(schema.nodes[type].create(attrs))
-    view.focus()
-  }
-  dialog({
-    title: n ? title + ' – אפשרויות' : title,
-    size: 'small ref-dialog',
-    body,
-    buttons: [{ label: n ? 'עדכון' : 'הוספה', cls: 'pri', click: ok }, { label: 'ביטול' }]
-  })
-}
-
-export const indexDialog = (pos = null) =>
-  blockDialog('index_block', pos, 'מפתח עניינים', st => [
-    ...row(
-      'כותרת',
-      txt(st.title, v => {
-        st.title = v
-      })
-    ),
-    ...row(
-      'מספרים לפי',
-      sel(
-        [
-          ['page', 'עמודים'],
-          ['seif', 'סימנים / כותרות']
-        ],
-        st.by,
-        v => {
-          st.by = v
-        }
-      )
-    ),
-    ...row(
-      'טורים',
-      sel(
-        [
-          ['1', '1'],
-          ['2', '2'],
-          ['3', '3']
-        ],
-        st.cols,
-        v => {
-          st.cols = +v
-        }
-      )
-    ),
-    el(
-      'div',
-      { class: 'hint', style: { gridColumn: '1 / -1' } },
-      'הערכים נאספים מכל סימוני "ערך במפתח" בגוף ובביאורים, וממוינים לפי א״ב.'
-    )
-  ])
-
-export const tocDialog = (pos = null) =>
-  blockDialog('toc', pos, 'תוכן עניינים', st => [
-    ...row(
-      'כותרת',
-      txt(st.title, v => {
-        st.title = v
-      })
-    ),
-    ...row(
-      'רמות כותרת',
-      sel(
-        [
-          ['1', '1'],
-          ['2', '2'],
-          ['3', '3'],
-          ['4', '4']
-        ],
-        st.depth,
-        v => {
-          st.depth = +v
-        }
-      )
-    ),
-    ...row(
-      '',
-      chk(
-        st.pages,
-        v => {
-          st.pages = v
-        },
-        'מספרי עמודים'
-      )
-    ),
-    ...row(
-      '',
-      chk(
-        st.dots,
-        v => {
-          st.dots = v
-        },
-        'נקודות מוליכות'
-      )
-    )
-  ])
+export { indexDialog, indexEntryDialog } from './indexdlg.js'
+export { figuresDialog, tocDialog } from './toc.js'

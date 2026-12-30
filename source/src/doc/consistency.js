@@ -1,6 +1,7 @@
 // @ts-check
 // בודק עקביות – הפניות וקישורים שהיעד שלהם נמחק, גרשיים/גרש בשתי צורות באותו חיבור, רווח כפול ורווח לפני סימן פיסוק.
 // פונקציה טהורה על המסמך: מחזירה ממצאים עם עריכות מוכנות ({from,to,text}); ההחלה והתצוגה – ב"בדיקה לפני הדפסה" (ui/pages/preflight.js).
+import { sourcesOf } from './sources.js'
 import { listTargets } from './targets.js'
 
 const HEB = 'א-ת',
@@ -21,10 +22,13 @@ export function consistency(doc, meta) {
   /** @type {Finding[]} */
   const out = []
   // הפניות וקישורים פנימיים שהיעד שלהם לא קיים
-  const ids = new Set(listTargets(doc, meta).map(t => t.id))
+  const ids = new Set(listTargets(doc, meta).map(t => t.id)),
+    sources = new Set(sourcesOf(meta).map(s => s.id))
   doc.descendants((n, pos) => {
     if (n.type.name === 'xref' && n.attrs.to && !ids.has(n.attrs.to))
       out.push({ sev: 'warn', msg: 'הפניה ליעד שנמחק' + (n.attrs.cache ? ': ' + n.attrs.cache : ''), pos })
+    if (n.type.name === 'cite' && !sources.has(n.attrs.src))
+      out.push({ sev: 'warn', msg: 'ציטוט ממקור שנמחק מרשימת המקורות', pos })
     if (n.isText)
       for (const m of n.marks)
         if (m.type.name === 'link' && m.attrs.to && !ids.has(m.attrs.to))

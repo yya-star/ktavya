@@ -1,6 +1,6 @@
 // הסידור הקבוע של הסרגל (visualPlaces): לכל פקודה מקום אחד, קבוצות קטנות מאוחדות ושם גלוי לכפתורים לא מוכרים.
 // ההגדרה המקורית (tabs.js) נשארת כמו שהיא: המתג מחזיר אליה, וקבוצה או תפריט שהמשתמש ערך נשמרים אצלו.
-import { RIBBON } from './tabs.js'
+import { NOTE_NUMBERS, RIBBON } from './tabs.js'
 import * as familiar from './familiar.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { DECOR_ICONS } from '../../decoricons.js'
@@ -154,7 +154,7 @@ const MERGED = {
   i_pics: ['i_obj'],
   i_sym: ['i_struct'],
   n_move: ['n_desk'],
-  ref_notes: [],
+  ref_notes: ['n_cfg', [NOTE_NUMBERS]],
   r_find: [],
   i_cmt: []
 }

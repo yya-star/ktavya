@@ -5,7 +5,10 @@ import { DOMSerializer } from 'prosemirror-model'
 import { docState } from '../../../ctx/doc.js'
 import { makeSerializer } from '../../../layout/engine/serialize.js'
 import { pageLabel } from '../../../layout/engine/pages.js'
+import { writePageRef, writeRefPages } from '../../../layout/refpages.js'
 import { collectIndex } from '../../../doc/indexdata.js'
+import { tocEntries } from '../../../doc/tocentries.js'
+import { computeNumbering } from '../../../editor/plugins.js'
 import { printLayoutOn } from '../printlayout.js'
 
 export class RefView {
@@ -78,10 +81,6 @@ export function fillPlRefs(pw) {
   const doc = view.state.doc,
     pageOfTarget = targetPages(doc, pw.pages),
     lab = i => pageLabel(meta, i)
-  const tocEntries = []
-  doc.forEach(n => {
-    if (n.type.name === 'heading') tocEntries.push({ id: n.attrs.id, level: n.attrs.level, text: n.textContent })
-  })
   let ser = null
   const S = () =>
     ser ||
@@ -89,7 +88,7 @@ export function fillPlRefs(pw) {
       meta,
       num: { heads: new Map() },
       headings: [],
-      tocEntries,
+      tocEntries: root.querySelector('.toc') ? tocEntries(doc, meta, computeNumbering(doc, meta)) : [],
       ixData: root.querySelector('.ixblock') ? collectIndex(doc, meta) : [],
       secOf: () => null,
       sys: id => docState.sys(id)
@@ -105,31 +104,17 @@ export function fillPlRefs(pw) {
     }
     let sig
     if (e.matches('.xref')) {
-      const targetId = e.dataset.to
-      const t = pageOfTarget.has(targetId) ? lab(pageOfTarget.get(targetId)) : '?'
-      if (!e.classList.contains('pl-filled')) e.dataset.cache = e.textContent
-      if (e.textContent !== t) {
-        e.textContent = t
-        changed = true
-      }
+      const page = pageOfTarget.get(e.dataset.to),
+        before = e.textContent
+      if (!e.classList.contains('pl-filled')) e.dataset.cache = before
+      writePageRef(e, page == null ? '' : lab(page))
+      if (e.textContent !== before) changed = true
       e.classList.add('pl-filled')
       continue
     }
     if (!node || (node.type.name !== 'toc' && node.type.name !== 'index_block')) continue
     const built = S().nodes[node.type.name](node).dom
-    for (const x of built.querySelectorAll('.tocp'))
-      x.textContent = pageOfTarget.has(x.dataset.target) ? lab(pageOfTarget.get(x.dataset.target)) : ''
-    for (const x of built.querySelectorAll('.ix-pages[data-bids]')) {
-      const nums = [
-        ...new Set(
-          x.dataset.bids
-            .split(' ')
-            .filter(b => pageOfTarget.has(b))
-            .map(b => pageOfTarget.get(b))
-        )
-      ].sort((a, b) => a - b)
-      x.textContent = nums.length ? ', ' + nums.map(lab).join(', ') : ''
-    }
+    writeRefPages([built], meta, pageOfTarget)
     sig = built.innerHTML
     if (e.dataset.plsig !== sig) {
       e.replaceChildren(...built.childNodes)

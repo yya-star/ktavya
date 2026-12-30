@@ -116,6 +116,32 @@ function alpha(n) {
   return s
 }
 
+const ROMAN = [
+  ['m', 1000],
+  ['cm', 900],
+  ['d', 500],
+  ['cd', 400],
+  ['c', 100],
+  ['xc', 90],
+  ['l', 50],
+  ['xl', 40],
+  ['x', 10],
+  ['ix', 9],
+  ['v', 5],
+  ['iv', 4],
+  ['i', 1]
+]
+/** @param {number} n */
+export function roman(n) {
+  let s = ''
+  for (const [letter, value] of ROMAN)
+    while (n >= value) {
+      s += letter
+      n -= value
+    }
+  return s
+}
+
 // פורמטים של סימון / מספור
 export const MARK_FORMATS = {
   heb: { name: 'א ב ג', f: n => gematria(n) },
@@ -126,6 +152,10 @@ export const MARK_FORMATS = {
   'paren-num': { name: '(1) (2)', f: n => '(' + n + ')' },
   'bracket-num': { name: '[1] [2]', f: n => '[' + n + ']' },
   alpha: { name: 'a b c', f: n => alpha(n) },
+  'alpha-up': { name: 'A B C', f: n => alpha(n).toUpperCase() },
+  roman: { name: 'i ii iii', f: n => roman(n) },
+  'roman-up': { name: 'I II III', f: n => roman(n).toUpperCase() },
+  signs: { name: '* † ‡ §', f: n => ['*', '†', '‡', '§'][(n - 1) % 4].repeat(Math.floor((n - 1) / 4) + 1) },
   star: { name: '* ** ***', f: n => '*'.repeat(((n - 1) % 4) + 1) },
   star1: { name: '* (קבוע)', f: () => '*' },
   dagger: { name: '† ‡', f: n => ['†', '‡', '§', '¶'][(n - 1) % 4].repeat(Math.floor((n - 1) / 4) + 1) },

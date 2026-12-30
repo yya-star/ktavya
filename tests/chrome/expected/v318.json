@@ -37,7 +37,10 @@
   "xr": {
    "to": "hh",
    "show": "text",
-   "cache": "כותרת"
+   "cache": "כותרת",
+   "rel": false,
+   "word": false,
+   "link": true
   },
   "term": "טקסט",
   "ie": "טקסט",

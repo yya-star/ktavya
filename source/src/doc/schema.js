@@ -11,6 +11,7 @@ import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
 import { PICTURE_ATTRS } from '../editor/picturefx.js'
 import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
+import { REF_NODES } from './refnodes.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { late } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
@@ -422,131 +423,7 @@ export const schema = new Schema({
         return ['div', { class: 'colbreak', 'data-bid': node.attrs.id }]
       }
     },
-    // הפניה צולבת (editor/xref.js) – to = מזהה היעד, show = text|num|page, cache = הטקסט האחרון שחושב
-    xref: {
-      inline: true,
-      group: 'inline',
-      atom: true,
-      selectable: true,
-      attrs: { to: { default: null }, show: { default: 'text' }, cache: { default: '' } },
-      parseDOM: [
-        {
-          tag: 'span.xref',
-          getAttrs: d => ({
-            to: d.getAttribute('data-to'),
-            show: d.getAttribute('data-show') || 'text',
-            cache: d.textContent
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'span',
-          { class: 'xref', 'data-to': n.attrs.to, 'data-show': n.attrs.show, title: 'הפניה צולבת' },
-          n.attrs.cache || '?'
-        ]
-      }
-    },
-    // ערך במפתח (ui/dialogs/refs.js) – סימון בלתי נראה בהדפסה; term, sub = תת־ערך, see = "ראה"
-    index_entry: {
-      inline: true,
-      group: 'inline',
-      atom: true,
-      selectable: true,
-      attrs: { term: { default: '' }, sub: { default: null }, see: { default: null } },
-      parseDOM: [
-        {
-          tag: 'span.ixe',
-          getAttrs: d => ({
-            term: d.getAttribute('data-term') || '',
-            sub: d.getAttribute('data-sub') || null,
-            see: d.getAttribute('data-see') || null
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'span',
-          {
-            class: 'ixe',
-            'data-term': n.attrs.term,
-            'data-sub': n.attrs.sub,
-            'data-see': n.attrs.see,
-            title: 'ערך במפתח: ' + n.attrs.term + (n.attrs.sub ? ' › ' + n.attrs.sub : '')
-          }
-        ]
-      }
-    },
-    // מפתח עניינים – נבנה מהערכים המסומנים; by = page (עמודי ההדפסה) | seif (לפי הכותרת שלפני הערך)
-    index_block: {
-      group: 'block',
-      atom: true,
-      selectable: true,
-      attrs: {
-        id: { default: null },
-        title: { default: 'מפתח עניינים' },
-        by: { default: 'page' },
-        cols: { default: 2 }
-      },
-      parseDOM: [
-        {
-          tag: 'div.ixblock',
-          getAttrs: d => ({
-            title: d.getAttribute('data-title') || 'מפתח עניינים',
-            by: d.getAttribute('data-by') || 'page',
-            cols: +d.getAttribute('data-cols') || 2
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'div',
-          {
-            class: 'ixblock',
-            'data-bid': n.attrs.id,
-            'data-title': n.attrs.title,
-            'data-by': n.attrs.by,
-            'data-cols': n.attrs.cols
-          }
-        ]
-      }
-    },
-    toc: {
-      group: 'block',
-      atom: true,
-      attrs: {
-        id: { default: null },
-        depth: { default: 2 },
-        title: { default: 'תוכן העניינים' },
-        pages: { default: true },
-        dots: { default: true }
-      }, // pages/dots
-      parseDOM: [
-        {
-          tag: 'div.toc',
-          getAttrs: d => ({
-            depth: +d.getAttribute('data-depth') || 2,
-            title: d.getAttribute('data-title') ?? 'תוכן העניינים',
-            pages: d.getAttribute('data-pages') !== 'false',
-            dots: d.getAttribute('data-dots') !== 'false'
-          })
-        }
-      ],
-      toDOM(node) {
-        const a = node.attrs
-        return [
-          'div',
-          {
-            class: 'toc',
-            'data-bid': a.id,
-            'data-depth': a.depth,
-            'data-title': a.title,
-            'data-pages': String(a.pages),
-            'data-dots': String(a.dots)
-          }
-        ]
-      }
-    },
+    ...REF_NODES, // הפניות, כיתובים, ציטוטים, מפתח ותוכן עניינים (doc/refnodes.js)
     image: {
       group: 'block',
       atom: true,
@@ -555,7 +432,8 @@ export const schema = new Schema({
         id: { default: null },
         src: { default: '' },
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
-        ...PICTURE_ATTRS
+        ...PICTURE_ATTRS,
+        ...late('image', { cap: { default: null } }) // מספור הכיתוב (doc/captions.js)
       },
       parseDOM: [
         { tag: 'figure.img', getAttrs: d => ImageFigure.parse(d) },
@@ -610,7 +488,13 @@ export const schema = new Schema({
       content: 'inline*',
       atom: true,
       // look: עיצוב ידני לכותרת צד אחת – דורס את עיצוב כותרות הצד של החיבור
-      attrs: { id: { default: null }, sys: { default: 's1' }, done: { default: false }, look: { default: null } },
+      attrs: {
+        id: { default: null },
+        sys: { default: 's1' },
+        done: { default: false },
+        look: { default: null },
+        ...late('note', { mark: { default: null } }) // סימן משלה במקום המספר, למשל ✡
+      },
       parseDOM: [
         {
           tag: 'span.ky-note',
@@ -623,7 +507,8 @@ export const schema = new Schema({
               id: d.getAttribute('data-nid'),
               sys: d.getAttribute('data-sys'),
               done: d.getAttribute('data-done') === '1',
-              look
+              look,
+              mark: d.getAttribute('data-mark') || null
             }
           }
         }
@@ -636,7 +521,8 @@ export const schema = new Schema({
             'data-nid': node.attrs.id,
             'data-sys': node.attrs.sys,
             'data-done': node.attrs.done ? '1' : null,
-            'data-look': node.attrs.look ? JSON.stringify(node.attrs.look) : null
+            'data-look': node.attrs.look ? JSON.stringify(node.attrs.look) : null,
+            'data-mark': node.attrs.mark
           },
           0
         ]

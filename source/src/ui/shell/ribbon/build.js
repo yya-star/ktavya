@@ -64,6 +64,8 @@ const LAUNCHERS = {
   h_cols: 'columns_dialog',
   l_more: 'layout_settings',
   n_cfg: 'systems_settings',
+  ref_contents: 'toc_options',
+  ref_notes: 'footnote_dialog',
   r_cmt: 'comment_list'
 }
 

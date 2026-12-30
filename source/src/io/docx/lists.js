@@ -205,23 +205,3 @@ export function listReader(numbering, counts) {
   }
   return { numDefs, numInfo, groupLists }
 }
-
-// פסקה בסגנון "כיתוב" מיד אחרי תמונה הופכת לכיתוב של התמונה
-export function mergeCaptions(nodes, captions) {
-  const out = []
-  for (const n of nodes) {
-    const prev = out.at(-1)
-    if (captions.has(n) && prev?.type.name === 'image' && !prev.attrs.caption && n.textContent.length < 300) {
-      const caption = n.textContent.trim()
-      // בייצוא מרושם הכיתוב הוא גם הטקסט החלופי, אלא אם נכתב אחד אחר
-      out[out.length - 1] = prev.type.create({
-        ...prev.attrs,
-        caption,
-        alt: prev.attrs.alt === caption ? '' : prev.attrs.alt
-      })
-      continue
-    }
-    out.push(n)
-  }
-  return out
-}

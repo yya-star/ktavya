@@ -66,6 +66,9 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
   const pages = paginate(meta, M)
   computeLineStarts(M, pages)
   const t2 = performance.now()
+  // מספרי העמודים נכתבים לפני שהעמודים נחתכים מהזרם
+  const { writeRefPages } = await import('../refpages.js')
+  writeRefPages([M.body, ...M.streams.map(s => s.el)], meta, targetPages(M, pages))
   const els = buildPages(meta, M, pages, pagesRoot)
   if (meta.layout.page.hfZones) {
     const { PageFinish } = await import('../flow/pagefinish.js')
@@ -73,6 +76,19 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
   }
   const t3 = performance.now()
   return { M, pages, els, timing: { measure: t1 - t0, paginate: t2 - t1, build: t3 - t2 }, issues: M.issues }
+}
+
+// מזהה → העמוד שבו הבלוק מתחיל
+function targetPages(M, pages) {
+  const top = M.body.getBoundingClientRect().top,
+    out = new Map()
+  for (const el of M.body.querySelectorAll('[data-bid],[data-nid]')) {
+    const id = el.dataset.bid || el.dataset.nid,
+      y = el.getBoundingClientRect().top - top,
+      page = pages.findIndex(p => y >= p.y0 - 0.5 && y < p.y1 - 0.5)
+    if (page >= 0 && !out.has(id)) out.set(id, page)
+  }
+  return out
 }
 
 // פרקים בתבנית משלהם: כותרת עם המאפיין tpl פותחת קטע חדש. 'doc' חוזר לתבנית החיבור.

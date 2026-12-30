@@ -7,6 +7,7 @@ import { labelText } from '../../doc/listformat.js'
 import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
 import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
+import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
@@ -40,6 +41,16 @@ export const WORD_OFF = new Set([
   'fill_page',
   'title_page',
   'toc',
+  'toc_options',
+  'toc_update',
+  'toc_remove',
+  'figures_toc',
+  'index_insert',
+  'bib_insert',
+  'footnote_dialog',
+  'note_mark',
+  'notes_to_end',
+  'notes_to_foot',
   'side_heading',
   'pw_titles',
   'heading_gallery',
@@ -139,6 +150,7 @@ export function wordMeta(name, result) {
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
   meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor) }
   keepDecor(meta, result.decor)
+  if (result.noteProps) applyNoteProps(meta.systems, result.noteProps)
   return meta
 }
 

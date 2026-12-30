@@ -1,6 +1,6 @@
 // @ts-check
 // תמונות, תיבות טקסט ואובייקטים בקריאת Word (הוצא מ־read.js כדי שיישאר קטן; בלי שינוי בהתנהגות).
-// c – ההקשר של readDocx: { WM, W, images, counts, warnings, textW, roomAt, objects, own, xmlOf, inline, line, text }
+// c – ההקשר של readDocx: { WM, W, images, counts, warnings, textW, roomAt, objects, caps, own, xmlOf, inline, line, text }
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { boxLayers } from '../../word/wordobjects.js'
@@ -8,6 +8,7 @@ import { closest } from '../../word/tableobject.js'
 import { child, imageSizes, word } from './parts.js'
 import { pictureLook } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
+import { cleanCap, isNumbered } from '../../doc/captions.js'
 
 // מצב Word – ציור או תיבת טקסט ליד טקסט נשמרים כמו שהם (word_object), כדי שעריכת הטקסט שלידם לא תפגע בהם.
 // מחזיר null כשהאובייקט לא מהסוג הזה (והקריאה ממשיכה כרגיל)
@@ -57,7 +58,7 @@ export function wordObjectInline(node, c) {
 
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, textW, roomAt, objects, own, inline, line, text } = c
+  const { images, counts, warnings, textW, roomAt, objects, caps, own, inline, line, text } = c
 
   const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
   const rid =
@@ -115,6 +116,8 @@ export function drawingInline(node, marks, inNote, c) {
       if (own && a.wrap && (title || a.alt)) {
         a.caption = title || a.alt
         if (a.alt === a.caption) delete a.alt
+        const cap = cleanCap(caps?.[about?.getAttribute('name') || ''])
+        if (cap && isNumbered({ caption: a.caption, cap })) a.cap = cap
       }
       const object = objects.get(about?.getAttribute('name'))
       // תמונה אחרת באותו שם (הוחלפה ב־Word) נשארת כמו שהיא

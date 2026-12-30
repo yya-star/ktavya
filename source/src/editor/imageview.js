@@ -4,6 +4,7 @@ import { NodeSelection } from 'prosemirror-state'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
 import { newId } from '../util.js'
+import { isNumbered } from '../doc/captions.js'
 import { ImageFigure } from './figure.js'
 import { turn, turnedBox } from './picturefx.js'
 
@@ -170,7 +171,9 @@ export class ImageView {
   static setAttrs(view, pos, attrs) {
     const node = view.state.doc.nodeAt(pos)
     if (!node || node.type !== schema.nodes.image) return false
-    const tr = view.state.tr.setNodeMarkup(pos, null, { ...node.attrs, ...attrs })
+    const next = { ...node.attrs, ...attrs }
+    if (next.cap && !isNumbered(next)) next.cap = null // המספר נמחק מהכיתוב, והוא טקסט חופשי
+    const tr = view.state.tr.setNodeMarkup(pos, null, next)
     tr.setMeta('closeHistory$', true) // כל פעולה על תמונה היא ביטול אחד, גם כשהן צמודות
     tr.setSelection(NodeSelection.create(tr.doc, pos))
     view.dispatch(tr)
@@ -193,6 +196,10 @@ export class ImageView {
     const { promptDlg } = await import('../ui/dom.js')
     const node = view.state.doc.nodeAt(pos)
     if (!node) return
+    if (node.attrs.cap) {
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+      return import('../ui/dialogs/caption.js').then(m => m.captionDialog())
+    }
     const v = await promptDlg('כיתוב לתמונה', 'הכיתוב מופיע מתחת לתמונה (ריק = בלי כיתוב)', node.attrs.caption || '')
     if (v != null) ImageView.setAttrs(view, pos, { caption: v.trim() })
   }

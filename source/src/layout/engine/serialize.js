@@ -7,6 +7,11 @@ import { applyJoin } from '../../doc/borderjoin.js'
 import { wrapTabs } from '../../doc/paraframe.js'
 import { tabPlan } from '../../doc/tabplan.js'
 import { tableDOM } from '../../doc/tablesize.js'
+import { tocDOM } from '../../doc/toclook.js'
+import { entriesFor } from '../../doc/tocentries.js'
+import { indexDOM } from '../../doc/indexdom.js'
+import { xrefData } from '../../doc/refnodes.js'
+import { pageWords } from '../../doc/plaintext.js'
 
 // מנוע העימוד של ״רושם״
 // שיטה: גוף החיבור וכל מדור הערות מוצגים פעם אחת כ״זרם״ רציף ברוחב הטור שלהם.
@@ -108,37 +113,7 @@ export function makeSerializer(ctx) {
       s.style.fontSize = (sys.markSize || 0.75) + 'em'
       return { dom: s }
     },
-    toc(node) {
-      const d = document.createElement('div')
-      d.className = 'toc'
-      d.dataset.bid = node.attrs.id
-      const h = document.createElement('div')
-      h.className = 'toc-title'
-      h.textContent = node.attrs.title || 'תוכן העניינים'
-      d.append(h)
-      for (const e of ctx.tocEntries) {
-        if (e.level > (node.attrs.depth || 2)) continue
-        const row = document.createElement('div')
-        row.className = 'toc-row toc-l' + e.level
-        row.dataset.target = e.id
-        const t = document.createElement('span')
-        t.className = 'toc-t'
-        t.textContent = e.text
-        row.append(t)
-        // אפשרויות – בלי מספרי עמודים / בלי נקודות מוליכות
-        if (node.attrs.pages !== false) {
-          const dots = document.createElement('span')
-          dots.className = 'toc-dots' + (node.attrs.dots === false ? ' nodots' : '')
-          const p = document.createElement('span')
-          p.className = 'tocp'
-          p.dataset.target = e.id
-          p.textContent = '000'
-          row.append(dots, p)
-        }
-        d.append(row)
-      }
-      return { dom: d }
-    },
+    toc: node => ({ dom: tocDOM(node.attrs, entriesFor(node.attrs, ctx.tocEntries)) }),
     section_break(node) {
       const d = document.createElement('div')
       d.className = 'sectbreak'
@@ -151,13 +126,11 @@ export function makeSerializer(ctx) {
       d.dataset.bid = node.attrs.id
       return { dom: d }
     },
-    // הפניה צולבת (עמוד – מתמלא אחרי העימוד, layout/refpages.js), ערך במפתח (סימון ריק), מפתח העניינים
+    // הפניה לעמוד מתמלאת אחרי העימוד (layout/refpages.js)
     xref(node) {
       const d = document.createElement('span')
-      d.className = 'xref'
-      d.dataset.to = node.attrs.to || ''
-      d.dataset.show = node.attrs.show
-      d.textContent = node.attrs.show === 'page' ? '000' : node.attrs.cache || ''
+      for (const [name, value] of Object.entries(xrefData(node.attrs))) if (value != null) d.setAttribute(name, value)
+      d.textContent = pageWords(node.attrs, '000') || node.attrs.cache || ''
       return { dom: d }
     },
     index_entry(node) {
@@ -166,56 +139,7 @@ export function makeSerializer(ctx) {
       d.dataset.term = node.attrs.term
       return { dom: d }
     },
-    index_block(node) {
-      const d = document.createElement('div')
-      d.className = 'ixblock'
-      d.dataset.bid = node.attrs.id
-      const h = document.createElement('div')
-      h.className = 'ix-title'
-      h.textContent = node.attrs.title || 'מפתח עניינים'
-      const list = document.createElement('div')
-      list.className = 'ix-list'
-      list.style.columnCount = String(node.attrs.cols || 2)
-      const byPage = node.attrs.by !== 'seif'
-      const refsEl = (refs, see) => {
-        const s = document.createElement('span')
-        s.className = 'ix-pages'
-        if (see) {
-          s.textContent = ' ראה ' + see
-          return s
-        }
-        if (byPage) {
-          s.dataset.bids = refs.map(r => r.bid).join(' ')
-          s.textContent = ', 000'
-        } else s.textContent = refs.length ? ', ' + [...new Set(refs.map(r => r.seif).filter(Boolean))].join(', ') : ''
-        return s
-      }
-      for (const t of ctx.ixData || []) {
-        const row = document.createElement('div')
-        row.className = 'ix-term'
-        const name = document.createElement('span')
-        name.className = 'ix-name'
-        name.textContent = t.term
-        row.append(name, refsEl(t.refs, t.see))
-        list.append(row)
-        for (const sb of t.subs) {
-          const r2 = document.createElement('div')
-          r2.className = 'ix-sub'
-          const n2 = document.createElement('span')
-          n2.textContent = sb.sub
-          r2.append(n2, refsEl(sb.refs, sb.see))
-          list.append(r2)
-        }
-      }
-      if (!list.children.length) {
-        const e = document.createElement('div')
-        e.className = 'ix-empty'
-        e.textContent = 'אין עדיין ערכים מסומנים'
-        list.append(e)
-      }
-      d.append(h, list)
-      return { dom: d }
-    },
+    index_block: node => ({ dom: indexDOM(node.attrs, ctx.ixData || []) }),
     page_break(node) {
       const d = document.createElement('div')
       d.className = 'pagebreak'

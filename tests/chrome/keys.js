@@ -51,7 +51,7 @@ const puppeteer = require('puppeteer-core')
     p.evaluate(async () => {
       const app = window.__app
       const { TextSelection } = await import('prosemirror-state')
-      for (const d of document.querySelectorAll('.dlg-back')) d.remove()
+      for (const d of document.querySelectorAll('.dlg-back,.float-panel')) d.remove()
       for (const d of document.querySelectorAll('.menu')) d.remove()
       if (app.activeInner) {
         try {

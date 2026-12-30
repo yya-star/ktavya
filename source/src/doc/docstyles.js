@@ -112,6 +112,10 @@ export function docCSS(meta, scope = '.ky-doc') {
     )
   }
   out.push(...listCSS(scope, letters(def)))
+  // תוכן עניינים, כיתוב ורשימות שהתוכנה בונה (doc/toclook.js, doc/refnodes.js): בגופן של הטקסט, ובחלק מהגודל שלו
+  out.push(
+    `${scope} .doc-font.doc-font{font-family:${cssFont(def.font)}, "Noto Serif Hebrew", serif;font-size:calc(var(--doc-part,1)*${def.size}pt);line-height:1.45}`
+  )
   // כיווניות
   const bidi = meta.settings.bidi || 'smart'
   out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)

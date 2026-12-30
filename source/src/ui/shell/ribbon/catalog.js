@@ -101,7 +101,8 @@ export const widgetCommands = {
 
 // פקודות שנמצאות בחץ של כפתור מפוצל (office.js)
 export const splitCommands = {
-  paste: [...PASTE_MENU, 'clip_history']
+  paste: [...PASTE_MENU, 'clip_history'],
+  toc: ['toc_options', 'toc_update', 'toc_remove']
 }
 
 const aliases = {
@@ -118,6 +119,11 @@ const aliases = {
   image: 'תמונה תמונות איור צילום',
   shape: 'צורה צורות ציור חץ מלבן עיגול',
   chart: 'גרף דיאגרמה',
+  toc: 'תוכן העניינים',
+  caption: 'כתובית מספור איור טבלה',
+  cite: 'ציטוט מראה מקום',
+  bib: 'ביבליוגרפיה מקורות',
+  footnote: 'הערת שוליים הערת סיום מספור הערות',
   word_art: 'wordart וורד ארט',
   style: 'סגנון סגנונות עיצוב',
   header: 'כותרת רצה עליונה תחתונה מספור',

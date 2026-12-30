@@ -52,6 +52,14 @@ function pwApply(tr, v) {
         to = Math.max(to, rest.map(nE, 1))
       })
     )
+    // שינוי של מאפיין בלבד (setNodeAttribute) לא מזיז כלום, ולכן אינו במיפוי
+    tr.steps.forEach((step, i) => {
+      const { attr, pos } = /** @type {any} */ (step)
+      if (attr == null || pos == null) return
+      const at = tr.mapping.slice(i + 1).map(pos, -1)
+      from = Math.min(from, at)
+      to = Math.max(to, at + (tr.doc.nodeAt(at)?.nodeSize || 1))
+    })
     if (v.dirty) {
       from = Math.min(from, tr.mapping.map(v.dirty.from, -1))
       to = Math.max(to, tr.mapping.map(v.dirty.to, 1))

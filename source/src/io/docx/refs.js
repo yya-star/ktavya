@@ -2,17 +2,35 @@
 // קריאת קישורים, סימניות, הפניות, מפתח ותוכן עניינים מ־Word (הכתיבה – io/export/docx.js + docxrefs.js).
 //   w:hyperlink r:id → קישור לכתובת;  w:hyperlink w:anchor → קישור פנימי (לפי הסימנייה)
 //   סימנייה → יעד (המזהה של הבלוק או הביאור שבו היא); סימנייה בשם רגיל → סימנייה של המשתמש
-//   שדות REF / NOTEREF / PAGEREF → הפניה צולבת; XE → ערך במפתח; INDEX → מפתח עניינים; TOC → תוכן עניינים
+//   שדות REF / NOTEREF / PAGEREF → הפניה צולבת; XE → ערך במפתח; INDEX → מפתח עניינים; TOC → תוכן עניינים או רשימת איורים;
+//   SEQ → מספר של כיתוב; ADDIN של רושם → ציטוט ורשימת מקורות
 // שדה מורכב (fldChar begin … separate … end) מומר קודם ל־w:fldSimple, כדי שהקריאה תטפל בשני הסוגים יחד.
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
+import { listCaptions } from '../../doc/captions.js'
 import { attr, child, word } from './parts.js'
+import { readSeq } from './captions.js'
+import { OWN_FIELD } from '../export/docxfields.js'
+import { BLOCK_MARK } from '../export/docxtoc.js'
+import { OWN_WORDS } from '../export/docxrefs.js'
+import { citeStyle } from '../../doc/sources.js'
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-const INLINE = /^(REF|NOTEREF|PAGEREF|XE)$/,
-  BLOCK = /^(TOC|INDEX)$/
-const fieldType = instr => (String(instr).trim().split(/\s+/)[0] || '').toUpperCase()
+const { cite: CITE, bib: BIB } = OWN_FIELD
+const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', CITE]),
+  BLOCK = new Set(['TOC', 'INDEX', BIB])
+const fieldType = instr => {
+  const [name = '', own] = String(instr).trim().split(/\s+/)
+  return name.toUpperCase() === 'ADDIN' && own?.startsWith('KTAVYA_') ? own : name.toUpperCase()
+}
+const ownData = instr => {
+  try {
+    return JSON.parse(instr.slice(instr.indexOf('{')))
+  } catch {
+    return {}
+  }
+}
 const isInternal = name => !name || name.startsWith('_') || /^[nr]_/.test(name)
 
 // קשרי הקישורים לכל חלק בנפרד (document / footnotes / endnotes) – המזהים (rId) של כל חלק עצמאיים
@@ -56,13 +74,13 @@ export function normalizeFields(root) {
   }
   for (const f of done) {
     const type = fieldType(f.instr)
-    if (!INLINE.test(type) && !BLOCK.test(type)) continue
+    if (!INLINE.has(type) && !BLOCK.has(type)) continue
     const p1 = paraOf(f.begin),
       p2 = paraOf(f.end)
     if (!p1 || !p2 || !f.begin.isConnected || !f.end.isConnected) continue
     const fld = doc.createElementNS(ns, 'w:fldSimple')
     fld.setAttributeNS(ns, 'w:instr', f.instr)
-    if (INLINE.test(type)) {
+    if (INLINE.has(type)) {
       if (f.begin.parentNode !== f.end.parentNode) continue
       // התוצאה (בין separate ל־end) נשמרת בתוך השדה – הטקסט האחרון של ההפניה
       let n = f.begin,
@@ -85,6 +103,10 @@ export function normalizeFields(root) {
     } else {
       if (p1.parentNode !== p2.parentNode) continue
       const np = doc.createElementNS(ns, 'w:p')
+      // המוליך שלפני מספר העמוד, והשורות של רשימת המקורות
+      const leader = Array.from(child(child(p1, 'pPr'), 'tabs')?.children || []).at(-1)
+      if (type === 'TOC' && leader) fld.setAttribute('ktLeader', attr(leader, 'leader') || 'none')
+      if (type === BIB) fld.setAttribute('ktRows', JSON.stringify(rowsBetween(p1, p2)))
       const sp = child(child(p2, 'pPr'), 'sectPr')
       if (sp) {
         const pp = doc.createElementNS(ns, 'w:pPr')
@@ -103,6 +125,41 @@ export function normalizeFields(root) {
       }
     }
   }
+  ownWords(root, ns)
+}
+
+/** "עמוד" שלפני ההפניה ו"לעיל" שאחריה נכתבו בסימנייה משלהם: הם חוזרים להיות חלק מההפניה */
+function ownWords(root, ns) {
+  for (const start of Array.from(root.getElementsByTagNameNS(ns, 'bookmarkStart'))) {
+    const name = attr(start, 'name') || '',
+      kind = ['word', 'rel'].find(k => name.startsWith(OWN_WORDS[k]))
+    if (!kind) continue
+    const id = attr(start, 'id'),
+      inside = []
+    let n = start.nextElementSibling
+    while (n && !(word(n, 'bookmarkEnd') && attr(n, 'id') === id)) {
+      inside.push(n)
+      n = n.nextElementSibling
+    }
+    const field = kind === 'word' ? n?.nextElementSibling : start.previousElementSibling
+    if (!n || !field || !word(field, 'fldSimple')) continue
+    field.setAttribute('kt-' + kind, '1')
+    for (const x of inside) x.remove()
+  }
+}
+
+function rowsBetween(first, last) {
+  const out = []
+  for (let n = first; n; n = n.nextSibling) {
+    if (word(n, 'p'))
+      out.push(
+        Array.from(n.getElementsByTagNameNS(n.namespaceURI, 't'))
+          .map(t => t.textContent)
+          .join('')
+      )
+    if (n === last) break
+  }
+  return out
 }
 
 const arg = (instr, sw) => {
@@ -111,9 +168,29 @@ const arg = (instr, sw) => {
 }
 const has = (instr, sw) => new RegExp('\\\\' + sw + '(\\s|$)').test(instr)
 
+// Word מפנה לחלק מהכיתוב לפי הטווח של הסימנייה; כאן – לפי הטקסט שהוא הציג. מחזיר אם משהו השתנה
+function captionShows(json, doc) {
+  const captions = new Map(listCaptions(doc, { styles: {} }).map(c => [c.id, c]))
+  let changed = false
+  const walk = j => {
+    const c = j.type === 'xref' && j.attrs.show === 'text' && captions.get(j.attrs.to),
+      shown = c && j.attrs.cache.trim()
+    if (c && (shown === c.num || shown === c.body)) {
+      j.attrs.show = shown === c.num ? 'num' : 'body'
+      changed = true
+    }
+    j.content?.forEach(walk)
+  }
+  if (captions.size) walk(json)
+  return changed
+}
+
 export class RefReader {
-  constructor(linkRels) {
+  /** @param {Map<string, Map<string, string>>} linkRels @param {any} ktMeta הגדרות רושם שבקובץ, אם יש */
+  constructor(linkRels, ktMeta) {
     this.rels = linkRels || new Map()
+    this.own = ktMeta?.refBlocks || {}
+    this.settings = ktMeta?.settings || {}
     this.bmTarget = new Map() // שם סימנייה → מזהה בלוק/ביאור
     this.user = [] // סימניות של המשתמש [{ name, target }]
     this.counts = { links: 0, xrefs: 0, index: 0 }
@@ -128,6 +205,11 @@ export class RefReader {
     if (!name || this.bmTarget.has(name)) return
     this.bmTarget.set(name, id)
     if (!isInternal(name)) this.user.push({ name: name.replace(/_/g, ' '), target: id })
+  }
+  /** הבלוק הצטרף לבלוק אחר (כיתוב לתמונה), והסימניות עוברות איתו */
+  moveTarget(from, to) {
+    for (const [name, id] of this.bmTarget) if (id === from) this.bmTarget.set(name, to)
+    for (const b of this.user) if (b.target === from) b.target = to
   }
   // סימניות שצמודות לציון ביאור (לפני הריצה של הציון) → מזהה הביאור
   noteRefBookmarks(run, noteId) {
@@ -165,20 +247,32 @@ export class RefReader {
       return schema.nodes.index_entry.create({
         term: term.trim(),
         sub: sub.join(':').trim() || null,
-        see: see ? see.replace(/^ראה\s+/, '') : null
+        see: see ? see.replace(/^ראה\s+/, '') : null,
+        bold: has(instr, 'b'),
+        italic: has(instr, 'i')
       })
+    }
+    if (type === 'SEQ') return readSeq(instr, f.textContent)
+    if (type === CITE) {
+      const { src, page } = ownData(instr)
+      return src ? schema.nodes.cite.create({ src, page: page || '', cache: f.textContent }) : null
     }
     if (!/^(REF|NOTEREF|PAGEREF)$/.test(type)) return null
     const bm = (instr.trim().split(/\s+/)[1] || '').replace(/"/g, '')
     if (!bm) return null
     this.counts.xrefs++
-    const show =
-      type === 'PAGEREF'
-        ? 'page'
-        : type === 'NOTEREF' || has(instr, 'r') || has(instr, 'n') || has(instr, 'w')
-          ? 'num'
-          : 'text'
-    return schema.nodes.xref.create({ to: '__bm:' + bm, show, cache: show === 'page' ? '' : f.textContent })
+    const part = /^_Ref([nb])_/.exec(bm)?.[1], // הפניה לכיתוב (docxrefs.js partBookmark)
+      numbered = type === 'NOTEREF' || part === 'n' || has(instr, 'r') || has(instr, 'n') || has(instr, 'w'),
+      place = has(instr, 'p'),
+      show = type === 'PAGEREF' ? 'page' : numbered ? 'num' : place ? 'dir' : part ? 'body' : 'text'
+    return schema.nodes.xref.create({
+      to: '__bm:' + bm,
+      show,
+      cache: show === 'page' ? '' : f.textContent,
+      rel: (place && show !== 'dir') || f.hasAttribute('kt-rel'),
+      word: f.hasAttribute('kt-word'),
+      link: has(instr, 'h')
+    })
   }
   // פסקה שכולה שדה TOC / INDEX → בלוק. prev = הפסקה הקודמת (כותרת בסגנון TOC Heading / index heading)
   blockField(p, prevTitle) {
@@ -186,19 +280,34 @@ export class RefReader {
     if (kids.length !== 1 || !word(kids[0], 'fldSimple')) return null
     const instr = attr(kids[0], 'instr') || '',
       type = fieldType(instr)
-    if (!BLOCK.test(type)) return null
+    if (!BLOCK.has(type)) return null
+    const own = this.own[prevTitle?.own] || {}
+    if (type === BIB) {
+      const [title = '', ...cache] = JSON.parse(kids[0].getAttribute('ktRows') || '[]'),
+        { all, style } = ownData(instr)
+      if (style && style !== citeStyle({ settings: this.settings })) this.settings.citeStyle = style
+      return schema.nodes.bib_block.create({ id: newId(), title, all: all === true, cache })
+    }
     if (type === 'TOC') {
       const o = arg(instr, 'o'),
         depth = o ? Math.min(4, Math.max(1, +(o.split('-')[1] || 2))) : 2
+      const c = arg(instr, 'c'),
+        leader = { hyphen: 'dash', underscore: 'line', middleDot: 'dot' }[kids[0].getAttribute('ktLeader') || '']
       return schema.nodes.toc.create({
+        ...own,
+        ...(leader && !own.leader ? { leader: leader === 'dot' ? null : leader } : {}),
+        ...(c ? { of: c.replace(/_/g, ' ') } : {}),
         id: newId(),
         depth,
         title: prevTitle?.text ?? 'תוכן העניינים',
         pages: !has(instr, 'n'),
-        dots: arg(instr, 'p') == null
+        dots: arg(instr, 'p') == null && kids[0].getAttribute('ktLeader') !== 'none'
       })
     }
     return schema.nodes.index_block.create({
+      ...own,
+      letters: arg(instr, 'h') != null,
+      runin: has(instr, 'r'),
       id: newId(),
       cols: Math.min(3, Math.max(1, +(arg(instr, 'c') || 2))),
       title: prevTitle?.text ?? 'מפתח עניינים',
@@ -208,10 +317,12 @@ export class RefReader {
   // פסקת כותרת של תוכן עניינים / מפתח (מדולגת; הכותרת עוברת לבלוק)
   titleOf(p, styleName) {
     if (!/^(TOC ?Heading|index heading)$/i.test(styleName || '')) return null
-    const seif = Array.from(p.getElementsByTagNameNS(p.namespaceURI, 'bookmarkStart')).some(b =>
-      (attr(b, 'name') || '').startsWith('_ktixseif')
-    )
-    return { text: p.textContent.trim(), seif }
+    const marks = Array.from(p.getElementsByTagNameNS(p.namespaceURI, 'bookmarkStart')).map(b => attr(b, 'name') || '')
+    return {
+      text: p.textContent.trim(),
+      seif: marks.some(m => m.startsWith('_ktixseif')),
+      own: marks.find(m => m.startsWith(BLOCK_MARK))?.slice(BLOCK_MARK.length)
+    }
   }
   // אחרי בניית המסמך: הפניות וקישורים פנימיים לפי הסימניות → מזהי היעדים
   resolve(doc) {
@@ -229,7 +340,8 @@ export class RefReader {
     }
     const j = doc.toJSON()
     walk(j)
-    return schema.nodeFromJSON(j)
+    const out = schema.nodeFromJSON(j)
+    return captionShows(j, out) ? schema.nodeFromJSON(j) : out
   }
   bookmarks() {
     return this.user.map(b => ({ id: newId('bm'), target: b.target, name: b.name }))

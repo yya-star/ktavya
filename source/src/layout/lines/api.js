@@ -24,7 +24,7 @@ import { catchwords } from './catchword.js'
 import { unsupported, notSupported, hasSides } from './support.js'
 import { SideNotes } from './side.js'
 import { PageWindow, startAt } from './window.js'
-import { tocLevel } from '../../doc/outlinelevel.js'
+import { tocEntries } from '../../doc/tocentries.js'
 import { borderJoins } from '../../doc/borderjoin.js'
 import { collectIndex } from '../../doc/indexdata.js'
 
@@ -78,9 +78,7 @@ export async function layoutLines(doc, meta, root, opts) {
   const num = computeNumbering(doc, meta),
     blocks = doc.children,
     has = type => blocks.some(n => n.type.name === type),
-    toc = has('toc')
-      ? blocks.filter(tocLevel).map(n => ({ id: n.attrs.id, level: tocLevel(n), text: n.textContent }))
-      : [],
+    toc = tocEntries(doc, meta, num),
     index = has('index_block') ? collectIndex(doc, meta) : []
   const ctx = {
     doc,

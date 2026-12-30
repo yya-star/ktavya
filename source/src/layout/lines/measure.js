@@ -16,7 +16,7 @@ const SHRINK = 0.2
 export const SHRINK_SPARE = 0.02
 /** כמה אפשר לחסוך בשורה שיש בה count רווחים, והצר שבהם least */
 export const shrinkRoom = (count, least) => (count ? count * (least * SHRINK - SHRINK_SPARE) : 0)
-const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
+const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'capno', 'cite', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
 const SPACE = /[ \t\n\r]/
 /** מקף אופציונלי: לא נראה באמצע השורה, ובסופה מצויר מקף. הרוחב של המקף הזה הוא hyphen של הקטע */
 export const SOFT_HYPHEN = '\u00ad'

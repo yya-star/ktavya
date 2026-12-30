@@ -14,7 +14,7 @@ export function pictureMenu(shaped, items) {
   return [
     ...items(shaped ? 'object_edit' : 'image_replace', 'image_save'),
     '-',
-    ...items('image_caption', 'image_alt'),
+    ...items('caption_add', 'image_caption', 'image_alt'),
     '-',
     sub('סיבוב והיפוך', 'image_rotate_right', 'image_rotate_left', 'image_flip_h', 'image_flip_v'),
     sub('סידור התמונה', ...ARRANGE),

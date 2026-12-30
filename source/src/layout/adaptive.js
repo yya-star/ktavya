@@ -15,7 +15,7 @@ import { FootLayout } from './flow/footlayout.js'
 import { GroupLayout } from './flow/grouplayout.js'
 import { BandLayout } from './flow/bandlayout.js'
 import { PageFinish } from './flow/pagefinish.js'
-import { tocLevel } from '../doc/outlinelevel.js'
+import { tocEntries as entriesOf } from '../doc/tocentries.js'
 import { ImageFigure } from '../editor/figure.js'
 import { justifyPages } from './justify.js'
 import { fillRefPages } from './refpages.js'
@@ -47,11 +47,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   const sectionFor = new Map(sections.flatMap(s => s.systems.map(id => [id, s])))
   const sys = id => meta.systems.find(s => s.id === id) || {}
   const num = computeNumbering(doc, meta),
-    tocEntries = []
-  doc.forEach(n => {
-    const lv = tocLevel(n)
-    if (lv) tocEntries.push({ id: n.attrs.id, level: lv, text: n.textContent })
-  }) // גם פסקה עם רמת חלוקה
+    tocEntries = entriesOf(doc, meta, num)
   const ser = makeSerializer({
     meta,
     num,

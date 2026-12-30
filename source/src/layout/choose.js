@@ -4,7 +4,7 @@ import { layoutDocument as previousEngine } from './engine/api.js'
 import { makeSerializer } from './engine/serialize.js'
 import { geometry } from './engine/measure.js'
 import { pageNumText, pageLabel } from './engine/pages.js'
-import { writeRefPages } from './refpages.js'
+import { writePageRef, writeRefPages } from './refpages.js'
 import { typeset } from './typography.js'
 import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { userPrefs } from '../ctx/prefs.js'
@@ -16,7 +16,7 @@ const serializer = ctx => {
     { xref } = ser.nodes
   ser.nodes.xref = node => {
     const spec = xref(node)
-    if (node.attrs.show === 'page') spec.dom.textContent = ctx.refs.get(node.attrs.to || '') ?? spec.dom.textContent
+    if (node.attrs.show === 'page') writePageRef(spec.dom, ctx.refs.get(node.attrs.to || '') ?? '000')
     return spec
   }
   return ser

@@ -32,7 +32,9 @@ import { readTableLook } from './tablelook.js'
 import { lean } from './tablelean.js'
 import { inked } from '../export/docxtablelook.js'
 import { sectionReader } from './sections.js'
-import { listReader, mergeCaptions } from './lists.js'
+import { listReader } from './lists.js'
+import { joinChapter, mergeCaptions } from './captions.js'
+import { readNoteProps } from '../export/docxnoteprops.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
@@ -58,7 +60,7 @@ export async function readDocx(buffer, opts = {}) {
     : null
   const serializer = WM ? new XMLSerializer() : null
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
-  const RR = WM ? null : new RefReader(await readLinkRels(read))
+  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta)
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
   // הערות מגיה (comments.xml)
   const CR = WM ? null : await readComments(read, ktMeta)
@@ -272,6 +274,7 @@ export async function readDocx(buffer, opts = {}) {
         textW,
         roomAt,
         objects,
+        caps: ktMeta?.caps,
         own: !!ktMeta,
         xmlOf,
         inline,
@@ -332,6 +335,7 @@ export async function readDocx(buffer, opts = {}) {
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
       const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      const mark = WM ? null : ownMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
       while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
         const rest = content[0].text.replace(/^\s+/, '')
@@ -344,12 +348,29 @@ export async function readDocx(buffer, opts = {}) {
       const rStyle = attr(child(child(node.parentNode, 'rPr'), 'rStyle'), 'val')
       const sys = systemOf([pStyle, rStyle], foot ? 's4' : 's5')
       bySys[sys] = (bySys[sys] || 0) + 1
-      const nn = schema.nodes.note.create({ id: newId(), sys }, content)
+      const nn = schema.nodes.note.create({ id: newId(), sys, mark }, content)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
       if (W && word(node.parentNode, 'r')) W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode)]
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+  }
+  // הערה עם סימן משלה: הסימן כתוב אחרי הציון, ושוב בתחילת ההערה
+  function ownMark(node, content) {
+    if (!['1', 'true', 'on'].includes(attr(node, 'customMarkFollows') || '')) return null
+    let mark = ''
+    for (let n = node.nextElementSibling; n; n = n.nextElementSibling)
+      if (word(n, 't')) {
+        mark += n.textContent
+        n.textContent = ''
+      }
+    mark = mark.trim().slice(0, 10)
+    const first = content[0]
+    if (mark && first?.isText && first.text.startsWith(mark)) {
+      const rest = first.text.slice(mark.length)
+      content.splice(0, 1, ...(rest ? [schema.text(rest, first.marks)] : []))
+    }
+    return mark || null
   }
   function simpleTable(table) {
     const rows = Array.from(table.children).filter(n => word(n, 'tr'))
@@ -534,7 +555,7 @@ export async function readDocx(buffer, opts = {}) {
             content = [schema.text(pendingDrop.text), ...content]
             pendingDrop = null
           }
-          const p = schema.nodes.paragraph.create(attrs, content)
+          const p = schema.nodes.paragraph.create(attrs, joinChapter(content))
           if (wordStyle && !WM) wordStyles.set(attrs.id, wordStyle)
           if (caption) captions.add(p)
           if (num) numInfo.set(p, num)
@@ -585,7 +606,9 @@ export async function readDocx(buffer, opts = {}) {
     })
   }
   if (WM) WR.warnAbout(body, main, read)
-  const content = WM ? WR.joinImageCaptions(blocks(body)) : LR.groupLists(mergeCaptions(blocks(body), captions))
+  const content = WM
+    ? WR.joinImageCaptions(blocks(body))
+    : LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to)))
   if (!WM) {
     const fb = S.firstBreak()
     if (fb) content.unshift(fb)
@@ -598,6 +621,7 @@ export async function readDocx(buffer, opts = {}) {
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const noteProps = sect ? readNoteProps(sect, child, attr) : null
   const page = sect ? pageGeometry(sect, warnings, mirror) : null
   const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
   if (addedSystems.length)
@@ -613,6 +637,7 @@ export async function readDocx(buffer, opts = {}) {
     page,
     tabStop,
     footCols,
+    noteProps,
     decor,
     systems,
     ktMeta,

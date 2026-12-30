@@ -35,7 +35,7 @@ addTab(makeTab(ex.doc, ex.meta))
 await wait(800)
 const base = app.view.state.doc
 const reset = () => {
-  for (const d of document.querySelectorAll('.dlg-back')) d.remove()
+  for (const d of document.querySelectorAll('.dlg-back,.float-panel')) d.remove()
   for (const d of document.querySelectorAll('.menu,.dropdown,.palette-back,.ctxmenu')) d.remove()
   if (app.notePanel && app.notePanel.close)
     try {

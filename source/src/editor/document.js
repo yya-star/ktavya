@@ -128,11 +128,7 @@ export class DocumentEditor {
           import('../ui/dialogs/refs.js').then(m => m.tocDialog(nodePos))
           return true
         }
-        if (node.type.name === 'xref' || node.type.name === 'index_entry') {
-          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)))
-          import('../ui/dialogs/refs.js').then(m => (node.type.name === 'xref' ? m.xrefDialog() : m.indexEntryDialog()))
-          return true
-        }
+        if (openField(view, node, nodePos)) return true
         if (node.type.name === 'section_break') {
           import('../ui/dialogs/section.js').then(m => m.sectionDialog(nodePos))
           return true

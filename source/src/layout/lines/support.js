@@ -9,13 +9,14 @@ const BLOCKS = new Set([
   'bullet_list',
   'blockquote',
   'toc',
+  'bib_block',
   'index_block',
   'title_page',
   'page_break',
   'section_break',
   'column_break'
 ])
-const INLINE = new Set(['text', 'hard_break', 'xref', 'index_entry', 'word_object'])
+const INLINE = new Set(['text', 'hard_break', 'xref', 'seq', 'cite', 'index_entry', 'word_object'])
 const PLACES = new Set(['bottom', 'margin', 'end', 'inline'])
 
 // תבניות שבהן שני פירושים עומדים בצדי הגוף (around.js)

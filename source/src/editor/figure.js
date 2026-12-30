@@ -1,6 +1,7 @@
 // @ts-check
 // תמונה בחיבור: צורת התצוגה המשותפת לעורך, לעמודים ולייצוא HTML,
 // וקריאת קובץ תמונה (הקטנה של תמונה גדולה מאוד, ומידות טבעיות לחיתוך).
+import { cleanCap } from '../doc/captions.js'
 import { cleanPicture, describe, hasLook, pictureBox, usedLook } from './picturefx.js'
 
 export const IMAGE_DEFAULTS = {
@@ -79,7 +80,13 @@ export class ImageFigure {
         ['img', { src: a.src, alt, draggable: 'false' }]
       ]
     }
-    return a.caption ? ['figure', attrs, box, ['figcaption', {}, a.caption]] : ['figure', attrs, box]
+    if (!a.caption) return ['figure', attrs, box]
+    if (!a.cap) return ['figure', attrs, box, ['figcaption', {}, a.caption]]
+    const caption = ['figcaption', { class: 'doc-font' }, a.caption]
+    attrs['data-cap'] = JSON.stringify(a.cap)
+    if (!a.cap.above) return ['figure', attrs, box, caption]
+    attrs.class += ' cap-above'
+    return ['figure', attrs, caption, box]
   }
 
   // התמונה המלאה, מוזזת ומוגדלת כך שרק החלק שלא נחתך נמצא בתיבה
@@ -114,6 +121,9 @@ export class ImageFigure {
       const w = parseFloat(fig.getAttribute('data-w') || fig.style.width)
       if (w) out.width = w
       out.caption = fig.querySelector('figcaption')?.textContent || ''
+      try {
+        out.cap = cleanCap(JSON.parse(fig.getAttribute('data-cap') || 'null'))
+      } catch {}
       try {
         Object.assign(out, cleanPicture(JSON.parse(fig.getAttribute('data-pic') || '{}')))
       } catch {}

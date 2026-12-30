@@ -3,6 +3,7 @@ import { docState } from '../../../ctx/doc.js'
 import { moduleOn } from '../../../app/modules.js'
 import { def } from '../../../commands/registry.js'
 import { DECOR_ICONS } from '../../decoricons.js'
+import { REF_ICONS } from '../../reficons.js'
 
 // אותו חלון ואותן פעולות, עם תחום ברירת מחדל מפורש.
 def(
@@ -32,6 +33,31 @@ const PICTURE_MORE = [
 // סידור הסרגל: מעט לשוניות, קבוצות ברורות, כל כפתור עם שם.
 // פעולות נדירות נמצאות בתפריטים נפתחים (▾) ובפלטת הפקודות (F2).
 const M = (menu, icon, items, big = true) => ({ menu, icon, items, big })
+const TOC_TEXT = {
+  ...M(
+    'הוספת טקסט',
+    REF_ICONS.level,
+    ['toc_level_1', 'toc_level_2', 'toc_level_3', 'toc_level_4', '-', 'toc_level_0'],
+    false
+  ),
+  named: true,
+  mid: 'ref_contents/הוספת טקסט'
+}
+const FREE_CAPTIONS = {
+  ...M('כיתוב חופשי', '', ['image_caption', 'figures_list'], false),
+  named: true,
+  mid: 'ref_fig/כיתוב חופשי'
+}
+export const NOTE_NUMBERS = {
+  ...M(
+    'מספור והמרה',
+    REF_ICONS.noteformat,
+    ['footnote_dialog', 'note_mark', '-', 'notes_to_end', 'notes_to_foot'],
+    false
+  ),
+  named: true,
+  mid: 'ref_notes/מספור'
+}
 export const RIBBON = [
   {
     id: 'file',
@@ -566,12 +592,24 @@ export const RIBBON = [
     id: 'references',
     name: 'הפניות',
     groups: [
-      { id: 'ref_contents', name: 'תוכן עניינים', items: ['toc:big', 'toc_options:lbl'] },
-      { id: 'ref_notes', name: 'הערות וביאורים', items: ['@notes', 'note_prev', 'note_next', 'view_notes:lbl'] },
+      {
+        id: 'ref_contents',
+        name: 'תוכן עניינים',
+        items: ['toc:big', TOC_TEXT, 'toc_update:lbl', 'toc_options:lbl', 'toc_remove:lbl']
+      },
+      {
+        id: 'ref_notes',
+        name: 'הערות וביאורים',
+        items: ['@notes', 'note_prev', 'note_next', NOTE_NUMBERS, 'view_notes:lbl']
+      },
       { id: 'ref_cross', name: 'קישורים והפניות', items: ['xref:big', 'bookmarks:lbl', 'link:lbl'] },
-      { id: 'ref_fig', name: 'כיתובים ואיורים', items: ['image_caption:lbl', 'figures_list:lbl'] },
+      { id: 'ref_fig', name: 'כיתובים ואיורים', items: ['caption_add:big', 'figures_toc:lbl', FREE_CAPTIONS] },
       { id: 'ref_index', name: 'מפתח עניינים', items: ['index_mark:lbl', 'index_insert:lbl'] },
-      { id: 'ref_sources', name: 'ביבליוגרפיה', items: ['sources_list:big'] }
+      {
+        id: 'ref_sources',
+        name: 'ביבליוגרפיה',
+        items: ['cite_insert:big', 'sources_manage:lbl', 'bib_insert:lbl', 'sources_list:lbl']
+      }
     ]
   },
   {

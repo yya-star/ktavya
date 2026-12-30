@@ -74,7 +74,7 @@ export function labelIndent({ letters, gap, hang, turned, run }, wrap) {
  * מעט יחידות לפני החיתוך ואחריו. null – הבלוק לא נחתך */
 export function rowsOf(node, el) {
   const kind = node.type.name
-  if (kind === 'toc') {
+  if (kind === 'toc' || kind === 'bib_block') {
     const list = [...el.children].map(c => [c])
     return list.length > 4 ? { path: [el], list, head: 0, least: 3, rest: 2 } : null
   }

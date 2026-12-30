@@ -2,6 +2,7 @@
 // נבנה על הסידור הקבוע (places.js): אותם מזהים של קבוצות ותפריטים, כך שעריכה אישית נשמרת בכל הסידורים.
 import { TORANI_ICONS } from './toraniicons.js'
 import { TABLE_GROUPS, TABLE_LAYOUT } from './tablegroups.js'
+import { NOTE_NUMBERS } from './tabs.js'
 
 const M = (menu, icon, items, mid) => ({ menu, icon, items, big: false, named: true, mid })
 
@@ -209,7 +210,7 @@ export const GROUPS = {
   },
   ref_notes: {
     name: 'הערות שוליים',
-    items: ['@notefoot', '@noteend', 'note_prev:lbl', 'note_next:lbl', 'view_notes:lbl']
+    items: ['@notefoot', '@noteend', NOTE_NUMBERS, 'note_prev:lbl', 'note_next:lbl', 'view_notes:lbl']
   }
 }
 
@@ -331,6 +332,7 @@ export const LABELS = {
   text_tools: 'כלי טקסט',
   orphans: 'מנותקות',
   brackets: 'עיצוב סוגריים',
+  sources_list: 'רשימה חופשית',
   help: 'מדריך למתחילים',
   tour: 'סיור קצר',
   palette: 'חיפוש פעולה',

@@ -2,6 +2,7 @@
 // or crop changes. Drawing IDs are distinct even when the pixels are shared.
 import { wordImages } from '../../io/export/docximages.js'
 import { X } from '../../io/export/xmlesc.js'
+import { captionParagraph } from '../../io/export/docxfields.js'
 
 function catalog(files, relationships) {
   const bySize = new Map()
@@ -22,7 +23,7 @@ function catalog(files, relationships) {
 
 export function documentPictures(page, { files, text, freeRel, freeDrawing, media, rels }) {
   let sources
-  const caption = value => '<w:r><w:t xml:space="preserve">' + X(value) + '</w:t></w:r>'
+  const run = value => '<w:r><w:t xml:space="preserve">' + X(value) + '</w:t></w:r>'
   function allocate(bytes, type) {
     sources ??= catalog(files, text('word/_rels/document.xml.rels'))
     for (const { data, rid, name } of sources.get(bytes.length) || []) {
@@ -37,5 +38,5 @@ export function documentPictures(page, { files, text, freeRel, freeDrawing, medi
     )
     return { id: freeDrawing(), name, rid }
   }
-  return wordImages(page, caption, { allocate })
+  return wordImages(page, run, { allocate }, n => captionParagraph(n.attrs, run))
 }

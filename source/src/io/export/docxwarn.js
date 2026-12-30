@@ -38,6 +38,16 @@ export function docxRisks(doc, meta, modes = {}) {
   if (asFoot.length > 1)
     out.push(`ב־Word יש סדרת הערות שוליים אחת: ${asFoot.map(s => s.name).join(', ')} – ימוספרו יחד.`)
   if (asEnd.length > 1) out.push(`ב־Word יש סדרת הערות סיום אחת: ${asEnd.map(s => s.name).join(', ')} – ימוספרו יחד.`)
+  const perHeading = [...asFoot, ...asEnd].filter(s => /^h\d/.test(s.reset || ''))
+  if (perHeading.length)
+    out.push(
+      `ב־Word אין מספור הערות שמתחיל מחדש בכל כותרת: ${perHeading.map(s => s.name).join(', ')} – ימוספרו ברצף. אפשר לבחור "בכל מקטע".`
+    )
+  let floating = 0
+  doc.descendants(n => {
+    if (n.type.name === 'image' && n.attrs.cap && n.attrs.wrap === 'around') floating++
+  })
+  if (floating) out.push('כיתוב ממוספר של תמונה שהטקסט עוטף אותה נשמר ב־Word כטקסט חלופי, ולא יופיע ברשימת האיורים שם.')
   const H = meta.styles?.heading || {},
     cs = meta.layout?.chapterStart
   if (

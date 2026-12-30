@@ -9,6 +9,10 @@ import { docCSS } from '../../doc/docstyles.js'
 import { tableDOM } from '../../doc/tablesize.js'
 import { escapeHtml } from '../../util.js'
 import { describe } from '../../editor/picturefx.js'
+import { tocDOM } from '../../doc/toclook.js'
+import { entriesFor } from '../../doc/tocentries.js'
+import { indexDOM } from '../../doc/indexdom.js'
+import { linkRefs, REFS_CSS, textRefs } from './reftext.js'
 
 // ייצוא: HTML, טקסט, Markdown, Word (DOCX)
 
@@ -25,7 +29,8 @@ export function notesBySystem(doc, meta) {
 
 // ---------- HTML ----------
 export function exportHTML(doc, meta, opts = {}) {
-  const { num, byId, groups } = notesBySystem(doc, meta)
+  const { num, byId, groups } = notesBySystem(doc, meta),
+    refs = textRefs(doc, meta, num)
   const nodes = DOMSerializer.nodesFromSchema(schema)
   let ser
   ser = new DOMSerializer(
@@ -47,7 +52,9 @@ export function exportHTML(doc, meta, opts = {}) {
         contentDOM.append(ser.serializeFragment(node.content))
         return { dom }
       },
-      table: node => tableDOM(node, ser)
+      table: node => tableDOM(node, ser),
+      toc: node => ({ dom: tocDOM(node.attrs, entriesFor(node.attrs, refs.entries)) }),
+      index_block: node => ({ dom: indexDOM(node.attrs, refs.terms()) })
     },
     DOMSerializer.marksFromSchema(schema)
   )
@@ -75,6 +82,7 @@ export function exportHTML(doc, meta, opts = {}) {
     }
     body.append(sec)
   }
+  linkRefs(body, refs)
   const css =
     docCSS(meta, '.ky-doc') +
     `
@@ -95,23 +103,25 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc table{border-collapse:collapse;width:100%;margin:.5em 0;table-layout:fixed}.ky-doc :is(td,th){border:1px solid #999;padding:3px 6px;vertical-align:top}.ky-doc :is(td,th) p{margin:0;text-align:start}
 .ky-doc table[data-borders=outer]{border:1px solid #999}.ky-doc table:is([data-borders=outer],[data-borders=none]) :is(td,th){border:none}
 .ky-doc table[data-borders=inner]{border-style:hidden}.ky-doc table[data-borders=horiz]{border-inline-style:hidden}.ky-doc table[data-borders=horiz] :is(td,th){border-inline:none}
-.ky-doc table[data-align=center]{margin-inline:auto}.ky-doc table[data-align=end]{margin-right:auto}`
+.ky-doc table[data-align=center]{margin-inline:auto}.ky-doc table[data-align=end]{margin-right:auto}` +
+    REFS_CSS
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(meta.title)}</title><style>${css}</style></head><body>${body.outerHTML}</body></html>`
 }
 
 // ---------- טקסט ----------
-function inlineText(node, num, opts) {
+function inlineText(node, num, refs) {
   let s = ''
   node.forEach(c => {
     if (c.isText) s += c.text
     else if (c.type.name === 'note') {
       const l = num.labels.get(c.attrs.id)
-      s += opts.md ? `[^${encodeURIComponent(c.attrs.id)}]` : l && l.mark ? l.mark : ''
+      s += l && l.mark ? l.mark : ''
     } else if (c.type.name === 'hard_break') s += '\n'
+    else s += refs.inline(c) ?? ''
   })
   return s
 }
-function mdInline(node, num) {
+function mdInline(node, num, refs) {
   let s = ''
   node.forEach(c => {
     if (c.isText) {
@@ -121,12 +131,15 @@ function mdInline(node, num) {
       s += t
     } else if (c.type.name === 'note') s += `[^${encodeURIComponent(c.attrs.id)}]`
     else if (c.type.name === 'hard_break') s += '  \n'
+    else s += refs.inline(c) ?? ''
   })
   return s
 }
 
 export function exportText(doc, meta, md = false) {
-  const { num, byId, groups } = notesBySystem(doc, meta)
+  const { num, byId, groups } = notesBySystem(doc, meta),
+    refs = textRefs(doc, meta, num),
+    lineOf = node => (md ? mdInline(node, num, refs) : inlineText(node, num, refs))
   const out = []
   const ll = listLabels(doc)
   let li = 0
@@ -134,15 +147,11 @@ export function exportText(doc, meta, md = false) {
     const t = n.type.name
     if (t === 'heading') {
       const pre = num.heads.get(n.attrs.id)
-      out.push(
-        (md ? '#'.repeat(n.attrs.level) + ' ' : '') +
-          (pre ? pre + ' ' : '') +
-          (md ? mdInline(n, num) : inlineText(n, num, {}))
-      )
+      out.push((md ? '#'.repeat(n.attrs.level) + ' ' : '') + (pre ? pre + ' ' : '') + lineOf(n))
       out.push('')
     } else if (t === 'paragraph') {
       const sn = num.paras && num.paras.get(n.attrs.id)
-      out.push((sn ? sn + ' ' : '') + (md ? mdInline(n, num) : inlineText(n, num, {})))
+      out.push((sn ? sn + ' ' : '') + lineOf(n))
       out.push('')
     } else if (t === 'ordered_list' || t === 'bullet_list') {
       n.forEach(item => {
@@ -151,9 +160,7 @@ export function exportText(doc, meta, md = false) {
         item.forEach((c, o, i) => {
           if (i === 0 && c.type.name === 'paragraph')
             out.push(
-              '  '.repeat(depth) +
-                (md ? (info?.list.spec.fmt === 'bullet' ? '- ' : '1. ') : lab + ' ') +
-                (md ? mdInline(c, num) : inlineText(c, num, {}))
+              '  '.repeat(depth) + (md ? (info?.list.spec.fmt === 'bullet' ? '- ' : '1. ') : lab + ' ') + lineOf(c)
             )
           else block(c, depth + 1)
         })
@@ -168,7 +175,7 @@ export function exportText(doc, meta, md = false) {
           const parts = []
           cell.descendants(child => {
             if (!child.isTextblock) return true
-            parts.push(md ? mdInline(child, num) : inlineText(child, num, {}))
+            parts.push(lineOf(child))
             return false
           })
           const text = parts.join(md ? '<br>' : ' ')
@@ -182,6 +189,12 @@ export function exportText(doc, meta, md = false) {
     else if (t === 'image') {
       const about = describe(n.attrs)
       out.push(about ? '[תמונה: ' + about + ']' : '[תמונה]')
+    } else {
+      const auto = refs.block(n)
+      if (!auto) return
+      if (auto.title) out.push((md ? '## ' : '') + auto.title, '')
+      for (const { text, depth } of auto.rows) out.push('  '.repeat(depth) + (md ? '- ' : '') + text)
+      out.push('')
     }
   }
   doc.forEach(n => block(n))
@@ -190,7 +203,7 @@ export function exportText(doc, meta, md = false) {
     out.push('', md ? '## ' + g.sys.name : '==== ' + g.sys.name + ' ====', '')
     for (const id of g.ids) {
       const l = num.labels.get(id)
-      const content = md ? mdInline(byId.get(id), num) : inlineText(byId.get(id), num, {})
+      const content = lineOf(byId.get(id))
       out.push(md ? `[^${encodeURIComponent(id)}]: ${content}` : `${l.label || '*'} ${content}`)
       if (md) out.push('')
     }

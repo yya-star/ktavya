@@ -15,16 +15,6 @@ export function buildPages(meta, M, pages, container, opts = {}) {
   const style = document.createElement('style')
   style.textContent = shownCSS(meta)
   container.append(style)
-  // מספרי עמודים לתוכן העניינים
-  const headPage = new Map()
-  for (const h of M.heads) {
-    const i = pages.findIndex(p => h.top >= p.y0 - 0.5 && h.top < p.y1 - 0.5)
-    if (i >= 0) headPage.set(h.id, i)
-  }
-  M.body.querySelectorAll('.tocp').forEach(t => {
-    const i = headPage.get(t.dataset.target)
-    t.textContent = i != null ? pageLabel(meta, i) : ''
-  })
   const out = []
   pages.forEach((pg, i) => {
     const geom = geometry(meta, i)

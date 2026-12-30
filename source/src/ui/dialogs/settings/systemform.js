@@ -2,6 +2,7 @@
 // כל ההגדרות של מערכת אחת במקום אחד: שם ותפקיד, הציון בגוף ובהערה, מספור, פסקת ההערה, המפריד.
 import { el, MARK_FORMATS } from '../../../util.js'
 import { RULE_STYLES, setRuleStyle } from '../../../doc/notelook.js'
+import { RESETS, setStart } from '../../../doc/notenumbers.js'
 import { roomForSide } from '../../../doc/notetypes.js'
 import { ROLES, renameSystem, noteColsOf } from '../../../doc/model.js'
 import { userPrefs } from '../../../ctx/prefs.js'
@@ -18,12 +19,6 @@ export const EDIT_MODES = [
   ['inline', 'בזרימה'],
   ['paragraph', 'מתחת לפסקה'],
   ['panel', 'חלונית בתחתית החלון']
-]
-const RESETS = [
-  ['none', 'רציף בכל החיבור'],
-  ['h1', 'מתחיל מחדש בכל כותרת 1'],
-  ['h2', 'מתחיל מחדש בכל כותרת 2'],
-  ['h3', 'מתחיל מחדש בכל כותרת 3']
 ]
 /** @type {Array<[string, string, number, number, number]>} */
 const RULE_DIMS = [
@@ -309,6 +304,20 @@ export function systemForm(meta, s, changed, redraw, organized = false) {
         s.reset = v
         changed()
       })
+    ),
+    ...field(
+      'start',
+      'המספר הראשון',
+      num(
+        s.start || 1,
+        v => {
+          setStart(s, v)
+          changed()
+        },
+        1,
+        1,
+        9999
+      )
     ),
     ...field(
       'indent',

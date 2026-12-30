@@ -1,6 +1,6 @@
 // @ts-check
 import { wordRuns } from './docxRuns.js'
-import { noteSide } from '../../doc/notelook.js'
+import { wordKind } from '../../doc/notenumbers.js'
 import { writeTable } from './docxtable.js'
 import { lookStyles } from './docxtablelook.js'
 // ייצוא DOCX (exportDOCX ומאפייני ריצה): גוף המסמך – ריצות, פסקאות, בלוקים, מקטעים, הערות שוליים/סיום.
@@ -11,6 +11,9 @@ import { exportTree } from './notePlan.js'
 import { notesBySystem } from './text.js'
 import { bodyCols, colsActive } from '../../doc/sections.js'
 import { wordRefs } from './docxrefs.js'
+import { captionParagraph, citeField, seqField, xeField } from './docxfields.js'
+import { isCaptionPara } from '../../doc/captions.js'
+import { notePropsXml } from './docxnoteprops.js'
 import { wordComments } from './docxcomments.js'
 import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
@@ -48,9 +51,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   const { num, byId, groups } = notesBySystem(doc, meta)
   const modeOf = sid => {
     if (mode[sid]) return mode[sid]
-    const s = meta.systems.find(s => s.id === sid) || {},
-      r = s.role
-    return r === 'foot' || noteSide(s) ? 'footnote' : r === 'end' ? 'endnote' : r === 'side' ? 'inline' : 'end'
+    return wordKind(meta, meta.systems.find(s => s.id === sid) || {})
   }
   const refs = wordRefs(doc, meta) // קישורים, סימניות, הפניות, מפתח ותוכן עניינים
   const comments = wordComments(doc, meta) // הערות מגיה
@@ -74,6 +75,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   function inline(node, extra = {}, leadTo = 0, leadEx = null) {
     let out = ''
     let pos = 0
+    const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
       const isLead = pos < leadTo
       const ex = isLead ? leadEx || { ...extra, bold: true } : extra
@@ -88,12 +90,23 @@ export function exportDOCX(doc, meta, opts = {}) {
         out += link ? refs.hyperlink(link, runs) : runs
       } else if (c.type.name === 'hard_break') out += '<w:r><w:br/></w:r>'
       else if (c.type.name === 'xref') out += refs.xref(c, t => textRun(t, c.marks, ex))
-      else if (c.type.name === 'index_entry') out += refs.xe(c)
+      else if (c.type.name === 'seq') out = caption.number(out + seqField(c.attrs, t => textRun(t, c.marks, ex)))
+      else if (c.type.name === 'cite') out += citeField(c.attrs, t => textRun(t, c.marks, ex))
+      else if (c.type.name === 'index_entry') out += xeField(c.attrs)
       else if (c.type.name === 'note') out += noteRef(c)
       if (c.isText) out += comments.after(node, pos)
       pos += c.nodeSize
     })
-    return out
+    return caption.end(out)
+  }
+  // הציון בגוף, או בהערה עצמה (id ריק). הערה עם סימן משלה: Word מציג את הטקסט שאחרי הציון ולא סופר אותה
+  function noteMark(n, kind, id = null) {
+    const own = n.attrs.mark ? `<w:t>${X(n.attrs.mark)}</w:t>` : '',
+      ref =
+        id == null
+          ? own || `<w:${kind}Ref/>`
+          : `<w:${kind}Reference${own ? ' w:customMarkFollows="1"' : ''} w:id="${id}"/>${own}`
+    return `<w:r><w:rPr><w:rStyle w:val="${refStyle(n.attrs.sys)}"/><w:rtl/></w:rPr>${ref}</w:r>`
   }
   function noteRef(n) {
     const [s, e] = refs.around(n.attrs.id)
@@ -111,12 +124,12 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (m === 'footnote') {
       const fid = footnotes.length + 1
       footnotes.push({ fid, n })
-      return `<w:r><w:rPr><w:rStyle w:val="${refStyle(n.attrs.sys)}"/><w:rtl/></w:rPr><w:footnoteReference w:id="${fid}"/></w:r>`
+      return noteMark(n, 'footnote', fid)
     }
     if (m === 'endnote') {
       const eid = endnotes.length + 1
       endnotes.push({ eid, n })
-      return `<w:r><w:rPr><w:rStyle w:val="${refStyle(n.attrs.sys)}"/><w:rtl/></w:rPr><w:endnoteReference w:id="${eid}"/></w:r>`
+      return noteMark(n, 'endnote', eid)
     }
     const b = refs.bookmarkId()
     const lab = l ? l.mark || '*' : '*'
@@ -246,7 +259,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     return (
       drop +
       refs.wrapPara(
-        `<w:p>${pPr(node, { indent: extraInd, num, hang })}${open}${fl}${prefix ? textRun(prefix + ' ', [], { font, size, bold: true, look: st }) : ''}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
+        `<w:p>${pPr(node, { indent: extraInd, num, hang, style: isCaptionPara(node) ? 'Caption' : null })}${open}${fl}${refs.numberMark(node.attrs.id, prefix ? textRun(prefix + ' ', [], { font, size, bold: true, look: st }) : '')}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
         node.attrs.id
       )
     )
@@ -260,7 +273,7 @@ export function exportDOCX(doc, meta, opts = {}) {
         look = { font: h.font, size: h.size, bold: h.bold !== false, look: h }
       const fl = takeFloat()
       return refs.wrapPara(
-        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${pre ? textRun(pre + ' ', [], look) : ''}${inline(n, look)}</w:p>`,
+        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${refs.numberMark(n.attrs.id, pre ? textRun(pre + ' ', [], look) : '')}${inline(n, look)}</w:p>`,
         n.attrs.id
       )
     }
@@ -287,8 +300,9 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'section_break') return '' // נכתב כ־w:sectPr בסוף המקטע הקודם (למטה)
     if (t === 'divider')
       return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
-    if (t === 'toc') return refs.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
-    if (t === 'index_block') return refs.index(n, (x, e) => textRun(x, [], e || {}))
+    if (t === 'toc') return refs.blocks.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
+    if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
+    if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'image') return image(n, { cols: run.cols, gap: run.gap })
     // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
     if (t === 'title_page') {
@@ -311,7 +325,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     return ''
   }
   // תמונות: מוטמעות בקובץ (רק תמונות מקומיות מסוג data:)
-  const images = wordImages(meta.layout.page, (...a) => textRun(...a)),
+  const captionOf = n => captionParagraph(n.attrs, t => textRun(t, [], { size: 10 }), refs.captionMarks(n.attrs.id))
+  const images = wordImages(meta.layout.page, (...a) => textRun(...a), null, captionOf),
     image = images.image,
     takeFloat = images.takeFloat
   const pg = meta.layout.page
@@ -349,8 +364,10 @@ export function exportDOCX(doc, meta, opts = {}) {
   // גבולות ומספרי שורות. run.src – מקטע שנוצר רק בשביל טורים של סגנון או פסקה, והמספור ממשיך בו
   const decor = decorOf(meta)
   const decorXml = (r, first) => bordersXml(decor.border, first) + lineNumbersXml(decor.lines, first, !!r.src)
+  const noted = mode => meta.systems.find(s => modeOf(s.id) === mode),
+    noteProps = notePropsXml(noted('footnote'), noted('endnote'))
   const midSect = r =>
-    `<w:sectPr><!--KTHF-->${typeXml(r)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(r)}${decorXml(r, midCount === 0)}${pnXml(midCount++ === 0)}${colsXml(r)}${vXml}<w:bidi/></w:sectPr>`
+    `<w:sectPr><!--KTHF-->${noteProps}${typeXml(r)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(r)}${decorXml(r, midCount === 0)}${pnXml(midCount++ === 0)}${colsXml(r)}${vXml}<w:bidi/></w:sectPr>`
   const closeRun = styleMark => {
     if (!body) return
     const xml = midSect(run)
@@ -426,14 +443,10 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
   }
   // כותרת עליונה ומספרי עמודים כמו בעימוד
-  const fnSys = meta.systems.find(s => modeOf(s.id) === 'footnote')
-  const fnFmt = fnSys && /heb/.test(fnSys.markFmt || '') ? 'hebrew1' : 'decimal'
-  const enSys = meta.systems.find(s => modeOf(s.id) === 'endnote')
-  const enFmt = enSys && /heb/.test(enSys.markFmt || '') ? 'hebrew1' : 'decimal'
   const titled = doc.firstChild?.type.name === 'title_page',
     headFoot = withWatermark(wordHeadersFooters(meta, textRun), meta, titled),
     { hfRefs, firstDiff } = headFoot
-  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr>${typeXml(run)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(run)}${decorXml(run, midCount === 0)}${pnXml(midCount === 0)}${colsXml(run)}${vXml}${titled || (firstDiff && run.start !== 'continuous') ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
+  const sect = `<w:sectPr>${hfRefs}${noteProps}${typeXml(run)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(run)}${decorXml(run, midCount === 0)}${pnXml(midCount === 0)}${colsXml(run)}${vXml}${titled || (firstDiff && run.start !== 'continuous') ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
   body = body.replace(/<!--KTHF-->/g, hfRefs)
   // רק במקטע שמתחיל עמוד חדש – לא במקטע רציף (וגם לא בריצת טורים של סגנון), שם "עמוד ראשון" היה מעלים כותרת באמצע עמוד
   if (firstDiff)
@@ -462,7 +475,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   for (let i = 0; i < footnotes.length; i++) {
     const f = footnotes[i]
     const noteFont = P.note || P.body
-    fnXml += `<w:footnote w:id="${f.fid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'FootnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:footnoteRef/></w:r>${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:footnote>`
+    fnXml += `<w:footnote w:id="${f.fid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'FootnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${noteMark(f.n, 'footnote')}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:footnote>`
   }
   fnXml += '</w:footnotes>'
   refs.setPart('endnotes')
@@ -470,11 +483,11 @@ export function exportDOCX(doc, meta, opts = {}) {
   for (let i = 0; i < endnotes.length; i++) {
     const f = endnotes[i],
       noteFont = P.note || P.body
-    enXml += `<w:endnote w:id="${f.eid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'EndnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:rStyle w:val="${refStyle(f.n.attrs.sys)}"/><w:rtl/></w:rPr><w:endnoteRef/></w:r>${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:endnote>`
+    enXml += `<w:endnote w:id="${f.eid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'EndnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${noteMark(f.n, 'endnote')}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:endnote>`
   }
   enXml += '</w:endnotes>'
   refs.setPart('document')
-  const stylesXml = wordStyles(meta, { NS, mf, modeOf, sysKey, tables: lookStyles(doc) })
+  const stylesXml = wordStyles(meta, { NS, mf, modeOf, sysKey, tables: lookStyles(doc), toc: refs.blocks.styles() })
   return packDocx(meta, opts, {
     NS,
     documentXml,
