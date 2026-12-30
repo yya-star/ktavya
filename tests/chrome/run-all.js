@@ -345,6 +345,7 @@ const SUITE = [
   S('v391b'),
   S('v391p'),
   S('v391coltables', null, {}, { defaults: true }),
+  S('linesquality', null, {}, { timeout: 600 }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

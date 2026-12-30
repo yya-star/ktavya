@@ -47,6 +47,8 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
       alignCols: userPrefs.prefs?.bookColAlign !== false && (m.layout.body.alignCols ?? true) !== false,
       // השורות בטורי הגוף זו מול זו. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם הרווחים מדויקים
       colGrid: userPrefs.prefs?.colGrid !== 'off' && !isBasicLayout(meta),
+      // בטורי הגוף: שבירת שורות שמשווה את הרווחים בין המילים. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם השורות כמו בכתיבה
+      evenLines: userPrefs.prefs?.colLines !== 'off' && !isBasicLayout(meta),
       // מדור אחד בלבד בעמוד במשנה ברורה: בשני טורים, או לרוחב העמוד
       solo: userPrefs.prefs?.soloNotes === 'wide' ? 'wide' : 'cols',
       // בלי רווח ריק בין הגוף לביאורים; אותו מתג בשני המנועים

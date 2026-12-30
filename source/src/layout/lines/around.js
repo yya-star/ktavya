@@ -641,6 +641,10 @@ export class Around extends Flow {
       got = k > 0 && all.filter(c => c.b === pick.b && c.size <= pick.size).at(-1 - k)
     return got ? { ...got, nudged: true } : pick
   }
+  // ליד הפירושים הגוף נמתח פחות (stretched), ולכן אין לסמוך על כך שהרווח ייבלע בו
+  absorbed(cut) {
+    return !!this.flat && super.absorbed(cut)
+  }
   stretched(cut, body) {
     if (this.flat) return super.stretched(cut, body)
     if (!this.C.full || cut.nudged) return 0
