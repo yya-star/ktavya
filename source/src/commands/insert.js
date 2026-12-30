@@ -156,14 +156,14 @@ def(
   { icon: '🖼' }
 )
 // תמונה מסומנת
-const withImage = f => () =>
+export const withImage = f => () =>
   import('../editor/imageview.js').then(m => {
     const s = m.ImageView.selected()
     if (!s) {
       services.toast('סמנו תמונה (לחיצה עליה)')
       return
     }
-    f(m, s)
+    return f(m, s)
   })
 def(
   'image_props',

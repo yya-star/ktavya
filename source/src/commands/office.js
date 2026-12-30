@@ -1,5 +1,7 @@
 // Registration only. Keep existing command IDs and the public entry point.
 export * from './sort.js'
+export * from './pictures.js'
+export * from './objects.js'
 export * from './dateTime.js'
 export * from './pageSize.js'
 export * from './tables.js'

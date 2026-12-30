@@ -4,6 +4,7 @@
 import { docState } from '../../ctx/doc.js'
 import { el } from '../../util.js'
 import { mirrorShift } from './pagewrite/mirror.js'
+import { keepFloats } from './sheetfloats.js'
 
 // Construct printable sheets from the visible editor. Keep adjoining paragraphs
 // in their original flow so inline page breaks, tables, bidi runs and floats
@@ -234,6 +235,7 @@ function planSheet(ctx, index, flowClass) {
         })
         if (glyph) glyphs.push({ e, glyph })
       }
+      keepFloats(elements, ratio)
       measure = () => {
         const flowTop = flow.getBoundingClientRect().top
         const moves = glyphs.map(({ e, glyph }) => [

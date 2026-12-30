@@ -1,4 +1,5 @@
 import { PASTE_MENU } from '../../../commands/clipboard.js'
+import { PICTURE_STYLES, PICTURE_TONES } from '../../../editor/picturestyles.js'
 
 // A widget can expose multiple existing commands and non-command controls.
 // Include only actions that can actually be reached inside that widget.
@@ -75,6 +76,9 @@ export const widgetCommands = {
   pageshape: ['page_setup', 'columns_document', 'layout_settings'],
   shapegallery: ['tpl_regular', 'tpl_mb', 'tpl_sa', 'tpl_gemara', 'tpl_parallel'],
   template: ['tpl_regular', 'tpl_mb', 'tpl_sa', 'tpl_gemara', 'tpl_parallel'],
+  objectshapes: ['shape_insert'],
+  picstyles: PICTURE_STYLES.map(s => 'image_look_' + s.id).concat('image_frame'),
+  piccolor: PICTURE_TONES.map(([id]) => 'image_tone_' + (id || 'none')).concat('image_adjust'),
   bookspacing: ['book_spacing_tight', 'book_spacing_sefer', 'book_spacing_airy']
 }
 
@@ -95,6 +99,9 @@ const aliases = {
   mark_: 'גופן כתב תווים עיצוב',
   table: 'טבלה טבלאות תא תאים שורה עמודה',
   image: 'תמונה תמונות איור צילום',
+  shape: 'צורה צורות ציור חץ מלבן עיגול',
+  chart: 'גרף דיאגרמה',
+  word_art: 'wordart וורד ארט',
   style: 'סגנון סגנונות עיצוב',
   header: 'כותרת רצה עליונה תחתונה מספור',
   page: 'עמוד דף פריסה'
@@ -132,6 +139,10 @@ const phrases = {
   autocorrect: ['החלפה אוטומטית', 'תיקון שגיאות', 'עיצוב אוטומטי', 'קיצורי טקסט'],
   autotext: ['טקסט אוטומטי', 'חלקים מהירים', 'אבני בניין', 'קטעים קבועים'],
   overtype: ['החלפה', 'דריסה', 'Insert'],
+  image_rotate_right: ['סיבוב תמונה', 'סובב תמונה'],
+  image_compress: ['הקטנת הקובץ', 'כיווץ תמונות'],
+  image_adjust: ['תמונה בשחור לבן', 'בהירות', 'ניגודיות'],
+  image_size: ['שינוי גודל תמונה', 'רוחב תמונה בסנטימטרים'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

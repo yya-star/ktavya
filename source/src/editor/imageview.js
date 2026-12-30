@@ -5,6 +5,7 @@ import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
 import { newId } from '../util.js'
 import { ImageFigure } from './figure.js'
+import { turn, turnedBox } from './picturefx.js'
 
 const HANDLES = ['ne', 'nw', 'se', 'sw', 'e', 'w']
 
@@ -15,6 +16,7 @@ export class ImageView {
     this.getPos = getPos
     this.dom = DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs)).dom
     this.dom.classList.add('img-ed')
+    if (node.attrs.shape) this.dom.classList.add('img-shape')
     this.dom.contentEditable = 'false'
     if (node.attrs.anchor === 'top' || node.attrs.anchor === 'bottom')
       this.dom.append(
@@ -30,9 +32,12 @@ export class ImageView {
       d.addEventListener('pointerdown', e => this.resize(e, h))
       this.dom.append(d)
     }
-    this.dom.querySelector('figcaption')?.addEventListener('dblclick', e => {
+    this.dom.addEventListener('dblclick', e => {
+      const at = /** @type {Element} */ (e.target)
+      if (at.closest('.ih,.img-bar')) return
       e.preventDefault()
-      ImageView.caption(view, getPos())
+      if (at.closest('figcaption')) ImageView.caption(view, getPos())
+      else this.edit()
     })
   }
 
@@ -50,19 +55,34 @@ export class ImageView {
     const sign = h.includes('e') ? 1 : -1,
       factor = a.align === 'center' && a.wrap !== 'around' ? 2 : 1
     let pct = a.width
+    // בתמונה מסובבת הידיות על המלבן שמסביב לה, והרוחב שנשמר הוא של התמונה עצמה
+    const wide = a.rot ? turnedBox(a.rot, (ImageFigure.ratio(a) || 1) / a.stretch).wide : 1
     const move = ev => {
-      pct = Math.max(5, Math.min(100, Math.round(((start + sign * (ev.clientX - x0) * factor) / full) * 200) / 2))
-      fig.style.width = pct + '%'
+      pct = Math.max(
+        5,
+        Math.min(100, Math.round(((start + sign * (ev.clientX - x0) * factor) / full / wide) * 200) / 2)
+      )
+      fig.style.width = pct * wide + '%'
       fig.dataset.size = pct + '%'
     }
     const up = () => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       delete fig.dataset.size
-      if (pct !== a.width) ImageView.setAttrs(this.view, this.getPos(), { width: pct })
+      if (pct !== a.width) this.setWidth(pct)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+  }
+
+  // צורה, תיבת טקסט ותרשים מצוירים מחדש בגודל החדש, כדי שהטקסט והקווים לא יימתחו איתם
+  async setWidth(width) {
+    const { node, view } = this
+    if (!node.attrs.shape) return ImageView.setAttrs(view, this.getPos(), { width })
+    const { resizeObject } = await import('../objects/node.js')
+    const drawn = await resizeObject({ ...node.attrs, width }, docState.meta)
+    if (this.node === node && view.state.doc.nodeAt(this.getPos()) === node)
+      ImageView.setAttrs(view, this.getPos(), { ...drawn, width })
   }
 
   selectNode() {
@@ -113,19 +133,25 @@ export class ImageView {
     btn('עיגון', 'עם הפסקה, בראש העמוד או בתחתית העמוד', a.anchor !== 'para', () =>
       set({ anchor: { para: 'top', top: 'bottom', bottom: 'para' }[a.anchor] || 'para' })
     )
-    btn('חיתוך', 'חיתוך התמונה', ImageFigure.hasCrop(a), () =>
-      import('../ui/imagedlg.js').then(m => m.ImageDialog.open(this.view, this.getPos(), 'crop'))
-    )
+    const open = part => () => import('../ui/imagedlg.js').then(m => m.ImageDialog.open(this.view, this.getPos(), part))
+    if (a.shape) btn('עריכה', 'עריכת הצורה, הטקסט או הנתונים (לחיצה כפולה)', false, () => this.edit())
+    else btn('חיתוך', 'חיתוך התמונה', ImageFigure.hasCrop(a), open('crop'))
     btn('כיתוב', 'כיתוב מתחת לתמונה', !!a.caption, () => ImageView.caption(this.view, this.getPos()))
-    btn('⋯', 'כל מאפייני התמונה', false, () =>
-      import('../ui/imagedlg.js').then(m => m.ImageDialog.open(this.view, this.getPos()))
-    )
+    btn('⟳', 'סיבוב 90° ימינה', !!a.rot, () => set({ rot: turn((a.rot || 0) + 90) }))
+    if (!a.shape) btn('מסגרת', 'מסגרת, פינות וצל', !!(a.line || a.shadow || a.round), open('frame'))
+    btn('⋯', 'כל מאפייני התמונה', false, open())
     btn('✕', 'מחיקת התמונה', false, () => {
       const p = this.getPos()
       this.view.dispatch(this.view.state.tr.delete(p, p + this.node.nodeSize))
       this.view.focus()
     })
     return bar
+  }
+  // לחיצה כפולה: תמונה – המאפיינים שלה; צורה, תיבת טקסט ותרשים – העורך שלהם
+  edit() {
+    return this.node.attrs.shape
+      ? import('../ui/objects/open.js').then(m => m.editObject(this.view, this.getPos()))
+      : import('../ui/imagedlg.js').then(m => m.ImageDialog.open(this.view, this.getPos()))
   }
   update(node) {
     if (node.type !== this.node.type) return false
@@ -145,6 +171,7 @@ export class ImageView {
     const node = view.state.doc.nodeAt(pos)
     if (!node || node.type !== schema.nodes.image) return false
     const tr = view.state.tr.setNodeMarkup(pos, null, { ...node.attrs, ...attrs })
+    tr.setMeta('closeHistory$', true) // כל פעולה על תמונה היא ביטול אחד, גם כשהן צמודות
     tr.setSelection(NodeSelection.create(tr.doc, pos))
     view.dispatch(tr)
     view.focus()

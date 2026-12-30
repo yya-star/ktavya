@@ -16,6 +16,7 @@ import { safeName } from './picker.js'
 import { docxRisks } from '../export/docxwarn.js'
 import { notePlan } from '../export/notePlan.js'
 import { docxRoundTrip } from '../export/roundtrip.js'
+import { prepareImages } from '../export/pictureraster.js'
 
 // ---------- ייצוא ----------
 export async function exportAs(fmt) {
@@ -157,7 +158,8 @@ export async function exportAs(fmt) {
         {
           label: 'ייצוא',
           cls: 'pri',
-          click: () => {
+          click: async () => {
+            await prepareImages(doc)
             const { blob, report } = exportDOCX(doc, tab.meta, { modes, mapFonts })
             downloadBlob(name + '.docx', blob)
             toast('יוצא ל-Word. ' + report.join(' · '), [], 9000)
@@ -208,7 +210,8 @@ export async function exportAs(fmt) {
         {
           label: 'תבנית Word (.dotx)',
           title: 'אותו קובץ כתבנית: ב־Word "קובץ › חדש" ממנה פותח מסמך חדש עם הסגנונות והעימוד',
-          click: () => {
+          click: async () => {
+            await prepareImages(doc)
             const { blob } = exportDOCX(doc, tab.meta, { modes, mapFonts, template: true })
             downloadBlob(name + '.dotx', blob)
             toast('נשמרה תבנית Word (.dotx)')

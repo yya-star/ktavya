@@ -17,6 +17,7 @@ import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
 import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
+import { pictureMenu } from './pictures/menu.js'
 
 function command(id, prepare = () => true, options = {}) {
   const command = commands.get(id)
@@ -90,7 +91,7 @@ function editorItems(view, target, point) {
   if (image)
     return [
       ...(modern ? [...items('cut', 'copy'), '-'] : []),
-      ...items('image_props', 'image_crop', 'image_caption', 'image_wrap', 'image_anchor_para')
+      ...pictureMenu(image.classList.contains('img-shape'), items)
     ]
   const note = view !== docState.view
   /** @typedef {{label:string,run:()=>void}} Action */

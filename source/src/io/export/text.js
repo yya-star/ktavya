@@ -7,6 +7,7 @@ import { computeNumbering } from '../../editor/plugins.js'
 import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { escapeHtml } from '../../util.js'
+import { describe } from '../../editor/picturefx.js'
 
 // ייצוא: HTML, טקסט, Markdown, Word (DOCX)
 
@@ -172,7 +173,10 @@ export function exportText(doc, meta, md = false) {
       })
       out.push('')
     } else if (t === 'blockquote' || t === 'title_page') n.forEach(c => block(c, depth))
-    else if (t === 'image') out.push(n.attrs.caption ? '[תמונה: ' + n.attrs.caption + ']' : '[תמונה]')
+    else if (t === 'image') {
+      const about = describe(n.attrs)
+      out.push(about ? '[תמונה: ' + about + ']' : '[תמונה]')
+    }
   }
   doc.forEach(n => block(n))
   for (const g of groups) {

@@ -7,6 +7,7 @@ import { writePageSize } from './pageSize.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
+import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/docxpara.js'
@@ -46,6 +47,7 @@ function leadingPPr(pxml) {
 }
 
 export async function writeWordDocx(doc, meta, P) {
+  await prepareImages(doc)
   const src = b64u8(P.b64)
   const read = zipParts(src.buffer)
   /** @type {Record<string, Uint8Array>} */

@@ -1,17 +1,19 @@
-// מאפייני תמונה וחיתוך
+// מאפייני תמונה: גודל, מיקום, כיתוב וטקסט חלופי, מסגרת וצל, צבע וחיתוך – עם תצוגה מקדימה.
+// כל נושא במודול משלו (ui/pictures); כאן החיבור ביניהם, ההחלפה וההחלה על החיבור.
 import { DOMSerializer } from 'prosemirror-model'
 import { el } from '../util.js'
 import { dialog, toast } from './dom.js'
 import { docState } from '../ctx/doc.js'
 import { ImageFigure } from '../editor/figure.js'
 import { ImageView } from '../editor/imageview.js'
-
-const SIDES = [
-  ['cropT', 'למעלה'],
-  ['cropB', 'למטה'],
-  ['cropR', 'מימין'],
-  ['cropL', 'משמאל']
-]
+import { cleanPicture } from '../editor/picturefx.js'
+import { roomFor } from '../doc/picturesize.js'
+import { chk, row, sel } from './dialogs/controls.js'
+import { innerTabs } from './dialogs/innertabs.js'
+import { field, sizeFields } from './pictures/sizefields.js'
+import { colorFields, frameFields } from './pictures/lookfields.js'
+import { cropFields, NO_CROP } from './pictures/cropfields.js'
+import { pickPicture } from './pictures/files.js'
 
 function currentImage(view, pos, tab) {
   if (
@@ -29,11 +31,12 @@ function targetChanged() {
 }
 
 export class ImageDialog {
+  /** focus – הנושא שנפתח: size, place, text, frame, color, crop */
   static async open(view, pos, focus = null) {
     const tab = docState.tab
     const node = currentImage(view, pos, tab)
     if (!node || node.type.name !== 'image') return
-    const a = { ...node.attrs }
+    const a = { ...node.attrs, ...cleanPicture(node.attrs) }
     if (!a.natW || !a.natH) {
       const [w, h] = await ImageFigure.natSize(a.src)
       a.natW = w
@@ -50,242 +53,163 @@ export class ImageDialog {
     this.tab = docState.tab
     this.original = currentImage(view, pos, this.tab)
     this.replacing = false
-    const row = (label, ...x) => el('label', { class: 'imgd-row' }, el('span', {}, label), ...x)
-    const sel = (key, opts) => {
-      const s = el('select', { class: 'inp' })
-      for (const [v, n] of opts) s.append(el('option', { value: v }, n))
-      s.value = a[key]
-      s.onchange = () => {
-        a[key] = s.value
-        this.preview()
-      }
-      return s
-    }
-    const width = el('input', { type: 'range', min: 5, max: 100, step: 0.5, value: a.width })
-    const widthN = el('input', {
-      type: 'number',
-      class: 'inp',
-      min: 5,
-      max: 100,
-      step: 0.5,
-      value: a.width,
-      style: { width: '70px' }
-    })
-    width.oninput = () => {
-      a.width = +width.value
-      widthN.value = width.value
-      this.preview()
-    }
-    widthN.oninput = () => {
-      a.width = Math.max(5, Math.min(100, +widthN.value || 60))
-      width.value = a.width
-      this.preview()
-    }
-    const cap = el('input', {
-      type: 'text',
-      class: 'inp',
-      value: a.caption || '',
-      style: { width: '100%' },
-      placeholder: 'למשל: מפת ארץ ישראל'
-    })
-    cap.oninput = () => {
-      a.caption = cap.value
-      this.preview()
-    }
-    this.crop = el('div', { class: 'imgd-crop' })
-    this.cropInputs = {}
-    const cropRow = el('div', { class: 'imgd-cropn' })
-    for (const [k, n] of SIDES) {
-      const i = el('input', {
-        type: 'number',
-        class: 'inp',
-        min: 0,
-        max: 90,
-        step: 0.5,
-        value: a[k] || 0,
-        style: { width: '64px' }
-      })
-      i.oninput = () => {
-        a[k] = Math.max(0, Math.min(90, +i.value || 0))
-        this.fixCrop(k)
-        this.drawCrop()
-        this.preview()
-      }
-      this.cropInputs[k] = i
-      cropRow.append(el('label', {}, n + ' ', i, '%'))
-    }
     this.out = el('div', { class: 'imgd-prev ky-doc' })
-    const body = el(
-      'div',
-      { class: 'imgd' },
-      el(
-        'div',
-        { class: 'imgd-side' },
-        row('רוחב (אחוז מרוחב הטקסט)', width, widthN),
-        row(
-          'יישור',
-          sel('align', [
-            ['right', 'ימין'],
-            ['center', 'מרכז'],
-            ['left', 'שמאל']
+    const d = {
+      a,
+      room: () => roomFor(docState.meta, a),
+      ratio: () => ImageFigure.ratio(a) || 1,
+      changed: () => this.changed()
+    }
+    const size = sizeFields(d),
+      frame = frameFields(d),
+      color = colorFields(d),
+      crop = cropFields(d)
+    // בצורה, בתיבת טקסט ובתרשים הקו, הצבע והחיתוך נקבעים בחלון שלהם
+    const pages = /** @type {Array<[string, string, any[], { sync: () => void }?]>} */ ([
+      ['size', 'גודל', size.rows, size],
+      ['place', 'מיקום', this.placeRows()],
+      ['text', 'כיתוב', this.textRows()],
+      ...(a.shape
+        ? []
+        : [
+            ['frame', 'מסגרת וצל', frame.rows, frame],
+            ['color', 'צבע', color.rows, color],
+            ['crop', 'חיתוך', crop.rows, crop]
           ])
-        ),
-        row(
-          'עטיפת טקסט',
-          sel('wrap', [
-            ['none', 'בלי (התמונה בשורה משלה)'],
-            ['around', 'הטקסט שאחריה זורם לצידה']
-          ])
-        ),
-        row(
-          'עיגון',
-          sel('anchor', [
-            ['para', 'עם הפסקה (זורמת עם הטקסט)'],
-            ['top', 'בראש העמוד'],
-            ['bottom', 'בתחתית העמוד']
-          ])
-        ),
-        el(
-          'div',
-          { class: 'hint' },
-          'עיגון לראש או לתחתית העמוד פועל בתבנית הרגילה ובמשנה ברורה. אם אין מקום בעמוד, התמונה עוברת לראש העמוד הבא והטקסט ממשיך.'
-        ),
-        row('כיתוב'),
-        cap,
-        el('h4', {}, 'חיתוך'),
-        el('div', { class: 'hint' }, 'גוררים את קצוות המסגרת, או כותבים כמה אחוזים לחתוך מכל צד.'),
-        this.crop,
-        cropRow,
-        el(
-          'div',
-          { style: { display: 'flex', gap: '6px', marginTop: '6px' } },
-          el(
-            'button',
-            {
-              class: 'btn',
-              onclick: () => {
-                for (const [k] of SIDES) {
-                  a[k] = 0
-                  this.cropInputs[k].value = 0
-                }
-                this.drawCrop()
-                this.preview()
-              }
-            },
-            'ביטול החיתוך'
-          ),
-          el('button', { class: 'btn', onclick: () => this.replace() }, 'החלפת התמונה…')
-        )
-      ),
-      el('div', { class: 'imgd-main' }, el('div', { class: 'hint' }, 'תצוגה מקדימה'), this.out)
-    )
+    ])
+    this.parts = pages.map(p => p[3]).filter(Boolean)
+    const tabs = innerTabs(pages.map(([, name, rows]) => [name, rows]))
     this.dlg = dialog({
       title: 'מאפייני תמונה',
       size: 'wide',
-      body,
-      buttons: [{ label: 'אישור', cls: 'pri', click: () => this.apply() }, { label: 'ביטול' }]
+      body: el(
+        'div',
+        { class: 'imgd' },
+        el('div', { class: 'imgd-side' }, tabs),
+        el('div', { class: 'imgd-main' }, el('div', { class: 'hint' }, 'תצוגה מקדימה'), this.out)
+      ),
+      buttons: [
+        { label: 'אישור', cls: 'pri', click: () => this.apply() },
+        ...(a.shape ? [] : [{ label: 'החלפת התמונה…', close: false, click: () => this.replace() }]),
+        { label: 'ביטול' }
+      ]
     })
-    this.buildCrop()
-    this.preview()
-    if (focus === 'crop') setTimeout(() => this.crop.scrollIntoView({ block: 'center' }), 50)
+    const at = pages.findIndex(p => p[0] === focus)
+    if (at > 0) tabs.querySelectorAll('[role=tabpanel]')[at].dispatchEvent(new Event('show-panel'))
+    this.changed()
   }
 
-  fixCrop(k) {
-    const a = this.a,
-      pair = { cropT: 'cropB', cropB: 'cropT', cropR: 'cropL', cropL: 'cropR' }[k]
-    if (a[k] + a[pair] > 90) {
-      a[k] = 90 - a[pair]
-      this.cropInputs[k].value = a[k]
-    }
-  }
-
-  // מסגרת חיתוך על התמונה המלאה, עם קצוות נגררים
-  buildCrop() {
-    const a = this.a
-    const img = el('img', { src: a.src, draggable: 'false' })
-    this.rect = el('div', { class: 'crop-rect' })
-    for (const [k] of SIDES) {
-      const h = el('span', { class: 'crop-h crop-' + k })
-      h.addEventListener('pointerdown', e => {
-        e.preventDefault()
-        const box = img.getBoundingClientRect()
-        const move = ev => {
-          let v
-          if (k === 'cropT') v = ((ev.clientY - box.top) / box.height) * 100
-          else if (k === 'cropB') v = ((box.bottom - ev.clientY) / box.height) * 100
-          else if (k === 'cropL') v = ((ev.clientX - box.left) / box.width) * 100
-          else v = ((box.right - ev.clientX) / box.width) * 100
-          a[k] = Math.max(0, Math.min(90, Math.round(v * 2) / 2))
-          this.fixCrop(k)
-          this.cropInputs[k].value = a[k]
-          this.drawCrop()
-          this.preview()
-        }
-        const up = () => {
-          window.removeEventListener('pointermove', move)
-          window.removeEventListener('pointerup', up)
-        }
-        window.addEventListener('pointermove', move)
-        window.addEventListener('pointerup', up)
+  placeRows() {
+    const { a } = this
+    const pick = (key, options) =>
+      sel(options, a[key], value => {
+        a[key] = value
+        this.changed()
       })
-      this.rect.append(h)
-    }
-    this.crop.replaceChildren(img, this.rect)
-    this.drawCrop()
-  }
-  drawCrop() {
-    const a = this.a
-    Object.assign(this.rect.style, {
-      top: a.cropT + '%',
-      bottom: a.cropB + '%',
-      right: a.cropR + '%',
-      left: a.cropL + '%'
+    const own = field('המרחק מהטקסט', 'מ״מ', { min: 0, max: 50, step: 0.5 }, v => {
+      a.gap = v
+      this.changed()
     })
+    own.input.value = String(a.gap ?? 4)
+    own.input.disabled = a.gap == null
+    const usual = chk(
+      a.gap == null,
+      on => {
+        own.input.disabled = on
+        a.gap = on ? null : own.input.valueAsNumber || 0
+        this.changed()
+      },
+      'כרגיל'
+    )
+    return [
+      ...row(
+        'יישור',
+        pick('align', [
+          ['right', 'ימין'],
+          ['center', 'מרכז'],
+          ['left', 'שמאל']
+        ])
+      ),
+      ...row(
+        'עטיפת טקסט',
+        pick('wrap', [
+          ['none', 'בלי (התמונה בשורה משלה)'],
+          ['around', 'הטקסט שאחריה זורם לצידה']
+        ])
+      ),
+      ...row('המרחק מהטקסט', el('span', { class: 'pic-line' }, own.line, usual)),
+      ...row(
+        'עיגון',
+        pick('anchor', [
+          ['para', 'עם הפסקה (זורמת עם הטקסט)'],
+          ['top', 'בראש העמוד'],
+          ['bottom', 'בתחתית העמוד']
+        ])
+      ),
+      el(
+        'div',
+        { class: 'hint pic-wide' },
+        'עיגון לראש או לתחתית העמוד פועל בתבנית הרגילה ובמשנה ברורה. אם אין מקום בעמוד, התמונה עוברת לראש העמוד הבא והטקסט ממשיך.'
+      )
+    ]
   }
 
-  preview() {
+  textRows() {
+    const { a } = this
+    const line = (key, placeholder) => {
+      const input = el('input', { type: 'text', class: 'inp', value: a[key] || '', placeholder })
+      input.oninput = () => {
+        a[key] = input.value
+        this.changed()
+      }
+      return input
+    }
+    return [
+      ...row('כיתוב', line('caption', 'למשל: מפת ארץ ישראל')),
+      ...row('טקסט חלופי', line('alt', 'תיאור קצר של מה שרואים בתמונה')),
+      el(
+        'div',
+        { class: 'hint pic-wide' },
+        'הכיתוב מודפס מתחת לתמונה. הטקסט החלופי לא מודפס: הוא נקרא בקול למי שלא רואה את התמונה, ונשמר גם ב־Word.'
+      )
+    ]
+  }
+
+  changed() {
+    for (const part of this.parts) part.sync()
     const [tag, ...parts] = ImageFigure.spec(this.a)
-    if (typeof tag !== 'string') throw new Error('Invalid image preview tag')
-    const f = DOMSerializer.renderSpec(document, [tag, ...parts]).dom
+    const f = DOMSerializer.renderSpec(document, [String(tag), ...parts]).dom
     const p = el('p', {}, 'טקסט לדוגמה שמראה איך הפסקה שאחרי התמונה נראית לידה. '.repeat(4))
     this.out.replaceChildren(f, p)
   }
 
   async replace() {
-    const inp = el('input', { type: 'file', accept: 'image/*' })
-    inp.onchange = async () => {
-      const f = inp.files[0]
-      if (!f) return
-      if (this.replacing) return
-      this.replacing = true
-      try {
-        const image = await ImageFigure.fromFile(f)
-        if (!this.out.isConnected) return
-        if (!image.natW || !image.natH) {
-          toast('קובץ התמונה אינו קריא. התמונה המקורית נשמרה.')
-          return
-        }
-        Object.assign(this.a, image, { cropT: 0, cropR: 0, cropB: 0, cropL: 0 })
-        for (const [k] of SIDES) this.cropInputs[k].value = 0
-        this.buildCrop()
-        this.preview()
-      } catch (error) {
-        toast('טעינת התמונה נכשלה. נסו קובץ תמונה אחר.')
-      } finally {
-        this.replacing = false
-      }
+    if (this.replacing) return
+    this.replacing = true
+    try {
+      const image = await pickPicture()
+      if (!image || !this.out.isConnected) return
+      Object.assign(this.a, image, NO_CROP)
+      this.changed()
+    } catch {
+      toast('טעינת התמונה נכשלה. התמונה המקורית נשמרה.')
+    } finally {
+      this.replacing = false
     }
-    inp.click()
   }
 
-  apply() {
-    if (this.replacing) {
-      toast('התמונה עדיין נטענת. המתינו לסיום הטעינה.')
-      return false
+  async apply() {
+    if (!this.original || currentImage(this.view, this.pos, this.tab) !== this.original) {
+      targetChanged()
+      return
     }
-    if (!this.original || currentImage(this.view, this.pos, this.tab) !== this.original) return targetChanged()
     const a = this.a
     if (a.wrap === 'around' && a.align === 'center') a.align = 'right'
-    ImageView.setAttrs(this.view, this.pos, { ...a, caption: (a.caption || '').trim() })
+    Object.assign(a, { caption: (a.caption || '').trim(), alt: (a.alt || '').trim() })
+    if (!a.shape) return void ImageView.setAttrs(this.view, this.pos, a)
+    const { resizeObject } = await import('../objects/node.js')
+    const next = { ...a, ...(await resizeObject(a, docState.meta)) }
+    if (currentImage(this.view, this.pos, this.tab) !== this.original) return targetChanged()
+    ImageView.setAttrs(this.view, this.pos, next)
   }
 }

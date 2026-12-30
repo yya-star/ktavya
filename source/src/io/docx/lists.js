@@ -212,7 +212,13 @@ export function mergeCaptions(nodes, captions) {
   for (const n of nodes) {
     const prev = out.at(-1)
     if (captions.has(n) && prev?.type.name === 'image' && !prev.attrs.caption && n.textContent.length < 300) {
-      out[out.length - 1] = prev.type.create({ ...prev.attrs, caption: n.textContent.trim() })
+      const caption = n.textContent.trim()
+      // בייצוא מרושם הכיתוב הוא גם הטקסט החלופי, אלא אם נכתב אחד אחר
+      out[out.length - 1] = prev.type.create({
+        ...prev.attrs,
+        caption,
+        alt: prev.attrs.alt === caption ? '' : prev.attrs.alt
+      })
       continue
     }
     out.push(n)

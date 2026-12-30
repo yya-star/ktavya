@@ -8,6 +8,7 @@ import { LIST_ATTRS, listData, parseList } from './listattrs.js'
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
+import { PICTURE_ATTRS } from '../editor/picturefx.js'
 import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
 import { tableRowDOM } from '../word/tableobject.js'
@@ -564,7 +565,8 @@ export const schema = new Schema({
       attrs: {
         id: { default: null },
         src: { default: '' },
-        ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }]))
+        ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
+        ...PICTURE_ATTRS
       },
       parseDOM: [
         { tag: 'figure.img', getAttrs: d => ImageFigure.parse(d) },

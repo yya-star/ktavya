@@ -32,6 +32,8 @@ import { listReader, mergeCaptions } from './lists.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
+import { readObjects } from './objects.js'
+import { sectionRoom } from './columns.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
@@ -107,6 +109,10 @@ export async function readDocx(buffer, opts = {}) {
   const pgW = +attr(child(sect, 'pgSz'), 'w') || 11906,
     mar = child(sect, 'pgMar')
   const textW = Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  // רוחב הטור במקום של תמונה; ב־w:cols של המקטע שבו היא נמצאת (במצב Word – לפי העמוד, כמו בשמירה)
+  const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
+  // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
+  const objects = await readObjects(ktMeta)
   const { baseFont, baseSize, runFont, runSize } = runFonts(main)
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
@@ -260,6 +266,9 @@ export async function readDocx(buffer, opts = {}) {
         counts,
         warnings,
         textW,
+        roomAt,
+        objects,
+        own: !!ktMeta,
         xmlOf,
         inline,
         line,

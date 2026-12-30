@@ -285,7 +285,7 @@ export function exportDOCX(doc, meta, opts = {}) {
       return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
     if (t === 'toc') return refs.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
     if (t === 'index_block') return refs.index(n, (x, e) => textRun(x, [], e || {}))
-    if (t === 'image') return image(n)
+    if (t === 'image') return image(n, { cols: run.cols, gap: run.gap })
     // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
     if (t === 'title_page') {
       let out = '',

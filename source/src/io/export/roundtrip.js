@@ -4,6 +4,7 @@
 // מוצג מחלון הייצוא ל־Word (io/fileops/export.js).
 import { wordAnchors } from './notePlan.js'
 import { exportDOCX } from './docx.js'
+import { prepareImages } from './pictureraster.js'
 import { readDocx } from '../docx/read.js'
 import { hintAttrs } from '../../doc/wordhints.js'
 
@@ -65,6 +66,7 @@ export function docSummary(doc, modes = {}) {
 
 /** @returns {Promise<{ ok: boolean, lines: string[] }>} */
 export async function docxRoundTrip(doc, meta, opts = {}) {
+  await prepareImages(doc)
   const { blob } = exportDOCX(doc, meta, opts)
   const back = await readDocx(await blob.arrayBuffer())
   const a = docSummary(doc, opts.modes),

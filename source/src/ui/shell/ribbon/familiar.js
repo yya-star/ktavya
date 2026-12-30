@@ -138,6 +138,8 @@ export const GROUPS = {
     ]
   },
   v_more: { items: ['@density', '@theme'] },
+  i_obj: { name: 'טבלאות' },
+  i_pics: { name: 'איורים' },
   n_add: { name: 'הוספה', items: ['@addnote', '@notetype', 'note_nested:lbl'] },
   n_nav: {
     name: 'מעבר',
@@ -214,7 +216,7 @@ export const MERGED = {
   t_txt: ['t_br']
 }
 // מתפרקות בסידור הקבוע, ונשארות בסידור הזה
-export const APART = ['t_letters', 't_br']
+export const APART = ['t_letters', 't_br', 'i_pics']
 // קבוצה שנשארת נפרדת כי המשתמש ערך אותה – הפקודות שלה לא חוזרות בקבוצה שהייתה מקבלת אותן
 export const RECEIVES = { h_lists: 'h_para', h_indent: 'h_para', h_format: 'h_font' }
 
@@ -298,7 +300,8 @@ export const KEEP_OPEN = {
   layout: ['l_tpl', 'l_more', 'p_flow', 'l_page', 'l_press'],
   notes: ['n_add', 'n_nav', 'n_cfg', 'n_br', 'n_desk', 'n_edit'],
   help: ['he_start', 'he_pro', 'he_keys', 'he_app'],
-  home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit']
+  home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit'],
+  insert: ['i_img', 'i_tbl', 'i_tlay', 'i_pics', 'i_obj', 'i_pages', 'i_refs', 'i_struct', 'l_header']
 }
 
 // השורה הראשונה בקבוצות "גופן" ו"פסקה"; השאר בשנייה

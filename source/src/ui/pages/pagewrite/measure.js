@@ -325,7 +325,8 @@ export class PWMeasure {
     let endY = y0,
       pageBreak = null,
       placedAny = false,
-      nextY0 = null
+      nextY0 = null,
+      floatEnd = y0 // תחתית תמונה שהטקסט עוטף: היא יכולה לרדת מתחת לפסקה האחרונה שלידה
     const hist = []
     // הערות סיום שהגיע זמנן (לפני המיקום P) – אחרי הטקסט בעמוד, כל עוד יש מקום; false = נשארו לעמוד הבא
     const endList = []
@@ -406,6 +407,7 @@ export class PWMeasure {
         hist.push({ i, endY, snap: notesAcc.snap() })
         notesAcc.add(notesHere, fitW)
         endY = whole
+        if (leaf.node.attrs.wrap === 'around') floatEnd = Math.max(floatEnd, whole)
         placedAny = true
         i++
         li = 0
@@ -472,6 +474,7 @@ export class PWMeasure {
     }
     if (!pageBreak && ei < endNotes.length && !flushEnd(Infinity)) endPage(ctx.doc.content.size, Infinity)
     if (!pageBreak) notesAcc.unsplit()
+    endY = Math.max(endY, floatEnd)
     const carryOut = pageBreak ? notesAcc.carryOut() : null
     const page = {
       uid: ++this.uidSeq,

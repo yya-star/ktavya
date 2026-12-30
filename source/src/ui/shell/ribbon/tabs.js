@@ -14,6 +14,20 @@ def(
 
 // הסרגל: לשוניות, קבוצות, כפתורים – עם אפשרות הסתרה וסידור
 
+// תמונה מסומנת (i_img), לפי הסדר של "עיצוב תמונה" ב־Word
+const PICTURE_ALIGN = ['image_align_right', 'image_align_center', 'image_align_left']
+const PICTURE_TURN = ['image_rotate_right', 'image_rotate_left', '-', 'image_flip_h', 'image_flip_v']
+const PICTURE_MORE = [
+  'object_edit',
+  '-',
+  'image_replace',
+  'image_save',
+  '-',
+  'image_compress',
+  'image_reset',
+  'image_reset_size'
+]
+
 // סידור הסרגל: מעט לשוניות, קבוצות ברורות, כל כפתור עם שם.
 // פעולות נדירות נמצאות בתפריטים נפתחים (▾) ובפלטת הפקודות (F2).
 const M = (menu, icon, items, big = true) => ({ menu, icon, items, big })
@@ -319,7 +333,13 @@ export const RIBBON = [
         ]
       },
       { id: 'i_obj', displayOrder: 2, compactPriority: 1, name: 'טבלאות', items: ['table_choose:big'] },
-      { id: 'i_pics', displayOrder: 3, compactPriority: 2, name: 'איורים', items: ['image:big'] },
+      {
+        id: 'i_pics',
+        displayOrder: 3,
+        compactPriority: 2,
+        name: 'איורים',
+        items: ['image:big', '@objectshapes', 'text_box:lbl', 'chart_insert:lbl', 'word_art:lbl']
+      },
       {
         id: 'i_refs',
         displayOrder: 4,
@@ -368,11 +388,18 @@ export const RIBBON = [
         displayOrder: 10,
         name: 'תמונה מסומנת',
         items: [
-          'image_props:lbl',
-          'image_crop:lbl',
+          '@piccolor',
+          '@picstyles',
           'image_caption:lbl',
+          'image_alt:lbl',
           'image_wrap:lbl',
-          M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false)
+          M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false),
+          { ...M('יישור', 'cmd:image_align_center', PICTURE_ALIGN, false), named: true },
+          { ...M('סיבוב', 'cmd:image_rotate_right', PICTURE_TURN, false), named: true },
+          'image_crop:lbl',
+          'image_size:lbl',
+          'image_props:lbl',
+          { ...M('עוד', '', PICTURE_MORE, false), named: true }
         ]
       },
       {

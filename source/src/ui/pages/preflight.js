@@ -434,7 +434,7 @@ function imageCheck(node, pos, meta, add, go) {
   const P = meta.layout.page,
     cw = P.w - (P.inner || 0) - (P.outer || 0)
   const natW = a.natW || 0
-  if (!natW || !cw) return
+  if (!natW || !cw || a.shape) return // צורה היא ציור וקטורי, וחדה בכל גודל
   const keep = 1 - ((a.cropL || 0) + (a.cropR || 0)) / 100
   const mm = (cw * Math.max(5, Math.min(100, +a.width || 60))) / 100
   const ppi = (natW * Math.max(0.05, keep)) / (mm / 25.4)
