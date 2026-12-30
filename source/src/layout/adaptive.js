@@ -4,7 +4,7 @@
 import { sideConf, hasSideVariants, restyleSide } from '../doc/notelook.js'
 import { computeNumbering } from '../editor/plugins.js'
 import { measureCSS, shownCSS } from './pagecss.js'
-import { makeSerializer, pageLabel } from './layout.js'
+import { makeSerializer } from './layout.js'
 import { elem, Stream, cutOpts } from './flow/stream.js'
 import { FootLanes } from './flow/footlanes.js'
 import { fillOpts } from './flow/pagefill.js'

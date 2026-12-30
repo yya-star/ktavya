@@ -6,6 +6,7 @@
 //   SEQ → מספר של כיתוב; ADDIN של רושם → ציטוט ורשימת מקורות
 // שדה מורכב (fldChar begin … separate … end) מומר קודם ל־w:fldSimple, כדי שהקריאה תטפל בשני הסוגים יחד.
 import { schema } from '../../doc/schema.js'
+import { fieldNode } from '../../doc/pagefield.js'
 import { newId } from '../../util.js'
 import { listCaptions } from '../../doc/captions.js'
 import { attr, child, word } from './parts.js'
@@ -18,7 +19,7 @@ import { citeStyle } from '../../doc/sources.js'
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const { cite: CITE, bib: BIB } = OWN_FIELD
-const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', CITE]),
+const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', 'PAGE', 'NUMPAGES', CITE]),
   BLOCK = new Set(['TOC', 'INDEX', BIB])
 const fieldType = instr => {
   const [name = '', own] = String(instr).trim().split(/\s+/)
@@ -257,6 +258,7 @@ export class RefReader {
       const { src, page } = ownData(instr)
       return src ? schema.nodes.cite.create({ src, page: page || '', cache: f.textContent }) : null
     }
+    if (type === 'PAGE' || type === 'NUMPAGES') return fieldNode(type === 'PAGE' ? 'page' : 'pages')
     if (!/^(REF|NOTEREF|PAGEREF)$/.test(type)) return null
     const bm = (instr.trim().split(/\s+/)[1] || '').replace(/"/g, '')
     if (!bm) return null

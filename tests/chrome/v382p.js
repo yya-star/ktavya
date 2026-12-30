@@ -23,9 +23,13 @@ const custom = async s => {
   return document.querySelector('.page-size-preview')?.closest('.dlg')
 }
 const apply = async (dialog, width, height) => {
-  const [w, h] = dialog.querySelectorAll('input[type=number]')
+  // בחלון הגדרת העמוד הרוחב והגובה בלשונית "נייר"; בהגדרות – חלון קטן שיש בו רק הם
+  const own = dialog.querySelectorAll('input[data-k]'),
+    [w, h] = own.length ? own : dialog.querySelectorAll('input[type=number]')
   w.value = width
+  w.dispatchEvent(new Event('input'))
   h.value = height
+  h.dispatchEvent(new Event('input'))
   dialog.querySelector('.dlg-foot .pri').click()
   await wait()
 }

@@ -25,6 +25,7 @@ import { Workspace } from './ui/shell/workspace.js'
 import { NotePanel } from './ui/notes/notepanel.js'
 import { FootnoteArea } from './ui/notes/footarea.js'
 import { PageWrite } from './ui/pages/pagewrite.js'
+import { watchBookHeads, watchWritingHeads } from './ui/pages/headclick.js'
 import { watchAutoAlign } from './ui/pages/colalign.js'
 import { Ruler } from './ui/pages/ruler.js'
 import { gotoDialog, readyPages } from './ui/view/gotodlg.js'
@@ -215,6 +216,8 @@ class KtavYadApp {
     this.desk = app.desk = createNotesDesk(ws.deskPane)
     app.footArea = new FootnoteArea(ws.paper)
     app.pageWrite = new PageWrite(ws)
+    watchWritingHeads(app.pageWrite)
+    watchBookHeads(ws.pagesPane)
     watchAutoAlign()
     new Ruler(ws)
     installPageBackdrop(ws.paper)

@@ -2,6 +2,7 @@
 import { forBoth } from '../settings/commentary.js'
 import { el } from '../../../util.js'
 import { PAGE_SIZES, TEMPLATES } from '../../../doc/model.js'
+import { COMMON_SIZES } from '../../../doc/papersizes.js'
 import { mbPrint, mbLookOn } from '../../../doc/mblook.js'
 import { clearZones } from '../../../doc/headers.js'
 import { MARGINS, PAGE_NUMS, choice, question } from './parts.js'
@@ -34,7 +35,7 @@ function page(ctx) {
     ask(
       ctx,
       'גודל הדף',
-      Object.keys(PAGE_SIZES).map(k => [k, k]),
+      COMMON_SIZES.map(k => [k, k]),
       P.size,
       k => Object.assign(P, { size: k, w: PAGE_SIZES[k][0], h: PAGE_SIZES[k][1] })
     ),

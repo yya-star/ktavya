@@ -9,9 +9,10 @@ M.applyMarginPreset('צרים')
 r.narrow = { page: pick(), name: M.marginPresetOf(P) }
 M.applyMarginPreset('מראה (ספר דו־צדדי)')
 r.mirror = { page: pick(), name: M.marginPresetOf(P) }
-// חלון מותאם: עליון 30, בלי מראה
-M.marginsDialog()
-await w(100)
+// "שוליים מותאמים…" – הלשונית "שוליים" של הגדרת העמוד: עליון 30, בלי מראה
+const { runCommand } = await import('ky/src/commands.js')
+runCommand('standard_page')
+await w(400)
 const dlg = [...document.querySelectorAll('.dlg')].pop()
 r.pagesShown = dlg.querySelectorAll('.mg-preview svg rect').length / 2
 const inputs = dlg.querySelectorAll('.mg-dlg input[type=number]')

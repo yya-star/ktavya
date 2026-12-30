@@ -89,6 +89,9 @@ export const widgetCommands = {
   picstyles: PICTURE_STYLES.map(s => 'image_look_' + s.id).concat('image_frame'),
   piccolor: PICTURE_TONES.map(([id]) => 'image_tone_' + (id || 'none')).concat('image_adjust'),
   pagecolor: ['page_color', 'page_color_print'],
+  headerlooks: ['header_edit', 'header_remove'],
+  footerlooks: ['footer_edit', 'footer_remove'],
+  papersize: ['page_setup'],
   tablesize: ['table_props'],
   tableoptions: ['header', 'total', 'rows', 'first', 'last', 'cols'].map(part => 'table_opt_' + part),
   tablelooks: ['table_styles'],
@@ -177,6 +180,11 @@ const phrases = {
   select_objects: ['חלונית בחירה', 'בחירת אובייקטים', 'כל התמונות'],
   design_default: ['ברירת מחדל למסמכים חדשים', 'גופן ברירת מחדל'],
   theme_fonts: ['ערכת גופנים'],
+  orient_landscape: ['דף לרוחב', 'עמוד שוכב'],
+  standard_page: ['שולי העמוד', 'שוליים מותאמים'],
+  pagenum_format: ['מספור עמודים', 'להתחיל ממספר', 'מספרים רומיים', 'דף ועמוד'],
+  page_field: ['שדה מספר עמוד'],
+  header_footer: ['כותרת רצה', 'לוגו בכותרת', 'תאריך בכותרת'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

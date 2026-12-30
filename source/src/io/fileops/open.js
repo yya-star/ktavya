@@ -35,6 +35,7 @@ import { closeNote } from '../../editor/notes.js'
 import { MetadataStep } from '../../editor/metastep.js'
 import { readDocx } from '../docx.js'
 import { mergeDecor } from '../docx/decor.js'
+import { setZones } from '../../doc/headers.js'
 import { keepDecor } from '../../doc/pagedecor.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
@@ -230,10 +231,18 @@ export async function openFile(file, handle = null) {
   }
 }
 
+/** היישור לגובה של Word (w:vAlign) @type {Record<string, string>} */
+const VALIGN = { center: 'center', bottom: 'bottom', both: 'justify' }
+// הכותרות ומספרי העמודים שנקראו מ־Word (io/docx/headers.js)
+function keepHeads(meta, { heads: found, hfZones, ...look }) {
+  const P = meta.layout.page
+  Object.assign(P, look)
+  if (found) setZones(P, hfZones)
+}
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
 export function metaFromDocx(
   name,
-  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, bookmarks, comments, textStyles },
+  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles },
   keepPage
 ) {
   const meta = newDocMeta(name)
@@ -255,6 +264,8 @@ export function metaFromDocx(
   if (!meta.layout?.sections || !meta.layout.page) meta.layout = newDocMeta(name).layout
   ensureSystemsAssigned(meta)
   if (page && keepPage) Object.assign(meta.layout.page, page)
+  if (heads) keepHeads(meta, heads)
+  if (!ktMeta && VALIGN[vAlign]) meta.layout.body.vAlign = VALIGN[vAlign]
   if (footCols > 1) meta.settings.footCols = footCols // הערות שוליים בטורים מ־Word (גם בייצוא חזרה)
   return meta
 }
@@ -287,6 +298,8 @@ function previewDocx(
     footCols,
     noteProps,
     decor,
+    heads,
+    vAlign,
     systems,
     ktMeta,
     bookmarks,
@@ -373,7 +386,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, bookmarks, comments, textStyles },
+          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc

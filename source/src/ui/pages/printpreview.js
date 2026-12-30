@@ -92,7 +92,8 @@ export async function printPreview(opts = {}) {
     }
     const scale = +zoom.value || fit()
     const shell = p => {
-      const s = el('div', { class: 'pp-sheet', style: { width: Wpx * scale + 'px', height: Hpx * scale + 'px' } })
+      const [w, h] = p.dataset.paper?.split('x').map(v => v * MM) || [Wpx, Hpx],
+        s = el('div', { class: 'pp-sheet', style: { width: w * scale + 'px', height: h * scale + 'px' } })
       p.style.transformOrigin = 'top right'
       p.style.transform = 'scale(' + scale + ')'
       p.style.position = 'absolute'

@@ -6,6 +6,7 @@ import { el, clone } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { PAGE_SIZES, ensureSystemsAssigned, readyLayout, templateList } from '../../doc/model.js'
+import { COMMON_SIZES } from '../../doc/papersizes.js'
 import { mbLayoutLook } from '../../doc/mblook.js'
 import { MINE, layoutFromRecord } from '../../doc/mylayout.js'
 import { myLayouts, myLayoutById } from '../../io/layoutstore.js'
@@ -165,7 +166,7 @@ export function layoutWizard(editId = null) {
       question(
         'גודל הדף',
         choice(
-          Object.keys(PAGE_SIZES).map(k => [k, k]),
+          COMMON_SIZES.map(k => [k, k]),
           P.size,
           set(k => Object.assign(P, { size: k, w: PAGE_SIZES[k][0], h: PAGE_SIZES[k][1] }))
         )

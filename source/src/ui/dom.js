@@ -270,7 +270,9 @@ export function menu(anchor, items, opts = {}) {
         !heading && !it.html && (opts.commandRows || it.icon || typeof it.checked === 'boolean')
           ? el('span', { class: 'mi-icon', 'aria-hidden': 'true', html: it.checked ? '✓ ' : it.icon || '' })
           : null,
-        it.html ? el('span', { html: it.html }) : el('span', { class: 'mi-label' }, it.label),
+        it.html
+          ? el('span', { html: it.html })
+          : el('span', { class: 'mi-label' }, it.label, it.note ? el('small', { class: 'mi-note' }, it.note) : null),
         it.sub ? el('span', { class: 'mi-subarrow', 'aria-hidden': 'true' }, ' ◂') : null,
         it.key ? el('span', { class: 'k' }, it.key) : null
       )

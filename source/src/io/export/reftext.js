@@ -1,6 +1,7 @@
 // @ts-check
 // תוכן עניינים, מפתח, הפניות, כיתובים ורשימת מקורות בקובץ בלי עמודים (HTML, טקסט ו־Markdown). במקום מספר עמוד:
 // ב־HTML קישור למקום עצמו, ובטקסט – הסימן או הכותרת שהערך נמצא בהם.
+import { isField } from '../../doc/fieldids.js'
 import { collectIndex, uniq } from '../../doc/indexdata.js'
 import { entriesFor, tocEntries } from '../../doc/tocentries.js'
 import { listTargets } from '../../doc/targets.js'
@@ -78,7 +79,8 @@ export function linkRefs(body, refs) {
       page = el.dataset.show === 'page',
       text = page ? [t ? t.num || t.text : '?', el.dataset.post].filter(Boolean).join(' ') : el.textContent || ''
     el.removeAttribute('title')
-    if (!t || el.dataset.nolink) el.textContent = text
+    if (isField(id)) el.remove()
+    else if (!t || el.dataset.nolink) el.textContent = text
     else el.replaceChildren(link(id, text))
   }
   for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (body.querySelectorAll('a.ky-link'))) {

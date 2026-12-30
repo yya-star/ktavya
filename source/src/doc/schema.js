@@ -13,7 +13,7 @@ import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
 import { REF_NODES } from './refnodes.js'
 import { tableRowDOM } from '../word/tableobject.js'
-import { late } from './lateattrs.js'
+import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
 
@@ -390,7 +390,15 @@ export const schema = new Schema({
         top: { default: null },
         bottom: { default: null },
         inner: { default: null },
-        outer: { default: null }
+        outer: { default: null },
+        ...late('section_break', {
+          w: { default: null },
+          h: { default: null },
+          pnFmt: { default: null },
+          pnStart: { default: null },
+          pnHide: { default: null },
+          hf: { default: null }
+        })
       },
       parseDOM: [
         {
@@ -405,7 +413,8 @@ export const schema = new Schema({
         }
       ],
       toDOM(node) {
-        const { id, colRule, ...a } = node.attrs
+        const { id, colRule, ...rest } = node.attrs,
+          a = slimAttrs('section_break', rest)
         if (colRule != null) a.colRule = colRule
         return [
           'div',

@@ -1,11 +1,13 @@
 // הגדרות חיבור: מערכות הערות, סגנונות, עימוד ותבניות
 import { clone } from '../util.js'
 import { FOOT_NEW } from './hfedges.js'
+import { PAGE_SIZES } from './papersizes.js'
 import { TAB_GAP } from './tabplan.js'
 import { enterLook, leaveLook } from './looks.js'
 import { PRINTED_PAGES } from './readypages.js'
 import { mbLayoutLook, mbStyles, startMbLook } from './mblook.js'
 
+export { PAGE_SIZES }
 export const FORMAT_VERSION = 1
 
 export const FONTS = [
@@ -682,13 +684,6 @@ export function ensureSystemsAssigned(meta) {
   }
 }
 
-export const PAGE_SIZES = {
-  A4: [210, 297],
-  A5: [148, 210],
-  B5: [176, 250],
-  Letter: [216, 279],
-  'ספר 17×24': [170, 240]
-}
 // מידה שאינה ברשימה (למשל מקובץ Word) נשארת בחירה אפשרית
 export function pageSizes(page) {
   return page?.size && !Object.hasOwn(PAGE_SIZES, page.size)

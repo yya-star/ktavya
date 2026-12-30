@@ -14,6 +14,7 @@ import { fillMyOptions, currentTemplateKey } from '../../dialogs/mylayouts.js'
 import { commands, runCommand, setMarkAttr, removeMarkType, setStyle, setHeadingDeco } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { fontSelect } from '../../../doc/fonts.js'
+import { PAGE_FORMATS } from '../../../doc/pagenumbers.js'
 import { fillStyleSelect } from '../../styles/stylelist.js'
 import { HEADING_DECOS, pageSizes, templateList, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
 import { menu } from '../../dom.js'
@@ -33,18 +34,20 @@ import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
 import { pageColorButton } from './pagecolor.js'
 import { DESIGN_TOOLS } from './designtools.js'
+import { HEADER_TOOLS } from './headertools.js'
 import { showTableSize, tableSizeBox } from './tablesize.js'
 import { showTableDesign, TABLE_TOOLS } from './tabledesign.js'
 import { markShapes, shapeGallery } from './shapetools.js'
 import { shownSystems } from '../../../doc/notetypes.js'
 import { familiarUi } from '../visual-flags.js'
-import { MARGIN_MENU, applyMarginPreset, marginPresetOf, marginsDialog } from '../../dialogs/margins.js'
+import { MARGIN_MENU, applyMarginPreset, marginPresetOf } from '../../dialogs/margins.js'
 
 const densityButton = () => /** @type {HTMLButtonElement | null} */ (document.querySelector('[data-density]'))
 
 export function special(kind, g) {
   if (TORANI_TOOLS[kind]) return TORANI_TOOLS[kind](g)
   if (PICTURE_TOOLS[kind]) return PICTURE_TOOLS[kind]()
+  if (HEADER_TOOLS[kind]) return HEADER_TOOLS[kind]()
   if (kind === 'tablesize') return tableSizeBox()
   if (TABLE_TOOLS[kind]) return TABLE_TOOLS[kind]()
   if (DESIGN_TOOLS[kind]) return DESIGN_TOOLS[kind]()
@@ -327,7 +330,7 @@ export function special(kind, g) {
     s.addEventListener('change', () => {
       if (s.value === '…') {
         s.value = cur
-        marginsDialog()
+        runCommand('standard_page')
       } else applyMarginPreset(s.value)
     })
     return el('label', { class: 'lbl', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, 'שוליים', s)
@@ -349,12 +352,7 @@ export function special(kind, g) {
       editorHooks.metaChanged()
     })
     const f = el('select', { class: 'rsel', title: 'סוג המספרים' })
-    for (const [k, n] of [
-      ['heb', 'א ב ג'],
-      ['num', '1 2 3'],
-      ['daf', 'ב. ב:']
-    ])
-      f.append(el('option', { value: k }, n))
+    for (const [k, { name }] of Object.entries(PAGE_FORMATS)) f.append(el('option', { value: k }, name))
     f.value = docState.meta ? docState.meta.layout.page.pageNumFmt : 'heb'
     f.addEventListener('change', () => {
       docState.meta.layout.page.pageNumFmt = f.value

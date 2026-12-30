@@ -4,6 +4,7 @@ import { moduleOn } from '../../../app/modules.js'
 import { def } from '../../../commands/registry.js'
 import { DECOR_ICONS } from '../../decoricons.js'
 import { REF_ICONS } from '../../reficons.js'
+import { PAGE_ICONS } from '../../pageicons.js'
 
 // אותו חלון ואותן פעולות, עם תחום ברירת מחדל מפורש.
 def(
@@ -494,7 +495,25 @@ export const RIBBON = [
         displayOrder: 7,
         compactPriority: 6,
         name: 'כותרת עליונה ותחתונה',
-        items: ['@pagenum', '@header', 'header_footer:lbl']
+        items: [
+          '@headerlooks',
+          '@footerlooks',
+          M('מספר עמוד', PAGE_ICONS.number, [
+            'pagenum_top',
+            'pagenum_top_outer',
+            '-',
+            'pagenum_bottom',
+            'pagenum_bottom_outer',
+            'pagenum_bottom_inner',
+            '-',
+            'page_field',
+            'page_of_field',
+            '-',
+            'pagenum_format',
+            'pagenum_remove'
+          ]),
+          'header_footer:lbl'
+        ]
       }
     ]
   },
@@ -510,8 +529,9 @@ export const RIBBON = [
         name: 'הגדרת עמוד',
         items: [
           '@margins',
+          M('כיוון', PAGE_ICONS.portrait, ['orient_portrait', 'orient_landscape']),
+          '@papersize',
           'page_setup:big',
-          '@pagesize',
           {
             ...M(
               'מספרי שורות',
@@ -538,11 +558,24 @@ export const RIBBON = [
         compactPriority: 3,
         name: 'טורים ומקטעים',
         items: [
-          'columns_document:big',
-          'columns_align:big',
-          'section_break:lbl',
-          'column_break:lbl',
-          'section_edit:lbl'
+          M('טורים', PAGE_ICONS.columns2, ['doc_cols_1', 'doc_cols_2', 'doc_cols_3', '-', 'columns_document']),
+          {
+            ...M('מעברים', PAGE_ICONS.next, [
+              'page_break',
+              'column_break',
+              'hard_break',
+              '-',
+              'section_next',
+              'section_cont',
+              'section_even',
+              'section_odd',
+              '-',
+              'section_break',
+              'section_edit'
+            ]),
+            notes: true // הסבר מתחת לכל מעבר, כמו ב־Word
+          },
+          'columns_align:lbl'
         ]
       },
       {

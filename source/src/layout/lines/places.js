@@ -1,5 +1,6 @@
 // איפה נמצא כל דבר בעמודים, לפי החלוקה עצמה: גם עמוד שעוד לא צויר ידוע מה יש בו. מכאן מספרי העמודים של תוכן
 // העניינים, המפתח וההפניות, והבדיקה שכל התוכן נכנס לעימוד פעם אחת
+import { isPageField } from '../../doc/pagefield.js'
 
 /** הקטעים שבעמוד: [מפתח, מ־, עד] @returns {[string, number, number][]} */
 export function piecesOf(data) {
@@ -72,8 +73,10 @@ export class Places {
     // בתוך ביאור שיש לו מקום משלו – המקומות נספרים בתוכו; ביאור שבתוך השורה הוא חלק מהפסקה
     const walk = (node, key, base) =>
       node.descendants((n, off) => {
-        if (!n.attrs.id && !n.childCount) return false
-        put(n.attrs.id, key, base + off)
+        // שדה "מספר העמוד" הוא היעד של עצמו
+        const id = n.attrs.id || (isPageField(n.attrs.to) ? n.attrs.to : null)
+        if (!id && !n.childCount) return false
+        put(id, key, base + off)
         if (n.type.name !== 'note' || !this.at.has(n.attrs.id)) return true
         walk(n, n.attrs.id, 0)
         return false

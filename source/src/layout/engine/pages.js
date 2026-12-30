@@ -1,11 +1,14 @@
 // בניית העמודים, מספרי עמוד וכותרות עליונות
-import { MM, gematria } from '../../util.js'
+import { MM } from '../../util.js'
 import { shownCSS } from '../pagecss.js'
 import { ruleStyle, toraniRuleStyle, sideConf, sideIsLeft, styleSide } from '../../doc/notelook.js'
 import { geometry, sectionSide } from './measure.js'
 import { windowClone } from './lines.js'
 import { NUM_H } from '../../doc/hfedges.js'
 import { hfFontStyle } from '../../doc/headers.js'
+import { pageLabel, pageNumText } from '../../doc/pagenumbers.js'
+
+export { pageLabel, pageNumText }
 
 // ---------- בניית עמודים ----------
 export function buildPages(meta, M, pages, container, opts = {}) {
@@ -227,31 +230,6 @@ function measureHeight(el, s) {
 function startsNote(s, line) {
   if (line === 0) return true
   return !!(s.lineStarts && s.lineStarts.has(line))
-}
-
-// קישוט למספר העמוד (רק במספר שבעמוד עצמו, לא בתוכן העניינים)
-export const PAGE_NUM_ORN = {
-  '': ['', ''],
-  dash: ['– ', ' –'],
-  dots: ['• ', ' •'],
-  diamond: ['◆ ', ' ◆'],
-  leaf: ['❦ ', ' ❧'],
-  star: ['✶ ', ' ✶'],
-  paren: ['(', ')'],
-  bracket: ['[', ']'],
-  tilde: ['~ ', ' ~']
-}
-export function pageNumText(meta, i) {
-  const [a, b] = PAGE_NUM_ORN[meta.layout.page.pageNumOrn || ''] || PAGE_NUM_ORN['']
-  return a + pageLabel(meta, i) + b
-}
-
-export function pageLabel(meta, i) {
-  const P = meta.layout.page,
-    n = i + (P.firstPage || 1)
-  // דף ועמוד, כמו בגמרא: ב. ב: ג.
-  if (P.pageNumFmt === 'daf') return gematria((P.firstDaf || 2) + ((n - 1) >> 1)) + (n % 2 ? '.' : ':')
-  return meta.layout.page.pageNumFmt === 'num' ? String(n) : gematria(n)
 }
 
 function headerText(meta, M, pg) {

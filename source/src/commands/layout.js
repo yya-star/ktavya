@@ -477,13 +477,6 @@ def(
   () => import('../ui/pages/pagecheck.js').then(m => m.checkPageObjects()),
   { icon: '⚠' }
 )
-def(
-  'standard_page',
-  'מידות עמוד ושוליים',
-  'עימוד',
-  () => import('../ui/pages/standardpage.js').then(m => m.pageSetup()),
-  { icon: '▭' }
-)
 def('preflight', 'בדיקה לפני הדפסה', 'קובץ', () => import('../ui/pages/preflight.js').then(m => m.preflightDialog()), {
   icon: '✔',
   desc: 'מוצאת בעיות (גופן חסר, ניקוד שלא מוצג, תמונה באיכות נמוכה, טקסט שלא נכנס…) ומציעה תיקון בלחיצה'

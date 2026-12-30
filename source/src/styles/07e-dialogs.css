@@ -880,7 +880,7 @@ body.focus .side-resizer {
   max-width: none;
   width: var(--pw-w);
   box-sizing: border-box;
-  padding: var(--pw-top) var(--pw-in) 0 var(--pw-out);
+  padding: var(--pw-top0, var(--pw-top)) var(--pw-in) 0 var(--pw-out);
   min-height: 0;
   margin: 18px auto 40px;
   position: relative;
@@ -890,7 +890,7 @@ body.focus .side-resizer {
   margin: 12px auto 30px;
 }
 .compact-ribbon .split .paper.pw-on {
-  padding-top: var(--pw-top);
+  padding-top: var(--pw-top0, var(--pw-top));
 }
 /* בתצוגת "כתיבה ועימוד" עם סרגל קומפקטי השוליים העליונים של הדף נדרסו ל־20px – הכותרת הרצה עלתה על הטקסט ומספר העמוד עלה */
 .pages-handle.hidden {

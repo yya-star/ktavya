@@ -38,22 +38,28 @@ function restAttrs(node) {
   return attrs
 }
 const splitAt = (tr, $at) => tr.split($at.pos, 1, [{ type: $at.parent.type, attrs: restAttrs($at.parent) }])
+/** מעבר בתוך פסקה של הגוף, לפניה או באמצעה; מחזיר איפה הוא נכנס @param {any} tr @param {any} $at @param {any} node */
+export function breakInside(tr, $at, node) {
+  const starts = !$at.parentOffset,
+    at = starts ? $at.before() : $at.pos + 1
+  if (!starts) splitAt(tr, $at)
+  tr.insert(at, node)
+  return at
+}
 
-/** @param {'page_break' | 'column_break'} type */
-export function insertBreak(type) {
+/** @param {'page_break' | 'column_break' | 'section_break'} type @param {any} [attrs] */
+export function insertBreak(type, attrs = {}) {
   const v = docState.view,
     { state } = v,
     $at = state.selection.$to,
-    make = () => schema.nodes[type].create({ id: newId() })
+    make = () => schema.nodes[type].create({ ...attrs, id: newId() })
   if (!$at.parent.isTextblock) return insertBlock(make())
   const starts = !$at.parentOffset && $at.parent.content.size > 0,
     ends = $at.parentOffset === $at.parent.content.size,
     { tr } = state
   if ($at.depth === 1) {
     if (ends) return insertBlock(make())
-    const at = starts ? $at.before() : $at.pos + 1
-    if (!starts) splitAt(tr, $at)
-    tr.insert(at, make())
+    const at = breakInside(tr, $at, make())
     return done(v, tr.setSelection(TextSelection.create(tr.doc, at + 2)))
   }
   for (let d = $at.depth; d > 0; d--) if ($at.node(d).type.spec.tableRole) return insertBlock(make())

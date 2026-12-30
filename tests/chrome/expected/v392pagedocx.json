@@ -1,0 +1,280 @@
+{
+ "export": {
+  "ok": true,
+  "sects": [
+   " · pgSz w:w=\"11906\" w:h=\"16838\" · pgNumType w:fmt=\"lowerRoman\" w:start=\"1\" w:chapStyle=\"1\" w:chapSep=\"period\" · vAlign w:val=\"center\" · titlePg",
+   "type w:val=\"oddPage\" · pgSz w:w=\"11906\" w:h=\"16838\" · pgNumType w:fmt=\"decimal\" w:start=\"1\" w:chapStyle=\"1\" w:chapSep=\"period\" · vAlign w:val=\"center\" · titlePg",
+   " · pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\" · pgNumType w:fmt=\"decimal\" w:chapStyle=\"1\" w:chapSep=\"period\" · vAlign w:val=\"center\" · ",
+   " · pgSz w:w=\"11906\" w:h=\"16838\" · pgNumType w:fmt=\"decimal\" w:chapStyle=\"1\" w:chapSep=\"period\" · vAlign w:val=\"center\" · "
+  ],
+  "top": "pgMar w:top=\"1701\" w:right=\"1247\" w:bottom=\"1134\" w:left=\"1020\" w:header=\"709\" w:footer=\"397\" w:gutter=\"0\"",
+  "refs": [
+   "rIdHF1,rIdHF2,rIdHF3,rIdHF4",
+   "rIdHF1,rIdHF2,rIdHF3,rIdHF4",
+   "rIdHF5,rIdHF6",
+   "rIdHF7,rIdHF8"
+  ],
+  "parts": [
+   "word/header1.xml",
+   "word/header3.xml",
+   "word/footer1.xml",
+   "word/footer3.xml",
+   "word/header4.xml",
+   "word/footer4.xml",
+   "word/header7.xml",
+   "word/footer7.xml",
+   "word/_rels/header3.xml.rels",
+   "word/media/header1.png"
+  ],
+  "fields": 6,
+  "creator": true
+ },
+ "order": [
+  "תקין",
+  "תקין",
+  "תקין",
+  "תקין"
+ ],
+ "back": {
+  "breaks": [
+   {
+    "start": "odd",
+    "cols": 1,
+    "pnFmt": "num",
+    "pnStart": 1
+   },
+   {
+    "start": "page",
+    "cols": 1,
+    "top": 30,
+    "w": 297,
+    "h": 210,
+    "pnFmt": "num",
+    "hf": {
+     "hfZones": {
+      "top": {
+       "odd": [
+        "",
+        "נספח",
+        "{עמוד}"
+       ]
+      },
+      "bottom": {
+       "odd": [
+        "",
+        "",
+        ""
+       ]
+      }
+     },
+     "hdrDiffOddEven": false,
+     "hdrFirst": false,
+     "headerRule": false
+    }
+   },
+   {
+    "start": "page",
+    "cols": 1,
+    "pnFmt": "num",
+    "pnHide": true
+   }
+  ],
+  "page": true,
+  "fields": "עמוד @page: מתוך @pages"
+ },
+ "stable": true,
+ "edited": [
+  "{מחבר}",
+  "עמוד {עמוד} של {עמודים}",
+  ""
+ ],
+ "foreign": {
+  "size": "210×297",
+  "hdrFirst": true,
+  "hdrDiffOddEven": false,
+  "headerRule": true,
+  "pageNumFmt": "roman",
+  "pageNumChap": 1,
+  "pageNumSep": ".",
+  "zones": {
+   "top": {
+    "odd": [
+     "{שם}",
+     "",
+     "{תאריך עברי}\n{פרק}"
+    ],
+    "first": [
+     "",
+     "פתיחה",
+     ""
+    ]
+   },
+   "bottom": {
+    "odd": [
+     "{מחבר}",
+     "עמוד {עמוד} מתוך {עמודים}",
+     ""
+    ],
+    "first": [
+     "",
+     "",
+     ""
+    ]
+   },
+   "looks": {
+    "top.odd.0": {
+     "b": true,
+     "i": true,
+     "color": "#1d4e89",
+     "size": 16
+    }
+   },
+   "pics": {
+    "top.first.1": {
+     "src": "data:image/png;",
+     "w": 20,
+     "h": 10
+    }
+   }
+  },
+  "vAlign": "center",
+  "breaks": [
+   {
+    "start": "odd",
+    "cols": 1,
+    "pnFmt": "num",
+    "pnStart": 1
+   },
+   {
+    "start": "page",
+    "cols": 1,
+    "top": 30,
+    "w": 297,
+    "h": 210,
+    "pnFmt": "num",
+    "hf": {
+     "hfZones": {
+      "top": {
+       "odd": [
+        "",
+        "נספח",
+        "{עמוד}"
+       ]
+      },
+      "bottom": {
+       "odd": [
+        "",
+        "",
+        ""
+       ]
+      }
+     },
+     "hdrDiffOddEven": false,
+     "hdrFirst": false,
+     "headerRule": false
+    }
+   },
+   {
+    "start": "page",
+    "cols": 1,
+    "pnFmt": "num",
+    "pnHide": true
+   }
+  ]
+ },
+ "word": {
+  "hfZones": {
+   "top": {
+    "odd": [
+     "ימני",
+     "אמצע",
+     "{עמוד}"
+    ],
+    "even": [
+     "",
+     "זוגי",
+     ""
+    ]
+   },
+   "bottom": {
+    "odd": [
+     "",
+     "",
+     "left side\n{תאריך}{תאריך עברי}999"
+    ],
+    "even": [
+     "",
+     "",
+     ""
+    ]
+   },
+   "looks": {
+    "top.odd.0": {
+     "b": true
+    }
+   }
+  },
+  "hfSize": 12,
+  "hdrDiffOddEven": true,
+  "pageNumFmt": "roman",
+  "header": true,
+  "pageNum": "bottom-center",
+  "vAlign": "justify",
+  "breaks": [
+   {
+    "start": "page",
+    "cols": 1,
+    "w": 297,
+    "h": 210,
+    "pnFmt": "num",
+    "pnStart": 1
+   },
+   {
+    "start": "page",
+    "cols": 1,
+    "pnFmt": "num",
+    "hf": {
+     "hfZones": {
+      "top": {
+       "odd": [
+        "א",
+        "ב",
+        "ג"
+       ],
+       "even": [
+        "",
+        "זוגי",
+        ""
+       ]
+      },
+      "bottom": {
+       "odd": [
+        "",
+        "",
+        "left side\n{תאריך}{תאריך עברי}999"
+       ],
+       "even": [
+        "",
+        "",
+        ""
+       ]
+      }
+     },
+     "hdrDiffOddEven": true,
+     "hdrFirst": false,
+     "headerRule": false
+    }
+   }
+  ]
+ },
+ "mode": true,
+ "untouched": true,
+ "written": "<w:sectPr w:rsidR=\"00AB12CD\"><w:headerReference w:type=\"default\" r:id=\"rId1\"/><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\" w:code=\"9\"/><w:pgMar w:top=\"680\" w:right=\"794\" w:bottom=\"680\" w:left=\"680\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/><w:pgNumType w:fmt=\"lowerRoman\"/></w:sectPr>",
+ "blocked": "false,false,false,false",
+ "dialog": [
+  "הגדרת עמוד",
+  0,
+  0
+ ],
+ "errors": 0
+}

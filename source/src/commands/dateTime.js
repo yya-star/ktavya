@@ -1,4 +1,5 @@
 import { TextSelection } from 'prosemirror-state'
+import { hebrewDate } from '../doc/hebrewdate.js'
 import { el } from '../util.js'
 import { row, sel, stop, hint, box } from '../ui/dialogs/actionForm.js'
 import { V, def } from './registry.js'
@@ -22,12 +23,12 @@ function dateTime() {
   const formats = [
     ['he-IL', { dateStyle: 'short' }],
     ['he-IL', { dateStyle: 'long' }],
-    ['he-IL-u-ca-hebrew', { dateStyle: 'long' }],
     ['he-IL', { timeStyle: 'short' }],
     ['he-IL', { dateStyle: 'medium', timeStyle: 'short' }],
     ['en-GB', { dateStyle: 'long' }]
   ]
   const values = formats.map(([locale, opts]) => new Intl.DateTimeFormat(locale, opts).format(now))
+  values.splice(2, 0, hebrewDate(now))
   const picker = sel(
     values.map((x, i) => [String(i), x]),
     '1',

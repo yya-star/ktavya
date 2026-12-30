@@ -27,6 +27,9 @@ import { PageWindow, startAt } from './window.js'
 import { tocEntries } from '../../doc/tocentries.js'
 import { borderJoins } from '../../doc/borderjoin.js'
 import { collectIndex } from '../../doc/indexdata.js'
+import { pageMarks, pageNumbers, variedPages } from '../../doc/pagenumbers.js'
+import { PAGES_FIELD } from '../../doc/pagefield.js'
+import { pageTotal } from '../refpages.js'
 
 const COL_GAP = 4 * MM // .flow-ncols
 const SLICE = 30 // אלפיות שנייה בין הפסקות לדפדפן
@@ -39,7 +42,7 @@ document.fonts.addEventListener('loadingdone', () => fontTurn++)
 
 /** @param {import('prosemirror-model').Node} doc @param {any} meta @param {HTMLElement} root
  * @param {any} opts makeSerializer, loadImages, typeset, geometry, pageNumText, pageLabel, writeRefs, finishPage, runningHeads,
- *   runIn, solo, alignCols, colGrid, fullPages, noteGaps, shrink, sides, sideTitles, stale, progress. reuse – מקום לשמור בו בין עימוד לעימוד; lazy – אילו עמודים לצייר מיד; range – רק כמה עמודים מתוך החיבור (window.js) */
+ *   part – קטע של החיבור שהדף שלו אחר, עמודים שלמים (parts.js); runIn, solo, alignCols, colGrid, fullPages, noteGaps, shrink, sides, sideTitles, stale, progress. reuse – מקום לשמור בו בין עימוד לעימוד; lazy – אילו עמודים לצייר מיד; range – רק כמה עמודים מתוך החיבור (window.js) */
 export async function layoutLines(doc, meta, root, opts) {
   const start = performance.now(),
     L = meta.layout,
@@ -47,7 +50,7 @@ export async function layoutLines(doc, meta, root, opts) {
   const sections = L.sections.map(s => ({ ...s, position: profile.hide?.includes(s.id) ? 'hidden' : s.position })),
     sectionFor = new Map(sections.flatMap(s => s.systems.map(id => [id, s]))),
     sys = id => meta.systems.find(s => s.id === id) || {}
-  const why = unsupported(doc, meta, { sectionFor, sides: opts.sides })
+  const why = unsupported(doc, meta, { sectionFor, sides: opts.sides, parted: !!opts.part })
   if (why) throw notSupported(why)
 
   const pause = breather(opts)
@@ -72,8 +75,11 @@ export async function layoutLines(doc, meta, root, opts) {
     reuse = opts.reuse || {},
     /** @type {any} */
     kept = reuse.lines?.sig === sig ? reuse.lines : (reuse.lines = new Kept(sig))
-  const range = opts.range ? new PageWindow(opts.range) : null
-  await loadImages(range ? doc.copy(Fragment.from(doc.children.slice(range.from, range.to))) : doc, kept, opts)
+  const range = opts.range ? new PageWindow(opts.range) : null,
+    part = opts.part || null,
+    span = range || part,
+    offset = part?.offset || 0 // כמה עמודים לפני הקטע
+  await loadImages(span ? doc.copy(Fragment.from(doc.children.slice(span.from, span.to))) : doc, kept, opts)
 
   const num = computeNumbering(doc, meta),
     blocks = doc.children,
@@ -82,7 +88,7 @@ export async function layoutLines(doc, meta, root, opts) {
     index = has('index_block') ? collectIndex(doc, meta) : []
   const ctx = {
     doc,
-    range,
+    range: span,
     meta,
     num,
     sys,
@@ -100,7 +106,8 @@ export async function layoutLines(doc, meta, root, opts) {
     { g } = stage
   try {
     // הפניה לעמוד נמדדת עם המספר של העימוד הקודם. אם הוא השתנה מעמדים שוב, כדי שהשורות יתאימו לרוחב שלו
-    let measured, flow, places, targets
+    const varied = variedPages(doc, meta) && !span
+    let measured, flow, places, targets, numbers
     for (let turn = 1; ; turn++) {
       ctx.ser = opts.makeSerializer({
         meta,
@@ -126,9 +133,15 @@ export async function layoutLines(doc, meta, root, opts) {
         lanes
       )
       if (!range) places.check()
+      if (part) break // מספרי העמודים של כל הקטעים יחד – parts.js
       const refs = new Set(blocks.flatMap(n => kept.factsOf(n).refs))
-      targets = places.find(new Set([...refs, ...toc.map(e => e.id), ...indexTargets(index)]))
-      ctx.refs = new Map([...refs].map(to => [to, targets.has(to) ? opts.pageLabel(meta, targets.get(to)) : '?']))
+      const marks = varied ? pageMarks(doc, meta) : [],
+        count = flow.log.length
+      targets = places.find(new Set([...refs, ...toc.map(e => e.id), ...indexTargets(index), ...marks]))
+      numbers = varied ? pageNumbers(doc, meta, { pageOf: targets, heads: num.heads, count }) : null
+      const label = i => (numbers ? numbers.label(i) : opts.pageLabel(meta, i))
+      ctx.refs = new Map([...refs].map(to => [to, targets.has(to) ? label(targets.get(to)) : '?']))
+      if (refs.has(PAGES_FIELD)) ctx.refs.set(PAGES_FIELD, pageTotal(meta, count))
       const stable = [...ctx.refs].every(([to, text]) => kept.refs.get(to) === text)
       if (stable || range || turn === REF_TURNS) break
       kept.refs = ctx.refs
@@ -141,27 +154,34 @@ export async function layoutLines(doc, meta, root, opts) {
       old = kept.sheets || [],
       catches = catchwords(flow, stage.around),
       log = range ? flow.log.slice(first, first + range.count) : flow.log,
+      number = range ? range.number : offset,
       sheets = log.map(({ data }, k) => {
         const i = first + k
-        const same = old[i]?.data === data && JSON.stringify(old[i].catches) === JSON.stringify(catches[i])
-        return same
-          ? old[i]
-          : new Sheet(data, range ? range.number + k : i, { meta, opts, g, stage, catches: catches[i] })
+        const same =
+          old[i]?.data === data &&
+          old[i].index === number + k &&
+          JSON.stringify(old[i].catches) === JSON.stringify(catches[i])
+        return same ? old[i] : new Sheet(data, number + k, { meta, opts, g, stage, catches: catches[i] })
       })
+    const refs = part ? null : { targets, numbers, total: flow.log.length }
     for (const s of sheets) {
-      if (!opts.lazy || opts.lazy(s.index) || s.title) s.draw(targets)
+      if (!opts.lazy || opts.lazy(s.index) || s.title) s.draw(refs)
       if (s.index % 20 === 19) opts.progress?.(s.index + 1)
       await pause()
     }
     // מכאן עד הסוף בלי הפסקות: העמודים שנשארו כבר מוצגים, ומשתנים יחד עם החדשים
-    for (const s of sheets) s.targets = targets
+    for (const s of sheets) s.refs = refs
     const pages = sheets.map(s => s.page)
-    opts.writeRefs(
-      sheets.filter(s => s.drawn).map(s => s.page),
-      meta,
-      targets
-    )
-    opts.runningHeads(pages, meta)
+    if (refs) {
+      opts.writeRefs(
+        sheets.filter(s => s.drawn).map(s => s.page),
+        meta,
+        targets,
+        numbers,
+        refs.total
+      )
+      opts.runningHeads(pages, meta, numbers)
+    }
     if (!range) {
       remember(kept, flow, flow.items, flow.lanes)
       kept.sheets = sheets
@@ -186,6 +206,10 @@ export async function layoutLines(doc, meta, root, opts) {
         last: flow.done && range.to >= doc.childCount && flow.log.length <= first + range.count
       },
       engine: 'lines',
+      /** לקטע (parts.js): איפה כל מזהה, ומה מציגות ההפניות לעמוד @param {Set<string>} ids */
+      find: ids => places.find(ids),
+      wanted: new Set(blocks.slice(span?.from || 0, span?.to).flatMap(n => kept.factsOf(n).refs)),
+      setRefs: value => sheets.forEach(s => (s.refs = value)),
       /** מצייר עמוד שעוד לא צויר; true – אם צויר עכשיו */
       draw: i => !!sheets[i]?.draw(),
       drawn: i => sheets[i].drawn,
@@ -324,6 +348,7 @@ async function measureAll(items, lanes, { ctx, kept, stage, opts, pause }) {
 
 async function paginate(items, lanes, { kept, stage, meta, opts, pause, range = null, shift = false }) {
   const L = meta.layout,
+    { offset = 0, parity = null } = opts.part || {},
     // בתבנית הרגילה הרווח שמעל הביאורים מתכווץ מעט כשזה מכניס עוד שורה, כמו במנוע הקודם
     gap = notesGap(L),
     least = L.body.laneBySection ? gap : gap - Math.min(4.5, gap * 0.4)
@@ -340,7 +365,8 @@ async function paginate(items, lanes, { kept, stage, meta, opts, pause, range = 
     height: stage.g.ch - (stage.around?.catching.h || 0),
     gap: least,
     longBlocks: opts.longBlocks,
-    firstPage: opts.printedParity ? L.page.firstPage || 1 : 1,
+    firstPage: (opts.printedParity ? L.page.firstPage || 1 : 1) + offset,
+    pageOffset: offset,
     widows: Math.max(1, L.widows || 2),
     orphans: Math.max(1, L.orphans || 2),
     fill: L.fillPage !== false,
@@ -353,6 +379,7 @@ async function paginate(items, lanes, { kept, stage, meta, opts, pause, range = 
   }
   const Builder = stage.around ? Around : Flow,
     flow = new Builder(items, lanes, conf, last && new Resume(last, items, lanes))
+  if (parity && !flow.log.length) flow.parity = parity
   if (shift) flow.log.push({ ...entry(flow), data: { blank: true, body: [], areas: [] } })
   range?.reset()
   while (!flow.done && !range?.full(flow.log)) {
@@ -372,14 +399,14 @@ const notesGap = L => (L.notesGap ?? 3) * MM
 /** עמוד בחלונית: המסגרת נבנית מיד, והתוכן – כשצריך אותו */
 class Sheet {
   constructor(data, index, { meta, opts, g, stage, catches }) {
-    Object.assign(this, { data, index, meta, opts, g, stage, catches, drawn: !!data.blank, targets: null })
+    Object.assign(this, { data, index, meta, opts, g, stage, catches, drawn: !!data.blank, refs: null })
     this.frame = pageFrame(meta, opts.geometry(meta, index), index, opts.pageNumText(meta, index))
     this.page = this.frame.page
     // דף שער מצויר מיד: הגובה שלו נקבע לפי המידות בשטח המדידה, בלי ההקטנה של החלונית
     this.title = data.body.some(run => run.pieces?.some(p => p.block.node.type.name === 'title_page'))
     outlinePage(this.frame, data)
   }
-  draw(targets = this.targets) {
+  draw(refs = this.refs) {
     if (this.drawn) return false
     this.drawn = true
     const L = this.meta.layout
@@ -392,7 +419,7 @@ class Sheet {
       L.notesShort === 'body' ? notesGap(L) : null,
       around && { ...around, swap, catches: this.catches, bodyLook: bodyLook(this.meta) }
     )
-    if (targets) this.opts.writeRefs([this.page], this.meta, targets)
+    if (refs) this.opts.writeRefs([this.page], this.meta, refs.targets, refs.numbers, refs.total)
     this.opts.finishPage(this.page, this.index, this.stage.el)
     return true
   }

@@ -3,7 +3,7 @@ const { app } = await import('ky/src/ctx.js')
 const { docState } = await import('ky/src/ctx/doc.js')
 const { headersDialog } = await import('ky/src/ui/dialogs/headers.js')
 const { columnsDialog } = await import('ky/src/ui/dialogs/columns.js')
-const { marginsDialog } = await import('ky/src/ui/dialogs/margins.js')
+const { pageSetupDialog } = await import('ky/src/ui/dialogs/pagesetup.js')
 const { chooseTable } = await import('ky/src/ui/dialogs/table.js')
 const { printReadyWizard } = await import('ky/src/ui/pages/printready.js')
 const { dialog } = await import('ky/src/ui/dom.js')
@@ -49,7 +49,7 @@ try {
     style('.cols-nav').gap === '4px' &&
     !!get('.notecols')
   close()
-  marginsDialog()
+  pageSetupDialog('margins')
   out.marginGrid = style('.mg-dlg').display === 'grid'
   toggle(false)
   out.marginRollback = style('.mg-dlg').display === 'flex'

@@ -331,8 +331,10 @@ export function createPageView(pane) {
   }
   // רוחב העמודים בזום 1; 16 – הרווח בין עמודים זה לצד זה
   const pagesWidth = zoom => {
-    const n = userPrefs.prefs.spread ? 2 : 1
-    return docState.meta.layout.page.w * MM * zoom * n + 16 * (n - 1)
+    const n = userPrefs.prefs.spread ? 2 : 1,
+      // מקטע לרוחב רחב משאר העמודים
+      widest = Math.max(0, ...(state.result?.els || []).map(p => parseFloat(p.style.width) || 0))
+    return Math.max(docState.meta.layout.page.w * MM, widest) * zoom * n + 16 * (n - 1)
   }
   // מה שמסביב לעמודים: הריפוד של .pages-wrap, פס הגלילה והמסגרת
   const aroundPages = () => {
@@ -529,10 +531,10 @@ export function createPageView(pane) {
       state.total = r.pages.length + tail.length
       state.laidDoc = doc
       state.lastBlock = r.partial ? lastBlockOn(doc, r.pages.at(-1)) : Infinity
+      state.result = r
       // מידת העמוד יכולה להשתנות (תבנית, חיבור אחר) – ההתאמה לרוחב מחושבת מחדש
       if (userPrefs.prefs.pageFit) fitWidth()
       else sizeShells()
-      state.result = r
       const n = state.total
       pageInput.max = n
       pageInput.value = Math.min(n, Math.max(1, pageInput.valueAsNumber || 1))

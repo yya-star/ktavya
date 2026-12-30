@@ -1,0 +1,278 @@
+/* הגדרת העמוד, הכותרות ומספרי העמודים: החלונות, הגלריה ברצועה והכותרות בעמוד עצמו */
+
+/* ---------- בעמוד ---------- */
+.hfz .hfz-line {
+  display: block;
+}
+.hfz .hfz-pic {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: none;
+  margin-inline-end: 1.5mm;
+}
+.hfz.has-pic {
+  line-height: 1;
+}
+/* שורה אחת קצרה ליד אזור גבוה: שלושת האזורים על אותו קו */
+.pw-head.pw-zones,
+.pw-num.pl.pw-zones {
+  align-items: baseline;
+}
+.pw-num.pl.pw-zones:has(.hfz-line, .hfz-pic),
+.pw-head.pw-zones:has(.hfz-line, .hfz-pic),
+.page .hfzones:has(.hfz-line, .hfz-pic) {
+  align-items: end;
+}
+.pw-num.pl.pw-zones .hfz,
+.pw-head.pw-zones .hfz {
+  overflow: visible;
+}
+/* מספר למעלה בלי כותרת */
+.pw-head > .pw-hnum.start:only-child {
+  margin: 0;
+}
+.pw-head > .pw-hnum.end:only-child {
+  margin: 0 auto 0 0;
+}
+
+/* ---------- חלונות ---------- */
+.ps-dlg .mg-dlg {
+  align-items: start;
+}
+.ps-dlg .inner-tabs-box {
+  flex: 1;
+  min-width: 0;
+}
+.ps-dlg [role='tabpanel'] {
+  min-height: 252px;
+  align-content: start;
+}
+.ps-dlg [hidden],
+.pn-dlg [hidden],
+.hfz-dlg [hidden] {
+  display: none !important;
+}
+.ps-mm input {
+  width: 84px;
+}
+.ps-checks,
+.pn-start {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.ps-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-wide {
+  grid-column: 1 / -1;
+}
+.ps-scope {
+  margin-top: 12px;
+}
+.ps-whole {
+  margin-top: 6px;
+}
+.ps-error {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border-inline-start: 3px solid #ba392f;
+  background: #fff0ef;
+  color: #a12828;
+}
+.theme-dark .ps-error {
+  background: #542c2d;
+  color: #ffc7c3;
+}
+.ps-orients {
+  display: flex;
+  gap: 8px;
+}
+.ps-orient {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-orient:has(input:checked) {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.ps-orient i {
+  width: 14px;
+  height: 19px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.ps-orient.landscape i {
+  width: 19px;
+  height: 14px;
+}
+.pn-choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pn-choice input[type='number'] {
+  width: 72px;
+}
+.pn-sample {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  font:
+    15px 'Frank Ruhl Libre',
+    serif;
+}
+.hfz-scope,
+.hfz-author,
+.hfz-edges,
+.hfz-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.hfz-cell input[type='number'] {
+  width: 64px;
+}
+.hfz-cell input[type='color'] {
+  width: 34px;
+  height: 28px;
+  padding: 2px;
+}
+.hfz-tool {
+  min-width: 30px;
+}
+.hfz-tool.on {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+}
+.hfz-gap {
+  width: 8px;
+}
+.hfz-pic-size {
+  white-space: nowrap;
+}
+.hfz-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: end;
+}
+.hfz-more {
+  white-space: nowrap;
+  min-height: 30px;
+}
+.hfz-edge input {
+  width: 64px;
+}
+.hfz-prev .hfz-pic {
+  max-width: 40px;
+  max-height: 26px;
+  object-fit: contain;
+}
+
+/* ---------- ברצועה ---------- */
+.ribbon-panel:has(.hl-panel) {
+  max-width: min(600px, calc(100vw - 12px));
+}
+.hl-panel {
+  width: min(560px, calc(100vw - 48px));
+}
+.hl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+.hl-card {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hl-card:hover,
+.hl-card:focus-visible {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.hl-page {
+  display: grid;
+  gap: 4px;
+  height: 58px;
+  padding: 7px 8px;
+  box-sizing: border-box;
+  align-content: start;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+  box-shadow: 0 0 0 1px #0002;
+  font:
+    9px 'Frank Ruhl Libre',
+    serif;
+}
+.hl-card.bottom .hl-page {
+  align-content: end;
+}
+.hl-line {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px;
+  align-items: baseline;
+}
+.hl-line.rule {
+  border-bottom: 1px solid #777;
+}
+.hl-line .hfz[style*='font-size'] {
+  font-size: 12px !important;
+}
+.hl-name {
+  font-size: 12px;
+}
+.hl-acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.menu .mi-note {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+  white-space: normal;
+}
+.hfz-dlg :is(input[type='text'], input[type='number'], select) {
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--v-line-strong, #7f93a8);
+  border-radius: 5px;
+  background: var(--v-raised, var(--panel));
+  color: inherit;
+  font: inherit;
+}
+.hfz-dlg select {
+  max-width: 100%;
+}
+.hfz-dlg .hfz-cell input[type='number'] {
+  width: 72px;
+}

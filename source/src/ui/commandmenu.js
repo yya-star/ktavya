@@ -27,6 +27,7 @@ export function commandMenuItem(id, options = {}) {
     checked,
     disabled: !!options.disabled || !!limit,
     title: limit || c.desc || '',
+    note: options.note || '',
     run: options.run || (() => runCommand(id))
   }
 }

@@ -1,0 +1,62 @@
+{
+ "cards": "top.title top.line top.chapter top.book top.date top.bold top.letter top.blank",
+ "book": {
+  "heads": [
+   "/פרק א/א",
+   "ב/ספר הבדיקה/"
+  ],
+  "panel": false,
+  "foot": "/א/"
+ },
+ "undone": [
+  false,
+  ""
+ ],
+ "of": "/עמוד ב מתוך ד/",
+ "top": "/א/ |  | /ב/ | ",
+ "outer": " | //א |  | ב//",
+ "none": " |  |  | ",
+ "bottom": " | /א/ |  | /ב/",
+ "sample": "IV V VI",
+ "format": "/V/",
+ "focus": "כותרת עליונה – מרכז",
+ "picSize": "12",
+ "preview": 3,
+ "heads": [
+  "/פותח/",
+  "/ישיבת ספר הבדיקה⏎היום/",
+  "/פותח/"
+ ],
+ "look": "700 rgb(170, 34, 0) 16",
+ "image": "24×12",
+ "place": {
+  "edge": 15,
+  "below": true,
+  "margin": 20
+ },
+ "date": true,
+ "bookHead": "/ישיבת ספר הבדיקה⏎היום/",
+ "bookFits": true,
+ "engine": "lines",
+ "fromBook": [
+  "כותרת תחתונה – שמאל",
+  "pages"
+ ],
+ "fromPage": "כותרת עליונה – ימין",
+ "scopes": "כל החיבור,המקטע הזה",
+ "title": "כותרות המקטע",
+ "section": [
+  "/ישיבת ספר הבדיקה⏎היום/",
+  "/נספח/VII"
+ ],
+ "saved": true,
+ "linked": true,
+ "field": ". עמוד VII מתוך VII\n",
+ "pages": 4,
+ "fields": [
+  11,
+  11
+ ],
+ "author": "מ",
+ "errors": 0
+}

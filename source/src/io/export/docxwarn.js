@@ -72,6 +72,9 @@ export function docxRisks(doc, meta, modes = {}) {
   if (omitted.length) out.push('לא ייכללו בקובץ: ' + omitted.map(s => s.name).join(', ') + '.')
   if (sections && !printLayout && tpl !== 'regular' && !meta.leaflet)
     out.push('מעברי המקטע נשמרים, אבל ההגדרות שלהם לפי העימוד התורני לא עוברות.')
+  const P = meta.layout?.page || {}
+  if (P.pageNumFmt === 'daf' && P.pageNum && P.pageNum !== 'none')
+    out.push('מספור דף ועמוד (ב. ב:) יהיה ב־Word מספור רגיל באותיות; כשהקובץ חוזר לרושם הוא חוזר כמו שהיה.')
   if (isOrnament(decorOf(meta).border?.style))
     out.push('המסגרת המעוטרת של העמודים תהיה ב־Word קו כפול; כשהקובץ חוזר לרושם היא חוזרת כמו שהייתה.')
   // עיצוב פסקה שאין לו מקבילה ב־Word: נשמר בקובץ לרושם, ו־Word מציג קירוב (doc/wordhints.js)

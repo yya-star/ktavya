@@ -61,6 +61,8 @@ const LAUNCHERS = {
   i_img: 'image_props',
   l_cols: 'columns_dialog',
   l_sections: 'columns_document',
+  l_orientation: 'page_setup',
+  l_header: 'header_footer',
   h_cols: 'columns_dialog',
   l_more: 'layout_settings',
   n_cfg: 'systems_settings',
@@ -659,6 +661,10 @@ function shortName(n) {
   )
 }
 
+// השם בתוך תפריט: בלי מה שכבר כתוב על הכפתור שפתח אותו
+const inMenu = name =>
+  name.replace(/^(טבלה|עריכת ביאורים|סימן מים|מספרי שורות|כיוון העמוד|טורים לחיבור|מספר עמוד): /, '')
+
 function menuButton(it, g) {
   const keys = shortcutMap()
   const b = el('button', {
@@ -726,8 +732,9 @@ function menuButton(it, g) {
           if (officeRibbon(userPrefs.prefs))
             return commandMenuItem(id, {
               keys,
-              label: lab.name || c.name.replace(/^(טבלה|עריכת ביאורים|סימן מים|מספרי שורות): /, ''),
-              icon: lab.icon ? iconHtml(lab.icon) : cmdIcon(c)
+              label: lab.name || inMenu(c.name),
+              icon: lab.icon ? iconHtml(lab.icon) : cmdIcon(c),
+              note: it.notes ? c.desc : ''
             })
           return {
             commandId: id,
@@ -735,7 +742,7 @@ function menuButton(it, g) {
               '<span class="mi-ic">' +
               (on ? '✓' : lab.icon ? iconHtml(lab.icon) : cmdIcon(c)) +
               '</span> ' +
-              (lab.name ? iconHtml(lab.name) : c.name.replace(/^(טבלה|עריכת ביאורים|סימן מים|מספרי שורות): /, '')),
+              (lab.name ? iconHtml(lab.name) : inMenu(c.name)),
             title: wordCommandLimit(id, docState) || c.desc || '',
             key: k ? keyName(k[0]) : '',
             run: () => runCommand(id)

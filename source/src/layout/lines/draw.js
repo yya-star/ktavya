@@ -3,6 +3,7 @@
 import { make, hasOwnRules } from './content.js'
 import { MM } from '../../util.js'
 import { hfFontStyle } from '../../doc/headers.js'
+import { bookFoot, bookHead } from '../../doc/hfedges.js'
 import { toraniRuleStyle } from '../../doc/notelook.js'
 import { wrapped, rowSlice } from './blocks.js'
 import { marginBox } from './side.js'
@@ -35,7 +36,7 @@ export function pageFrame(meta, g, index, label) {
     const h = make('div', 'phead' + (P.headerRule ? ' rule' : ''))
     h.append(make('span', '', P.headerText && !['title', 'auto'].includes(P.headerText) ? P.headerText : meta.title))
     Object.assign(h.style, {
-      top: px(Math.max(2, g.top - (P.headerGap ?? 9) * MM)),
+      top: px(Math.max(2, bookHead(P, g.top, MM))),
       right: px(g.mR),
       width: px(g.cw),
       ...hfFontStyle(P)
@@ -44,7 +45,7 @@ export function pageFrame(meta, g, index, label) {
   }
   if (P.pageNum && P.pageNum !== 'none') {
     const num = make('div', 'pnum', label)
-    num.style[P.pageNum.startsWith('top') ? 'top' : 'bottom'] = px((P.footerGap ?? 3.5) * MM)
+    num.style[P.pageNum.startsWith('top') ? 'top' : 'bottom'] = px(bookFoot(P) * MM)
     if (P.pageNum.includes('outer')) num.style[g.spineRight ? 'left' : 'right'] = px(g.mL)
     else if (P.pageNum.includes('inner')) num.style[g.spineRight ? 'right' : 'left'] = px(g.spineRight ? g.mR : g.mL)
     else Object.assign(num.style, { width: '100%', textAlign: 'center' })

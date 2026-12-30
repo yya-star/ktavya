@@ -8,6 +8,7 @@
 import { listTargets, targetText, refBookmark, userBookmark } from '../../doc/targets.js'
 import { computeNumbering } from '../../editor/plugins.js'
 import { entriesFor } from '../../doc/tocentries.js'
+import { isPageField, isField } from '../../doc/pagefield.js'
 import { simpleField } from './docxfields.js'
 import { wordBlocks } from './docxtoc.js'
 import { X } from './xmlesc.js' // עותק אחד שמסנן גם תווי בקרה
@@ -30,7 +31,7 @@ export function wordRefs(doc, meta, { firstId = 700000, native = false } = {}) {
   let fields = false
   doc.descendants(n => {
     if (n.type.name === 'image' && n.attrs.wrap === 'around') floating.add(n.attrs.id)
-    if (n.type.name === 'xref' && n.attrs.to) wanted.add(n.attrs.to)
+    if (n.type.name === 'xref' && n.attrs.to && !isField(n.attrs.to)) wanted.add(n.attrs.to)
     if (['xref', 'index_entry', 'index_block', 'toc'].includes(n.type.name)) fields = true
     for (const m of n.marks) if (m.type.name === 'link' && m.attrs.to) wanted.add(m.attrs.to)
     return true
@@ -111,6 +112,7 @@ export function wordRefs(doc, meta, { firstId = 700000, native = false } = {}) {
       go = link ? '\\h ' : '',
       // המילה כבר חושבה לפי המקום (doc/targets.js)
       place = () => simpleField(` REF ${refBookmark(to)} \\p ${go}`, run(/לעיל$/.test(cache) ? 'לעיל' : 'להלן'))
+    if (isField(to)) return simpleField(` ${isPageField(to) ? 'PAGE' : 'NUMPAGES'} \\* MERGEFORMAT `, run('1'), native)
     if (!t) return run(cache || '')
     if (floating.has(to)) return run([show === 'page' ? (word ? 'עמוד ?' : '?') : '', cache].filter(Boolean).join(' '))
     if (show === 'dir') return place()

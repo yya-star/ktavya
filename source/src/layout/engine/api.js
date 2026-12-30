@@ -2,10 +2,12 @@
 import { readyLayout, ensureSystemsAssigned, layoutKey } from '../../doc/model.js'
 import { measure } from './measure.js'
 import { paginate } from './paginate.js'
-import { buildPages, pageLabel } from './pages.js'
+import { buildPages } from './pages.js'
 import { computeLineStarts } from './lines.js'
 import { applySection } from '../../doc/sections.js'
+import { variedPages } from '../../doc/pagenumbers.js'
 import { isBasicLayout, basicMeta } from '../../doc/basiclayout.js'
+import { finishBook } from './finish.js'
 
 // ---------- ממשק פשוט ----------
 export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
@@ -14,7 +16,6 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
   if (meta.layout.body.engine !== 'classic') {
     const { adaptiveLayout } = await import('../adaptive.js')
     const segs = chapterSegments(doc, meta)
-    const { PageFinish } = await import('../flow/pagefinish.js')
     if (segs.length < 2) {
       const r = await adaptiveLayout(doc, segs[0].meta, measureRoot, pagesRoot, {
         stale: opts.stale,
@@ -24,7 +25,7 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
         converge: opts.converge
       })
       markSectFirst(r.pages)
-      PageFinish.runningHeads(r.pages, meta)
+      await finishBook(r.pages, doc, meta)
       return r
     }
     // תבנית שונה לפרק: כל פרק מתחיל בעמוד חדש ומעומד בתבנית שלו, ומספור העמודים ממשיך
@@ -48,9 +49,7 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
       issues.push(...r.issues)
       ledger.push(...r.ledger)
     }
-    const { fillRefPages } = await import('../refpages.js')
-    fillRefPages(all, meta)
-    PageFinish.runningHeads(all, meta)
+    await finishBook(all, doc, meta, true)
     pagesRoot.replaceChildren(...(style ? [style] : []), ...all)
     return {
       pages: all,
@@ -70,9 +69,9 @@ export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {
   const { writeRefPages } = await import('../refpages.js')
   writeRefPages([M.body, ...M.streams.map(s => s.el)], meta, targetPages(M, pages))
   const els = buildPages(meta, M, pages, pagesRoot)
-  if (meta.layout.page.hfZones) {
-    const { PageFinish } = await import('../flow/pagefinish.js')
-    PageFinish.zones(els, meta)
+  if (meta.layout.page.hfZones || variedPages(doc, meta)) {
+    if (els[0]) els[0].dataset.sectFirst = '1'
+    await finishBook(els, doc, meta)
   }
   const t3 = performance.now()
   return { M, pages, els, timing: { measure: t1 - t0, paginate: t2 - t1, build: t3 - t2 }, issues: M.issues }

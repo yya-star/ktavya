@@ -3,12 +3,13 @@
 import { layoutDocument as previousEngine } from './engine/api.js'
 import { makeSerializer } from './engine/serialize.js'
 import { geometry } from './engine/measure.js'
-import { pageNumText, pageLabel } from './engine/pages.js'
+import { pageNumText, pageLabel } from '../doc/pagenumbers.js'
 import { writePageRef, writeRefPages } from './refpages.js'
 import { typeset } from './typography.js'
 import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { dressBook } from './decor/book.js'
+import { withHeadRoom } from './hfzones.js'
 
 // הפניה לעמוד נמדדת עם המספר שלה, כשהוא ידוע (ctx.refs)
 const serializer = ctx => {
@@ -30,20 +31,25 @@ export const linesEngineOn = () => userPrefs.prefs?.layoutEngine === 'lines'
 /** @param {import('prosemirror-model').Node} doc @param {any} meta
  * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
 export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
-  const r = await layoutPages(doc, meta, measureRoot, pagesRoot, opts)
-  dressBook(r, doc, meta, measureRoot)
+  // כותרת גבוהה מהשוליים דוחפת את הטקסט
+  const roomy = withHeadRoom(doc, meta, measureRoot)
+  const r = await layoutPages(doc, roomy, measureRoot, pagesRoot, opts)
+  dressBook(r, doc, roomy, measureRoot)
   return r
 }
 
 async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
   if (!linesEngineOn()) {
-    if (opts.reuse) opts.reuse.lines = null
+    if (opts.reuse) opts.reuse.lines = opts.reuse.parts = null
     engineLog.book++
     return previousEngine(doc, meta, measureRoot, pagesRoot, opts)
   }
   const m = isBasicLayout(meta) ? basicMeta(meta) : meta
   try {
-    const { layoutLines } = await import('./lines/api.js')
+    // מקטע לרוחב או בשוליים משלו: כל רצף של דפים מאותו סוג מעומד לחוד
+    const parts = await import('./lines/parts.js'),
+      { layoutLines } = await import('./lines/api.js'),
+      run = parts.hasParts(doc) && !opts.range ? parts.layoutParts : layoutLines
     const { PageFinish } = await import('./flow/pagefinish.js')
     const { loadImages } = await import('./adaptive.js')
     const settings = {
@@ -88,7 +94,7 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
         PageFinish.mirrorIndents([page], index)
       }
     }
-    const r = await layoutLines(doc, m, measureRoot, settings)
+    const r = await run(doc, m, measureRoot, settings)
     engineLog.lines++
     // העמודים ששמורים לעימוד חוזר של המנוע הקודם אינם אלה שבחלונית עכשיו
     if (opts.reuse) opts.reuse.last = null

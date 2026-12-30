@@ -22,13 +22,12 @@ import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
 import { resolveLists } from '../../doc/listlabels.js'
 import { wordImages } from './docximages.js'
-import { wordHeadersFooters } from './docxhf.js'
-import { backgroundXml, bordersXml, lineNumbersXml, withWatermark } from './docxdecor.js'
-import { decorOf } from '../../doc/pagedecor.js'
+import { headerSets, wordHeads } from './docxheads.js'
+import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
+import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
-import { hfEdges } from '../../doc/hfedges.js'
 import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
 
 // רוחב טקסט בנקודות (לקירוב של הזחת שורה שנייה). בלי DOM – הערכה לפי מספר האותיות
@@ -330,7 +329,6 @@ export function exportDOCX(doc, meta, opts = {}) {
     image = images.image,
     takeFloat = images.takeFloat
   const pg = meta.layout.page
-  const tw = mm => Math.round((mm / 25.4) * 1440)
   let body = ''
   // מקטעים כמו ב־Word. run = המקטע שנכתב עכשיו; בסופו w:sectPr בפסקה האחרונה שלו (doc/sections.js).
   // סגנון עם טורים (st.cols) = מקטע רציף לפניו ואחריו, מסומן בסימנייה נסתרת _ktcols כדי שהקריאה לא תהפוך אותו למעבר מקטע.
@@ -338,39 +336,18 @@ export function exportDOCX(doc, meta, opts = {}) {
     baseCols = bodyCols(meta),
     baseGap = meta.layout.body.colGap || null,
     baseRule = !!meta.layout.body.colRule
-  let sect0 = { cols: baseCols, gap: baseGap, rule: baseRule, m: {} },
+  const heads = headerSets(),
+    writeSection = sectionWriter(meta)
+  /** @type {Record<string, any>} */
+  let sect0 = { cols: baseCols, gap: baseGap, rule: baseRule, set: 0, ...sectionPart({}, pg) },
     /** @type {Record<string, any>} */
     run = { start: 'page', ...sect0 },
     bmId = 900000
-  const START_W = { odd: 'oddPage', even: 'evenPage', continuous: 'continuous' }
-  const marOf = r => ({ ...pg, ...Object.fromEntries(Object.entries(r.m).filter(([, v]) => v != null)) })
-  // בפריסת הדפסה – אותם מרחקי כותרת כמו במסך (doc/hfedges.js); בעימוד תורני – כמו קודם
-  const hfE = meta.settings?.printLayout === true && !meta.word && !meta.leaflet ? hfEdges(pg) : null
-  const pgMarXml = r => {
-    const m = marOf(r)
-    return `<w:pgMar w:top="${tw(m.top)}" w:right="${tw(pg.mirror ? m.outer : m.inner)}" w:bottom="${tw(m.bottom)}" w:left="${tw(pg.mirror ? m.inner : m.outer)}" w:header="${tw(hfE ? hfE.head : Math.max(4, m.top - (pg.headerGap ?? m.top / 2)))}" w:footer="${tw(hfE ? hfE.foot : Math.max(4, pg.footerGap ?? m.bottom / 2))}" w:gutter="${tw(pg.gutter || 0)}"/>`
-  }
-  const typeXml = r => (START_W[r.start] ? `<w:type w:val="${START_W[r.start]}"/>` : '')
-  const pnFmtW = /heb|daf/.test(pg.pageNumFmt || 'heb') ? 'hebrew1' : 'decimal'
-  let midCount = 0 // מספור העמודים מתחיל במקטע הראשון בלבד, ושאר המקטעים ממשיכים
-  const pnXml = first => `<w:pgNumType w:fmt="${pnFmtW}"${first ? ` w:start="${pg.firstPage || 1}"` : ''}/>`
-  const colsXml = r =>
-    r.cols > 1 ? `<w:cols w:num="${r.cols}" w:space="${tw(r.gap || 4)}"${r.rule ? ' w:sep="1"' : ''}/>` : '' // w:sep – קו בין הטורים
-  // פריסת הטקסט לגובה העמוד
-  const vXml =
-    { center: '<w:vAlign w:val="center"/>', bottom: '<w:vAlign w:val="bottom"/>', justify: '<w:vAlign w:val="both"/>' }[
-      meta.layout.body.vAlign
-    ] || ''
-  // גבולות ומספרי שורות. run.src – מקטע שנוצר רק בשביל טורים של סגנון או פסקה, והמספור ממשיך בו
-  const decor = decorOf(meta)
-  const decorXml = (r, first) => bordersXml(decor.border, first) + lineNumbersXml(decor.lines, first, !!r.src)
   const noted = mode => meta.systems.find(s => modeOf(s.id) === mode),
-    noteProps = notePropsXml(noted('footnote'), noted('endnote'))
-  const midSect = r =>
-    `<w:sectPr><!--KTHF-->${noteProps}${typeXml(r)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(r)}${decorXml(r, midCount === 0)}${pnXml(midCount++ === 0)}${colsXml(r)}${vXml}<w:bidi/></w:sectPr>`
+    notes = notePropsXml(noted('footnote'), noted('endnote'))
   const closeRun = styleMark => {
     if (!body) return
-    const xml = midSect(run)
+    const xml = writeSection(run, { notes })
     const k = Math.max(body.lastIndexOf('<w:p>'), body.lastIndexOf('<w:p '))
     const seg = k >= 0 ? body.slice(k) : '',
       pe = seg.indexOf('</w:pPr>')
@@ -390,13 +367,13 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'section_break') {
       const a = n.attrs
       closeRun(false)
+      const flows = a.start === 'continuous',
+        part = sectionPart(a, pg)
       sect0 = {
-        cols: a.cols ?? baseCols,
-        gap: a.colGap ?? baseGap,
-        rule: a.colRule ?? baseRule,
-        m: { top: a.top, bottom: a.bottom, inner: a.inner, outer: a.outer }
+        ...(flows ? { ...sect0, m: part.m } : { ...part, set: heads.next(a) }),
+        ...{ cols: a.cols ?? baseCols, gap: a.colGap ?? baseGap, rule: a.colRule ?? baseRule }
       }
-      run = { start: body ? a.start || 'page' : 'page', ...sect0 }
+      run = { ...sect0, start: body ? a.start || 'page' : 'page', pnStart: flows ? null : a.pnStart }
       return
     }
     const stCols = !regular
@@ -444,15 +421,9 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   // כותרת עליונה ומספרי עמודים כמו בעימוד
   const titled = doc.firstChild?.type.name === 'title_page',
-    headFoot = withWatermark(wordHeadersFooters(meta, textRun), meta, titled),
-    { hfRefs, firstDiff } = headFoot
-  const sect = `<w:sectPr>${hfRefs}${noteProps}${typeXml(run)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(run)}${decorXml(run, midCount === 0)}${pnXml(midCount === 0)}${colsXml(run)}${vXml}${titled || (firstDiff && run.start !== 'continuous') ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
-  body = body.replace(/<!--KTHF-->/g, hfRefs)
-  // רק במקטע שמתחיל עמוד חדש – לא במקטע רציף (וגם לא בריצת טורים של סגנון), שם "עמוד ראשון" היה מעלים כותרת באמצע עמוד
-  if (firstDiff)
-    body = body.replace(/(<w:sectPr>(?:(?!<\/w:sectPr>).)*?)<w:bidi\/><\/w:sectPr>/g, (m, a) =>
-      a.includes('w:val="continuous"') ? m : a + '<w:titlePg/><w:bidi/></w:sectPr>'
-    ) // עמוד ראשון שונה בכל מקטע   // כותרות עליונות/תחתונות בכל מקטע
+    headFoot = wordHeads(meta, textRun, heads.sets, titled),
+    sect = fillSections(writeSection(run, { notes, titled }), headFoot.sets)
+  body = fillSections(body, headFoot.sets)
   // הערות שוליים בטורים: Word 2013 ואילך קורא את w15:footnoteColumns בסוף כל sectPr; גרסאות ישנות מדלגות (mc:Ignorable)
   const foot = meta.systems?.find(s => s.role === 'foot'),
     footCols = Math.min(3, Math.round(+(foot ? noteColsOf(meta, foot) : meta.settings?.footCols) || 1))

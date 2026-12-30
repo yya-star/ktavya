@@ -31,6 +31,7 @@ import { joinVertical, readRowSize, readTableWidth } from './tablesize.js'
 import { readTableLook } from './tablelook.js'
 import { lean } from './tablelean.js'
 import { inked } from '../export/docxtablelook.js'
+import { readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
 import { listReader } from './lists.js'
 import { joinChapter, mergeCaptions } from './captions.js'
@@ -140,8 +141,15 @@ export async function readDocx(buffer, opts = {}) {
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 },
     bySys = {}
-  const S = sectionReader(main, counts),
+  const settings = await read('word/settings.xml')
+  const mirrorSetting = child(settings, 'mirrorMargins')
+  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const saved = WM ? null : ktMeta?.layout?.page || null
+  const S = sectionReader(main, counts, { saved, mirror }),
     { sectionAfter } = S // מקטעים
+  // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
+  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved)
+  if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
   const WR = WM ? wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) : null // מצב Word
@@ -618,9 +626,6 @@ export async function readDocx(buffer, opts = {}) {
     doc = RR.resolve(doc)
     for (const [k, v] of Object.entries(RR.counts)) if (v) counts[k] = v
   }
-  const settings = await read('word/settings.xml')
-  const mirrorSetting = child(settings, 'mirrorMargins')
-  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
   const noteProps = sect ? readNoteProps(sect, child, attr) : null
   const page = sect ? pageGeometry(sect, warnings, mirror) : null
   const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
@@ -639,6 +644,8 @@ export async function readDocx(buffer, opts = {}) {
     footCols,
     noteProps,
     decor,
+    heads: heads?.page || null,
+    vAlign: attr(child(sect, 'vAlign'), 'val') || '',
     systems,
     ktMeta,
     word: W,

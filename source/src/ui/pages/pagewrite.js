@@ -20,6 +20,8 @@ import { PWMargin } from './pagewrite/margin.js'
 import { printLayoutOn } from './printlayout.js'
 import { SMALL_DOC_SIZE } from '../shell/docview-state.js'
 import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
+import { tallZones } from '../../doc/headers.js'
+import { headPages, zonesHeight } from '../../layout/hfzones.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
 import { exactCols, exactOver } from './pagewrite/exactfit.js'
@@ -75,6 +77,7 @@ export class PageWrite {
     })
     events.on('meta', () => {
       this.headCache.clear()
+      this.headsOf = null
       this.padH = null
       this.hcache = new WeakMap()
       this.indentCache = new WeakMap()
@@ -192,14 +195,42 @@ export class PageWrite {
     // בפריסת הדפסה, כמו ב־Word – הכותרת העליונה/התחתונה במרחק שלה מקצה הדף, וכותרת גבוהה דוחפת את הגוף
     if (printLayoutOn()) {
       const e = hfEdges(P),
-        hH = P.header ? this.hfHeight('pw-head rule') : 0
-      const fH = P.pageNum && P.pageNum.startsWith('bottom') ? this.hfHeight('pw-num pl') : 0
+        cw = g.W - g.inn - g.out,
+        hH =
+          P.header || P.pageNum?.startsWith('top')
+            ? Math.max(this.hfHeight('pw-head rule'), this.zonesHeight('top', cw))
+            : 0
+      const fH =
+        P.pageNum && P.pageNum.startsWith('bottom')
+          ? Math.max(this.hfHeight('pw-num pl'), this.zonesHeight('bottom', cw))
+          : 0
       const m = bodyMargins(P, hH, fH)
       Object.assign(g, { top: m.top * MM, bottom: m.bottom * MM, head: e.head * MM, foot: e.foot * MM })
     }
     g.contentH = g.H - g.top - g.bottom
     g.cw = g.W - g.inn - g.out
     return g
+  }
+  // כותרות בכמה שורות, באותיות גדולות או עם תמונה – הגובה של הגבוהה שבהן, גם במקטעים, במ״מ (0 – שורה רגילה)
+  zonesHeight(part, width) {
+    const { meta, view } = docState,
+      doc = view?.state.doc
+    if (!doc || !meta.layout.page.hfZones) return 0
+    if (this.headsOf?.doc !== doc || this.headsOf.meta !== meta) {
+      const pages = headPages(doc, meta),
+        sizes = P => [P.hfZones, P.hfFont, P.hfSize, P.hdrFirst, P.hdrDiffOddEven]
+      this.headsOf = { doc, meta, pages, sig: pages.some(tallZones) ? JSON.stringify(pages.map(sizes)) : '' }
+    }
+    const { pages, sig } = this.headsOf
+    if (!sig) return 0
+    const key = part + '|' + Math.round(width)
+    if (this.zoneRoom?.sig !== sig) this.zoneRoom = { sig, heights: new Map() }
+    const { heights } = this.zoneRoom
+    if (!heights.has(key)) {
+      const cls = part === 'top' ? 'pw-head pw-zones rule' : 'pw-num pl pw-zones'
+      heights.set(key, zonesHeight(this.paper, pages, part, cls, width, this.ratio()))
+    }
+    return heights.get(key)
   }
   // גובה הכותרת (או שורת מספר העמוד) במ״מ, לפי העיצוב שלה
   hfHeight(cls) {

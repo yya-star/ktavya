@@ -1,4 +1,6 @@
 // מה מנוע השורות יודע לעמד. מה שלא – החיבור כולו עובר למנוע הקודם (layout/choose.js), כדי ששום תוכן לא ייעלם
+import { ownPage } from '../../doc/sections.js'
+
 const BLOCKS = new Set([
   'paragraph',
   'heading',
@@ -28,8 +30,9 @@ export const notSupported = why => Object.assign(Error(why), { unsupported: why 
 
 /** מה בחיבור לא נתמך (טקסט להודעה), או null
  * @param {import('prosemirror-model').Node} doc @param {any} meta
- * @param {{ sectionFor: Map<string, any>, sides?: boolean }} ctx sides – מותר לעמד פירושים בצדי הגוף */
-export function unsupported(doc, meta, { sectionFor, sides = false }) {
+ * @param {{ sectionFor: Map<string, any>, sides?: boolean, parted?: boolean }} ctx sides – מותר לעמד פירושים בצדי הגוף;
+ * parted – החיבור כבר מחולק לקטעים לפי הדף שלהם (parts.js) */
+export function unsupported(doc, meta, { sectionFor, sides = false, parted = false }) {
   const L = meta.layout,
     beside = sides && hasSides(L),
     nested = new Set(meta.systems.filter(s => s.nestedOnly).map(s => s.id))
@@ -45,8 +48,7 @@ export function unsupported(doc, meta, { sectionFor, sides = false }) {
     if (why) return
     const type = block.type.name
     if (!BLOCKS.has(type)) return (why = 'סוג פסקה: ' + type)
-    if (type === 'section_break' && ['top', 'bottom', 'inner', 'outer'].some(k => block.attrs[k] != null))
-      return (why = 'מקטע עם שוליים משלו')
+    if (type === 'section_break' && !parted && ownPage(block.attrs)) return (why = 'מקטע עם דף משלו')
     if (type === 'heading' && block.attrs.tpl) return (why = 'תבנית משלו לפרק')
     if (type === 'paragraph' && block.attrs.wl) return (why = 'מספור של Word')
     block.descendants(n => {

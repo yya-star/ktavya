@@ -10,6 +10,7 @@ import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
 import { shiftPicked } from './headingtree.js'
 import { V, def } from './registry.js'
 import { insertBlock, insertBreak } from './breaks.js'
+import { currentSection } from './sectionscope.js'
 import { stillSelected } from './transaction.js'
 import { switchNoteOpen, noteOpenPref } from '../ui/shell/docview.js'
 import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
@@ -18,7 +19,8 @@ import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
 export { insertBlock }
 def('page_break', 'מעבר עמוד', 'הוספה', () => insertBreak('page_break'), {
   key: 'Mod-Enter',
-  icon: '⤓עמ׳'
+  icon: '⤓עמ׳',
+  desc: 'הטקסט שאחרי הסמן מתחיל בעמוד הבא'
 })
 // מעבר מקטע (ui/dialogs/section.js) ומעבר טור – כמו ב־Word (Ctrl+Shift+Enter)
 def(
@@ -43,14 +45,16 @@ def(
     const v = V(),
       sel = v.state.selection,
       n = sel.node
-    if (!n || n.type.name !== 'section_break') {
+    // מעבר מסומן, או המקטע שבו הסמן
+    const at = n?.type.name === 'section_break' ? sel.from : v === docState.view ? currentSection()?.pos : null
+    if (at == null) {
       services.toast('בחרו מעבר מקטע (לחיצה עליו), או לחצו עליו לחיצה כפולה')
       return false
     }
-    import('../ui/dialogs/section.js').then(m => m.sectionDialog(sel.from))
+    import('../ui/dialogs/section.js').then(m => m.sectionDialog(at))
     return true
   },
-  { icon: '§✎' }
+  { icon: '§✎', desc: 'הדף, השוליים, הטורים והמספור של המקטע המסומן' }
 )
 def('column_break', 'מעבר טור', 'הוספה', () => insertBreak('column_break'), {
   key: 'Mod-Shift-Enter',
@@ -66,7 +70,7 @@ def(
     v.dispatch(v.state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
     return true
   },
-  { icon: '↵' }
+  { icon: '↵', desc: 'השורה נגמרת כאן, והטקסט ממשיך באותה פסקה' }
 )
 for (const [k, n] of [
   ['ornament', 'מפריד מעוטר ❦'],

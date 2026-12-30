@@ -39,6 +39,7 @@ export function wordRuns(meta, mf) {
     }
     fxRunProps(marks, r) // קו תחתון/חוצה, מוסתר, הגבהה, ריווח, אותיות
     if (extra.bold) r.b = '<w:b/><w:bCs/>'
+    if (extra.italic) r.i = '<w:i/><w:iCs/>'
     if (extra.sup) r.vertAlign = '<w:vertAlign w:val="superscript"/>'
     if (extra.sub) r.vertAlign = '<w:vertAlign w:val="subscript"/>'
     if (extra.raisePt) r.position = `<w:position w:val="${Math.round(extra.raisePt * 2)}"/>`

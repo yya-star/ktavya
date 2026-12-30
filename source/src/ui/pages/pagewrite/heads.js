@@ -1,8 +1,29 @@
 // כותרת רצה ומספר עמוד בדפי הכתיבה בפריסת הדפסה – לפי אותן הגדרות עמוד שהעימוד התורני משתמש בהן
 // (layout.page: header, headerText, headerRule, pageNum, pageNumFmt, firstPage, ובכותרות מותאמות – doc/headers.js),
 // כך שמה שמודפס מדפי הכתיבה תואם להגדרות "הגדרת עמוד" ולשמירה ל־Word.
-import { customHeaders, headerTemplate, fillHeader, zonesOn, zonesFor, fillZone } from '../../../doc/headers.js'
-import { pageNumText } from '../../../layout/engine/pages.js'
+import {
+  customHeaders,
+  headerTemplate,
+  fillHeader,
+  zonesOn,
+  zoneKind,
+  threeOf,
+  fillZone
+} from '../../../doc/headers.js'
+import { documentFields } from '../../../doc/headerfields.js'
+import { pageNumText, pageNumbers, sectionPage, variedPages } from '../../../doc/pagenumbers.js'
+import { docState } from '../../../ctx/doc.js'
+import { targetPages } from './refs.js'
+
+/** המספור של דפי הכתיבה, כשהוא תלוי במקטעים או בפרקים (doc/pagenumbers.js); אחרת null */
+export function writingNumbers(pages, meta, doc) {
+  if (!variedPages(doc, meta)) return null
+  return pageNumbers(doc, meta, {
+    pageOf: targetPages(doc, pages),
+    heads: docState.labelsHeads || new Map(),
+    count: pages.length
+  })
+}
 
 // הכותרות (רמה 1–2) בגוף, עם הטקסט כפי שהוא מוצג (כולל המספור האוטומטי)
 function headingsOf(view) {
@@ -16,9 +37,16 @@ function headingsOf(view) {
   return out
 }
 
-/** שלושה אזורים (doc/headers.js): לכל עמוד k – { zones: { top, bottom }, rule }, כל אזור מערך של שלושה טקסטים או null */
-function zoneHeads(pages, meta, view) {
-  const P = meta.layout.page
+// עמוד שפותח מקטע, ולא סתם עמוד אחרי מעבר עמוד – כשיש לעמוד הראשון טקסט משלו
+const opensSection = (doc, brk) => {
+  const before = brk && doc.resolve(brk.pos).nodeBefore
+  return before?.type.name === 'section_break' && before.attrs.start !== 'continuous'
+}
+
+/** שלושה אזורים (doc/headerzones.js): לכל עמוד k – { zones: { top, bottom }, kinds, page, rule }. כל אזור הוא שלושה טקסטים
+ * או null; kinds – איזו שורה זו, ו־page – הגדרות העמוד של המקטע, לעיצוב שלה */
+function zoneHeads(pages, meta, view, numbers) {
+  const fields = documentFields(meta)
   const heads = headingsOf(view)
   const starts = pages.map((p, k) => (k === 0 ? 0 : (pages[k - 1].brk?.pos ?? 0)))
   const cur = { 1: '', 2: '' }
@@ -42,28 +70,46 @@ function zoneHeads(pages, meta, view) {
       if (atTop || !here[h.level]) here[h.level] = h.text
       if (atTop || !chapter) chapter = h.text
     }
+    const P = sectionPage(meta.layout.page, numbers?.sectionOf(k)),
+      brk = pages[k - 1]?.brk
     const odd = (k + (P.firstPage || 1)) % 2 === 1
-    const first = k === 0 || pages[k - 1].brk?.forced
+    const first = k === 0 || !!(P.hfZones.top?.first ? opensSection(view.state.doc, brk) : brk?.forced)
+    if (pg.brk?.blank) return { zones: { top: null, bottom: null }, kinds: {}, page: P, rule: false }
     const ctx = {
-      page: pageNumText(meta, k),
-      pages: pageNumText(meta, pages.length - 1),
+      ...fields,
+      page: numbers ? numbers.text(k) : pageNumText(meta, k),
+      pages: numbers ? numbers.total() : pageNumText(meta, pages.length - 1),
       chapter,
       h1: here[1],
-      h2: here[2],
-      title: meta.title || ''
+      h2: here[2]
     }
-    const z = zonesFor(P, { odd, first })
-    const fill = a => (a ? a.map(t => fillZone(t, ctx)) : null)
-    return { zones: { top: fill(z.top), bottom: fill(z.bottom) }, rule: !!P.headerRule && !!z.top }
+    const kinds = { top: zoneKind(P, 'top', { odd, first }), bottom: zoneKind(P, 'bottom', { odd, first }) }
+    const fill = part => (kinds[part] ? threeOf(P.hfZones, part, kinds[part]).map(t => fillZone(t, ctx)) : null)
+    return {
+      zones: { top: fill('top'), bottom: fill('bottom') },
+      kinds,
+      page: P,
+      rule: !!P.headerRule && !!kinds.top
+    }
   })
 }
 
 /** לכל עמוד k: { text, num, rule } או null (אין כותרת בעמוד) */
-export function runningHeads(pages, meta, view) {
+export function runningHeads(pages, meta, view, numbers = null) {
   const P = meta.layout.page,
     custom = customHeaders(P)
-  if (zonesOn(P)) return zoneHeads(pages, meta, view)
-  if (!P.header && !custom) return pages.map(() => null)
+  if (zonesOn(P)) return zoneHeads(pages, meta, view, numbers)
+  const top = !!P.pageNum?.startsWith('top')
+  if (!P.header && !custom) {
+    if (!top) return pages.map(() => null)
+    // מספר למעלה בלי כותרת: באמצע, או בצד החיצוני
+    return pages.map((pg, k) => ({
+      text: '',
+      num: pg.brk?.blank ? '' : (numbers?.text(k) ?? pageNumText(meta, k)),
+      side: P.pageNum === 'top-outer' ? (P.mirror && (k + (P.firstPage || 1)) % 2 === 0 ? 'start' : 'end') : '',
+      rule: false
+    }))
+  }
   const heads = headingsOf(view)
   const starts = pages.map((p, k) => (k === 0 ? 0 : (pages[k - 1].brk?.pos ?? 0)))
   let current = null,
@@ -85,16 +131,17 @@ export function runningHeads(pages, meta, view) {
     else if (P.headerText === 'title') text = meta.title
     else if (P.headerText === 'book') text = odd ? chapter || meta.title : meta.title
     else text = chapter || meta.title
-    if (text == null || (custom && P.hdrFirst && first)) return null
-    const num = P.pageNum && P.pageNum.startsWith('top') ? pageNumText(meta, k) : ''
+    if (text == null || (custom && P.hdrFirst && first) || pg.brk?.blank) return null
+    const num = top ? (numbers?.text(k) ?? pageNumText(meta, k)) : ''
     return { text: text || '', num, rule: !!P.headerRule }
   })
 }
 
-export function bottomNumber(meta, k) {
+/** first – העמוד פותח את החיבור או מקטע */
+export function bottomNumber(meta, k, numbers = null, first = k === 0) {
   const P = meta.layout.page
   if (zonesOn(P)) return ''
   if (!P.pageNum || !P.pageNum.startsWith('bottom')) return ''
-  if (customHeaders(P) && P.hdrFirst && k === 0) return ''
-  return pageNumText(meta, k)
+  if (customHeaders(P) && P.hdrFirst && first) return ''
+  return numbers?.text(k) ?? pageNumText(meta, k)
 }

@@ -17,10 +17,12 @@ export const PAGE_KEYS = [
   'mirror',
   'gutter',
   'headerEdge',
-  'footerEdge'
+  'footerEdge',
+  'edgesOwn'
 ]
 const HEADER_KEYS = [
   ...['header', 'headerText', 'headerRule', 'headerGap', 'footerGap', 'pageNum', 'pageNumFmt', 'pageNumOrn'],
+  ...['pageNumChap', 'pageNumSep', 'firstPage'],
   ...['hfFont', 'hfSize', 'hfZones', 'hdrDiffOddEven', 'hdrFirst', 'hdrOdd', 'hdrEven']
 ]
 const pick = (o, keys) =>
@@ -46,6 +48,11 @@ export function saveNewDocDesign(meta, what) {
     ...(what.headers ? { headers: pick(meta.layout.page, HEADER_KEYS) } : {})
   })
 }
+/** הדף והשוליים בלבד (ui/dialogs/pagesetup.js); null – חזרה לברירת המחדל של רושם @param {any} page */
+export function saveNewDocPage(page) {
+  const { page: old, ...rest } = newDocDesign()
+  save(page ? { ...rest, page: pick(page, PAGE_KEYS) } : rest)
+}
 /** @param {import('./defaultfont.js').FontLook} font */
 export const saveNewDocFont = font => save({ ...newDocDesign(), font: cleanLook(font) })
 export const clearNewDocDesign = () => save(null)
@@ -63,7 +70,7 @@ export function applyNewDocDesign(meta, plain) {
   }
   if (font) setDocumentFont(meta, font)
   if (plain && page && ['w', 'h', 'top', 'bottom', 'inner', 'outer'].every(k => isNum(page[k])))
-    if (page.w - page.inner - page.outer >= 30 && page.h - page.top - page.bottom >= 30)
+    if (page.w - page.inner - page.outer - (page.gutter || 0) >= 30 && page.h - page.top - page.bottom >= 30)
       Object.assign(meta.layout.page, pick(page, PAGE_KEYS))
   if (plain && headers) Object.assign(meta.layout.page, pick(headers, HEADER_KEYS))
   return meta

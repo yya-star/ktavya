@@ -9,6 +9,7 @@ import { events } from '../ctx/events.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { settleFields } from '../doc/autofields.js'
+import { isField } from '../doc/pagefield.js'
 import { openNoteById } from './notes.js'
 
 const SAFE_URL = /^(https?:|mailto:)/i
@@ -56,7 +57,10 @@ export function refreshXrefs(view = docState.view) {
 /** לחיצה כפולה על רכיב שהתוכנה ממלאת פותחת את החלון שלו */
 export function openField(view, node, pos) {
   const dialogs = {
-    xref: () => import('../ui/dialogs/refs.js').then(m => m.xrefDialog()),
+    xref: () =>
+      isField(node.attrs.to)
+        ? import('../ui/dialogs/pagenumber.js').then(m => m.pageNumberDialog())
+        : import('../ui/dialogs/refs.js').then(m => m.xrefDialog()),
     index_entry: () => import('../ui/dialogs/refs.js').then(m => m.indexEntryDialog()),
     seq: () => import('../ui/dialogs/caption.js').then(m => m.captionDialog()),
     cite: () => import('../ui/dialogs/sources.js').then(m => m.citeDialog()),
@@ -73,7 +77,8 @@ export const refsPlugin = new Plugin({
   props: {
     handleClickOn(view, pos, node, nodePos, e, direct) {
       if (!(e.ctrlKey || e.metaKey) || !direct) return false
-      if (node.type.name === 'xref' && node.attrs.to && node.attrs.link) return goTarget(node.attrs.to)
+      const { to, link } = node.attrs
+      if (node.type.name === 'xref' && to && link && !isField(to)) return goTarget(to)
       return false
     },
     handleClick(view, pos, e) {

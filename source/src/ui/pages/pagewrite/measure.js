@@ -100,6 +100,7 @@ export class PWMeasure {
   // info – הטורים: טבלה שעומדת בטור לא נחתכת (coltables.js)
   leaves(doc, rows = false, info = null) {
     const out = []
+    let opens = null // מקטע שמתחיל בעמוד זוגי או אי־זוגי: הבלוק הראשון שלו
     // joined – שורה שתא ממוזג מחבר לשורה שמעליה
     const visit = (node, pos, blockPos, depth, joined = false) => {
       const name = node.type.name,
@@ -125,7 +126,7 @@ export class PWMeasure {
           heading: name === 'heading',
           row: role === 'row',
           joined,
-          parity: start === 'odd' || start === 'even' ? start : null,
+          parity: start === 'odd' || start === 'even' ? start : opens,
           keepLines: top ? headingKeepLines(docState.meta, node) : 0,
           forceBefore: name === 'title_page' || !!node.attrs.breakBefore || !!start,
           keep: !!node.attrs.keepTogether,
@@ -135,6 +136,7 @@ export class PWMeasure {
             name === 'title_page' ||
             (name === 'section_break' && node.attrs.start !== 'continuous')
         }) // מקטע רציף – בלי עמוד חדש
+        opens = name === 'section_break' && /^(odd|even)$/.test(node.attrs.start) ? node.attrs.start : null
         return
       }
       let first = true

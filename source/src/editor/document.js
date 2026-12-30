@@ -14,6 +14,7 @@ import { editorHooks } from '../ctx/editor.js'
 import { events } from '../ctx/events.js'
 import { el } from '../util.js'
 import { schema } from '../doc/schema.js'
+import { isField } from '../doc/pagefield.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
 import { MetadataStep } from './metastep.js'
@@ -224,12 +225,15 @@ export class DocumentEditor {
     this.styleEl.textContent = docCSS(docState.meta, '.ky-doc')
   }
 
-  // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו)
-  metaChanged({ keepEditors = false } = {}) {
+  // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו). tr – שינוי בטקסט שהוא חלק מאותה פעולה
+  metaChanged({ keepEditors = false, tr = null } = {}) {
     const next = JSON.stringify(docState.meta)
     const old = docState.tab.metaSnapshot || next
     if (old !== next)
-      this.view.dispatch(this.view.state.tr.step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors))
+      this.view.dispatch(
+        (tr || this.view.state.tr).step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors)
+      )
+    else if (tr?.docChanged) this.view.dispatch(tr)
     else {
       this.applyDocCSS()
       events.emit('meta')

@@ -144,8 +144,9 @@ export const imageRel = (rid, name) =>
   `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`
 
 /** מוסיף את סימן המים לכותרות העליונות של הייצוא, ויוצר כותרת ריקה לכל סוג עמוד שאין לו
- * @param {any} headFoot מ־docxhf.js @param {any} meta @param {boolean} titlePage המסמך נפתח בדף שער ("עמוד ראשון שונה") */
-export function withWatermark(headFoot, meta, titlePage) {
+ * @param {any} headFoot מ־docxhf.js @param {any} meta @param {boolean} titlePage המסמך נפתח בדף שער ("עמוד ראשון שונה")
+ * @param {number} [before] כמה כותרות עם סימן מים כבר נכתבו, במקטעים קודמים */
+export function withWatermark(headFoot, meta, titlePage, before = 0) {
   if (!decorOf(meta).mark) return headFoot
   const picture = watermarkPicture(meta),
     rid = 'rIdMark',
@@ -154,7 +155,7 @@ export function withWatermark(headFoot, meta, titlePage) {
   for (const [i, type] of ['default', 'even', 'first'].entries())
     if (types.includes(type) && !parts.some(p => p[1] === 'header' && p[3] === type))
       parts.push([`header${i + 1}.xml`, 'header', emptyHeader(), type])
-  let index = 0
+  let index = before
   const headParts = parts.map(([file, kind, xml, type]) =>
     kind === 'header' ? [file, kind, intoHeader(xml, watermarkRun(meta, ++index, rid)), type] : [file, kind, xml, type]
   )
@@ -166,7 +167,7 @@ export function withWatermark(headFoot, meta, titlePage) {
       .join(''),
     rels: picture
       ? Object.fromEntries(
-          headParts.filter(p => p[1] === 'header').map(([file]) => [file, relsXml(imageRel(rid, picture.name))])
+          headParts.filter(p => p[1] === 'header').map(([file]) => [file, imageRel(rid, picture.name)])
         )
       : {},
     picture

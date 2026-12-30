@@ -4,8 +4,9 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { docState } from '../../../ctx/doc.js'
 import { makeSerializer } from '../../../layout/engine/serialize.js'
-import { pageLabel } from '../../../layout/engine/pages.js'
-import { writePageRef, writeRefPages } from '../../../layout/refpages.js'
+import { pageLabel } from '../../../doc/pagenumbers.js'
+import { isPageField, PAGES_FIELD } from '../../../doc/pagefield.js'
+import { pageTotal, writePageRef, writeRefPages } from '../../../layout/refpages.js'
 import { collectIndex } from '../../../doc/indexdata.js'
 import { tocEntries } from '../../../doc/tocentries.js'
 import { computeNumbering } from '../../../editor/plugins.js'
@@ -34,10 +35,10 @@ export class RefView {
 }
 export const refViews = { toc: n => new RefView(n), index_block: n => new RefView(n), xref: n => new RefView(n) }
 
-// מזהה יעד → אינדקס העמוד, לפי גבולות העמודים (העמוד שבו היעד מתחיל)
-function targetPages(doc, pages) {
+// העמוד (מ־0) של מקום בחיבור, לפי גבולות העמודים
+function pager(pages) {
   const brks = pages.filter(p => p.brk).map(p => p.brk.pos)
-  const pageAt = pos => {
+  return pos => {
     let a = 0,
       b = brks.length
     while (a < b) {
@@ -47,7 +48,11 @@ function targetPages(doc, pages) {
     }
     return a
   }
-  const pageOfTarget = new Map()
+}
+// מזהה יעד → אינדקס העמוד (העמוד שבו היעד מתחיל)
+export function targetPages(doc, pages) {
+  const pageAt = pager(pages),
+    pageOfTarget = new Map()
   doc.descendants((n, pos) => {
     const id = n.attrs?.id
     if (id && !pageOfTarget.has(id)) pageOfTarget.set(id, pageAt(pos))
@@ -57,7 +62,7 @@ function targetPages(doc, pages) {
 }
 
 /** ממלא את תוכן העניינים, המפתח וההפניות לעמוד. מחזיר true אם משהו השתנה (העימוד צריך לרוץ שוב) */
-export function fillPlRefs(pw) {
+export function fillPlRefs(pw, numbers = null) {
   const view = docState.view,
     root = view.dom,
     meta = docState.meta
@@ -80,7 +85,13 @@ export function fillPlRefs(pw) {
   }
   const doc = view.state.doc,
     pageOfTarget = targetPages(doc, pw.pages),
-    lab = i => pageLabel(meta, i)
+    lab = i => (numbers ? numbers.label(i) : pageLabel(meta, i))
+  // העמוד של שדה: בביאור – העמוד שהביאור מוצג בו, ובגוף – לפי המקום בחיבור
+  const pageAt = pager(pw.pages),
+    pageOf = (e, pos) => {
+      const end = e.closest('.pw-end')
+      return end ? pw.pages.findIndex(p => pw.pageEls.get(p.uid)?.el === end) : pageAt(pos)
+    }
   let ser = null
   const S = () =>
     ser ||
@@ -94,9 +105,10 @@ export function fillPlRefs(pw) {
       sys: id => docState.sys(id)
     }))
   for (const e of els) {
-    let node = null
+    let node = null,
+      pos = 0
     try {
-      const pos = view.posAtDOM(e, 0)
+      pos = view.posAtDOM(e, 0)
       node = doc.nodeAt(pos)
       if (!node || node.isText) node = pos > 0 ? doc.nodeAt(pos - 1) : null
     } catch (er) {
@@ -104,17 +116,18 @@ export function fillPlRefs(pw) {
     }
     let sig
     if (e.matches('.xref')) {
-      const page = pageOfTarget.get(e.dataset.to),
+      const { to } = e.dataset,
+        page = isPageField(to) ? pageOf(e, pos) : pageOfTarget.get(to),
         before = e.textContent
       if (!e.classList.contains('pl-filled')) e.dataset.cache = before
-      writePageRef(e, page == null ? '' : lab(page))
+      writePageRef(e, to === PAGES_FIELD ? pageTotal(meta, pw.pages.length) : page == null ? '' : lab(page))
       if (e.textContent !== before) changed = true
       e.classList.add('pl-filled')
       continue
     }
     if (!node || (node.type.name !== 'toc' && node.type.name !== 'index_block')) continue
     const built = S().nodes[node.type.name](node).dom
-    writeRefPages([built], meta, pageOfTarget)
+    writeRefPages([built], meta, pageOfTarget, numbers)
     sig = built.innerHTML
     if (e.dataset.plsig !== sig) {
       e.replaceChildren(...built.childNodes)

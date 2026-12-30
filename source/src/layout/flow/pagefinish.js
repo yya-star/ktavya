@@ -1,7 +1,20 @@
 // גימור העמודים אחרי העימוד: כותרת רצה לפי הפרק, דף שער על עמוד שלם
 import { px } from './stream.js'
-import { customHeaders, headerTemplate, fillHeader, zonesOn, zonesFor, fillZone } from '../../doc/headers.js'
-import { pageNumText } from '../engine/pages.js'
+import {
+  customHeaders,
+  headerTemplate,
+  fillHeader,
+  zonesOn,
+  fillZone,
+  zoneKind,
+  threeOf,
+  tallZones
+} from '../../doc/headers.js'
+import { bookFoot } from '../../doc/hfedges.js'
+import { documentFields } from '../../doc/headerfields.js'
+import { pageNumText, sectionPage } from '../../doc/pagenumbers.js'
+import { MM } from '../../util.js'
+import { zoneSpans } from '../hfzones.js'
 
 export class PageFinish {
   // הזחות מראה – בעמוד זוגי ההזחה מההתחלה ומהסוף מתחלפות. רוחב השורה לא משתנה, ולכן גם שבירת השורות והעימוד לא
@@ -35,9 +48,19 @@ export class PageFinish {
   }
 
   // כותרת רצה: 'auto' – הפרק שבתוקף בראש העמוד (או הראשון בעמוד); 'book' – שם החיבור בעמוד ימני והפרק בעמוד שמאלי
-  static runningHeads(pages, meta) {
+  // numbers – המספור של העמודים, כשהוא לא אחיד בכל החיבור (doc/pagenumbers.js)
+  static runningHeads(pages, meta, numbers = null) {
     const P = meta.layout.page
-    if (zonesOn(P)) return PageFinish.zones(pages, meta)
+    for (const p of pages) {
+      // עמוד שהמספר שלו היה לפי מקטע, והמקטע השתנה
+      if (!numbers && !p.dataset.numbered) continue
+      const k = +p.dataset.page
+      for (const e of p.querySelectorAll('.pnum,.phnum'))
+        e.textContent = numbers ? numbers.text(k) : pageNumText(meta, k)
+      if (numbers) p.dataset.numbered = '1'
+      else delete p.dataset.numbered
+    }
+    if (zonesOn(P)) return PageFinish.zones(pages, meta, numbers)
     const custom = customHeaders(P) // זוגי/אי־זוגי/עמוד ראשון (doc/headers.js)
     if (!custom && (!P.header || !['auto', 'book', undefined, null, ''].includes(P.headerText))) return
     let current = null
@@ -78,14 +101,18 @@ export class PageFinish {
   }
 
   // כותרת עליונה ותחתונה בשלושה אזורים (doc/headers.js): התוכן נכנס למקום של הכותרת הרצה ושל מספר העמוד שהעימוד כבר הציב
-  static zones(pages, meta) {
-    const P = meta.layout.page
+  static zones(pages, meta, numbers = null) {
+    const all = documentFields(meta)
     const text = h =>
       (h.querySelector('.hnum')?.textContent ? h.querySelector('.hnum').textContent + ' ' : '') +
       (h.querySelector('.ht')?.textContent ?? h.textContent)
     const cur = { 1: '', 2: '' }
     let last = ''
-    const total = pages.length ? pageNumText(meta, +pages.at(-1).dataset.page || pages.length - 1) : ''
+    const total = numbers
+      ? numbers.total()
+      : pages.length
+        ? pageNumText(meta, +pages.at(-1).dataset.page || pages.length - 1)
+        : ''
     for (const p of pages) {
       const heads = [...p.querySelectorAll('.flow-piece h1,.flow-piece h2')].filter(
         h => h.closest('.flow-piece').dataset.from === '0' && !h.closest('.titlepage')
@@ -104,38 +131,35 @@ export class PageFinish {
         last = text(h)
       }
       const k = +p.dataset.page || 0
-      const odd = (k + (P.firstPage || 1)) % 2 === 1
-      const z = zonesFor(P, { odd, first: p.dataset.sectFirst === '1' })
+      const P = sectionPage(meta.layout.page, numbers?.sectionOf(k)),
+        at = { odd: (k + (P.firstPage || 1)) % 2 === 1, first: p.dataset.sectFirst === '1' }
       const ctx = {
-        page: pageNumText(meta, k),
+        ...all,
+        page: numbers ? numbers.text(k) : pageNumText(meta, k),
         pages: total,
         chapter,
         h1: here[1],
-        h2: here[2],
-        title: meta.title || ''
+        h2: here[2]
       }
-      const put = (box, zone) => {
+      const put = (box, part) => {
         if (!box) return
-        box.style.visibility = zone ? '' : 'hidden'
+        const kind = zoneKind(P, part, at),
+          filled = threeOf(P.hfZones, part, kind || 'odd').map(t => (kind ? fillZone(t, ctx) : ''))
+        box.style.visibility = kind ? '' : 'hidden'
         box.classList.add('hfzones')
-        box.replaceChildren(
-          ...(zone || ['', '', '']).map((t, i) => {
-            const s = document.createElement('span')
-            s.className = 'hfz hfz' + i
-            s.textContent = fillZone(t, ctx)
-            return s
-          })
-        )
+        box.replaceChildren(...zoneSpans(filled, kind ? P : {}, part, kind || 'odd'))
       }
       const head = p.querySelector('.phead'),
         num = p.querySelector('.pnum')
-      put(head, z.top)
+      if (head) head.classList.toggle('rule', !!P.headerRule)
+      put(head, 'top')
       if (num) {
         // השורה התחתונה ברוחב הגוף, כמו הכותרת העליונה
         if (head)
           Object.assign(num.style, { right: head.style.right, left: '', width: head.style.width, textAlign: '' })
         else Object.assign(num.style, { right: '0', left: '', width: '100%', textAlign: '' })
-        put(num, z.bottom)
+        if (tallZones(P)) Object.assign(num.style, { top: '', bottom: bookFoot(P) * MM + 'px' })
+        put(num, 'bottom')
       }
     }
   }

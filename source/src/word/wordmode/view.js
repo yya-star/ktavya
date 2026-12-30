@@ -23,7 +23,6 @@ export const escXmlDv = s => cleanXmlText(s).replace(/&/g, '&amp;').replace(/</g
 export const WORD_OFF = new Set([
   'view_onpage',
   'note_nested',
-  'standard_page',
   'view_pages',
   'view_split',
   'view_notes',
@@ -117,7 +116,29 @@ export const WORD_OFF = new Set([
   'theme_fonts',
   ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
   'doc_spacing_reset',
-  'design_default'
+  'design_default',
+  // הכותרות, מספרי העמודים והמקטעים נשמרים כמו בקובץ המקורי
+  'header_footer',
+  'header_edit',
+  'footer_edit',
+  'header_remove',
+  'footer_remove',
+  'pagenum_top',
+  'pagenum_top_outer',
+  'pagenum_bottom',
+  'pagenum_bottom_outer',
+  'pagenum_bottom_inner',
+  'pagenum_remove',
+  'pagenum_format',
+  'page_field',
+  'page_of_field',
+  'section_next',
+  'section_cont',
+  'section_even',
+  'section_odd',
+  'doc_cols_1',
+  'doc_cols_2',
+  'doc_cols_3'
 ])
 export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
