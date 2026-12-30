@@ -480,6 +480,27 @@ function addTyping(c, p, paste = c) {
         )
       ),
       'me'
+    ),
+    ...row(
+      'סרגל צף',
+      el(
+        'div',
+        {},
+        chk(
+          p.miniBar !== false,
+          v => {
+            p.miniBar = v
+            userPrefs.savePrefs()
+          },
+          'פעיל'
+        ),
+        el(
+          'div',
+          { class: 'hint', style: { margin: '2px 0 0' } },
+          'סרגל קטן עם כלי העיצוב השכיחים, ליד טקסט שסומן בעכבר ומעל תפריט הלחיצה הימנית.'
+        )
+      ),
+      'me'
     )
   )
   const pasteRows = [

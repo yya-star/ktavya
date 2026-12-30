@@ -456,7 +456,7 @@ export function updateActive() {
   if (!v) return
   const state = docState.activeView().state
   /** @type {NodeListOf<HTMLElement>} */
-  const commandButtons = document.querySelectorAll('.ribbon [data-cmd]')
+  const commandButtons = document.querySelectorAll(':is(.ribbon, .minibar) [data-cmd]')
   commandButtons.forEach(b => {
     const c = commands.get(b.dataset.cmd)
     if (c && b.classList.contains('rb')) {
@@ -485,27 +485,27 @@ export function updateActive() {
   const block = currentBlock()
   const cur = currentStyle(block)
   /** @type {NodeListOf<HTMLElement>} */
-  const styleButtons = document.querySelectorAll('.ribbon [data-style]')
+  const styleButtons = document.querySelectorAll(':is(.ribbon, .minibar) [data-style]')
   styleButtons.forEach(b => b.classList.toggle('on', b.dataset.style === cur))
   /** @type {NodeListOf<HTMLSelectElement>} */
-  const stylePickers = document.querySelectorAll('.ribbon select[data-k=styles]')
+  const stylePickers = document.querySelectorAll(':is(.ribbon, .minibar) select[data-k=styles]')
   stylePickers.forEach(s => {
     s.value = cur || ''
     s.disabled = !!docState.activeInner
   })
   // גופן וגודל נוכחיים
-  if (!document.querySelector('.ribbon [data-k=font],.ribbon [data-k=size]')) return
+  if (!document.querySelector(':is(.ribbon, .minibar) :is([data-k=font], [data-k=size])')) return
   const office = officeRibbon(userPrefs.prefs)
   const { family, pt } = selectedFont(state, block, office)
   /** @type {NodeListOf<HTMLSelectElement>} */
-  const fontPickers = document.querySelectorAll('.ribbon select[data-k=font]')
+  const fontPickers = document.querySelectorAll(':is(.ribbon, .minibar) select[data-k=font]')
   fontPickers.forEach(s => {
     if (family && ![...s.options].some(o => o.value === family)) s.append(el('option', { value: family }, family))
     s.value = family
     if (office && !family) s.selectedIndex = -1
   })
   /** @type {NodeListOf<HTMLInputElement>} */
-  const sizeFields = document.querySelectorAll('.ribbon [data-k=size]')
+  const sizeFields = document.querySelectorAll(':is(.ribbon, .minibar) [data-k=size]')
   sizeFields.forEach(s => {
     s.dataset.currentSize = String(pt)
     if (s !== document.activeElement) s.value = String(pt)

@@ -37,6 +37,7 @@ export const OFFICE_KEYS = {
   move_up: ['Alt-Shift-ArrowUp'],
   move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
+  close_tab: ['Mod-F4'], // Word: Ctrl+F4
   mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
   comment_add: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה חדשה
 }

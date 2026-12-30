@@ -438,8 +438,10 @@ export function closeMenu() {
   if (openMenu) {
     if (openMenu._anchor instanceof HTMLButtonElement) openMenu._anchor.setAttribute('aria-expanded', 'false')
     document.removeEventListener('mousedown', openMenu._outside, true)
-    openMenu._close()
+    const { _close, _closed } = openMenu
     openMenu = null
+    _close()
+    _closed?.()
   }
 }
 

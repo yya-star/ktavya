@@ -37,6 +37,8 @@ import { fixedFormatPlugin } from './fixedformat.js'
 import { styleSelectPlugin } from './styleselect.js'
 import { navHistoryPlugin } from './navhistory.js'
 import { openField, refsPlugin } from './xref.js'
+import { installMarginSelect } from './marginselect.js'
+import { sentencePlugin } from './sentenceselect.js'
 import { tabStopsPlugin } from './tabstops.js'
 import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
@@ -92,6 +94,7 @@ export class DocumentEditor {
       tabStopsPlugin,
       borderJoinPlugin,
       commentsPlugin,
+      sentencePlugin, // אחרי הקישורים וההערות: Ctrl+לחיצה עליהם פותחת אותם
       trackComposePlugin,
       trackDisplayPlugin, // מה שמוסתר בתצוגות "ללא סימונים" ו"מקור"
       styleSelectPlugin, // בחירה לפי סגנון
@@ -165,6 +168,7 @@ export class DocumentEditor {
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)
   install() {
     docState.view = this.view
+    installMarginSelect(this.paper)
     paintDisplay()
     editorHooks.makeState = DocumentEditor.makeState
     editorHooks.refreshNodeViews = () => this.refreshNodeViews()

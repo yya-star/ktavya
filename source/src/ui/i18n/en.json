@@ -4909,5 +4909,10 @@
   "מעקב אחר שינויים זמין בחיבור רושם. במסמך Word השינויים שבקובץ נשמרים כמו שהם.": "Track Changes works in Roshem documents. In a Word file, the changes in the file are kept as they are.",
   "השם שלי בשינויים": "My Name in Changes",
   "התקבל שינוי אחד. Ctrl+Z מבטל": "One change accepted. Ctrl+Z undoes this",
-  "נדחה שינוי אחד. Ctrl+Z מבטל": "One change rejected. Ctrl+Z undoes this"
+  "נדחה שינוי אחד. Ctrl+Z מבטל": "One change rejected. Ctrl+Z undoes this",
+  "סרגל צף": "Mini toolbar",
+  "סרגל קטן עם כלי העיצוב השכיחים, ליד טקסט שסומן בעכבר ומעל תפריט הלחיצה הימנית.": "A small toolbar with the most used formatting tools, next to text selected with the mouse and above the right-click menu.",
+  "פתיחת הקישור": "Open link",
+  "עריכת הקישור…": "Edit link…",
+  "התאריך של היום": "Today's date"
 }

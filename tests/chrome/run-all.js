@@ -402,6 +402,7 @@ const SUITE = [
   S('v392reviewfiles', null, {}, { defaults: true }),
   S('v392reviewcompare', null, {}, { defaults: true }),
   S('v393code', null, {}, { defaults: true }),
+  S('v393mini', 'v393mini.js', {}, { node: true, defaults: true }), // עכבר אמיתי
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

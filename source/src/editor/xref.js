@@ -45,6 +45,12 @@ export function openLink(href) {
   return true
 }
 
+/** קישור או שורה בתוכן העניינים: מעבר ליעד בחיבור, או פתיחת הכתובת @param {HTMLElement} a */
+export const followLink = a => {
+  const inside = a.dataset.target || a.dataset.to
+  return inside ? goTarget(inside) : openLink(a.dataset.href)
+}
+
 export function refreshXrefs(view = docState.view) {
   const meta = docState.meta
   if (!view || !meta) return false
@@ -86,10 +92,7 @@ export const refsPlugin = new Plugin({
       const a = /** @type {HTMLElement | null} */ (
         /** @type {HTMLElement} */ (e.target).closest?.('a.ky-link, .toc-row[data-target]')
       )
-      if (!a) return false
-      if (a.dataset.target) return goTarget(a.dataset.target)
-      if (a.dataset.to) return goTarget(a.dataset.to)
-      return openLink(a.dataset.href)
+      return !!a && followLink(a)
     }
   },
   view(view0) {

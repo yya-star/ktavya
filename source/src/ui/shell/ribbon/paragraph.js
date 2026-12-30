@@ -77,11 +77,12 @@ function shadeMenu(refresh) {
 /** כפתור המספור: ברשימה ממוספרת, בכל צורה, הלחיצה מבטלת אותה – כמו ב־Word */
 const press = cmd => runCommand(cmd === 'list_num' && listState().number ? 'list_none' : cmd)
 
-export function paragraphActions() {
+/** @param {string[] | null} [kinds] רק הכפתורים האלה */
+export function paragraphActions(kinds = null) {
   const group = el('div', { class: 'om-actions', role: 'group', 'aria-label': 'רשימות והצללה' })
   // open – מה שהחץ פותח: חלונית של תבניות או תפריט. הוא מקבל את הכפתור שנלחץ
   function split(key, title, cmd, open, choice) {
-    if (cmd && hidden(cmd)) return
+    if ((cmd && hidden(cmd)) || (kinds && !kinds.includes(key))) return
     const wrap = el('span', { class: 'om-split', 'data-action-kind': key })
     const show = () => open(cmd ? more : primary)
     const primary = el('button', {
@@ -252,7 +253,7 @@ export function updateParagraphControls() {
   if (!docState.view || !docState.meta) return
   const inputBox = document.querySelector('.ribbon .om-measures')
   if (inputBox) refreshMeasures(inputBox)
-  const actions = document.querySelectorAll('.ribbon .om-actions span.om-split')
+  const actions = document.querySelectorAll(':is(.ribbon, .minibar) .om-actions span.om-split')
   if (!actions.length) return
   const state = listState()
   const disabled = !!docState.activeInner || !docState.view.editable || !!docState.meta.leaflet

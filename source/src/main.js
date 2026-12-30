@@ -79,6 +79,7 @@ import { TextTools, openSpecialChars } from './ui/styles/texttools.js'
 import { Startup } from './app/startup.js'
 import { printCurrent, printWriting, writingPrintSelected } from './ui/pages/printmode.js'
 import { installContextMenus } from './ui/contextmenu.js'
+import { installMiniBar } from './ui/minibar/bar.js'
 import { GlobalEvents } from './app/globalevents.js'
 import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
@@ -150,6 +151,7 @@ class KtavYadApp {
     step('errlog', () => installErrorLog())
     step('events', () => GlobalEvents.install())
     step('ctxmenu', () => installContextMenus())
+    step('minibar', () => installMiniBar())
     step('zoom', () => this.ws.installZoomGestures())
     step('linebox', () => installLineBox(app))
     step('typography', () => installTypography(app))

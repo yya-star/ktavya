@@ -7,6 +7,10 @@ export const EDGE_MENU = [
   ...['-', 'insideh', 'insidev', 'down', 'up']
 ].map(id => (id === '-' ? id : 'table_edge_' + id))
 
+// ההוספה והמחיקה בלחיצה ימנית ובסרגל הצף
+export const TABLE_INSERT = ['table_col_before', 'table_col', '-', 'table_row_before', 'table_row']
+export const TABLE_DELETE = ['table_delcells', 'table_delcol', 'table_delrow', '-', 'table_delete']
+
 const M = (menu, icon, items, mid, big = false) => ({ menu, icon, items, big, named: true, mid })
 
 // קבוצות שכבר קיימות בסידור הבסיסי (tabs.js)
@@ -37,13 +41,7 @@ export const TABLE_GROUPS = {
   i_tlay: {
     name: 'שורות ועמודות',
     items: [
-      M(
-        'מחיקה',
-        TABLE_ICONS.deleteCells,
-        ['table_delcells', 'table_delcol', 'table_delrow', '-', 'table_delete'],
-        'i_tlay/מחיקה',
-        true
-      ),
+      M('מחיקה', TABLE_ICONS.deleteCells, TABLE_DELETE, 'i_tlay/מחיקה', true),
       'table_row_before:lbl',
       'table_row:lbl',
       'table_col_before:lbl',

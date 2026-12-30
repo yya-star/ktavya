@@ -1,0 +1,59 @@
+/* סרגל צף ליד הבחירה (ui/minibar): שתי שורות נמוכות. הכפתורים, הגופן והגודל הם אלה של הסרגל הראשי. */
+@media screen {
+  .minibar {
+    position: fixed;
+    z-index: 990; /* מעל ביאור מרחף, מתחת לתפריטים ולחלונות */
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-sizing: border-box;
+    max-width: calc(100vw - 8px);
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    user-select: none;
+  }
+  .minibar .mb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1px;
+  }
+  .minibar .mb-sep {
+    align-self: stretch;
+    width: 1px;
+    margin: 3px;
+    background: var(--line);
+  }
+  body .minibar .rb:not(.split-more) {
+    height: 26px;
+    min-width: 26px;
+    padding-inline: 4px;
+  }
+  body .minibar .rb.studio-limited {
+    opacity: 0.45;
+  }
+  .minibar .rsel:not(.rsize) {
+    width: 124px;
+    height: 26px;
+    margin-inline-end: 2px;
+  }
+  .minibar .rsize-box {
+    box-sizing: border-box;
+    height: 26px;
+  }
+  .minibar .rsize-box .rsize {
+    width: 32px;
+  }
+  .minibar .rsize-box .rsize-arrow {
+    width: 18px;
+    border-inline-start: 0;
+  }
+  /* גלריית התבליטים והמספור נפתחת מעל הסרגל */
+  body:has(> .minibar) .ribbon-panel {
+    z-index: 1000;
+  }
+}

@@ -25,7 +25,7 @@ export function fitStyleGallery(root, over) {
 }
 
 // סדר כמו ב־Word: גוף החיבור, הכותרות, ואחריהם שאר סגנונות הפסקה
-function ordered() {
+export function orderedStyles() {
   const all = styleEntries(),
     def = docState.meta?.settings.defaultStyle || 'body'
   const rank = e => (e.id === def ? 0 : e.kind === 'heading' ? 1 : 2)
@@ -101,7 +101,7 @@ function openAll(anchor) {
   )
   const paint = () => {
     const q = search.value.trim().toLowerCase()
-    const rows = ordered().filter(
+    const rows = orderedStyles().filter(
       e => (!usedOnly.checked || e.used) && (e.name + ' ' + (e.st?.font || '')).toLowerCase().includes(q)
     )
     list.replaceChildren(...rows.map(e => card(e, apply)))
@@ -194,7 +194,7 @@ export function styleGallery() {
             ? 1
             : 2
   const cards = el('div', { class: 'sg-cards' })
-  const all = ordered().filter(e => !e.st?.offGallery)
+  const all = orderedStyles().filter(e => !e.st?.offGallery)
   const draw = () => {
     start = Math.max(0, Math.min(start, Math.max(0, all.length - pageSize)))
     cards.replaceChildren(...all.slice(start, start + pageSize).map(e => card(e)))

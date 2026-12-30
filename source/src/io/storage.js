@@ -438,6 +438,7 @@ export const PREF_DEFAULTS = {
   newDocDesign: null, // הסגנונות, העמוד, הכותרות והגופן של כל מסמך חדש (doc/newdocdesign.js)
   styleSets: [], // ערכות סגנון ששמר המשתמש (doc/stylesets.js)
   pasteMenu: true,
+  miniBar: true, // סרגל צף ליד טקסט שסומן בעכבר (ui/minibar/bar.js)
   pasteMode: 'match', // הדבקה מבחוץ בחיבורים חדשים: 'match' | 'keep' | 'text'
   recentFiles: [],
   authorName: '',
@@ -564,6 +565,7 @@ const PREF_CHECKS = {
   newDocDesign: v => v === null || (isObj(v) && Object.values(v).every(isObj)),
   styleSets: v => Array.isArray(v) && v.every(isObj),
   pasteMenu: v => typeof v === 'boolean',
+  miniBar: v => typeof v === 'boolean',
   pasteMode: v => ['match', 'keep', 'text'].includes(v),
   recentFiles: v => Array.isArray(v) && v.every(f => f && typeof f.path === 'string' && typeof f.time === 'number'),
   authorName: v => typeof v === 'string' && v.length <= 80, // שם המגיה בהערות

@@ -1,5 +1,5 @@
 @media screen {
-  .ribbon :is(.om-actions, .om-measures) {
+  :is(.ribbon, .minibar) :is(.om-actions, .om-measures) {
     --om-ink: var(--ui-accent, #2866a5);
     --om-border: var(--ui-line, #bdc9d3);
     --om-tint: color-mix(in srgb, var(--om-ink) 11%, transparent);
@@ -12,17 +12,17 @@
     line-height: 1.05;
     white-space: nowrap;
   }
-  .ribbon .om-actions {
+  :is(.ribbon, .minibar) .om-actions {
     height: 25px;
     gap: 3px;
   }
-  .ribbon .om-split {
+  :is(.ribbon, .minibar) .om-split {
     display: inline-flex;
     align-items: stretch;
     border-radius: 4px;
     overflow: hidden;
   }
-  .ribbon .om-split button,
+  :is(.ribbon, .minibar) .om-split button,
   .ribbon .om-steps button {
     padding: 0;
     margin: 0;
@@ -38,26 +38,26 @@
     justify-content: center;
     cursor: pointer;
   }
-  .ribbon .om-split button {
+  :is(.ribbon, .minibar) .om-split button {
     position: relative;
     width: 24px;
     height: 25px;
   }
-  .ribbon .om-split button.om-more {
+  :is(.ribbon, .minibar) .om-split button.om-more {
     width: 24px;
     font-size: 10px;
   }
-  .ribbon .om-split button.om-hierarchy {
+  :is(.ribbon, .minibar) .om-split button.om-hierarchy {
     width: 48px;
     gap: 2px;
     font-size: 10px;
   }
-  .ribbon .om-split svg {
+  :is(.ribbon, .minibar) .om-split svg {
     display: block;
     width: 20px;
     height: 20px;
   }
-  .ribbon .om-split[data-action-kind='shade'] button:first-child:after {
+  :is(.ribbon, .minibar) .om-split[data-action-kind='shade'] button:first-child:after {
     content: '';
     position: absolute;
     bottom: 0;
@@ -66,15 +66,15 @@
     background: var(--om-fill);
     box-shadow: inset 0 0 0 1px #0002;
   }
-  .ribbon .om-split:hover,
-  .ribbon .om-split button[aria-pressed='true'],
+  :is(.ribbon, .minibar) .om-split:hover,
+  :is(.ribbon, .minibar) .om-split button[aria-pressed='true'],
   .ribbon .om-steps button:hover {
     background: var(--om-tint);
   }
-  .ribbon .om-split button:hover {
+  :is(.ribbon, .minibar) .om-split button:hover {
     background: color-mix(in srgb, var(--om-ink) 19%, transparent);
   }
-  .ribbon .om-split button:focus-visible {
+  :is(.ribbon, .minibar) .om-split button:focus-visible {
     outline: 2px solid var(--om-ink);
     outline-offset: -2px;
   }
@@ -176,7 +176,7 @@
     padding-bottom: 5px;
   }
   .ribbon .om-field:has(input:disabled),
-  .ribbon .om-actions button:disabled {
+  :is(.ribbon, .minibar) .om-actions button:disabled {
     opacity: 0.5;
     cursor: default;
   }
