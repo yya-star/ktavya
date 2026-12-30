@@ -1,0 +1,88 @@
+{
+ "default": "on",
+ "badValue": "on",
+ "off": {
+  "engine": "book",
+  "why": "התבנית הזו"
+ },
+ "gemara-short": {
+  "engine": "lines",
+  "issues": 0,
+  "overlap": 0,
+  "below": 0,
+  "wide": 0,
+  "away": 0,
+  "widths": true,
+  "apart": 0,
+  "close": 0,
+  "crown": true,
+  "titles": false,
+  "margin": true,
+  "reused": true,
+  "again": true
+ },
+ "gemara-long": {
+  "engine": "lines",
+  "issues": 0,
+  "overlap": 0,
+  "below": 0,
+  "wide": 0,
+  "away": 0,
+  "widths": true,
+  "apart": 0,
+  "close": 0,
+  "crown": true,
+  "titles": false,
+  "margin": true,
+  "reused": true,
+  "again": true
+ },
+ "sa-short": {
+  "engine": "lines",
+  "issues": 0,
+  "overlap": 0,
+  "below": 0,
+  "wide": 0,
+  "away": 0,
+  "widths": true,
+  "apart": 0,
+  "close": 0,
+  "crown": false,
+  "titles": true,
+  "margin": true,
+  "reused": true,
+  "again": true
+ },
+ "sa-long": {
+  "engine": "lines",
+  "issues": 0,
+  "overlap": 0,
+  "below": 0,
+  "wide": 0,
+  "away": 0,
+  "widths": true,
+  "apart": 0,
+  "close": 0,
+  "crown": false,
+  "titles": true,
+  "margin": true,
+  "reused": true,
+  "again": true
+ },
+ "kinds": {
+  "table": "lines  0 0 0 0 0",
+  "toc": "lines  0 0 0 0 0",
+  "index": "lines  0 0 0 0 0",
+  "picture": "lines  0 0 0 0 0",
+  "wrapped": "lines  0 0 0 0 0",
+  "nested": "lines  0 0 0 0 0"
+ },
+ "crowded": {
+  "away": 1,
+  "short": 0
+ },
+ "goblet": {
+  "engine": "book",
+  "why": "צורת פסקה בין הפירושים"
+ }
+}

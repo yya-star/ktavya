@@ -1,0 +1,53 @@
+/* חלון המדריך (ui/dialogs/guide.js) */
+@media screen {
+  body .dlg.guide-dlg .guide-nav .tab2 {
+    padding-block: 5px;
+    font-weight: 400;
+  }
+  body .dlg.guide-dlg .guide-nav .tab2.active {
+    font-weight: 600;
+  }
+  body .dlg.guide-dlg .guide-nav .tab2::after {
+    display: none;
+  }
+  .guide-level {
+    padding: 8px 10px 3px;
+    color: var(--v-muted, var(--muted));
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .guide-level:not(:first-child) {
+    margin-top: 6px;
+    border-top: 1px solid var(--v-line, var(--line));
+  }
+  .guide-steps {
+    display: grid;
+    gap: 12px;
+    max-width: 620px;
+    margin: 14px 0 0;
+    padding-inline-start: 22px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .guide-steps .btn {
+    margin-inline-start: 10px;
+    white-space: nowrap;
+  }
+  .guide-keys {
+    width: 100%;
+    margin-top: 10px;
+  }
+  .guide-keys .guide-area {
+    color: var(--v-muted, var(--muted));
+  }
+  .guide-keys .guide-key {
+    direction: ltr;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .guide-credits {
+    margin-inline-start: auto;
+    max-width: 60%;
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,68 @@
+{
+ "moves": [
+  "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+  "inner:x3 outer:x2 bottom:x1 bottom:x4 m-outer:x6 end:x5 | x1+x4",
+  "inner:x3 outer:x2 bottom:x4 bottom:x1 m-outer:x6 end:x5 | x4+x1",
+  "inner:x3 bottom:x2 bottom:x4 bottom:x1 m-outer:x6 end:x5 | x4+x1",
+  "inner:x3 bottom:x2 bottom:x1 m-inner:x4 m-outer:x6 end:x5 | "
+ ],
+ "kept": [
+  true,
+  true
+ ],
+ "shapes": [
+  [
+   "mb",
+   "bottom:x1 bottom:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   true
+  ],
+  [
+   "regular",
+   "bottom:x1 bottom:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   true
+  ],
+  [
+   "gemara",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   true
+  ],
+  [
+   "sa",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   "inner:x1 outer:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+   true
+  ]
+ ],
+ "rows": [
+  "בצד הפנימי",
+  "בצד החיצוני",
+  "בתחתית: מקום 1",
+  "בתחתית: מקום 2",
+  "בתחתית: מקום 3",
+  "בתחתית: מקום 4",
+  "בתחתית: להוסיף",
+  "בשול הפנימי, להוסיף",
+  "בשול החיצוני",
+  "בשול החיצוני, להוסיף",
+  "בסוף: מקום 1",
+  "בסוף: להוסיף"
+ ],
+ "screen": [
+  "sa",
+  "x1",
+  "inner:x1 bottom:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5"
+ ],
+ "out": [
+  "mb",
+  "bottom:x2 bottom:x3 bottom:x4 bottom:x1 m-outer:x6 end:x5"
+ ],
+ "undo": "inner:x1 bottom:x2 bottom:x3 bottom:x4 m-outer:x6 end:x5",
+ "options": [
+  "ללא",
+  "ביאור הלכה (עכשיו: תחתית העמוד)",
+  "שער הציון (עכשיו: תחתית העמוד)"
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "css": [
+  "",
+  "letter-spacing:0.02em;word-spacing:0.04em",
+  "",
+  "word-spacing:0.15em",
+  "word-spacing:-0.1em",
+  "letter-spacing:0.02em;word-spacing:0.29em"
+ ],
+ "clean": [
+  null,
+  null,
+  null,
+  50,
+  300,
+  130,
+  null
+ ],
+ "paste": [
+  null,
+  180,
+  null
+ ],
+ "json": true,
+ "hint": {
+  "wordSpace": 180
+ },
+ "lines": {
+  "engine": "lines",
+  "paragraph": true,
+  "style": true,
+  "notes": true,
+  "tight": true,
+  "over": false
+ },
+ "book": {
+  "engine": "book",
+  "paragraph": true,
+  "style": true,
+  "notes": true,
+  "tight": true,
+  "over": false
+ },
+ "saved": [
+  130,
+  15,
+  null
+ ],
+ "body": [
+  140,
+  9,
+  null
+ ],
+ "notes": [
+  120
+ ],
+ "usual": [
+  null
+ ],
+ "editor": true,
+ "dialog": [
+  true,
+  125
+ ]
+}

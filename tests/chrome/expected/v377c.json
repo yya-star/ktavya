@@ -1,0 +1,37 @@
+{
+ "seven": "60|3,5,7",
+ "heading": "80|4,6",
+ "forced": "120|2,8",
+ "tooMany": null,
+ "stretch": [
+  "0,0",
+  "0,133"
+ ],
+ "leftover": 20,
+ "engine": true,
+ "sameText": true,
+ "pagesClose": true,
+ "even": true,
+ "headNotLast": true,
+ "linesAfterHead": true,
+ "inPage": true,
+ "keepOnPage": true,
+ "runs": [
+  "3|,2",
+  "",
+  "2"
+ ],
+ "blank": [
+  false,
+  true,
+  false
+ ],
+ "sectFirst": [
+  true,
+  false,
+  true
+ ],
+ "columnBreak": "1,1",
+ "rtl": true,
+ "margins": "מקטע עם שוליים משלו"
+}

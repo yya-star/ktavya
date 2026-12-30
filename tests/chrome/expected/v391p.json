@@ -1,0 +1,35 @@
+{
+ "usual": "browser",
+ "moved": [
+  "browser",
+  "browser",
+  "browser"
+ ],
+ "chosen": "pdf",
+ "printed": true,
+ "offered": true,
+ "ways": [
+  [
+   "browser",
+   false
+  ],
+  [
+   "pdf",
+   true
+  ],
+  [
+   "preview",
+   false
+  ],
+  [
+   "word",
+   false
+  ]
+ ],
+ "again": [
+  true,
+  "browser",
+  true
+ ],
+ "command": true
+}

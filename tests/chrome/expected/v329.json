@@ -1,0 +1,12 @@
+{
+ "pageBreakAfterSection": true,
+ "caretInNewPara": true,
+ "sectionStaleBlocked": true,
+ "sectionAdds": true,
+ "snapshotSwitched": true,
+ "snapshotOwnTab": true,
+ "draftOrder": true,
+ "draftLatest": true,
+ "saveAlertShown": true,
+ "saveAsFailedTab": true
+}

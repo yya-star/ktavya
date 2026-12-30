@@ -1,0 +1,44 @@
+{
+ "short": {
+  "over": 0,
+  "wide": false,
+  "cut": false,
+  "empty": 0
+ },
+ "near8": [
+  0,
+  false,
+  false
+ ],
+ "near9": [
+  0,
+  false,
+  false
+ ],
+ "near10": [
+  0,
+  false,
+  false
+ ],
+ "long": {
+  "over": 0,
+  "wide": true,
+  "cut": true,
+  "empty": 0
+ },
+ "fewPasses": true,
+ "pages": 6,
+ "shrunk": {
+  "over": 0,
+  "wide": false,
+  "cut": false,
+  "empty": 0
+ },
+ "grown": {
+  "over": 0,
+  "wide": true,
+  "cut": true,
+  "empty": 0
+ },
+ "samePages": true
+}

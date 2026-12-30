@@ -1,0 +1,16 @@
+{
+ "allPopup": true,
+ "ownKept": "none",
+ "statusText": "מרחפת",
+ "oldFixed": "default,default",
+ "choiceKept": "popup",
+ "backToA": "flow/popup",
+ "backToB": "pages/inline",
+ "notDirty": true,
+ "foldSel": true,
+ "openAll": true,
+ "closeAll": true,
+ "notesChecked": true,
+ "newUser": "paragraph",
+ "oldUser": null
+}

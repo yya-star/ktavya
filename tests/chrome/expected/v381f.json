@@ -1,0 +1,117 @@
+{
+ "tabs": [
+  "מסגרת…",
+  "מספור…",
+  "טאבים…",
+  "עימוד…",
+  "עוד הגדרות…"
+ ],
+ "oldName": false,
+ "hiddenBefore": true,
+ "shownAfter": true,
+ "preview": "סימן א': · כותרת לדוגמה",
+ "saved": {
+  "font": "Frank Ruhl Libre",
+  "size": 17,
+  "deco": "lines",
+  "num": "custom",
+  "align": "center",
+  "bold": false,
+  "italic": true,
+  "numBefore": "סימן",
+  "numForm": "heb-q",
+  "numAfter": ":",
+  "lh": 2,
+  "dropTop": 30,
+  "keepLines": 3
+ },
+ "labels": [
+  "סימן א':",
+  "סימן י\"א:"
+ ],
+ "heading": [
+  "400",
+  "italic",
+  "none",
+  "rgb(26, 26, 26)",
+  "45.3333px",
+  "15.8667px",
+  "10.2px"
+ ],
+ "cancel": true,
+ "untouched": true,
+ "bodyKeys": [
+  "spaceBefore",
+  "firstIndent"
+ ],
+ "para": [
+  "700",
+  "underline",
+  "1.73333px",
+  "34.6667px",
+  "solid",
+  "solid"
+ ],
+ "paraNumber": "א)",
+ "keyTaken": [
+  "",
+  "הקיצור Ctrl+Alt+1 כבר משויך ל״כותרת ראשית (רמה 1)״. יש לבחור צירוף אחר."
+ ],
+ "keyFree": "Ctrl+Alt+8",
+ "keyRuns": [
+  true,
+  "summary",
+  "style:summary"
+ ],
+ "lines": {
+  "heading": [
+   "400",
+   "italic"
+  ],
+  "para": [
+   "700",
+   "underline",
+   "solid"
+  ],
+  "label": "סימן א':"
+ },
+ "book": {
+  "heading": [
+   "400",
+   "italic"
+  ],
+  "para": [
+   "700",
+   "underline",
+   "solid"
+  ],
+  "label": "סימן א':"
+ },
+ "pagesDrop": 1,
+ "dropMm": 40,
+ "dialog": "פרק א׳  ·  פרק ב׳  ·  פרק י״א",
+ "dialogCancel": [
+  true,
+  "seif"
+ ],
+ "word": {
+  "align": true,
+  "drop": "2268",
+  "heading": {
+   "bold": false,
+   "italic": true,
+   "text": true
+  },
+  "style": {
+   "bold": false,
+   "italic": true,
+   "line": true
+  },
+  "para": [
+   true,
+   true,
+   true
+  ],
+  "plain": false
+ }
+}

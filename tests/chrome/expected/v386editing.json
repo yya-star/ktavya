@@ -1,0 +1,12 @@
+{
+ "forward": "אג",
+ "backward": "אג",
+ "distinct": true,
+ "targets": [
+  "title",
+  "outer",
+  "inside"
+ ],
+ "privacy": true,
+ "partial": true
+}

@@ -1,0 +1,30 @@
+{
+ "options": ",1,2,3,4,5,6,until",
+ "untilStyle": {
+  "lead": 0,
+  "leadEnd": "."
+ },
+ "untilEditor": [
+  "אמר רבי יוחנן.",
+  "ועוד שם כתוב:",
+  "פסקה"
+ ],
+ "wordLeadRun": [
+  "אמר רבי יוחנן.",
+  "ועוד שם כתוב:"
+ ],
+ "twoStyle": {
+  "lead": 2,
+  "leadEnd": null
+ },
+ "twoEditor": [
+  "אמר רבי",
+  "ועוד שם",
+  "פסקה"
+ ],
+ "noneEditor": [
+  "",
+  "",
+  "פסקה"
+ ]
+}

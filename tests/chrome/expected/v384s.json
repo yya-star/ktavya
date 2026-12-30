@@ -1,0 +1,144 @@
+{
+ "off": "off",
+ "badValue": "off",
+ "regular": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "fewerLines": true,
+  "looser": false,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   false
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "cols": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "fewerLines": true,
+  "looser": false,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   false
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "second": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "fewerLines": true,
+  "looser": false,
+  "wide": [
+   1,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   false
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "right": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "fewerLines": true,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   false
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "mb": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   true
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "sa": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   0,
+   true
+  ],
+  "issues": 0,
+  "kept": true
+ },
+ "gemara": {
+  "engine": [
+   "lines",
+   "lines"
+  ],
+  "offSqueezed": 0,
+  "squeezed": true,
+  "wide": [
+   0,
+   0
+  ],
+  "tight": 0,
+  "run": [
+   2,
+   true
+  ],
+  "issues": 0,
+  "kept": true
+ }
+}

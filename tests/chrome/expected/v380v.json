@@ -1,0 +1,162 @@
+{
+ "preset": {
+  "template": "mb",
+  "look": "mb",
+  "center": true,
+  "x1": [
+   "run",
+   null
+  ],
+  "x2": [
+   true,
+   "label"
+  ],
+  "head": [
+   "{כותרת 2}",
+   "◆  {שם}  ◆",
+   "{עמוד}"
+  ],
+  "pageNum": "none",
+  "seif": "heb-dot",
+  "h3": [
+   "none",
+   "center"
+  ],
+  "styles": [
+   "שולחן ערוך",
+   "הגהת הרמ״א",
+   "דברי המפרש"
+  ]
+ },
+ "plain": {
+  "template": "mb",
+  "look": "wait",
+  "center": null,
+  "x1": [
+   null,
+   null
+  ],
+  "x2": [
+   null,
+   null
+  ],
+  "head": null,
+  "pageNum": "bottom-center",
+  "seif": null,
+  "h3": [
+   "seif",
+   "right"
+  ],
+  "styles": []
+ },
+ "first": [
+  true,
+  false
+ ],
+ "later": [
+  "{כותרת 2}",
+  "◆  {שם}  ◆",
+  "{עמוד}"
+ ],
+ "basic": [
+  null,
+  [
+   [
+    null,
+    null
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    null,
+    null
+   ]
+  ]
+ ],
+ "old": true,
+ "off": {
+  "template": "mb",
+  "look": "wait",
+  "center": null,
+  "x1": [
+   null,
+   null
+  ],
+  "x2": [
+   null,
+   null
+  ],
+  "head": null,
+  "pageNum": "bottom-center",
+  "seif": null,
+  "h3": [
+   "seif",
+   "right"
+  ],
+  "styles": []
+ },
+ "typed": [
+  null,
+  "seif"
+ ],
+ "like": [
+  [
+   "run",
+   null
+  ],
+  [
+   true,
+   "label"
+  ]
+ ],
+ "lines": {
+  "head": [
+   "סימן א׳",
+   "◆  ארצות החיים  ◆",
+   "א"
+  ],
+  "seif": [
+   "א. ",
+   "ב. "
+  ],
+  "body": [
+   "center"
+  ]
+ },
+ "runEnds": 3,
+ "rules": [
+  [
+   "full",
+   "1"
+  ]
+ ],
+ "book": {
+  "head": [
+   "סימן א׳",
+   "◆  ארצות החיים  ◆",
+   "א"
+  ],
+  "seif": [
+   "א. ",
+   "ב. "
+  ],
+  "body": [
+   "center"
+  ]
+ },
+ "noRule": 0
+}

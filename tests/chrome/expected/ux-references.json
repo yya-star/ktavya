@@ -1,0 +1,19 @@
+{
+ "initial": true,
+ "arrow": true,
+ "hidden": true,
+ "vowels": true,
+ "filtered": true,
+ "saved": "b",
+ "needsTarget": true,
+ "url": true,
+ "note": true,
+ "link": "n",
+ "even": true,
+ "visibleField": true,
+ "scope": true,
+ "failedApply": true,
+ "legacyRefs": true,
+ "legacyHeaders": true,
+ "legacyBrackets": true
+}

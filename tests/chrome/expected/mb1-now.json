@@ -1,0 +1,56 @@
+{
+ "pages": 5,
+ "bad": 0,
+ "out": [
+  {
+   "page": 1,
+   "body": 4,
+   "notes": 13,
+   "bodyAboveNotes": true,
+   "bodyBottom": 527,
+   "notesTop": 560,
+   "notesBottom": 744,
+   "pageH": 794
+  },
+  {
+   "page": 2,
+   "body": 2,
+   "notes": 28,
+   "bodyAboveNotes": true,
+   "bodyBottom": 250,
+   "notesTop": 283,
+   "notesBottom": 739,
+   "pageH": 794
+  },
+  {
+   "page": 3,
+   "body": 3,
+   "notes": 21,
+   "bodyAboveNotes": true,
+   "bodyBottom": 380,
+   "notesTop": 412,
+   "notesBottom": 743,
+   "pageH": 794
+  },
+  {
+   "page": 4,
+   "body": 2,
+   "notes": 26,
+   "bodyAboveNotes": true,
+   "bodyBottom": 270,
+   "notesTop": 301,
+   "notesBottom": 739,
+   "pageH": 794
+  },
+  {
+   "page": 5,
+   "body": 2,
+   "notes": 16,
+   "bodyAboveNotes": true,
+   "bodyBottom": 273,
+   "notesTop": 460,
+   "notesBottom": 745,
+   "pageH": 794
+  }
+ ]
+}

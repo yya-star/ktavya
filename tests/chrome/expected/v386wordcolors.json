@@ -1,0 +1,34 @@
+[
+ {
+  "mirror": true,
+  "inner": 28,
+  "outer": 14,
+  "names": [
+   "yellow",
+   "green",
+   "cyan",
+   "magenta",
+   "blue",
+   "red",
+   "darkYellow",
+   "lightGray",
+   "darkGray"
+  ]
+ },
+ {
+  "mirror": false,
+  "inner": 28,
+  "outer": 14,
+  "names": [
+   "yellow",
+   "green",
+   "cyan",
+   "magenta",
+   "blue",
+   "red",
+   "darkYellow",
+   "lightGray",
+   "darkGray"
+  ]
+ }
+]

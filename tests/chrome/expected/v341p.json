@@ -1,0 +1,16 @@
+{
+ "disk": true,
+ "preview": true,
+ "buttons": [
+  "הדפסה…",
+  "שמירה כ־PDF…",
+  "סגירה"
+ ],
+ "blobSrc": true,
+ "type": "application/pdf",
+ "isPdf": true,
+ "samePages": true,
+ "notBlocked": true,
+ "closed": true,
+ "errors": []
+}

@@ -1,0 +1,78 @@
+{
+ "plain": {
+  "pages": 4,
+  "top": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "high",
+   "full": "filled"
+  },
+  "center": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "middle",
+   "full": "filled"
+  },
+  "bottom": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "low",
+   "full": "same"
+  },
+  "justify": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "high",
+   "full": "same"
+  },
+  "parts": true
+ },
+ "notes": {
+  "pages": 5,
+  "top": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "high",
+   "full": "open"
+  },
+  "center": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "middle",
+   "full": "open"
+  },
+  "bottom": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "low",
+   "full": "same"
+  },
+  "justify": {
+   "engine": "lines",
+   "words": true,
+   "fits": true,
+   "last": "high",
+   "full": "same"
+  },
+  "parts": true
+ },
+ "drop-lines": {
+  "first": true,
+  "opens": true,
+  "middle": true,
+  "style": true
+ },
+ "drop-book": {
+  "first": true,
+  "opens": true,
+  "middle": true,
+  "style": true
+ }
+}

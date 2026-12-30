@@ -1,0 +1,264 @@
+{
+ "sa": {
+  "engine": "lines",
+  "bad": [],
+  "bands": [
+   "A|A / B|C / B / D",
+   "E|F / F / G",
+   "H",
+   "I|J / I / K|L / M",
+   "N|N"
+  ],
+  "long": [
+   6,
+   []
+  ]
+ },
+ "gemara": {
+  "engine": "lines",
+  "bad": [],
+  "bands": [
+   "A|A / B|C / B / D",
+   "E|F / F / G",
+   "H",
+   "I|J / I / K|L / M",
+   "N|N"
+  ],
+  "long": [
+   6,
+   []
+  ]
+ },
+ "mb": {
+  "engine": "lines",
+  "bad": [],
+  "bands": [
+   "A|A / B|C / B / D",
+   "E|F / F / G",
+   "H",
+   "I|J / I / K|L / M",
+   "N|N"
+  ],
+  "long": [
+   5,
+   []
+  ]
+ },
+ "regular": {
+  "engine": "lines",
+  "bad": [],
+  "bands": [
+   "A|A / B|C / B / D",
+   "E|F / F / G",
+   "H",
+   "I|J / I / K|L / M",
+   "N|N"
+  ],
+  "long": [
+   5,
+   []
+  ]
+ },
+ "noSpace": true,
+ "saved": [
+  [
+   "y0+y1",
+   "y2+y3",
+   "y4"
+  ],
+  2
+ ],
+ "two": [
+  "A|A"
+ ],
+ "again": true,
+ "marks": [],
+ "soloOn": [
+  "x1",
+  "x2"
+ ],
+ "catch first": [
+  2,
+  true
+ ],
+ "catch second": [
+  2,
+  true
+ ],
+ "actions": [
+  [
+   "y0+y1",
+   "y2+y3",
+   "y4"
+  ],
+  [
+   true,
+   "y0+y1",
+   "y4",
+   "y2+y3"
+  ],
+  [
+   false,
+   "y0+y1",
+   "y4",
+   "y2+y3"
+  ],
+  [
+   "swap",
+   "y0+y1",
+   "y4",
+   "y3+y2"
+  ],
+  [
+   false,
+   "y0+y1",
+   "y4",
+   "y3+y2"
+  ],
+  [
+   "split",
+   "y0",
+   "y1",
+   "y4",
+   "y3+y2"
+  ],
+  [
+   true,
+   "y1",
+   "y4+y0",
+   "y3+y2"
+  ]
+ ],
+ "kept": true,
+ "start": {
+  "mb": [
+   null,
+   [
+    "x1+x2",
+    "x3",
+    "x4"
+   ],
+   [
+    2,
+    2,
+    1,
+    1
+   ]
+  ],
+  "sa": [
+   null,
+   [
+    "x3",
+    "x4"
+   ],
+   [
+    2,
+    2
+   ]
+  ],
+  "gemara": [
+   null,
+   [
+    "x3",
+    "x4"
+   ],
+   [
+    2,
+    2
+   ]
+  ],
+  "regular": [
+   null,
+   [
+    "x1",
+    "x2",
+    "x3",
+    "x4"
+   ],
+   [
+    1,
+    1,
+    1,
+    1
+   ]
+  ],
+  "friedman": [
+   [
+    "x3+x4"
+   ],
+   [
+    "x3+x4"
+   ],
+   [
+    1,
+    1
+   ]
+  ]
+ },
+ "sides": [
+  [
+   "outer",
+   "inner",
+   "bottom"
+  ],
+  [
+   "bottom",
+   "outer",
+   "inner"
+  ],
+  [
+   "outer",
+   "bottom",
+   "inner"
+  ],
+  true,
+  false
+ ],
+ "cleaned": [
+  [
+   "y0",
+   "y1"
+  ],
+  [
+   "y3",
+   "y4"
+  ]
+ ],
+ "old": [
+  "y3+y0",
+  "y1",
+  "y2",
+  "y4"
+ ],
+ "panel": [
+  [
+   "y0+y1",
+   "y4",
+   "y2+y3"
+  ],
+  [
+   "y1+y0",
+   "y4",
+   "y2+y3"
+  ],
+  [
+   "y0",
+   "y1",
+   "y4",
+   "y2+y3"
+  ],
+  [
+   "y1",
+   "y4+y0",
+   "y2+y3"
+  ],
+  4,
+  null,
+  false
+ ],
+ "offers": [
+  "",
+  "y0",
+  "y1"
+ ]
+}

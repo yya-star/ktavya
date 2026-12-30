@@ -1,0 +1,18 @@
+{
+ "sections": [
+  "הסמלים של הפקודות",
+  "אייקוני אופיס",
+  "אייקונים בקווים",
+  "סימנים"
+ ],
+ "cmd": true,
+ "boldBet": true,
+ "fluent": true,
+ "lucide": true,
+ "render": {
+  "fl": true,
+  "cmd": true,
+  "unknown": true,
+  "text": true
+ }
+}

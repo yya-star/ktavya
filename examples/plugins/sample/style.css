@@ -1,0 +1,25 @@
+body {
+  font:
+    13px system-ui,
+    sans-serif;
+  margin: 8px;
+  color: #222;
+}
+.muted {
+  color: #666;
+  margin: 4px 0;
+}
+.box {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 6px;
+  min-height: 2em;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+}
+.row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}

@@ -1,0 +1,12 @@
+{
+  "home": true,
+  "clip": true,
+  "restore": true,
+  "edit": true,
+  "custom": true,
+  "customPick": true,
+  "insert": true,
+  "page": true,
+  "notes": true,
+  "legacy": true
+}

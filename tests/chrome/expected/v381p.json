@@ -1,0 +1,166 @@
+{
+ "look": [
+  [
+   true,
+   15,
+   3.5,
+   2,
+   2,
+   1,
+   "name"
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   2,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   2,
+   null
+  ]
+ ],
+ "back": true,
+ "mine": [
+  true,
+  15,
+  7,
+  2,
+  2,
+  1,
+  "name"
+ ],
+ "mineOff": [
+  null,
+  null,
+  7,
+  null,
+  null,
+  2,
+  null
+ ],
+ "old": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  2,
+  null
+ ],
+ "now": {
+  "under": [
+   2,
+   2
+  ],
+  "names": [
+   [
+    "משנה ברורהביאור הלכה",
+    15,
+    true
+   ],
+   [
+    "שער הציון",
+    15,
+    true
+   ],
+   [
+    "משנה ברורהביאור הלכה",
+    15,
+    true
+   ],
+   [
+    "שער הציון",
+    15,
+    true
+   ]
+  ],
+  "gap": [
+   3.5,
+   3.5
+  ],
+  "over": 0,
+  "issues": 0,
+  "pages": 2,
+  "last": [
+   "center",
+   "justify"
+  ],
+  "gate": 1
+ },
+ "before": {
+  "under": [
+   1,
+   1
+  ],
+  "names": [
+   [
+    "משנה ברורהביאור הלכה",
+    10,
+    false
+   ],
+   [
+    "משנה ברורהביאור הלכה",
+    10,
+    false
+   ]
+  ],
+  "gap": [
+   5,
+   5
+  ],
+  "over": 0,
+  "issues": 0,
+  "pages": 2,
+  "last": [
+   "center",
+   "justify"
+  ],
+  "gate": 1
+ },
+ "more": 16,
+ "gaps": [
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   5,
+   5
+  ]
+ ],
+ "rule": [
+  [
+   "משנה ברורהביאור הלכה",
+   15,
+   true
+  ],
+  [
+   "שער הציון",
+   15,
+   true
+  ],
+  [
+   "משנה ברורהביאור הלכה",
+   15,
+   true
+  ],
+  [
+   "שער הציון",
+   15,
+   true
+  ]
+ ]
+}

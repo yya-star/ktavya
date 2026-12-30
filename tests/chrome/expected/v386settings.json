@@ -1,0 +1,32 @@
+{
+ "topics": [
+  "common",
+  "write",
+  "systems",
+  "styles",
+  "layout",
+  "files",
+  "display",
+  "ui",
+  "keys",
+  "dev"
+ ],
+ "modern": true,
+ "missing": [],
+ "typing": true,
+ "paste": true,
+ "fileControls": true,
+ "live": true,
+ "print": true,
+ "memory": true,
+ "arrow": true,
+ "findTyping": true,
+ "findHeads": true,
+ "findPage": true,
+ "commonJump": true,
+ "escape": true,
+ "selectNav": true,
+ "empty": true,
+ "rollback": true,
+ "classic": true
+}

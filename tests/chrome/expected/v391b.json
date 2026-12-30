@@ -1,0 +1,44 @@
+{
+ "regular2": {
+  "even": 16,
+  "areas": 18,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ },
+ "regular3": {
+  "even": 17,
+  "areas": 19,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ },
+ "classic1": {
+  "even": 12,
+  "areas": 12,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ },
+ "sa1": {
+  "even": 8,
+  "areas": 12,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ },
+ "gemara1": {
+  "even": 7,
+  "areas": 11,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ },
+ "off": {
+  "even": 1,
+  "areas": 12,
+  "most": true,
+  "wide": 0,
+  "spaces": true
+ }
+}

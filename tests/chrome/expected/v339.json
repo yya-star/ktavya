@@ -1,0 +1,77 @@
+{
+ "xml": {
+  "u": true,
+  "dstrike": true,
+  "vanish": true,
+  "pos": true,
+  "spacing": true,
+  "smallCaps": true,
+  "atLeast": true,
+  "ctx": true,
+  "widow": true,
+  "mirror": true,
+  "outline": true
+ },
+ "xmlValid": true,
+ "back": {
+  "marks": [
+   "caps:small",
+   "hidden",
+   "letterspace:1.5",
+   "raise:-2",
+   "strike:dbl",
+   "underline:wavy:#1155cc"
+  ],
+  "type1": "paragraph",
+  "p2": [
+   20,
+   true,
+   false,
+   true,
+   2
+  ],
+  "hiddenText": true
+ },
+ "backWord": {
+  "marks": [
+   "caps:small",
+   "hidden",
+   "letterspace:1.5",
+   "raise:-2",
+   "strike:dbl",
+   "underline:wavy:#1155cc"
+  ],
+  "type1": "paragraph",
+  "p2": [
+   20,
+   true,
+   false,
+   true,
+   2
+  ],
+  "hiddenText": true
+ },
+ "hiddenNoEffect": true,
+ "layoutCtx": [
+  "0px",
+  "0px"
+ ],
+ "layoutHidden": "none",
+ "editorCtx": [
+  "0px",
+  "0px",
+  "0px"
+ ],
+ "lineMin": true,
+ "editorHiddenShown": "none",
+ "toc": [
+  "p2:2"
+ ],
+ "mirror": [
+  "52px/0px",
+  "0px/52px"
+ ],
+ "styleCtxWord": 2,
+ "fontDlg": true,
+ "paraDlg": true
+}

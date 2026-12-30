@@ -1,0 +1,25 @@
+{
+ "levels": [
+  "para",
+  "doc",
+  "style",
+  "notes"
+ ],
+ "now": true,
+ "kinds": true,
+ "textHidden": true,
+ "sameShown": true,
+ "saved": {
+  "print": 2,
+  "book": 3,
+  "manual": true,
+  "bookBefore": 2
+ },
+ "sameHidden": true,
+ "afterSame": 3,
+ "nowStyle": true,
+ "jump": "style",
+ "groupEmpty": false,
+ "groupSel": true,
+ "bigButton": true
+}

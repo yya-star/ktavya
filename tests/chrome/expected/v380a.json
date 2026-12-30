@@ -1,0 +1,48 @@
+{
+ "lines": {
+  "pages": true,
+  "under": true,
+  "joined": true,
+  "setting": [
+   true,
+   true
+  ],
+  "inside": [
+   0,
+   0,
+   0
+  ],
+  "text": true,
+  "between": 4
+ },
+ "book": {
+  "pages": true,
+  "under": true,
+  "joined": true,
+  "setting": [
+   true,
+   true
+  ],
+  "inside": [
+   0,
+   0,
+   0
+  ],
+  "text": true,
+  "between": 0
+ },
+ "ends": {
+  "seen": [
+   true,
+   true
+  ],
+  "bad": {
+   "join": 0,
+   "low": 0,
+   "gap": 0,
+   "even": 0,
+   "over": 0,
+   "issues": 0
+  }
+ }
+}

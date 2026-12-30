@@ -1,0 +1,11 @@
+{
+ "light": {
+  "tabs": "rgb(242, 245, 250)",
+  "tabText": "rgb(38, 52, 70)",
+  "ribbon": "rgb(255, 255, 255)",
+  "paste": "rgb(196, 104, 26)"
+ },
+ "darkIsNotBlue": true,
+ "offIsNotBlue": true,
+ "badIcons": []
+}

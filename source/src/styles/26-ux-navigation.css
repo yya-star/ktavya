@@ -1,0 +1,64 @@
+@media screen {
+  body.ux-navigation .ribbon-tabs .ux-find-command {
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--acc);
+  }
+  body.ux-navigation .ribbon .rgroup.ribbon-tight .rb.lblb.ux-label .lbl {
+    display: inline;
+  }
+  body .palette.ux-palette {
+    display: flex;
+    flex-direction: column;
+    max-height: min(640px, 90vh);
+    top: min(70px, 5vh);
+  }
+  .ux-palette .pl-list {
+    min-height: 0;
+  }
+  .ux-palette .pl-item .k {
+    overflow-wrap: anywhere;
+    max-width: 28%;
+  }
+  .ux-palette .ux-show {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--acc);
+    background: var(--paper);
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .ux-palette .ux-show:hover,
+  .ux-palette .ux-show:focus-visible {
+    border-color: currentColor;
+    text-decoration: underline;
+  }
+  .ux-context:not(:empty) {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 5px;
+    background: var(--acc-soft);
+  }
+}
+@media screen and (max-width: 960px) {
+  .ux-find-command > span {
+    display: none;
+  }
+}
+@media screen and (max-width: 550px) {
+  .ux-palette .pl-item {
+    flex-wrap: wrap;
+    gap: 4px 7px;
+  }
+  .ux-palette .pl-item .n {
+    flex: 1 1 65%;
+  }
+  .ux-palette .pl-item .k {
+    max-width: 50%;
+  }
+}

@@ -1,0 +1,44 @@
+{
+ "over": 0,
+ "issues": 0,
+ "shortBefore": true,
+ "full": true,
+ "allText": true,
+ "titles": [
+  "פירוש ראשון",
+  "פירוש שני"
+ ],
+ "above": true,
+ "noTitle": 0,
+ "titleOff": 0,
+ "stretchedBefore": true,
+ "notStretched": true,
+ "sameHeight": true,
+ "lonely": [],
+ "deep": [
+  31,
+  31,
+  0,
+  true
+ ],
+ "resumed": true,
+ "linesGap": true,
+ "linesInner": [
+  true,
+  0,
+  true
+ ],
+ "linesResumed": true,
+ "headAlone": 0,
+ "cutLine": 2,
+ "openText": true,
+ "headLast": 0,
+ "tailTop": [
+  0,
+  true
+ ],
+ "tailBefore": [
+  0,
+  false
+ ]
+}
