@@ -5,6 +5,7 @@ import { docState } from '../../ctx/doc.js'
 import { el } from '../../util.js'
 import { mirrorShift } from './pagewrite/mirror.js'
 import { keepFloats } from './sheetfloats.js'
+import { dressSheet } from './pagewrite/sheets.js'
 
 // Construct printable sheets from the visible editor. Keep adjoining paragraphs
 // in their original flow so inline page breaks, tables, bidi runs and floats
@@ -324,6 +325,7 @@ function planSheet(ctx, index, flowClass) {
     inner.append(...sheet.childNodes)
     sheet.append(inner)
   }
+  dressSheet(pw, index, sheet)
   return { index, shell, measure }
 }
 

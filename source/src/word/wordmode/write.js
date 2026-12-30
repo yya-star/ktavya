@@ -4,6 +4,7 @@ import { patchParagraph } from './paragraphPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
+import { patchDecor } from './decorPatch.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
@@ -189,6 +190,7 @@ export async function writeWordDocx(doc, meta, P) {
       const [id, l] = a.wnum === '0' ? ['0', '0'] : a.wnum.split(':')
       r.push(`<w:numPr><w:ilvl w:val="${+l || 0}"/><w:numId w:val="${X(id)}"/></w:numPr>`)
     }
+    if (a.noLineNum) r.push('<w:suppressLineNumbers/>')
     r.push(frameXml(a, null))
     const ltr = a.dir === 'ltr'
     r.push(ltr ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
@@ -331,6 +333,7 @@ export async function writeWordDocx(doc, meta, P) {
   body = renumberNotes(closeFields(body), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  patchDecor({ files, text, meta })
   const out = zipSync(files, { level: 6 })
   return { bytes: out, report }
 }

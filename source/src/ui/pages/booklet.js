@@ -98,6 +98,8 @@ export function imposeBooklet(root, o = {}) {
               width: PW + 'mm',
               height: PH + 'mm',
               overflow: 'hidden',
+              // יחידה אחת: בלי זה הדפדפן חותך את העמודים המוקטנים בגובה הדף, ותחתית העמוד לא מודפסת
+              contain: 'strict',
               breakAfter: 'page',
               pageBreakAfter: 'always'
             }

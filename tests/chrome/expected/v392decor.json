@@ -1,0 +1,179 @@
+{
+ "pages": 2,
+ "offAtFirst": true,
+ "events": "decor decor decor decor",
+ "sheet": {
+  "all": true,
+  "mark": "טיוטה",
+  "slant": true,
+  "soft": "0.5",
+  "color": "rgb(243, 238, 226)",
+  "border": 2,
+  "noText": true,
+  "passive": "none"
+ },
+ "active": [
+  "watermark_draft:true",
+  "watermark_secret:false",
+  "page_borders:true",
+  "line_numbers_cont:true",
+  "line_numbers_none:false"
+ ],
+ "lines": [
+  "1–30 (30)",
+  "31–61 (31)"
+ ],
+ "sequence": true,
+ "place": {
+  "byHeading": true,
+  "right": true,
+  "inPage": true
+ },
+ "skip": {
+  "attr": true,
+  "fewer": true,
+  "active": true,
+  "dom": "1"
+ },
+ "copied": true,
+ "skipOff": true,
+ "byPage": [
+  "5,10,15",
+  "5,10,15"
+ ],
+ "dist": 9,
+ "undo": {
+  "undone": "cont",
+  "again": "page",
+  "drawn": 5,
+  "events": "decor decor"
+ },
+ "saved": {
+  "decor": true,
+  "para": true,
+  "slim": 1
+ },
+ "preview": "לעיון בלבד",
+ "markDialog": {
+  "kind": "text",
+  "text": "לעיון בלבד",
+  "font": "Frank Ruhl Libre",
+  "size": 72,
+  "color": "#c0c0c0",
+  "soft": true,
+  "slant": false,
+  "px": "96px",
+  "flat": true
+ },
+ "needsPicture": true,
+ "markGone": true,
+ "borderDialog": {
+  "style": "thickthin",
+  "width": 3,
+  "color": "#1d4e89",
+  "sides": "tb",
+  "shadow": false,
+  "from": "text",
+  "dist": {
+   "r": 4,
+   "b": 1,
+   "l": 4
+  },
+  "on": "notFirst",
+  "hf": true
+ },
+ "borderPages": [
+  0,
+  4
+ ],
+ "ornament": "none+ box+ shadow- custom-",
+ "ornate": [
+  "trbl",
+  15
+ ],
+ "linesDialog": {
+  "mode": "section",
+  "start": 3,
+  "by": 2,
+  "dist": 9
+ },
+ "linesOff": true,
+ "colorDialog": {
+  "c": "#dceaf7",
+  "print": true
+ },
+ "colorPrint": false,
+ "sections": {
+  "lines": [
+   "–",
+   "1–38 (38)",
+   "39–64 (26)",
+   "1–12 (12)"
+  ],
+  "borders": [
+   false,
+   true,
+   true,
+   true
+  ],
+  "marks": true
+ },
+ "mirror": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "typed": true,
+ "empty": true,
+ "emptySheets": [
+  1,
+  0
+ ],
+ "onDivider": [
+  null,
+  null,
+  null
+ ],
+ "leaflet": null,
+ "grid": [
+  true,
+  true
+ ],
+ "gridOff": true,
+ "flow": "rgb(220, 234, 247)",
+ "clean": {
+  "mark": {
+   "kind": "text",
+   "text": "א \"><b",
+   "font": "Frank Ruhl Libre",
+   "size": 0,
+   "color": "#c0c0c0",
+   "soft": true,
+   "slant": true
+  },
+  "border": {
+   "style": "single",
+   "width": 6,
+   "color": "#000000",
+   "sides": "t",
+   "shadow": false,
+   "from": "page",
+   "dist": {
+    "r": 31,
+    "b": 24,
+    "l": 24
+   },
+   "on": "all",
+   "hf": true
+  },
+  "color": null,
+  "lines": {
+   "mode": "page",
+   "start": 1,
+   "by": 1,
+   "dist": 0
+  }
+ },
+ "cleanPicture": null
+}

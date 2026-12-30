@@ -8,6 +8,7 @@ import { writeRefPages } from './refpages.js'
 import { typeset } from './typography.js'
 import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { userPrefs } from '../ctx/prefs.js'
+import { dressBook } from './decor/book.js'
 
 // הפניה לעמוד נמדדת עם המספר שלה, כשהוא ידוע (ctx.refs)
 const serializer = ctx => {
@@ -29,6 +30,12 @@ export const linesEngineOn = () => userPrefs.prefs?.layoutEngine === 'lines'
 /** @param {import('prosemirror-model').Node} doc @param {any} meta
  * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
 export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
+  const r = await layoutPages(doc, meta, measureRoot, pagesRoot, opts)
+  dressBook(r, doc, meta, measureRoot)
+  return r
+}
+
+async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
   if (!linesEngineOn()) {
     if (opts.reuse) opts.reuse.lines = null
     engineLog.book++

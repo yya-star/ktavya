@@ -1,0 +1,332 @@
+{
+ "text": {
+  "ok": true,
+  "borders": "notFirstPage allPages",
+  "lines": "<w:lnNumType w:countBy=\"2\" w:start=\"4\" w:distance=\"454\" w:restart=\"newSection\"/> <w:lnNumType w:countBy=\"2\" w:start=\"4\" w:distance=\"454\" w:restart=\"newSection\"/>",
+  "order": true,
+  "background": "<w:background w:color=\"FFF1B8\"/><w:displayBackgroundShape/>",
+  "headers": [
+   "header1:true",
+   "header2:true",
+   "header3:true"
+  ],
+  "media": 0,
+  "skip": "0true00",
+  "same": true,
+  "foreign": {
+   "mark": {
+    "kind": "text",
+    "text": "סודי \"ביותר\" & עוד",
+    "font": "Frank Ruhl Libre",
+    "size": 0,
+    "color": "#c0c0c0",
+    "soft": true,
+    "slant": true
+   },
+   "border": {
+    "style": "thickthin",
+    "width": 3,
+    "color": "#1d4e89",
+    "sides": "trbl",
+    "shadow": false,
+    "from": "page",
+    "dist": {
+     "r": 24,
+     "b": 24,
+     "l": 24
+    },
+    "on": "notFirst",
+    "hf": true
+   },
+   "color": {
+    "c": "#fff1b8",
+    "print": false
+   },
+   "lines": {
+    "mode": "section",
+    "start": 5,
+    "by": 2,
+    "dist": 8
+   }
+  },
+  "risks": 0
+ },
+ "picture": {
+  "ok": true,
+  "borders": "allPages allPages",
+  "lines": "<w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/> <w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/>",
+  "order": true,
+  "background": "<w:bordersDoNotSurroundHeader/> <w:bordersDoNotSurroundFooter/>",
+  "headers": [
+   "header1:true"
+  ],
+  "media": 2,
+  "skip": "0true00",
+  "same": true,
+  "foreign": {
+   "mark": {
+    "kind": "pic",
+    "src": true,
+    "w": 60,
+    "h": 30,
+    "scale": 1071,
+    "wash": true
+   },
+   "border": {
+    "style": "double",
+    "width": 0.8,
+    "color": "#000000",
+    "sides": "trbl",
+    "shadow": false,
+    "from": "text",
+    "dist": {
+     "r": 4,
+     "b": 1,
+     "l": 4
+    },
+    "on": "all",
+    "hf": false
+   },
+   "color": null,
+   "lines": {
+    "mode": "cont",
+    "start": 1,
+    "by": 1,
+    "dist": 0
+   }
+  },
+  "risks": 1
+ },
+ "flat": {
+  "ok": true,
+  "borders": "firstPage",
+  "lines": "",
+  "order": true,
+  "background": "",
+  "headers": [
+   "header1:true"
+  ],
+  "media": 0,
+  "skip": "0true00",
+  "same": true,
+  "foreign": {
+   "mark": {
+    "kind": "text",
+    "text": "דחוף",
+    "font": "Frank Ruhl Libre",
+    "size": 60,
+    "color": "#ff0000",
+    "soft": false,
+    "slant": false
+   },
+   "border": {
+    "style": "wave",
+    "width": 0.5,
+    "color": "#000000",
+    "sides": "tb",
+    "shadow": false,
+    "from": "page",
+    "dist": {
+     "r": 24,
+     "b": 24,
+     "l": 24
+    },
+    "on": "first",
+    "hf": true
+   },
+   "color": null,
+   "lines": null
+  },
+  "risks": 0
+ },
+ "none": {
+  "ok": true,
+  "borders": "",
+  "lines": "",
+  "order": true,
+  "background": "",
+  "headers": [],
+  "media": 0,
+  "skip": "0true00",
+  "same": true,
+  "foreign": {
+   "mark": null,
+   "border": null,
+   "color": null,
+   "lines": null
+  },
+  "risks": 0
+ },
+ "edited": {
+  "lines": null,
+  "border": "flowers",
+  "mark": 0
+ },
+ "withText": {
+  "mark": {
+   "kind": "text",
+   "text": "טיוטה 1",
+   "font": "David",
+   "size": 0,
+   "color": "#c0c0c0",
+   "soft": true,
+   "slant": true
+  },
+  "border": {
+   "style": "thinthick",
+   "width": 3,
+   "color": "#000000",
+   "sides": "trbl",
+   "shadow": false,
+   "from": "page",
+   "dist": {
+    "r": 20,
+    "b": 20,
+    "l": 20
+   },
+   "on": "all",
+   "hf": true
+  },
+  "color": null,
+  "lines": {
+   "mode": "page",
+   "start": 1,
+   "by": 5,
+   "dist": 0
+  },
+  "warn": 0
+ },
+ "withPicture": {
+  "mark": {
+   "kind": "pic",
+   "src": true,
+   "w": 60,
+   "h": 30,
+   "scale": 200,
+   "wash": true
+  },
+  "border": {
+   "style": "double",
+   "width": 0.8,
+   "color": "#000000",
+   "sides": "tb",
+   "shadow": false,
+   "from": "text",
+   "dist": {
+    "r": 24,
+    "b": 1,
+    "l": 24
+   },
+   "on": "all",
+   "hf": true
+  },
+  "color": null,
+  "lines": null,
+  "warn": 1
+ },
+ "wordOpen": {
+  "word": true,
+  "decor": {
+   "mark": {
+    "kind": "text",
+    "text": "טיוטה 1",
+    "font": "David",
+    "size": 0,
+    "color": "#c0c0c0",
+    "soft": true,
+    "slant": true
+   },
+   "border": {
+    "style": "thinthick",
+    "width": 3,
+    "color": "#000000",
+    "sides": "trbl",
+    "shadow": false,
+    "from": "page",
+    "dist": {
+     "r": 20,
+     "b": 20,
+     "l": 20
+    },
+    "on": "all",
+    "hf": true
+   },
+   "color": null,
+   "lines": {
+    "mode": "page",
+    "start": 1,
+    "by": 5,
+    "dist": 0
+   }
+  },
+  "drawn": [
+   "טיוטה 1",
+   2
+  ],
+  "skip": "0true0"
+ },
+ "wordSame": {
+  "kept": 3,
+  "rewritten": 0,
+  "newNotes": 0,
+  "images": 0,
+  "same": true
+ },
+ "wordBorder": {
+  "ok": true,
+  "kept": 3,
+  "border": true,
+  "lines": null,
+  "header": true,
+  "settings": "<w:settings <w:zoom <w:bordersDoNotSurroundHeader <w:bordersDoNotSurroundFooter <w:defaultTabStop"
+ },
+ "wordMark": {
+  "ok": true,
+  "kept": 2,
+  "text": "העתק",
+  "marks": 1,
+  "gallery": false,
+  "header": true,
+  "color": {
+   "c": "#dceaf7",
+   "print": false
+  },
+  "settings": "<w:settings <w:zoom <w:displayBackgroundShape <w:bordersDoNotSurroundHeader <w:bordersDoNotSurroundFooter <w:defaultTabStop",
+  "para": "<w:keepNext/> <w:suppressLineNumbers/>"
+ },
+ "wordNoMark": [
+  null,
+  false,
+  true
+ ],
+ "wordNew": {
+  "ok": true,
+  "refs": [
+   "default",
+   "even",
+   "first"
+  ],
+  "headers": 3,
+  "types": 4,
+  "rels": 3,
+  "mark": {
+   "kind": "pic",
+   "src": true,
+   "w": 60,
+   "h": 30,
+   "scale": 1003,
+   "wash": true
+  },
+  "lines": {
+   "mode": "section",
+   "start": 4,
+   "by": 1,
+   "dist": 0
+  },
+  "xml": "<w:lnNumType w:countBy=\"1\" w:start=\"3\" w:restart=\"newSection\"/>"
+ },
+ "wordPlain": [
+  false,
+  true
+ ]
+}

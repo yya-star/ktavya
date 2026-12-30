@@ -12,6 +12,7 @@ import { events } from '../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../dialogs/mylayouts.js'
 import { templateName } from '../../doc/mylayout.js'
 import { layoutDocument } from '../../layout/layout.js'
+import { dressBook, numberBook } from '../../layout/decor/book.js'
 import { TextSelection } from 'prosemirror-state'
 import { openNoteById, closeNote } from '../../editor/notes.js'
 import { setBottomColumns, templateList } from '../../doc/model.js'
@@ -475,6 +476,7 @@ export function createPageView(pane) {
         measureRoot.append(output)
         try {
           alignBookPages(output, meta)
+          numberBook(r, doc, meta, measureRoot)
         } finally {
           output.remove()
         }
@@ -644,6 +646,10 @@ export function createPageView(pane) {
     const now = refreshMode() === 'change' || (refreshMode() === 'auto' && state.quick && linesEngineOn())
     return onPageActive() || (kind === 'doc' && now) ? fast() : slow()
   }
+  // רק הרקע של העמודים השתנה: מציירים אותו על העמודים שכבר מוצגים
+  events.on('decor', () => {
+    if (state.result && !state.running) dressBook(state.result, state.laidDoc, docState.meta, measureRoot)
+  })
   // שמירה לקובץ (לא טיוטה – אחריה החיבור עדיין "לא נשמר")
   events.on('saved', () => {
     if (refreshMode() === 'save' && docState.tab && !docState.tab.dirty && refresh.classList.contains('stale')) run()

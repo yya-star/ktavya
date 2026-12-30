@@ -3,6 +3,7 @@
 import { RIBBON } from './tabs.js'
 import * as familiar from './familiar.js'
 import { userPrefs } from '../../../ctx/prefs.js'
+import { DECOR_ICONS } from '../../decoricons.js'
 
 // הסדר הקודם והסטודיו שומרים על החלוקה שלהם
 /** @param {any} prefs */
@@ -271,10 +272,26 @@ function arrange(prefs) {
             'para_border_topbottom:lbl',
             'para_border_none:lbl'
           ]
-        }
+        },
+        { id: 'd_page', name: 'רקע העמוד', items: [WATERMARKS, '@pagecolor', 'page_borders:big'] }
       ]
     })
   return known ? [...tabs, ...familiar.NEW_TABS] : tabs
+}
+
+const WATERMARKS = {
+  ...M('סימן מים', DECOR_ICONS.watermark, [
+    'watermark_draft',
+    'watermark_secret',
+    'watermark_copy',
+    'watermark_sample',
+    'watermark_nocopy',
+    'watermark_urgent',
+    '-',
+    'watermark_custom',
+    'watermark_remove'
+  ]),
+  big: true
 }
 
 let memo = { key: '', tabs: RIBBON }

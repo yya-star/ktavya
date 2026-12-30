@@ -23,6 +23,8 @@ import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
 import { exactCols, exactOver } from './pagewrite/exactfit.js'
+import { forgetLines } from './pagewrite/linenums.js'
+import { redrawSheets } from './pagewrite/sheets.js'
 import { ColFlow, sameKinds, sideMeasure, startKey, moveCaps } from './pagewrite/colflow.js'
 // כאן הליבה (מחזור החיים והעימוד). שאר השיטות בקבצים לפי נושא בתיקייה pagewrite/, ומצטרפות למחלקה בסוף הקובץ.
 export { pwKey, pageWritePlugin, PW_SEPS } from './pagewrite/shared.js'
@@ -79,6 +81,7 @@ export class PageWrite {
       this.needFull = true
       this.schedule(30)
     })
+    events.on('decor', () => redrawSheets(this))
     events.on('tab', () => {
       this.unmount()
       this.needFull = true
@@ -343,7 +346,10 @@ export class PageWrite {
       colSig !== (this.colSig || '') ||
       (!!colInfo && !!pst.dirty && !(side && sameKinds(this.colInfo, colInfo, pst.dirty)))
     if (!full && !pst.dirty && redo == null) return
-    if (full) this.fontsSeen = loadedFonts()
+    if (full) {
+      this.fontsSeen = loadedFonts()
+      forgetLines()
+    }
     const partial = side && !full
     // capCut נשאר כל עוד המסמך והגאומטריה לא השתנו (למשל עימוד מחדש לפני הדפסה)
     const capReset =

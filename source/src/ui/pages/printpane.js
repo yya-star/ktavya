@@ -10,6 +10,7 @@ import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { pwKey } from './pagewrite/shared.js'
 import { mirrorShift } from './pagewrite/mirror.js'
+import { dressSheet } from './pagewrite/sheets.js'
 import { sheetContext, buildSheets } from './printsheet.js'
 import { alignSheets } from './sheetalign.js'
 
@@ -63,6 +64,7 @@ export class PrintPane {
     // מקום הבנייה: בדף ולא מוסתר (המיקומים נמדדים), מחוץ לחלון, בלי זום
     this.host = el('div', { class: 'pl-sheets-build', 'aria-hidden': 'true' })
     events.on('meta', () => this.meta++)
+    events.on('sheets-drawn', () => this.dress())
     // רק גיליונות שליד החלק הנראה של החלונית נמצאים בדף; השאר בנויים ושמורים בצד. כל שינוי בגיליונות הסגנונות
     // (למשל בכל עימוד של דפי הכתיבה) מחשב מחדש את העיצוב של כל מה שבדף – ובחיבור גדול מאות גיליונות הכפילו את הזמן
     this.sheetOf = new WeakMap()
@@ -83,6 +85,10 @@ export class PrintPane {
   /** הגיליון של העמוד k (גם כשאינו בדף) */
   sheet(k) {
     return this.sheets[k]?.sheet || null
+  }
+  /** הרקע ומספרי השורות, גם בגיליון שהתוכן שלו לא השתנה (שינוי ברקע, או מספור שזז בגלל עמוד קודם) */
+  dress() {
+    this.sheets.forEach((s, k) => s && services.pageWrite.pages[k] && dressSheet(services.pageWrite, k, s.sheet))
   }
   reset() {
     this.job++
@@ -159,6 +165,7 @@ export class PrintPane {
       const ms = performance.now() - t
       size = Math.max(1, Math.min(40, Math.round((size * SLICE_MS) / Math.max(1, ms))))
     }
+    if (pw.lineLabels) this.dress()
     this.last = { built: todo.length, total: pw.pages.length, ms: Math.round(performance.now() - t0) }
     if (todo.length) this.placed()
     return true

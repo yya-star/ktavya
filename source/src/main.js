@@ -8,7 +8,7 @@ import { initDisk, disk } from './io/disk.js'
 import { switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
-import { handleKey } from './commands.js'
+import { handleKey, installPageBackdrop } from './commands.js'
 import { installLineBox } from './editor/linebox.js'
 import { installTypography } from './layout/typography.js'
 import { installMarks } from './editor/marksview.js'
@@ -212,6 +212,7 @@ class KtavYadApp {
     app.pageWrite = new PageWrite(ws)
     watchAutoAlign()
     new Ruler(ws)
+    installPageBackdrop(ws.paper)
     // חלון העלון (עימוד חופשי) במקום חלון הכתיבה כשהמסמך הוא עלון
     app.leaflet = new LeafletView(ws)
     ws.el.insertBefore(app.leaflet.pane, ws.editorPane)

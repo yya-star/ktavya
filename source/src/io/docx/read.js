@@ -14,6 +14,7 @@ import { readComments } from './comments.js'
 import { readFrame, twipsToMm } from './frame.js'
 import { readHighlight } from '../highlight.js'
 import { TAB_GAP } from '../../doc/tabplan.js'
+import { readDecor } from './decor.js'
 import {
   MATH_NS,
   attr,
@@ -594,6 +595,7 @@ export async function readDocx(buffer, opts = {}) {
   const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
   if (addedSystems.length)
     warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
+  const decor = await readDecor(read, main, settings, warnings)
   if (W) WR.finish()
   return {
     doc,
@@ -604,6 +606,7 @@ export async function readDocx(buffer, opts = {}) {
     page,
     tabStop,
     footCols,
+    decor,
     systems,
     ktMeta,
     word: W,

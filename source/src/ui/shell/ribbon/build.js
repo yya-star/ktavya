@@ -694,7 +694,7 @@ function menuButton(it, g) {
           if (officeRibbon(userPrefs.prefs))
             return commandMenuItem(id, {
               keys,
-              label: lab.name || c.name.replace(/^(טבלה|עריכת ביאורים): /, ''),
+              label: lab.name || c.name.replace(/^(טבלה|עריכת ביאורים|סימן מים|מספרי שורות): /, ''),
               icon: lab.icon ? iconHtml(lab.icon) : cmdIcon(c)
             })
           return {
@@ -703,7 +703,7 @@ function menuButton(it, g) {
               '<span class="mi-ic">' +
               (on ? '✓' : lab.icon ? iconHtml(lab.icon) : cmdIcon(c)) +
               '</span> ' +
-              (lab.name ? iconHtml(lab.name) : c.name.replace(/^(טבלה|עריכת ביאורים): /, '')),
+              (lab.name ? iconHtml(lab.name) : c.name.replace(/^(טבלה|עריכת ביאורים|סימן מים|מספרי שורות): /, '')),
             title: wordCommandLimit(id, docState) || c.desc || '',
             key: k ? keyName(k[0]) : '',
             run: () => runCommand(id)

@@ -136,21 +136,21 @@ export class ImageFigure {
   }
 
   // קובץ → מאפייני תמונה. תמונה גדולה מ־3000 פיקסלים בצלע מוקטנת (מספיק לדפוס ברוחב עמוד)
-  static async fromFile(file) {
+  static async fromFile(file, most = MAX_SIDE) {
     const src = await new Promise((res, rej) => {
       const r = new FileReader()
       r.onload = () => res(r.result)
       r.onerror = rej
       r.readAsDataURL(file)
     })
-    return ImageFigure.fromSrc(src)
+    return ImageFigure.fromSrc(src, most)
   }
-  static async fromSrc(src) {
+  static async fromSrc(src, most = MAX_SIDE) {
     let [w, h] = await ImageFigure.natSize(src)
     // WebP, BMP ו־SVG הופכים ל־PNG (כדי שיעברו גם ל־Word); תמונה גדולה מאוד מוקטנת
     const odd = !/^data:image\/(png|jpe?g|gif)/.test(src)
-    if (w && h && (odd || (Math.max(w, h) > MAX_SIDE && !/^data:image\/gif/.test(src)))) {
-      const k = Math.min(1, MAX_SIDE / Math.max(w, h)),
+    if (w && h && (odd || (Math.max(w, h) > most && !/^data:image\/gif/.test(src)))) {
+      const k = Math.min(1, most / Math.max(w, h)),
         c = document.createElement('canvas')
       c.width = Math.round(w * k)
       c.height = Math.round(h * k)

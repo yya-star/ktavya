@@ -33,6 +33,8 @@ import { dialog, promptDlg, toast } from '../../ui/dom.js'
 import { closeNote } from '../../editor/notes.js'
 import { MetadataStep } from '../../editor/metastep.js'
 import { readDocx } from '../docx.js'
+import { mergeDecor } from '../docx/decor.js'
+import { keepDecor } from '../../doc/pagedecor.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
 import { FSA, safeName } from './picker.js'
@@ -230,7 +232,7 @@ export async function openFile(file, handle = null) {
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
 export function metaFromDocx(
   name,
-  { systems, ktMeta, page, tabStop, footCols, bookmarks, comments, textStyles },
+  { systems, ktMeta, page, tabStop, footCols, decor, bookmarks, comments, textStyles },
   keepPage
 ) {
   const meta = newDocMeta(name)
@@ -245,6 +247,7 @@ export function metaFromDocx(
   // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
   if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
   else if (tabStop) meta.settings.tabStop = tabStop
+  if (decor) keepDecor(meta, ktMeta ? mergeDecor(meta.settings.decor, decor) : decor)
   if (bookmarks) meta.settings.bookmarks = bookmarks // סימניות מ־Word (המזהים של הבלוקים חדשים בכל ייבוא)
   if (meta.settings.comments || comments) meta.settings.comments = comments || [] // ההערות כפי שהן בקובץ Word (מה שנמחק שם – נמחק)
   if (!meta.layout?.sections || !meta.layout.page) meta.layout = newDocMeta(name).layout
@@ -280,6 +283,7 @@ function previewDocx(
     page,
     tabStop,
     footCols,
+    decor,
     systems,
     ktMeta,
     bookmarks,
@@ -366,7 +370,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, tabStop, footCols, bookmarks, comments, textStyles },
+          { systems, ktMeta, page, tabStop, footCols, decor, bookmarks, comments, textStyles },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc

@@ -17,6 +17,7 @@ import { schema } from '../doc/schema.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
 import { MetadataStep } from './metastep.js'
+import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
 import { ImageView } from './imageview.js'
@@ -164,7 +165,10 @@ export class DocumentEditor {
   dispatch(tr) {
     const view = this.view
     const before = view.state
-    const metadata = tr.steps.filter(s => s instanceof MetadataStep).at(-1)
+    const settings = tr.steps.filter(s => s instanceof MetadataStep),
+      metadata = settings.at(-1),
+      // רק הרקע של העמודים השתנה: מציירים אותו שוב, בלי עימוד
+      backdrop = !!metadata && sameFlow(settings[0].before, metadata.after)
     if (metadata && docState.tab) {
       const meta = docState.tab.meta
       if (JSON.stringify(meta) !== metadata.after) {
@@ -173,7 +177,7 @@ export class DocumentEditor {
         Object.assign(meta, next)
       }
       docState.tab.metaSnapshot = metadata.after
-      tr.setMeta('metaChanged', true)
+      if (!backdrop) tr.setMeta('metaChanged', true)
     }
     const ns = before.apply(tr)
     if (tr.selectionSet || ns.doc !== before.doc) schedulePlace()
@@ -186,7 +190,10 @@ export class DocumentEditor {
         events.emit('doc', tr)
         services.pv.schedule('doc')
       }
-      if (metadata) {
+      if (backdrop) {
+        F.markChanged()
+        events.emit('decor')
+      } else if (metadata) {
         this.applyDocCSS()
         invalidateKeys()
         if (!tr.getMeta('keepEditors')) this.refreshNodeViews()

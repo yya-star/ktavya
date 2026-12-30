@@ -31,6 +31,7 @@ import { headingButton } from './headingtools.js'
 import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
+import { pageColorButton } from './pagecolor.js'
 import { markShapes, shapeGallery } from './shapetools.js'
 import { shownSystems } from '../../../doc/notetypes.js'
 import { familiarUi } from '../visual-flags.js'
@@ -104,6 +105,7 @@ export function special(kind, g) {
   if (kind === 'textfx') return textFxButton()
   if (kind === 'symbols') return symbolsButton()
   if (kind === 'autotext') return blocksButton()
+  if (kind === 'pagecolor') return pageColorButton()
   if (kind === 'lh') {
     // ריווח שורות ופסקה כמו ב־Word (יחיד, 1.15, 1.5, כפול…; רווח לפני/אחרי; אפשרויות)
     const b = officeLook()

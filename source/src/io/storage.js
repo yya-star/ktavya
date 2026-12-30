@@ -558,6 +558,7 @@ const PREF_CHECKS = {
   colAutoAlign: v => typeof v === 'boolean',
   plPane: v => v === 'sheets' || v === 'note',
   ruler: v => typeof v === 'boolean',
+  viewGrid: v => typeof v === 'boolean',
   printVia: v => v === 'pdf' || v === 'browser',
   paneExtras: v => typeof v === 'boolean',
   notesRunIn: v => v === 'on' || v === 'off',

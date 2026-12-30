@@ -79,6 +79,7 @@ export const widgetCommands = {
   objectshapes: ['shape_insert'],
   picstyles: PICTURE_STYLES.map(s => 'image_look_' + s.id).concat('image_frame'),
   piccolor: PICTURE_TONES.map(([id]) => 'image_tone_' + (id || 'none')).concat('image_adjust'),
+  pagecolor: ['page_color', 'page_color_print'],
   bookspacing: ['book_spacing_tight', 'book_spacing_sefer', 'book_spacing_airy']
 }
 
@@ -143,6 +144,10 @@ const phrases = {
   image_compress: ['הקטנת הקובץ', 'כיווץ תמונות'],
   image_adjust: ['תמונה בשחור לבן', 'בהירות', 'ניגודיות'],
   image_size: ['שינוי גודל תמונה', 'רוחב תמונה בסנטימטרים'],
+  page_borders: ['מסגרת לעמוד', 'מסגרת סביב הדף', 'גבול עמוד'],
+  page_color: ['רקע לדף', 'רקע צבעוני'],
+  watermark_custom: ['חותמת על הדף', 'כיתוב ברקע', 'תמונה ברקע הדף'],
+  line_numbers_cont: ['מספור שורות'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

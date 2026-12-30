@@ -1,0 +1,129 @@
+{
+ "lines": {
+  "engine": "lines",
+  "events": "decor decor decor decor",
+  "samePage": true,
+  "layers": "pgd-bg pgd-text slant soft pgd-border",
+  "behind": "isolate-1",
+  "marks": true,
+  "centered": true,
+  "lines": [
+   "1–26",
+   "27–47"
+  ],
+  "missing": [
+   0
+  ],
+  "total": 47,
+  "after": 5,
+  "once": true,
+  "off": true
+ },
+ "book": {
+  "engine": "book",
+  "events": "decor decor decor decor",
+  "samePage": true,
+  "layers": "pgd-bg pgd-text slant soft pgd-border",
+  "behind": "isolate-1",
+  "marks": true,
+  "centered": true,
+  "lines": [
+   "1–26",
+   "27–47"
+  ],
+  "missing": [
+   0
+  ],
+  "total": 47,
+  "after": 5,
+  "once": true,
+  "off": true
+ },
+ "classic": {
+  "engine": "classic",
+  "events": "decor decor decor decor",
+  "samePage": true,
+  "layers": "pgd-bg pgd-text slant soft pgd-border",
+  "behind": "isolate-1",
+  "marks": true,
+  "centered": true,
+  "lines": [
+   "1–29",
+   "30–47"
+  ],
+  "missing": [
+   0
+  ],
+  "total": 47,
+  "after": 5,
+  "once": true,
+  "off": true
+ },
+ "cols-lines": {
+  "order": true,
+  "missing": 0,
+  "seq": true
+ },
+ "cols-book": {
+  "order": true,
+  "missing": 0,
+  "seq": true
+ },
+ "sections-lines": {
+  "lines": [
+   "–",
+   "1–38",
+   "39–48",
+   "–",
+   "1–8"
+  ],
+  "borders": "01111",
+  "marks": "11111"
+ },
+ "sections-book": {
+  "lines": [
+   "–",
+   "1–36",
+   "37–48",
+   "–",
+   "1–8"
+  ],
+  "borders": "01111",
+  "marks": "11111"
+ },
+ "print": {
+  "count": 2,
+  "marks": 2,
+  "borders": 2,
+  "numbered": 2
+ },
+ "colorRule": {
+  "screen": true,
+  "prints": false
+ },
+ "press": {
+  "count": 2,
+  "marks": 2,
+  "borders": 2,
+  "numbered": 2,
+  "bg": "-11.3386px",
+  "shown": true
+ },
+ "previewNoColor": true,
+ "writing": {
+  "count": 2,
+  "marks": 2,
+  "borders": 2,
+  "numbered": 2
+ },
+ "booklet": {
+  "sides": 2,
+  "marks": 2,
+  "whole": "strict"
+ },
+ "pane": {
+  "marks": true,
+  "numbers": true
+ },
+ "paneRedraw": true
+}

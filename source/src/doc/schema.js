@@ -12,6 +12,7 @@ import { PICTURE_ATTRS } from '../editor/picturefx.js'
 import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
 import { tableRowDOM } from '../word/tableobject.js'
+import { late } from './lateattrs.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
@@ -51,7 +52,8 @@ const blockAttrs = {
   widow: { default: null }, // שורה יתומה/אלמנה לפסקה: false – מותר לפצל בכל שורה; true – לפחות 2 שורות; null – לפי הגדרת החיבור
   mirror: { default: null }, // הזחות מראה: בעמוד זוגי ההזחה מההתחלה והזחה מהסוף מתחלפות (בפריסת העמודים)
   outline: { default: null }, // רמת חלוקה 1–4 לפסקה רגילה: מופיעה בחלונית המבנה ובתוכן העניינים
-  cols: { default: null } // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
+  cols: { default: null }, // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
+  ...late(['paragraph', 'heading'], { noLineNum: { default: null } }) // true – בלי מספור שורות (doc/pagedecor.js)
 }
 
 function blockDomAttrs(node, extra = {}) {
@@ -85,6 +87,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.mirror) attrs['data-mirror'] = '1'
   if (a.outline) attrs['data-outline'] = String(a.outline)
   if (a.cols) attrs['data-cols'] = String(a.cols)
+  if (a.noLineNum) attrs['data-noln'] = '1'
   if (a.dir) attrs.dir = a.dir
   s.push(...spacingCss(a))
   s.push(...frameCss(a))
@@ -137,6 +140,7 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-words')) out.wordSpace = cleanWordSpace(dom.getAttribute('data-words'))
   if (dom.getAttribute('data-wnum')) out.wnum = dom.getAttribute('data-wnum')
   if (+dom.getAttribute('data-cols')) out.cols = +dom.getAttribute('data-cols')
+  if (dom.getAttribute('data-noln')) out.noLineNum = true
   Object.assign(out, parseFrame(dom))
   return out
 }

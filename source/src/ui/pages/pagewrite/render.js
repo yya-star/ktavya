@@ -16,7 +16,8 @@ import { runningHeads, bottomNumber } from './heads.js'
 // שלושה אזורים של כותרת: ימין, מרכז, שמאל (בכיוון הדף – הראשון מימין)
 const zoneSpans = z => z.map((t, i) => el('span', { class: 'hfz hfz' + i }, t))
 import { fillPlRefs } from './refs.js'
-import { drawSheets, mirrorIndents } from './mirror.js'
+import { mirrorIndents } from './mirror.js'
+import { drawSheets } from './sheets.js'
 import { headCopy } from './headrep.js'
 import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
@@ -434,8 +435,8 @@ export class PWRender {
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
     if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio)
-    drawSheets(this, pages, g, ratio) // שוליים מראה
     mirrorIndents(this) // הזחות מראה לפסקה
+    drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
     // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
     if (fillPlRefs(this)) {
       if ((this.refPasses = (this.refPasses || 0) + 1) <= 2) {

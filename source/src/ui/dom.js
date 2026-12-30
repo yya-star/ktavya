@@ -262,8 +262,7 @@ export function menu(anchor, items, opts = {}) {
           'aria-checked': !heading && typeof it.checked === 'boolean' ? String(it.checked) : null,
           'aria-disabled': it.disabled ? 'true' : null,
           tabindex: '-1',
-          class: 'mi' + (it.cls ? ' ' + it.cls : '') + (it.sub ? ' has-sub' : ''),
-          style: it.color ? { '--nc': it.color } : null
+          class: 'mi' + (it.cls ? ' ' + it.cls : '') + (it.sub ? ' has-sub' : '')
         },
         it.swatch ? el('span', { class: 'swatch' }) : null,
         !heading && !it.html && (opts.commandRows || it.icon || typeof it.checked === 'boolean')
@@ -273,6 +272,7 @@ export function menu(anchor, items, opts = {}) {
         it.sub ? el('span', { class: 'mi-subarrow', 'aria-hidden': 'true' }, ' ◂') : null,
         it.key ? el('span', { class: 'k' }, it.key) : null
       )
+      if (it.color) row.style.setProperty('--nc', it.color)
       if (it.commandId) row.dataset.cmd = it.commandId
       if (it.title) row.title = it.title
       row.addEventListener('mousedown', e => e.preventDefault())

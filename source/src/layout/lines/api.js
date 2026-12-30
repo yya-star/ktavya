@@ -6,6 +6,7 @@ import { measureCSS, shownCSS } from '../pagecss.js'
 import { MM } from '../../util.js'
 import { NOTE_GAP, PAIR_BELOW, PAIR_GAP } from '../../doc/notelook.js'
 import { groupsOf } from '../../doc/notegroups.js'
+import { flowMeta } from '../../doc/pagedecor.js'
 import { collect, make } from './content.js'
 import { rowsOf } from './blocks.js'
 import { Kept } from './kept.js'
@@ -52,7 +53,7 @@ export async function layoutLines(doc, meta, root, opts) {
   const pause = breather(opts)
   await loadFonts()
   const sig = JSON.stringify([
-      meta,
+      flowMeta(meta),
       opts.runIn,
       opts.solo,
       opts.alignCols,
@@ -189,6 +190,9 @@ export async function layoutLines(doc, meta, root, opts) {
       engine: 'lines',
       /** מצייר עמוד שעוד לא צויר; true – אם צויר עכשיו */
       draw: i => !!sheets[i]?.draw(),
+      drawn: i => sheets[i].drawn,
+      /** מה שיש בעמוד (flow.js), גם אם עוד לא צויר */
+      dataOf: i => sheets[i].data,
       /** העמוד שבו נמצאת פסקה או ביאור, גם אם עוד לא צויר */
       pageOf: (id, off = 0) => places.page(id, off) ?? places.find(new Set([id])).get(id) ?? null,
       timing: {

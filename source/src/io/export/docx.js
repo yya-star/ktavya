@@ -19,6 +19,8 @@ import { wordNumbering } from './docxnumbering.js'
 import { resolveLists } from '../../doc/listlabels.js'
 import { wordImages } from './docximages.js'
 import { wordHeadersFooters } from './docxhf.js'
+import { backgroundXml, bordersXml, lineNumbersXml, withWatermark } from './docxdecor.js'
+import { decorOf } from '../../doc/pagedecor.js'
 import { wordStyles } from './docxstyles.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
@@ -136,6 +138,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (a.breakBefore) r.push('<w:pageBreakBefore/>')
     r.push(widowXml(a))
     if (opts2.num) r.push(`<w:numPr><w:ilvl w:val="${opts2.num.ilvl}"/><w:numId w:val="${opts2.num.numId}"/></w:numPr>`)
+    if (a.noLineNum) r.push('<w:suppressLineNumbers/>')
     r.push(frameXml(a, own)) // גבול, הצללה, תחנות טאב (io/export/docxframe.js)
     r.push(a.dir === 'ltr' ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
     const sa = a.spaceAfter ?? (st ? st.spaceAfter : (own?.spaceAfter ?? 6))
@@ -342,8 +345,11 @@ export function exportDOCX(doc, meta, opts = {}) {
     { center: '<w:vAlign w:val="center"/>', bottom: '<w:vAlign w:val="bottom"/>', justify: '<w:vAlign w:val="both"/>' }[
       meta.layout.body.vAlign
     ] || ''
+  // גבולות ומספרי שורות. run.src – מקטע שנוצר רק בשביל טורים של סגנון או פסקה, והמספור ממשיך בו
+  const decor = decorOf(meta)
+  const decorXml = (r, first) => bordersXml(decor.border, first) + lineNumbersXml(decor.lines, first, !!r.src)
   const midSect = r =>
-    `<w:sectPr><!--KTHF-->${typeXml(r)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(r)}${pnXml(midCount++ === 0)}${colsXml(r)}${vXml}<w:bidi/></w:sectPr>`
+    `<w:sectPr><!--KTHF-->${typeXml(r)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(r)}${decorXml(r, midCount === 0)}${pnXml(midCount++ === 0)}${colsXml(r)}${vXml}<w:bidi/></w:sectPr>`
   const closeRun = styleMark => {
     if (!body) return
     const xml = midSect(run)
@@ -423,9 +429,10 @@ export function exportDOCX(doc, meta, opts = {}) {
   const fnFmt = fnSys && /heb/.test(fnSys.markFmt || '') ? 'hebrew1' : 'decimal'
   const enSys = meta.systems.find(s => modeOf(s.id) === 'endnote')
   const enFmt = enSys && /heb/.test(enSys.markFmt || '') ? 'hebrew1' : 'decimal'
-  const headFoot = wordHeadersFooters(meta, textRun),
+  const titled = doc.firstChild?.type.name === 'title_page',
+    headFoot = withWatermark(wordHeadersFooters(meta, textRun), meta, titled),
     { hfRefs, firstDiff } = headFoot
-  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr>${typeXml(run)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(run)}${pnXml(midCount === 0)}${colsXml(run)}${vXml}${doc.firstChild?.type.name === 'title_page' || (firstDiff && run.start !== 'continuous') ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
+  const sect = `<w:sectPr>${hfRefs}<w:footnotePr><w:numFmt w:val="${fnFmt}"/></w:footnotePr><w:endnotePr><w:numFmt w:val="${enFmt}"/></w:endnotePr>${typeXml(run)}<w:pgSz w:w="${tw(pg.w)}" w:h="${tw(pg.h)}"${pg.w > pg.h ? ' w:orient="landscape"' : ''}/>${pgMarXml(run)}${decorXml(run, midCount === 0)}${pnXml(midCount === 0)}${colsXml(run)}${vXml}${titled || (firstDiff && run.start !== 'continuous') ? '<w:titlePg/>' : ''}<w:bidi/></w:sectPr>`
   body = body.replace(/<!--KTHF-->/g, hfRefs)
   // רק במקטע שמתחיל עמוד חדש – לא במקטע רציף (וגם לא בריצת טורים של סגנון), שם "עמוד ראשון" היה מעלים כותרת באמצע עמוד
   if (firstDiff)
@@ -447,7 +454,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     footCols > 1
       ? ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w15"'
       : ''
-  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS15}><w:body>${body}${sectXml}</w:body></w:document>`
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS15}>${backgroundXml(meta)}<w:body>${body}${sectXml}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`
   inNotes = true
   refs.setPart('footnotes')

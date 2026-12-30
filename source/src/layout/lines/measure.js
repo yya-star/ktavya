@@ -1,6 +1,7 @@
 // מדידה: כל פסקה הופכת לשורות עם גובה, ומכאן החלוקה לעמודים היא חשבון בלבד.
 // הדפדפן נשאל רק על סגנונות (פעם אחת לכל סגנון), על גובה של צירופי סגנונות בשורה, ועל ספרות ולועזית
 import { lengthInDoc } from '../../doc/spacing.js'
+import { textLines } from '../decor/linecount.js'
 import { make } from './content.js'
 import { Style } from './widths.js'
 import { notSupported } from './support.js'
@@ -309,6 +310,8 @@ export class Measure {
     })
     const boxes = blocks.map(b => {
       const cs = getComputedStyle(b.el)
+      // כמה שורות יש בפסקה שלא מתחלקת, למספור השורות
+      if (b.node.isTextblock && !b.note) b.textLines = textLines(b.el).length
       return { box: b.el.getBoundingClientRect(), top: px(cs.marginTop), bottom: px(cs.marginBottom) }
     })
     const hs = pieces.map(

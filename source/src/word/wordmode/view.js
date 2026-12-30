@@ -8,6 +8,7 @@ import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
 import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
+import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
@@ -115,7 +116,8 @@ export function wordMeta(name, result) {
   meta.settings.defaultStyle = W.defaultPara && para[W.defaultPara] ? W.defaultPara : 'body'
   Object.assign(meta.settings, { pwSep: 'short', pwTitles: false })
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
-  meta.word = { v: 1, canResizePage: result.canResizePage === true }
+  meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor) }
+  keepDecor(meta, result.decor)
   return meta
 }
 

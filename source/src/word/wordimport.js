@@ -140,6 +140,8 @@ export async function wordContext(read, styles, numbering) {
     if (wc) into.widow = on(wc)
     const mi = kid(pPr, 'mirrorIndents')
     if (mi) into.mirror = on(mi)
+    const sl = kid(pPr, 'suppressLineNumbers')
+    if (sl) into.noLineNum = on(sl)
     for (const [tag, key] of [
       ['keepNext', 'keepNext'],
       ['keepLines', 'keepLines'],

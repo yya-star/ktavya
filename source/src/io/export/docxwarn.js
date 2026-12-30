@@ -3,6 +3,7 @@
 // רק דברים שבאמת לא עוברים כמו שהם; לא אזהרות כלליות.
 import { TEMPLATES } from '../../doc/model.js'
 import { HINT_KEYS } from '../../doc/wordhints.js'
+import { decorOf, isOrnament } from '../../doc/pagedecor.js'
 
 /**
  * @param {import('prosemirror-model').Node} doc
@@ -61,6 +62,8 @@ export function docxRisks(doc, meta, modes = {}) {
   if (omitted.length) out.push('לא ייכללו בקובץ: ' + omitted.map(s => s.name).join(', ') + '.')
   if (sections && !printLayout && tpl !== 'regular' && !meta.leaflet)
     out.push('מעברי המקטע נשמרים, אבל ההגדרות שלהם לפי העימוד התורני לא עוברות.')
+  if (isOrnament(decorOf(meta).border?.style))
+    out.push('המסגרת המעוטרת של העמודים תהיה ב־Word קו כפול; כשהקובץ חוזר לרושם היא חוזרת כמו שהייתה.')
   // עיצוב פסקה שאין לו מקבילה ב־Word: נשמר בקובץ לרושם, ו־Word מציג קירוב (doc/wordhints.js)
   if (!meta.word) {
     const P = meta.styles?.para || {}

@@ -93,6 +93,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       ctxSpace: d.ctx != null ? d.ctx : null,
       widow: d.widow != null ? d.widow : null,
       mirror: d.mirror ? true : null,
+      noLineNum: d.noLineNum ? true : null,
       outline,
       keepNext: d.keepNext ? true : null,
       keepTogether: d.keepLines ? true : null,

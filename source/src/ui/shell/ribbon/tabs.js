@@ -2,6 +2,7 @@
 import { docState } from '../../../ctx/doc.js'
 import { moduleOn } from '../../../app/modules.js'
 import { def } from '../../../commands/registry.js'
+import { DECOR_ICONS } from '../../decoricons.js'
 
 // אותו חלון ואותן פעולות, עם תחום ברירת מחדל מפורש.
 def(
@@ -474,7 +475,29 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 1,
         name: 'הגדרת עמוד',
-        items: ['@margins', 'page_setup:big', '@pagesize']
+        items: [
+          '@margins',
+          'page_setup:big',
+          '@pagesize',
+          {
+            ...M(
+              'מספרי שורות',
+              DECOR_ICONS.lines,
+              [
+                'line_numbers_none',
+                'line_numbers_cont',
+                'line_numbers_page',
+                'line_numbers_section',
+                '-',
+                'line_numbers_skip',
+                '-',
+                'line_numbers_options'
+              ],
+              false
+            ),
+            named: true
+          }
+        ]
       },
       {
         id: 'l_sections',
@@ -728,7 +751,14 @@ export const RIBBON = [
         displayOrder: 3,
         compactPriority: 2,
         name: 'חלוניות',
-        items: ['outline:big', 'selection_properties:big', 'styles_pane:big', 'view_ruler:big', 'focus_mode:big']
+        items: [
+          'outline:big',
+          'selection_properties:big',
+          'styles_pane:big',
+          'view_ruler:big',
+          'view_grid:big',
+          'focus_mode:big'
+        ]
       },
       {
         id: 'v_zoom',

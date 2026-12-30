@@ -98,6 +98,15 @@ const IMAGE_TYPES = {
   webp: 'image/webp',
   svg: 'image/svg+xml'
 }
+const imageType = path => IMAGE_TYPES[(path.split('.').pop() || '').toLowerCase()]
+/** קובץ תמונה ככתובת data, או '' כשהסוג לא נתמך @param {Uint8Array} bytes @param {string} path */
+export function imageData(bytes, path) {
+  const mime = imageType(path)
+  if (!mime) return ''
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+  return 'data:' + mime + ';base64,' + btoa(bin)
+}
 // מידות העמוד והשוליים של המקטע האחרון במסמך Word
 export function pageGeometry(sect, warnings, mirror) {
   const size = child(sect, 'pgSz'),
@@ -139,15 +148,11 @@ export async function readImages(read) {
     if (!/\/image$/.test(r.getAttribute('Type') || '') || r.getAttribute('TargetMode') === 'External') continue
     const target = (r.getAttribute('Target') || '').replace(/^\//, '')
     const path = target.startsWith('word/') ? target : 'word/' + target.replace(/^\.\//, '')
-    const mime = IMAGE_TYPES[(path.split('.').pop() || '').toLowerCase()]
-    if (!mime) continue
+    if (!imageType(path)) continue
     try {
       const bytes = await read(path, true)
       if (!bytes) continue
-      let bin = ''
-      for (let i = 0; i < bytes.length; i += 0x8000)
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
-      const src = 'data:' + mime + ';base64,' + btoa(bin)
+      const src = imageData(bytes, path)
       out.set(r.getAttribute('Id'), src)
       // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
       const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null

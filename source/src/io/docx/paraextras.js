@@ -20,6 +20,7 @@ export function wordParaExtras(props, child, attr, directOutline) {
   const wc = flag('widowControl')
   if (wc != null) out.widow = wc
   if (flag('mirrorIndents')) out.mirror = true
+  if (flag('suppressLineNumbers')) out.noLineNum = true
   if (/^[0-8]$/.test(directOutline || '')) out.outline = Math.min(4, +directOutline + 1)
   return out
 }

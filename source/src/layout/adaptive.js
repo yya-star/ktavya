@@ -21,6 +21,7 @@ import { justifyPages } from './justify.js'
 import { fillRefPages } from './refpages.js'
 import { collectIndex } from '../doc/indexdata.js'
 import { borderJoins } from '../doc/borderjoin.js'
+import { flowMeta } from '../doc/pagedecor.js'
 
 const hasNode = (doc, name) => {
   let f = false
@@ -227,7 +228,7 @@ const Reuse = {
     const toc = hasNode(doc, 'toc'),
       ix = hasNode(doc, 'index_block')
     return JSON.stringify([
-      meta,
+      flowMeta(meta),
       pageOff,
       range,
       toc ? tocEntries : 0,

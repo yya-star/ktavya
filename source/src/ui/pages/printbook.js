@@ -81,6 +81,7 @@ export async function printBook(state, wrap, run, opts = {}) {
     }
     // גיליון לדפוס: העמוד במרכז, גלישה סביבו, וסימני חיתוך מחוץ לגלישה
     const sheet = el('div', { class: 'press-sheet', style: { width: W + 'mm', height: H - 1.5 + 'mm' } })
+    sheet.style.setProperty('--bleed', bleed + 'mm') // צבע העמוד נמשך עד קצה הגלישה
     Object.assign(c.style, {
       position: 'absolute',
       top: off + 'mm',

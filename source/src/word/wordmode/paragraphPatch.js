@@ -3,7 +3,7 @@
 import { hashString } from '../../util.js'
 import { slimAttrs, slimJSON } from '../../doc/lateattrs.js'
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum', 'edges']
+const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum', 'edges', 'noLineNum']
 const order =
   'pStyle keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl divId cnfStyle rPr sectPr pPrChange'.split(
     ' '
@@ -61,7 +61,8 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
   for (const [attr, tag] of [
     ['wnum', 'numPr'],
     ['shade', 'shd'],
-    ['edges', 'pBdr']
+    ['edges', 'pBdr'],
+    ['noLineNum', 'suppressLineNumbers']
   ]) {
     if (changed.has(attr)) setProperty(props, tag, child(desired, tag))
   }
