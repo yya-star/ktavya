@@ -112,6 +112,9 @@ export function exportDOCX(doc, meta, opts = {}) {
         else if (c.type.name === 'seq') out = caption.number(out + trackRuns(c, seqField(c.attrs, field)))
         else if (c.type.name === 'cite') out += trackRuns(c, citeField(c.attrs, field))
         else if (c.type.name === 'index_entry') out += trackRuns(c, xeField(c.attrs))
+        else if (c.type.name === 'inline_image')
+          // להערות של Word יש רשימת קבצים משלהן; בתוך הערה נכתב רק ציון
+          out += trackRuns(c, inNotes ? textRun('[תמונה]', c.marks, ex) : images.inline(c))
         else if (c.type.name === 'note') out += trackRuns(c, noteRef(c))
       }
       if (c.isText) out += comments.after(node, pos)

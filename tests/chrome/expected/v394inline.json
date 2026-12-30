@@ -1,0 +1,408 @@
+{
+ "inCell": {
+  "is": [
+   "in cell"
+  ],
+  "fits": true,
+  "selected": "inline_image",
+  "blocks": 3
+ },
+ "undone": 0,
+ "inText": [
+  [
+   "in paragraph",
+   9,
+   158.8,
+   null,
+   ""
+  ]
+ ],
+ "here": [
+  [
+   "in paragraph",
+   9,
+   158.8
+  ]
+ ],
+ "usual": [
+  [
+   "block none",
+   78,
+   60
+  ]
+ ],
+ "moves": [
+  [
+   "image_inline",
+   "in paragraph",
+   0,
+   85
+  ],
+  [
+   "image_wrap",
+   "block around",
+   78,
+   50
+  ],
+  [
+   "image_inline",
+   "in paragraph",
+   0,
+   85
+  ],
+  [
+   "image_block",
+   "block none",
+   78,
+   50
+  ],
+  [
+   "image_inline",
+   "in paragraph",
+   0,
+   85
+  ],
+  [
+   "image_anchor_top",
+   "block none",
+   78,
+   50
+  ]
+ ],
+ "kept": {
+  "alt": "תיאור",
+  "rot": 90
+ },
+ "text": true,
+ "movesUndone": [
+  "block none",
+  78,
+  50
+ ],
+ "caption": [
+  "in paragraph",
+  "כיתוב לתמונה",
+  3
+ ],
+ "alone": [
+  "block none",
+  3
+ ],
+ "cell": [
+  "in cell",
+  "center"
+ ],
+ "active": [
+  true,
+  false,
+  false
+ ],
+ "barWrap": [
+  "block around",
+  "right"
+ ],
+ "titlePage": [
+  "in cell",
+  "בתא של טבלה ובדף שער התמונה עומדת תמיד בשורה עם הטקסט."
+ ],
+ "narrow": [
+  true,
+  true
+ ],
+ "dragged": 40,
+ "crops": {
+  "1_1": [
+   20,
+   "0 16.66 0 16.67",
+   1
+  ],
+  "3_2": [
+   30,
+   "0 0 0 0",
+   1.5
+  ],
+  "4_3": [
+   26.7,
+   "0 5.55 0 5.56",
+   1.3
+  ],
+  "16_9": [
+   30,
+   "7.81 0 7.82 0",
+   1.8
+  ],
+  "2_3": [
+   13.3,
+   "0 27.78 0 27.78",
+   0.7
+  ],
+  "3_4": [
+   15,
+   "0 25 0 25",
+   0.8
+  ]
+ },
+ "circle": [
+  [
+   20,
+   "0 16.66 0 16.67",
+   {
+    "cut": "ellipse"
+   }
+  ],
+  "50%"
+ ],
+ "cropActive": [
+  true,
+  false,
+  true
+ ],
+ "reset": [
+  158.7,
+  "0 0 0 0",
+  null
+ ],
+ "held": [
+  20.5,
+  20.5,
+  30,
+  0
+ ],
+ "preview": true,
+ "dialog": [
+  50,
+  "20.46 30 20.48 0",
+  {
+   "cut": "ellipse"
+  }
+ ],
+ "editor": [
+  "30×20",
+  "20×20",
+  "25×16.7",
+  "13.3×20",
+  "12×8",
+  "25×16.7",
+  "20×13.3",
+  "53×35.3"
+ ],
+ "engines": {
+  "lines": [
+   "lines",
+   "",
+   true,
+   6
+  ],
+  "book": [
+   "book",
+   "",
+   true,
+   6
+  ],
+  "classic": [
+   "book",
+   "",
+   true,
+   6
+  ]
+ },
+ "preflight": [
+  1,
+  0
+ ],
+ "printed": [
+  true,
+  true
+ ],
+ "saved": [
+  true,
+  false
+ ],
+ "slim": "src,w,natW,natH",
+ "copied": true,
+ "pasted": [
+  "in paragraph",
+  4,
+  30
+ ],
+ "pastedInCell": [
+  [
+   "block none",
+   "in cell"
+  ],
+  3
+ ],
+ "html": [
+  8,
+  3,
+  6
+ ],
+ "plain": 8,
+ "xml": [
+  true,
+  8,
+  [
+   "prst=\"rect\"",
+   "<a:srcRect l=\"16670\" t=\"0\" r=\"16660\" b=\"0\"/>",
+   "prst=\"ellipse\"",
+   "prst=\"rect\"",
+   "<a:outerShdw blurRad=\"50800\" dist=\"53882\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">",
+   "descr=\"תיאור &quot;קצר&quot;\"",
+   "prst=\"rect\"",
+   "prst=\"rect\"",
+   "prst=\"rect\"",
+   "prst=\"roundRect\"",
+   "prst=\"rect\""
+  ]
+ ],
+ "word": true,
+ "wordWarnings": [],
+ "blockWord": [
+  [
+   "block none",
+   78,
+   50,
+   {
+    "cut": "ellipse"
+   },
+   ""
+  ]
+ ],
+ "native": {
+  "mode": true,
+  "kinds": {
+   "word_object": 7,
+   "inline_image": 1
+  },
+  "stored": [
+   true,
+   8,
+   0,
+   0
+  ]
+ },
+ "nativeAlign": [
+  "center",
+  {
+   "word_object": 7,
+   "inline_image": 1
+  }
+ ],
+ "nativeEdit": [
+  [
+   20,
+   "0 16.66 0 16.67",
+   {
+    "cut": "ellipse",
+    "shadow": "br"
+   }
+  ],
+  {
+   "word_object": 6,
+   "inline_image": 2
+  }
+ ],
+ "nativeUndo": {
+  "word_object": 7,
+  "inline_image": 1
+ },
+ "nativeDialog": "מאפייני תמונה",
+ "nativeSaved": [
+  true,
+  9,
+  1,
+  2
+ ],
+ "nativeBack": [
+  [
+   "in paragraph",
+   158.8,
+   0
+  ],
+  [
+   "in paragraph",
+   30,
+   0
+  ],
+  [
+   "in paragraph",
+   20,
+   90
+  ],
+  [
+   "in paragraph",
+   25,
+   0
+  ],
+  [
+   "in paragraph",
+   20,
+   90
+  ],
+  [
+   "in paragraph",
+   12,
+   0
+  ],
+  [
+   "in cell",
+   25,
+   0
+  ],
+  [
+   "in cell",
+   20,
+   0
+  ],
+  [
+   "in cell",
+   160,
+   0
+  ]
+ ],
+ "nativeText": true,
+ "converted": [
+  false,
+  {
+   "inline_image": 9
+  },
+  [
+   [
+    "in paragraph",
+    158.8
+   ],
+   [
+    "in paragraph",
+    30
+   ],
+   [
+    "in paragraph",
+    20
+   ],
+   [
+    "in paragraph",
+    25
+   ],
+   [
+    "in paragraph",
+    20
+   ],
+   [
+    "in paragraph",
+    12
+   ],
+   [
+    "in cell",
+    25
+   ],
+   [
+    "in cell",
+    20
+   ],
+   [
+    "in cell",
+    160
+   ]
+  ]
+ ]
+}

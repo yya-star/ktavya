@@ -454,7 +454,6 @@ export async function readDocx(buffer, opts = {}) {
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
-    const after = []
     if (!WM) LR.cellItems.newTable()
     const { fit, widths } = readTableWidth(table, grid, widthOf(grid[0]))
     const look = readTableLook(table, grid, widthOf(grid[0]), { styles: styleMap, plain: !!WM })
@@ -474,23 +473,10 @@ export async function readDocx(buffer, opts = {}) {
           )
         if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
         const inner = continuation && !hasContent && !WM ? [] : blocks(cell)
-        // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
-        const pics = inner.filter(n => n.type.name === 'image')
-        if (pics.length) {
-          after.push(...pics)
-          warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
-        }
         LR.cellItems.gap()
         const paragraphs = inner
           .filter(n => n.isTextblock)
           .map(n => schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content))
-        if (pics.length)
-          paragraphs.push(
-            schema.nodes.paragraph.create(
-              { id: newId() },
-              schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
-            )
-          )
         const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
         const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
         const colwidth = widths && widths.slice(column, column + span(cell))
@@ -518,7 +504,7 @@ export async function readDocx(buffer, opts = {}) {
       tableNode = WM ? read0 : wholeTableChange(read0),
       nodes = tableNode.content.content,
       { fit: _, look: __, ...original } = tableNode.attrs
-    if (W && !after.length) {
+    if (W) {
       const first = tableNode.firstChild?.firstChild?.firstChild
       if (first?.attrs.id)
         W.tables[first.attrs.id] = {
@@ -544,7 +530,7 @@ export async function readDocx(buffer, opts = {}) {
           }))
         }
     }
-    return [tableNode, ...after]
+    return [tableNode]
   }
   let pendingTitle = null
   // אות פתיחה של Word – פסקה עם w:framePr w:dropCap, שבה רק האות; היא מצטרפת לפסקה שאחריה (dropcap = מספר השורות)

@@ -105,6 +105,7 @@ class RtfWriter {
       else if (c.type.name === 'hard_break') out += '\\line '
       else if (c.type.name === 'xref') out += this.run(c.attrs.cache || '', c.marks, base)
       else if (c.type.name === 'list_mark') out += this.run(markText(c.attrs.li), c.marks, base)
+      else if (c.type.name === 'inline_image') out += rtfPicture({ ...c.attrs, width: 100 }, twips(c.attrs.w))
     })
     return out
   }

@@ -2,6 +2,7 @@
 // המקומות שאפשר לעבור אליהם בחלון "מעבר אל": כותרות, ביאורים, הערות מגיה, סימניות, טבלאות, תמונות ומקטעים, לפי הסדר בחיבור
 import { docState } from '../../ctx/doc.js'
 import { commentRanges, commentsOf } from '../../doc/comments.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 import { tocLevel } from '../../doc/outlinelevel.js'
 
 /** pos – איפה לעמוד; name – מה מוצג ברשימה @typedef {{ pos: number, name: string }} Target */
@@ -85,5 +86,5 @@ export const TARGETS = {
   comment: { list: comments, pick: true },
   bookmark: { list: bookmarks, pick: true },
   table: { list: ofType('table') },
-  image: { list: ofType('image') }
+  image: { list: () => collect(node => (isPicture(node) ? '' : null)) }
 }

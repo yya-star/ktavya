@@ -4,7 +4,7 @@ import { lengthInDoc } from '../../doc/spacing.js'
 import { textLines } from '../decor/linecount.js'
 import { make } from './content.js'
 import { Style } from './widths.js'
-import { notSupported } from './support.js'
+import { notSupported, OBJECTS } from './support.js'
 import { wrapped, readRows, hasLabel, labelLook, labelIndent } from './blocks.js'
 import { fitTabs } from '../tabfit.js'
 import { shapedLines, figureBox, capBox } from './shape.js'
@@ -191,7 +191,7 @@ export class Measure {
           }
           // תמונה, תיבה או טאב שכבר נמדד בתוך השורה: תו אחד, ברוחב שלו
           const tab = n.classList.contains('tabch')
-          if (!atom && (tab || n.classList.contains('word-object'))) {
+          if (!atom && (tab || n.matches(OBJECTS))) {
             const style = this.styleOf(b, parent, key + '#' + this.styles.size)
             style.obj = n
             runs.push({ n, start: text.length, len: 1, style, pos, atom: true })

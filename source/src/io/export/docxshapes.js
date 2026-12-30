@@ -30,7 +30,7 @@ export function drawnObjects(fontOf) {
       const s = cleanObject(a.shape),
         k = scaleOf(cx, s),
         turn = { rot: a.rot || 0, flipH: !!a.flipH, flipV: !!a.flipV },
-        at = { k, cx, cy, width: a.width, ...turn }
+        at = { k, cx, cy, width: a.width, ...(a.w ? { w: a.w } : {}), ...turn } // w – בתוך שורה או תא, במ״מ
       if (s.kind === 'chart') {
         const n = charts.push({ xml: chartXml(s, k, 'rId1'), book: chartWorkbook(s) }),
           xml = `<c:chart xmlns:c="${C_NS}" xmlns:r="${R_NS}" r:id="rIdChart${n}"/>`

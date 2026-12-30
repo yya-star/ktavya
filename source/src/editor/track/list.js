@@ -10,6 +10,7 @@ const LABELS = {
   note: '[ביאור]',
   hard_break: '↵',
   image: '[תמונה]',
+  inline_image: '[תמונה]',
   table: '[טבלה]',
   table_row: '[שורה בטבלה]',
   toc: '[תוכן העניינים]',

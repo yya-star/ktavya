@@ -178,7 +178,7 @@ function readUnits(paragraph, items) {
       if (is(el, ...HIDDEN)) continue
       const name = el.localName
       if (DRAWN.includes(name)) {
-        if (items[at]?.startsWith('word_object:')) add(el, 1, whole)
+        if (/^(word_object|inline_image):/.test(items[at] || '')) add(el, 1, whole)
         else if (same(OBJECT_TEXT)) add(el, OBJECT_TEXT.length, whole || el)
         else return false
         continue

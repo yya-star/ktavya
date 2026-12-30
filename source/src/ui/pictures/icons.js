@@ -17,6 +17,11 @@ const ICONS = {
   align_right: icon(`<path d="${lines}"/>` + blue('M12 8h9v8h-9z')),
   align_center: icon(`<path d="${lines}"/>` + blue('M7.5 8h9v8h-9z')),
   align_left: icon(`<path d="${lines}"/>` + blue('M3 8h9v8H3z')),
+  inline: icon('<path d="M3 4h18M3 20h18M16 13.5h5M3 13.5h3"/>' + blue('M8.5 7.5h5.5v6H8.5z')),
+  ellipse: icon(
+    '<rect x="3" y="5" width="18" height="14" stroke-dasharray="2 2.5"/>' +
+      blue('M21 12a9 7 0 1 1-18 0 9 7 0 0 1 18 0z')
+  ),
   look: icon('<rect x="7" y="7" width="10" height="10"/>' + blue('M3.5 3.5h17v17h-17z')),
   tone: icon('<circle cx="12" cy="12" r="8.5"/>' + blue('M12 3.5a8.5 8.5 0 0 1 0 17z', `fill="${BLUE}" `)),
   size: icon(

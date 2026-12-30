@@ -7,6 +7,10 @@ import { pngOf } from './pictureraster.js'
 import { trackBlockRuns } from './docxtrack.js'
 import { drawnObjects } from './docxshapes.js'
 
+const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
+/** השם בקובץ של תמונה בתוך השורה, כדי שגם כשהיא לבדה בפסקה היא תחזור כמו שהייתה */
+export const INLINE_NAME = 'תמונה בשורה'
+
 function imgSize(bytes, type) {
   try {
     if (type === 'png')
@@ -52,14 +56,11 @@ export function wordImages(pg, textRun, existing, captionOf, fontOf = undefined)
     floatRun = ''
     return f
   }
-  /** @param {any} n @param {{ cols?: number, gap?: number | null }} [at] */
-  function image(n, at) {
-    if (at) run = at
-    const a = n.attrs
+  // הקובץ של התמונה והציור שלה, משותף לכל הצורות שבהן תמונה עומדת. null – סוג ש־Word לא מכיר
+  function drawn(a, title) {
     const m = /^data:image\/(png|jpe?g|gif);base64,(.*)$/i.exec(pngOf(a.src) || '')
-    const jc = { right: 'start', left: 'end', center: 'center' }[a.align] || 'center'
     if (!m && existing) throw Error('לא ניתן לשמור את סוג התמונה הזה ב־Word. המירו אותה ל־PNG או ל־JPEG.')
-    if (!m) return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun('[תמונה]', [], {})}</w:p>`
+    if (!m) return null
     const type = m[1].toLowerCase().replace('jpg', 'jpeg'),
       bin = atob(m[2]),
       bytes = new Uint8Array(bin.length)
@@ -88,15 +89,34 @@ export function wordImages(pg, textRun, existing, captionOf, fontOf = undefined)
     ph = ((ph || 3) * (100 - ct - cb)) / 100
     const look = pictureXml(a, pw / ph, pg, run)
     const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"${look.blip ? `>${look.blip}</a:blip>` : '/>'}${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>${look.spPr}</pic:pic></a:graphicData></a:graphic>`
-    const label = 'תמונה ' + k
+    const label = title + ' ' + k
     if (a.shape && !existing) objects[label] = own ? { ...a.shape, at: own.at } : a.shape
     /** @param {(size: { cx: number, cy: number, extent: string, spread: boolean }, graphic: string) => string} frame wp:inline או wp:anchor */
     const drawing = frame => {
       const picture = `<w:drawing>${frame(look, pic)}</w:drawing>`
       return `<w:r>${own ? shapes.slot(`<w:drawing>${frame(own, own.graphic)}</w:drawing>`, own.alone ? '' : picture) : picture}</w:r>`
     }
-    const alt = a.alt || (a.shape ? describe(a) : '')
-    const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
+    return { k, look, own, label, drawing, alt: a.alt || (a.shape ? describe(a) : '') }
+  }
+  const inlineRun = ({ k, label, alt, drawing }) =>
+    drawing(
+      (z, graphic) =>
+        `<wp:inline ${WP}><wp:extent cx="${z.cx}" cy="${z.cy}"/>${z.spread ? z.extent : ''}${docPr(k, label, { alt })}${graphic}</wp:inline>`
+    )
+
+  /** תמונה שעומדת בתוך שורה או תא (inline_image) @param {any} n */
+  function inline(n) {
+    const made = drawn(n.attrs, INLINE_NAME)
+    return made ? inlineRun(made) : textRun('[תמונה]', [], {})
+  }
+  /** @param {any} n @param {{ cols?: number, gap?: number | null }} [at] */
+  function image(n, at) {
+    if (at) run = at
+    const a = n.attrs,
+      made = drawn(a, 'תמונה')
+    if (!made) return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun('[תמונה]', [], {})}</w:p>`
+    const { k, look, own, label, alt, drawing } = made
+    const jc = { right: 'start', left: 'end', center: 'center' }[a.align] || 'center'
     const capP = a.caption ? captionOf(n) : '',
       withCaption = xml => (a.cap?.above ? capP + xml : xml + capP)
     // עיגון לראש או לתחתית העמוד: תמונה צפה ביחס לשוליים, הטקסט מעליה ומתחתיה
@@ -121,8 +141,7 @@ export function wordImages(pg, textRun, existing, captionOf, fontOf = undefined)
     const line = own
       ? `<w:bidi w:val="0"/><w:jc w:val="${{ start: 'end', end: 'start' }[jc] || jc}"/>`
       : `<w:bidi/><w:jc w:val="${jc}"/>`
-    let s = `<w:p><w:pPr><w:keepNext/>${line}</w:pPr>${drawing((z, graphic) => `<wp:inline ${WP}><wp:extent cx="${z.cx}" cy="${z.cy}"/>${z.spread ? z.extent : ''}${docPr(k, label, { alt })}${graphic}</wp:inline>`)}</w:p>`
-    return withCaption(s)
+    return withCaption(`<w:p><w:pPr><w:keepNext/>${line}</w:pPr>${inlineRun(made)}</w:p>`)
   }
-  return { image, takeFloat, media, objects, caps, shapes }
+  return { image, inline, takeFloat, media, objects, caps, shapes }
 }

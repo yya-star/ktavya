@@ -48,6 +48,25 @@ const tableChoices = () => [
   )
 ]
 
+// החץ שליד כפתורי התמונה: מקום הסמן, המקום ביחס לטקסט, ויחס קבוע או צורה לחיתוך
+const PICTURE_CHOICES = {
+  image: {
+    title: 'איפה להוסיף את התמונה',
+    ids: ['image', ...splitCommands.image],
+    names: { image: 'תמונה בשורה משלה' }
+  },
+  image_wrap: {
+    title: 'המקום של התמונה ביחס לטקסט',
+    ids: ['image_inline', 'image_block', 'image_wrap'],
+    names: { image_wrap: 'הטקסט עוטף את התמונה' }
+  },
+  image_crop: {
+    title: 'חיתוך ליחס קבוע או לצורה',
+    ids: ['image_crop', '-', ...splitCommands.image_crop],
+    names: { image_crop: 'חיתוך חופשי…' }
+  }
+}
+
 export function officeButton(node, item, group) {
   if (!node.matches('button[data-cmd]')) return node
   if (group === 'h_clip' && node.dataset.cmd === 'paste')
@@ -68,6 +87,11 @@ export function officeButton(node, item, group) {
     return splitButton(node, commands.get(all).name, () => [commandMenuItem(node.dataset.cmd), commandMenuItem(all)])
   }
   if (node.dataset.cmd === 'table_choose') return splitButton(node, 'עוד דרכים להוסיף טבלה', tableChoices)
+  const more = PICTURE_CHOICES[node.dataset.cmd]
+  if (more)
+    return splitButton(node, more.title, () =>
+      more.ids.map(id => (id === '-' ? id : commandMenuItem(id, { label: more.names[id] || commands.get(id)?.short })))
+    )
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {
     const underline = item === 'mark_underline'

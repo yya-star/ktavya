@@ -24,6 +24,7 @@ import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
 import { ImageView } from './imageview.js'
+import { InlineImageView } from './inlineimageview.js'
 import { findPlugin } from '../ui/shell/find.js'
 import { bidiPlugin } from './bidi.js'
 import { pageWritePlugin } from '../ui/pages/pagewrite.js'
@@ -169,7 +170,12 @@ export class DocumentEditor {
   }
 
   static nodeViews() {
-    return { note: (n, v, g) => new NoteView(n, v, g), image: (n, v, g) => new ImageView(n, v, g), ...refViews }
+    return {
+      note: (n, v, g) => new NoteView(n, v, g),
+      image: (n, v, g) => new ImageView(n, v, g),
+      inline_image: (n, v, g) => new InlineImageView(n, v, g),
+      ...refViews
+    }
   } // refViews – מספרי עמודים בפריסת הדפסה
 
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)

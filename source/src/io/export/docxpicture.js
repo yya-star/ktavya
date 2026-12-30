@@ -54,12 +54,13 @@ export function pictureXml(a, ratio, page, run = {}) {
   const p = cleanPicture(a),
     line = p.line ? Math.round(p.lineW * EMU_PER_PT) : 0,
     wide = a.anchor === 'top' || a.anchor === 'bottom',
-    room = textWidth(page, wide ? 1 : run.cols || 1, run.gap) * EMU_PER_MM,
-    share = Math.min(100, Math.max(5, a.width || 60)) / 100
-  let cx = Math.round(room * share - line),
+    // בתוך שורה הרוחב כתוב במ״מ ואינו תלוי בטור
+    room = (a.w || textWidth(page, wide ? 1 : run.cols || 1, run.gap)) * EMU_PER_MM,
+    share = a.w ? 1 : Math.min(100, Math.max(5, a.width || 60)) / 100
+  let cx = Math.max(1, Math.round(room * share - line)),
     cy = (cx * p.stretch) / ratio
   const t = turnedBox(p.rot, cx / cy),
-    over = Math.max(1, (cx * t.wide + line) / room) // תמונה מסובבת שרחבה מהטקסט מוקטנת, כמו על המסך
+    over = a.w ? 1 : Math.max(1, (cx * t.wide + line) / room) // תמונה מסובבת שרחבה מהטקסט מוקטנת, כמו על המסך
   cx = Math.max(1, Math.round(cx / over))
   cy = Math.max(1, Math.round(cy / over))
   // המקום שמעבר למלבן התמונה: הקו (חצי ממנו בחוץ) והפינות של תמונה מסובבת
@@ -70,9 +71,11 @@ export function pictureXml(a, ratio, page, run = {}) {
     .filter(Boolean)
     .map(s => ' ' + s)
     .join('')
-  const geometry = p.round
-    ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(p.round * 1000)}"/></a:avLst></a:prstGeom>`
-    : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+  const geometry = p.cut
+    ? `<a:prstGeom prst="${p.cut}"><a:avLst/></a:prstGeom>`
+    : p.round
+      ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(p.round * 1000)}"/></a:avLst></a:prstGeom>`
+      : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
   const dist = p.gap == null ? null : Math.round(p.gap * EMU_PER_MM)
   return {
     cx,

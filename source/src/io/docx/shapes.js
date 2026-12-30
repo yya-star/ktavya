@@ -90,12 +90,13 @@ function fitted(shape, roomMm, pageMm) {
 /**
  * @param {any} read zipParts
  * @param {{ main: any, styles: any, numbering: any, ktMeta: any, textW: number, roomAt: (node: Element) => number, sect: any }} c
- * @returns {Promise<Map<Element, { attrs: any, ahead: boolean }>>} לפי תגית הציור, שהתוכן שלה הוצא מהמסמך
+ * @returns {Promise<Map<Element, { attrs: any, ahead: boolean, w: number }>>} לפי תגית הציור, שהתוכן שלה הוצא מהמסמך.
+ * w – הרוחב במ״מ של אובייקט שעומד בתוך שורה או תא, או 0
  */
 export async function readDrawings(read, { main, styles, numbering, ktMeta, textW, roomAt, sect }) {
   const out = new Map(),
     keptOf = node => ktMeta?.objects?.[deep(node.children[0], 'docPr')?.getAttribute('name') || ''],
-    // תא מכיל פסקאות בלבד, ולכן בתא נקרא רק אובייקט של רושם (הוא עובר אל מתחת לטבלה). ציור שבתוך ציור שייך לו
+    // בתא נקרא רק אובייקט של רושם. ציור שבתוך ציור שייך לו
     found = [...(main?.getElementsByTagNameNS('*', 'drawing') || [])].filter(
       n =>
         word(n, 'drawing') &&
@@ -138,19 +139,21 @@ export async function readDrawings(read, { main, styles, numbering, ktMeta, text
       /** @type {any} */
       let shape = got?.shape,
         turn = got?.turn,
-        width = 0
+        width = 0,
+        line = 0
       if (at) {
         const saved = cleanObject(kept),
           wrote = isChart ? writtenChart(saved, at, ctx) : writtenShape(saved, at, ctx)
         // תרשים שהפך ב־Word לסוג שאין ברושם נשאר כמו שנשמר
         shape = withEdits(saved, wrote?.shape || {}, shape || {})
         if (!turn || sameTurn(wrote?.turn, turn)) turn = { rot: at.rot, flipH: at.flipH, flipV: at.flipV }
-        if (same(cleanObject(shape).w, saved.w)) width = at.width
+        if (same(cleanObject(shape).w, saved.w)) [width, line] = [at.width, at.w]
       } else shape = fitted(shape, (room / EMU_PER_MM) * 0.99, (tall / EMU_PER_MM) * 0.9)
       if (!shape) continue
       const made = await renderObject(shape)
-      if (at && !same(made.shape.w, cleanObject(kept).w)) width = 0
+      if (at && !same(made.shape.w, cleanObject(kept).w)) width = line = 0
       width ||= Math.min(100, Math.max(5, Math.round(((made.shape.w * k * EMU_PER_MM) / room) * 1e5) / 1e3))
+      const inside = at?.w || closest(node, 'tc')
       /** @type {any} */
       const attrs = { ...made, width, ...place }
       for (const [key, v] of Object.entries(turn)) if (v) attrs[key] = v
@@ -165,7 +168,11 @@ export async function readDrawings(read, { main, styles, numbering, ktMeta, text
         const cap = cleanCap(ktMeta.caps?.[name])
         if (cap && isNumbered({ caption: title, cap })) attrs.cap = cap
       }
-      out.set(emptied(node), { attrs, ahead: !!first(node, 'anchor') })
+      out.set(emptied(node), {
+        attrs,
+        ahead: !!first(node, 'anchor'),
+        w: inside ? line || Math.round(made.shape.w * k * 1000) / 1000 : 0
+      })
     } catch (error) {
       console.warn('docx: צורה לא נקראה', error)
     }

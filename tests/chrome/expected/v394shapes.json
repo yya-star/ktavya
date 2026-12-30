@@ -221,6 +221,41 @@
  "inCellOwn": [
   "זז"
  ],
+ "inLine": [
+  [
+   [
+    "paragraph",
+    "shape",
+    31.5,
+    20,
+    50
+   ],
+   [
+    "paragraph",
+    "chart",
+    40,
+    0,
+    110
+   ]
+  ],
+  true,
+  [
+   [
+    "paragraph",
+    "shape",
+    31.5,
+    20,
+    50
+   ],
+   [
+    "paragraph",
+    "chart",
+    40,
+    0,
+    110
+   ]
+  ]
+ ],
  "alt": [
   "",
   "תיאור"

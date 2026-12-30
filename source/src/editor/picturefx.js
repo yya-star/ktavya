@@ -16,6 +16,7 @@ export const PICTURE_DEFAULTS = {
   lineW: 1, // עובי בנקודות
   lineC: '#000000',
   round: 0, // רדיוס הפינות, אחוז מהצלע הקצרה
+  cut: '', // חיתוך לצורה: ellipse
   shadow: '',
   bright: 0, // בהירות וניגודיות: ‎-100..100
   contrast: 0,
@@ -53,6 +54,7 @@ export function cleanPicture(a) {
     lineW: clamp(a.lineW, 0.25, 30, 1),
     lineC: okColor(a.lineC, '#000000'),
     round: clamp(a.round, 0, 50, 0),
+    cut: a.cut === 'ellipse' ? a.cut : '',
     shadow: SHADOWS.includes(a.shadow) ? a.shadow : '',
     bright: clamp(a.bright, -100, 100, 0),
     contrast: clamp(a.contrast, -100, 100, 0),
@@ -77,7 +79,7 @@ export function usedLook(a) {
   return used.length ? Object.fromEntries(used) : null
 }
 
-const VISUAL = ['rot', 'flipH', 'flipV', 'stretch', 'line', 'round', 'shadow', 'bright', 'contrast', 'tone', 'fade']
+const VISUAL = Object.keys(PICTURE_DEFAULTS).filter(k => !['alt', 'lineW', 'lineC', 'gap', 'shape'].includes(k))
 /** האם צריך את המבנה המורחב (בלי מאפיינים חדשים ה־HTML של התמונה נשאר כמו שהיה) @param {any} a */
 export const hasLook = a => VISUAL.some(k => a[k] !== undefined && a[k] !== PICTURE_DEFAULTS[k])
 
@@ -130,20 +132,20 @@ function shadowCss(p) {
 
 /**
  * התיבה של תמונה עם מראה: figure צר או רחב לפי המלבן שמסביב לתמונה המסובבת, והתמונה במרכזו.
- * @param {any} a מאפייני הצומת @param {number} width אחוז מרוחב הטקסט
+ * @param {any} a מאפייני הצומת @param {number} width אחוז מרוחב הטקסט, או מ״מ @param {string} [unit]
  * @param {number} ratio רוחב חלקי גובה אחרי חיתוך @param {(attrs: any) => any} picture יוצר את תגית התמונה
  * @returns {{ width: string, inset: boolean, box: any[] }} inset – יש מקום לקו מסביב, ואסור שיתמזג עם השוליים של הפסקה
  */
-export function pictureBox(a, width, ratio, picture) {
+export function pictureBox(a, width, ratio, picture, unit = '%') {
   const p = cleanPicture(a),
     own = ratio / p.stretch,
     t = turnedBox(p.rot, own),
     line = p.line ? p.lineW : 0,
     loss = tidy(line * (t.wide - t.spread)),
-    share = +(width * t.wide).toFixed(4) + '%',
+    share = +(width * t.wide).toFixed(4) + unit,
     rx = p.round / 100 / Math.max(1, own),
     ry = (p.round / 100) * Math.min(1, own),
-    corner = p.round ? `border-radius:${pct(rx)} / ${pct(ry)}` : ''
+    corner = p.cut ? 'border-radius:50%' : p.round ? `border-radius:${pct(rx)} / ${pct(ry)}` : ''
   const flip = p.flipH || p.flipV ? ` scale(${p.flipH ? -1 : 1},${p.flipV ? -1 : 1})` : ''
   const place = [
     'position:absolute',

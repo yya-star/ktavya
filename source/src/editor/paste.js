@@ -1,6 +1,7 @@
 // הדבקה, העתקה וקיצורי פתיחת ביאור בהקלדה.
 // משותף לעורך הראשי, לעורכי הביאורים ולשולחן הביאורים (דרך app.transformPasted / app.handlePaste / app.triggerInput).
 import { Fragment, Slice } from 'prosemirror-model'
+import { isPicture } from '../doc/inlinepicture.js'
 import { BLOCK_ATTR_KEYS, schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { createNote } from './notes.js'
@@ -234,6 +235,11 @@ export class PasteFilters {
     copied = clip.source
     PasteFilters.withRequest({ mode: 'keep', clip }, () => dispatchPaste(view, { html: dom.innerHTML, text }))
     copied = last
+  }
+
+  // בביאור אין תמונות: ב־Word קובצי ההערות נפרדים מהקבצים של הגוף
+  static withoutPictures(slice) {
+    return PasteFilters.rebuild(slice, (n, walk) => (isPicture(n) ? null : n.isLeaf ? n : n.copy(walk(n.content))))
   }
 
   // רושם את המטפלים על app כדי שכל העורכים ישתמשו בהם

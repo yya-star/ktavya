@@ -20,7 +20,7 @@ export async function checkPageObjects() {
     ratio = pw.ratio()
   const ends = pw.pages.map(p => pw.pageEls.get(p.uid).foot.getBoundingClientRect().bottom)
   const issues = []
-  for (const node of view.dom.querySelectorAll('table, figure, .word-object')) {
+  for (const node of view.dom.querySelectorAll('table, figure, .word-object, .inpic')) {
     if (node.closest('.pw-w') || !node.getClientRects().length) continue
     const rect = node.getBoundingClientRect()
     const excess = Math.max(rect.height / ratio - g.contentH, rect.width / ratio - g.cw)

@@ -15,6 +15,7 @@ import { TEXTFX_MARKS } from './textfx.js'
 import { REF_NODES } from './refnodes.js'
 import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
+import { INLINE_PICTURE } from './inlinepicture.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
@@ -485,6 +486,7 @@ export const schema = new Schema({
         return ImageFigure.spec(node.attrs)
       }
     },
+    inline_image: INLINE_PICTURE, // תמונה בתוך שורה או תא (doc/inlinepicture.js)
     // דף שער: עמוד שלם, התוכן במרכז, בלי כותרת רצה ומספר עמוד
     title_page: {
       // look: צורת השער – plain פשוט, frame מסגרת קלאסית, gate שער גמרא (עמודים וקשת), full שער מלא

@@ -420,6 +420,7 @@ const SUITE = [
   S('v394comparerandom', null, {}, { defaults: true, timeout: 300 }),
   S('v394small', null, {}, { defaults: true }),
   S('v394smallui', null, {}, { defaults: true }),
+  S('v394inline', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

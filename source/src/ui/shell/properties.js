@@ -3,6 +3,7 @@
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { commands, runCommand } from '../../commands.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 import { wordCommandLimit } from '../../commands/availability.js'
 import { tableHeaderCount } from '../../doc/tableheaders.js'
 import { measureGroup, refreshMeasures } from './ribbon/paragraph.js'
@@ -56,8 +57,9 @@ function tableDetails(node, pos, depth) {
   ]
 }
 function imageDetails(node) {
-  const a = node.attrs
-  const items = [heading('תמונה', a.width ? 'רוחב ' + a.width + '%' : 'גודל מקורי')]
+  const a = node.attrs,
+    width = a.width ? 'רוחב ' + a.width + '%' : a.w ? 'רוחב ' + Math.round(a.w) / 10 + ' ס״מ' : 'גודל מקורי'
+  const items = [heading('תמונה', width)]
   if (/^data:image\/(?:png|gif|jpeg|webp);base64,/i.test(a.src))
     items.push(el('img', { src: a.src, alt: a.caption || 'תצוגה מקדימה' }))
   items.push(
@@ -70,7 +72,7 @@ function imageDetails(node) {
     ),
     section(
       'עיגון',
-      action('image_anchor_para', 'בפסקה', a.anchor === 'para'),
+      action('image_anchor_para', 'בפסקה', (a.anchor || 'para') === 'para'),
       action('image_anchor_top', 'ראש העמוד', a.anchor === 'top'),
       action('image_anchor_bottom', 'תחתית העמוד', a.anchor === 'bottom')
     )
@@ -163,7 +165,7 @@ export function showProperties(body) {
       ...formatOrigin(docState.activeView()),
       section('ניווט', action('back_to_anchor', 'חזרה לציון'), action('note_nested', 'ביאור פנימי'))
     ]
-  } else if (selection.node?.type.name === 'image') {
+  } else if (isPicture(selection.node)) {
     kind = 'image'
     items = imageDetails(selection.node)
   } else {

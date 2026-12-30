@@ -1,6 +1,7 @@
 // תפריטי לחיצה ימנית (בעורך, בעמוד ובביאור)
 import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { shownSystems } from '../doc/notetypes.js'
+import { isPicture } from '../doc/inlinepicture.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
@@ -73,7 +74,7 @@ const TABLE_MENU = [
 
 /** מה נלחץ בעורך, והבחירה שהפקודות יפעלו עליה: מה שהיה מסומן, או המקום שנלחץ */
 function aimAt(view, target, point) {
-  const image = target.closest('figure.img-ed')
+  const image = target.closest('.img-ed')
   const tab = docState.tab
   const initial = view.state
   const hit = point && view.posAtCoords({ left: point.x, top: point.y })
@@ -88,7 +89,7 @@ function aimAt(view, target, point) {
     if (image) {
       let pos
       initial.doc.descendants((n, p) => {
-        if (n.type.name === 'image' && view.nodeDOM(p) === image) pos = p
+        if (isPicture(n) && view.nodeDOM(p) === image) pos = p
       })
       if (pos == null) return false
       sel = NodeSelection.create(initial.doc, pos)

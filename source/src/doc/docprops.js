@@ -2,6 +2,7 @@
 // מאפייני החיבור (כמו "מידע" ב־Word): מחבר, נושא, מילות מפתח, קטגוריה והערות – ב־meta.settings.props; השם הוא meta.title.
 // anonymous – הפרטים האישיים הוסרו בבדיקה שלפני שליחה, ולכן גם בייצוא לא נכתב שם המשתמש. ספירות – docStats.
 import { countDoc, total } from './textcount.js'
+import { isPicture } from './inlinepicture.js'
 
 /** @type {Array<[string, string]>} */
 export const PROP_FIELDS = [
@@ -38,8 +39,7 @@ export function docStats(doc) {
   const objects = { tables: 0, images: 0 }
   doc.descendants(node => {
     if (node.type.name === 'table') objects.tables++
-    else if (node.type.name === 'image') objects.images++
-    return !node.isTextblock
+    else if (isPicture(node)) objects.images++
   })
   const count = countDoc(doc)
   return { ...total(count), paras: count.body.paras, ...objects }

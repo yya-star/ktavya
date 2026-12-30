@@ -1,13 +1,14 @@
 // @ts-check
 // הדבקה כשהסמן בתוך טבלה. תאים שהועתקו נכנסים לתאים שמהסמן והלאה; ובתא, שיש בו רק פסקאות, כותרות ורשימות נכנסות
-// כפסקאות, ותמונה, טבלה או מפריד – אחרי הטבלה. בלי זה הטבלה הייתה נחתכת לשתיים במקום של ההדבקה.
+// כפסקאות, תמונה נכנסת בשורה, וטבלה או מפריד – אחרי הטבלה. בלי זה הטבלה הייתה נחתכת לשתיים במקום של ההדבקה.
 import { Fragment, Slice } from 'prosemirror-model'
 import { tableEditing } from 'prosemirror-tables'
-import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
+import { schema } from '../doc/schema.js'
 import { LISTS } from '../doc/listlabels.js'
 import { flatten, fold, spelled } from '../doc/flatfold.js'
 import { markText } from '../doc/flatlist.js'
+import { pictureInCell } from './pictureplace.js'
 
 const TABLE = /^(table|row|cell|header_cell)$/
 const { hard_break: lineBreak, list_mark: mark } = schema.nodes
@@ -62,7 +63,9 @@ export function forCell(state, slice) {
       listed = true
       for (const { node: block, li } of flatten(node))
         block.isTextblock ? inside.push(asParagraph(block, li)) : sort(block)
-    } else if (node.isLeaf || isPart(node)) rest.push(node)
+    } else if (node.type === schema.nodes.image)
+      inside.push(...pictureInCell(node, docState.view, state.selection.from, docState.meta))
+    else if (node.isLeaf || isPart(node)) rest.push(node)
     else node.forEach(sort)
   }
   content.forEach(sort)

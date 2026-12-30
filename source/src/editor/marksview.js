@@ -33,7 +33,7 @@ function accept(node) {
   // בתוך גבול של עמוד יש רק ממשק, חוץ מהטקסט של הביאורים
   if (el.classList.contains('pw-w'))
     return el.querySelector('.pw-txt') ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT
-  if (el.matches('.pw-hd, .pw-ft, .pw-sep, .nl, figure, .word-object')) return NodeFilter.FILTER_REJECT
+  if (el.matches('.pw-hd, .pw-ft, .pw-sep, .nl, figure, .word-object, .inpic')) return NodeFilter.FILTER_REJECT
   return NodeFilter.FILTER_SKIP
 }
 

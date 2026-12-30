@@ -2,7 +2,7 @@
 // כל סוגי העיצוב בחיפוש ובהחלפה: גופן, גודל, צבע, סימון, קווים, ומאפייני הפסקה. סגנון, מודגש ונטוי – ב־findformat.js.
 // גופן, גודל וצבע נבדקים כמו שהם נראים: עיצוב ישיר, ואם אין – סגנון הטקסט, הפסקה והסגנון שלה.
 import { schema } from '../../doc/schema.js'
-import { UNDERLINES } from '../../doc/runfx.js'
+import { UNDERLINES } from '../../doc/underline.js'
 import { BORDERS, STYLE_LANGS } from '../../doc/paraframe.js'
 import { ALIGN_OPTS } from '../styles/styleparts.js'
 import { textStyleOf, lookOf } from '../../doc/textstyles.js'

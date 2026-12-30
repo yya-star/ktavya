@@ -5,6 +5,7 @@ import { KIND_NAMES } from '../../objects/model.js'
 import { runCommand } from '../../commands.js'
 import { closeNote } from '../../editor/notes.js'
 import { docState } from '../../ctx/doc.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 import { el } from '../../util.js'
 
 /** @typedef {{ pos: number, kind: string, name: string, more: string, src?: string }} Item */
@@ -29,7 +30,7 @@ function itemOf(node, pos) {
     }
   }
   if (node.type.name === 'word_object') return wordItem(node, pos)
-  if (node.type.name !== 'image') return null
+  if (!isPicture(node)) return null
   const { shape, caption, alt, src } = node.attrs
   return {
     pos,

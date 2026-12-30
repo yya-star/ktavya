@@ -2,20 +2,22 @@
 // הוספה, מאפיינים, חיתוך, כיתוב, עטיפה ועיגון – commands/insert.js.
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
-import { schema } from '../doc/schema.js'
+import { CROP_RATIOS, cropToRatio, ratioName, ratioOf } from '../doc/cropratio.js'
+import { isPicture } from '../doc/inlinepicture.js'
 import { fitSize, naturalMm, roomFor, sizeMm } from '../doc/picturesize.js'
 import { ImageFigure } from '../editor/figure.js'
 import { PICTURE_DEFAULTS, turn } from '../editor/picturefx.js'
+import { pictureAttrs } from '../editor/pictureplace.js'
 import { PICTURE_STYLES, PICTURE_TONES, PLAIN_TONE, styleOf } from '../editor/picturestyles.js'
 import { def } from './registry.js'
-import { withImage } from './insert.js'
+import { pickPictures, withImage } from './insert.js'
 import { pictureIcon } from '../ui/pictures/icons.js'
 
 const GROUP = 'תמונה'
 
 const selected = state => {
   const node = state.selection.node
-  return node?.type === schema.nodes.image ? node.attrs : null
+  return isPicture(node) ? node.attrs : null
 }
 const when = test => state => {
   const a = selected(state)
@@ -31,14 +33,14 @@ const change = f =>
         const n = view.isDestroyed ? null : view.state.doc.nodeAt(s.pos)
         return n?.type === s.node.type && n.attrs.id === s.node.attrs.id ? n : null
       },
-      a = here()?.attrs,
+      a = here() && s.attrs,
       size = {}
     if (!a) return
     // בתמונות ישנות המידות הטבעיות לא נשמרו, והן נחוצות לחישוב המקום של תמונה מסובבת או ממוסגרת
     if (!a.natW || !a.natH) [size.natW, size.natH] = await ImageFigure.natSize(a.src)
     const node = here()
     if (!node) return
-    const attrs = f({ ...node.attrs, ...size })
+    const attrs = f({ ...pictureAttrs(view.state.doc, s.pos, docState.meta), ...size })
     if (attrs) m.ImageView.setAttrs(view, s.pos, { ...size, ...attrs })
   })
 
@@ -94,6 +96,60 @@ for (const [side, name] of [
     change(a => ({ align: side, ...(side === 'center' && a.wrap === 'around' ? { wrap: 'none' } : {}) })),
     { icon: pictureIcon('align_' + side), short: 'יישור ' + name, active: when(a => a.align === side) }
   )
+
+// ----- המקום: בתוך הטקסט או בשורה משלה -----
+def('image_here', 'תמונה בתוך השורה…', GROUP, () => pickPictures(true), {
+  icon: pictureIcon('inline'),
+  short: 'תמונה במקום הסמן',
+  desc: 'התמונה נכנסת במקום הסמן, בתוך הטקסט, כמו אות. בתא של טבלה תמונה נכנסת תמיד כך'
+})
+const isInline = state => state.selection.node?.type.name === 'inline_image'
+def(
+  'image_inline',
+  'תמונה בשורה עם הטקסט',
+  GROUP,
+  change(a => (a.wrap === 'inline' ? null : { wrap: 'inline' })),
+  {
+    icon: pictureIcon('inline'),
+    short: 'בשורה עם הטקסט',
+    desc: 'התמונה נכנסת לתחילת הפסקה הסמוכה וזזה עם הטקסט. אפשר לגרור אותה למקום אחר בשורה',
+    active: isInline
+  }
+)
+def(
+  'image_block',
+  'תמונה בשורה משלה',
+  GROUP,
+  change(a => (a.wrap === 'none' ? null : { wrap: 'none' })),
+  {
+    icon: pictureIcon('align_center'),
+    short: 'בשורה משלה',
+    desc: 'התמונה עומדת בין הפסקאות, בלי טקסט לצידה',
+    active: when(a => a.wrap === 'none')
+  }
+)
+
+// ----- חיתוך ליחס קבוע ולצורה -----
+for (const [ratio, name] of CROP_RATIOS)
+  def(
+    'image_crop_' + ratio.replace(':', '_'),
+    'חיתוך התמונה: ' + name,
+    GROUP,
+    change(a => (picturesOnly(a) ? cropToRatio(a, ratioOf(ratio)) : null)),
+    { icon: '✂', short: name, active: when(a => ratioName(a) === ratio) }
+  )
+def(
+  'image_crop_ellipse',
+  'חיתוך התמונה לאליפסה או לעיגול',
+  GROUP,
+  change(a => (picturesOnly(a) ? { cut: a.cut ? '' : 'ellipse' } : null)),
+  {
+    icon: pictureIcon('ellipse'),
+    short: 'אליפסה',
+    desc: 'אחרי חיתוך לריבוע מתקבל עיגול. לחיצה נוספת מחזירה מלבן',
+    active: when(a => a.cut === 'ellipse')
+  }
+)
 
 // ----- מראה -----
 for (const { id, name, look } of PICTURE_STYLES)

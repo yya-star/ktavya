@@ -755,15 +755,15 @@
   margin-bottom: 6px;
 }
 /* ---- תמונות בעורך ---- */
-.ky-doc figure.img-ed {
+.ky-doc .img-ed {
   cursor: default;
   user-select: none;
   outline-offset: 2px;
 }
-.ky-doc figure.img-ed.ProseMirror-selectednode {
+.ky-doc .img-ed.ProseMirror-selectednode {
   outline: 2px solid var(--acc, #8a5a1c);
 }
-.ky-doc figure.img-ed .ih {
+.ky-doc .img-ed .ih {
   display: none;
   position: absolute;
   width: 10px;
@@ -774,40 +774,40 @@
   z-index: 3;
   touch-action: none;
 }
-.ky-doc figure.img-ed.ProseMirror-selectednode .ih {
+.ky-doc .img-ed.ProseMirror-selectednode .ih {
   display: block;
 }
-.ky-doc figure.img-ed .ih-ne {
+.ky-doc .img-ed .ih-ne {
   top: -6px;
   right: -6px;
   cursor: nesw-resize;
 }
-.ky-doc figure.img-ed .ih-nw {
+.ky-doc .img-ed .ih-nw {
   top: -6px;
   left: -6px;
   cursor: nwse-resize;
 }
-.ky-doc figure.img-ed .ih-se {
+.ky-doc .img-ed .ih-se {
   bottom: -6px;
   right: -6px;
   cursor: nwse-resize;
 }
-.ky-doc figure.img-ed .ih-sw {
+.ky-doc .img-ed .ih-sw {
   bottom: -6px;
   left: -6px;
   cursor: nesw-resize;
 }
-.ky-doc figure.img-ed .ih-e {
+.ky-doc .img-ed .ih-e {
   top: calc(50% - 5px);
   right: -6px;
   cursor: ew-resize;
 }
-.ky-doc figure.img-ed .ih-w {
+.ky-doc .img-ed .ih-w {
   top: calc(50% - 5px);
   left: -6px;
   cursor: ew-resize;
 }
-.ky-doc figure.img-ed[data-size]::after {
+.ky-doc .img-ed[data-size]::after {
   content: attr(data-size);
   position: absolute;
   top: 6px;
@@ -818,7 +818,7 @@
   padding: 1px 6px;
   border-radius: 3px;
 }
-.ky-doc figure.img-ed .img-badge {
+.ky-doc .img-ed .img-badge {
   position: absolute;
   top: 4px;
   right: 4px;

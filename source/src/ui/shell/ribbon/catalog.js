@@ -107,6 +107,18 @@ export const widgetCommands = {
 export const splitCommands = {
   paste: [...PASTE_MENU, 'clip_history'],
   toc: ['toc_options', 'toc_update', 'toc_remove'],
+  image: ['image_here'],
+  image_wrap: ['image_inline', 'image_block'],
+  image_crop: [
+    'image_crop_1_1',
+    'image_crop_3_2',
+    'image_crop_4_3',
+    'image_crop_16_9',
+    'image_crop_2_3',
+    'image_crop_3_4',
+    '-',
+    'image_crop_ellipse'
+  ],
   change_accept: ['change_accept_all'],
   change_reject: ['change_reject_all']
 }

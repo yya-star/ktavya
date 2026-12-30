@@ -349,7 +349,37 @@ const moved = await edited(await write(docOf([P(), await make('shape', { text: '
     into = rest.indexOf('</w:pPr>', rest.indexOf('<w:tc>')) + '</w:pPr>'.length
   return rest.slice(0, into) + run + rest.slice(into)
 })
-o.inCellOwn = images((await readDocx(moved)).doc).map(n => n.attrs.shape?.text)
+const inText = doc => {
+  const out = []
+  doc.descendants((n, pos, parent) => {
+    if (n.type.name === 'inline_image') out.push([parent.type.name, n])
+  })
+  return out
+}
+o.inCellOwn = inText((await readDocx(moved)).doc).map(([, n]) => n.attrs.shape?.text)
+// צורה ותרשים בתוך שורה ובתא: חוזרים באותו מקום ובאותו רוחב
+const { inlinePictureAttrs } = await import('ky/src/doc/inlinepicture.js')
+const inLine = async (kind, shape, more) =>
+    S.nodes.inline_image.create(inlinePictureAttrs({ ...(await make(kind, shape)).attrs, ...more })),
+  lineDoc = docOf([
+    S.nodes.paragraph.create({ id: newId() }, [
+      S.text('לפני '),
+      await inLine('shape', { text: 'א' }, { w: 31.5, rot: 20 }),
+      S.text(' אחרי')
+    ]),
+    S.nodes.table.create({}, [
+      S.nodes.table_row.create(null, [
+        S.nodes.table_cell.create(null, [
+          S.nodes.paragraph.create({ id: newId() }, [await inLine('chart', undefined, { w: 40 })])
+        ]),
+        cell('ב')
+      ])
+    ]),
+    P()
+  ]),
+  lineBack = (await readDocx((await write(lineDoc)).buffer)).doc,
+  facts = doc => inText(doc).map(([at, n]) => [at, n.attrs.shape.kind, n.attrs.w, n.attrs.rot, n.attrs.shape.w])
+o.inLine = [facts(lineDoc), JSON.stringify(facts(lineBack)) === JSON.stringify(facts(lineDoc)), facts(lineBack)]
 // הטקסט שונה ב־Word: הטקסט הישן לא נשאר כטקסט חלופי
 o.alt = [e1.attrs.alt, (await after(x => x.replace(/descr="[^"]*"/, 'descr="תיאור"'))).attrs.alt]
 return o

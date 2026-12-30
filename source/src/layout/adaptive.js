@@ -22,6 +22,7 @@ import { fillRefPages } from './refpages.js'
 import { collectIndex } from '../doc/indexdata.js'
 import { borderJoins } from '../doc/borderjoin.js'
 import { flowMeta } from '../doc/pagedecor.js'
+import { isPicture } from '../doc/inlinepicture.js'
 
 const hasNode = (doc, name) => {
   let f = false
@@ -176,7 +177,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
 export async function loadImages(doc) {
   const images = new Set()
   doc.descendants(node => {
-    if (node.type.name === 'image') images.add(node.attrs.src)
+    if (isPicture(node)) images.add(node.attrs.src)
   })
   await Promise.all(
     [...images].map(async src => {

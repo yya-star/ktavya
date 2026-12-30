@@ -38,6 +38,17 @@ function lineLook(ln) {
   }
 }
 
+/** מה שנחתך מכל צד, באחוזים @param {Element} drawing @returns {Record<string, number>} */
+export function readCrop(drawing) {
+  const rect = first(drawing, 'srcRect'),
+    sides = { cropL: 'l', cropT: 't', cropR: 'r', cropB: 'b' }
+  return Object.fromEntries(
+    Object.entries(sides)
+      .map(([key, name]) => /** @type {[string, number]} */ ([key, Math.round(num(rect, name) / 10) / 100]))
+      .filter(([, v]) => v > 0 && v < 90)
+  )
+}
+
 function shadowLook(sh) {
   if (!sh) return ''
   if (!num(sh, 'dist')) return 'all'
@@ -85,6 +96,7 @@ export function pictureLook(drawing, a, room) {
   const ln = child(spPr, 'ln')
   if (ln) Object.assign(out, lineLook(ln))
   const geometry = child(spPr, 'prstGeom')
+  if (geometry?.getAttribute('prst') === 'ellipse') out.cut = 'ellipse'
   if (/^round/.test(geometry?.getAttribute('prst') || '')) {
     const adj = /val (\d+)/.exec(first(geometry, 'gd')?.getAttribute('fmla') || '')
     out.round = Math.min(50, (adj ? Number(adj[1]) : 16667) / 1000)

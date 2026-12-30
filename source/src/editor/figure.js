@@ -18,6 +18,7 @@ export const IMAGE_DEFAULTS = {
   anchor: 'para'
 }
 const MAX_SIDE = 3000
+const SIZE_DATA = ['cropT', 'cropR', 'cropB', 'cropL', 'natW', 'natH']
 
 export class ImageFigure {
   // מידות טבעיות של תמונות שנטענו לעימוד (לתמונות ישנות בלי natW/natH)
@@ -36,6 +37,17 @@ export class ImageFigure {
     return (w * (100 - (+a.cropL || 0) - (+a.cropR || 0))) / (h * (100 - (+a.cropT || 0) - (+a.cropB || 0)))
   }
 
+  /** החיתוך והמידות הטבעיות כמאפייני data, ובחזרה */
+  static sizeData(a) {
+    const out = {}
+    for (const k of SIZE_DATA) if (a[k]) out['data-' + k.toLowerCase()] = String(a[k])
+    return out
+  }
+  static parseSize(dom) {
+    const n = k => +dom.getAttribute('data-' + k.toLowerCase()) || 0
+    return Object.fromEntries(SIZE_DATA.map(k => [k, n(k) || (k.startsWith('nat') ? null : 0)]))
+  }
+
   // DOMOutputSpec של ProseMirror
   static spec(a) {
     const cls = ['img', 'al-' + (a.align || 'center')]
@@ -43,9 +55,7 @@ export class ImageFigure {
     if (a.anchor === 'top' || a.anchor === 'bottom') cls.push('anc-' + a.anchor)
     const w = Math.max(5, Math.min(100, +a.width || 60))
     const attrs = { 'data-bid': a.id || undefined, class: cls.join(' '), style: 'width:' + w + '%' }
-    for (const k of ['cropT', 'cropR', 'cropB', 'cropL']) if (a[k]) attrs['data-' + k.toLowerCase()] = String(a[k])
-    if (a.natW) attrs['data-natw'] = String(a.natW)
-    if (a.natH) attrs['data-nath'] = String(a.natH)
+    Object.assign(attrs, ImageFigure.sizeData(a))
     if (a.wrap && a.wrap !== 'none') attrs['data-wrap'] = a.wrap
     if (a.anchor && a.anchor !== 'para') attrs['data-anchor'] = a.anchor
     const look = usedLook(a),
@@ -104,16 +114,7 @@ export class ImageFigure {
     const fig = d.tagName === 'FIGURE' ? d : null
     const out = { src: img.getAttribute('src') }
     if (fig) {
-      const n = k => {
-        const v = fig.getAttribute('data-' + k)
-        return v == null ? undefined : +v
-      }
-      out.cropT = n('cropt') || 0
-      out.cropR = n('cropr') || 0
-      out.cropB = n('cropb') || 0
-      out.cropL = n('cropl') || 0
-      out.natW = n('natw') || null
-      out.natH = n('nath') || null
+      Object.assign(out, ImageFigure.parseSize(fig))
       out.wrap = fig.getAttribute('data-wrap') || 'none'
       out.anchor = fig.getAttribute('data-anchor') || 'para'
       const al = [...fig.classList].find(c => c.startsWith('al-'))
@@ -139,7 +140,10 @@ export class ImageFigure {
   static natSize(src) {
     return new Promise(res => {
       const i = new Image()
-      i.onload = () => res([i.naturalWidth, i.naturalHeight])
+      i.onload = () => {
+        ImageFigure.sizes.set(src, [i.naturalWidth, i.naturalHeight])
+        res([i.naturalWidth, i.naturalHeight])
+      }
       i.onerror = () => res([null, null])
       i.src = src
     })

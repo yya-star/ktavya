@@ -43,6 +43,8 @@ import { readRtf } from '../rtf/read.js'
 import { keepDecor } from '../../doc/pagedecor.js'
 import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
+import { ImageFigure } from '../../editor/figure.js'
+import { wordPicture } from '../../word/wordpicture.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
 import { FSA, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
@@ -128,6 +130,11 @@ export async function convertWord(tab = docState.tab) {
   const meta = JSON.parse(JSON.stringify(tab.meta))
   delete meta.word
   meta.settings.pwTitles = true
+  const pictures = new Set()
+  tab.state.doc.descendants(n => {
+    if (n.type.name === 'word_object' && n.attrs.src) pictures.add(n.attrs.src)
+  })
+  await Promise.all([...pictures].map(ImageFigure.natSize))
   const tr = tab.state.tr
   tab.state.doc.descendants((n, pos) => {
     // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
@@ -136,11 +143,10 @@ export async function convertWord(tab = docState.tab) {
       const at = tr.mapping.map(pos),
         label = n.attrs.label || 'תמונה'
       if (n.attrs.src) {
-        tr.replaceRangeWith(
-          at,
-          at + n.nodeSize,
-          schema.nodes.image.create({ id: newId(), src: n.attrs.src, caption: label, width: 60 })
-        )
+        // התמונה נשארת במקומה בשורה או בתא, בגודל ובמראה שהיו לה
+        const { src, w } = n.attrs,
+          picture = wordPicture(n, { floating: true, objects: tab.wordPkg?.objects }) || { src, w: w || 60, alt: label }
+        tr.replaceWith(at, at + n.nodeSize, schema.nodes.inline_image.create(picture))
       } else tr.replaceWith(at, at + n.nodeSize, schema.text(label))
     }
   })
@@ -259,7 +265,22 @@ function keepHeads(meta, { heads: found, hfZones, ...look }) {
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
 export function metaFromDocx(
   name,
-  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
+  {
+    systems,
+    ktMeta,
+    page,
+    tabStop,
+    footCols,
+    noteProps,
+    decor,
+    heads,
+    vAlign,
+    bookmarks,
+    comments,
+    textStyles,
+    props,
+    track
+  },
   keepPage
 ) {
   const meta = newDocMeta(name)
@@ -408,7 +429,22 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
+          {
+            systems,
+            ktMeta,
+            page,
+            tabStop,
+            footCols,
+            noteProps,
+            decor,
+            heads,
+            vAlign,
+            bookmarks,
+            comments,
+            textStyles,
+            props,
+            track
+          },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc
