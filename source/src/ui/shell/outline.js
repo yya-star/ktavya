@@ -17,6 +17,7 @@ import { orphanKey } from '../../editor/plugins.js'
 import { StylesPane } from '../styles/stylespane.js'
 import { renderComments, openComments } from './commentspane.js'
 import { renderFeedback, FEEDBACK_PANE } from './feedbackpane.js'
+import { renderClips } from './clippane.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { showPluginPane, hidePluginPanes, pluginRoot } from '../../plugins/host.js'
 import { pluginsOnLeft } from './plugindock.js'
@@ -40,13 +41,16 @@ export function createOutline(pane, dockBody) {
     ['notes', 'ביאורים'],
     ['styles', 'סגנונות'],
     ['comments', familiarUi() ? 'הערות מגיה' : 'הערות'],
-    ['orphans', 'יתומות']
+    ['orphans', 'יתומות'],
+    ['clips', 'היסטוריית העתקות']
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
-  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה)
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" – רק מפקודה
   const allTabs = () => [
-    ...T.filter(([k]) => (k !== 'comments' && k !== 'feedback') || userPrefs.prefs.paneExtras || tab === k),
+    ...T.filter(
+      ([k]) => tab === k || (k !== 'clips' && (!['comments', 'feedback'].includes(k) || userPrefs.prefs.paneExtras))
+    ),
     ...installedPlugins()
       .filter(p => p.enabled && p.manifest.pane && !pluginsOnLeft())
       .map(p => /** @type {[string,string]} */ (['plugin:' + p.manifest.id, p.manifest.pane.title]))
@@ -260,6 +264,8 @@ export function createOutline(pane, dockBody) {
       styles.render(tools, body)
     } else if (tab === 'comments') {
       renderComments(tools, body)
+    } else if (tab === 'clips') {
+      renderClips(tools, body)
     } else if (tab === 'feedback') {
       renderFeedback(tools, body)
     } else {
@@ -321,7 +327,7 @@ export function createOutline(pane, dockBody) {
     }
     if (tab === 'properties') return updateProperties()
     if (tab === 'notes' && !pane.classList.contains('hidden') && noteList.system?.isConnected) return noteList.refresh()
-    if (tab === 'find' || tab === 'feedback' || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
+    if (['find', 'feedback', 'clips'].includes(tab) || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
     if ((tab === 'styles' || tab === 'comments') && pane.contains(document.activeElement)) return
     render()
   }, 400)
@@ -348,7 +354,7 @@ export function createOutline(pane, dockBody) {
   function show(t, focusFind) {
     if (t.startsWith('plugin:') && pluginsOnLeft()) return services.ui.openLeft(t)
     tab = t
-    if (t !== 'find') userPrefs.prefs.outlineTab = t // חיפוש לא נזכר כחלונית שנפתחת בפעם הבאה
+    if (t !== 'find' && t !== 'clips') userPrefs.prefs.outlineTab = t // חיפוש והעתקות לא נזכרים כחלונית שנפתחת בפעם הבאה
     acceptPref(userPrefs.prefs, 'outline')
     userPrefs.prefs.outline = true
     if (docState.tab) delete docState.tab.quietSide

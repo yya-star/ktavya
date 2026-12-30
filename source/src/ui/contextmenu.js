@@ -4,7 +4,7 @@ import { shownSystems } from '../doc/notetypes.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { commands, runCommand, shortcutMap } from '../commands.js'
+import { PASTE_MENU, commands, runCommand, shortcutMap } from '../commands.js'
 import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
 import { openNoteById, findNote, openNoteViews, canNest } from '../editor/notes.js'
@@ -100,6 +100,12 @@ function editorItems(view, target, point) {
     const sub = items(...ids).filter(Boolean)
     if (sub.length) base.push({ label, sub })
   }
+  base.push({
+    label: 'אפשרויות הדבקה',
+    sub: PASTE_MENU.map(id =>
+      id === '-' ? id : { ...items(id)[0], label: commands.get(id).short || commands.get(id).name }
+    )
+  })
   if (!modern) submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
   base.push('-')
   const styleManager = {

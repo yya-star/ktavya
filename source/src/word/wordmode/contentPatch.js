@@ -2,6 +2,7 @@
 // פסקה שנערכה במצב Word: בקובץ משתנה רק מה שנערך. התוכן הישן והחדש מושווים, והשינויים נכתבים לתוך ה־XML המקורי –
 // כך נשארים בו קישורים, הערות (Comments), שינויים במעקב, סימניות, שדות ונוסחאות שהעורך לא מכיר.
 import { nodeSig } from '../wordimport.js'
+import { readHighlight } from '../../io/highlight.js'
 import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 
@@ -225,10 +226,20 @@ const RUN_ORDER =
   'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'.split(
     ' '
   )
-const UNSEEN = ['noProof', 'webHidden', 'bdr', 'shd', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+const UNSEEN = ['noProof', 'webHidden', 'bdr', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+const BACK = ['highlight', 'shd']
+// מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף. רקע הטקסט – כל עוד העורך לא שינה אותו (גם מה שהוא לא מציג, כמו מרקר שחור),
+// או כשהמסמך נפתח בגרסה שעוד לא קראה הצללת תווים (seenShade)
+function unseenProps(old, made, seenShade) {
+  const shown = readHighlight(old),
+    next = readHighlight(made)
+  const keep = c => next === shown || (!next && !seenShade && is(c, 'shd'))
+  return [...old.children].filter(c => is(c, ...UNSEEN) || (is(c, ...BACK) && keep(c)))
+}
 
 class ParagraphPatch {
-  constructor(paragraph, units, parse) {
+  constructor(paragraph, units, parse, seenShade) {
+    this.seenShade = seenShade
     this.p = paragraph
     this.units = units
     this.parse = parse
@@ -402,7 +413,7 @@ class ParagraphPatch {
       if (!run) continue
       const old = [...run.children].find(c => is(c, 'rPr'))
       const props = style?.cloneNode(true) || run.ownerDocument.createElementNS(run.namespaceURI, 'w:rPr')
-      for (const kept of old ? [...old.children].filter(c => is(c, ...UNSEEN)) : []) {
+      for (const kept of old ? unseenProps(old, props, this.seenShade) : []) {
         const order = RUN_ORDER.indexOf(kept.localName)
         if ([...props.children].some(c => c.localName === kept.localName)) continue
         props.insertBefore(kept, [...props.children].find(c => RUN_ORDER.indexOf(c.localName) > order) || null)
@@ -448,9 +459,10 @@ class ParagraphPatch {
  * @param {any[]} nodes הפסקאות כפי שהן עכשיו; יותר מאחת כשפסקה נחלקה
  * @param {string} root תג הפתיחה של document.xml, עם הגדרות הקידומות
  * @param {(node: any) => string} render כתיבת תוכן חדש
+ * @param {boolean} [seenShade] המסמך נפתח בגרסה שמציגה הצללת תווים (w:shd) כצבע רקע
  * @returns {string[] | null} התוכן של כל פסקה, בלי מאפייני הפסקה; null כשהמבנה לא מוכר
  */
-export function patchContent(records, nodes, root, render) {
+export function patchContent(records, nodes, root, render, seenShade = false) {
   if (!root || records.some(r => !r?.[4])) return null
   const xml = new DOMParser().parseFromString(
     root + records.map(r => r[1]).join('') + '</w:document>',
@@ -483,7 +495,7 @@ export function patchContent(records, nodes, root, render) {
     if (made.getElementsByTagName('parsererror').length) throw Error('לא ניתן לשמור את העריכה בפסקה.')
     return [...made.documentElement.children].map(el => xml.importNode(el, true))
   }
-  const patch = new ParagraphPatch(p, units, parse)
+  const patch = new ParagraphPatch(p, units, parse, seenShade)
   // קודם העיצוב ואחר כך הטקסט, ומהסוף להתחלה: המקומות בתוכן הישן נשארים נכונים
   for (let i = map.length; i > 0;) {
     const end = i--

@@ -30,6 +30,7 @@ export const OFFICE_KEYS = {
   list_bullet: ['Mod-Shift-l'], // Word: Ctrl+Shift+L – תבליטים
   print_preview: ['Mod-F2'], // Word: Ctrl+F2
   save_as: ['F12'], // Word: F12
+  mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
   query: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה (אצלנו: סימון טעון בירור)
 }
 // Word: Ctrl+Alt+F – הערת שוליים, Ctrl+Alt+D – הערת סיום (המערכת לפי התפקיד שלה)

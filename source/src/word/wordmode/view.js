@@ -134,7 +134,8 @@ export function wordPackage(bytes, W) {
     footText: W.footText,
     footRef: W.footRef,
     endText: W.endText,
-    endRef: W.endRef
+    endRef: W.endRef,
+    runShade: true // הצללת תווים נקראה כצבע רקע (io/highlight.js)
   }
 }
 

@@ -6,50 +6,12 @@ import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { events } from '../ctx/events.js'
-import { V, def, run } from './registry.js'
+import { def, run } from './registry.js'
 
 // ----- עריכה -----
+// גזירה, העתקה והדבקה – commands/clipboard.js
 def('undo', 'ביטול', 'עריכה', () => undo(docState.view.state, docState.view.dispatch), { key: 'Mod-z', icon: '↶' })
 def('redo', 'ביצוע מחדש', 'עריכה', () => redo(docState.view.state, docState.view.dispatch), { key: 'Mod-y', icon: '↷' })
-def(
-  'cut',
-  'גזירה',
-  'עריכה',
-  () => {
-    V().focus()
-    return document.execCommand('cut')
-  },
-  { icon: '✂' }
-)
-def(
-  'copy',
-  'העתקה',
-  'עריכה',
-  () => {
-    V().focus()
-    return document.execCommand('copy')
-  },
-  { icon: '⎘' }
-)
-def(
-  'paste',
-  'הדבקה',
-  'עריכה',
-  async () => {
-    V().focus()
-    if (!document.execCommand('paste')) {
-      try {
-        const t = await navigator.clipboard.readText()
-        const v = V()
-        v.dispatch(v.state.tr.insertText(t))
-      } catch (e) {
-        services.toast('הדבקה מהתפריט חסומה כאן – השתמש ב-Ctrl+V')
-      }
-    }
-    return true
-  },
-  { icon: '📋' }
-)
 def('select_all', 'בחירת הכול', 'עריכה', run(pmSelectAll), { icon: '⬚' })
 def('move_up', 'העברת פסקה למעלה (עם הערותיה)', 'עריכה', () => moveBlock(-1), { key: 'Alt-ArrowUp', icon: '⇡¶' })
 def('move_down', 'העברת פסקה למטה (עם הערותיה)', 'עריכה', () => moveBlock(1), { key: 'Alt-ArrowDown', icon: '⇣¶' })

@@ -51,6 +51,7 @@ import { arrangeRows } from './rows.js'
 
 // מראה אופיס: החץ הקטן בשם הקבוצה פותח את החלון שלה
 const LAUNCHERS = {
+  h_clip: 'clip_history',
   h_font: 'font_dialog',
   h_para: 'para_dialog',
   h_indent: 'para_dialog',

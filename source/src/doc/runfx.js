@@ -135,6 +135,7 @@ export const RPR_KEYS = [
   'sz',
   'highlight',
   'u',
+  'shd',
   'vertAlign',
   'rtl',
   'lang'

@@ -80,6 +80,10 @@ const collapse = view => {
   const s = view.state.selection
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, s.spans[0][1])))
 }
+/** לפני הדבקה: בחירה לפי סגנון מתבטלת, כדי שההדבקה לא תחליף את כל הפסקאות */
+export const dropStyleSelection = view => {
+  if (view.state.selection instanceof StyleSelection) collapse(view)
+}
 const SAFE_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'])
 export const styleSelectPlugin = new Plugin({
   props: {
@@ -108,7 +112,7 @@ export const styleSelectPlugin = new Plugin({
       return ['Backspace', 'Delete', 'Enter'].includes(e.key)
     },
     handlePaste(view) {
-      if (view.state.selection instanceof StyleSelection) collapse(view)
+      dropStyleSelection(view)
       return false
     },
     handleClick(view) {

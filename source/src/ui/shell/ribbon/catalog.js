@@ -1,3 +1,5 @@
+import { PASTE_MENU } from '../../../commands/clipboard.js'
+
 // A widget can expose multiple existing commands and non-command controls.
 // Include only actions that can actually be reached inside that widget.
 export const widgetCommands = {
@@ -55,6 +57,11 @@ export const widgetCommands = {
   bookspacing: ['book_spacing_tight', 'book_spacing_sefer', 'book_spacing_airy']
 }
 
+// פקודות שנמצאות בחץ של כפתור מפוצל (office.js)
+export const splitCommands = {
+  paste: [...PASTE_MENU, 'clip_history']
+}
+
 const aliases = {
   cols: 'טור טורים עמודה עמודות שתי עמודות',
   columns: 'טורים עמודות חלוקת פסקה מקטע',
@@ -87,6 +94,8 @@ export const searchText = value =>
 
 // Task phrases are ranked above partial matches and shared with the tool map.
 const phrases = {
+  clip_history: ['לוח Office', 'לוח', 'מה העתקתי', 'העתקות קודמות'],
+  paste_text: ['הדבקה בלי עיצוב', 'הדבקת טקסט נקי'],
   page_setup: ['גודל עמוד', 'גודל דף', 'מידות דף', 'רוחב וגובה', 'גודל מותאם אישית'],
   note_nested: ['הערה בתוך הערה', 'ביאור בתוך ביאור', 'הערת שוליים בתוך הערת שוליים', 'הערה פנימית', 'הערה מקוננת'],
   link_remove: ['מחיקת קישור', 'מחק קישור', 'הסר קישור', 'ביטול קישור', 'מחיקת היפר קישור', 'הסרת לינק'],

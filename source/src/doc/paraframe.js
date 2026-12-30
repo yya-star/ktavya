@@ -4,6 +4,7 @@
 // tabs נשמר כמחרוזת "pos:align:leader;…" – pos במ״מ מתחילת השורה, align = start|center|end, leader = none|dot|hyphen|line.
 // תצוגה: tab-size לפי התחנה הראשונה; תחנה אחרונה מיושרת לסוף עם מוליך – הטקסט שאחריה נדחף לסוף השורה עם נקודות
 // (הטאב עטוף ב־span.tabch: בעורך – editor/tabstops.js, בעימוד – layout/engine/serialize.js). ייצוא/קריאה – io/export/docx.js, io/docx/read.js.
+import { hexColor } from './colors.js'
 
 export const FRAME_ATTRS = {
   indentEnd: { default: null },
@@ -105,15 +106,11 @@ export function parseFrame(dom) {
   if (dom.getAttribute('data-border')) {
     out.border = dom.getAttribute('data-border')
     const c = st.borderTopColor || st.borderBottomColor
-    if (c) out.borderColor = toHex(c)
+    if (c) out.borderColor = hexColor(c) || c
   }
   if (st && st.marginInlineEnd && st.marginInlineEnd.endsWith('em')) out.indentEnd = parseFloat(st.marginInlineEnd)
-  if (st && st.backgroundColor) out.shade = toHex(st.backgroundColor)
+  if (st && st.backgroundColor) out.shade = hexColor(st.backgroundColor) || st.backgroundColor
   return out
-}
-function toHex(c) {
-  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c)
-  return m ? '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('') : c
 }
 
 // עוטף כל תו טאב בפסקה עם תחנת סוף ב־span.tabch (בעימוד; בעורך – קישוט)

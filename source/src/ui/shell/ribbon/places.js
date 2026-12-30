@@ -37,11 +37,28 @@ const GROUPS = {
       '@color',
       '@highlight',
       'font_dialog',
-      { menu: 'רישיות', icon: 'Aa', items: ['case_upper', 'case_lower', 'case_swap'], big: false },
+      {
+        menu: 'רישיות',
+        icon: 'Aa',
+        items: ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+        big: false
+      },
       M(
         'ניקוי והעתקת עיצוב',
         '',
-        ['clear_format', 'clear_local', '-', 'format_copy', 'format_paste', '-', 'mark_hidden'],
+        [
+          'clear_format',
+          'clear_chars',
+          'clear_local',
+          '-',
+          'format_copy',
+          'format_paste',
+          '-',
+          'underline_double',
+          'caps_small',
+          'caps_all',
+          'mark_hidden'
+        ],
         'h_font/עוד'
       )
     ]

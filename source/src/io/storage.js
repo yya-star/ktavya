@@ -431,6 +431,7 @@ export const PREF_DEFAULTS = {
   noteInNote: 'on', // בתוך ביאור, הקיצור של סוג אחר פותח בו ביאור מהסוג הזה ('on') או חוזר למקום הכתיבה ('off')
   autoList: true,
   pasteMenu: true,
+  pasteMode: 'match', // הדבקה מבחוץ בחיבורים חדשים: 'match' | 'keep' | 'text'
   recentFiles: [],
   authorName: '',
   userTemplates: [],
@@ -542,6 +543,7 @@ const PREF_CHECKS = {
   modules: v => isObj(v) && Object.values(v).every(x => typeof x === 'boolean'),
   autoList: v => typeof v === 'boolean',
   pasteMenu: v => typeof v === 'boolean',
+  pasteMode: v => ['match', 'keep', 'text'].includes(v),
   recentFiles: v => Array.isArray(v) && v.every(f => f && typeof f.path === 'string' && typeof f.time === 'number'),
   authorName: v => typeof v === 'string' && v.length <= 80, // שם המגיה בהערות
   userTemplates: v => Array.isArray(v) && v.every(isTemplateRecord),

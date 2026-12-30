@@ -98,8 +98,30 @@ export const RIBBON = [
           '@color',
           '@highlight',
           'font_dialog',
-          M('רישיות', 'Aa', ['case_upper', 'case_lower', 'case_swap'], false),
-          M('עוד', '', ['format_copy', 'format_paste', '-', 'clear_format', 'clear_local', '-', 'mark_hidden'], false)
+          M(
+            'רישיות',
+            'Aa',
+            ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+            false
+          ),
+          M(
+            'עוד',
+            '',
+            [
+              'format_copy',
+              'format_paste',
+              '-',
+              'clear_format',
+              'clear_chars',
+              'clear_local',
+              '-',
+              'underline_double',
+              'caps_small',
+              'caps_all',
+              'mark_hidden'
+            ],
+            false
+          )
         ]
       },
       {

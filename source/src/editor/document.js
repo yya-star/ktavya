@@ -44,6 +44,7 @@ import { pluginMarksPlugin } from '../plugins/marks.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
 import { docCSS } from '../doc/docstyles.js'
 import * as F from '../io/fileops.js'
+import { clipboardProps } from './clipattrs.js'
 
 export class DocumentEditor {
   // רשימת התוספים של כל מצב עורך (חדשה בכל פעם, כי keymap תלוי בהגדרות המקשים)
@@ -101,6 +102,7 @@ export class DocumentEditor {
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html),
       transformCopied: slice => editorHooks.transformCopied(slice),
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       // לחיצה כפולה על מפריד – עריכת הכיתוב והמראה
       handleDoubleClickOn: (view, pos, node, nodePos, e, direct) => {

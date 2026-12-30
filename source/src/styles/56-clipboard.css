@@ -1,0 +1,96 @@
+/* הדבקה מיוחדת והיסטוריית ההעתקות */
+.paste-formats {
+  display: grid;
+  gap: 2px;
+}
+.paste-formats label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.paste-formats label:hover {
+  background: var(--acc-soft);
+}
+.paste-prev {
+  max-height: 150px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.paste-prev img {
+  display: block;
+  max-width: 100%;
+  max-height: 130px;
+  margin: 0 auto;
+}
+.clip-list {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+}
+.clip-row {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.clip-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.clip-text > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.clip-text > small {
+  color: var(--muted);
+}
+.clip-text:hover {
+  background: var(--acc-soft);
+}
+.clip-x {
+  align-self: start;
+  width: 24px;
+  height: 24px;
+  margin: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.clip-x:hover {
+  background: var(--acc-soft);
+}
+/* כפתור גדול בשני חלקים ("הדבקה"): החץ בכל גובה הכפתור */
+@media screen {
+  body .ribbon .ribbon-lines .rb-split:has(> .rb.big),
+  body .ribbon .rb-split:has(> .rb.big) {
+    align-items: stretch;
+    & > .split-more.split-more {
+      height: auto;
+      align-self: stretch;
+    }
+  }
+}

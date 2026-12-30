@@ -81,34 +81,4 @@ function sortBlocks() {
     }
   )
 }
-function changeCase(mode) {
-  const v = V()
-  if (!canWrite(v)) return false
-  const { state } = v,
-    { from, to } = state.selection,
-    tr = state.tr
-  if (from === to || !(state.selection instanceof TextSelection)) return stop('סמנו טקסט באנגלית.')
-  const updates = []
-  state.doc.nodesBetween(from, to, (node, p) => {
-    if (node.isAtom && !node.isText) return false
-    if (!node.isText) return
-    const a = Math.max(from, p),
-      b = Math.min(to, p + node.nodeSize)
-    const old = node.text.slice(a - p, b - p)
-    const text = old.replace(/[a-zA-Z]/g, c =>
-      mode === 'upper' || (mode === 'swap' && c === c.toLowerCase()) ? c.toUpperCase() : c.toLowerCase()
-    )
-    if (old !== text) updates.push([a, b, state.schema.text(text, node.marks)])
-  })
-  if (!updates.length) return stop('אין אותיות באנגלית שדורשות שינוי בבחירה.')
-  for (const args of updates.reverse()) tr.replaceWith(...args)
-  tr.setSelection(TextSelection.create(tr.doc, from, to))
-  return commit(v, tr)
-}
 def('sort_blocks', 'מיון פסקאות ורשימות…', 'פסקה', sortBlocks, { icon: 'א↕', short: 'מיון' })
-for (const [mode, label] of [
-  ['upper', 'אותיות גדולות'],
-  ['lower', 'אותיות קטנות'],
-  ['swap', 'היפוך רישיות']
-])
-  def('case_' + mode, label + ' באנגלית', 'גופן', () => changeCase(mode), { icon: 'Aa' })

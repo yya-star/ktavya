@@ -22,7 +22,7 @@ import { renumberNotes, finishParts } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
-import { wordHighlight } from '../../io/highlight.js'
+import { wordColor, writeHighlight } from '../../io/highlight.js'
 const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 
 // האלמנט pPr בתחילת פסקה שמורה (עם קינון נכון: pPrChange מכיל pPr פנימי)
@@ -97,6 +97,7 @@ export async function writeWordDocx(doc, meta, P) {
 
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
   function rPr(marks, txt) {
+    /** @type {Record<string, string>} */
     const r = {}
     for (const m of marks) {
       const t = m.type.name
@@ -107,10 +108,12 @@ export async function writeWordDocx(doc, meta, P) {
         r.rFonts = `<w:rFonts w:ascii="${X(m.attrs.family)}" w:hAnsi="${X(m.attrs.family)}" w:cs="${X(m.attrs.family)}"/>`
       else if (t === 'bold' || t === 'dibur') r.b = '<w:b/><w:bCs/>'
       else if (t === 'italic') r.i = '<w:i/><w:iCs/>'
-      else if (t === 'color') r.color = `<w:color w:val="${String(m.attrs.color).replace('#', '')}"/>`
-      else if (t === 'size')
+      else if (t === 'color') {
+        const color = wordColor(m.attrs.color)
+        if (color) r.color = `<w:color w:val="${color}"/>`
+      } else if (t === 'size')
         r.sz = `<w:sz w:val="${Math.round(m.attrs.pt * 2)}"/><w:szCs w:val="${Math.round(m.attrs.pt * 2)}"/>`
-      else if (t === 'highlight') r.highlight = `<w:highlight w:val="${wordHighlight(m.attrs.color)}"/>`
+      else if (t === 'highlight') writeHighlight(r, m.attrs.color)
       else if (t === 'sup') r.vertAlign = '<w:vertAlign w:val="superscript"/>'
       else if (t === 'sub') r.vertAlign = '<w:vertAlign w:val="subscript"/>'
     }
@@ -259,7 +262,7 @@ export async function writeWordDocx(doc, meta, P) {
       return o[1]
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, runs)
+    const parts = o && patchContent(group.records, group.nodes, documentElement, runs, P.runShade)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => editedPara(node, i ? null : o, group.records, parts?.[i]))
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]

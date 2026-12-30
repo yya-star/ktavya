@@ -1,0 +1,183 @@
+{
+ "notCovered": [
+  "id",
+  "wnum",
+  "wl"
+ ],
+ "html": {
+  "align": true,
+  "mark": "<mark style=\"background: rgb(205, 236, 205);\">",
+  "screen": 0
+ },
+ "same": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "renderedSame": true,
+ "undo": [
+  10,
+  6
+ ],
+ "reopen": true,
+ "part": [
+  "{\"type\":\"paragraph\",\"attrs\":{\"align\":\"left\"},\"content\":[{\"type\":\"text\",\"text\":\"שורה\"}]}"
+ ],
+ "whole": [
+  "{\"type\":\"paragraph\",\"attrs\":{\"align\":\"center\",\"size\":20},\"content\":[{\"type\":\"text\",\"text\":\"שורה שלמה\"}]}"
+ ],
+ "colors": [
+  [
+   "א"
+  ],
+  [
+   "ב",
+   "color:#8a1c1c"
+  ],
+  [
+   "ג",
+   "color:#ff0000"
+  ],
+  [
+   "ד"
+  ],
+  [
+   "ה",
+   "highlight:#cfe3f7"
+  ]
+ ],
+ "hostile": [
+  "{\"type\":\"paragraph\",\"attrs\":{\"indent\":2},\"content\":[{\"type\":\"text\",\"text\":\"א\"}]}",
+  "{\"type\":\"paragraph\",\"attrs\":{},\"content\":[{\"type\":\"text\",\"text\":\"ב\"}]}",
+  "{\"type\":\"paragraph\",\"attrs\":{},\"content\":[{\"type\":\"text\",\"text\":\"ג\"}]}"
+ ],
+ "modes": {
+  "paste": [
+   "paragraph right חוץ bold",
+   "paragraph - שני"
+  ],
+  "paste_keep": [
+   "paragraph center חוץ bold color:#112233 highlight:#ffdd00 size:20",
+   "paragraph - שני"
+  ],
+  "paste_match": [
+   "paragraph right חוץ bold",
+   "paragraph - שני"
+  ],
+  "paste_text": [
+   "paragraph right חוץ",
+   "paragraph - שני"
+  ]
+ },
+ "popup": [
+  "שמירת עיצוב המקור",
+  "מיזוג עיצוב",
+  "✓ טקסט בלבד"
+ ],
+ "switched": [
+  "paragraph center חוץ bold color:#112233 highlight:#ffdd00 size:20",
+  "paragraph - שני"
+ ],
+ "switchedBack": [
+  "paragraph right חוץ",
+  "paragraph - שני"
+ ],
+ "textLook": [
+  [
+   [
+    "מודחוץ",
+    "bold"
+   ]
+  ],
+  2
+ ],
+ "note": [
+  [
+   "חוץ",
+   "hard_break",
+   "שני"
+  ],
+  [
+   "bold",
+   "color:#112233",
+   "highlight:#ffdd00",
+   "size:20"
+  ]
+ ],
+ "cell": "אחוץשני",
+ "toasts": [
+  "הדפדפן לא נתן גישה ללוח. הדביקו עם Ctrl+V",
+  "הלוח ריק"
+ ],
+ "special": [
+  {
+   "names": [
+    "טקסט מעוצב",
+    "טקסט מעוצב, במיזוג עיצוב",
+    "טקסט לא מעוצב",
+    "תמונה"
+   ],
+   "preview": "חוץ\nשני",
+   "doc": [
+    "paragraph - חוץ bold",
+    "paragraph - שני"
+   ]
+  },
+  {
+   "names": [
+    "טקסט לא מעוצב"
+   ],
+   "preview": "רק טקסט",
+   "doc": [
+    "paragraph - רק טקסט"
+   ]
+  },
+  {
+   "names": [
+    "טקסט מעוצב",
+    "טקסט מעוצב, במיזוג עיצוב",
+    "תמונה"
+   ],
+   "preview": "התמונה שבלוח",
+   "doc": [
+    "image center",
+    "paragraph -"
+   ]
+  }
+ ],
+ "defaults": [
+  "שמירת עיצוב המקור",
+  "מיזוג עיצוב",
+  "טקסט בלבד"
+ ],
+ "defaultHere": "text",
+ "defaultPasted": [
+  "paragraph - חוץ"
+ ],
+ "defaultNext": [
+  "paragraph right חוץ"
+ ],
+ "savedPref": "text",
+ "clips": [
+  "שני",
+  "ראשון"
+ ],
+ "clipIn": [
+  "paragraph center ראשון bold",
+  "paragraph - שני",
+  "paragraph center ראשון bold"
+ ],
+ "limit": [
+  24,
+  24,
+  27
+ ],
+ "removed": 23,
+ "memoryOnly": true,
+ "cleared": [
+  0,
+  "כאן יופיעו 24 הקטעים האחרונים שתעתיקו. לחיצה על קטע מדביקה אותו."
+ ]
+}

@@ -8,7 +8,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { dialog } from '../dom.js'
 import { fontSelect, canQueryLocal, queryLocal, systemFonts } from '../../doc/fonts.js'
-import { setMarkAttr, removeMarkType } from '../../commands.js'
+import { firstMarks, setMarkAttr, removeMarkType } from '../../commands.js'
 import { schema } from '../../doc/schema.js'
 import { UNDERLINES } from '../../doc/runfx.js'
 import { textColors } from '../textcolors.js'
@@ -18,17 +18,6 @@ import { selectedFont, selectedText } from '../fontselection.js'
 import { row } from './controls.js'
 
 const M = schema.marks
-function marksAtSelection(state) {
-  const { from, to, empty, $from } = state.selection
-  if (state.storedMarks) return state.storedMarks
-  if (empty) return $from.marks()
-  let ms = null
-  state.doc.nodesBetween(from, to, n => {
-    if (ms) return false
-    if (n.isText) ms = n.marks
-  })
-  return ms || $from.marks()
-}
 const select = (opts, val) => {
   const s = el('select', {})
   for (const [k, n] of opts) s.append(el('option', { value: k }, n))
@@ -38,7 +27,7 @@ const select = (opts, val) => {
 
 export function fontDialog() {
   const view = docState.activeView(),
-    ms = marksAtSelection(view.state)
+    ms = firstMarks(view.state)
   const has = t => ms.find(m => m.type === M[t])
   const u = has('underline'),
     st = has('strike'),

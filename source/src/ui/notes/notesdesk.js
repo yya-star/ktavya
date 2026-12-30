@@ -17,6 +17,7 @@ import { events } from '../../ctx/events.js'
 import { schema } from '../../doc/schema.js'
 import { NoteView, keyName } from '../../editor/notes.js'
 import { refreshNoteLabels } from '../../editor/plugins.js'
+import { clipboardProps } from '../../editor/clipattrs.js'
 
 const CTX_WORDS = 14
 
@@ -148,6 +149,7 @@ class Card {
           return false
         }
       },
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html)

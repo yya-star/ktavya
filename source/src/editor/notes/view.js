@@ -20,6 +20,7 @@ import { events } from '../../ctx/events.js'
 import { refreshNoteLabels } from '../plugins.js'
 import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
+import { clipboardProps } from '../clipattrs.js'
 
 export function closeNote(nv, opts = {}) {
   if (!nv) return
@@ -384,6 +385,7 @@ export class NoteView {
           return false
         }
       },
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html)

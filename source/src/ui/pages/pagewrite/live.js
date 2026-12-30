@@ -17,6 +17,7 @@ import { NoteView, closeNote } from '../../../editor/notes.js'
 import { refreshNoteLabels } from '../../../editor/plugins.js'
 import { bracketLivePlugin } from '../../../editor/bracketlive.js'
 import { topNotes } from './shared.js'
+import { clipboardProps } from '../../../editor/clipattrs.js'
 
 export class PWLive {
   // ---------- גלילה יציבה ----------
@@ -171,6 +172,7 @@ export class PWLive {
           return false
         }
       },
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html)

@@ -1,0 +1,223 @@
+{
+ "on": [
+  true,
+  true
+ ],
+ "word": [
+  [
+   "אחת ",
+   "שתיים bold color:#8a1c1c",
+   " שלוש"
+  ],
+  {},
+  false
+ ],
+ "undone": [
+  [
+   "אחת שתיים שלוש"
+  ],
+  {}
+ ],
+ "paragraph": [
+  [
+   "אחת ",
+   "שתיים bold color:#8a1c1c",
+   " שלוש"
+  ],
+  {
+   "align": "center",
+   "spaceBefore": 8,
+   "keepNext": true,
+   "lineMin": 22,
+   "ctxSpace": true,
+   "widow": false,
+   "outline": 2
+  }
+ ],
+ "locked": [
+  [
+   "אחת bold color:#8a1c1c",
+   " שתיים שלוש"
+  ],
+  [
+   "ארבע bold color:#8a1c1c",
+   " חמש"
+  ],
+  true,
+  {}
+ ],
+ "escaped": false,
+ "fromHeading": [
+  "paragraph",
+  "heading",
+  2,
+  11
+ ],
+ "styles": [
+  13,
+  22
+ ],
+ "grow": [
+  [
+   "בלי  size:14",
+   "שמונה  size:9",
+   "עשרים size:22"
+  ],
+  [
+   "פסקה size:18"
+  ],
+  [
+   "כותרת size:24"
+  ]
+ ],
+ "shrink": [
+  [
+   "בלי  size:12",
+   "שמונה  size:7",
+   "עשרים size:18"
+  ],
+  [
+   "פסקה size:14"
+  ],
+  [
+   "כותרת size:20"
+  ]
+ ],
+ "growTyping": [
+  "size:16"
+ ],
+ "caseRuns": [
+  [
+   "HELLO BI",
+   "G WORLD. IT'S CAFÉ ÉCOLE! שלום NEW italic"
+  ],
+  1,
+  43
+ ],
+ "cases": {
+  "sentence": "Hello big world. It's café école! שלום new",
+  "lower": "hello big world. it's café école! שלום new",
+  "upper": "HELLO BIG WORLD. IT'S CAFÉ ÉCOLE! שלום NEW",
+  "title": "Hello Big World. It's Café École! שלום New",
+  "swap": "hELLO bIG wORLD. iT'S cAFÉ éCOLE! שלום nEW"
+ },
+ "cycle": [
+  "Hello Big World. It's Café École! שלום New",
+  "HELLO BIG WORLD. IT'S CAFÉ ÉCOLE! שלום NEW",
+  "hello big world. it's café école! שלום new"
+ ],
+ "caseWord": "hello BIG world.",
+ "ctrlSpace": [
+  [
+   "אחת ",
+   "שתיים link:https://example.com"
+  ],
+  [
+   "align",
+   "border",
+   "ctxSpace",
+   "dir",
+   "keepNext",
+   "keepTogether",
+   "lineMin",
+   "outline",
+   "spaceBefore",
+   "style",
+   "widow"
+  ]
+ ],
+ "ctrlQ": {
+  "style": "source",
+  "dir": "rtl"
+ },
+ "clearAll": [
+  [
+   "אחת ",
+   "שתיים link:https://example.com"
+  ],
+  {
+   "style": "source",
+   "dir": "rtl"
+  }
+ ],
+ "clearUndo": [
+  "אחת  bold",
+  "שתיים link:https://example.com size:20"
+ ],
+ "clearWord": [
+  "אחת  bold",
+  "שתיים"
+ ],
+ "clearTyping": [],
+ "typed": [
+  "אחת bold",
+  "ב"
+ ],
+ "keys": {
+  "קו כפול": [
+   "some underline:double",
+   "double",
+   "none",
+   "normal",
+   "some words"
+  ],
+  "רישיות קטנות": [
+   "some caps:small",
+   "solid",
+   "none",
+   "small-caps",
+   "some words"
+  ],
+  "רישיות": [
+   "some caps:all",
+   "solid",
+   "uppercase",
+   "normal",
+   "some words"
+  ],
+  "מוסתר": [
+   "some hidden",
+   "some words"
+  ]
+ },
+ "highlight": [
+  "yellow",
+  "darkBlue"
+ ],
+ "shade": [
+  "clear FFE94D",
+  "clear FFD6A5",
+  "clear CDECCD",
+  "clear CFE3F7",
+  "clear F3D1F0",
+  "clear E8E0D0",
+  "clear 123456",
+  "clear 010203"
+ ],
+ "color": [
+  "8A1C1C",
+  "8A1C1C"
+ ],
+ "order": [
+  "rFonts",
+  "sz",
+  "szCs",
+  "shd",
+  "rtl"
+ ],
+ "imported": [
+  "#ffe94d",
+  "#fff2a8",
+  "#ffd6a5",
+  "#cdeccd",
+  "#cfe3f7",
+  "#f3d1f0",
+  "#e8e0d0",
+  "#c4cdf0",
+  "#123456",
+  "#010203",
+  "#8a1c1c",
+  "#8a1c1c"
+ ],
+ "reopened": 12
+}

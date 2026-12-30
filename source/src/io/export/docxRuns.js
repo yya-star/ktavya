@@ -1,6 +1,6 @@
 // @ts-check
 import { X } from './xmlesc.js'
-import { wordHighlight } from '../highlight.js'
+import { wordColor, writeHighlight } from '../highlight.js'
 import { lookProps } from './docxlook.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { textStyleId } from './docxtextstyles.js'
@@ -24,8 +24,8 @@ export function wordRuns(meta, mf) {
       if (t === 'italic') r.i = '<w:i/><w:iCs/>'
       if (t === 'sup') r.vertAlign = '<w:vertAlign w:val="superscript"/>'
       if (t === 'sub') r.vertAlign = '<w:vertAlign w:val="subscript"/>'
-      if (t === 'color') r.color = `<w:color w:val="${m.attrs.color.replace('#', '')}"/>`
-      if (t === 'highlight') r.highlight = `<w:highlight w:val="${wordHighlight(m.attrs.color)}"/>`
+      if (t === 'color' && wordColor(m.attrs.color)) r.color = `<w:color w:val="${wordColor(m.attrs.color)}"/>`
+      if (t === 'highlight') writeHighlight(r, m.attrs.color)
       if (t === 'font') font = m.attrs.family
       if (t === 'size') size = m.attrs.pt
       if (t === 'scale') size = ((size || own?.size || meta.styles.para.body?.size || 12) * m.attrs.pct) / 100

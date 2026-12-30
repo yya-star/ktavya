@@ -12,8 +12,8 @@ import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
 import { readFrame } from './frame.js'
+import { readHighlight } from '../highlight.js'
 import {
-  HIGHLIGHTS,
   MATH_NS,
   attr,
   child,
@@ -295,8 +295,8 @@ export async function readDocx(buffer, opts = {}) {
       const color = attr(child(props, 'color'), 'val')
       if (color && /^[0-9a-f]{6}$/i.test(color) && !/^0{6}$/.test(color))
         marks.push(schema.marks.color.create({ color: '#' + color.toLowerCase() }))
-      const hl = attr(child(props, 'highlight'), 'val')
-      if (hl && HIGHLIGHTS[hl]) marks.push(schema.marks.highlight.create({ color: HIGHLIGHTS[hl] }))
+      const back = readHighlight(props)
+      if (back) marks.push(schema.marks.highlight.create({ color: back }))
       if (WM) marks = wordRunMarks(node, props, marks, inNote)
       // בכותרות ובהערות הגופן והגודל באים מהסגנון של רושם
       else if (!inNote && !curHeading) {

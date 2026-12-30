@@ -1,6 +1,7 @@
 // סכמת המסמך של ״רושם״
 import { dividerDOM } from './dividers.js'
 import { sectionLabel } from './sections.js'
+import { hexColor } from './colors.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
 import { cleanWordSpace, spacingCss } from './spacing.js'
 import { Schema } from 'prosemirror-model'
@@ -144,7 +145,7 @@ const tn = tableNodes({
     background: {
       default: null,
       getFromDOM(dom) {
-        return dom.style.backgroundColor || null
+        return hexColor(dom.style.backgroundColor) || null
       },
       setDOMAttr(value, attrs) {
         if (value) attrs.style = (attrs.style || '') + `background-color: ${value};`
@@ -699,7 +700,7 @@ export const schema = new Schema({
     caps: FX_MARKS.caps,
     color: {
       attrs: { color: {} },
-      parseDOM: [{ style: 'color', getAttrs: v => ({ color: v }) }],
+      parseDOM: [{ style: 'color', getAttrs: v => (hexColor(v) ? { color: hexColor(v) } : false) }],
       toDOM(m) {
         return ['span', { style: 'color:' + m.attrs.color }, 0]
       }
@@ -707,7 +708,13 @@ export const schema = new Schema({
     highlight: {
       attrs: { color: { default: '#fff2a8' } },
       parseDOM: [
-        { tag: 'mark', getAttrs: d => (d.getAttribute('data-color') ? { color: d.getAttribute('data-color') } : null) }
+        {
+          tag: 'mark',
+          getAttrs: d => {
+            const color = hexColor(d.getAttribute('data-color') || d.style.backgroundColor)
+            return color ? { color } : null
+          }
+        }
       ],
       toDOM(m) {
         return ['mark', { style: 'background:' + m.attrs.color }, 0]

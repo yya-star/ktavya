@@ -33,6 +33,7 @@ const TORANI_PRESETS = new Set(['classic', 'mb', 'sa', 'gemara', 'nehardea', 'fr
 /** חיבור חדש שהמשתמש יוצר: פריסת הדפסה לפי ההעדפה */
 export function applyNewDocLayout(meta, preset = null) {
   if (!meta?.settings || meta.word || meta.leaflet) return meta
+  meta.settings.pasteMode = userPrefs.prefs?.pasteMode || meta.settings.pasteMode // "קביעת ברירת המחדל להדבקה"
   meta.settings.printLayout = userPrefs.prefs?.newDocLayout !== 'torani' && !TORANI_PRESETS.has(preset)
   if (meta.settings.printLayout && meta.layout?.page) {
     setWordEdges(meta.layout.page) // כותרות במרחק של Word

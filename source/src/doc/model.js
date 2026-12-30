@@ -529,7 +529,7 @@ export function defaultSettings() {
     shiftEnter: 'break', // break | paragraph
     reopenMarker: true,
     copyNotes: true,
-    pasteMode: 'match', // match | keep
+    pasteMode: 'match', // match | keep | text
     defaultStyle: 'body',
     printMode: 'book',
     showNestedOnWritingPages: true

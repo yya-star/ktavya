@@ -1,4 +1,11 @@
-// עיצוב: תווים, מאפייני פסקה, עיצוב בסיסי כמו ב־Word, הזחה, מכחול, סגנונות וכותרות
+// עיצוב: תווים, מאפייני פסקה, עיצוב בסיסי כמו ב־Word, הזחה, סגנונות וכותרות
+// לידו: clearformat – ניקוי עיצוב · fontsteps – הגדלת הגופן · painter – מברשת העיצוב · changecase – רישיות
+export * from './textrange.js'
+export * from './clearformat.js'
+export * from './fontsteps.js'
+export * from './painter.js'
+export * from './charkeys.js'
+export * from './changecase.js'
 import { newStyleFromPara, wordHeadingStyle } from '../ui/styles/stylelist.js'
 import { toggleMark } from 'prosemirror-commands'
 import { schema } from '../doc/schema.js'
@@ -10,6 +17,7 @@ import { events } from '../ctx/events.js'
 import { BOOK_SPACING, applyBookSpacing } from '../doc/model.js'
 import { centerLast } from '../doc/docstyles.js'
 import { V, def, markActive, run } from './registry.js'
+import { spansOf } from './textrange.js'
 import { selectStyle, styleKeyOf } from '../editor/styleselect.js'
 import { fixedFormatOn, toggleFixedFormat } from '../editor/fixedformat.js'
 
@@ -33,8 +41,6 @@ for (const [id, name, key, icon] of [
   def('mark_' + id, name, 'תווים', run(toggleMark(M[id])), { key, icon, active: s => markActive(s, M[id]) })
 }
 
-// כל הטווחים של הבחירה (בבחירה לפי סגנון יש הרבה – editor/styleselect.js)
-export const spansOf = sel => sel.ranges.map(r => [r.$from.pos, r.$to.pos])
 export function setMarkAttr(type, attrs) {
   const v = V()
   const { state } = v
@@ -124,76 +130,6 @@ def(
   },
   { short: 'הסרת סימון', icon: '⌫', desc: 'הטקסט המסומן, או הסימון שהסמן בתוכו, חוזר לכתב הרגיל' }
 )
-
-// סימונים שאינם עיצוב – ציון ביאור, קישור, הערת מגיה – נשארים בניקוי עיצוב ובמברשת
-const KEEP_ON_CLEAR = new Set(['anchor', 'link', 'comment'])
-def(
-  'clear_format',
-  'ניקוי עיצוב (תווים ופסקה)',
-  'תווים',
-  () => {
-    const v = V()
-    const { state } = v
-    let tr = state.tr
-    for (const [from, to] of spansOf(state.selection)) {
-      for (const m of Object.values(schema.marks)) if (!KEEP_ON_CLEAR.has(m.name)) tr = tr.removeMark(from, to, m)
-      tr = resetLocalTr(tr, from, to)
-    }
-    v.dispatch(tr)
-    return true
-  },
-  { key: 'Mod-Space', icon: '⌫ע' }
-)
-
-def(
-  'clear_local',
-  'איפוס חריגה מקומית בפסקה',
-  'פסקה',
-  () => {
-    const v = V()
-    let tr = v.state.tr
-    for (const [from, to] of spansOf(v.state.selection)) tr = resetLocalTr(tr, from, to)
-    v.dispatch(tr)
-    return true
-  },
-  { icon: '↺¶', desc: 'הפסקה חוזרת להיראות כמו הסגנון שלה' }
-)
-
-const LOCAL_KEYS = [
-  'align',
-  'lastCenter',
-  'indent2',
-  'lead',
-  'leadEnd',
-  'dropcap',
-  'indent',
-  'firstIndent',
-  'spaceBefore',
-  'spaceAfter',
-  'wordSpace',
-  'lineHeight',
-  'lineExact',
-  'font',
-  'size',
-  'ending',
-  'indentEnd',
-  'border',
-  'borderColor',
-  'shade',
-  'tabs'
-] // גם כוס הפוכה ומסגרת הפסקה
-function resetLocalTr(tr, from, to) {
-  tr.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.isTextblock) {
-      const a = { ...node.attrs }
-      for (const k of LOCAL_KEYS) if (k in a) a[k] = null
-      tr.setNodeMarkup(pos, null, a)
-      return false
-    }
-    return true
-  })
-  return tr
-}
 
 // ----- מאפייני פסקה -----
 export function eachTextblock(state, f) {
@@ -627,155 +563,6 @@ def(
   }
 )
 
-// הגדלה והקטנה של הגופן בשלבים (Ctrl+Shift+> / <)
-export const FONT_STEPS = [7, 8, 9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72]
-function curFontSize(state) {
-  const { $from } = state.selection
-  const marks = state.selection.empty ? state.storedMarks || $from.marks() : $from.marks()
-  const m = marks.find(x => x.type === M.size)
-  if (m) return m.attrs.pt
-  for (let d = $from.depth; d >= 0; d--) {
-    const n = $from.node(d)
-    if (!n.isTextblock) continue
-    if (n.attrs.size) return n.attrs.size
-    if (n.type.name === 'heading') return (docState.meta.styles.heading[n.attrs.level] || {}).size || 13
-    if (docState.activeInner) return (docState.meta.styles.para.note || {}).size || 10.5
-    return (
-      (
-        docState.meta.styles.para[n.attrs.style || docState.meta.settings.defaultStyle || 'body'] ||
-        docState.meta.styles.para.body
-      ).size || 13
-    )
-  }
-  return 13
-}
-function stepFont(dir) {
-  const v = V()
-  const cur = curFontSize(v.state)
-  const next =
-    dir > 0 ? FONT_STEPS.find(z => z > cur + 0.01) || cur : [...FONT_STEPS].reverse().find(z => z < cur - 0.01) || cur
-  setMarkAttr(M.size, { pt: next })
-  return true
-}
-def('font_grow', 'הגדלת הגופן', 'תווים', () => stepFont(1), { key: 'Mod-Shift-.', icon: 'א<sup>+</sup>' })
-def('font_shrink', 'הקטנת הגופן', 'תווים', () => stepFont(-1), { key: 'Mod-Shift-,', icon: 'א<sup>−</sup>' })
-
-// מברשת עיצוב: מעתיקה את עיצוב התווים והפסקה ומחילה על הבחירה הבאה
-export const painter = { fmt: null, sticky: false }
-const PAINT_PARA = [
-  'style',
-  'align',
-  'lastCenter',
-  'indent2',
-  'lead',
-  'leadEnd',
-  'indent',
-  'firstIndent',
-  'spaceBefore',
-  'spaceAfter',
-  'wordSpace',
-  'lineHeight',
-  'lineExact',
-  'font',
-  'size',
-  'dir',
-  'indentEnd',
-  'border',
-  'borderColor',
-  'shade',
-  'tabs', // מסגרת וטאבים, כמו מברשת העיצוב של Word
-  'dropcap',
-  'ending'
-] // גם אות פתיחה וסיום בכוס הפוכה (לא במסמך Word – אין להם מקבילה שם)
-const PAINT_NOT_WORD = new Set(['dropcap', 'ending'])
-export function copyFormat() {
-  const v = V()
-  const { state } = v
-  const { $from } = state.selection
-  const marks = (state.selection.empty ? state.storedMarks || $from.marks() : $from.marks()).filter(
-    m => !KEEP_ON_CLEAR.has(m.type.name)
-  )
-  let para = null
-  for (let d = $from.depth; d >= 0; d--) {
-    const n = $from.node(d)
-    if (n.isTextblock) {
-      para =
-        n.type.name === 'paragraph'
-          ? Object.fromEntries(
-              PAINT_PARA.filter(k => !(docState.meta?.word && PAINT_NOT_WORD.has(k)) && k in n.attrs).map(k => [
-                k,
-                n.attrs[k]
-              ])
-            )
-          : null
-      break
-    }
-  }
-  painter.fmt = { marks, para }
-  return painter.fmt
-}
-export function pasteFormat() {
-  if (!painter.fmt) {
-    services.toast('אין עיצוב מועתק. סמנו טקסט מעוצב ולחצו על מברשת העיצוב (Ctrl+Shift+C)')
-    return false
-  }
-  const v = V()
-  const { state } = v
-  const { from, to, empty } = state.selection
-  let tr = state.tr
-  if (!empty) {
-    for (const m of Object.values(M)) if (!KEEP_ON_CLEAR.has(m.name)) tr = tr.removeMark(from, to, m)
-    for (const m of painter.fmt.marks) tr = tr.addMark(from, to, m)
-  } else tr = tr.setStoredMarks(painter.fmt.marks)
-  // עיצוב הפסקה מועבר כשמסמנים פסקה שלמה או לוחצים בתוכה בלי בחירה
-  if (painter.fmt.para && v === docState.view) {
-    state.doc.nodesBetween(from, to, (node, pos) => {
-      if (node.type.name === 'note') return false
-      if (!node.isTextblock) return true
-      const whole = empty || (from <= pos + 1 && to >= pos + node.nodeSize - 1)
-      const para = docState.meta?.word
-        ? Object.fromEntries(Object.entries(painter.fmt.para).filter(([k]) => !PAINT_NOT_WORD.has(k)))
-        : painter.fmt.para
-      if (whole && node.type.name === 'paragraph') tr = tr.setNodeMarkup(pos, null, { ...node.attrs, ...para })
-      return false
-    })
-  }
-  v.dispatch(tr)
-  v.focus()
-  return true
-}
-def(
-  'format_painter',
-  'מברשת עיצוב (העתקת עיצוב לטקסט אחר)',
-  'תווים',
-  () => {
-    if (docState.painterOn) {
-      docState.painterOn = false
-      document.body.classList.remove('painter-on')
-      events.emit('selection')
-      return true
-    }
-    copyFormat()
-    docState.painterOn = true
-    document.body.classList.add('painter-on')
-    services.toast('מברשת עיצוב: סמנו את הטקסט שיקבל את העיצוב (Esc לביטול)')
-    events.emit('selection')
-    return true
-  },
-  { icon: '🖌', active: () => !!docState.painterOn }
-)
-def(
-  'format_copy',
-  'העתקת עיצוב',
-  'תווים',
-  () => {
-    copyFormat()
-    services.toast('העיצוב הועתק. Ctrl+Shift+V מחיל אותו על הבחירה')
-    return true
-  },
-  { key: 'Mod-Shift-c', icon: '🖌' }
-)
-def('format_paste', 'הדבקת עיצוב', 'תווים', () => pasteFormat(), { key: 'Mod-Shift-v', icon: '🖌' })
 def(
   'fixed_format',
   'כתיבה בעיצוב קבוע (לא לפי הטקסט שליד)',

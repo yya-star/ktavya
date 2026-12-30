@@ -8,6 +8,7 @@ import { services } from '../../../ctx/services.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from '../../shell/docview.js'
 import { BIDI_MODES } from '../../../editor/bidi.js'
 import { chk, row, sel } from '../controls.js'
+import { PASTE_MODES } from '../../../editor/paste.js'
 
 export function layoutModeRows({ meta, changed, ux }) {
   const S = meta.settings
@@ -401,17 +402,10 @@ export function tWrite(c, redraw, ctx) {
         ),
         ...row(
           'הדבקה מבחוץ',
-          sel(
-            [
-              ['match', 'התאמה לסגנון היעד (ללא גופנים וצבעים)'],
-              ['keep', 'שמירת העיצוב המקורי']
-            ],
-            S.pasteMode,
-            v => {
-              S.pasteMode = v
-              changed()
-            }
-          ),
+          sel(PASTE_MODES, S.pasteMode, v => {
+            S.pasteMode = v
+            changed()
+          }),
           'doc'
         )
       ]

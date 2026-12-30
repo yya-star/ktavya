@@ -185,7 +185,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       0,
       0
     )
-    r.internalItems = PasteFilters.variants(sl, 'טקסט', true, v.state.doc).map(
+    r.internalItems = PasteFilters.variants(sl, 'טקסט', true, v.state).map(
       x => x.id + ':' + x.slice.content.childCount
     )
     return r

@@ -3,8 +3,9 @@ import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { schema } from '../../../doc/schema.js'
 import { UNDERLINES } from '../../../doc/runfx.js'
-import { setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
+import { commands, lockPainter, setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
 import { splitButton } from './splitbutton.js'
+import { splitCommands } from './catalog.js'
 import { commandMenuItem } from '../../commandmenu.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 
@@ -37,7 +38,14 @@ function lineChoices(main, underline) {
 
 export function officeButton(node, item, group) {
   if (!node.matches('button[data-cmd]')) return node
+  if (group === 'h_clip' && node.dataset.cmd === 'paste')
+    return splitButton(node, 'אפשרויות הדבקה', () =>
+      splitCommands.paste
+        .filter(id => !userPrefs.prefs.ribbon.hidden.includes(id))
+        .map(id => (id === '-' ? id : commandMenuItem(id, { label: commands.get(id)?.short })))
+    )
   if (group === 'h_clip' && node.dataset.cmd === 'format_painter') {
+    node.addEventListener('dblclick', lockPainter)
     const ids = ['format_copy', 'format_paste'].filter(id => !userPrefs.prefs.ribbon.hidden.includes(id))
     if (!ids.length) return node
     return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))

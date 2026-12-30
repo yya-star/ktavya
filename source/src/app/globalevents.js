@@ -4,7 +4,7 @@ import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { runtime } from '../ctx/runtime.js'
 import { events } from '../ctx/events.js'
-import { handleKey, runCommand } from '../commands.js'
+import { handleKey, painter, releasePainter, runCommand } from '../commands.js'
 import { toast } from '../ui/dom.js'
 import * as F from '../io/fileops.js'
 import { installDirectionKeys } from '../editor/bidi.js'
@@ -30,24 +30,19 @@ export class GlobalEvents {
     })
   }
 
-  // מברשת עיצוב – הבחירה הבאה בעורך מקבלת את העיצוב המועתק
+  // מברשת עיצוב – הבחירה הבאה בעורך מקבלת את העיצוב המועתק; כשהיא נעולה – כל בחירה, עד Esc
   static painter() {
-    const off = () => {
-      docState.painterOn = false
-      document.body.classList.remove('painter-on')
-      events.emit('selection')
-    }
     document.addEventListener('mouseup', e => {
       if (!docState.painterOn || !(e.target instanceof Element) || !e.target.closest('.ProseMirror')) return
       setTimeout(() => {
         runCommand('format_paste')
-        off()
+        if (!painter.sticky) releasePainter()
       }, 0)
     })
     document.addEventListener(
       'keydown',
       e => {
-        if (docState.painterOn && e.key === 'Escape') off()
+        if (docState.painterOn && e.key === 'Escape') releasePainter()
       },
       true
     )

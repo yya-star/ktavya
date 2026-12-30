@@ -30,7 +30,13 @@ export const GROUPS = {
       '@size',
       'font_grow',
       'font_shrink',
-      { menu: 'רישיות', icon: 'Aa', items: ['case_upper', 'case_lower', 'case_swap'], big: false, short: true },
+      {
+        menu: 'רישיות',
+        icon: 'Aa',
+        items: ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+        big: false,
+        short: true
+      },
       'clear_format',
       '|',
       'mark_bold',
@@ -47,7 +53,20 @@ export const GROUPS = {
       M(
         'עוד',
         '',
-        ['clear_local', '-', 'format_copy', 'format_paste', 'format_by_type', '-', 'mark_hidden', 'font_dialog'],
+        [
+          'clear_chars',
+          'clear_local',
+          '-',
+          'format_copy',
+          'format_paste',
+          'format_by_type',
+          '-',
+          'underline_double',
+          'caps_small',
+          'caps_all',
+          'mark_hidden',
+          'font_dialog'
+        ],
         'h_font/עוד'
       )
     ]

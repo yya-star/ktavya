@@ -198,20 +198,3 @@ export async function readTitle(read) {
     return ''
   }
 }
-
-export const HIGHLIGHTS = {
-  yellow: '#fff2a8',
-  green: '#c8f0c0',
-  cyan: '#c4eef5',
-  magenta: '#f5c8ef',
-  blue: '#c9d8ff',
-  red: '#ffc9c9',
-  darkYellow: '#efe0a0',
-  lightGray: '#e6e6e6',
-  darkGray: '#cfcfcf',
-  darkGreen: '#bfe0bf',
-  darkCyan: '#bfe3e8',
-  darkMagenta: '#e8c4e8',
-  darkBlue: '#c4cdf0',
-  darkRed: '#f0c4c4'
-}

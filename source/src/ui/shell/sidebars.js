@@ -25,6 +25,7 @@ const DOCUMENT_PANES = [
   ['properties', 'מאפיינים', 'options'],
   ['comments', 'הערות מגיה', 'comment_multiple', openComments],
   ['orphans', 'ביאורים שהטקסט שלהם נמחק', 'link_dismiss', orphans, orphans],
+  ['clips', 'היסטוריית העתקות', 'clipboard_task_list', null, () => false], // מופיעה בסרגל רק כשהיא פתוחה
   ['feedback', 'משוב', 'document_question_mark', null, () => FEEDBACK_PANE && userPrefs.prefs.paneExtras]
 ]
 
