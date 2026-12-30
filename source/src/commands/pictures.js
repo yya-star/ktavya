@@ -25,13 +25,20 @@ const when = test => state => {
 // שינוי אחד במאפייני התמונה המסומנת. change מחזירה את המאפיינים החדשים (או null כשאין מה לשנות)
 const change = f =>
   withImage(async (m, s) => {
+    // הטעינה הראשונה אורכת רגע, ובינתיים ייתכן שפקודה קודמת כבר שינתה את התמונה – ממשיכים ממה שיש עכשיו
     const view = docState.view,
-      a = s.node.attrs,
+      here = () => {
+        const n = view.isDestroyed ? null : view.state.doc.nodeAt(s.pos)
+        return n?.type === s.node.type && n.attrs.id === s.node.attrs.id ? n : null
+      },
+      a = here()?.attrs,
       size = {}
+    if (!a) return
     // בתמונות ישנות המידות הטבעיות לא נשמרו, והן נחוצות לחישוב המקום של תמונה מסובבת או ממוסגרת
     if (!a.natW || !a.natH) [size.natW, size.natH] = await ImageFigure.natSize(a.src)
-    if (view.isDestroyed || view.state.doc.nodeAt(s.pos) !== s.node) return
-    const attrs = f({ ...a, ...size })
+    const node = here()
+    if (!node) return
+    const attrs = f({ ...node.attrs, ...size })
     if (attrs) m.ImageView.setAttrs(view, s.pos, { ...size, ...attrs })
   })
 
