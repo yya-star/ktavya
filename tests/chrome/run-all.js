@@ -53,6 +53,7 @@ const SUITE = [
   S('keep2'),
   S('keep3'),
   S('find2'),
+  S('findwindow'),
   S('pinch'),
   S('exd'),
   S('exh'),
