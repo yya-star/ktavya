@@ -61,7 +61,8 @@ export const UNNUMBERED = 'table,section.titlepage,.toc,.ixblock,figure,[data-no
  * @param {Element} el @param {(x: number) => number} [colOf] הטור של מקום לרוחב המסך @returns {Line[]} */
 export function textLines(el, colOf = () => 0) {
   /** @type {Line[]} */
-  const lines = []
+  const lines = [],
+    capped = el.matches('[data-dropcap]')
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode: node =>
       node.nodeType === 3
@@ -80,15 +81,17 @@ export function textLines(el, colOf = () => 0) {
         shared = now ? Math.min(now.bottom, r.bottom) - Math.max(now.top, r.top) : 0
       // אותה שורה: רוב הגובה של הקטן משניהם משותף (ציון מוגבה, אות גדולה)
       if (now?.col === col && shared > Math.min(now.bottom - now.top, r.height) * 0.4) {
-        now.top = Math.min(now.top, r.top)
-        now.bottom = Math.max(now.bottom, r.bottom)
+        // אות פותחת גבוהה מכמה שורות: השורה הראשונה היא הטקסט שלידה, וכל שורה אחריה נספרת לחוד
+        const cap = capped && lines.length === 1 && r.height < (now.bottom - now.top) * 0.7
+        now.top = cap ? r.top : Math.min(now.top, r.top)
+        now.bottom = cap ? r.bottom : Math.max(now.bottom, r.bottom)
       } else lines.push({ top: r.top, bottom: r.bottom, col })
     }
   }
   if (lines.length) return lines
-  // פסקה ריקה היא שורה אחת
+  // פסקה ריקה היא שורה אחת; פסקה שהתצוגה הסתירה (מחיקה שלא מוצגת) אינה שורה
   const r = el.getBoundingClientRect()
-  return [{ top: r.top, bottom: r.bottom, col: colOf((r.left + r.right) / 2) }]
+  return !r.height ? [] : [{ top: r.top, bottom: r.bottom, col: colOf((r.left + r.right) / 2) }]
 }
 
 /** הטורים של מיכל על המסך: הקצה הימני והרוחב של כל טור, מימין לשמאל

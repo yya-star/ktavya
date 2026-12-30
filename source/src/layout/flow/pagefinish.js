@@ -155,9 +155,9 @@ export class PageFinish {
       put(head, 'top')
       if (num) {
         // השורה התחתונה ברוחב הגוף, כמו הכותרת העליונה
-        if (head)
-          Object.assign(num.style, { right: head.style.right, left: '', width: head.style.width, textAlign: '' })
-        else Object.assign(num.style, { right: '0', left: '', width: '100%', textAlign: '' })
+        const body = head || p.querySelector('.flow-frame'),
+          { right, width } = body ? body.style : { right: '0', width: '100%' }
+        Object.assign(num.style, { right, left: '', width, textAlign: '' })
         if (tallZones(P)) Object.assign(num.style, { top: '', bottom: bookFoot(P) * MM + 'px' })
         put(num, 'bottom')
       }

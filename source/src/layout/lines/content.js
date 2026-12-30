@@ -165,6 +165,7 @@ export async function collect(ctx, kept, pause) {
       shape,
       flat: !!more?.flat, // בעמוד משלו, בלי פירושים בצדדים
       heading: type === 'heading',
+      figure: figure?.attrs.id, // התמונה שהפסקה עוטפת, ליעדים של הפניות ושל רשימת האיורים
       keepLines: headingKeepLines(meta, node),
       keepNext: type === 'heading' || !!node.attrs.keepNext || !!more?.title,
       keep: !!node.attrs.keepTogether,

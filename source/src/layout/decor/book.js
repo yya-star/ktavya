@@ -12,21 +12,23 @@ import { LineCount, UNNUMBERED, columnsAt, columnsOf, sectionsOf, textLines } fr
 const size = v => parseFloat(v) || 0
 const at = page => +(page.dataset.page || 0)
 
-/** מידות העמוד, לפי המסגרת שלו (מקטע יכול להיות בשוליים משלו); במנוע הישן – לפי הגדרות העמוד
+/** מידות העמוד, לפי העמוד עצמו והמסגרת שלו (מקטע יכול להיות בדף או בשוליים משלו); במנוע הישן – לפי הגדרות העמוד
  * @returns {import('./draw.js').PageBox} */
 function boxOf(page, meta) {
   const g = geometry(meta, at(page)),
+    w = size(page.style.width) || g.pw,
+    h = size(page.style.height) || g.ph,
     frame = page.querySelector(':scope > .flow-frame')?.style,
     top = frame ? size(frame.top) : g.top,
     right = frame ? size(frame.right) : g.mR,
-    bottom = frame ? g.ph - top - size(frame.height) : g.bottom,
-    left = frame ? g.pw - right - size(frame.width) : g.mL,
+    bottom = frame ? h - top - size(frame.height) : g.bottom,
+    left = frame ? w - right - size(frame.width) : g.mL,
     head = page.querySelector(':scope > .phead'),
     num = page.querySelector(':scope > .pnum'),
     // מספר העמוד עומד למעלה או למטה
     above = [head?.style.top, num?.style.top].filter(Boolean).map(size)
   return {
-    ...{ w: g.pw, h: g.ph, top, right, bottom, left },
+    ...{ w, h, top, right, bottom, left },
     headTop: Math.min(top, ...above),
     footBottom: num?.style.bottom ? Math.min(bottom, size(num.style.bottom)) : bottom
   }

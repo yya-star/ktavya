@@ -68,7 +68,11 @@ export async function printBook(state, wrap, run, opts = {}) {
     return
   }
   const chosen = pages.slice(from - 1, to),
-    papers = paperRules(chosen, P, 2 * off)
+    papers = paperRules(
+      chosen.map(src => paperOf(src, P)),
+      P,
+      2 * off
+    )
   if (!opts.into) st.textContent = papers.css
   chosen.forEach((src, k) => {
     const c = src.cloneNode(true),

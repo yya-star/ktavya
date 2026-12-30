@@ -4,6 +4,7 @@
 // ולכן פועל על דפי הכתיבה, על עמודי הספר ועל מסמך Word.
 import { el } from '../../util.js'
 import { pickPages, sheetGrid, sheetsOf } from './pagepick.js'
+import { nestPage, paperRules, sheetPaper } from './papersize.js'
 
 /** @typedef {import('./pagepick.js').Pick & { per?: number, paper?: string, copies?: number, collate?: boolean,
  *   border?: boolean }} PrintPlan */
@@ -11,9 +12,8 @@ import { pickPages, sheetGrid, sheetsOf } from './pagepick.js'
 const place = style => ({ position: 'absolute', ...style })
 
 /** העמוד בתוך משבצת, מוקטן וממורכז */
-function cell(page, box, W, H, scale, border) {
-  for (const p of ['break-before', 'break-after', 'page-break-before', 'page-break-after'])
-    page.style.setProperty(p, 'auto', 'important')
+function cell(page, box, { w, h }, scale, border) {
+  nestPage(page)
   return el(
     'div',
     {
@@ -21,8 +21,8 @@ function cell(page, box, W, H, scale, border) {
       style: place({
         left: box.left + 'mm',
         top: box.top + 'mm',
-        width: W * scale + 'mm',
-        height: H * scale + 'mm',
+        width: w * scale + 'mm',
+        height: h * scale + 'mm',
         overflow: 'hidden',
         ...(border ? { outline: '0.2mm solid #777' } : {})
       })
@@ -33,8 +33,8 @@ function cell(page, box, W, H, scale, border) {
         style: place({
           left: '0',
           top: '0',
-          width: W + 'mm',
-          height: H + 'mm',
+          width: w + 'mm',
+          height: h + 'mm',
           transform: `scale(${scale})`,
           transformOrigin: 'top left'
         })
@@ -59,7 +59,17 @@ export function arrangePrint(root, plan, size) {
   const per = plan.per || 1,
     sheets = sheetsOf(picked, { per, copies: plan.copies, collate: plan.collate !== false })
   const plain = per === 1 && !plan.paper
-  const grid = sheetGrid({ W, H, per, paper: plan.paper })
+  // מקטע לרוחב: לעמוד שלו מידות אחרות, ועל דף משלו גם הדף לרוחב
+  const sizes = pages.map(page => sheetPaper(page, W, H)),
+    gridOf = ({ w, h }) => sheetGrid({ W: w, H: h, per, paper: plan.paper }),
+    grid = gridOf({ w: W, h: H }),
+    gridFor = sheet => (per === 1 ? gridOf(sizes[sheet[0] - 1]) : grid),
+    base = { w: grid.PW, h: grid.PH },
+    papers = paperRules(
+      sheets.map(gridFor).map(g => ({ w: g.PW, h: g.PH })),
+      base,
+      0
+    )
   const used = new Set()
   // לכל עמוד יש עותק אחד בעץ; עותק נוסף משוכפל
   const take = n => {
@@ -70,8 +80,8 @@ export function arrangePrint(root, plan, size) {
   }
   const lay = sheet => {
     if (plain) return take(sheet[0])
-    const { PW, PH, cols, cw, ch, gap, scale } = grid
-    return el(
+    const { PW, PH, cols, cw, ch, gap } = gridFor(sheet)
+    const out = el(
       'div',
       {
         class: 'print-nup',
@@ -89,15 +99,19 @@ export function arrangePrint(root, plan, size) {
       sheet.map((n, i) => {
         // מימין לשמאל, שורה אחרי שורה
         const col = cols - 1 - (i % cols),
-          row = Math.floor(i / cols)
-        const left = gap + col * (cw + gap) + (cw - W * scale) / 2,
-          top = gap + row * (ch + gap) + (ch - H * scale) / 2
-        return cell(take(n), { left, top }, W, H, scale, plan.border)
+          row = Math.floor(i / cols),
+          size = sizes[n - 1],
+          scale = Math.min(cw / size.w, ch / size.h)
+        const left = gap + col * (cw + gap) + (cw - size.w * scale) / 2,
+          top = gap + row * (ch + gap) + (ch - size.h * scale) / 2
+        return cell(take(n), { left, top }, size, scale, plan.border)
       })
     )
+    papers.name(out, { w: PW, h: PH })
+    return out
   }
   const out = sheets.map(lay)
-  if (m && !plain) styles[0].textContent = `@page{size:${grid.PW}mm ${grid.PH}mm;margin:0}`
+  if (m && !plain) styles[0].textContent = papers.css
   root.replaceChildren(...styles, ...out)
   return { count: out.length, W: plain ? W : grid.PW, H: plain ? H : grid.PH }
 }

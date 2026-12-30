@@ -507,6 +507,14 @@ span.pw-w.pw-inline {
 .standard-sheet .colbreak::after {
   visibility: hidden;
 }
+.standard-sheet .sectbreak,
+.standard-sheet .colbreak,
+.standard-sheet section.titlepage {
+  border-color: transparent;
+}
+.standard-sheet section.titlepage::before {
+  visibility: hidden;
+}
 /* פריסת הדפסה – כותרת רצה ומספר עמוד בדפי הכתיבה, באותו מראה ובאותו מקום כמו בעימוד הספר (layout/engine/pages.js).
    הסגנון על האלמנטים עצמם (לא לפי ההורה), כדי שהעותק שבגיליון ההדפסה ייראה אותו דבר. */
 .pw-head {
@@ -668,7 +676,7 @@ table.pw-headrep {
   gap: 8px;
 }
 .pw-num.pl.pw-zones {
-  align-self: stretch;
+  flex: 1;
   margin-inline: var(--pw-in) var(--pw-out);
 }
 .hfz {

@@ -86,6 +86,7 @@ export class Places {
       if (b.brk || b.end) continue
       for (const w of b.wrap) if (w.first) put(w.el.dataset.bid, b.key, 0)
       put(b.node.attrs.id, b.key, 0)
+      put(b.figure, b.key, 0)
       if (out.size === ids.size) break
       if (b.node.childCount) walk(b.node, b.key, 0)
     }

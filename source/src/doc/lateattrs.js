@@ -23,20 +23,26 @@ export function late(types, attrs) {
 export function slimAttrs(type, attrs) {
   const known = registry.get(type)
   if (!known || !attrs) return attrs
-  return Object.fromEntries(
-    Object.entries(attrs).filter(([name, value]) => !known.has(name) || known.get(name) !== value)
-  )
+  /** @type {Record<string, any>} */
+  const out = {}
+  for (const name in attrs) if (!known.has(name) || known.get(name) !== attrs[name]) out[name] = attrs[name]
+  return out
 }
 
-/** צומת או סימן בצורת JSON, על כל תוכנו @param {any} json @returns {any} */
+/** צומת או סימן בצורת JSON, על כל תוכנו. json – תוצאה חדשה של toJSON, והיא מתוקנת במקומה: החיבור כולו עובר כאן בכל
+ * שמירה של הטיוטה @param {any} json @returns {any} */
 export function slimJSON(json) {
-  if (Array.isArray(json)) return json.map(slimJSON)
+  if (Array.isArray(json)) {
+    for (const part of json) slimJSON(part)
+    return json
+  }
   if (!json || typeof json !== 'object' || !json.type) return json
-  const out = { ...json }
-  if (json.attrs) out.attrs = slimAttrs(json.type, json.attrs)
-  // לצומת שכל המאפיינים שלו חדשים לא היה קודם שדה attrs
-  if (json.attrs && !Object.keys(out.attrs).length) delete out.attrs
-  if (json.content) out.content = json.content.map(slimJSON)
-  if (json.marks) out.marks = json.marks.map(slimJSON)
-  return out
+  if (json.attrs) {
+    json.attrs = slimAttrs(json.type, json.attrs)
+    // לצומת שכל המאפיינים שלו חדשים לא היה קודם שדה attrs
+    if (!Object.keys(json.attrs).length) delete json.attrs
+  }
+  if (json.content) slimJSON(json.content)
+  if (json.marks) slimJSON(json.marks)
+  return json
 }

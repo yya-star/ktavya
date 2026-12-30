@@ -273,10 +273,12 @@ function planSheet(ctx, index, flowClass) {
     if (part === end.foot) {
       if (!end.num.textContent) continue
       const rect = end.num.getBoundingClientRect()
-      const label = copyForPrint(end.num)
+      const label = copyForPrint(end.num),
+        // שלושה אזורים עומדים ברשת לרוחב הטקסט, ומספר לבדו – במקום שנמדד
+        zones = label.classList.contains('pw-zones')
       Object.assign(label.style, {
         position: 'absolute',
-        display: 'block',
+        ...(zones ? { boxSizing: 'border-box', width: rect.width / ratio + 'px' } : { display: 'block' }),
         whiteSpace: 'nowrap',
         margin: '0',
         left: (rect.left - bounds.left) / ratio + 'px',

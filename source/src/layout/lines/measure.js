@@ -299,6 +299,8 @@ export class Measure {
     })
     // הזחת טאבים וצורת הפסקה נקבעות אחרי שהבלוק עומד בדף
     pieces.forEach((p, i) => blocks[i].node.isTextblock && this.typeset?.(p))
+    // וכך גם הטאבים שבתאי טבלה ובדף שער
+    fitTabs(pieces.flatMap((p, i) => (blocks[i].node.isTextblock ? [] : [...p.querySelectorAll('.blk.tabfit')])))
     const px = v => Math.max(0, parseFloat(v) || 0)
     const outers = blocks.map(b => {
       const out = []

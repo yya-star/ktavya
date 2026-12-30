@@ -9,6 +9,7 @@ import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { row } from '../dialogs/controls.js'
 import { beforeNextPrint } from './pdfprint.js'
+import { nestPage, sheetPaper } from './papersize.js'
 import { printCurrent } from './printmode.js'
 
 export const PAPERS = { a4: [297, 210], a3: [420, 297] }
@@ -81,9 +82,17 @@ export function imposeBooklet(root, o = {}) {
         })
         const pg = k ? group[k - 1] : null
         if (pg) {
-          for (const p of ['break-before', 'break-after', 'page-break-before', 'page-break-after'])
-            pg.style.setProperty(p, 'auto', 'important')
-          if (creep) pg.style.setProperty('transform', `translateX(${side ? -creep : creep}mm)`)
+          // עמוד של מקטע במידות אחרות מוקטן אל חצי הדף, ועומד במרכזו
+          const { w, h } = sheetPaper(pg, W, H),
+            fit = Math.min(W / w, H / h),
+            move = side ? -creep : creep
+          nestPage(pg)
+          if (w !== W || h !== H)
+            Object.assign(pg.style, {
+              ...{ position: 'absolute', left: (W - w * fit) / 2 + 'mm', top: (H - h * fit) / 2 + 'mm' },
+              ...{ transformOrigin: 'top left', transform: `translateX(${move}mm) scale(${fit})` }
+            })
+          else if (creep) pg.style.setProperty('transform', `translateX(${move}mm)`)
           half.append(pg)
         }
         spread.append(half)

@@ -1,0 +1,91 @@
+{
+ "tabsInCells": {
+  "אלף": true,
+  "בית": true,
+  "12.5": true
+ },
+ "tabStep": "13 מ״מ",
+ "figures": {
+  "writing": "א ב 7",
+  "lines": "א ב 7",
+  "book": "א ב 7"
+ },
+ "footZones": [
+  true,
+  true
+ ],
+ "footWide": true,
+ "sectionLine": [
+  "rgba(0, 0, 0, 0)"
+ ],
+ "lineNumbers": {
+  "all": "16 16 16",
+  "final": "10 10 10",
+  "original": "16 16 16"
+ },
+ "decor": {
+  "lines": [
+   {
+    "whole": true,
+    "centered": true
+   },
+   {
+    "whole": true,
+    "centered": true
+   }
+  ],
+  "book": [
+   {
+    "whole": true,
+    "centered": true
+   },
+   {
+    "whole": true,
+    "centered": true
+   }
+  ]
+ },
+ "arranged": {
+  "two": {
+   "whole": true,
+   "wide": "01",
+   "named": 0,
+   "sheets": [
+    "297×210"
+   ],
+   "rules": 1
+  },
+  "a5": {
+   "whole": true,
+   "wide": "01",
+   "named": 0,
+   "sheets": [
+    "148×210",
+    "210×148"
+   ],
+   "rules": 2
+  },
+  "booklet": {
+   "whole": true,
+   "wide": "01",
+   "named": 0,
+   "sheets": [
+    "297×210",
+    "297×210"
+   ],
+   "rules": 1
+  },
+  "copies": {
+   "whole": true,
+   "wide": "0101",
+   "named": 0,
+   "sheets": [
+    "148×210",
+    "210×148",
+    "148×210",
+    "210×148"
+   ],
+   "rules": 2
+  }
+ }
+}
