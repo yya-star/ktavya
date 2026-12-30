@@ -6,10 +6,6 @@ import { X } from '../../io/export/xmlesc.js' // ישירות מהמקור – �
 function stylePropsXml(st) {
   const p = ['<w:bidi/>'],
     r = []
-  if (st.align)
-    p.push(
-      `<w:jc w:val="${st.align === 'justify' ? 'both' : st.align === 'center' ? 'center' : st.align === 'left' ? 'left' : 'right'}"/>`
-    )
   const sp = []
   if (st.spaceBefore != null) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
   if (st.spaceAfter != null) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
@@ -18,11 +14,14 @@ function stylePropsXml(st) {
   if (sp.length) p.push(`<w:spacing ${sp.join(' ')}/>`)
   const size = st.size || 11,
     tw = em => Math.round(em * size * 20)
-  if (st.indent || st.firstIndent)
+  if (st.indent || st.indentEnd || st.firstIndent)
     p.push(
-      `<w:ind${st.indent ? ` w:left="${tw(st.indent)}"` : ''}${st.firstIndent > 0 ? ` w:firstLine="${tw(st.firstIndent)}"` : st.firstIndent < 0 ? ` w:hanging="${tw(-st.firstIndent)}"` : ''}/>`
+      `<w:ind${st.indent ? ` w:left="${tw(st.indent)}"` : ''}${st.indentEnd ? ` w:right="${tw(st.indentEnd)}"` : ''}${st.firstIndent > 0 ? ` w:firstLine="${tw(st.firstIndent)}"` : st.firstIndent < 0 ? ` w:hanging="${tw(-st.firstIndent)}"` : ''}/>`
     )
   if (st.ctxSpace || st.ctx) p.push('<w:contextualSpacing/>')
+  // הסגנון נכתב מימין לשמאל, ושם left הוא תחילת השורה (כמו בקריאה – alignOf ב־wordimport.js)
+  const jc = { justify: 'both', center: 'center', right: 'left', left: 'right' }[st.align]
+  if (jc) p.push(`<w:jc w:val="${jc}"/>`)
   if (st.font) r.push(`<w:rFonts w:ascii="${X(st.font)}" w:hAnsi="${X(st.font)}" w:cs="${X(st.font)}"/>`)
   if (st.bold) r.push('<w:b/><w:bCs/>')
   if (st.size) r.push(`<w:sz w:val="${Math.round(st.size * 2)}"/><w:szCs w:val="${Math.round(st.size * 2)}"/>`)

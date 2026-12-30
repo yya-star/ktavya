@@ -1,0 +1,186 @@
+/* חלונות "גבולות והצללה", "טאבים" ו"פסקה" */
+@media screen {
+  .para-borders .pb-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 16px;
+    align-items: start;
+  }
+  .para-borders .pb-sheet {
+    position: relative;
+    margin: 34px 4px 4px;
+    padding: 26px;
+    background: #fff;
+    color: #222;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .para-borders .pb-sample p {
+    margin: 0;
+    font:
+      12px/1.6 'Frank Ruhl Libre',
+      serif;
+    text-align: justify;
+  }
+  .para-borders .pb-side {
+    position: absolute;
+    padding: 0;
+    border: 1px solid #b9c2cd;
+    border-radius: 3px;
+    background: #f3f6fa;
+    cursor: pointer;
+  }
+  .para-borders .pb-side:hover,
+  .para-borders .pb-side:focus-visible {
+    border-color: #20549a;
+    background: #dfeafa;
+  }
+  .para-borders .pb-side[aria-pressed='true'] {
+    border-color: #20549a;
+    background: #7ea6d8;
+  }
+  .para-borders :is(.pb-top, .pb-bottom) {
+    inset-inline: 26px;
+    height: 14px;
+  }
+  .para-borders :is(.pb-right, .pb-left) {
+    inset-block: 26px;
+    width: 14px;
+  }
+  .para-borders .pb-top {
+    top: 5px;
+  }
+  .para-borders .pb-bottom {
+    bottom: 5px;
+  }
+  .para-borders .pb-right {
+    right: 5px;
+  }
+  .para-borders .pb-left {
+    left: 5px;
+  }
+  /* הקו שבין הפסקאות: לחצן קטן באמצע השוליים, כדי לא להסתיר את הטקסט */
+  .para-borders .pb-between {
+    left: -12px;
+    top: calc(50% - 8px);
+    width: 14px;
+    height: 16px;
+  }
+  .dlg.para-borders .frm {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .para-borders .pb-presets {
+    display: flex;
+    gap: 8px;
+  }
+  .para-borders .pb-spaces {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 6px 14px;
+  }
+  .para-borders .pb-preset[aria-pressed='true'] {
+    border-color: var(--acc);
+    box-shadow: inset 0 0 0 1px var(--acc);
+  }
+  .para-borders .pb-spaces label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .para-borders .pb-spaces input {
+    width: 50px;
+  }
+  .para-borders .frm > .hint {
+    grid-column: 1 / -1;
+  }
+}
+@media screen and (max-width: 620px) {
+  .para-borders .pb-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen {
+  .dlg.para-tabs {
+    width: min(620px, calc(100vw - 24px));
+  }
+  .para-tabs .ts-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .para-tabs .ts-stops {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+  .para-tabs label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .para-tabs input[type='number'] {
+    width: 84px;
+    padding: 5px 8px;
+    border: 1px solid var(--v-control-line, var(--line));
+    border-radius: 5px;
+    background: var(--v-surface, var(--pop));
+    color: inherit;
+  }
+  .para-tabs .ts-list {
+    width: 100%;
+    min-height: 132px;
+  }
+  .para-tabs .ts-look {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+  }
+  .para-tabs .ts-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+    margin: 0;
+    padding: 6px 12px 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+  .para-tabs .ts-group label {
+    justify-content: flex-start;
+  }
+  .para-tabs .ts-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+  }
+}
+@media screen {
+  .sort-form .sort-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sort-form .sort-key select {
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+  body.office-active .layout-paragraph .office-para-near {
+    max-width: 310px;
+    margin: auto;
+    font-size: 11px;
+    color: #8d98a5;
+  }
+}
+
+@media screen {
+  .layout-paragraph .office-para-cm {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-end: 12px;
+  }
+  .layout-paragraph .office-para-cm input[type='number'] {
+    width: 70px;
+  }
+}

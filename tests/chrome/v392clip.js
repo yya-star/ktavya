@@ -73,6 +73,7 @@ const para = {
   indentEnd: 2,
   border: 'topbottom',
   borderColor: '#224466',
+  edges: 'right=double,1.5,#224466,4',
   shade: '#ddeeff',
   tabs: '40:start:none;120:end:dot',
   lineMin: 19,

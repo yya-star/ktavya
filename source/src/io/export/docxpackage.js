@@ -2,6 +2,7 @@
 // אריזת קובץ ה־DOCX – Content_Types, קשרים, settings, core, customXml (הגדרות רושם), zip.
 import { zipSync, strToU8 } from 'fflate'
 import { X } from './xmlesc.js'
+import { tabGapXml } from './docxframe.js'
 import { HINTS_NS } from '../../doc/wordhints.js'
 
 export const KTAVYA_NS = 'urn:ktavya:meta'
@@ -38,7 +39,7 @@ export function packDocx(
     'word/styles.xml': stylesXml,
     'word/footnotes.xml': fnXml,
     'word/endnotes.xml': enXml,
-    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${pg.mirror ? '<w:mirrorMargins/>' : ''}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
+    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${pg.mirror ? '<w:mirrorMargins/>' : ''}${tabGapXml(meta)}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
     'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(meta.title)}</dc:title><dc:creator>רושם</dc:creator></cp:coreProperties>`
   }
   files['customXml/item1.xml'] =

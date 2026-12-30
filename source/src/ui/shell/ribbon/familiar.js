@@ -93,12 +93,17 @@ export const GROUPS = {
         icon: 'fl:border_all',
         short: true,
         items: [
-          'para_border_box',
           'para_border_bottom',
           'para_border_top',
-          'para_border_topbottom',
+          'para_border_right',
+          'para_border_left',
           '-',
-          'para_border_none'
+          'para_border_none',
+          'para_border_box',
+          'para_border_topbottom',
+          'para_border_between',
+          '-',
+          'borders_dialog'
         ],
         big: false
       },
@@ -117,6 +122,7 @@ export const GROUPS = {
           'move_up',
           'move_down',
           '-',
+          'tabs_dialog',
           'para_dialog'
         ],
         'h_para/עוד'

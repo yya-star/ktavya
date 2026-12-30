@@ -149,8 +149,13 @@ export const RIBBON = [
               'para_border_bottom',
               'para_border_top',
               'para_border_topbottom',
+              'para_border_right',
+              'para_border_left',
+              'para_border_between',
               '-',
-              'para_border_none'
+              'para_border_none',
+              '-',
+              'borders_dialog'
             ],
             false
           ),

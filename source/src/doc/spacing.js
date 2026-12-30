@@ -36,6 +36,32 @@ export const cleanWordSpace = v => {
   const n = Math.round(+v)
   return !v || !Number.isFinite(n) || n === 100 ? null : Math.max(WORD_SPACE[0], Math.min(WORD_SPACE[1], n))
 }
+// ריווח "יחיד" של Word הוא 1.2 מגודל הגופן. בסגנונות (lh) ובפסקאות של חיבור רושם המכפיל הוא מגודל הגופן;
+// בפסקה של מסמך Word (lineHeight) נשמר המכפיל של Word עצמו, כמו בקובץ, ולכן קריאה וכתיבה לא משנות אותו.
+export const SINGLE_LINE = 1.2
+/** כמה מגודל הגופן שווה יחידה אחת של lineHeight בפסקה @param {any} meta */
+export const lineUnit = meta => (meta?.word ? SINGLE_LINE : 1)
+/** מכפיל של Word למכפיל מגודל הגופן, ובחזרה @param {number} w */
+export const wordToLh = w => Math.round(w * SINGLE_LINE * 1000) / 1000
+/** @param {number} lh */
+export const lhToWord = lh => Math.round((lh / SINGLE_LINE) * 100) / 100
+/** גובה השורה ב־CSS: לפי הפסקה (--lhm), ואם אין – לפי הסגנון @param {number} size @param {number} lh @param {any} meta */
+export const lineCss = (size, lh, meta) =>
+  meta?.word
+    ? `line-height:calc(${size}pt * ${SINGLE_LINE} * var(--lhm, ${Math.round((lh / SINGLE_LINE) * 10000) / 10000}))`
+    : `line-height:calc(${size}pt * var(--lhm, ${lh}))`
 /** גובה שורה בנקודות, כדי לקבוע רווח בין פסקאות בשורות
  * @param {{ size?: number | null, lh?: number | null, exact?: number | null }} a */
 export const linePoints = ({ size, lh, exact }) => exact || (size || 12) * (lh || 1.4)
+
+/** ריווח השורות של פסקה לסגנון שלה @param {any} st @param {any} a מאפייני הפסקה @param {any} meta */
+export function lineToStyle(st, a, meta) {
+  const points = a.lineExact || a.lineMin
+  if (points) {
+    if (st.word) st.lineExact = points
+    else if (st.size) st.lh = Math.round((points / st.size) * 1000) / 1000
+  } else if (a.lineHeight) {
+    st.lh = Math.round(a.lineHeight * lineUnit(meta) * 1000) / 1000
+    delete st.lineExact
+  }
+}

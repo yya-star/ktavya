@@ -3,7 +3,9 @@ import { DOMSerializer } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { leadRange, leadOf, leadCss, styleOf } from '../../editor/plugins.js'
 import { ImageFigure } from '../../editor/figure.js'
-import { endTab, tabsOf, wrapTabs } from '../../doc/paraframe.js'
+import { applyJoin } from '../../doc/borderjoin.js'
+import { wrapTabs } from '../../doc/paraframe.js'
+import { tabPlan } from '../../doc/tabplan.js'
 
 // מנוע העימוד של ״רושם״
 // שיטה: גוף החיבור וכל מדור הערות מוצגים פעם אחת כ״זרם״ רציף ברוחב הטור שלהם.
@@ -223,24 +225,29 @@ export function makeSerializer(ctx) {
       return DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs))
     }
   }
-  ser = new TabSerializer(o, marks, ctx.meta)
+  ser = new ParagraphSerializer(o, marks, ctx)
   return ser
 }
 
-// פסקה עם תחנת טאב בסוף השורה – כל טאב עטוף ב־span.tabch (doc/paraframe.js)
-class TabSerializer extends DOMSerializer {
-  constructor(nodes, marks, meta) {
+// מה שתלוי בפסקה כולה ובשכנותיה: תחנות הטאב (כל טאב עטוף ב־span.tabch) ומסגרת שמשותפת לפסקאות רצופות
+class ParagraphSerializer extends DOMSerializer {
+  constructor(nodes, marks, { meta, joins }) {
     super(nodes, marks)
     this.meta = meta
+    /** @type {Map<any, import('../../doc/borderjoin.js').Join> | undefined} */
+    this.joins = joins
   }
   serializeNodeInner(node, options) {
     const dom = super.serializeNodeInner(node, options)
-    const tabs = node.isTextblock && dom.nodeType === 1 && tabsOf(node, this.meta)
-    if (tabs) {
-      const end = endTab(tabs)
-      if (end) dom.dataset.tabend = end.leader
+    if (!node.isTextblock || dom.nodeType !== 1) return dom
+    const plan = tabPlan(node, this.meta)
+    if (plan) {
+      const { stops, gap, end } = plan
+      dom.classList.add('tabfit')
+      Object.assign(dom.dataset, { stops, gap: String(gap), ...(end ? { tabend: end.leader } : {}) })
       wrapTabs(dom)
     }
+    applyJoin(dom, this.joins?.get(node))
     return dom
   }
 }

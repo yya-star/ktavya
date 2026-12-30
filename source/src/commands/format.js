@@ -15,7 +15,8 @@ import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { events } from '../ctx/events.js'
 import { BOOK_SPACING, applyBookSpacing } from '../doc/model.js'
-import { centerLast } from '../doc/docstyles.js'
+import { centerLast, HEADING_LH } from '../doc/docstyles.js'
+import { lhToWord, lineUnit, wordToLh } from '../doc/spacing.js'
 import { V, def, markActive, run } from './registry.js'
 import { spansOf } from './textrange.js'
 import { selectStyle, styleKeyOf } from '../editor/styleselect.js'
@@ -181,8 +182,8 @@ export function effective(node, key) {
   }
   if (node.type.name === 'heading') {
     const st = meta.styles.heading[node.attrs.level] || {}
-    if (key === 'align') return st.align
     if (key === 'deco') return node.attrs.deco || st.deco
+    return st[key] ?? null
   }
   return null
 }
@@ -432,7 +433,9 @@ for (const [lh, name] of [
   [1.9, 'ריווח רחב'],
   [2.3, 'ריווח כפול']
 ]) {
-  def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setParaAttrs({ lineHeight: lh }), { icon: '↕' + lh })
+  def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setLine(lhToAttr(lh)), {
+    icon: '↕' + lh
+  })
 }
 
 // ----- עיצוב בסיסי כמו ב־Word -----
@@ -445,34 +448,37 @@ export const WORD_SPACING = [
   [2.5, '2.5'],
   [3, '3.0']
 ]
-export const wordToLh = w => Math.round(w * 1.2 * 1000) / 1000
-export const lhToWord = lh => Math.round((lh / 1.2) * 100) / 100
-for (const [w, name] of WORD_SPACING) {
-  const lh = wordToLh(w)
-  def(
-    'ls_' + String(w).replace('.', '_'),
-    'ריווח שורות ' + name,
-    'פסקה',
-    () => setParaAttrs({ lineHeight: lh, lineExact: null }),
-    {
-      icon: '↕',
-      active: () => {
-        const b = curBlock()
-        return !!b && !b.attrs.lineExact && Math.abs((effective(b, 'lineHeight') || effLh(b)) - lh) < 0.01
-      }
+export { wordToLh, lhToWord }
+/** המכפיל של Word לערך של lineHeight בפסקה, ובחזרה @param {number} w */
+export const lineToAttr = w => lhToAttr(wordToLh(w))
+const lhToAttr = lh => Math.round((lh / lineUnit(docState.meta)) * 1000) / 1000
+export const attrToLine = lh => lhToWord(lh * lineUnit(docState.meta))
+/** ריווח השורות של הפסקה או של הסגנון שלה, במכפיל של Word; null – ריווח בנקודות (בדיוק או לפחות) */
+export function lineOf(b) {
+  const { lineExact, lineMin, lineHeight } = b.attrs
+  if (lineExact || lineMin) return null
+  if (lineHeight) return attrToLine(lineHeight)
+  const { heading, para } = docState.meta.styles,
+    st =
+      b.type.name === 'heading'
+        ? { lh: HEADING_LH, ...heading[b.attrs.level] }
+        : para[b.attrs.style || docState.meta.settings.defaultStyle || 'body'] || para.body
+  return st.lineExact ? null : lhToWord(st.lh || 0)
+}
+/** ריווח השורות הוא ערך אחד: בחירה במכפיל מבטלת ריווח בנקודות, ולהפך */
+export const LINE_ATTRS = { lineHeight: null, lineExact: null, lineMin: null }
+const setLine = lh => setParaAttrs({ ...LINE_ATTRS, lineHeight: lh })
+for (const [w, name] of /** @type {Array<[number, string]>} */ (WORD_SPACING)) {
+  def('ls_' + String(w).replace('.', '_'), 'ריווח שורות ' + name, 'פסקה', () => setLine(lineToAttr(w)), {
+    icon: '↕',
+    active: () => {
+      const b = curBlock(),
+        now = b && lineOf(b)
+      return now != null && Math.abs(now - w) < 0.01
     }
-  )
+  })
 }
-function effLh(b) {
-  if (b.type.name !== 'paragraph') return 0
-  const st =
-    docState.meta.styles.para[b.attrs.style || docState.meta.settings.defaultStyle || 'body'] ||
-    docState.meta.styles.para.body
-  return st.lh || 0
-}
-def('ls_style', 'ריווח שורות לפי הסגנון', 'פסקה', () => setParaAttrs({ lineHeight: null, lineExact: null }), {
-  icon: '↕'
-})
+def('ls_style', 'ריווח שורות לפי הסגנון', 'פסקה', () => setLine(null), { icon: '↕' })
 def('ls_options', 'אפשרויות ריווח שורות ופסקה…', 'פסקה', () => services.ui.paraDialog(), { icon: '↕¶' })
 // רווח לפני/אחרי פסקה – הוספה או הסרה (כמו "הוסף רווח לפני פסקה" ב־Word)
 const SPACE_STEP = 6
@@ -617,6 +623,7 @@ def(
     userPrefs.prefs.showMarks = !userPrefs.prefs.showMarks
     userPrefs.savePrefs()
     document.body.classList.toggle('show-marks', !!userPrefs.prefs.showMarks)
+    events.emit('marks')
     return true
   },
   { icon: '¶', active: () => !!userPrefs.prefs?.showMarks }
@@ -634,7 +641,8 @@ export const DIRECT_PARA_KEYS = [
   'spaceAfter',
   'wordSpace',
   'lineHeight',
-  'lineExact'
+  'lineExact',
+  'lineMin'
 ]
 export function setStyle(styleId) {
   remember(() => setStyle(styleId))

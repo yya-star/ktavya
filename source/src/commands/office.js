@@ -1,10 +1,11 @@
 // Registration only. Keep existing command IDs and the public entry point.
-export * from './text.js'
+export * from './sort.js'
 export * from './dateTime.js'
 export * from './pageSize.js'
 export * from './tables.js'
 export * from './references.js'
 export * from './paragraphMetrics.js'
+export * from './paraborders.js'
 export * from './tablelook.js'
 export * from './typing.js'
 export * from './textfx.js'

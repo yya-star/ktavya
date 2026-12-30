@@ -1,3 +1,5 @@
+import { fitTabsIn, tabRules } from './tabfit.js'
+
 // A float with a rectangular exclusion on line two only.
 // the exclusion starts at 1.5lh (mid line two), not at 1lh. A note marker in another font makes line one
 // slightly taller than 1lh; with a cut at exactly 1lh line one entered the exclusion, was pushed inward, and the
@@ -94,35 +96,6 @@ export function measureIndent(p, apply = true) {
   if (apply) p.style.setProperty('--ky-indent', width + 'px')
   return width
 }
-// תחנת טאב בסוף השורה (תוכן עניינים, מפתח). הפסקה רגילה (לא flex, שבה בפסקה של כמה שורות
-// המספר שאחרי הטאב נדבק לשורה הראשונה), והמוליך (span.tabch.last, inline-block)
-// מקבל רוחב מחושב: מסוף הטקסט שלפניו ועד שהטקסט שאחריו מגיע בדיוק לסוף השורה. מודדים כשהרוחב שלו 0.
-// אם אין מקום (הטקסט שאחרי לא נכנס בשורה) – רוחב 0, והטקסט יורד לשורה הבאה כרגיל.
-export function endTabWidth(p, tab) {
-  const cs = getComputedStyle(p),
-    rect = p.getBoundingClientRect(),
-    zoom = rect.width / (parseFloat(cs.width) || rect.width) || 1
-  const pad = k => (parseFloat(cs['padding' + k]) || 0) + (parseFloat(cs['border' + k + 'Width']) || 0)
-  const rtl = cs.direction === 'rtl',
-    tr = tab.getBoundingClientRect()
-  const r = document.createRange()
-  r.setStartAfter(tab)
-  r.setEnd(p, p.childNodes.length)
-  const rs = [...r.getClientRects()].filter(x => x.width > 0 && x.height > 0)
-  const mid = (tr.top + tr.bottom) / 2
-  if (rs.some(x => x.bottom < mid || x.top > mid + (parseFloat(cs.lineHeight) || 16) * zoom * 0.5)) return 0 // הטקסט שאחרי כבר לא באותה שורה
-  const trail = rs.length ? Math.max(...rs.map(x => x.right)) - Math.min(...rs.map(x => x.left)) : 0
-  const room = rtl ? tr.left - (rect.left + pad('Left') * zoom) : rect.right - pad('Right') * zoom - tr.right
-  return Math.max(0, Math.floor((room - trail) / zoom - 6))
-}
-function fitEndTabs(root) {
-  const tabs = [...root.querySelectorAll('.blk[data-tabend] .tabch.last')]
-  for (const t of tabs) t.style.width = '0px'
-  const ws = tabs.map(t => endTabWidth(t.closest('.blk'), t))
-  tabs.forEach((t, i) => {
-    t.style.width = ws[i] + 'px'
-  })
-}
 export function installTypography(app) {
   let frame = 0
   const style = document.createElement('style')
@@ -135,10 +108,14 @@ export function installTypography(app) {
   // בחיבור גדול כל הקשה מפעילה את המדידה: פסקה שתחילתה ורוחבה לא השתנו שומרת את המידה הקודמת.
   // שינוי עיצוב, לשונית או גודל החלון – מדידה מחדש של הכל
   const seen = new Map()
+  let tabSeen = new Map() // מזהה פסקה ← רוחבי הטאבים שלה
   let docOnly = false
   function update() {
     frame = 0
-    if (!docOnly) seen.clear()
+    if (!docOnly) {
+      seen.clear()
+      for (const t of tabSeen.values()) t.node = null
+    }
     docOnly = false
     // פסקה בחיבור – לפי הצומת שלה (כל שינוי בתוכן או בעיצוב יוצר צומת חדש); אחרת – לפי הטקסט
     const nodes = new Map()
@@ -166,27 +143,26 @@ export function installTypography(app) {
     }
     const css = rules.join('\n')
     if (style.textContent !== css) style.textContent = css
-    // מוליך לסוף השורה בעורך – כלל CSS לכל פסקה (לא נוגעים ב־DOM של ProseMirror)
-    const tabPs = [...document.querySelectorAll('.paper .blk[data-tabend],.note-editor .blk[data-tabend]')].filter(
-      p => p.dataset.bid && p.getClientRects().length
-    )
-    if (tabPs.length || tabStyle.textContent) {
-      tabStyle.textContent = ''
-      const tr = tabPs
-        .map(p => {
-          const t = p.querySelector('.tabch.last')
-          return t
-            ? '.ProseMirror .blk[data-bid="' +
-                CSS.escape(p.dataset.bid) +
-                '"][data-tabend] .tabch.last{width:' +
-                endTabWidth(p, t) +
-                'px}'
-            : ''
-        })
-        .filter(Boolean)
-        .join('\n')
-      tabStyle.textContent = tr
+    // הטאבים בעורך: כלל CSS לכל טאב (לא נוגעים ב־DOM של ProseMirror). פסקה שלא השתנתה שומרת את הכללים שלה
+    const tabs = new Map()
+    const missing = /** @type {HTMLElement[]} */ ([])
+    for (const p of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.paper .blk.tabfit'))) {
+      const { bid } = p.dataset
+      if (!bid || tabs.has(bid)) continue
+      const node = nodes.get(bid),
+        width = p.clientWidth,
+        was = tabSeen.get(bid)
+      // פסקה שאינה מוצגת, ופסקה שלא השתנתה
+      if (was && (!width || (node && was.node === node && was.width === width))) tabs.set(bid, was)
+      else if (width) {
+        tabs.set(bid, { node, width, rule: '' })
+        missing.push(p)
+      }
     }
+    tabRules(missing).forEach((rule, i) => (tabs.get(missing[i].dataset.bid).rule = rule))
+    tabSeen = tabs
+    const tabCss = [...tabs.values()].map(t => t.rule).join('\n')
+    if (tabStyle.textContent !== tabCss) tabStyle.textContent = tabCss
   }
   function schedule() {
     docOnly = false
@@ -289,7 +265,7 @@ export function measureGoblet(p, opts = {}) {
   return 0
 }
 export function typeset(root) {
-  fitEndTabs(root.matches?.('.blk[data-tabend]') ? root.parentNode || root : root)
+  fitTabsIn(root)
   for (const p of root.querySelectorAll('.smart-indent')) {
     p.classList.remove('one-line')
     measureIndent(p)

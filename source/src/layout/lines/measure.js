@@ -5,6 +5,7 @@ import { make } from './content.js'
 import { Style } from './widths.js'
 import { notSupported } from './support.js'
 import { wrapped, readRows } from './blocks.js'
+import { fitTabs } from '../tabfit.js'
 import { shapedLines, figureBox, capBox } from './shape.js'
 
 // הדפדפן מעגל רוחב ל־1/64 פיקסל
@@ -78,6 +79,7 @@ export class Measure {
       }
     }
     const flowing = blocks.filter(b => !b.solid)
+    this.fitTabs(flowing)
     for (const b of flowing) this.scan(b)
     this.readStyles()
     for (const b of flowing) {
@@ -101,6 +103,19 @@ export class Measure {
       if (b.keep && b.lines.reduce((height, line) => height + line.h, b.padTop + b.padBottom) > this.pageHeight)
         b.keep = false
     }
+  }
+
+  /** פסקאות עם טאבים: הרוחב של כל טאב נקבע כשהפסקה עומדת בטור, ומכאן הוא רכיב ברוחב קבוע */
+  fitTabs(blocks) {
+    const tabbed = blocks.filter(b => b.el.classList.contains('tabfit'))
+    const pieces = tabbed.map(b => {
+      const piece = make('div', 'flow-piece')
+      piece.append(wrapped(b.wrap || [], b.el))
+      this.host.append(piece)
+      return piece
+    })
+    fitTabs(tabbed.map(b => b.el))
+    for (const p of pieces) p.remove()
   }
 
   // המרווח שמעל הבלוק ומתחתיו. העוטף שהוא פותח או סוגר (רשימה, ציטוט) רק משלים את המרווח שלו, כמו שוליים מתלכדים
@@ -149,13 +164,14 @@ export class Measure {
             if (!atom) pos += atoms.shift() || 0
             continue
           }
-          // תמונה או תיבה בתוך השורה: תו אחד, ברוחב שלה
-          if (!atom && n.classList.contains('word-object')) {
+          // תמונה, תיבה או טאב שכבר נמדד בתוך השורה: תו אחד, ברוחב שלו
+          const tab = n.classList.contains('tabch')
+          if (!atom && (tab || n.classList.contains('word-object'))) {
             const style = this.styleOf(b, parent, key + '#' + this.styles.size)
             style.obj = n
             runs.push({ n, start: text.length, len: 1, style, pos, atom: true })
             text += '\ufffc'
-            pos += atoms.shift() || 0
+            pos += tab ? 1 : atoms.shift() || 0
             continue
           }
           const own = !atom && INLINE_ATOMS.some(c => n.classList.contains(c)),

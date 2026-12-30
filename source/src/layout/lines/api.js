@@ -24,6 +24,7 @@ import { unsupported, notSupported, hasSides } from './support.js'
 import { SideNotes } from './side.js'
 import { PageWindow, startAt } from './window.js'
 import { tocLevel } from '../../doc/outlinelevel.js'
+import { borderJoins } from '../../doc/borderjoin.js'
 import { collectIndex } from '../../doc/indexdata.js'
 
 const COL_GAP = 4 * MM // .flow-ncols
@@ -91,6 +92,7 @@ export async function layoutLines(doc, meta, root, opts) {
     runIn: opts.runIn,
     lineAtoms: opts.lineAtoms,
     refs: kept.refs,
+    joins: borderJoins(doc, meta),
     tocKey: JSON.stringify(toc),
     ixKey: JSON.stringify(index),
     ser: null
@@ -108,6 +110,7 @@ export async function layoutLines(doc, meta, root, opts) {
         headings: [],
         tocEntries: toc,
         ixData: index,
+        joins: ctx.joins,
         secOf: id => sectionFor.get(id),
         sys
       })

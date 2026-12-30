@@ -35,6 +35,7 @@ import { styleSelectPlugin } from './styleselect.js'
 import { navHistoryPlugin } from './navhistory.js'
 import { refsPlugin } from './xref.js'
 import { tabStopsPlugin } from './tabstops.js'
+import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
 import { commentsPlugin } from './comments.js'
@@ -77,6 +78,7 @@ export class DocumentEditor {
       navHistoryPlugin,
       refsPlugin,
       tabStopsPlugin,
+      borderJoinPlugin,
       commentsPlugin,
       styleSelectPlugin, // בחירה לפי סגנון
       typingAlignPlugin, // שורה אחרונה במרכז – לא בזמן ההקלדה (editor/paracarry.js)

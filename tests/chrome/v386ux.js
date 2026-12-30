@@ -71,7 +71,7 @@ before.value = '9'
 before.dispatchEvent(new Event('input', { bubbles: true }))
 o.preview = q('.office-para-preview').style.paddingBlockStart === '9pt'
 key(q('.layout-paragraph .tab2'), 'ArrowLeft')
-o.tabs = q('.layout-paragraph .tab2.active').textContent === 'גופן ועיצוב'
+o.tabs = q('.layout-paragraph .tab2.active').textContent === 'מעברי שורה ועמוד'
 q('.layout-paragraph .dlg-x').click()
 await wait()
 o.cancel = !app.view.state.doc.firstChild.attrs.spaceBefore

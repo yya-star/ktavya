@@ -5,6 +5,7 @@ import { elem, boundaries, isNested } from './stream.js'
 import { Bidi } from '../../editor/bidi.js'
 import { sideConf, noteSide, styleSide, decorateRule, ruleStyle } from '../../doc/notelook.js'
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
+import { applyJoin } from '../../doc/borderjoin.js'
 import { headingStart } from '../../doc/pagerules.js'
 import { spacingCss } from '../../doc/spacing.js'
 
@@ -151,7 +152,9 @@ export class FlowRecords {
     }
     const nested = isNested(n) && (from > 0 || to < max)
     if (nested) src = n.type.create(n.attrs, n.content.cut(from, to), n.marks)
-    const el = this.ser.serializeNode(src)
+    const { ser } = this,
+      el = ser.serializeNode(src)
+    if (src !== n) applyJoin(el, ser.joins?.get(n), { start: !from, end: to >= max })
     if (nested) this.openEnds(el, n, from, to, max)
     if (n.type.name === 'table' && from > 0) el.classList?.add('table-cont')
     if (el.classList.contains('i2')) {

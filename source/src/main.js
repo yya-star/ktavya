@@ -11,6 +11,7 @@ import * as F from './io/fileops.js'
 import { handleKey } from './commands.js'
 import { installLineBox } from './editor/linebox.js'
 import { installTypography } from './layout/typography.js'
+import { installMarks } from './editor/marksview.js'
 import { PasteFilters } from './editor/paste.js'
 import { DocumentEditor } from './editor/document.js'
 import { quickNotesBar } from './ui/notes/quicknotes.js'
@@ -146,6 +147,7 @@ class KtavYadApp {
     step('zoom', () => this.ws.installZoomGestures())
     step('linebox', () => installLineBox(app))
     step('typography', () => installTypography(app))
+    step('marks', () => installMarks())
     step('narrow', () => narrowStart()) // חלון צר: ברירת מחדל לפתיחה (ui/shell/narrow.js)
     step('layout', () => this.ws.applyLayout())
     new Startup(prevRun)

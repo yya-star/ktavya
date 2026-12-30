@@ -8,6 +8,8 @@ import { sha256 } from './content.js'
 import { DOMParser as PMDOMParser, DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
+import { wordToLh } from '../../doc/spacing.js'
+import { TAB_GAP } from '../../doc/tabplan.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
@@ -119,6 +121,8 @@ export async function convertWord(tab = docState.tab) {
   meta.settings.pwTitles = true
   const tr = tab.state.tr
   tab.state.doc.descendants((n, pos) => {
+    // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
+    if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
     if (n.type.name === 'word_object' && !n.attrs.grid) {
       const at = tr.mapping.map(pos),
         label = n.attrs.label || 'תמונה'
@@ -224,7 +228,11 @@ export async function openFile(file, handle = null) {
 }
 
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
-export function metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks, comments, textStyles }, keepPage) {
+export function metaFromDocx(
+  name,
+  { systems, ktMeta, page, tabStop, footCols, bookmarks, comments, textStyles },
+  keepPage
+) {
   const meta = newDocMeta(name)
   if (ktMeta) {
     for (const k of ['styles', 'layout', 'layouts', 'settings', 'profiles', 'profile'])
@@ -234,6 +242,9 @@ export function metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks,
   }
   if (textStyles && Object.keys(textStyles).length) meta.styles.wchars = { ...meta.styles.wchars, ...textStyles }
   if (systems?.length) meta.systems = systems
+  // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
+  if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
+  else if (tabStop) meta.settings.tabStop = tabStop
   if (bookmarks) meta.settings.bookmarks = bookmarks // סימניות מ־Word (המזהים של הבלוקים חדשים בכל ייבוא)
   if (meta.settings.comments || comments) meta.settings.comments = comments || [] // ההערות כפי שהן בקובץ Word (מה שנמחק שם – נמחק)
   if (!meta.layout?.sections || !meta.layout.page) meta.layout = newDocMeta(name).layout
@@ -267,6 +278,7 @@ function previewDocx(
     warnings,
     title: docTitle,
     page,
+    tabStop,
     footCols,
     systems,
     ktMeta,
@@ -354,7 +366,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, footCols, bookmarks, comments, textStyles },
+          { systems, ktMeta, page, tabStop, footCols, bookmarks, comments, textStyles },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc

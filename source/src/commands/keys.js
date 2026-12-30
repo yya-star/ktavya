@@ -32,6 +32,8 @@ export const OFFICE_KEYS = {
   h3: ['Mod-Alt-3'], // Word: Ctrl+Alt+1/2/3 – כותרות
   list_bullet: ['Mod-Shift-l'], // Word: Ctrl+Shift+L – תבליטים
   print_preview: ['Mod-F2'], // Word: Ctrl+F2
+  move_up: ['Alt-Shift-ArrowUp'],
+  move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
   mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
   query: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה (אצלנו: סימון טעון בירור)

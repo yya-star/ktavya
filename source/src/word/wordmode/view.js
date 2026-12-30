@@ -5,6 +5,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { gematria } from '../../util.js'
 import { cssFont } from '../../doc/schema.js'
+import { lineCss } from '../../doc/spacing.js'
 import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
 
@@ -39,7 +40,6 @@ export const WORD_OFF = new Set([
   'pw_titles',
   'heading_gallery',
   'heading_nonum',
-  'pl_break',
   'pl_lock',
   'pl_unlock',
   'pl_nudge',
@@ -51,8 +51,6 @@ export const WORD_OFF = new Set([
   'pl_fit_more',
   'pl_clear',
   'pl_clear_all',
-  'pl_keep',
-  'pl_keepnext',
   'indent2',
   'last_center',
   'lead_more',
@@ -99,6 +97,7 @@ export function wordMeta(name, result) {
   if (result.page) Object.assign(meta.layout.page, result.page)
   Object.assign(meta.layout.page, { header: false, pageNum: 'none' })
   if (result.footCols > 1) meta.settings.footCols = result.footCols
+  meta.settings.tabStop = result.tabStop
   const fc = result.firstCols
   if (fc?.cols > 1) {
     meta.layout.body.columns = fc.cols
@@ -265,7 +264,7 @@ export function wordCSS(meta, scope) {
     const r = [
       `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${st.size}pt`,
-      st.lineExact ? `line-height:${st.lineExact}pt` : `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`,
+      st.lineExact ? `line-height:${st.lineExact}pt` : lineCss(st.size, st.lh, meta),
       `text-align:${st.align || 'justify'}`,
       `margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`,
       `font-weight:${st.bold ? 700 : 400}`,

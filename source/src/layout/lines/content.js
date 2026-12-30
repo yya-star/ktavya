@@ -3,12 +3,13 @@ import { MM } from '../../util.js'
 import { leadRange, listLabels } from '../../editor/plugins.js'
 import { Bidi } from '../../editor/bidi.js'
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
+import { applyJoin } from '../../doc/borderjoin.js'
 import { headingStart, headingKeepLines } from '../../doc/pagerules.js'
 import { bookColsFor, applySection } from '../../doc/sections.js'
 import { ruleStyle, decorateRule, styleSide, markSettings } from '../../doc/notelook.js'
 import { spacingCss, stripPoints } from '../../doc/spacing.js'
 import { groupsOf } from '../../doc/notegroups.js'
-import { endTab, tabsOf } from '../../doc/paraframe.js'
+import { tabPlan } from '../../doc/tabplan.js'
 import { leaves, rowsOf, splitIndex } from './blocks.js'
 import { hasSides } from './support.js'
 
@@ -73,6 +74,8 @@ export async function collect(ctx, kept, pause) {
       colStart,
       !!near?.top,
       !!near?.bottom,
+      ctx.joins.get(node)?.above,
+      ctx.joins.get(node)?.below,
       num.heads.get(id),
       num.paras.get(id),
       num.drops.get(id),
@@ -128,7 +131,7 @@ export async function collect(ctx, kept, pause) {
         !node.content.size ||
         // A marker-only paragraph has model positions but no printable line to split.
         (ctx.lineAtoms && !el.textContent && !el.querySelector('br, .word-object')) ||
-        (!long && !!endTab(tabsOf(node, meta)) && node.textContent.includes('\t')),
+        (!long && !!tabPlan(node, meta)?.end),
       shape = solid
         ? null
         : shapeOf({
@@ -139,6 +142,7 @@ export async function collect(ctx, kept, pause) {
             goblet: attrs.ending === 'goblet',
             figure: pic
           })
+    if (source !== node) applyJoin(el, ctx.joins.get(node))
     if (first) {
       el.dataset.dropcap = String(opener)
       // האות עומדת בתחילת הטור, גם בפסקה שהשורה הראשונה שלה מוזחת
@@ -287,7 +291,10 @@ export async function collect(ctx, kept, pause) {
       return
     }
     const band = bandOf(cols, set)
-    for (const { node, wrap } of partsOf(block, pos)) add(node, wrap, band)
+    for (const { node, wrap } of partsOf(block, pos)) {
+      if (node !== block && node.attrs.breakBefore) breakPage() // פריט ברשימה שמתחיל עמוד חדש
+      add(node, wrap, band)
+    }
   }
   const until = range?.to ?? doc.childCount
   for (let i = 0, pos = 0; i < until; i++) {

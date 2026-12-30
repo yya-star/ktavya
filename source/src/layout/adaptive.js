@@ -20,6 +20,7 @@ import { ImageFigure } from '../editor/figure.js'
 import { justifyPages } from './justify.js'
 import { fillRefPages } from './refpages.js'
 import { collectIndex } from '../doc/indexdata.js'
+import { borderJoins } from '../doc/borderjoin.js'
 
 const hasNode = (doc, name) => {
   let f = false
@@ -56,6 +57,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
     headings: [],
     tocEntries,
     ixData: hasNode(doc, 'index_block') ? collectIndex(doc, meta) : [],
+    joins: borderJoins(doc, meta),
     secOf: id => sectionFor.get(id),
     sys
   })

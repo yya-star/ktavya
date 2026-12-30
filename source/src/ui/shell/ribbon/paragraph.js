@@ -14,6 +14,7 @@ import {
 } from '../../../commands/paragraphMetrics.js'
 import { effNum } from '../../../word/wordlists.js'
 import { menu } from '../../dom.js'
+import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
 
 const keepSelection = e => e.preventDefault()
 const icon = body =>
@@ -85,18 +86,16 @@ const hierarchy = () => [
   command('list_restart')
 ]
 function shadeMenu(refresh) {
+  const shade = color => {
+    chooseShading(color)
+    refresh()
+  }
   return [
     command('para_shade_clear', 'ללא הצללה'),
     '-',
-    ...swatches.map(([color, label]) => ({
-      color,
-      label,
-      swatch: true,
-      run: () => {
-        chooseShading(color)
-        refresh()
-      }
-    }))
+    ...swatches.map(([color, label]) => ({ color, label, swatch: true, run: () => shade(color) })),
+    '-',
+    { label: MORE_COLORS, run: () => pickColor(MORE_COLORS, shadingColor(), shade) }
   ]
 }
 

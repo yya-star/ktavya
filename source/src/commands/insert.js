@@ -10,6 +10,7 @@ import { gotoNote, closeNote } from '../editor/notes.js'
 import { newId } from '../util.js'
 import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
 import { V, def, run } from './registry.js'
+import { insertBlock, insertBreak } from './breaks.js'
 import { stillSelected } from './transaction.js'
 import { switchNoteOpen, noteOpenPref } from '../ui/shell/docview.js'
 import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
@@ -112,23 +113,8 @@ function toggleList(type, attrs) {
 }
 
 // ----- הוספה -----
-export function insertBlock(node) {
-  const v = docState.view
-  const { state } = v
-  const $t = state.selection.$to
-  // כשבלוק שלם מסומן (למשל מעבר מקטע) הבחירה מסתיימת ברמת המסמך, ו־after(1) נכשל – מוסיפים במקום הזה
-  const pos = $t.depth ? $t.after(1) : $t.pos
-  const tr = state.tr.insert(pos, node)
-  if (node.isAtom) {
-    const after = pos + node.nodeSize
-    if (!tr.doc.resolve(after).nodeAfter?.isTextblock) tr.insert(after, schema.nodes.paragraph.create())
-    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(after + 1, tr.doc.content.size))))
-  }
-  v.dispatch(tr.scrollIntoView())
-  v.focus()
-  return true
-}
-def('page_break', 'מעבר עמוד', 'הוספה', () => insertBlock(schema.nodes.page_break.create({ id: newId() })), {
+export { insertBlock }
+def('page_break', 'מעבר עמוד', 'הוספה', () => insertBreak('page_break'), {
   key: 'Mod-Enter',
   icon: '⤓עמ׳'
 })
@@ -164,7 +150,7 @@ def(
   },
   { icon: '§✎' }
 )
-def('column_break', 'מעבר טור', 'הוספה', () => insertBlock(schema.nodes.column_break.create({ id: newId() })), {
+def('column_break', 'מעבר טור', 'הוספה', () => insertBreak('column_break'), {
   key: 'Mod-Shift-Enter',
   icon: '⫼',
   desc: 'הטקסט שאחרי ממשיך בטור הבא (בגוף של טור אחד – בעמוד הבא)'
@@ -425,10 +411,7 @@ for (const [k, n, ic] of TITLE_LOOKS)
   })
 // ליטוש עמוד
 const PL = f => () => import('../ui/pages/polish.js').then(m => f(m.Polish))
-const plActive = k => st => {
-  const $f = st.selection.$from
-  return $f.depth >= 1 && !!$f.node(1).attrs[k]
-}
+const plActive = k => st => !!st.selection.$from.parent.attrs[k]
 def(
   'pl_break',
   'התחלה בעמוד חדש',
@@ -436,10 +419,7 @@ def(
   PL(P => P.toggle('breakBefore', 'page')),
   {
     icon: '⤒',
-    active: st => {
-      const $f = st.selection.$from
-      return $f.depth >= 1 && $f.node(1).attrs.breakBefore === 'page'
-    }
+    active: st => st.selection.$from.parent.attrs.breakBefore === 'page'
   }
 )
 def(

@@ -1,4 +1,4 @@
-// כפתור הגבולות לפסקה (כמו ב־Word): הפקודה קובעת border, מסומנת כפעילה, נכנסת ל־w:pBdr בייצוא וחוזרת בקריאה
+// כפתור הגבולות לפסקה (כמו ב־Word): הפקודה קובעת צד ב־edges (doc/paraborders.js), מסומנת כפעילה, נכנסת ל־w:pBdr בייצוא וחוזרת בקריאה
 const { app } = await import('ky/src/ctx.js')
 const { runCommand, commands } = await import('ky/src/commands.js')
 const { example } = await import('ky/src/doc/examples.js')
@@ -17,7 +17,12 @@ v.state.doc.descendants((n, p) => {
   return pos == null
 })
 v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, pos)))
-const border = () => v.state.selection.$from.parent.attrs.border ?? null
+const sides = attrs =>
+  (attrs.edges || '')
+    .split('|')
+    .map(x => x.split('=')[0])
+    .join() || null
+const border = () => sides(v.state.selection.$from.parent.attrs)
 const o = {}
 runCommand('para_border_bottom')
 o.bottom = border()
@@ -28,7 +33,7 @@ o.pBdr = /<w:pBdr><w:bottom /.test(xml)
 const back = await readDocx(bytes.buffer)
 o.readBack = []
 back.doc.descendants(n => {
-  if (n.attrs?.border) o.readBack.push(n.attrs.border)
+  if (n.attrs?.edges) o.readBack.push(sides(n.attrs))
 })
 runCommand('para_border_none')
 o.none = border()

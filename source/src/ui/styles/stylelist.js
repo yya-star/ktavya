@@ -8,6 +8,7 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { cssFont } from '../../doc/schema.js'
+import { lineToStyle } from '../../doc/spacing.js'
 import { promptDlg } from '../dom.js'
 
 const WORD_NAMES = {
@@ -197,12 +198,11 @@ export async function newStyleFromPara() {
     firstIndent: 'firstIndent',
     spaceBefore: 'spaceBefore',
     spaceAfter: 'spaceAfter',
-    lineHeight: 'lh',
-    lineExact: 'lineExact',
     font: 'font',
     size: 'size'
   }
   for (const [k, sk] of Object.entries(map)) if (a[k] != null) st[sk] = a[k]
+  lineToStyle(st, a, docState.meta)
   // גופן וגודל שהוחלו על כל הטקסט בפסקה (סימני font/size) עוברים לסגנון
   const marks = []
   node.forEach(t => {
@@ -230,7 +230,7 @@ export async function newStyleFromPara() {
   S.para[id] = st
   // הפסקה מקבלת את הסגנון החדש בלי החריגות המקומיות
   const na = { ...a }
-  for (const k of Object.keys(map)) if (k in na) na[k] = null
+  for (const k of [...Object.keys(map), 'lineHeight', 'lineExact', 'lineMin']) if (k in na) na[k] = null
   const tr = v.state.tr
   if (node.type.name === 'paragraph') tr.setNodeMarkup(pos, null, { ...na, style: id })
   else tr.setNodeMarkup(pos, v.state.schema.nodes.paragraph, { id: a.id, style: id })

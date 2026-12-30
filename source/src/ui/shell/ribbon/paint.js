@@ -4,7 +4,7 @@ import { el } from '../../../util.js'
 import { removeMarkType, setMarkAttr } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { menu } from '../../dom.js'
-import { pickColor } from '../../dialogs/pickcolor.js'
+import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
 import { uiIcon } from '../../icons.js'
 import { splitButton } from './splitbutton.js'
 
@@ -72,9 +72,9 @@ export function paintButton(kind) {
     ...(document.body.classList.contains('office-active')
       ? [
           {
-            label: 'צבעים נוספים…',
+            label: MORE_COLORS,
             run: () =>
-              pickColor('צבעים נוספים…', spec.now, color => {
+              pickColor(MORE_COLORS, spec.now, color => {
                 spec.now = color
                 show()
                 setMarkAttr(spec.mark, { color })

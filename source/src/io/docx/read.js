@@ -11,8 +11,9 @@ import { wordContext, nodeSig } from '../../word/wordimport.js'
 import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
-import { readFrame } from './frame.js'
+import { readFrame, twipsToMm } from './frame.js'
 import { readHighlight } from '../highlight.js'
+import { TAB_GAP } from '../../doc/tabplan.js'
 import {
   MATH_NS,
   attr,
@@ -581,6 +582,7 @@ export async function readDocx(buffer, opts = {}) {
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
   const page = sect ? pageGeometry(sect, warnings, mirror) : null
+  const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
   if (addedSystems.length)
     warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
   if (W) WR.finish()
@@ -591,6 +593,7 @@ export async function readDocx(buffer, opts = {}) {
     warnings: [...warnings],
     title,
     page,
+    tabStop,
     footCols,
     systems,
     ktMeta,

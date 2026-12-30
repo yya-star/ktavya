@@ -1,7 +1,6 @@
 // עריכה, יישום (קובץ, תצוגה) ועלון
 import { selectAll as pmSelectAll } from 'prosemirror-commands'
 import { undo, redo } from 'prosemirror-history'
-import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
@@ -13,33 +12,6 @@ import { def, run } from './registry.js'
 def('undo', 'ביטול', 'עריכה', () => undo(docState.view.state, docState.view.dispatch), { key: 'Mod-z', icon: '↶' })
 def('redo', 'ביצוע מחדש', 'עריכה', () => redo(docState.view.state, docState.view.dispatch), { key: 'Mod-y', icon: '↷' })
 def('select_all', 'בחירת הכול', 'עריכה', run(pmSelectAll), { icon: '⬚' })
-def('move_up', 'העברת פסקה למעלה (עם הערותיה)', 'עריכה', () => moveBlock(-1), { key: 'Alt-ArrowUp', icon: '⇡¶' })
-def('move_down', 'העברת פסקה למטה (עם הערותיה)', 'עריכה', () => moveBlock(1), { key: 'Alt-ArrowDown', icon: '⇣¶' })
-function moveBlock(dir) {
-  const v = docState.view
-  const { state } = v
-  const $f = state.selection.$from
-  if ($f.depth < 1) return false
-  const idx = $f.index(0)
-  const doc = state.doc
-  const other = idx + dir
-  if (other < 0 || other >= doc.childCount) return true
-  const start = $f.before(1),
-    node = doc.child(idx)
-  const off = state.selection.from - start
-  let tr = state.tr.delete(start, start + node.nodeSize)
-  let insertAt
-  if (dir < 0) {
-    insertAt = start - doc.child(other).nodeSize
-  } else {
-    insertAt = start + doc.child(other).nodeSize
-  }
-  tr = tr.insert(insertAt, node)
-  tr.setSelection(TextSelection.near(tr.doc.resolve(insertAt + off)))
-  tr.setMeta('explicitDelete', true)
-  v.dispatch(tr.scrollIntoView())
-  return true
-}
 
 // ----- יישום -----
 def('palette', 'פלטת פקודות', 'יישום', () => services.ui.palette(), { key: 'F2', icon: '⌘' })

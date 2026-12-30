@@ -81,7 +81,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       style: key,
       align: d.jc ? WM.alignOf(d.jc, bidi) : null,
       dir: !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null,
-      ...readFrame(props, bidi),
+      ...readFrame(props, bidi, 240, true),
       indentEnd: d.ind_end != null ? em(d.ind_end) : null,
       indent: d.ind_start != null ? em(d.ind_start) : null,
       firstIndent: d.first != null ? em(d.first) : d.hang != null ? -em(d.hang) : null,

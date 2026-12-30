@@ -4,7 +4,7 @@ import { cssFont } from './schema.js'
 import { wordCSS } from '../word/wordmode.js'
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
-import { spacingCss } from './spacing.js'
+import { lineCss, spacingCss } from './spacing.js'
 
 /** ריווח השורות של כותרת שלא נקבע לה בסגנון */
 export const HEADING_LH = 1.35
@@ -44,7 +44,7 @@ export function docCSS(meta, scope = '.ky-doc') {
     const r = [
       `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${st.size}pt`,
-      `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`
+      lineCss(st.size, st.lh, meta)
     ]
     if (st.align) r.push(`text-align:${st.align}`)
     r.push(
@@ -65,7 +65,7 @@ export function docCSS(meta, scope = '.ky-doc') {
     const r = [
       `font-family:${cssFont(h.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${h.size}pt`,
-      `line-height:calc(${h.size}pt * ${h.lh || HEADING_LH})`,
+      lineCss(h.size, h.lh || HEADING_LH, meta),
       `text-align:${h.align || 'center'}`
     ]
     if (h.spaceBefore != null) r.push(`margin-top:${h.spaceBefore}pt`)

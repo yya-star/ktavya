@@ -3,7 +3,9 @@ import { computeNumbering, listLabels, leadRange } from '../../editor/plugins.js
 import { MM } from '../../util.js'
 import { measureCSS } from '../pagecss.js'
 import { decorateRule, ruleStyle } from '../../doc/notelook.js'
+import { borderJoins } from '../../doc/borderjoin.js'
 import { PT, makeSerializer } from './serialize.js'
+import { fitTabsIn } from '../tabfit.js'
 import { cacheGeo } from './lines.js'
 
 // ---------- מבנה הפריסה ----------
@@ -54,6 +56,7 @@ export async function measure(doc, meta, measureRoot) {
     num,
     headings: [],
     tocEntries,
+    joins: borderJoins(doc, meta),
     secOf: id => secBySys.get(id),
     sys: id => sysMap.get(id) || { markSize: 0.75 }
   }
@@ -102,6 +105,7 @@ export async function measure(doc, meta, measureRoot) {
   lis.forEach((li, i) => {
     if (labels[i]) li.dataset.label = labels[i].label
   })
+  fitTabsIn(body)
 
   function renderNote(id, sec, tag) {
     const node = nodeById.get(id)

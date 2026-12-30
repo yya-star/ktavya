@@ -4,10 +4,16 @@ import { el } from '../../util.js'
 import { BORDERS, TAB_ALIGNS, LEADERS, parseTabs, formatTabs } from '../../doc/paraframe.js'
 import { num, row, sel } from './controls.js'
 
-const color = (val, on) => {
+/** צבע, או בלי: תיבה שמבטלת אותו @param {string | null} val @param {(v: string | null) => void} on @param {string} [none] */
+export const colorField = (val, on, none = 'בלי') => {
   const box = el('span', { style: { display: 'inline-flex', gap: '4px', alignItems: 'center' } })
   const c = el('input', { type: 'color', value: val || '#444444' })
-  const clear = el('label', { class: 'hint' }, el('input', { type: 'checkbox', checked: val ? null : true }), ' בלי')
+  const clear = el(
+    'label',
+    { class: 'hint' },
+    el('input', { type: 'checkbox', checked: val ? null : true }),
+    ' ' + none
+  )
   c.addEventListener('input', () => {
     clear.firstChild.checked = false
     on(c.value)
@@ -44,6 +50,7 @@ function tabsEditor(cur, on) {
         ),
         sel(TAB_ALIGNS, t.align, v => {
           t.align = v
+          t.fixed = v !== 'start' // תחנה שיישורה נבחר עומדת במקומה, ולא בסוף השורה
           on(formatTabs(list))
         }),
         sel(LEADERS, t.leader, v => {
@@ -74,7 +81,7 @@ function tabsEditor(cur, on) {
           {
             class: 'btn',
             onclick: () => {
-              list.push({ pos: (list.at(-1)?.pos || 0) + 20, align: 'start', leader: 'none' })
+              list.push({ pos: (list.at(-1)?.pos || 0) + 20, align: 'start', leader: 'none', fixed: false })
               on(formatTabs(list))
               draw()
             }
@@ -88,7 +95,7 @@ function tabsEditor(cur, on) {
             title: 'למשל: שם ...... עמוד',
             onclick: () => {
               list = list.filter(t => t.align !== 'end')
-              list.push({ pos: 120, align: 'end', leader: 'dot' })
+              list.push({ pos: 120, align: 'end', leader: 'dot', fixed: false })
               on(formatTabs(list))
               draw()
             }
@@ -111,23 +118,26 @@ export const indentEndRow = (a, f) =>
     })
   )
 
+const CUSTOM = 'edges' // גבול לכל צד לחוד, מהחלון "גבולות והצללה"
 export function frameSection(a, f) {
+  const custom = !!a.edges && a.edges !== 'none'
   return [
     ...row(
       'גבול',
-      sel(BORDERS, a.border || '', x => {
-        f.border = x || null
+      sel(custom ? [...BORDERS, [CUSTOM, 'מותאם']] : BORDERS, custom ? CUSTOM : a.border || '', x => {
+        f.edges = x === CUSTOM ? a.edges : null
+        f.border = x === CUSTOM ? null : x || null
       })
     ),
     ...row(
       'צבע הגבול',
-      color(a.borderColor, x => {
+      colorField(a.borderColor, x => {
         f.borderColor = x
       })
     ),
     ...row(
       'רקע (הצללה)',
-      color(a.shade, x => {
+      colorField(a.shade, x => {
         f.shade = x
       })
     ),

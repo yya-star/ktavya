@@ -1,0 +1,99 @@
+{
+ "sides": [
+  "top=single,0.5,auto,1|left=single,0.5,auto,4|right=single,0.5,auto,4",
+  true,
+  null
+ ],
+ "active": [
+  true,
+  false,
+  false
+ ],
+ "leftOff": "top=single,0.5,auto,1|right=single,0.5,auto,4",
+ "box": true,
+ "editor": [
+  "solid solid - solid",
+  "solid solid solid solid",
+  "- - - -",
+  "solid solid solid solid",
+  "solid solid solid solid"
+ ],
+ "touching": true,
+ "lines": [
+  "solid solid - solid",
+  "solid solid solid solid",
+  "- - - -",
+  "solid solid solid solid",
+  "solid solid solid solid"
+ ],
+ "linesTouching": true,
+ "book": [
+  "solid solid - solid",
+  "solid solid solid solid",
+  "- - - -",
+  "solid solid solid solid",
+  "solid solid solid solid"
+ ],
+ "bookTouching": true,
+ "look": [
+  "double",
+  "rgb(170, 0, 0)",
+  4,
+  "2.66667px"
+ ],
+ "clean": "top=single,12,auto,0|left=dotted,1,auto,1",
+ "saved": [
+  true,
+  false
+ ],
+ "unusedIsAbsent": true,
+ "copied": true,
+ "xml": [
+  "<w:pBdr><w:top w:val=\"single\" w:sz=\"4\" w:space=\"1\" w:color=\"auto\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"4\" w:color=\"auto\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"1\" w:color=\"auto\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"4\" w:color=\"auto\"/><w:between w:val=\"single\" w:sz=\"4\" w:space=\"1\" w:color=\"auto\"/></w:pBdr>",
+  "<w:pBdr><w:top w:val=\"double\" w:sz=\"6\" w:space=\"2\" w:color=\"AA0000\"/><w:bottom w:val=\"wave\" w:sz=\"8\" w:space=\"1\" w:color=\"auto\"/><w:right w:val=\"thick\" w:sz=\"24\" w:space=\"4\" w:color=\"0000AA\"/></w:pBdr>"
+ ],
+ "word": [
+  true,
+  true,
+  true
+ ],
+ "oldWord": "box",
+ "none": [
+  null,
+  null
+ ],
+ "line": [
+  null,
+  null,
+  1.8,
+  true
+ ],
+ "lineShown": 1.8,
+ "lineStyle": [
+  null,
+  null
+ ],
+ "menu": [
+  "ריווח שורות",
+  "יחיד (1.0)",
+  "1.15",
+  "1.5",
+  "כפול (2.0)",
+  "2.5",
+  "3.0",
+  "לפי הסגנון",
+  "אפשרויות מרווח שורות…",
+  "הוספת רווח לפני הפסקה",
+  "הסרת רווח אחרי הפסקה",
+  "ללא רווח בין הפסקאות"
+ ],
+ "menuAfter": "הסרת רווח לפני הפסקה",
+ "heading": true,
+ "cells": [
+  null,
+  true,
+  null
+ ],
+ "cellsClear": null,
+ "tableBorders": "none"
+}

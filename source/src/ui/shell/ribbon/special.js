@@ -118,29 +118,32 @@ export function special(kind, g) {
           el('span', { class: 'lbl' }, '↕ ריווח ▾')
         )
     b.addEventListener('mousedown', e => e.preventDefault())
-    const item = id => {
+    const item = (id, label) => {
       const c = commands.get(id)
       if (!c || userPrefs.prefs.ribbon.hidden.includes(id)) return null
       const on = activeCommand(c, docState.view?.state)
       return {
-        label: c.name.replace(/^ריווח שורות /, ''),
-        checked: on,
+        label: label || c.name.replace(/^ריווח שורות /, ''),
+        checked: label ? undefined : on,
         title: c.desc || '',
         commandId: id,
         run: () => runCommand(id)
       }
     }
+    const spaced = id => activeCommand(commands.get(id), docState.view?.state)
     b.addEventListener('click', () =>
       menu(
         b,
         [
+          // הסדר של Word: הערכים, האפשרויות, והוספה או הסרה של הרווח לפני הפסקה ואחריה
           { label: 'ריווח שורות', cls: 'mhead' },
-          ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(item),
+          ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(id => item(id)),
           '-',
-          { label: 'רווח בין פסקאות', cls: 'mhead' },
-          ...['space_before', 'space_after', 'space_none'].map(item),
+          item('ls_options', 'אפשרויות מרווח שורות…'),
           '-',
-          item('ls_options')
+          item('space_before', (spaced('space_before') ? 'הסרת' : 'הוספת') + ' רווח לפני הפסקה'),
+          item('space_after', (spaced('space_after') ? 'הסרת' : 'הוספת') + ' רווח אחרי הפסקה'),
+          item('space_none')
         ].filter(Boolean)
       )
     )

@@ -7,7 +7,7 @@ import { BORDER_KINDS, BORDER_WIDTHS, DEFAULT_SHADE } from '../../../doc/textfx.
 import { menu } from '../../dom.js'
 import { swatches } from '../../swatches.js'
 import { commandMenuItem } from '../../commandmenu.js'
-import { pickColor } from '../../dialogs/pickcolor.js'
+import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
 
 const { textborder, textshade } = schema.marks
 const ICON = '<span class="sym-ic fx-ic">א</span>'
@@ -23,7 +23,7 @@ const border = change => setMarkAttr(textborder, { ...(current(textborder) || {}
 function items() {
   const box = current(textborder),
     shade = current(textshade)?.color
-  const more = (title, value, apply) => ({ label: 'צבעים נוספים…', run: () => pickColor(title, value, apply) })
+  const more = (title, value, apply) => ({ label: MORE_COLORS, run: () => pickColor(title, value, apply) })
   return [
     commandMenuItem('mark_textoutline'),
     commandMenuItem('mark_textshadow'),

@@ -942,12 +942,20 @@ body.show-marks .ProseMirror li > p::after {
   font-weight: 400;
   font-style: normal;
   font-size: 0.85em;
+  position: absolute; /* הסימן לא תופס מקום, ולכן לא מוסיף שורה */
+  text-indent: 0;
   padding-inline-start: 0.15em;
   pointer-events: none;
 }
-body.show-marks .ProseMirror br::before {
-  content: '↵';
-  color: #9aa7b8;
+body.show-marks .standard-sheet :is(p, h1, h2, h3, h4)::after {
+  content: none;
+}
+/* הסימנים שבתוך השורה (editor/marksview.js) */
+.marks-layer {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  color: #7f90a8;
 }
 /* ===== תצוגת דפים בכתיבה (ui/pages/pagewrite.js) ===== */
 .editor-pane.pw-pane {
@@ -1231,16 +1239,16 @@ body.theme-sepia .editor-pane.pw-pane {
   border-bottom: none;
 }
 /* תחנות טאב עם מוליך (doc/paraframe.js), חלון הכותרות */
-/* בלי flex – רוחב המוליך מחושב (layout/typography.js endTabWidth) */
-.ky-doc .blk[data-tabend] .tabch.last {
+/* בלי flex – הרוחב של כל טאב מחושב (layout/tabfit.js) */
+.ky-doc .blk.tabfit .tabch {
   display: inline-block;
   width: 0;
-  margin: 0 3px;
   font-size: 0;
   line-height: 0;
   vertical-align: baseline;
-  position: relative;
-  top: -0.28em;
+}
+.ky-doc .blk[data-tabend] .tabch.last {
+  margin: 0 3px;
 }
 .ky-doc .blk[data-tabend='dot'] .tabch.last {
   border-bottom: 1.3px dotted currentColor;

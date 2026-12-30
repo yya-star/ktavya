@@ -5,6 +5,8 @@
 // הפסקה שהרמז שייך לה היא זו שבה הסימנייה נגמרת: טקסט שמוכנס לפני פסקה נכנס לתחילת הסימנייה שלה,
 // ופסקה שנמחקה או הועברה לוקחת איתה את הסימנייה (נבדק ב־Word).
 
+import { formatTabs, parseTabs } from './paraframe.js'
+
 export const HINTS_NS = 'urn:ktavya:hints'
 export const HINT_MARK = '_kth'
 // מאפייני פסקה בלי מקבילה ב־Word
@@ -18,6 +20,7 @@ export function hintAttrs(attrs) {
   /** @type {Record<string, any>} */
   const out = {}
   for (const k of HINT_KEYS) if (attrs[k] != null) out[k] = attrs[k]
+  if (parseTabs(attrs.tabs).some(t => t.fixed)) out.tabs = attrs.tabs // התחנות נכתבות ל־Word, והרמז אומר שהן מדויקות
   return Object.keys(out).length ? out : null
 }
 
@@ -38,6 +41,9 @@ const em = twips => (twips > 60 ? Math.round((twips / 240) * 10) / 10 : 0)
 /** @param {number | null | undefined} a @param {number} b */
 const same = (a, b) => Math.abs((a ?? 0) - b) < 0.051
 
+/** התחנות בלי סימן הדיוק: כך יודעים אם Word שינה אותן @param {any} tabs */
+const places = tabs => formatTabs(parseTabs(tabs).map(t => ({ ...t, fixed: false })))
+
 /**
  * החלת רמז על מאפייני פסקה שנקראו מ־Word.
  * כשנכתב קירוב (hang): אם Word לא שינה אותו – הקירוב מוסר וההזחה המקורית חוזרת; אם שינה – Word גובר,
@@ -55,6 +61,7 @@ export function applyHint(attrs, hint) {
     } else a.indent2 = false
   }
   for (const k of Object.keys(a)) if (HINT_KEYS.includes(k)) attrs[k] = a[k]
+  if (a.tabs && places(a.tabs) === places(attrs.tabs)) attrs.tabs = a.tabs
   return attrs
 }
 

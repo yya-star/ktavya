@@ -3,7 +3,7 @@
 import { hashString } from '../../util.js'
 import { slimAttrs, slimJSON } from '../../doc/lateattrs.js'
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum']
+const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum', 'edges']
 const order =
   'pStyle keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl divId cnfStyle rPr sectPr pPrChange'.split(
     ' '
@@ -16,7 +16,7 @@ const digest = value => {
 export function paragraphSnapshot(node) {
   const { id, wl, ...other } = slimAttrs(node.type.name, node.attrs)
   const direct = fields.map(name => {
-    const value = other[name]
+    const value = other[name] ?? null // מאפיין חדש חסר כשאינו בשימוש, וגם בפסקאות שנשמרו לפני שהיה קיים
     delete other[name]
     return value
   })
@@ -43,7 +43,7 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
   const original = record[3],
     current = paragraphSnapshot(node)
   if (original.other !== current.other) return null
-  const changed = new Set(fields.filter((key, i) => original.direct[i] !== current.direct[i]))
+  const changed = new Set(fields.filter((key, i) => (original.direct[i] ?? null) !== current.direct[i]))
   if (!changed.size) return null
   const xml = new DOMParser().parseFromString(
     root + record[1] + '<w:p>' + generated + '</w:p></w:document>',
@@ -60,7 +60,8 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
   const desired = child(source, 'pPr')
   for (const [attr, tag] of [
     ['wnum', 'numPr'],
-    ['shade', 'shd']
+    ['shade', 'shd'],
+    ['edges', 'pBdr']
   ]) {
     if (changed.has(attr)) setProperty(props, tag, child(desired, tag))
   }
