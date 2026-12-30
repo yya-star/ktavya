@@ -7,7 +7,7 @@
 //   הוספה        insert – טבלה, תמונה, מפריד, דף שער והערות · breaks – מעבר עמוד או טור במקום הסמן
 //   דף           layout – תצוגת דפים, מפרידים, כותרות צד, אותיות, יישור, סעיפים · paracols – טורים לפסקה
 //   הפניות       refs – קישורים, הפניות צולבות, מפתח ותוכן עניינים
-//   סקירה        comments – הערות מגיה · track – מעקב אחר שינויים
+//   סקירה        comments – הערות מגיה · track – מעקב אחר שינויים · compare – השוואה ושילוב
 //   app – עריכה, קובץ, תצוגה ועלון · help – המדריך · office – שאר התחומים (רשימה בראש הקובץ)
 // היכן כל פקודה מופיעה: ui/shell/ribbon (tabs, familiar, places), ui/contextmenu.js. מה כבוי במסמך Word: WORD_OFF
 export * from './commands/registry.js'
@@ -21,6 +21,7 @@ export * from './commands/layout.js'
 export * from './commands/refs.js'
 export * from './commands/comments.js'
 export * from './commands/track.js'
+export * from './commands/compare.js'
 export * from './commands/keys.js'
 export * from './commands/office.js'
 export * from './commands/help.js'

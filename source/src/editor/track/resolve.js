@@ -49,8 +49,8 @@ function cleanAll(fragment, drop) {
   fragment.forEach(child => {
     if ((child.isInline || isWhole(child)) && changeOf(child, drop)) return
     const next = clean(child, drop)
-    // טבלה שכל השורות שלה ירדו
-    if (next !== child && next.type.name === 'table' && !next.childCount) return
+    // טבלה, רשימה או ציטוט שכל מה שהיה בהם ירד
+    if (next !== child && next.isBlock && !next.isTextblock && !next.isLeaf && !next.childCount) return
     kept.push(next)
   })
   return Fragment.from(kept)

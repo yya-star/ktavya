@@ -6,7 +6,14 @@ import { changeOf, isWhole, setChange } from './marks.js'
 import { joinParagraph, removeBlock } from './join.js'
 import { SETTLED } from './record.js'
 
-/** @typedef {{ from: number, to: number, kinds: ('ins' | 'del')[] }} Span */
+/** author – רק השינויים של המחבר הזה
+ * @typedef {{ from: number, to: number, kinds: ('ins' | 'del')[], author?: string }} Span */
+
+/** @param {any} node @param {'ins' | 'del'} kind @param {string} [author] */
+function hasChange(node, kind, author) {
+  const stamp = changeOf(node, kind)
+  return !!stamp && (author == null || stamp.author === author)
+}
 
 /** מאחד טווחים צמודים, כדי שמחיקה ארוכה תהיה צעד אחד */
 function push(list, from, to) {
@@ -16,10 +23,10 @@ function push(list, from, to) {
 }
 
 /** מוריד סימון מהטקסט ומהביאורים, כל אחד לעצמו: ביטול של הורדה מטווח שלם היה מסמן גם את הטקסט שבתוך הביאור
- * @param {any} tr @param {number} from @param {number} to @param {any} type */
-function unmark(tr, from, to, type) {
+ * @param {any} tr @param {Span} span @param {any} type */
+function unmark(tr, { from, to, author }, type) {
   tr.doc.nodesBetween(from, to, (node, pos) => {
-    const mark = type.isInSet(node.marks)
+    const mark = hasChange(node, type.name, author) && type.isInSet(node.marks)
     if (mark && node.isText) tr.removeMark(Math.max(from, pos), Math.min(to, pos + node.nodeSize), mark)
     else if (mark && pos >= from && pos + node.nodeSize <= to) tr.removeNodeMark(pos, mark)
   })
@@ -30,7 +37,8 @@ function unmark(tr, from, to, type) {
 export function applyChanges(tr, spans, accept) {
   tr.setMeta(SETTLED, true).setMeta('closeHistory$', true) // כל קבלה או דחייה היא צעד ביטול משלה
   const { marks } = tr.doc.type.schema
-  for (const { from, to, kinds } of [...spans].reverse()) {
+  for (const span of [...spans].reverse()) {
+    const { from, to, kinds, author } = span
     /** @type {[number, number][]} */
     const cuts = []
     const whole = [],
@@ -41,22 +49,23 @@ export function applyChanges(tr, spans, accept) {
       if (node.isInline) {
         // ביאור שהטווח הוא קטע מתוכו: לא הביאור עצמו נבחר
         const inside = !node.isText && !node.isLeaf && (pos < from || end > to)
-        const drops = !inside && kinds.some(kind => (kind === 'del') === accept && changeOf(node, kind))
+        const drops = !inside && kinds.some(kind => (kind === 'del') === accept && hasChange(node, kind, author))
         if (drops) push(cuts, Math.max(from, pos), Math.min(to, end))
         return !drops
       }
       const at = isWhole(node) ? pos : end - 1
       if (!node.attrs.tc || at < from || at >= to) return true
-      const drop = kinds.find(kind => (kind === 'del') === accept && node.attrs.tc[kind])
+      const drop = kinds.find(kind => (kind === 'del') === accept && hasChange(node, kind, author))
       if (!drop) kept.push(pos)
       else if (isWhole(node)) whole.push(pos)
       else ends.push(pos)
       return !(drop && isWhole(node))
     })
-    for (const kind of kinds) if ((kind === 'ins') === accept) unmark(tr, from, to, marks[kind])
+    for (const kind of kinds) if ((kind === 'ins') === accept) unmark(tr, span, marks[kind])
     for (const pos of kept) {
-      let { tc } = tr.doc.nodeAt(pos).attrs
-      for (const kind of kinds) tc = setChange(tc, kind, null)
+      const node = tr.doc.nodeAt(pos)
+      let { tc } = node.attrs
+      for (const kind of kinds) if (hasChange(node, kind, author)) tc = setChange(tc, kind, null)
       tr.setNodeAttribute(pos, 'tc', tc)
     }
     // מה שיורד: מהסוף להתחלה, ואחרי הטקסט – הבלוקים וסופי הפסקאות
@@ -74,6 +83,6 @@ export function applyChanges(tr, spans, accept) {
   return tr
 }
 
-/** כל השינויים במסמך @param {any} tr @param {boolean} accept */
-export const applyAll = (tr, accept) =>
-  applyChanges(tr, [{ from: 0, to: tr.doc.content.size, kinds: ['ins', 'del'] }], accept)
+/** כל השינויים במסמך, או כל אלה של מחבר אחד @param {any} tr @param {boolean} accept @param {string} [author] */
+export const applyAll = (tr, accept, author) =>
+  applyChanges(tr, [{ from: 0, to: tr.doc.content.size, kinds: ['ins', 'del'], author }], accept)

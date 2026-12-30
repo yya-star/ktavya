@@ -6,7 +6,8 @@
 // שינויי עיצוב אינם נרשמים.
 import { late } from '../../doc/lateattrs.js'
 
-/** @typedef {{ author: string, date: string }} Stamp */
+/** block – בפסקה שהשוואת מסמכים (editor/compare) סימנה: הפסקה כולה נוספה או נמחקה, ולא רק הסוף שלה
+ * @typedef {{ author: string, date: string, block?: boolean }} Stamp */
 /** @typedef {{ ins?: Stamp, del?: Stamp }} BlockChange */
 
 export const KINDS = /** @type {const} */ (['ins', 'del'])

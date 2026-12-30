@@ -190,6 +190,10 @@ tr[data-tc]:not(p) {
   font-size: 12px;
   color: var(--muted);
 }
+.chg-author select {
+  max-width: 60%;
+  margin-inline-start: 6px;
+}
 .st-track.on {
   font-weight: 700;
 }

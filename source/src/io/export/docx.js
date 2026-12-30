@@ -32,7 +32,7 @@ import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
 import { changeOf } from '../../editor/track/marks.js'
-import { lineSigns, startChanges, trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
+import { lineSigns, startChanges, trackEnd, trackNumber, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
@@ -299,7 +299,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     return (
       drop +
       refs.wrapPara(
-        `<w:p>${pPr(node, { indent: extraInd, num, hang, style: isCaptionPara(node) ? 'Caption' : null })}${open}${fl}${refs.numberMark(node.attrs.id, prefix ? textRun(prefix + ' ', [], { font, size, bold: true, look: st }) : '')}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
+        `<w:p>${pPr(node, { indent: extraInd, num, hang, style: isCaptionPara(node) ? 'Caption' : null })}${open}${fl}${refs.numberMark(node.attrs.id, prefix ? trackNumber(node, textRun(prefix + ' ', [], { font, size, bold: true, look: st })) : '')}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
         node.attrs.id
       )
     )
@@ -314,7 +314,7 @@ export function exportDOCX(doc, meta, opts = {}) {
         look = { font: h.font, size: h.size, bold: h.bold !== false, look: h }
       const fl = takeFloat()
       return refs.wrapPara(
-        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${refs.numberMark(n.attrs.id, pre ? textRun(pre + ' ', [], look) : '')}${inline(n, look)}</w:p>`,
+        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${refs.numberMark(n.attrs.id, pre ? trackNumber(n, textRun(pre + ' ', [], look)) : '')}${inline(n, look)}</w:p>`,
         n.attrs.id
       )
     }
