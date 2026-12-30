@@ -384,6 +384,7 @@ export const PREF_DEFAULTS = {
   longBlocks: true,
   printedParity: true,
   uxReferences: true,
+  wordFind: true, // חיפוש והחלפה עם כל האפשרויות של Word (ui/shell/findwords.js) – הגדרות › למפתחים
   familiarUi: true, // הממשק המוכר: מסך פתיחה לפי צורת הדף וסוגי ההערות של חיבור חדש (doc/notetypes.js)
   visualSurfaces: true,
   visualWorkspace: true,
@@ -502,6 +503,7 @@ const PREF_CHECKS = {
   longBlocks: v => typeof v === 'boolean',
   printedParity: v => typeof v === 'boolean',
   uxReferences: v => typeof v === 'boolean',
+  wordFind: v => typeof v === 'boolean',
   familiarUi: v => typeof v === 'boolean',
   visualSurfaces: v => typeof v === 'boolean',
   visualWorkspace: v => typeof v === 'boolean',

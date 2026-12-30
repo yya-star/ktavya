@@ -1,0 +1,47 @@
+{
+ "disabled": [
+  true,
+  true,
+  false
+ ],
+ "wild": "1 מתוך 5",
+ "leftToRight": "ltr",
+ "problem": [
+  "חסר ] בסוף",
+  "true"
+ ],
+ "onlyNotes": "1 מתוך 1",
+ "selection": "1 מתוך 2",
+ "replacedSelection": "12 דף 13 דף|דף 14דף 15|דף 16",
+ "stillInSelection": "1 מתוך 1",
+ "undone": "דף 12 דף 13|דף 14דף 15|דף 16",
+ "fromCursor": "דף 12 דף 13|14 דף15 דף|16 דף",
+ "highlighted": "3 מתוך 5",
+ "aligned": "center",
+ "cleared": "עיצוב ▴",
+ "tableStaysOpen": true,
+ "nested": "2 מתוך 2",
+ "nestedDone": "«דף 12 דף 13|דף 14«דף 15»|דף 16»",
+ "fromList": [
+  "ד*[56]>*",
+  true
+ ],
+ "preference": true,
+ "off": [
+  [
+   "התעלם מניקוד",
+   "התעלם מפיסוק",
+   "אותיות סופיות כרגילות",
+   "מילה שלמה",
+   "רישיות (באנגלית)",
+   "ביטוי רגולרי",
+   "גם בביאורים"
+  ],
+  1
+ ],
+ "offCount": "3 מתוך 4",
+ "persists": false,
+ "persistsOn": true,
+ "badValue": "ברירת המחדל",
+ "on": true
+}

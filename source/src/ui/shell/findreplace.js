@@ -1,0 +1,113 @@
+// @ts-check
+// החלפה כמו ב־Word: קבוצות (\1), הטקסט שנמצא (^&), מעברים ותוכן הלוח. חלקים מהמקור נכנסים עם העיצוב והביאורים שלהם.
+import { Fragment, Slice, DOMParser as PMDOMParser } from 'prosemirror-model'
+import { schema } from '../../doc/schema.js'
+import { externalPasteHTML } from '../../editor/pastehtml.js'
+import { replacementParts } from './findcodes.js'
+
+const BREAK_NODES = { m: 'page_break', n: 'column_break', b: 'section_break' }
+const LOCAL_MARKS = ['anchor', 'comment', 'link']
+
+export const usesClipboard = (rv, wild) => replacementParts(rv, wild).some(p => 'code' in p && p.code === 'c')
+
+/** תוכן הלוח כקטע מסמך, או null כשהוא ריק @returns {Promise<Slice | null>} */
+export async function clipboardSlice() {
+  for (const item of await navigator.clipboard.read()) {
+    if (item.types.includes('text/html')) {
+      const box = document.createElement('template')
+      box.innerHTML = externalPasteHTML(await (await item.getType('text/html')).text())
+      const slice = PMDOMParser.fromSchema(schema).parseSlice(box.content, { preserveWhitespace: true })
+      if (slice.size) return slice
+    }
+    if (item.types.includes('text/plain')) {
+      const lines = (await (await item.getType('text/plain')).text()).replace(/\r\n?/g, '\n').split('\n')
+      const text = t => (t ? schema.text(t) : null)
+      if (lines.length === 1) return lines[0] ? new Slice(Fragment.from(text(lines[0])), 0, 0) : null
+      return new Slice(Fragment.from(lines.map(t => schema.nodes.paragraph.create(null, text(t)))), 1, 1)
+    }
+  }
+  return null
+}
+
+// הטקסט החדש מקבל את העיצוב של תחילת מה שנמצא, בלי סימונים ששייכים למילים עצמן
+function marksAt(doc, from, to) {
+  let marks = null
+  doc.nodesBetween(from, to, node => {
+    if (marks) return false
+    if (node.isText) marks = node.marks
+    return true
+  })
+  return (marks || doc.resolve(from).marks()).filter(m => !LOCAL_MARKS.includes(m.type.name))
+}
+
+/** מחליף תוצאה אחת ומחזיר את הטווח החדש
+ * @param {any} tr
+ * @param {{ from: number, to: number, groups?: (number[] | null)[] }} h
+ * @param {string} rv
+ * @param {{ wild?: boolean, clip?: Slice | null }} [o] */
+export function replaceHit(tr, h, rv, o = {}) {
+  const parts = replacementParts(rv, !!o.wild)
+  const { from, to } = h
+  const old = tr.doc
+  const before = tr.doc.content.size
+  if (parts.every(p => 'text' in p) && old.resolve(from).parent.inlineContent) {
+    const text = parts.map(p => ('text' in p ? p.text : '')).join('')
+    if (text) tr.replaceWith(from, to, schema.text(text, marksAt(old, from, to)))
+    else tr.delete(from, to)
+    return { from, to: to + tr.doc.content.size - before }
+  }
+  const marks = marksAt(old, from, to)
+  const pieces = parts.map(p => {
+    if (!('group' in p)) return p
+    const g = p.group ? h.groups?.[p.group - 1] : [from, to]
+    return { slice: g && g[1] > g[0] ? old.slice(g[0], g[1]) : Slice.empty }
+  })
+  tr.delete(from, to)
+  let pos = from
+  const grow = change => {
+    const size = tr.doc.content.size
+    change()
+    pos += tr.doc.content.size - size
+  }
+  if (!tr.doc.resolve(pos).parent.inlineContent && pieces.some(p => !('code' in p) || !BREAK_NODES[p.code])) {
+    tr.insert(pos, schema.nodes.paragraph.create())
+    pos++
+  }
+  pieces.forEach((p, i) => {
+    if ('text' in p) grow(() => tr.insert(pos, schema.text(p.text, marks)))
+    else if ('slice' in p) {
+      if (p.slice.size) grow(() => tr.replace(pos, pos, p.slice))
+    } else if (p.code === 'c') {
+      if (o.clip?.size) grow(() => tr.replace(pos, pos, o.clip))
+    } else if (p.code === 'l') grow(() => tr.insert(pos, schema.nodes.hard_break.create()))
+    else pos = breakAt(tr, pos, p.code, i === pieces.length - 1)
+  })
+  return { from, to: pos }
+}
+
+// מעבר פסקה, עמוד, טור או מקטע. בביאור, שהוא שורה אחת של תוכן, נכנסת שבירת שורה
+function breakAt(tr, pos, code, last) {
+  const $p = tr.doc.resolve(pos)
+  const type = schema.nodes[BREAK_NODES[code]]
+  if (!$p.parent.inlineContent) {
+    tr.insert(pos, type.create())
+    return pos + 1
+  }
+  if ($p.parent.type === schema.nodes.note) {
+    tr.insert(pos, schema.nodes.hard_break.create())
+    return pos + 1
+  }
+  const box = $p.node(-1),
+    index = $p.indexAfter(-1)
+  if (type && box.canReplaceWith(index, index, type)) {
+    if (last && $p.parentOffset === $p.parent.content.size && index < box.childCount) {
+      tr.insert($p.after(), type.create())
+      return pos
+    }
+    tr.split(pos)
+    tr.insert(pos + 1, type.create())
+    return pos + 3
+  }
+  tr.split(pos)
+  return pos + 2
+}

@@ -1546,6 +1546,56 @@ body.theme-dark .dlg textarea {
 .findbar .fgroups .fopts > .btn {
   justify-self: start;
 }
+.findbar.full:not(.docked) {
+  overflow: auto;
+}
+.findbar.full:not(.docked) > * {
+  flex-shrink: 0;
+}
+.findbar.full:not(.docked) .fgroups {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+}
+.findbar.full:not(.docked) .fgroups > fieldset:first-child {
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 4px 10px;
+}
+.findbar .fgroups > .fhidden {
+  grid-column: 1 / -1;
+}
+.findbar .fhidden[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.findbar .fhidden > summary {
+  flex-basis: 100%;
+}
+.findbar :is(.fhidden, .flooks) > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.findbar .fopts label:has(input:disabled) {
+  opacity: 0.55;
+}
+.findbar .flook-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: center;
+  max-height: 38vh;
+  overflow: auto;
+  padding: 6px 0;
+}
+.findbar .flook-grid > b {
+  padding-top: 4px;
+}
+.findbar .flook-grid :is(select, input, .ff-btn) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
 .findbar .fresbar {
   border-top: 1px solid var(--line);
   padding-top: 6px;
