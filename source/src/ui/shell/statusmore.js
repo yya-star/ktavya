@@ -5,22 +5,43 @@ import { events } from '../../ctx/events.js'
 
 export const statusTidy = () => userPrefs.prefs?.visualStatus !== false
 
+// פריטים שמוצגים תמיד, אלא אם הוסתרו (prefs.statusHide)
 /** @type {Array<[string, string]>} */
-export const STATUS_ITEMS = [
+const SHOWN = [
+  ['page', 'העמוד הנוכחי'],
+  ['words', 'מספר המילים'],
+  ['lang', 'שפת הטקסט'],
+  ['slider', 'מחוון הזום']
+]
+// פריטים שמוצגים רק כשנבחרו (prefs.statusShow)
+/** @type {Array<[string, string]>} */
+const EXTRA = [
+  ['printed', 'המספר שמודפס על העמוד'],
+  ['place', 'פסקה, שורה ועמודה'],
   ['notes', 'מספר הביאורים'],
   ['style', 'סגנון הפסקה'],
   ['print', 'מה יודפס'],
-  ['noteOpen', 'איפה הביאורים נפתחים']
+  ['noteOpen', 'איפה הביאורים נפתחים'],
+  ['track', 'מעקב אחר שינויים']
 ]
 // 'layout' – הכפתור הקודם; בסידור החדש במקומו שני הכפתורים "דפים" ו"רציף"
-export const statusShown = key => !statusTidy() || (userPrefs.prefs.statusShow || []).includes(key)
+export const statusShown = key => {
+  const { statusShow = [], statusHide = [] } = userPrefs.prefs
+  if (SHOWN.some(([k]) => k === key))
+    return !statusHide.includes(key) && (statusTidy() || !['lang', 'slider'].includes(key))
+  return statusShow.includes(key) || (!statusTidy() && !['printed', 'place'].includes(key))
+}
 
 function toggleShown(key) {
-  const list = userPrefs.prefs.statusShow || []
-  userPrefs.prefs.statusShow = list.includes(key) ? list.filter(k => k !== key) : [...list, key]
+  const list = SHOWN.some(([k]) => k === key) ? 'statusHide' : 'statusShow',
+    now = userPrefs.prefs[list] || []
+  userPrefs.prefs[list] = now.includes(key) ? now.filter(k => k !== key) : [...now, key]
   userPrefs.savePrefs()
   events.emit('ribbon')
 }
+/** מה מוצג בשורה: פריט לכל אפשרות, מסומן כשהיא מוצגת */
+export const shownItems = () =>
+  [...SHOWN, ...EXTRA].map(([key, name]) => ({ label: mark(statusShown(key), name), run: () => toggleShown(key) }))
 
 const FORMS = { words: ['מילה אחת', 'מילים'], notes: ['ביאור אחד', 'ביאורים'], pages: ['עמוד אחד', 'עמודים'] }
 /** "עמוד אחד", "12 עמודים" @param {'words'|'notes'|'pages'} kind @param {number} n */
@@ -53,7 +74,7 @@ export function moreItems({ info, layout, noteOpen, views, print }) {
   if (print) items.push({ label: print.label + '…', title: 'תצוגה מקדימה להדפסה', run: print.run })
   items.push({
     label: 'מה מוצג בשורה',
-    sub: STATUS_ITEMS.map(([key, name]) => ({ label: mark(statusShown(key), name), run: () => toggleShown(key) }))
+    sub: shownItems()
   })
   return items
 }

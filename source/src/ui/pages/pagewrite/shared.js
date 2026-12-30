@@ -1,4 +1,5 @@
 // @ts-check
+import { isShownOut } from '../../../editor/track/display.js'
 import { tableHeaderCount } from '../../../doc/tableheaders.js'
 // חלקים משותפים לתצוגת הדפים לכתיבה (תוסף ProseMirror, קבועים ועזרים). הועבר כמות שהוא מ־pagewrite.js
 import { Plugin, PluginKey } from 'prosemirror-state'
@@ -52,6 +53,14 @@ function pwApply(tr, v) {
         to = Math.max(to, rest.map(nE, 1))
       })
     )
+    // שינוי של מאפיין בלבד (setNodeAttribute) לא מזיז כלום, ולכן אינו במיפוי
+    tr.steps.forEach((step, i) => {
+      const { attr, pos } = /** @type {any} */ (step)
+      if (attr == null || pos == null) return
+      const at = tr.mapping.slice(i + 1).map(pos, -1)
+      from = Math.min(from, at)
+      to = Math.max(to, at + (tr.doc.nodeAt(at)?.nodeSize || 1))
+    })
     if (v.dirty) {
       from = Math.min(from, tr.mapping.map(v.dirty.from, -1))
       to = Math.max(to, tr.mapping.map(v.dirty.to, 1))
@@ -80,6 +89,7 @@ export const ownRow = sysId => {
 export function topNotes(doc) {
   const out = []
   doc.descendants((n, pos) => {
+    if (!n.isTextblock && isShownOut(n)) return false // נמחק במעקב, בתצוגה בלי סימונים
     if (n.type.name === 'note') {
       out.push({ pos, at: pos, id: n.attrs.id, sys: n.attrs.sys, node: n })
       n.descendants((c, off, parent) => {
@@ -125,6 +135,7 @@ export function headRows(doc, pos) {
 // the displayed copy. Immutable tables share this value across their pages.
 const signatures = new WeakMap()
 function headerSignature(table, count) {
-  if (!signatures.has(table)) signatures.set(table, JSON.stringify(table.content.cutByIndex(0, count).toJSON()))
+  if (!signatures.has(table))
+    signatures.set(table, JSON.stringify([table.attrs, table.content.cutByIndex(0, count).toJSON()]))
   return signatures.get(table)
 }

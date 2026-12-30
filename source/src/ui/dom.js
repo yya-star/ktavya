@@ -2,6 +2,26 @@
 import { placeFloating } from './float.js'
 import { el } from '../util.js'
 
+// Enter בשדה של ערך אחד הוא "אישור", כמו ב־Word. לא בחיפוש, לא בטבלת נתונים, ולא כשהחלון טיפל במקש בעצמו
+const VALUE_FIELD =
+  'input:is(:not([type]), [type=text], [type=number], [type=url], [type=password]):not([role=searchbox])'
+function enterAccepts(e, foot) {
+  if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.shiftKey) return
+  const field = e.target,
+    ok = foot.querySelectorAll('.pri:not(.danger, :disabled)')
+  if (
+    ok.length !== 1 ||
+    !field.matches?.(VALUE_FIELD) ||
+    field.readOnly ||
+    field.closest('table, .settings, .style-manager')
+  )
+    return
+  e.preventDefault()
+  field.blur() // הערך שהוקלד נקלט (change) לפני האישור
+  ok[0].click()
+  if (field.isConnected) field.focus()
+}
+
 /** focus – השדה שמקבל את המיקוד בפתיחה (או פונקציה שמחזירה אותו); בלי – השדה הראשון.
  * @param {{ title: any, body: any, buttons?: any[], size?: string, onClose?: Function, beforeClose?: Function, focus?: HTMLElement | (() => HTMLElement | null) }} o */
 export function dialog({ title, body, buttons = [], size = '', onClose, focus, beforeClose }) {
@@ -99,12 +119,17 @@ export function dialog({ title, body, buttons = [], size = '', onClose, focus, b
     }
   }
   document.addEventListener('keydown', onKey, true)
+  box.addEventListener('keydown', e => enterAccepts(e, foot))
   document.body.append(back)
   // המיקוד אחרי שהדיאלוג על המסך, כדי שהמקש שפתח אותו לא יוקלד לתוך השדה
   setTimeout(() => {
     if (!box.isConnected) return
     const want = typeof focus === 'function' ? focus() : focus
-    ;(want || box.querySelector('input,select,textarea,button.pri') || box.querySelector('button'))?.focus()
+    // בקבוצת בחירה המיקוד הוא באפשרות שנבחרה, ולא בראשונה
+    const first = 'input:not([type=radio]:not(:checked)),select,textarea,button.pri'
+    // השדה הראשון שרואים: בחלון עם לשוניות השדות של הלשוניות האחרות מוסתרים ולא מקבלים מיקוד
+    const seen = [...box.querySelectorAll(first)].find(n => !n.disabled && n.getClientRects().length)
+    ;(want || seen || b.querySelector('button') || box.querySelector('button'))?.focus()
   }, 30)
   return { close, box, body: b }
 }
@@ -130,6 +155,7 @@ export function promptDlg(title, label, value = '') {
   return new Promise(res => {
     const inp = el('input', {
       type: 'text',
+      'aria-label': label || title,
       value,
       style: {
         width: '100%',
@@ -140,7 +166,7 @@ export function promptDlg(title, label, value = '') {
       }
     })
     let done = false
-    const d = dialog({
+    dialog({
       title,
       size: 'small',
       body: el('div', {}, el('div', { class: 'hint' }, label), inp),
@@ -163,13 +189,6 @@ export function promptDlg(title, label, value = '') {
       ],
       onClose: () => {
         if (!done) res(null)
-      }
-    })
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        done = true
-        res(inp.value)
-        d.close(true)
       }
     })
     setTimeout(() => {
@@ -262,17 +281,19 @@ export function menu(anchor, items, opts = {}) {
           'aria-checked': !heading && typeof it.checked === 'boolean' ? String(it.checked) : null,
           'aria-disabled': it.disabled ? 'true' : null,
           tabindex: '-1',
-          class: 'mi' + (it.cls ? ' ' + it.cls : '') + (it.sub ? ' has-sub' : ''),
-          style: it.color ? { '--nc': it.color } : null
+          class: 'mi' + (it.cls ? ' ' + it.cls : '') + (it.sub ? ' has-sub' : '')
         },
         it.swatch ? el('span', { class: 'swatch' }) : null,
         !heading && !it.html && (opts.commandRows || it.icon || typeof it.checked === 'boolean')
           ? el('span', { class: 'mi-icon', 'aria-hidden': 'true', html: it.checked ? '✓ ' : it.icon || '' })
           : null,
-        it.html ? el('span', { html: it.html }) : el('span', { class: 'mi-label' }, it.label),
+        it.html
+          ? el('span', { html: it.html })
+          : el('span', { class: 'mi-label' }, it.label, it.note ? el('small', { class: 'mi-note' }, it.note) : null),
         it.sub ? el('span', { class: 'mi-subarrow', 'aria-hidden': 'true' }, ' ◂') : null,
         it.key ? el('span', { class: 'k' }, it.key) : null
       )
+      if (it.color) row.style.setProperty('--nc', it.color)
       if (it.commandId) row.dataset.cmd = it.commandId
       if (it.title) row.title = it.title
       row.addEventListener('mousedown', e => e.preventDefault())
@@ -434,8 +455,10 @@ export function closeMenu() {
   if (openMenu) {
     if (openMenu._anchor instanceof HTMLButtonElement) openMenu._anchor.setAttribute('aria-expanded', 'false')
     document.removeEventListener('mousedown', openMenu._outside, true)
-    openMenu._close()
+    const { _close, _closed } = openMenu
     openMenu = null
+    _close()
+    _closed?.()
   }
 }
 

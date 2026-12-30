@@ -22,6 +22,7 @@ import { curBlock, setParaAttrs } from './format.js'
 import { printLayoutOn, setPrintLayout } from '../ui/pages/printlayout.js'
 import { previewUsesWritingPages } from '../ui/pages/printmode.js'
 import { setParaCols, curParaCols } from './paracols.js'
+import { REVIEW_ICONS } from '../ui/reviewicons.js'
 
 // תצוגת דפים בכתיבה (ביאורים בתחתית כל עמוד) מול תצוגה רציפה; פתיחה וסגירה של חלונית העימוד
 def(
@@ -138,7 +139,11 @@ def('focus_mode', 'הסתרת חלוניות (כתיבה ממוקדת)', 'תצו
   key: 'F11',
   icon: '⛶'
 })
-def('word_count', 'ספירת מילים ותווים', 'סקירה', () => services.ui.wordCount(), { icon: '#' })
+def('word_count', 'ספירת מילים ותווים', 'סקירה', () => services.ui.wordCount(), {
+  key: 'Mod-Shift-g',
+  icon: '#',
+  desc: 'עמודים, מילים, תווים, פסקאות ושורות, בקטע המסומן ובכל החיבור'
+})
 def('orphans', 'ביאורים שעוגנם נמחק', 'סקירה', () => services.ui.orphans(), { icon: '⚠ב' })
 def('page_prev', 'עמוד קודם', 'תצוגה', () => services.ui.pageStep(-1), { key: 'Alt-ArrowRight', icon: '→עמ' })
 def('page_next', 'עמוד הבא', 'תצוגה', () => services.ui.pageStep(1), { key: 'Alt-ArrowLeft', icon: 'עמ←' })
@@ -190,7 +195,12 @@ def(
     desc: 'חוזר למקום שבו היה הסמן לפני קפיצה (חיפוש, מבנה, ביאור, עמוד), ואם אין – למקום העריכה האחרון'
   }
 )
-def('goto_page', 'קפיצה לעמוד', 'תצוגה', () => services.ui.gotoPage(), { key: 'Mod-g', icon: 'עמ#' })
+def('goto_page', 'מעבר אל עמוד, כותרת, ביאור ועוד…', 'תצוגה', () => services.ui.gotoPage(), {
+  key: 'Mod-g',
+  icon: 'עמ#',
+  short: 'מעבר אל',
+  desc: 'לפי מספר עמוד (גם המספר שמודפס), מקטע, שורה, סימנייה, הערה, ביאור, כותרת, טבלה או תמונה'
+})
 def('heading_gallery', 'עיצוב כותרות', 'כותרות', () => services.ui.headingGallery(), { icon: '✦כ' })
 def('para_dialog', 'הגדרות פסקה', 'פסקה', () => services.ui.paraDialog(), { icon: '¶⚙' })
 def('body_notes', 'גוף וביאורים', 'סגנונות', () => services.ui.bodyNotes(), {
@@ -468,13 +478,6 @@ def(
   () => import('../ui/pages/pagecheck.js').then(m => m.checkPageObjects()),
   { icon: '⚠' }
 )
-def(
-  'standard_page',
-  'מידות עמוד ושוליים',
-  'עימוד',
-  () => import('../ui/pages/standardpage.js').then(m => m.pageSetup()),
-  { icon: '▭' }
-)
 def('preflight', 'בדיקה לפני הדפסה', 'קובץ', () => import('../ui/pages/preflight.js').then(m => m.preflightDialog()), {
   icon: '✔',
   desc: 'מוצאת בעיות (גופן חסר, ניקוד שלא מוצג, תמונה באיכות נמוכה, טקסט שלא נכנס…) ומציעה תיקון בלחיצה'
@@ -490,6 +493,17 @@ def('print_ways', 'דרכים להדפסה…', 'קובץ', () => import('../ui/
   icon: '🖨⋯',
   desc: 'כשההדפסה הרגילה לא עובדת: הדפדפן, PDF, תצוגה מקדימה או Word'
 })
+def(
+  'print_options',
+  'אפשרויות הדפסה…',
+  'קובץ',
+  () => import('../ui/pages/printoptions.js').then(m => m.printOptions()),
+  {
+    icon: REVIEW_ICONS.printPick,
+    short: 'אפשרויות הדפסה',
+    desc: 'עמודים מסוימים, הבחירה, זוגיים, עותקים, וכמה עמודים על כל דף'
+  }
+)
 def('print_booklet', 'הדפסת חוברת…', 'קובץ', () => import('../ui/pages/booklet.js').then(m => m.bookletDialog()), {
   icon: '📖',
   desc: 'שני עמודים על כל צד של דף לרוחב, בסדר לקיפול ולהידוק באמצע'

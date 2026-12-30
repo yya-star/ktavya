@@ -3,16 +3,14 @@ import { officeRibbon } from './places.js'
 import { modernArrangement } from './arrangement.js'
 import { currentStyle } from './selection.js'
 // גלריית סגנונות בסרגל (מראה אופיס): כרטיסים עם שם הסגנון בגופן שלו, לחיצה מחילה על הפסקה.
-// החצים מדפדפים, ▾ פותח את כל הסגנונות עם חיפוש ו"רק בשימוש בחיבור". לחיצה ימנית על כרטיס – עריכת הסגנון.
+// החצים מדפדפים, ▾ פותח את כל הסגנונות עם חיפוש ו"רק בשימוש בחיבור". לחיצה ימנית על כרטיס – כל הפעולות על הסגנון (styles/stylemenu.js).
 // הכרטיס של הסגנון שבסמן מודגש דרך data-style (updateActive ב־special.js).
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
-import { editorHooks } from '../../../ctx/editor.js'
 import { cssFont } from '../../../doc/schema.js'
 import { setStyle, runCommand } from '../../../commands.js'
 import { styleEntries } from '../../styles/stylelist.js'
-import { editStyleCard } from '../../styles/stylecard.js'
-import { menu } from '../../dom.js'
+import { openStyleMenu } from '../../styles/stylemenu.js'
 import { uiIcon } from '../../icons.js'
 
 const DEFAULT_PAGE = 3
@@ -27,7 +25,7 @@ export function fitStyleGallery(root, over) {
 }
 
 // סדר כמו ב־Word: גוף החיבור, הכותרות, ואחריהם שאר סגנונות הפסקה
-function ordered() {
+export function orderedStyles() {
   const all = styleEntries(),
     def = docState.meta?.settings.defaultStyle || 'body'
   const rank = e => (e.id === def ? 0 : e.kind === 'heading' ? 1 : 2)
@@ -70,31 +68,8 @@ function card(e, onDone) {
       : null,
     el('span', { class: 'sg-name', style: look(e, 12) }, e.name)
   )
-  b.addEventListener('contextmenu', ev => {
-    ev.preventDefault()
-    menu({ x: ev.clientX, y: ev.clientY }, [
-      { label: 'החלה על הפסקה', run: () => setStyle(e.id) },
-      ...(e.kind === 'para' ? paraToggles(e.st) : []),
-      { label: 'עריכת הסגנון…', run: () => editStyleCard(e) }
-    ])
-  })
+  b.addEventListener('contextmenu', ev => openStyleMenu(e, ev))
   return b
-}
-
-// מתגי הפסקה שבחלון הסגנון – גם בתפריט, בלי לפתוח את החלון. משנים את הסגנון בכל החיבור
-function paraToggles(st) {
-  const flip = (key, extra = {}) => {
-    st[key] = !st[key]
-    if (st[key]) Object.assign(st, extra)
-    if (docState.meta.word && st.word) st.wordDirty = true
-    editorHooks.metaChanged()
-  }
-  return [
-    '-',
-    { label: (st.indent2 ? '✓ ' : '') + 'הזחת שורה שנייה', run: () => flip('indent2', { firstIndent: 0 }) },
-    { label: (st.lastCenter ? '✓ ' : '') + 'שורה אחרונה במרכז', run: () => flip('lastCenter') },
-    '-'
-  ]
 }
 
 // כל הסגנונות: חיפוש לפי שם או גופן, "רק בשימוש בחיבור", סגנון חדש וחלונית הסגנונות
@@ -126,7 +101,7 @@ function openAll(anchor) {
   )
   const paint = () => {
     const q = search.value.trim().toLowerCase()
-    const rows = ordered().filter(
+    const rows = orderedStyles().filter(
       e => (!usedOnly.checked || e.used) && (e.name + ' ' + (e.st?.font || '')).toLowerCase().includes(q)
     )
     list.replaceChildren(...rows.map(e => card(e, apply)))
@@ -219,7 +194,7 @@ export function styleGallery() {
             ? 1
             : 2
   const cards = el('div', { class: 'sg-cards' })
-  const all = ordered()
+  const all = orderedStyles().filter(e => !e.st?.offGallery)
   const draw = () => {
     start = Math.max(0, Math.min(start, Math.max(0, all.length - pageSize)))
     cards.replaceChildren(...all.slice(start, start + pageSize).map(e => card(e)))

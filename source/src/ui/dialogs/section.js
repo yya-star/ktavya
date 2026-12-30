@@ -1,4 +1,4 @@
-// חלון מעבר מקטע – איפה המקטע מתחיל, כמה טורים, רווח בין טורים ושוליים משלו (ריק = כמו בחיבור).
+// חלון מעבר מקטע – איפה המקטע מתחיל, כמה טורים, רווח בין טורים, הדף, השוליים ומספור העמודים שלו (ריק = כמו בחיבור).
 // pos = מיקום מעבר מקטע קיים (עריכה, גם בלחיצה כפולה עליו), או null להוספה במקום הסמן.
 import { NodeSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
@@ -7,8 +7,9 @@ import { el, newId } from '../../util.js'
 import { schema } from '../../doc/schema.js'
 import { SECTION_ATTRS, SECTION_STARTS, colsActive } from '../../doc/sections.js'
 import { dialog } from '../dom.js'
-import { sel, num, row } from './controls.js'
+import { chk, sel, num, row } from './controls.js'
 import { insertBlock } from '../../commands/insert.js'
+import { formatSelect, startRow } from './numberfields.js'
 
 export function sectionAt(state, pos) {
   const n = pos != null ? state.doc.nodeAt(pos) : null
@@ -110,12 +111,41 @@ export function sectionDialog(pos = null) {
           { class: 'hint', style: { gridColumn: '1 / -1', color: '#9a6200' } },
           'הטורים יישמרו בחיבור ויופיעו בעימוד בסיסי ובפריסת הדפסה. בעימוד הנוכחי ישתנו רק השוליים.'
         ),
-    el('h4', { class: 'frm-sec' }, 'שוליים למקטע (ריק = כמו בחיבור)'),
+    el('h4', { class: 'frm-sec' }, 'הדף של המקטע (ריק = כמו בחיבור)'),
+    ...row('כיוון', orientSelect()),
     ...margin('top', 'עליון'),
     ...margin('bottom', 'תחתון'),
     ...margin('inner', 'פנימי'),
-    ...margin('outer', 'חיצוני')
+    ...margin('outer', 'חיצוני'),
+    el('h4', { class: 'frm-sec' }, 'מספרי העמודים מכאן והלאה'),
+    ...row(
+      'צורת המספר',
+      formatSelect(st.pnFmt, v => (st.pnFmt = v), P.pageNumFmt || 'heb')
+    ),
+    ...startRow(st.pnStart, v => (st.pnStart = v), 'sect-start'),
+    ...row(
+      'בלי מספר עמוד',
+      chk(!!st.pnHide, v => (st.pnHide = v || null), 'במקטע הזה')
+    )
   )
+  // דף, שוליים ומספור משלו יש רק למקטע שמתחיל בעמוד חדש
+  function orientSelect() {
+    const wide = st.w && st.h ? st.w > st.h : null,
+      docWide = P.w > P.h
+    return sel(
+      [
+        ['', 'כמו בחיבור (' + (docWide ? 'לרוחב' : 'לאורך') + ')'],
+        ['portrait', 'לאורך'],
+        ['landscape', 'לרוחב']
+      ],
+      wide == null ? '' : wide ? 'landscape' : 'portrait',
+      v => {
+        const [a, b] = [st.w || P.w, st.h || P.h].sort((x, y) => x - y)
+        if (!v) st.w = st.h = null
+        else [st.w, st.h] = v === 'landscape' ? [b, a] : [a, b]
+      }
+    )
+  }
   const ok = () => {
     // אם הלשונית התחלפה או שהחיבור השתנה מאז שהחלון נפתח – לא מחילים על מקום אחר
     if (docState.tab !== tab || docState.view !== view || view.state.doc !== doc0) {
@@ -137,6 +167,16 @@ export function sectionDialog(pos = null) {
     title: cur ? 'מאפייני המקטע' : 'מעבר מקטע',
     size: 'small layout-section',
     body,
-    buttons: [{ label: cur ? 'עדכון' : 'הוספה', cls: 'pri', click: ok }, { label: 'ביטול' }]
+    buttons: [
+      { label: cur ? 'עדכון' : 'הוספה', cls: 'pri', click: ok },
+      cur && {
+        label: 'כותרות המקטע…',
+        click: () => {
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+          import('./headers.js').then(m => m.headersDialog(undefined, undefined, { scope: 'section' }))
+        }
+      },
+      { label: 'ביטול' }
+    ].filter(Boolean)
   })
 }

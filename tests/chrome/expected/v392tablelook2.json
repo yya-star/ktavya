@@ -1,0 +1,169 @@
+{
+ "trip": [
+  "same",
+  "same",
+  "same",
+  "same",
+  "same",
+  "same"
+ ],
+ "props": [
+  "<w:tblPr><w:tblStyle w:val=\"RoshemTable_band-blue\"/><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblLook w:val=\"04E0\" w:firstRow=\"1\" w:lastRow=\"1\" w:firstColumn=\"1\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr>",
+  "<w:tblPr><w:tblStyle w:val=\"RoshemTable_book\"/><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/>[6]<w:tblLook w:val=\"0620\" w:firstRow=\"1\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"1\" w:noVBand=\"1\"/></w:tblPr>",
+  "<w:tblPr><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/>[4]</w:tblPr>",
+  "<w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/>[0]<w:tblCellMar><w:top w:w=\"57\" w:type=\"dxa\"/><w:left w:w=\"227\" w:type=\"dxa\"/><w:bottom w:w=\"57\" w:type=\"dxa\"/><w:right w:w=\"113\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>",
+  "<w:tblPr><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblInd w:w=\"850\" w:type=\"dxa\"/>[3]</w:tblPr>",
+  "<w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:jc w:val=\"center\"/>[2]</w:tblPr>"
+ ],
+ "cells": {
+  "header": [
+   true,
+   true
+  ],
+  "bands": 2,
+  "own": true,
+  "drawn": "<w:tcPr><w:tcBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:bottom w:val=\"nil\"/><w:right w:val=\"dashed\" w:sz=\"12\" w:space=\"0\" w:color=\"0000FF\"/><w:tl2br w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/></w:tcBorders><w:tcMar><w:top w:w=\"113\" w:type=\"dxa\"/><w:left w:w=\"170\" w:type=\"dxa\"/><w:bottom w:w=\"113\" w:type=\"dxa\"/><w:right w:w=\"170\" w:type=\"dxa\"/></w:tcMar></w:tcPr>"
+ },
+ "style": "<w:style w:type=\"table\" w:customStyle=\"1\" w:styleId=\"RoshemTable_book\"><w:name w:val=\"רושם – ספר קלאסי\"/><w:uiPriority w:val=\"99\"/><w:tblPr><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style>",
+ "marks": [],
+ "marksKept": [
+  [
+   "color"
+  ],
+  [
+   "bold"
+  ]
+ ],
+ "merged": [
+  "same"
+ ],
+ "usual": [],
+ "foreign": [
+  [
+   {},
+   [
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ]
+   ]
+  ],
+  [
+   {},
+   [
+    [
+     {
+      "background": "#222222",
+      "edges": {
+       "bottom": "single 1.5 #123456"
+      }
+     },
+     {
+      "background": "#222222",
+      "edges": {
+       "bottom": "single 1.5 #123456"
+      }
+     }
+    ],
+    [
+     {
+      "background": "#eeeeee",
+      "edges": {
+       "bottom": "single 1.5 #123456"
+      }
+     },
+     {
+      "background": "#eeeeee",
+      "edges": {
+       "bottom": "single 1.5 #123456"
+      }
+     }
+    ],
+    [
+     {},
+     {}
+    ]
+   ]
+  ],
+  [
+   {
+    "borders": "none"
+   },
+   [
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ]
+   ]
+  ],
+  [
+   {
+    "align": "end",
+    "dir": "ltr"
+   },
+   [
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ],
+    [
+     {},
+     {}
+    ]
+   ]
+  ],
+  [
+   {},
+   [
+    [
+     {
+      "edges": {
+       "top": "none",
+       "start": "double 0.75 #ff0000"
+      }
+     },
+     {}
+    ],
+    [
+     {
+      "pad": [
+       5,
+       1.9,
+       0,
+       1.9
+      ],
+      "turn": "up"
+     },
+     {}
+    ]
+   ]
+  ]
+ ],
+ "foreignInk": [
+  [],
+  [
+   "bold",
+   "color"
+  ]
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "ascii": true,
+ "rtf": [
+  "heading(center,2)[סימן א׳ כותרת]",
+  "paragraph[רגיל |מודגש<bold>| ונטוי<italic>| {סוגריים} \\ |צבע<color:#cc0000,size:20>|note(s4)[הערת שוליים]| גוף ארוך של טקסט כדי שהעיצוב הרגיל יהיה הנפוץ|note(s5)[הערת סיום]]",
+  "paragraph(center)[באמצע<underline>]",
+  "paragraph[א.\tפריט]",
+  "paragraph[◦\tפנימי]",
+  "table[table_row[table_cell[paragraph[א]]|table_cell[paragraph[ב]]|table_cell[paragraph[ג]]]|table_row[table_cell[paragraph[]]|table_cell[paragraph[דה]]|table_cell[paragraph[]]]]",
+  "paragraph(left,ltr,page)[English text 123]"
+ ],
+ "rtfInfo": [
+  "קובץ RTF",
+  "משה"
+ ],
+ "wordpad": [
+  "paragraph(right)[שלום| Hié <font:Arial>|עולם<bold>]",
+  "paragraph(ltr)[end<font:Arial>]"
+ ],
+ "openedRtf": [
+  "ישן",
+  2,
+  true
+ ],
+ "advice": [
+  [
+   "ישן.doc",
+   "קובץ Word ישן (‎.doc)"
+  ],
+  [
+   "מוצפן.docx",
+   "קובץ Word מוגן בסיסמה"
+  ],
+  [
+   "א.odt",
+   "קובץ OpenDocument (‎.odt)"
+  ],
+  [
+   "א.pdf",
+   "קובץ PDF"
+  ],
+  [
+   "א.docm",
+   "קובץ Word עם פקודות מאקרו"
+  ]
+ ],
+ "noTabs": true,
+ "oldText": "שלום",
+ "template": [
+  true,
+  null,
+  "תבנית.docx",
+  false
+ ],
+ "text": [
+  "paragraph[לפני אחת]",
+  "paragraph[שתייםאחרי|note(s4)[הערה קיימת]]",
+  "paragraph[]"
+ ],
+ "undo": [
+  "paragraph[לפני אחרי|note(s4)[הערה קיימת]]",
+  "paragraph[]"
+ ],
+ "ktav": [
+  "paragraph[לפני אחרי|note(s4)[הערה קיימת]]",
+  "paragraph[פסקה מהקובץ|note(s4)[הערה מהקובץ]]",
+  "table[table_row[table_cell[paragraph[תא]]]]"
+ ],
+ "uniqueIds": true,
+ "docx": [
+  "paragraph[לפני אחרי|note(s4)[הערה קיימת]]",
+  "heading(center,2)[סימן א׳ כותרת]",
+  "paragraph(justify)[רגיל |מודגש<bold>| ונטוי<italic>| {סוגריים} \\ |צבע<color:#cc0000,size:2",
+  "paragraph(center)[באמצע<underline>]",
+  "ordered_list[list_item[paragraph(justify)[פריט]|bullet_list[list_item[paragraph(justify)[פ",
+  "table[table_row[table_cell[paragraph(justify)[א]]|table_cell[paragraph(justify)[ב]]|table_",
+  "page_break[]",
+  "paragraph(left,ltr)[English text 123]"
+ ],
+ "inNote": "note(s4)[הערה קיימתשורה|hard_break[]|שורה שנייה]",
+ "types": [
+  "ktav",
+  "docx",
+  "pdf",
+  "rtf",
+  "txt",
+  "html"
+ ],
+ "picked": [
+  [
+   "יעד.rtf",
+   ".rtf",
+   "{\\rtf1"
+  ],
+  [
+   "יעד.txt",
+   ".txt",
+   "לפני א"
+  ],
+  [
+   "יעד.html",
+   ".html",
+   "<!DOCT"
+  ]
+ ],
+ "pdf": "ייצוא PDF",
+ "printed": 1
+}

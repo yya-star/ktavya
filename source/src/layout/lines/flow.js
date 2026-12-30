@@ -30,6 +30,7 @@ export class Flow {
     this.heights = new WeakMap()
     this.log = [] // לכל עמוד – המצב שבו התחיל, ומה שיש בו (data)
     this.finished = false
+    this.pageOffset = C.pageOffset || 0
     this.seen = 0
     // מיקום: בלוק ושורה בגוף; בכל אזור – ביאור ושורה, וכמה ביאורים כבר עוגנו
     this.at = { b: 0, l: 0, lanes: lanes.map(() => ({ n: 0, l: 0, need: 0 })), floats: [] }
@@ -48,6 +49,10 @@ export class Flow {
 
   pending(at = this.at) {
     return at.floats.length > 0 || at.lanes.some(p => p.n < p.need)
+  }
+  /** מקום העמוד הבא בחיבור כולו */
+  get pageAt() {
+    return this.log.length + this.pageOffset
   }
   get done() {
     return this.finished || (this.at.b >= this.items.length && !this.pending())
@@ -567,13 +572,13 @@ export class Flow {
   side(cut, runs, push = 0) {
     if (this.C.margins) {
       const top = this.floatHeight(cut.floats).top + push
-      return this.C.margins.place(this.log.length, cut.notes.at, lane => this.anchors(runs, lane, top), this.C.height)
+      return this.C.margins.place(this.pageAt, cut.notes.at, lane => this.anchors(runs, lane, top), this.C.height)
     }
     const i = this.lanes.findIndex(l => l.side),
       to = cut.notes.at[i]
     if (!to || to.n >= to.need) return null
     const anchors = this.anchors(runs, i, this.floatHeight(cut.floats).top + push),
-      got = this.lanes[i].notesAt.place(this.log.length, to, to.need, anchors, this.C.height)
+      got = this.lanes[i].notesAt.place(this.pageAt, to, to.need, anchors, this.C.height)
     Object.assign(to, got.end)
     return got
   }

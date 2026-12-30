@@ -1,5 +1,6 @@
 // שיטות של PageWrite (דפי הכתיבה), לפי נושא. המחלקה עצמה ב־pagewrite.js מצרפת את כל החלקים (composeParts).
 // מדידה וחלוקה לעמודים: שורות, גבהים, פיצול ביאורים.
+import { joinedRows } from '../../../doc/tablegrid.js'
 import { schema } from '../../../doc/schema.js'
 import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
@@ -99,7 +100,9 @@ export class PWMeasure {
   // info – הטורים: טבלה שעומדת בטור לא נחתכת (coltables.js)
   leaves(doc, rows = false, info = null) {
     const out = []
-    const visit = (node, pos, blockPos, depth) => {
+    let opens = null // מקטע שמתחיל בעמוד זוגי או אי־זוגי: הבלוק הראשון שלו
+    // joined – שורה שתא ממוזג מחבר לשורה שמעליה
+    const visit = (node, pos, blockPos, depth, joined = false) => {
       const name = node.type.name,
         role = node.type.spec.tableRole
       if (
@@ -122,20 +125,25 @@ export class PWMeasure {
           text: node.isTextblock,
           heading: name === 'heading',
           row: role === 'row',
-          parity: start === 'odd' || start === 'even' ? start : null,
+          joined,
+          parity: start === 'odd' || start === 'even' ? start : opens,
           keepLines: top ? headingKeepLines(docState.meta, node) : 0,
-          forceBefore: name === 'title_page' || (top && (!!node.attrs.breakBefore || !!start)),
+          forceBefore: name === 'title_page' || !!node.attrs.breakBefore || !!start,
+          keep: !!node.attrs.keepTogether,
+          keepNext: !!node.attrs.keepNext,
           forceAfter:
             name === 'page_break' ||
             name === 'title_page' ||
             (name === 'section_break' && node.attrs.start !== 'continuous')
         }) // מקטע רציף – בלי עמוד חדש
+        opens = name === 'section_break' && /^(odd|even)$/.test(node.attrs.start) ? node.attrs.start : null
         return
       }
       let first = true
-      node.forEach((child, off) => {
+      const joins = role === 'table' ? joinedRows(node) : null
+      node.forEach((child, off, i) => {
         const cp = pos + 1 + off
-        visit(child, cp, first ? blockPos : cp, depth + 1)
+        visit(child, cp, first ? blockPos : cp, depth + 1, !!joins?.has(i))
         first = false
       })
     }
@@ -323,7 +331,8 @@ export class PWMeasure {
     let endY = y0,
       pageBreak = null,
       placedAny = false,
-      nextY0 = null
+      nextY0 = null,
+      floatEnd = y0 // תחתית תמונה שהטקסט עוטף: היא יכולה לרדת מתחת לפסקה האחרונה שלידה
     const hist = []
     // הערות סיום שהגיע זמנן (לפני המיקום P) – אחרי הטקסט בעמוד, כל עוד יש מקום; false = נשארו לעמוד הבא
     const endList = []
@@ -386,7 +395,9 @@ export class PWMeasure {
       const whole = leafRect.bottom + leafRect.mb
       let fitW = notesAcc.fit(notesHere, capacity + 0.5 - (whole - y0))
       // הפסקה נכנסת רק אם ביאור נחתך: קודם חיתוך בתוך הפסקה שבו כל הביאורים נשלמים בעמוד
-      if (fitW?.split && leaf.text) {
+      // "שמור את שורות הפסקה יחד": נחתכת רק פסקה שלא נכנסת גם בעמוד ריק
+      const cuttable = leaf.text && !(leaf.keep && placedAny)
+      if (fitW?.split && cuttable) {
         const done = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true, true)
         if (done) {
           notesAcc.add(done.notes, done.res)
@@ -402,6 +413,7 @@ export class PWMeasure {
         hist.push({ i, endY, snap: notesAcc.snap() })
         notesAcc.add(notesHere, fitW)
         endY = whole
+        if (leaf.node.attrs.wrap === 'around') floatEnd = Math.max(floatEnd, whole)
         placedAny = true
         i++
         li = 0
@@ -424,7 +436,7 @@ export class PWMeasure {
       // חיתוך פסקה שבטורים מוסיף שורה ריקה (pw-cspc) לפני גבול העמוד; ביישור היא בלי גובה (render.js freeLine)
       const cn = ctx.colLh && !aligned ? colsAt(ctx.colInfo, leaf.pos, true) : 0 // גם בלוק עם טורים משלו
       const cut = cn ? capacity - ctx.colLh / cn : capacity
-      let split = leaf.text ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
+      let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
       if (!split && !placedAny && leaf.text) split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
       // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
       const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
@@ -455,18 +467,29 @@ export class PWMeasure {
         if (i < leaves.length) blockBreak(i)
         break
       }
-      // כותרת לא נשארת אחרונה בעמוד
-      if (li === 0 && hist.length > 1 && leaves[i - 1]?.heading && hist[hist.length - 1].i === i - 1) {
-        const last = hist[hist.length - 1]
+      // כותרת, ופסקה עם "שמור עם הפסקה הבאה", לא נשארות אחרונות בעמוד. רצף של פסקאות כאלה עובר יחד
+      for (let held = !!leaves[i - 1]?.heading; li === 0 && hist.length > 1 && hist.at(-1).i === i - 1; held = false) {
+        if (!held && !leaves[i - 1].keepNext) break
+        const last = hist.pop()
         i = last.i
         notesAcc.restore(last.snap)
         endY = last.endY
+      }
+      // שורות שתא ממוזג מחבר ביניהן עוברות יחד, אלא אם הן פותחות את העמוד
+      let group = i
+      while (group > 0 && leaves[group].joined) group--
+      const at = group < i ? hist.findIndex(h => h.i === group) : -1
+      if (at > 0) {
+        i = group
+        notesAcc.restore(hist[at].snap)
+        endY = hist[at].endY
       }
       blockBreak(i)
       break
     }
     if (!pageBreak && ei < endNotes.length && !flushEnd(Infinity)) endPage(ctx.doc.content.size, Infinity)
     if (!pageBreak) notesAcc.unsplit()
+    endY = Math.max(endY, floatEnd)
     const carryOut = pageBreak ? notesAcc.carryOut() : null
     const page = {
       uid: ++this.uidSeq,
@@ -514,13 +537,14 @@ export class PWMeasure {
     const lineCount = lines.length
     if (lineCount - li < 2) return null
     let splitCut = null
+    const pairs = strict && leaf.node.attrs.widow !== false // בפסקה שמותר בה, שורה בודדת נשארת לבדה
     leaf.lineStarts = leaf.lineStarts || []
     const from = li ? (leaf.lineStarts[li] ?? leaf.pos) : leaf.pos
     for (let k = lineCount - 2; k >= li; k--) {
       const onPage = k - li + 1,
         rest = lineCount - 1 - k
-      if (strict && li === 0 && onPage < ORPHANS && lineCount > ORPHANS) continue
-      if (strict && rest < WIDOWS && lineCount > WIDOWS) continue
+      if (pairs && li === 0 && onPage < ORPHANS && lineCount > ORPHANS) continue
+      if (pairs && rest < WIDOWS && lineCount > WIDOWS) continue
       // גבול תיבת השורה: באמצע בין המלבנים של שתי השורות (המלבן של הטקסט קטן מגובה השורה)
       const mid = (lines[k].b + lines[k + 1].t) / 2
       if (mid - y0 + acc.minH() > cap + 0.5) continue

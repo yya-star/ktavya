@@ -1,0 +1,404 @@
+{
+ "several": [
+  "1. אחד",
+  "2. שניים",
+  "3. שלושה",
+  "| ארבעה"
+ ],
+ "selectionKept": "אחד–שלושה",
+ "undoOnce": [
+  "| אחד",
+  "| שניים",
+  "| שלושה",
+  "| ארבעה"
+ ],
+ "joinsBefore": [
+  [
+   "1. אחד",
+   "2. שניים",
+   "3. שלושה",
+   "4. ארבעה"
+  ],
+  1
+ ],
+ "offInMiddle": [
+  "1. אחד",
+  "| שניים",
+  "2. שלושה",
+  "3. ארבעה"
+ ],
+ "mixed": [
+  "• אחד",
+  "• שניים",
+  "• שלושה",
+  "• ארבעה"
+ ],
+ "off": [
+  "| אחד",
+  "| שניים",
+  "| שלושה",
+  "| ארבעה"
+ ],
+ "custom": [
+  [
+   "✓ אחד",
+   "✓ שניים",
+   "✓ שלושה",
+   "✓ ארבעה"
+  ],
+  "bullet_list"
+ ],
+ "customOff": [
+  "| אחד",
+  "| שניים",
+  "| שלושה",
+  "| ארבעה"
+ ],
+ "heading": [
+  false,
+  "כותרת לא יכולה להיות פריט ברשימה. למספור כותרות: לשונית ״כותרות״, ״מספור כותרות״.",
+  [
+   "# כותרת",
+   "| אחד",
+   "| שניים"
+  ]
+ ],
+ "headingStays": [
+  "# כותרת",
+  "1. אחד",
+  "2. שניים"
+ ],
+ "part": [
+  "1. אחד",
+  "a. שניים",
+  "b. שלושה",
+  "2. ארבעה"
+ ],
+ "cell": [
+  false,
+  "בתוך תא של טבלה אין רשימות. אפשר להקליד את המספר בתחילת הפסקה."
+ ],
+ "note": [
+  true,
+  false,
+  "בתוך ביאור אין רשימות. אפשר להקליד את המספר או את התבליט בתחילת השורה.",
+  [
+   "| גוף"
+  ]
+ ],
+ "kinds": [
+  "1) 2) 3) 4) | decimal-paren",
+  "(1) (2) (3) (4) | decimal-parens",
+  "1- 2- 3- 4- | decimal-dash",
+  "(א) (ב) (ג) (ד) | heb-parens",
+  "A. B. C. D. | upper-alpha",
+  "a) b) c) d) | alpha-paren",
+  "i. ii. iii. iv. | roman",
+  "I. II. III. IV. | upper-roman"
+ ],
+ "format": [
+  [
+   "סעיף א: אחד",
+   "סעיף ב: שניים",
+   "סעיף ג: שלושה",
+   "| ארבעה"
+  ],
+  {
+   "order": 1,
+   "kind": "decimal",
+   "cont": false,
+   "levels": [
+    {
+     "fmt": "hebrew1",
+     "text": "סעיף %1:",
+     "size": 14,
+     "color": "#aa0000"
+    }
+   ],
+   "base": 0,
+   "tight": false
+  }
+ ],
+ "legal": [
+  "1 אחד",
+  "  1.1 שניים",
+  "    1.1.1 שלושה",
+  "  1.2 ארבעה",
+  "2 חמישה"
+ ],
+ "current": {
+  "level": 2,
+  "label": "1.1.1",
+  "value": 1,
+  "ruled": true
+ },
+ "levels": [
+  "bullets • ◦ ▪ ◦ •",
+  "legal-heb 1. 1.1. (א) 1.2. 2.",
+  "heb-num א. 1. a. 2. ב.",
+  "num-heb 1. א. i. ב. 2.",
+  "legal 1 1.1 1.1.1 1.2 2"
+ ],
+ "oneLevel": [
+  [
+   "1 אחד",
+   "  1.1 שניים",
+   "    A) שלושה",
+   "  1.2 ארבעה",
+   "2 חמישה"
+  ],
+  9
+ ],
+ "lifted": [
+  "1 אחד",
+  "  1.1 שניים",
+  "    1.1.1 שלושה",
+  "2 ארבעה",
+  "3 חמישה"
+ ],
+ "innerStays": [
+  "| אחד",
+  "1.1 שניים",
+  "  1.1.1 שלושה",
+  "1.2 ארבעה",
+  "1 חמישה"
+ ],
+ "innerLevels": [
+  "| אחד",
+  "א. שניים",
+  "  i. שלושה",
+  "ב. ארבעה",
+  "1 חמישה"
+ ],
+ "value": [
+  [
+   "1. אחד",
+   "2. שניים",
+   "7. שלושה",
+   "8. ארבעה"
+  ],
+  2
+ ],
+ "valueUndo": [
+  "1. אחד",
+  "2. שניים",
+  "3. שלושה",
+  "4. ארבעה"
+ ],
+ "joined": [
+  [
+   "1. אחד",
+   "2. שניים",
+   "3. שלושה",
+   "4. ארבעה"
+  ],
+  1
+ ],
+ "long": [
+  "123. אחד",
+  "124. שניים",
+  "125. שלושה",
+  "126. ארבעה"
+ ],
+ "restart": [
+  "1. אחד",
+  "2. שניים",
+  "1. שלושה",
+  "2. ארבעה"
+ ],
+ "continues": [
+  true,
+  [
+   "(א) אחד",
+   "(ב) שניים",
+   "| ביניים",
+   "(ג) שלושה",
+   "(ד) ארבעה"
+  ]
+ ],
+ "fromOne": [
+  "(א) אחד",
+  "(ב) שניים",
+  "| ביניים",
+  "(א) שלושה",
+  "(ב) ארבעה"
+ ],
+ "again": [
+  "(א) אחד",
+  "(ב) שניים",
+  "| ביניים",
+  "(ג) שלושה",
+  "(ד) ארבעה"
+ ],
+ "chain": [
+  "i. אחד",
+  "ii. שניים",
+  "| ביניים",
+  "iii. שלושה",
+  "iv. ארבעה"
+ ],
+ "chainLevels": [
+  "1 אחד",
+  "2 שניים",
+  "| ביניים",
+  "3 שלושה",
+  "4 ארבעה"
+ ],
+ "nothingBefore": [
+  false,
+  "אין לפני הרשימה הזאת רשימה ממוספרת שאפשר להמשיך."
+ ],
+ "notList": [
+  false,
+  "יש להציב את הסמן בתוך רשימה ממוספרת."
+ ],
+ "innerValue": [
+  "1 אחד",
+  "  1.1 שניים",
+  "  1.2 שלושה",
+  "  1.9 ארבעה",
+  "2 חמישה"
+ ],
+ "indent": {
+  "fmt": "decimal",
+  "text": "%1.%2",
+  "suff": "space",
+  "ind": {
+   "start": 1700,
+   "hang": 900
+  },
+  "jc": "end"
+ },
+ "plainIndent": [
+  {
+   "fmt": "decimal",
+   "text": "%1.",
+   "ind": {
+    "start": 1000,
+    "hang": 800
+   }
+  }
+ ],
+ "whole": [
+  "1. אחד",
+  "  1.1. שניים",
+  "    (א) שלושה",
+  "  1.2. ארבעה",
+  "2. חמישה",
+  "| ביניים",
+  "3. שישה",
+  "4. שבעה",
+  "20. שמונה"
+ ],
+ "saved": true,
+ "copied": [
+  "1. אחד",
+  "  1.1. שניים",
+  "    (א) שלושה",
+  "  1.2. ארבעה",
+  "2. חמישה",
+  "| ביניים",
+  "3. שישה",
+  "4. שבעה",
+  "20. שמונה"
+ ],
+ "docxLabels": [
+  "1. אחד",
+  "  1.1. שניים",
+  "    (א) שלושה",
+  "  1.2. ארבעה",
+  "2. חמישה",
+  "| ביניים",
+  "3. שישה",
+  "4. שבעה",
+  "20. שמונה"
+ ],
+ "docxSame": [
+  [
+   "o,decimal,1,false,0,false,9",
+   "o,heb,1,false,0,false,0",
+   "o,heb,1,false,0,false,0",
+   "o,decimal,1,true,0,true,9",
+   "o,decimal,20,false,0,false,9"
+  ],
+  [
+   "o,decimal,1,false,0,false,9",
+   "o,decimal,1,false,0,false,0",
+   "o,heb-parens,1,false,0,false,0",
+   "o,decimal,1,true,0,true,9",
+   "o,decimal,20,false,0,false,9"
+  ]
+ ],
+ "docxLevels": true,
+ "abstract": "<w:abstractNum w:abstractNumId=\"1\"><w:multiLevelType w:val=\"multilevel\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:bidi/><w:ind w:start=\"440\" w:hanging=\"440\"/></w:pPr><w:rPr><w:rtl/></w:rPr></w:lvl><w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.%2.\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:bidi/><w:ind w:start=\"1020\" w:hanging=\"580\"/></w:pPr><w:rPr><w:rtl/></w:rPr></w:lvl><w:lvl w:ilvl=\"2\"><w:start w:val=\"1\"/><w:numFmt w:val=\"hebrew1\"/><w:lvlText w:val=\"(%3)\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:bidi/><w:ind w:start=\"1520\" w:hanging=\"500\"/></w:pPr><w:rPr><w:rtl/></w:rPr></w:lvl>",
+ "nums": [
+  "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"1\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>",
+  "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"20\"/></w:lvlOverride></w:num>"
+ ],
+ "special": [
+  [
+   "➢ אחד",
+   "  [א] שניים",
+   "  [ב] שלושה",
+   "| ביניים",
+   "I. ארבעה",
+   "II. חמישה"
+  ],
+  [
+   [
+    {
+     "fmt": "bullet",
+     "text": "➢",
+     "ind": {
+      "start": 360,
+      "hang": 360
+     },
+     "size": 14,
+     "color": "#1155aa"
+    }
+   ],
+   [
+    {
+     "fmt": "hebrew1",
+     "text": "[%1]",
+     "suff": "nothing",
+     "ind": {
+      "start": 1500,
+      "hang": 700
+     },
+     "jc": "end",
+     "bold": false
+    }
+   ],
+   "upper-roman"
+  ]
+ ],
+ "wingdings": true,
+ "txt": [
+  "1. אחד",
+  "  1.1. שניים",
+  "    (א) שלושה",
+  "  1.2. ארבעה",
+  "2. חמישה",
+  "ביניים",
+  "3. שישה",
+  "4. שבעה",
+  "20. שמונה"
+ ],
+ "html": [
+  "1.|lab|margin-inline-start: calc(5.93333px); --lab-hang: 22pt;",
+  "1.1.|lab|margin-inline-start: calc(15.2667px); --lab-hang: 29pt;",
+  "(א)|lab|margin-inline-start: calc(9.93333px); --lab-hang: 25pt;",
+  "1.2.|lab|margin-inline-start: calc(15.2667px); --lab-hang: 29pt;",
+  "2.|lab|margin-inline-start: calc(5.93333px); --lab-hang: 22pt;",
+  "3.|lab|margin-inline-start: calc(5.93333px); --lab-hang: 22pt;",
+  "4.|lab|margin-inline-start: calc(5.93333px); --lab-hang: 22pt;",
+  "20.|lab|margin-inline-start: calc(5.93333px); --lab-hang: 22pt;"
+ ],
+ "dirty": [
+  [
+   "א1 אחד"
+  ],
+  null
+ ]
+}

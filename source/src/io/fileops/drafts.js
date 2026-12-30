@@ -24,6 +24,7 @@ function draftRecord(tab) {
     dirtyFile: tab.dirty,
     ...(tab.handle?.disk ? { filePath: tab.handle.path } : {}),
     ...(tab.lastWritten != null ? { textSig: writtenSig(tab) } : tab.textSig ? { textSig: tab.textSig } : {}),
+    ...(tab.locked ? { locked: true } : {}),
     ...(tab.wordHash ? { wordHash: tab.wordHash } : {}),
     ...(tab.fileStamp ? { fileStamp: tab.fileStamp } : {})
   }

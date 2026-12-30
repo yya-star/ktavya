@@ -7,7 +7,7 @@ import { restorePlace } from '../../editor/place.js'
 import { makeTab } from './tabs.js'
 
 /** @typedef {{lastModified:number, size:number}} FileStamp */
-/** @typedef {{docId:string, json:string, modified:string, title:string, fileName?:string, filePath?:string, dirtyFile?:boolean, textSig?:string, fileStamp?:FileStamp, wordHash?:string}} DraftRecord */
+/** @typedef {{docId:string, json:string, modified:string, title:string, fileName?:string, filePath?:string, dirtyFile?:boolean, textSig?:string, fileStamp?:FileStamp, wordHash?:string, locked?:boolean}} DraftRecord */
 
 // הטיוטה מתארת את העריכות. רק הבסיס שנרשם בפתיחה מתאר את הקובץ שנפתח.
 /** @param {string} docId @param {DraftRecord} draft */
@@ -26,6 +26,7 @@ export function restoreDraftTab(docId, draft) {
       textSig: handle && draft.textSig,
       fileStamp: handle && draft.fileStamp,
       wordHash: handle && draft.wordHash,
+      locked: !p.copyOnly && draft.locked,
       wordPkg: p.wordPkg,
       wordFile: p.wordFile
     })

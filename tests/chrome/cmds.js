@@ -23,8 +23,9 @@ HTMLInputElement.prototype.click = function () {}
 HTMLAnchorElement.prototype.click = function () {
   window.__dl = (window.__dl || 0) + 1
 }
+// doc_final נועלת את המסמך, וכל הפקודות שאחריה לא היו משנות דבר (v392reviewinfo בודקת אותה)
 // גזירה עוברת דרך execCommand, שהדפדפן מתיר רק זמן קצר אחרי פעולת משתמש – התוצאה תלויה בתזמון
-const skip = new Set((window.SKIPC || '').split(',').concat(['close_tab', 'print', 'press', 'cut']))
+const skip = new Set((window.SKIPC || '').split(',').concat(['close_tab', 'print', 'press', 'cut', 'doc_final']))
 const errs = []
 window.addEventListener('error', e => errs.push(String(e.message)))
 window.addEventListener('unhandledrejection', e =>
@@ -35,7 +36,7 @@ addTab(makeTab(ex.doc, ex.meta))
 await wait(800)
 const base = app.view.state.doc
 const reset = () => {
-  for (const d of document.querySelectorAll('.dlg-back')) d.remove()
+  for (const d of document.querySelectorAll('.dlg-back,.float-panel')) d.remove()
   for (const d of document.querySelectorAll('.menu,.dropdown,.palette-back,.ctxmenu')) d.remove()
   if (app.notePanel && app.notePanel.close)
     try {

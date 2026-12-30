@@ -60,6 +60,8 @@ export function makeTab(doc, meta, opts = {}) {
     // חלונית הצד סגורה בחיבור חדש, עד שפותחים אותה (ui/shell/workspace.js)
     quietSide: !!opts.atEnd && familiarUi(),
     _keys: { orphanKey },
+    lock: opts.lock || null, // מפתח ההצפנה של קובץ מוגן בסיסמה – רק בזיכרון (filepassword.js)
+    locked: !!(opts.lock || opts.locked),
     wordPkg: opts.wordPkg || null,
     wordFile: opts.wordFile || null
   }

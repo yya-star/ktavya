@@ -14,7 +14,7 @@ export function openPanel(button, content, label = button.textContent) {
     if (!panel.contains(e.target) && !button.contains(e.target) && !e.target.closest?.('.menu, .dlg-back')) close()
   }
   const escape = e => {
-    if (e.key !== 'Escape' || document.querySelector('.dlg-back')) return
+    if (e.key !== 'Escape' || document.querySelector('.dlg-back, .menu')) return
     e.preventDefault()
     e.stopPropagation()
     close()

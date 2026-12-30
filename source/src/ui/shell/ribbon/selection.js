@@ -1,7 +1,9 @@
 import { docState } from '../../../ctx/doc.js'
+import { styleKeyOf } from '../../../editor/styleselect.js'
+import { TABLE_ORDER } from './tablegroups.js'
 
 // קבוצות שמוצגות רק כשהבחירה מתאימה – כמו לשוניות ההקשר ב־Word
-export const CONTEXT_GROUPS = { i_tbl: 'table', i_tlay: 'table', i_img: 'image' }
+export const CONTEXT_GROUPS = { ...Object.fromEntries(TABLE_ORDER.map(id => [id, 'table'])), i_img: 'image' }
 
 // "טורים לפסקאות" – רק כשיש טקסט מסומן או כשהפסקה כבר בטורים משלה, כדי לא להפריע לרצף הכתיבה.
 // הכפתור "טורים" בקבוצה "טורים ומקטעים" נשאר תמיד
@@ -43,10 +45,7 @@ export function currentBlock() {
 }
 
 export function currentStyle(block = currentBlock()) {
-  if (!block) return null
-  return block.type.name === 'heading'
-    ? 'h' + block.attrs.level
-    : block.attrs.style || docState.meta?.settings.defaultStyle || 'body'
+  return block && styleKeyOf(block)
 }
 
 // A hidden group may still be useful as a search result. The same predicate

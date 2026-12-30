@@ -1,5 +1,5 @@
 // העורך הראשי: מצב ProseMirror, תוספים, טיפול בעסקאות ועדכון כל הרכיבים אחרי שינוי
-import { EditorState, Plugin, NodeSelection } from 'prosemirror-state'
+import { EditorState, Plugin } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { history } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
@@ -16,7 +16,11 @@ import { el } from '../util.js'
 import { schema } from '../doc/schema.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
-import { MetadataStep } from './metastep.js'
+import { MetadataStep, adoptMeta } from './metastep.js'
+import { isFinal, refusesEdit } from './finaldoc.js'
+import { exactMarkUndo } from './markundo.js'
+import { undoNames } from './undolist.js'
+import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
 import { ImageView } from './imageview.js'
@@ -33,28 +37,43 @@ import { bracketLivePlugin } from './bracketlive.js'
 import { fixedFormatPlugin } from './fixedformat.js'
 import { styleSelectPlugin } from './styleselect.js'
 import { navHistoryPlugin } from './navhistory.js'
-import { refsPlugin } from './xref.js'
+import { openField, refsPlugin } from './xref.js'
+import { installMarginSelect } from './marginselect.js'
+import { sentencePlugin } from './sentenceselect.js'
 import { tabStopsPlugin } from './tabstops.js'
+import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
+import { borderPainterPlugin } from './borderpainter.js'
+import { rowHeightPlugin } from './rowheight.js'
 import { commentsPlugin } from './comments.js'
 import { typingAlignPlugin } from './paracarry.js'
 import { pluginEventsPlugin } from '../plugins/host.js'
 import { pluginMarksPlugin } from '../plugins/marks.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
 import { docCSS } from '../doc/docstyles.js'
+import { doneCommentsCSS } from '../doc/comments.js'
 import * as F from '../io/fileops.js'
+import { clipboardProps } from './clipattrs.js'
+import { trackComposePlugin } from './track/compose.js'
+import { tracked } from './track/dispatch.js'
+import { paintDisplay, trackDisplayPlugin } from './track/display.js'
+
+exactMarkUndo()
 
 export class DocumentEditor {
   // רשימת התוספים של כל מצב עורך (חדשה בכל פעם, כי keymap תלוי בהגדרות המקשים)
   static plugins() {
     return [
       tableKeysPlugin, // לפני המקשים הכלליים: Tab בטבלה עובר בין תאים
+      borderPainterPlugin, // לפני כל גרירה אחרת בטבלה
       tableWidthPlugin, // לפני tableEditing: גרירת קו עמודה אינה בחירת תאים
+      rowHeightPlugin,
       new Plugin({ props: { handleKeyDown: (v, e) => handleKey(v, e) } }),
       keymap(editingKeys()),
       keymap(baseKeymap),
       history({ depth: 500, newGroupDelay: 600 }),
+      undoNames, // אחרי history: קורא ממנה כמה צעדים יש
       dropCursor({ color: '#b8862f' }),
       gapCursor(),
       tableEditing(),
@@ -76,7 +95,11 @@ export class DocumentEditor {
       navHistoryPlugin,
       refsPlugin,
       tabStopsPlugin,
+      borderJoinPlugin,
       commentsPlugin,
+      sentencePlugin, // אחרי הקישורים וההערות: Ctrl+לחיצה עליהם פותחת אותם
+      trackComposePlugin,
+      trackDisplayPlugin, // מה שמוסתר בתצוגות "ללא סימונים" ו"מקור"
       styleSelectPlugin, // בחירה לפי סגנון
       typingAlignPlugin, // שורה אחרונה במרכז – לא בזמן ההקלדה (editor/paracarry.js)
       pluginMarksPlugin, // סימונים של תוספים – קישוטים בלבד
@@ -96,11 +119,13 @@ export class DocumentEditor {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),
       nodeViews: DocumentEditor.nodeViews(),
+      editable: () => !isFinal(),
       attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false' }),
       handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html),
       transformCopied: slice => editorHooks.transformCopied(slice),
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       // לחיצה כפולה על מפריד – עריכת הכיתוב והמראה
       handleDoubleClickOn: (view, pos, node, nodePos, e, direct) => {
@@ -117,11 +142,7 @@ export class DocumentEditor {
           import('../ui/dialogs/refs.js').then(m => m.tocDialog(nodePos))
           return true
         }
-        if (node.type.name === 'xref' || node.type.name === 'index_entry') {
-          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)))
-          import('../ui/dialogs/refs.js').then(m => (node.type.name === 'xref' ? m.xrefDialog() : m.indexEntryDialog()))
-          return true
-        }
+        if (openField(view, node, nodePos)) return true
         if (node.type.name === 'section_break') {
           import('../ui/dialogs/section.js').then(m => m.sectionDialog(nodePos))
           return true
@@ -150,6 +171,8 @@ export class DocumentEditor {
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)
   install() {
     docState.view = this.view
+    installMarginSelect(this.paper)
+    paintDisplay()
     editorHooks.makeState = DocumentEditor.makeState
     editorHooks.refreshNodeViews = () => this.refreshNodeViews()
     editorHooks.applyDocCSS = () => this.applyDocCSS()
@@ -158,18 +181,19 @@ export class DocumentEditor {
   }
 
   dispatch(tr) {
+    if (refusesEdit(tr)) return
     const view = this.view
     const before = view.state
-    const metadata = tr.steps.filter(s => s instanceof MetadataStep).at(-1)
+    tr = tracked(before, tr)
+    const settings = tr.steps.filter(s => s instanceof MetadataStep),
+      metadata = settings.at(-1),
+      // רק הרקע של העמודים השתנה: מציירים אותו שוב, בלי עימוד
+      backdrop = !!metadata && sameFlow(settings[0].before, metadata.after)
     if (metadata && docState.tab) {
       const meta = docState.tab.meta
-      if (JSON.stringify(meta) !== metadata.after) {
-        const next = JSON.parse(metadata.after)
-        for (const key of Object.keys(meta)) if (!Object.prototype.hasOwnProperty.call(next, key)) delete meta[key]
-        Object.assign(meta, next)
-      }
+      if (JSON.stringify(meta) !== metadata.after) adoptMeta(meta, metadata.after)
       docState.tab.metaSnapshot = metadata.after
-      tr.setMeta('metaChanged', true)
+      if (!backdrop) tr.setMeta('metaChanged', true)
     }
     const ns = before.apply(tr)
     if (tr.selectionSet || ns.doc !== before.doc) schedulePlace()
@@ -182,7 +206,10 @@ export class DocumentEditor {
         events.emit('doc', tr)
         services.pv.schedule('doc')
       }
-      if (metadata) {
+      if (backdrop) {
+        F.markChanged()
+        events.emit('decor')
+      } else if (metadata) {
         this.applyDocCSS()
         invalidateKeys()
         if (!tr.getMeta('keepEditors')) this.refreshNodeViews()
@@ -208,15 +235,18 @@ export class DocumentEditor {
     this.view.setProps({ nodeViews: DocumentEditor.nodeViews() })
   }
   applyDocCSS() {
-    this.styleEl.textContent = docCSS(docState.meta, '.ky-doc')
+    this.styleEl.textContent = docCSS(docState.meta, '.ky-doc') + doneCommentsCSS(docState.meta)
   }
 
-  // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו)
-  metaChanged({ keepEditors = false } = {}) {
+  // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו). tr – שינוי בטקסט שהוא חלק מאותה פעולה
+  metaChanged({ keepEditors = false, tr = null } = {}) {
     const next = JSON.stringify(docState.meta)
     const old = docState.tab.metaSnapshot || next
     if (old !== next)
-      this.view.dispatch(this.view.state.tr.step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors))
+      this.view.dispatch(
+        (tr || this.view.state.tr).step(new MetadataStep(old, next)).setMeta('keepEditors', keepEditors)
+      )
+    else if (tr?.docChanged) this.view.dispatch(tr)
     else {
       this.applyDocCSS()
       events.emit('meta')

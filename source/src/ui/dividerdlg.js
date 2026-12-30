@@ -6,6 +6,7 @@ import { docState } from '../ctx/doc.js'
 import { el, newId } from '../util.js'
 import { schema } from '../doc/schema.js'
 import { DIVIDER_LOOKS } from '../doc/dividers.js'
+import { insertBlock } from '../commands/breaks.js'
 import { dialog } from './dom.js'
 
 export function dividerAt(state, pos) {
@@ -69,10 +70,7 @@ export function dividerDialog(pos = null, initKind) {
       const tr = v.state.tr.setNodeMarkup(pos, null, { ...cur.attrs, kind: st.kind, caption })
       tr.setSelection(NodeSelection.create(tr.doc, pos))
       v.dispatch(tr.scrollIntoView())
-    } else {
-      const node = schema.nodes.divider.create({ id: newId(), kind: st.kind, caption })
-      v.dispatch(v.state.tr.replaceSelectionWith(node).scrollIntoView())
-    }
+    } else insertBlock(schema.nodes.divider.create({ id: newId(), kind: st.kind, caption }))
     v.focus()
   }
   const d = dialog({
@@ -83,7 +81,7 @@ export function dividerDialog(pos = null, initKind) {
       {},
       el('label', { style: { display: 'block', marginBottom: '4px' } }, 'כיתוב (לא חובה)'),
       input,
-      el('div', { style: { marginTop: '10px' } }, 'מראה'),
+      el('div', { style: { marginTop: '10px' } }, 'סגנון'),
       looks,
       prev
     ),

@@ -27,8 +27,8 @@
   "marks": "bold",
   "btn": true,
   "items": [
-   "שמירת העיצוב המקורי",
-   "✓ התאמה לעיצוב היעד",
+   "שמירת עיצוב המקור",
+   "✓ מיזוג עיצוב",
    "טקסט בלבד"
   ],
   "textOnly": {
@@ -43,6 +43,7 @@
   "goneOnKey": true,
   "internalItems": [
    "keep:2",
+   "match:2",
    "nonotes:1",
    "text:1"
   ]

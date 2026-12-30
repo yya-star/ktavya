@@ -1,0 +1,132 @@
+/* החלונות של רקע העמוד: סימן מים, גבולות וצבע (ui/dialogs/decorpreview.js) */
+body .dlg.decor-dlg {
+  width: min(600px, 94vw);
+}
+.dcp-dlg [hidden] {
+  display: none !important;
+}
+.dcp-dlg .frm {
+  grid-template-columns: 90px minmax(0, 1fr);
+  margin-bottom: 10px;
+}
+.dcp-dlg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: start;
+}
+.dcp {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dcp-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+.dcp-text {
+  position: absolute;
+  background: repeating-linear-gradient(to bottom, transparent 0 14px, rgba(0, 0, 0, 0.16) 14px 20px);
+}
+.dcp-colors,
+.dcp-file,
+.dcp-dist,
+.dcp-kinds,
+.dcp-kinds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dcp-color {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dcp-color[aria-pressed='true'] {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.dcp-colors {
+  gap: 4px;
+}
+.dcp-colors > input[type='color'] {
+  width: 34px;
+  height: 26px;
+  padding: 1px;
+}
+.dcp-kinds {
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.dcp-kinds > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dcp-kinds-row {
+  margin-bottom: 10px;
+}
+.dcp-kind {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 58px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dcp-kind[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.dcp-kind:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dcp-sample {
+  width: 24px;
+  height: 30px;
+  border: 1px solid var(--line);
+}
+.dcp-sample.box {
+  border: 2px solid currentColor;
+}
+.dcp-sample.shadow {
+  border: 1.5px solid currentColor;
+  box-shadow: 3px 3px 0 currentColor;
+}
+.dcp-sample.custom {
+  border-block: 2px solid currentColor;
+}
+.dcp-dist > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dcp-dist > label > input {
+  width: 54px;
+  min-width: 0;
+}
+.dcp-file > .hint {
+  margin: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .dcp-dlg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

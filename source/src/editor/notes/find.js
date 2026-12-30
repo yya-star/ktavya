@@ -82,7 +82,13 @@ export function gotoNote(dir, sysId) {
   return true
 }
 
-function rootPos(nv) {
+/** המקום בחיבור של מיקום בעורך הפעיל (גוף או ביאור פתוח, גם מקונן) */
+export function docPos(view, pos) {
+  const nv = view === docState.view ? null : findNoteViewByInner(view)
+  return nv ? rootPos(nv) + 1 + pos : pos
+}
+
+export function rootPos(nv) {
   let pos = nv.getPos()
   let v = nv.outerView
   while (v !== docState.view) {

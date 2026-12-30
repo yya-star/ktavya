@@ -3,6 +3,7 @@
 // ובחירה של כל התוצאות או של כל הפסקאות שיש בהן תוצאה – כדי לעצב את כולן בבת אחת.
 import { schema } from '../../doc/schema.js'
 import { StyleSelection } from '../../editor/styleselect.js'
+import { inlineChange } from '../../editor/track/marks.js'
 
 // בקבוצות, כמו ברשימה של Word: [קבוצה, [[קוד, שם]...]]
 export const FIND_SPECIALS = [
@@ -106,6 +107,7 @@ export function textRuns(doc, withNotes) {
       } else cur = { text: '', start: [], end: [], nid }
       child.forEach((c, o2) => {
         const q = p + 1 + o2
+        if (inlineChange(c, 'del')) return // נמחק במעקב
         if (c.isText) {
           cur.text += c.text
           for (let i = 0; i < c.text.length; i++) {

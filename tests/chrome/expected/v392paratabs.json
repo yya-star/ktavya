@@ -1,0 +1,159 @@
+{
+ "editor": {
+  "rtl": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "ltr": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "long": [
+   0,
+   40,
+   80,
+   120,
+   130.5
+  ],
+  "usual": [
+   0,
+   12.5,
+   25.5
+  ],
+  "old": true
+ },
+ "leaders": [
+  "none",
+  "dashed",
+  "dotted",
+  "solid"
+ ],
+ "typed": [
+  0,
+  40,
+  80,
+  120,
+  150
+ ],
+ "print": {
+  "rtl": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "ltr": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "long": [
+   0,
+   40,
+   80,
+   120,
+   130.5
+  ],
+  "usual": [
+   0,
+   12.5,
+   25.5
+  ],
+  "old": true
+ },
+ "lines": {
+  "rtl": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "ltr": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "long": [
+   0,
+   40,
+   80,
+   120,
+   130.5
+  ],
+  "usual": [
+   0,
+   12.5,
+   25.5
+  ],
+  "old": true
+ },
+ "book": {
+  "rtl": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "ltr": [
+   0,
+   40,
+   80,
+   120,
+   150
+  ],
+  "long": [
+   0,
+   40,
+   80,
+   120,
+   130.5
+  ],
+  "usual": [
+   0,
+   12.5,
+   25.5
+  ],
+  "old": true
+ },
+ "wrapped": true,
+ "saved": [
+  true,
+  20
+ ],
+ "copied": true,
+ "xml": "<w:tabs><w:tab w:val=\"start\" w:leader=\"none\" w:pos=\"2268\"/><w:tab w:val=\"center\" w:leader=\"hyphen\" w:pos=\"4535\"/><w:tab w:val=\"decimal\" w:leader=\"dot\" w:pos=\"6803\"/><w:tab w:val=\"end\" w:leader=\"underscore\" w:pos=\"8504\"/></w:tabs>",
+ "gapXml": "<w:defaultTabStop w:val=\"1134\"/>",
+ "word": [
+  true,
+  "100:end:dot",
+  20
+ ],
+ "list": [
+  "4 ס״מ · התחלה",
+  "8 ס״מ · מרכז · -----",
+  "12 ס״מ · עשרוני · .....",
+  "15 ס״מ · סוף · ____"
+ ],
+ "gapShown": "2",
+ "set": [
+  "60:center:dot:x;95:center:dot:x",
+  15
+ ],
+ "cleared": [
+  "none",
+  "<w:tabs><w:tab w:val=\"clear\" w:pos=\"2835\"/></w:tabs>"
+ ]
+}

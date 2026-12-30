@@ -13,8 +13,13 @@ import { newId } from '../util.js'
 import { wordCommandLimit } from './availability.js'
 import { commands } from './registry.js'
 import { setStyle } from './format.js'
-import { inList } from './insert.js'
+import { inList } from './lists.js'
+import { wholeSelection } from './tablecells.js'
 import { carryEnter, carryInList } from '../editor/paracarry.js'
+import { enterInput } from '../editor/typing/input.js'
+import { insertKey } from '../editor/typing/overtype.js'
+import { finalBlocks } from '../editor/finaldoc.js'
+import { tracked } from './repeat.js'
 
 // ----- קיצורים -----
 // קיצורים כמו ב־Word (נוספים לקיצור הרגיל של הפקודה, רק אם המקש פנוי ואם המשתמש לא שינה את קיצור הפקודה).
@@ -29,8 +34,12 @@ export const OFFICE_KEYS = {
   h3: ['Mod-Alt-3'], // Word: Ctrl+Alt+1/2/3 – כותרות
   list_bullet: ['Mod-Shift-l'], // Word: Ctrl+Shift+L – תבליטים
   print_preview: ['Mod-F2'], // Word: Ctrl+F2
+  move_up: ['Alt-Shift-ArrowUp'],
+  move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
-  query: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה (אצלנו: סימון טעון בירור)
+  close_tab: ['Mod-F4'], // Word: Ctrl+F4
+  mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
+  comment_add: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה חדשה
 }
 // Word: Ctrl+Alt+F – הערת שוליים, Ctrl+Alt+D – הערת סיום (המערכת לפי התפקיד שלה)
 export const OFFICE_NOTE_KEYS = { 'Mod-Alt-f': 'foot', 'Mod-Alt-d': 'end' }
@@ -123,7 +132,7 @@ export function runCommand(id) {
   }
   if (id.startsWith('style:')) return setStyle(id.slice(6))
   const c = commands.get(id)
-  if (!c) return false
+  if (!c || finalBlocks(c)) return false
   function failed(e) {
     services.logError?.(e, 'command ' + id)
     // עם סיבת התקלה, ודוח תקלות להעתקה
@@ -135,7 +144,11 @@ export function runCommand(id) {
     return false
   }
   try {
-    const result = c.run()
+    const result = tracked(
+      c,
+      () => c.run(),
+      () => runCommand(id)
+    )
     // Preserve the synchronous keyboard contract. Lazy dialogs can still fail later.
     if (result && typeof result.then === 'function') Promise.resolve(result).catch(failed)
     events.emit('selection')
@@ -145,6 +158,8 @@ export function runCommand(id) {
   }
 }
 export function handleKey(view, event) {
+  if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && enterInput(view, event)) return true
+  if (insertKey(event)) return true
   const sig =
     JSON.stringify((userPrefs.prefs && userPrefs.prefs.keys) || {}) +
     JSON.stringify(userPrefs.prefs?.modules || {}) +
@@ -198,11 +213,19 @@ export function editingKeys() {
       return true
     },
     Backspace: (state, dispatch, view) =>
+      tableBackspace(state) ||
       emptyHeadingBackspace(state, dispatch) ||
       wordListKey('Backspace', state, dispatch) ||
       noteBackspace(state, dispatch, view),
     Delete: (state, dispatch) => noteDelete(state, dispatch) || graphemeDelete(state, dispatch)
   }
+}
+
+// Backspace על שורות, עמודות או טבלה שלמות שנבחרו מוחק אותן (כמו ב־Word); Delete רק מרוקן את התאים
+function tableBackspace(state) {
+  const id = wholeSelection(state)
+  if (id) runCommand(id)
+  return !!id
 }
 
 // Backspace בכותרת ריקה לגמרי – הכותרת הופכת לפסקה רגילה (כמו ב־Word)

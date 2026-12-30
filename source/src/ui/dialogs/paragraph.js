@@ -1,17 +1,28 @@
 // חלון פסקה: ריווח, הזחה מיוחדת, עדכון סגנון מהפסקה; חלון גופן
 import { leadChars } from '../styles/leadfield.js'
-import { linePoints, spacingCss } from '../../doc/spacing.js'
+import { linePoints, lineUnit, spacingCss } from '../../doc/spacing.js'
 import { gapField, gapUnits, wordSpaceField } from './spacingfields.js'
 import { officeRibbon } from '../shell/ribbon/places.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { editorHooks } from '../../ctx/editor.js'
 import { dialog } from '../dom.js'
-import { effective, eachTextblock, WORD_SPACING, wordToLh, lhToWord } from '../../commands.js'
+import { effective, eachTextblock, runCommand } from '../../commands.js'
+import { cmToEm, emToCm } from '../../commands/paragraphMetrics.js'
 import { checkRow, chk, fontOpts, num, row, sel } from './controls.js'
 import { frameSection, tabsSection, indentEndRow } from './paraframe.js'
+import {
+  breakRows,
+  cmIndents,
+  directionRow,
+  keepNextRow,
+  lineSpacingCtl,
+  outlineRow,
+  setParaDefault,
+  updateStyleFromPara,
+  widowRow
+} from './paraparts.js'
 import { innerTabs, mainAndTopics } from './innertabs.js'
 import { colsSettable } from '../../doc/sections.js'
 import { leadCountSel, leadCountName } from '../styles/styleparts.js'
@@ -31,6 +42,7 @@ export function paraDialog() {
   const a = { ...first.attrs }
   const tri = val => (val == null ? '' : val ? '1' : '0')
   const fromTri = s => (s === '' ? null : s === '1')
+  /** @type {Record<string, any>} */
   const f = {}
   const st =
     first.type.name === 'paragraph'
@@ -38,14 +50,32 @@ export function paraDialog() {
       : null
   // מה הסגנון קובע, בלי החריגה המקומית של הפסקה
   const byStyle = k => effective(first.type.create({ ...a, [k]: null }), k)
-  dialog({
+  const office = officeRibbon(userPrefs.prefs)
+  let toCm = (_node, _attrs) => {} // המרת הכניסות שנבחרו בס״מ, לכל פסקה לפי הגודל שלה
+  function apply() {
+    const tr = v.state.tr
+    eachTextblock(v.state, (n, pos) => {
+      const na = { ...n.attrs }
+      for (const [k, val] of Object.entries(f)) if (k in na) na[k] = val
+      toCm(n, na)
+      tr.setNodeMarkup(pos, null, na)
+    })
+    v.dispatch(tr)
+    v.focus()
+  }
+  // כמו ב־Word: מה שנבחר כאן חל, והחלון הבא נפתח במקום הזה
+  function andThen(id) {
+    apply()
+    modal.close()
+    runCommand(id)
+  }
+  const modal = dialog({
     title: 'הגדרות פסקה',
     size: 'mid layout-paragraph',
     body: b => {
       b.append(
         el('div', { class: 'hint' }, 'שדה ריק = לפי הסגנון. השינוי חל על כל הפסקאות שבבחירה, וניתן לביטול ב-Ctrl+Z.')
       )
-      const office = officeRibbon(userPrefs.prefs)
       let preview
       if (office) {
         const sample = el(
@@ -59,7 +89,7 @@ export function paraDialog() {
           const value = k => attrs[k] ?? style?.[k]
           const clamp = (n, max) => Math.max(0, Math.min(max, Number(n) || 0))
           const firstIndent = Math.max(-5, Math.min(5, +value('firstIndent') || 0))
-          const lh = attrs.lineHeight || style?.lh || 1.35
+          const lh = attrs.lineHeight ? attrs.lineHeight * lineUnit(docState.meta) : style?.lh || 1.35
           sample.style.letterSpacing = sample.style.wordSpacing = ''
           sample.style.cssText += ';' + spacingCss({ track: value('track'), wordSpace: value('wordSpace') }).join(';')
           Object.assign(sample.style, {
@@ -85,7 +115,8 @@ export function paraDialog() {
           }
           draw()
         })
-        preview = el('div', { class: 'office-para-sheet' }, sample)
+        const near = text => el('div', { class: 'office-para-near', 'aria-hidden': 'true' }, text)
+        preview = el('div', { class: 'office-para-sheet' }, near('הפסקה הקודמת'), sample, near('הפסקה הבאה'))
       }
       const section = name => el('h4', { class: 'frm-sec' }, name)
       const fontRows = [
@@ -153,18 +184,32 @@ export function paraDialog() {
         untilName,
         leadChars(leadSel, leadTo, v => (leadTo = f.leadEnd = v), [untilName])
       ]
+      const cm = cmIndents(first, f)
+      const inCm = {
+        name: 'ס״מ',
+        step: 0.1,
+        usual: 1.27,
+        show: em => emToCm(em, first),
+        read: v => cmToEm(v, first)
+      }
+      if (office) toCm = cm.write
       const special = [
         ...checkRow(
           'הזחה מיוחדת',
           specialIndentCtl(
             { firstIndent: a.firstIndent, indent2: a.indent2 },
             ch => {
-              f.firstIndent = ch.firstIndent
+              const { firstIndent, hang } = ch
               f.indent2 = ch.indent2
-              if (ch.hang && a.indent == null && f.indent == null) f.indent = ch.hang
+              if (office) cm.set('firstIndent', firstIndent && emToCm(firstIndent, first))
+              else f.firstIndent = firstIndent
+              if (!hang || a.indent != null || f.indent != null) return
+              if (office) cm.set('indent', emToCm(hang, first))
+              else f.indent = hang
             },
             true,
-            st ? describeIndent(st) : ''
+            st ? describeIndent(st) : '',
+            office ? inCm : EM
           ),
           { on: 'first', off: 'none', isOn: x => (x === '' ? !!(st?.indent2 || st?.firstIndent) : x !== 'none') }
         )
@@ -197,7 +242,11 @@ export function paraDialog() {
         // גובה השורה לפי מה שנבחר עכשיו בחלון, וגם לפני שהוא הוחל
         const line = () => {
           const now = { ...a, ...f }
-          return linePoints({ size: now.size || st?.size, lh: now.lineHeight || st?.lh, exact: now.lineExact })
+          return linePoints({
+            size: now.size || st?.size,
+            lh: now.lineHeight ? now.lineHeight * lineUnit(docState.meta) : st?.lh,
+            exact: now.lineExact
+          })
         }
         const field = gapField(a[key], x => (f[key] = x), line, units)
         if (!office) return field
@@ -245,13 +294,25 @@ export function paraDialog() {
         )
       ]
       const indents = [
-        ...row(
-          'הזחה מההתחלה (em)',
-          num(a.indent, x => {
-            f.indent = x
-          })
-        ),
-        ...indentEndRow(a, f),
+        ...(office
+          ? row(
+              'כניסה (ס״מ)',
+              el(
+                'div',
+                {},
+                el('label', { class: 'office-para-cm' }, 'לפני הטקסט', cm.fields.indent),
+                el('label', { class: 'office-para-cm' }, 'אחרי הטקסט', cm.fields.indentEnd)
+              )
+            )
+          : [
+              ...row(
+                'הזחה מההתחלה (em)',
+                num(a.indent, x => {
+                  f.indent = x
+                })
+              ),
+              ...indentEndRow(a, f)
+            ]),
         ...row(
           'הזחות מראה',
           chk(
@@ -263,69 +324,27 @@ export function paraDialog() {
           )
         )
       ]
-      const topics = [
-        ['מסגרת', frameSection(a, f)],
-        [
-          'טורים ועימוד',
-          [
-            ...row(
-              'שמור עם הפסקה הבאה',
-              chk(!!a.keepNext, x => {
-                f.keepNext = x || null
-              })
-            ),
-            // כמו ב־Word
-            ...row(
-              'שורה יתומה/אלמנה',
-              sel(
-                [
-                  ['', 'לפי הגדרת החיבור'],
-                  ['1', 'לפחות 2 שורות בכל עמוד'],
-                  ['0', 'מותר לפצל בכל שורה']
-                ],
-                a.widow == null ? '' : a.widow ? '1' : '0',
-                x => {
-                  f.widow = x === '' ? null : x === '1'
-                }
-              )
-            ),
-            ...row(
-              'רמת חלוקה',
-              sel(
-                [
-                  ['', 'גוף הטקסט'],
-                  ['1', 'רמה 1'],
-                  ['2', 'רמה 2'],
-                  ['3', 'רמה 3'],
-                  ['4', 'רמה 4']
-                ],
-                a.outline || '',
-                x => {
-                  f.outline = x ? +x : null
-                }
-              )
-            ),
-            el('div', { class: 'hint' }, 'פסקה עם רמת חלוקה מופיעה בחלונית המבנה ובתוכן העניינים, בלי להפוך לכותרת.'),
-            // טורים לפסקה (commands/paracols.js)
-            ...(colsSettable(docState.meta)
-              ? row(
-                  'טורים לפסקה',
-                  sel(
-                    [
-                      ['', 'כמו הסגנון או החיבור'],
-                      ...[1, 2, 3, 4, 5, 6].map(k => [String(k), k === 1 ? 'טור אחד (ברוחב מלא)' : k + ' טורים'])
-                    ],
-                    a.cols ? String(a.cols) : '',
-                    x => {
-                      f.cols = x ? +x : null
-                    }
-                  )
-                )
-              : [])
-          ]
-        ],
-        ['טאבים', tabsSection(a, f)]
-      ]
+      // טורים לפסקה (commands/paracols.js)
+      const columns = colsSettable(docState.meta)
+        ? row(
+            'טורים לפסקה',
+            sel(
+              [
+                ['', 'כמו הסגנון או החיבור'],
+                ...[1, 2, 3, 4, 5, 6].map(k => [String(k), k === 1 ? 'טור אחד (ברוחב מלא)' : k + ' טורים'])
+              ],
+              a.cols ? String(a.cols) : '',
+              x => {
+                f.cols = x ? +x : null
+              }
+            )
+          )
+        : []
+      const outlineHint = el(
+        'div',
+        { class: 'hint' },
+        'פסקה עם רמת חלוקה מופיעה בחלונית המבנה ובתוכן העניינים, בלי להפוך לכותרת.'
+      )
       const hint = el(
         'div',
         { class: 'hint', style: { marginTop: '10px' } },
@@ -333,13 +352,49 @@ export function paraDialog() {
       )
       if (office) {
         const tabs = innerTabs([
-          ['כניסות ומרווחים', [...alignment, ...indents, ...special, ...spacing]],
-          ['גופן ועיצוב', [...fontRows, ...lead, ...extra, hint]],
-          ...topics
+          [
+            'כניסות ומרווחים',
+            [
+              ...alignment,
+              ...outlineRow(a, f),
+              ...directionRow(a, f),
+              section('כניסה'),
+              ...indents,
+              ...special,
+              ...spacing
+            ]
+          ],
+          ['מעברי שורה ועמוד', [...widowRow(a, f), ...keepNextRow(a, f), ...breakRows(a, f)]],
+          [
+            'גופן ועיצוב',
+            [
+              ...fontRows,
+              ...lead,
+              ...extra,
+              ...columns,
+              ...row(
+                'גבולות והצללה',
+                el(
+                  'button',
+                  { type: 'button', class: 'btn', onclick: () => andThen('borders_dialog') },
+                  'גבולות והצללה…'
+                )
+              ),
+              hint
+            ]
+          ]
         ])
         tabs.querySelector('[role=tabpanel]').classList.add('office-spacing')
         b.append(tabs, preview)
       } else {
+        const topics = [
+          ['מסגרת', frameSection(a, f)],
+          [
+            'טורים ועימוד',
+            [...keepNextRow(a, f), ...breakRows(a, f), ...widowRow(a, f), ...outlineRow(a, f), outlineHint, ...columns]
+          ],
+          ['טאבים', tabsSection(a, f)]
+        ]
         b.append(
           mainAndTopics(
             [
@@ -359,20 +414,7 @@ export function paraDialog() {
       }
     },
     buttons: [
-      {
-        label: 'החלה',
-        cls: 'pri',
-        click: () => {
-          const tr = v.state.tr
-          eachTextblock(v.state, (n, pos) => {
-            const na = { ...n.attrs }
-            for (const [k, val] of Object.entries(f)) if (k in na) na[k] = val
-            tr.setNodeMarkup(pos, null, na)
-          })
-          v.dispatch(tr)
-          v.focus()
-        }
-      },
+      { label: 'החלה', cls: 'pri', click: apply },
       ...(st
         ? [
             {
@@ -382,86 +424,24 @@ export function paraDialog() {
             }
           ]
         : []),
+      ...(st && office ? [{ label: 'קביעה כברירת מחדל', click: () => void setParaDefault(first, f) }] : []),
+      ...(office ? [{ label: 'טאבים…', click: () => andThen('tabs_dialog') }] : []),
       { label: 'ביטול' }
     ]
   })
 }
 
-// ריווח שורות כמו ב־Word – יחיד / 1.15 / 1.5 / כפול / מכפיל / בדיוק (נק׳)
-function lineSpacingCtl(a, f, st) {
-  let mode = '',
-    val = null
-  if (a.lineExact) {
-    mode = 'exact'
-    val = a.lineExact
-  } else if (a.lineMin) {
-    mode = 'min'
-    val = a.lineMin
-  } else if (a.lineHeight) {
-    const w = lhToWord(a.lineHeight)
-    const hit = WORD_SPACING.find(([x]) => Math.abs(Number(x) - w) < 0.005)
-    mode = hit ? String(hit[0]) : 'mult'
-    val = w
-  }
-  const box = el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } })
-  const n = el('input', { type: 'number', step: 0.05, min: 0.5, max: 72, value: val ?? '', style: { width: '70px' } })
-  const unit = el('span', { class: 'hint' })
-  const styleW = st && st.lh ? lhToWord(st.lh) : null
-  const s = sel(
-    [
-      ['', 'לפי הסגנון' + (styleW ? ' (' + styleW + ')' : '')],
-      ...WORD_SPACING.map(([w, name]) => [String(w), name]),
-      ['mult', 'מכפיל'],
-      ['min', 'לפחות (נקודות)'],
-      ['exact', 'בדיוק (נקודות)']
-    ],
-    mode,
-    () => sync(true)
-  )
-  function sync(changed) {
-    const m = s.value
-    n.style.display = m === 'mult' || m === 'exact' || m === 'min' ? '' : 'none'
-    unit.textContent = m === 'exact' || m === 'min' ? 'נק׳' : m === 'mult' ? '× (1 = יחיד)' : ''
-    if (changed && (m === 'exact' || m === 'min') && !n.value) n.value = Math.round((st ? st.size * st.lh : 18) * 2) / 2
-    if (changed && m === 'mult' && !n.value) n.value = styleW || 1.2
-    if (!changed) return
-    apply()
-  }
-  function apply() {
-    const m = s.value
-    f.lineMin = null
-    if (m === '') {
-      f.lineHeight = null
-      f.lineExact = null
-    } else if (m === 'exact') {
-      f.lineExact = +n.value || null
-      f.lineHeight = null
-    } else if (m === 'min') {
-      f.lineMin = +n.value || null
-      f.lineExact = null
-      f.lineHeight = null
-    } else if (m === 'mult') {
-      f.lineHeight = n.value ? wordToLh(+n.value) : null
-      f.lineExact = null
-    } else {
-      f.lineHeight = wordToLh(+m)
-      f.lineExact = null
-    }
-  }
-  n.addEventListener('change', apply)
-  box.append(s, n, unit)
-  sync(false)
-  return box
-}
 // הזחה מיוחדת אחת, כמו "מיוחדת" ב־Word: ללא / שורה ראשונה / תלויה / שורה שנייה עד המילה השנייה (של רושם).
 // cur = { firstIndent, indent2 } (null = לפי הסגנון); set(changes) מקבל את השינויים. inherit=false בסגנון עצמו (אין "לפי הסגנון").
+// unit – יחידת השדה: השם, הצעד, המידה הרגילה, והמרה מ־em ואליו
+const EM = { name: 'em', step: 0.5, usual: 1.5, show: em => em, read: v => v }
 function describeIndent(st) {
   if (st.indent2) return 'שורה שנייה עד המילה השנייה'
   if (st.firstIndent > 0) return 'שורה ראשונה ' + st.firstIndent
   if (st.firstIndent < 0) return 'תלויה ' + -st.firstIndent
   return 'ללא'
 }
-export function specialIndentCtl(cur, set, inherit = true, hint = '') {
+export function specialIndentCtl(cur, set, inherit = true, hint = '', units = EM) {
   const fi = cur.firstIndent
   const mode =
     cur.indent2 === true
@@ -477,14 +457,14 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '') {
             : 'none'
   const n = el('input', {
     type: 'number',
-    step: 0.5,
+    step: units.step,
     min: 0,
     max: 20,
-    value: fi ? Math.abs(fi) : '',
+    value: fi ? units.show(Math.abs(fi)) : '',
     style: { width: '64px' },
-    'aria-label': 'מידת ההזחה (em)'
+    'aria-label': 'מידת ההזחה (' + units.name + ')'
   })
-  const unit = el('span', { class: 'hint' }, 'em')
+  const unit = el('span', { class: 'hint' }, units.name)
   const opts = [
     ...(inherit ? [['', 'לפי הסגנון' + (hint ? ' (' + hint + ')' : '')]] : []),
     ['none', 'ללא'],
@@ -493,7 +473,7 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '') {
     ['indent2', 'שורה שנייה ואילך עד המילה השנייה']
   ]
   const s = sel(opts, mode, () => {
-    if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = 1.5
+    if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = String(units.usual)
     apply()
   })
   s.setAttribute('aria-label', 'הזחה מיוחדת')
@@ -503,7 +483,7 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '') {
   }
   function apply() {
     const m = s.value,
-      x = +n.value || 0
+      x = units.read(+n.value || 0)
     show()
     if (m === '') set({ firstIndent: null, indent2: null })
     else if (m === 'indent2') set({ firstIndent: inherit ? 0 : null, indent2: true })
@@ -518,41 +498,5 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '') {
   show()
   return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' } }, s, n, unit)
 }
-// עדכון סגנון הפסקה לפי ההגדרות המקומיות שלה (כמו "עדכן סגנון כך שיתאים לבחירה" ב־Word)
-const STYLE_FROM_PARA = {
-  align: 'align',
-  lastCenter: 'lastCenter',
-  indent2: 'indent2',
-  lead: 'lead',
-  indent: 'indent',
-  firstIndent: 'firstIndent',
-  spaceBefore: 'spaceBefore',
-  spaceAfter: 'spaceAfter',
-  wordSpace: 'wordSpace',
-  lineHeight: 'lh',
-  font: 'font',
-  size: 'size'
-}
-function updateStyleFromPara(node, f) {
-  const v = docState.view,
-    a = { ...node.attrs, ...f }
-  const id = a.style || docState.meta.settings.defaultStyle || 'body'
-  const st = docState.meta.styles.para[id]
-  if (!st) return
-  for (const [k, sk] of Object.entries(STYLE_FROM_PARA)) if (a[k] != null) st[sk] = a[k]
-  if (a.lineExact && st.size) st.lh = Math.round((a.lineExact / st.size) * 1000) / 1000
-  if (docState.meta.word && st.word) st.wordDirty = true // נשמר גם בקובץ ה־Word
-  // הפסקאות שבבחירה מאבדות את החריגה המקומית (הערכים עברו לסגנון)
-  const tr = v.state.tr
-  eachTextblock(v.state, (n, pos) => {
-    const na = { ...n.attrs }
-    for (const k of [...Object.keys(STYLE_FROM_PARA), 'lineExact']) na[k] = null
-    tr.setNodeMarkup(pos, null, na)
-  })
-  v.dispatch(tr)
-  editorHooks.metaChanged()
-  services.toast('הסגנון "' + st.name + '" עודכן')
-}
-
 // חלון הגופן עבר ל־fontdlg.js (נוסף חלק "אפקטים")
 export { fontDialog } from './fontdlg.js'

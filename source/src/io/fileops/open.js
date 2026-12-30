@@ -1,13 +1,16 @@
 // @ts-check
 // פתיחה: Word, קבצי ktav/טקסט, מסמך חדש, טיוטות וגרסאות
+import { applyNoteProps } from '../export/docxnoteprops.js'
 import { styleMapSection, applyStyleMap } from './stylemap.js'
 import { restoreDraftTab } from './restore.js'
 import { sameTarget } from './target.js'
 import { saving } from './save.js'
 import { sha256 } from './content.js'
-import { DOMParser as PMDOMParser, DOMSerializer } from 'prosemirror-model'
+import { DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
+import { wordToLh } from '../../doc/spacing.js'
+import { TAB_GAP } from '../../doc/tabplan.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
@@ -30,7 +33,15 @@ import { el, newId } from '../../util.js'
 import { dialog, promptDlg, toast } from '../../ui/dom.js'
 import { closeNote } from '../../editor/notes.js'
 import { MetadataStep } from '../../editor/metastep.js'
+import { SETTLED } from '../../editor/track/record.js'
 import { readDocx } from '../docx.js'
+import { mergeDecor } from '../docx/decor.js'
+import { setZones } from '../../doc/headers.js'
+import { unlockFile } from './filepassword.js'
+import { OPENABLE, decodeText, extOf, foreignAdvice, fromTemplate, kindOf, plainDoc } from './foreign.js'
+import { readRtf } from '../rtf/read.js'
+import { keepDecor } from '../../doc/pagedecor.js'
+import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
 import { FSA, safeName } from './picker.js'
@@ -119,6 +130,8 @@ export async function convertWord(tab = docState.tab) {
   meta.settings.pwTitles = true
   const tr = tab.state.tr
   tab.state.doc.descendants((n, pos) => {
+    // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
+    if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
     if (n.type.name === 'word_object' && !n.attrs.grid) {
       const at = tr.mapping.map(pos),
         label = n.attrs.label || 'תמונה'
@@ -169,12 +182,16 @@ export async function open() {
       ;[handle] = await FSA.showOpenFilePicker({
         types: [
           {
-            description: 'חיבור רושם, Word או טקסט',
+            description: 'חיבור רושם, Word, RTF או טקסט',
             accept: {
               'application/json': ['.ktav', '.json'],
               'text/plain': ['.txt', '.md'],
               'text/html': ['.html', '.htm'],
-              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.template': ['.dotx'],
+              'application/rtf': ['.rtf'],
+              'application/msword': ['.doc'],
+              'application/vnd.oasis.opendocument.text': ['.odt']
             }
           }
         ]
@@ -185,7 +202,7 @@ export async function open() {
       handle = null
     }
   }
-  if (!file) file = await pickFileInput('.ktav,.json,.txt,.md,.html,.htm,.docx')
+  if (!file) file = await pickFileInput(OPENABLE)
   if (file) await openFile(file, handle)
 }
 
@@ -203,7 +220,15 @@ function afterImportFonts() {
 }
 
 export async function openFile(file, handle = null) {
-  if (!/\.docx$/i.test(file.name)) return openText(await file.text(), file.name, handle)
+  const kind = await kindOf(file)
+  if (foreignAdvice(kind, file.name)) return
+  if (kind === 'rtf') return openRtf(file)
+  if (kind === 'plain') return importPlain(decodeText(await file.arrayBuffer()), file.name, extOf(file.name))
+  if (kind !== 'docx') return openText(await file.text(), file.name, handle)
+  if (extOf(file.name) === 'dotx') {
+    file = await fromTemplate(file)
+    handle = null
+  }
   try {
     if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
     const buffer = await file.arrayBuffer()
@@ -223,8 +248,20 @@ export async function openFile(file, handle = null) {
   }
 }
 
+/** היישור לגובה של Word (w:vAlign) @type {Record<string, string>} */
+const VALIGN = { center: 'center', bottom: 'bottom', both: 'justify' }
+// הכותרות ומספרי העמודים שנקראו מ־Word (io/docx/headers.js)
+function keepHeads(meta, { heads: found, hfZones, ...look }) {
+  const P = meta.layout.page
+  Object.assign(P, look)
+  if (found) setZones(P, hfZones)
+}
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
-export function metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks, comments, textStyles }, keepPage) {
+export function metaFromDocx(
+  name,
+  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
+  keepPage
+) {
   const meta = newDocMeta(name)
   if (ktMeta) {
     for (const k of ['styles', 'layout', 'layouts', 'settings', 'profiles', 'profile'])
@@ -234,11 +271,21 @@ export function metaFromDocx(name, { systems, ktMeta, page, footCols, bookmarks,
   }
   if (textStyles && Object.keys(textStyles).length) meta.styles.wchars = { ...meta.styles.wchars, ...textStyles }
   if (systems?.length) meta.systems = systems
+  if (noteProps) applyNoteProps(meta.systems, noteProps)
+  // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
+  if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
+  else if (tabStop) meta.settings.tabStop = tabStop
+  if (track) meta.settings.track = true
+  else delete meta.settings.track // כובה ב־Word
+  if (decor) keepDecor(meta, ktMeta ? mergeDecor(meta.settings.decor, decor) : decor)
   if (bookmarks) meta.settings.bookmarks = bookmarks // סימניות מ־Word (המזהים של הבלוקים חדשים בכל ייבוא)
   if (meta.settings.comments || comments) meta.settings.comments = comments || [] // ההערות כפי שהן בקובץ Word (מה שנמחק שם – נמחק)
   if (!meta.layout?.sections || !meta.layout.page) meta.layout = newDocMeta(name).layout
   ensureSystemsAssigned(meta)
   if (page && keepPage) Object.assign(meta.layout.page, page)
+  if (heads) keepHeads(meta, heads)
+  if (!ktMeta && VALIGN[vAlign]) meta.layout.body.vAlign = VALIGN[vAlign]
+  takeProps(meta, props)
   if (footCols > 1) meta.settings.footCols = footCols // הערות שוליים בטורים מ־Word (גם בייצוא חזרה)
   return meta
 }
@@ -267,13 +314,20 @@ function previewDocx(
     warnings,
     title: docTitle,
     page,
+    tabStop,
     footCols,
+    noteProps,
+    decor,
+    heads,
+    vAlign,
     systems,
     ktMeta,
     bookmarks,
     comments,
     wordStyles,
-    textStyles
+    textStyles,
+    props,
+    track
   },
   asWord = null
 ) {
@@ -354,7 +408,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, footCols, bookmarks, comments, textStyles },
+          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc
@@ -407,9 +461,11 @@ async function tabForHandle(handle) {
 export async function openText(text, fileName, handle = null) {
   const ext = (fileName.split('.').pop() || '').toLowerCase()
   if (['txt', 'md', 'html', 'htm'].includes(ext)) return importPlain(text, fileName, ext)
+  const unlocked = await unlockFile(text, fileName)
+  if (!unlocked) return
   let parsed
   try {
-    parsed = parseFile(text)
+    parsed = parseFile(unlocked.text)
   } catch (e) {
     const msg = e instanceof FileError ? e.message : String(e)
     dialog({
@@ -426,8 +482,8 @@ export async function openText(text, fileName, handle = null) {
           label: 'חילוץ טקסט לחיבור חדש',
           cls: 'pri',
           click: () => {
-            const t = salvageText(text)
-            importPlain(t || text, fileName.replace(/\.\w+$/, '') + ' (משוחזר).txt', 'txt')
+            const t = salvageText(unlocked.text)
+            importPlain(t || unlocked.text, fileName.replace(/\.\w+$/, '') + ' (משוחזר).txt', 'txt')
           }
         },
         { label: 'סגירה' }
@@ -441,6 +497,7 @@ export async function openText(text, fileName, handle = null) {
       orphans: parsed.orphans,
       wordPkg: parsed.wordPkg,
       wordFile: parsed.wordFile,
+      lock: parsed.copyOnly ? null : unlocked.lock,
       ...options
     })
   if (parsed.copyOnly) {
@@ -502,7 +559,7 @@ export async function openText(text, fileName, handle = null) {
     // טיוטה קיימת באותו מזהה – נשמרת כגרסה לפני ההחלפה
     try {
       const d = await latestDraft(docId, true)
-      if (d && d.json !== text) await store.addVersion(docId, 'טיוטה לפני פתיחת הקובץ', d.json, 'beforeOpen')
+      if (d && d.json !== unlocked.text) await store.addVersion(docId, 'טיוטה לפני פתיחת הקובץ', d.json, 'beforeOpen')
     } catch (e) {
       docId = newId('d')
       handle = null
@@ -525,24 +582,22 @@ export async function openText(text, fileName, handle = null) {
   toast('נפתח: ' + fileName)
 }
 
-function importPlain(text, fileName, ext) {
-  let doc
-  const title = fileName.replace(/\.\w+$/, '')
-  if (ext === 'html' || ext === 'htm') {
-    const d = new DOMParser().parseFromString(text, 'text/html')
-    doc = PMDOMParser.fromSchema(schema).parse(d.body)
-  } else {
-    const blocks = []
-    for (const para of text.replace(/\r/g, '').split(/\n{2,}|\n(?=#)/)) {
-      const t = para.trim()
-      if (!t) continue
-      const m = ext === 'md' && t.match(/^(#{1,4})\s+(.*)$/)
-      if (m) blocks.push(schema.nodes.heading.create({ level: m[1].length, id: newId() }, schema.text(m[2])))
-      else blocks.push(schema.nodes.paragraph.create({ id: newId() }, schema.text(t.replace(/\n/g, ' '))))
-    }
-    if (!blocks.length) blocks.push(schema.nodes.paragraph.create({ id: newId() }))
-    doc = schema.nodes.doc.create(null, blocks)
+async function openRtf(file) {
+  try {
+    const { doc, title, props } = readRtf(await file.arrayBuffer())
+    const meta = newDocMeta(title || file.name.replace(/\.\w+$/, ''))
+    takeProps(meta, props)
+    addTab(makeTab(doc, meta, { dirty: true }))
+    toast('קובץ ה־RTF נפתח כחיבור חדש. שמרו אותו כקובץ רושם או Word. תמונות ותיבות שהיו בו לא נקראו.', [], 8000)
+  } catch (e) {
+    services.logError?.(e, 'rtf')
+    toast('לא ניתן לקרוא את קובץ ה־RTF: ' + e.message)
   }
+}
+
+function importPlain(text, fileName, ext) {
+  const title = fileName.replace(/\.\w+$/, ''),
+    doc = plainDoc(text, ext)
   const meta = newDocMeta(title)
   addTab(makeTab(doc, meta, { dirty: true }))
   toast(`יובא כחיבור חדש: ${title}. שמור אותו כקובץ ״רושם״ (Ctrl+S).`)
@@ -657,6 +712,7 @@ export async function openVersion(v, replace) {
   // שחזור כפעולה אחת שאפשר לבטל
   const view = docState.view // MetadataStep נטען מראש – בלי המתנה בין הבדיקה להחלה
   const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, p.doc.content)
+  tr.setMeta(SETTLED, true) // שחזור גרסה אינו שינוי שנרשם במעקב
   tr.setMeta(orphanKey, { set: p.orphans }).step(new MetadataStep(JSON.stringify(tab.meta), JSON.stringify(p.meta)))
   view.dispatch(tr)
 

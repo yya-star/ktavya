@@ -4,9 +4,12 @@ import { patchParagraph } from './paragraphPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
+import { patchDecor } from './decorPatch.js'
+import { patchProps } from './corePatch.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
+import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/docxpara.js'
@@ -18,11 +21,14 @@ import { dividerText, NEW_LOOKS } from '../../doc/dividers.js'
 import { nodeSig, attrSig } from '../wordimport.js'
 import { escXmlDv } from './view.js'
 import { X as escX } from '../../io/export/xmlesc.js'
+import { runsOf } from '../../io/export/runtext.js'
+import { wordRefs } from '../../io/export/docxrefs.js'
+import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
 import { renumberNotes, finishParts } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
-import { wordHighlight } from '../../io/highlight.js'
+import { wordColor, writeHighlight } from '../../io/highlight.js'
 const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 
 // האלמנט pPr בתחילת פסקה שמורה (עם קינון נכון: pPrChange מכיל pPr פנימי)
@@ -45,6 +51,7 @@ function leadingPPr(pxml) {
 }
 
 export async function writeWordDocx(doc, meta, P) {
+  await prepareImages(doc)
   const src = b64u8(P.b64)
   const read = zipParts(src.buffer)
   /** @type {Record<string, Uint8Array>} */
@@ -69,6 +76,11 @@ export async function writeWordDocx(doc, meta, P) {
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
   const { freeRel, freeDrawing } = freeIds(files, text)
+  const lastBookmark = [...docXml.matchAll(/<w:bookmarkStart\b[^>]*\bw:id="(\d+)"/g)].reduce(
+      (n, m) => Math.max(n, +m[1]),
+      0
+    ),
+    refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true })
 
   // הערות שוליים וסיום: חלקים קיימים, מזהה פנוי הבא
   const noteParts = {}
@@ -97,6 +109,7 @@ export async function writeWordDocx(doc, meta, P) {
 
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
   function rPr(marks, txt) {
+    /** @type {Record<string, string>} */
     const r = {}
     for (const m of marks) {
       const t = m.type.name
@@ -107,10 +120,12 @@ export async function writeWordDocx(doc, meta, P) {
         r.rFonts = `<w:rFonts w:ascii="${X(m.attrs.family)}" w:hAnsi="${X(m.attrs.family)}" w:cs="${X(m.attrs.family)}"/>`
       else if (t === 'bold' || t === 'dibur') r.b = '<w:b/><w:bCs/>'
       else if (t === 'italic') r.i = '<w:i/><w:iCs/>'
-      else if (t === 'color') r.color = `<w:color w:val="${String(m.attrs.color).replace('#', '')}"/>`
-      else if (t === 'size')
+      else if (t === 'color') {
+        const color = wordColor(m.attrs.color)
+        if (color) r.color = `<w:color w:val="${color}"/>`
+      } else if (t === 'size')
         r.sz = `<w:sz w:val="${Math.round(m.attrs.pt * 2)}"/><w:szCs w:val="${Math.round(m.attrs.pt * 2)}"/>`
-      else if (t === 'highlight') r.highlight = `<w:highlight w:val="${wordHighlight(m.attrs.color)}"/>`
+      else if (t === 'highlight') writeHighlight(r, m.attrs.color)
       else if (t === 'sup') r.vertAlign = '<w:vertAlign w:val="superscript"/>'
       else if (t === 'sub') r.vertAlign = '<w:vertAlign w:val="subscript"/>'
     }
@@ -119,15 +134,7 @@ export async function writeWordDocx(doc, meta, P) {
     const s = RPR_KEYS.map(k => r[k] || '').join('')
     return s ? `<w:rPr>${s}</w:rPr>` : ''
   }
-  const textRuns = (t, marks) =>
-    t
-      .split('\t')
-      .map(
-        (part, i) =>
-          (i ? `<w:r>${rPr(marks, part)}<w:tab/></w:r>` : '') +
-          (part ? `<w:r>${rPr(marks, part)}<w:t xml:space="preserve">${X(part)}</w:t></w:r>` : '')
-      )
-      .join('')
+  const textRuns = (t, marks) => runsOf(t, part => rPr(marks, part))
   // קישור לכתובת → w:hyperlink עם קשר חיצוני (קישור פנימי נשמר כטקסט במצב Word)
   function linkWrap(c, xml) {
     const m = c.marks.find(k => k.type.name === 'link')
@@ -140,20 +147,21 @@ export async function writeWordDocx(doc, meta, P) {
   }
   function runs(node) {
     let s = ''
+    const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
       if (c.isText) s += linkWrap(c, textRuns(c.text, c.marks))
       else if (c.type.name === 'hard_break') s += '<w:r><w:br/></w:r>'
-      // הפניה – הטקסט האחרון שלה; ערך במפתח – שדה XE
-      else if (c.type.name === 'xref') s += textRuns(c.attrs.cache || '', c.marks)
-      else if (c.type.name === 'index_entry')
-        s += `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> XE "${X((c.attrs.sub ? c.attrs.term + ':' + c.attrs.sub : c.attrs.term).replace(/"/g, "'"))}" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`
+      else if (c.type.name === 'xref') s += refs.xref(c, t => textRuns(t, c.marks))
+      else if (c.type.name === 'seq') s = caption.number(s + seqField(c.attrs, t => textRuns(t, c.marks)))
+      else if (c.type.name === 'cite') s += citeField(c.attrs, t => textRuns(t, c.marks))
+      else if (c.type.name === 'index_entry') s += xeField(c.attrs)
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
         s += writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement)
       } else if (c.type.name === 'note') s += noteRun(c)
     })
-    return s
+    return caption.end(s)
   }
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
@@ -191,6 +199,7 @@ export async function writeWordDocx(doc, meta, P) {
       const [id, l] = a.wnum === '0' ? ['0', '0'] : a.wnum.split(':')
       r.push(`<w:numPr><w:ilvl w:val="${+l || 0}"/><w:numId w:val="${X(id)}"/></w:numPr>`)
     }
+    if (a.noLineNum) r.push('<w:suppressLineNumbers/>')
     r.push(frameXml(a, null))
     const ltr = a.dir === 'ltr'
     r.push(ltr ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
@@ -250,18 +259,29 @@ export async function writeWordDocx(doc, meta, P) {
     flush()
     return xml
   }
+  // יעד של הפניה: הסימנייה בתוך הפסקה, גם כשהפסקה עצמה נשמרת כמו במקור
+  function asTarget(xml, n) {
+    if (/<w:p[ >]/.test(xml.slice(1)) || !xml.endsWith('</w:p>')) {
+      const [open, close] = refs.around(n.attrs.id)
+      return open + xml + close
+    }
+    const ppr = leadingPPr(xml)
+    return refs.wrapPara(xml, n.attrs.id, ppr ? xml.indexOf(ppr) + ppr.length : 0)
+  }
   function para(n) {
     if (n.children.some(isRow)) return aroundTables(n)
     if (inGroup.has(n) && !apart.has(n)) return ''
     const o = P.orig?.[n.attrs.id]
     if (o && o[0] === nodeSig(n)) {
       report.kept++
-      return o[1]
+      return asTarget(o[1], n)
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, runs)
+    const parts = o && patchContent(group.records, group.nodes, documentElement, runs, P.runShade)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
-    const xml = (parts ? group.nodes : [n]).map((node, i) => editedPara(node, i ? null : o, group.records, parts?.[i]))
+    const xml = (parts ? group.nodes : [n]).map((node, i) =>
+      asTarget(editedPara(node, i ? null : o, group.records, parts?.[i]), node)
+    )
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
   }
   function editedPara(n, o, records, content) {
@@ -304,6 +324,10 @@ export async function writeWordDocx(doc, meta, P) {
     if (t === 'image') return image(n)
     if (t === 'page_break') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
     if (t === 'column_break') return '<w:p><w:r><w:br w:type="column"/></w:r></w:p>'
+    // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים
+    if (t === 'toc') return refs.blocks.toc(n, t => textRuns(t, []))
+    if (t === 'index_block') return refs.blocks.index(n, t => textRuns(t, []))
+    if (t === 'bib_block') return refs.blocks.bibliography(n, t => textRuns(t, []))
     if (t === 'divider')
       return (
         '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">' +
@@ -333,6 +357,8 @@ export async function writeWordDocx(doc, meta, P) {
   body = renumberNotes(closeFields(body), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  patchDecor({ files, text, meta })
+  patchProps({ files, text, meta })
   const out = zipSync(files, { level: 6 })
   return { bytes: out, report }
 }

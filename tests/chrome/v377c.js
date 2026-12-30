@@ -136,7 +136,7 @@ const broken = c.pages.at(-1).querySelector('.ln-cols')
 o.columnBreak = [...broken.children].map(x => x.children.length).join()
 o.rtl = broken.children[0].getBoundingClientRect().left > broken.children[1].getBoundingClientRect().right
 const wide = await run('lines', docOf([para({}), section({ start: 'page', top: 40 }), para({})]), metaOf(1))
-o.margins = !wide.engine && wide.fallback
+o.margins = wide.engine === 'lines' && wide.els.map(p => parseFloat(p.querySelector('.flow-frame').style.top) > 100).join()
 app.prefs.layoutEngine = 'book'
 measure.remove()
 out.remove()

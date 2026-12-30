@@ -1,0 +1,122 @@
+{
+ "key": "format_reveal",
+ "reveal": {
+  "style": "גוף",
+  "direct": [
+   "align|יישור|למרכז",
+   "indent|כניסה|2 em",
+   "shade|הצללה|#fff1b8",
+   "color|צבע|#ff0000",
+   "size|גודל|14 נק׳"
+  ]
+ },
+ "afterReset": [
+  [
+   "align",
+   "shade",
+   "size"
+  ],
+  [
+   "size"
+  ],
+  [
+   "color",
+   "size"
+  ]
+ ],
+ "plain": [
+  "גוף",
+  0,
+  2
+ ],
+ "fromStyle": {
+  "style": "אדום",
+  "direct": []
+ },
+ "similar": [
+  "אדום גדול",
+  "אדום גדול",
+  "כמו אדום גדול"
+ ],
+ "painted": [
+  "#1d4e89",
+  "#ff0000",
+  "#1d4e89"
+ ],
+ "similarPlain": [
+  "רגיל ",
+  " רגיל",
+  "תא ראשון",
+  "תא שני",
+  "סוף"
+ ],
+ "objects": [
+  "טבלה1 × 2 · תא ראשון תא שני",
+  "תמונהתרשים המבנה"
+ ],
+ "image": "image",
+ "table": 2,
+ "kinds": [
+  "הכול (2)",
+  "תמונות (1)",
+  "צורות ותרשימים (0)",
+  "טבלאות (1)"
+ ],
+ "filtered": [
+  "image"
+ ],
+ "rows": [
+  "para,body,true",
+  "para,dibur,true",
+  "para,seif,true",
+  "para,source,true",
+  "para,summary,true",
+  "para,ured,false",
+  "heading,h1,true",
+  "heading,h2,true",
+  "heading,h3,true",
+  "heading,h4,true",
+  "text,t1,false"
+ ],
+ "count": "סומנו 4 מתוך 11",
+ "copied": [
+  [
+   [
+    true,
+    "#ff0000",
+    14,
+    true
+   ]
+  ],
+  "#385723",
+  "#7b2036",
+  [
+   {
+    "name": "שם ספר",
+    "italic": true
+   }
+  ]
+ ],
+ "copyUndo": [
+  0,
+  null,
+  null
+ ],
+ "fromFile": [
+  true,
+  [
+   "סיכום ממורכז|",
+   "סיכום ממורכז (2)|#385723"
+  ],
+  [
+   "true,17,"
+  ],
+  [
+   {
+    "size": 12,
+    "edges": "top=single,0.5,auto,1",
+    "font": "Frank Ruhl Libre"
+   }
+  ]
+ ]
+}

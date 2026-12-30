@@ -1,0 +1,272 @@
+{
+ "opened": [
+  true,
+  [
+   "1. אחד",
+   "2. שניים",
+   "3. שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ]
+ ],
+ "untouched": {
+  "valid": true,
+  "kept": true,
+  "nums": [],
+  "same": true,
+  "lists": "ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+  "added": 0
+ },
+ "parens": [
+  "1. אחד",
+  "2. שניים",
+  "3. שלושה",
+  "| ביניים",
+  "(א) ארבעה",
+  "(ב) חמישה",
+  "(ג) שישה",
+  "| שבעה",
+  "| סוף"
+ ],
+ "parensSaved": {
+  "valid": true,
+  "kept": true,
+  "nums": [
+   "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/></w:num>"
+  ],
+  "same": true,
+  "lists": "ordered_list paragraph ordered_list paragraph paragraph",
+  "added": 1,
+  "first": "<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"hebrew1\"/><w:lvlText w:val=\"(%1)\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"360\" w:hanging=\"360\"/></w:pPr></w:lvl>"
+ },
+ "pressAgain": [
+  "1. אחד",
+  "2. שניים",
+  "3. שלושה",
+  "| ביניים",
+  "| ארבעה",
+  "| חמישה",
+  "| שישה",
+  "| שבעה",
+  "| סוף"
+ ],
+ "undone": [
+  "1. אחד",
+  "2. שניים",
+  "3. שלושה",
+  "| ביניים",
+  "| ארבעה",
+  "| חמישה",
+  "| שישה",
+  "| שבעה",
+  "| סוף"
+ ],
+ "bullet": [
+  [
+   "1. אחד",
+   "2. שניים",
+   "3. שלושה",
+   "| ביניים",
+   "➢ ארבעה",
+   "➢ חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list paragraph bullet_list paragraph paragraph paragraph",
+   "added": 1
+  },
+  "<w:rPr><w:rFonts w:ascii=\"Wingdings\" w:hAnsi=\"Wingdings\" w:cs=\"Wingdings\" w:hint=\"default\"/><w:color w:val=\"1155AA\"/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr>",
+  "rgb(17, 85, 170)",
+  "21.3333px"
+ ],
+ "wholeList": [
+  [
+   "I. אחד",
+   "II. שניים",
+   "III. שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+   "added": 1
+  }
+ ],
+ "partOfList": [
+  "1. אחד",
+  "א׳ שניים",
+  "ב׳ שלושה",
+  "| ביניים",
+  "| ארבעה",
+  "| חמישה",
+  "| שישה",
+  "| שבעה",
+  "| סוף"
+ ],
+ "legal": [
+  [
+   "1 אחד",
+   "  1.1 שניים",
+   "    1.1.1 שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+   "added": 1
+  }
+ ],
+ "current": {
+  "level": 2,
+  "label": "1.1.1",
+  "value": 1,
+  "ruled": true
+ },
+ "value": [
+  [
+   "1. אחד",
+   "7. שניים",
+   "8. שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"7\"/></w:lvlOverride></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+   "added": 0
+  }
+ ],
+ "continues": [
+  true,
+  [
+   "1. אחד",
+   "7. שניים",
+   "8. שלושה",
+   "| ביניים",
+   "9. ארבעה",
+   "10. חמישה",
+   "11. שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"7\"/></w:lvlOverride></w:num>",
+    "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"1000\"/></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list ordered_list paragraph ordered_list paragraph paragraph",
+   "added": 1
+  }
+ ],
+ "fromOne": [
+  true,
+  [
+   "1. אחד",
+   "7. שניים",
+   "8. שלושה",
+   "| ביניים",
+   "9. ארבעה",
+   "1. חמישה",
+   "2. שישה",
+   "| שבעה",
+   "| סוף"
+  ]
+ ],
+ "notList": [
+  false,
+  "הסמן אינו בפסקה ממוספרת"
+ ],
+ "indent": [
+  [
+   "1. אחד",
+   "2. שניים",
+   "3. שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+   "added": 1
+  },
+  "<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:suff w:val=\"space\"/><w:lvlText w:val=\"%1.\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"1000\" w:hanging=\"800\"/></w:pPr></w:lvl>",
+  "66.6667px",
+  "-53.3333px"
+ ],
+ "none": [
+  [
+   "1. אחד",
+   "| שניים",
+   "2. שלושה",
+   "| ביניים",
+   "| ארבעה",
+   "| חמישה",
+   "| שישה",
+   "| שבעה",
+   "| סוף"
+  ],
+  {
+   "valid": true,
+   "kept": true,
+   "nums": [
+    "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1000\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>"
+   ],
+   "same": true,
+   "lists": "ordered_list paragraph ordered_list paragraph paragraph paragraph paragraph paragraph paragraph",
+   "added": 1
+  }
+ ]
+}

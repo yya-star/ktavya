@@ -1,0 +1,194 @@
+{
+ "styles": [
+  14,
+  14
+ ],
+ "stylesPick": [
+  "book header total rows",
+  "true",
+  true
+ ],
+ "stylesClear": [
+  null,
+  true
+ ],
+ "stylesClosed": false,
+ "noFill": [
+  "transparent",
+  "rgb(242, 242, 242)",
+  "rgba(0, 0, 0, 0)"
+ ],
+ "bordersShown": [
+  "top",
+  "bottom",
+  "right",
+  "h"
+ ],
+ "borders": [
+  [
+   {
+    "top": "dashed 2.25 #000000",
+    "start": "dashed 2.25 #000000",
+    "bottom": "dashed 2.25 #000000",
+    "end": "none"
+   },
+   "#dceaf7"
+  ],
+  [
+   {
+    "top": "dashed 2.25 #000000",
+    "start": "none",
+    "bottom": "dashed 2.25 #000000",
+    "end": "none"
+   },
+   "#dceaf7"
+  ]
+ ],
+ "bordersPen": "dashed",
+ "bordersUndo": [
+  null,
+  null
+ ],
+ "scope": [
+  true,
+  false
+ ],
+ "scopeNone": [
+  {
+   "top": "none",
+   "start": "none",
+   "bottom": "none",
+   "end": "none"
+  },
+  {
+   "top": "none",
+   "start": "none",
+   "bottom": "none",
+   "end": "none"
+  }
+ ],
+ "marginsTab": [
+  false,
+  false,
+  false,
+  true
+ ],
+ "padsOff": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "props": {
+  "cell": [
+   [
+    5,
+    3,
+    5,
+    1
+   ],
+   "down",
+   null
+  ],
+  "table": [
+   [
+    1,
+    4,
+    1,
+    2
+   ],
+   20
+  ],
+  "narrower": 20
+ },
+ "direction": [
+  "ltr",
+  "ltr"
+ ],
+ "menu": [
+  "גזירהCtrl+X",
+  "העתקהCtrl+C",
+  "הדבקהCtrl+V",
+  "אפשרויות הדבקה",
+  "הוספה",
+  "מחיקה",
+  "בחירה",
+  "מיזוג ופיצול",
+  "העברה",
+  "התאמה ופיזור",
+  "עיצוב טבלה",
+  "גבולות",
+  "יישור הטקסט בתא",
+  "המרה וחישוב",
+  "מאפייני טבלה…",
+  "הוספת כיתוב…",
+  "גופן…Ctrl+D",
+  "הגדרות פסקה",
+  "עיצוב טקסט",
+  "סגנונות",
+  "הערה חדשהCtrl+Alt+M",
+  "פעולות עריכה"
+ ],
+ "word": {
+  "file": "<w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:bidiVisual/><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders><w:top w:val=\"double\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:bottom w:val=\"double\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/></w:tblBorders></w:tblPr>",
+  "attrs": {
+   "borders": "horiz"
+  },
+  "edges": {
+   "top": "double 0.5 #000000",
+   "bottom": "double 0.5 #000000"
+  },
+  "same": true,
+  "rewritten": 0
+ },
+ "wordOff": [
+  true,
+  true,
+  true
+ ],
+ "wordRun": [
+  false,
+  false
+ ],
+ "wordDrawn": {
+  "first": "<w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/><w:tcBorders><w:right w:val=\"single\" w:sz=\"24\" w:space=\"0\" w:color=\"C00000\"/></w:tcBorders><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DDEEFF\"/><w:textDirection w:val=\"tbRl\"/><w:vAlign w:val=\"bottom\"/></w:tcPr>",
+  "neighbour": "<w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/><w:tcBorders><w:left w:val=\"single\" w:sz=\"24\" w:space=\"0\" w:color=\"C00000\"/></w:tcBorders></w:tcPr>",
+  "others": true,
+  "props": true
+ },
+ "wordAgain": [
+  [
+   {
+    "top": "double 0.5 #000000",
+    "bottom": "double 0.5 #000000",
+    "end": "single 3 #c00000"
+   },
+   "down",
+   "bottom"
+  ],
+  [
+   {
+    "top": "double 0.5 #000000",
+    "start": "single 3 #c00000",
+    "bottom": "double 0.5 #000000"
+   },
+   null,
+   null
+  ]
+ ],
+ "wordNone": {
+  "props": "<w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:tblW w:w=\"0\" w:type=\"auto\"/><w:jc w:val=\"end\"/><w:tblBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:bottom w:val=\"nil\"/><w:right w:val=\"nil\"/><w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders></w:tblPr>",
+  "cells": 0
+ },
+ "wordNoneAgain": [
+  "none",
+  "ltr",
+  null
+ ],
+ "wordPasted": [
+  true,
+  true,
+  false,
+  true
+ ]
+}

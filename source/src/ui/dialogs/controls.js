@@ -77,8 +77,11 @@ export const row = (label, ctrl, sc) => {
   const id = 'ky-row-' + ++rowSeq,
     l = el('label', { class: 'l', id }, label, sc ? scope(sc) : null)
   const target = ctrl?.matches?.('input,select,textarea,button') ? ctrl : ctrl?.querySelector?.('input,select,textarea')
-  if (target && !target.hasAttribute('aria-labelledby') && !target.hasAttribute('aria-label'))
-    target.setAttribute('aria-labelledby', id)
+  // גם הפקדים הנוספים שבאותה שורה, אלא אם יש להם שם משלהם
+  const others = ctrl === target ? [] : [...(ctrl?.querySelectorAll?.('input,select,textarea') || [])]
+  for (const field of [target, ...others.filter(n => !n.closest('label'))])
+    if (field && !field.hasAttribute('aria-labelledby') && !field.hasAttribute('aria-label'))
+      field.setAttribute('aria-labelledby', id)
   // תיבת סימון: שורה אחת – התיבה, שם ההגדרה וההסבר – וכולה לחיצה
   if (formsTidy() && asCheckLine(ctrl)) {
     l.htmlFor = fieldId(target)

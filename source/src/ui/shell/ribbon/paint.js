@@ -3,7 +3,8 @@ import { textColors } from '../../textcolors.js'
 import { el } from '../../../util.js'
 import { removeMarkType, setMarkAttr } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
-import { dialog, menu } from '../../dom.js'
+import { menu } from '../../dom.js'
+import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
 import { uiIcon } from '../../icons.js'
 import { splitButton } from './splitbutton.js'
 
@@ -71,27 +72,13 @@ export function paintButton(kind) {
     ...(document.body.classList.contains('office-active')
       ? [
           {
-            label: 'צבעים נוספים…',
-            run: () => {
-              const picker = el('input', { type: 'color', value: spec.now, 'aria-label': 'צבעים נוספים…' })
-              dialog({
-                title: 'צבעים נוספים…',
-                size: 'small',
-                body: el('div', { class: 'office-color' }, picker),
-                buttons: [
-                  {
-                    label: 'אישור',
-                    cls: 'pri',
-                    click: () => {
-                      spec.now = picker.value
-                      show()
-                      setMarkAttr(spec.mark, { color: spec.now })
-                    }
-                  },
-                  { label: 'ביטול' }
-                ]
+            label: MORE_COLORS,
+            run: () =>
+              pickColor(MORE_COLORS, spec.now, color => {
+                spec.now = color
+                show()
+                setMarkAttr(spec.mark, { color })
               })
-            }
           }
         ]
       : [])

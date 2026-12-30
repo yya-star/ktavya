@@ -63,7 +63,7 @@ const KNOWN = {
   '': 'template page body sections groups marks widows orphans notesGap notesShort ruleWidth fillPage chapterStart look preset justLadder justLadderMax mine ready',
   page:
     'size w h top bottom inner outer mirror gutter header headerText headerRule headerGap footerGap headerEdge footerEdge ' +
-    'pageNum pageNumFmt pageNumOrn firstPage hfFont hfSize hfZones hfPrev hdrDiffOddEven hdrFirst hdrOdd hdrEven',
+    'pageNum pageNumFmt pageNumOrn pageNumChap pageNumSep firstPage edgesOwn hfFont hfSize hfZones hfPrev hdrDiffOddEven hdrFirst hdrOdd hdrEven',
   body:
     'columns sideWidth sideGap colGap colRule headInCols engine expand pairRatio pairGap pairBelow pairLines print titleSize ' +
     'crownLines notesPlace lastCenter noteGap alignCols vAlign vLines vParas laneBySection',

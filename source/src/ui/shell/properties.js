@@ -6,6 +6,7 @@ import { commands, runCommand } from '../../commands.js'
 import { wordCommandLimit } from '../../commands/availability.js'
 import { tableHeaderCount } from '../../doc/tableheaders.js'
 import { measureGroup, refreshMeasures } from './ribbon/paragraph.js'
+import { formatOrigin } from './formatorigin.js'
 
 function action(id, label, active) {
   const cmd = commands.get(id)
@@ -42,15 +43,16 @@ function tableDetails(node, pos, depth) {
       'שורה ' + here + ' מתוך ' + rows,
       action('table_row_before', 'שורה מעל'),
       action('table_row', 'שורה מתחת'),
-      action('table_col_before', 'עמודה לפני'),
-      action('table_col', 'עמודה אחרי')
+      action('table_col_before', 'עמודה מימין'),
+      action('table_col', 'עמודה משמאל')
     ),
     section(
       heads ? 'שורות כותרת חוזרות · ' + heads : 'כותרות חוזרות',
       action('table_header', heads ? 'ביטול הכותרות' : 'שורה ראשונה', !!heads),
       action('table_header_through', 'עד שורה ' + here)
     ),
-    section('תאים', action('table_fill'), action('table_merge', 'מיזוג'), action('table_split', 'פיצול'))
+    section('תאים', action('table_fill'), action('table_merge', 'מיזוג'), action('table_split', 'פיצול')),
+    section('מידות', action('table_props', 'מאפייני טבלה'))
   ]
 }
 function imageDetails(node) {
@@ -125,6 +127,7 @@ function paragraphDetails(node, selection, marks) {
       display,
       el('small', {}, [multi ? 'תחילת הבחירה' : '', font, size + ' נק׳'].filter(Boolean).join(' · '))
     ),
+    ...formatOrigin(docState.view),
     section('עיצוב', action('font_dialog', 'גופן'), action('styles_pane', 'סגנונות'), action('para_dialog', 'פסקה')),
     section(
       'יישור',
@@ -157,6 +160,7 @@ export function showProperties(body) {
     kind = 'note'
     items = [
       heading('עריכת ביאור', 'פעולות בתוך הביאור'),
+      ...formatOrigin(docState.activeView()),
       section('ניווט', action('back_to_anchor', 'חזרה לציון'), action('note_nested', 'ביאור פנימי'))
     ]
   } else if (selection.node?.type.name === 'image') {

@@ -8,6 +8,7 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { newId, isWordChar } from '../../util.js'
 import { roomForSide, showSystem } from '../../doc/notetypes.js'
+import { inlineChange } from '../track/marks.js'
 import { closeNote } from './view.js'
 
 // ביאורים והערות: תצוגת ציון, עורך פנימי, פתיחה וסגירה
@@ -108,7 +109,8 @@ function insertNote(view, sysId, opts) {
     while (state.doc.resolve(at).nodeBefore?.type.name === 'note') at -= state.doc.resolve(at).nodeBefore.nodeSize
     let next
     while ((next = state.doc.resolve(at).nodeAfter)?.type.name === 'note') {
-      if (next.attrs.sys === sysId) {
+      // ביאור שנמחק במעקב אחר שינויים אינו נפתח שוב – נוסף חדש
+      if (next.attrs.sys === sysId && !inlineChange(next, 'del')) {
         // הסמן אחרי הציון: חוזרים לאותו מרחק אחרי סוף ההערה (גם אם ההערה גדלה). לפני הציון: לאותו מרחק לפניו.
         docState.pendingReturn =
           caret >= at + next.nodeSize

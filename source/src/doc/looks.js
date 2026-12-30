@@ -1,6 +1,6 @@
 // המראה של החיבור כרשימה שטוחה (מפתח ← ערך; null = לא מוגדר): סגנונות, ציונים ומפריד, והמעבר בין המראה של
 // תבנית עימוד (doc/layoutstyle.js) למראה שהיה לפניה. בלי ייבוא: גם doc/model.js קורא לו בהחלפת תבנית
-const NOT_LOOK = new Set(['name', 'next', 'word', 'based'])
+const NOT_LOOK = new Set(['name', 'next', 'word', 'based', 'offGallery'])
 const MARK_KEYS = [
   'markFmt',
   'labelFmt',

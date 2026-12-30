@@ -3,8 +3,10 @@
 import { Node as PMNode } from 'prosemirror-model'
 import { acceptPref, persistentPrefs } from '../ctx/prefs.js'
 import { schema } from '../doc/schema.js'
+import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
 import { clone, hashString } from '../util.js'
+import { LOCKED_FORMAT } from './filelock.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { disk, ls, driveStore } from './disk.js'
@@ -23,7 +25,7 @@ export function serializeTab(tab, state) {
     docId: tab.docId,
     saved: new Date().toISOString(),
     meta,
-    doc: st.doc.toJSON(),
+    doc: slimJSON(st.doc.toJSON()),
     orphans: (orphanKey.getState(st) || { bin: [] }).bin,
     // מסמך Word – החבילה המקורית (לשמירה נאמנה חזרה ל־‎.docx)
     ...(tab.wordPkg && tab.meta.word ? { wordPkg: tab.wordPkg, wordFile: tab.wordFile || null } : {})
@@ -68,6 +70,7 @@ export function parseFile(text) {
     throw new FileError('הקובץ אינו בפורמט JSON תקין – ייתכן שהוא פגום או קטוע.', e.message)
   }
   if (!data || typeof data !== 'object') throw new FileError('תוכן הקובץ אינו מוכר.')
+  if (data.format === LOCKED_FORMAT) throw new FileError('הקובץ מוגן בסיסמה. פתחו אותו קודם ברושם.')
   if (data.format !== 'ktav-yad') {
     // ניסיון ייבוא מפורמטים אחרים
     if (data.type === 'doc' && data.content) data = { format: 'ktav-yad', version: 1, doc: data, meta: {} }
@@ -399,7 +402,8 @@ export const PREF_DEFAULTS = {
   bracketNotes: null, // הבחירה האחרונה בחלון "סוגריים ← הערות": { kind, type }
   visualOffice: true, // צבעי Word בערכה הבהירה (styles/47-visual-office.css)
   visualStatus: true,
-  statusShow: [],
+  statusShow: [], // פריטים שנוספו לשורת המצב, ופריטים שהוסתרו ממנה (ui/shell/statusmore.js)
+  statusHide: [],
   visualLayoutDialogs: true,
   visualNoteDialogs: true,
   visualFileDialogs: true,
@@ -423,15 +427,28 @@ export const PREF_DEFAULTS = {
   keptDrafts: [], // טיוטות שלא נשמרו לקובץ ועוד לא נפתחו מאז – מוצגות במסך הפתיחה
   autosaveMin: 5,
   spread: false,
+  zoomFit: '', // הזום של חלון הכתיבה עוקב אחרי החלון: 'width', 'text' או 'page'; ריק – אחוז קבוע (ui/view/zoomfit.js)
   outlineTab: 'struct',
   pluginLeft: true, // חלוניות התוספים בצד שמאל, במקום העימוד (false – לשוניות בחלונית הצד)
   leftTab: 'pages', // מה מוצג בצד שמאל: 'pages' או 'plugin:<מזהה>'
   modules: {},
   noteInNote: 'on', // בתוך ביאור, הקיצור של סוג אחר פותח בו ביאור מהסוג הזה ('on') או חוזר למקום הכתיבה ('off')
   autoList: true,
+  typing: {}, // תיקון אוטומטי ועיצוב בזמן ההקלדה: רק מה ששונה מברירת המחדל (editor/typing/prefs.js)
+  newDocDesign: null, // הסגנונות, העמוד, הכותרות והגופן של כל מסמך חדש (doc/newdocdesign.js)
+  styleSets: [], // ערכות סגנון ששמר המשתמש (doc/stylesets.js)
   pasteMenu: true,
+  miniBar: true, // סרגל צף ליד טקסט שסומן בעכבר (ui/minibar/bar.js)
+  pasteMode: 'match', // הדבקה מבחוץ בחיבורים חדשים: 'match' | 'keep' | 'text'
   recentFiles: [],
   authorName: '',
+  pdfHint: true, // ההסבר על "שמירה כ־PDF" לפני חלון ההדפסה
+  readSpeed: 1, // הקראה בקול: מהירות, וקול (שם; ריק – הראשון בעברית)
+  readVoice: '',
+  authorInitials: '', // ריק – ראשי התיבות של השם (doc/author.js)
+  commentMarks: true, // הסימון הצהוב של הערות מגיה בטקסט
+  trackView: 'all', // מעקב אחר שינויים: כל הסימונים ('all'), הנוסח הסופי ('final') או המקור ('original') – editor/track
+  trackPrint: 'view', // הדפסה עם שינויים: כמו בתצוגה ('view') או תמיד הנוסח הסופי ('final')
   userTemplates: [],
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
@@ -460,7 +477,9 @@ export const PREF_DEFAULTS = {
   soloNotes: 'cols', // עימוד הספר: מדור יחיד בעמוד – כותרת באמצע ושני טורים ('cols') או הקודם ('wide') – הגדרות › למפתחים
   colPages: 'part', // חישוב העמודים בטורים אחרי שינוי: מהמקום שהשתנה ('part') או כל החיבור בכל שינוי ('full') – הגדרות › למפתחים
   colEstimate: 'safe', // העמודים בטורים: ההערכה עם מרווח ביטחון ('safe') או ניסיוני – כל עמוד נבדק בבלוק טורים משלו ('exact') – הגדרות › למפתחים
+  keyTips: true, // רמזי מקשים בסרגל בלחיצה על Alt לבד (ui/view/keytips.js)
   ruler: false, // הסרגל מעל הדף (תצוגה › סרגל)
+  tableGridlines: true, // קווי עזר על המסך בטבלה בלי גבולות (commands/tableborders.js)
   printVia: 'browser', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
   paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
   plPane: 'sheets' // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
@@ -474,6 +493,7 @@ const PREF_CHECKS = {
   writeDefaults: v => isObj(v) && Object.values(v).every(m => m === 'flow' || m === 'pages'),
   noteOpen: v => ['line', 'popup', 'inline', 'paragraph', 'panel'].includes(v), // איפה הביאורים נפתחים (ui/shell/docview.js)
   zoom: num(0.2, 5),
+  zoomFit: v => ['', 'width', 'text', 'page'].includes(v),
   fitSinglePage: v => typeof v === 'boolean',
   fitWriting: v => typeof v === 'boolean',
   pageZoom: num(0.05, 5),
@@ -518,6 +538,7 @@ const PREF_CHECKS = {
   visualOffice: v => typeof v === 'boolean',
   visualStatus: v => typeof v === 'boolean',
   statusShow: v => Array.isArray(v) && v.every(k => typeof k === 'string'),
+  statusHide: v => Array.isArray(v) && v.every(k => typeof k === 'string'),
   visualLayoutDialogs: v => typeof v === 'boolean',
   visualNoteDialogs: v => typeof v === 'boolean',
   visualFileDialogs: v => typeof v === 'boolean',
@@ -541,9 +562,21 @@ const PREF_CHECKS = {
   autosaveMin: v => [0, 1, 2, 5, 10, 15].includes(v),
   modules: v => isObj(v) && Object.values(v).every(x => typeof x === 'boolean'),
   autoList: v => typeof v === 'boolean',
+  typing: isObj, // תיקון ועיצוב בזמן ההקלדה (editor/typing/prefs.js)
+  newDocDesign: v => v === null || (isObj(v) && Object.values(v).every(isObj)),
+  styleSets: v => Array.isArray(v) && v.every(isObj),
   pasteMenu: v => typeof v === 'boolean',
+  miniBar: v => typeof v === 'boolean',
+  pasteMode: v => ['match', 'keep', 'text'].includes(v),
   recentFiles: v => Array.isArray(v) && v.every(f => f && typeof f.path === 'string' && typeof f.time === 'number'),
   authorName: v => typeof v === 'string' && v.length <= 80, // שם המגיה בהערות
+  pdfHint: v => typeof v === 'boolean',
+  readSpeed: num(0.3, 4),
+  readVoice: v => typeof v === 'string' && v.length <= 200,
+  authorInitials: v => typeof v === 'string' && v.length <= 9,
+  commentMarks: v => typeof v === 'boolean',
+  trackView: v => ['all', 'final', 'original'].includes(v),
+  trackPrint: v => v === 'view' || v === 'final',
   userTemplates: v => Array.isArray(v) && v.every(isTemplateRecord),
   sideWidth: num(100, 3000),
   writeFrac: num(0.05, 0.95),
@@ -552,6 +585,8 @@ const PREF_CHECKS = {
   colAutoAlign: v => typeof v === 'boolean',
   plPane: v => v === 'sheets' || v === 'note',
   ruler: v => typeof v === 'boolean',
+  viewGrid: v => typeof v === 'boolean',
+  tableGridlines: v => typeof v === 'boolean',
   printVia: v => v === 'pdf' || v === 'browser',
   paneExtras: v => typeof v === 'boolean',
   notesRunIn: v => v === 'on' || v === 'off',

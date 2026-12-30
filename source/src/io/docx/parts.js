@@ -3,6 +3,7 @@
 import { HINTS_NS } from '../../doc/wordhints.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { PAGE_SIZES } from '../../doc/model.js'
+import { twipsToMm } from '../ooxml.js'
 
 // קריאת חלקי ה־XML של Word שהייבוא משתמש בהם בלבד.
 
@@ -14,6 +15,8 @@ const decoder = new TextDecoder()
 export const word = (node, name) => node?.localName === name && wordNamespaces.includes(node.namespaceURI)
 export const child = (node, name) => Array.from(node?.children || []).find(item => word(item, name))
 export const attr = (node, name) => node?.getAttributeNS(node.namespaceURI, name)
+/** מתג של Word (w:b, w:bidi, w:titlePg…) פועל גם בלי ערך */
+export const isOn = node => !!node && !['0', 'false', 'off', 'none'].includes(attr(node, 'val') || '')
 export const MATH_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
 const maxPartSize = 16 * 1024 * 1024
 
@@ -98,13 +101,22 @@ const IMAGE_TYPES = {
   webp: 'image/webp',
   svg: 'image/svg+xml'
 }
+const imageType = path => IMAGE_TYPES[(path.split('.').pop() || '').toLowerCase()]
+/** קובץ תמונה ככתובת data, או '' כשהסוג לא נתמך @param {Uint8Array} bytes @param {string} path */
+export function imageData(bytes, path) {
+  const mime = imageType(path)
+  if (!mime) return ''
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+  return 'data:' + mime + ';base64,' + btoa(bin)
+}
 // מידות העמוד והשוליים של המקטע האחרון במסמך Word
 export function pageGeometry(sect, warnings, mirror) {
   const size = child(sect, 'pgSz'),
     margins = child(sect, 'pgMar')
   const mm = (node, name) => {
     const value = attr(node, name)
-    return value == null || value === '' ? null : Math.round(((Number(value) * 25.4) / 1440) * 10) / 10
+    return value == null || value === '' ? null : twipsToMm(value)
   }
   const w = mm(size, 'w'),
     h = mm(size, 'h')
@@ -139,15 +151,11 @@ export async function readImages(read) {
     if (!/\/image$/.test(r.getAttribute('Type') || '') || r.getAttribute('TargetMode') === 'External') continue
     const target = (r.getAttribute('Target') || '').replace(/^\//, '')
     const path = target.startsWith('word/') ? target : 'word/' + target.replace(/^\.\//, '')
-    const mime = IMAGE_TYPES[(path.split('.').pop() || '').toLowerCase()]
-    if (!mime) continue
+    if (!imageType(path)) continue
     try {
       const bytes = await read(path, true)
       if (!bytes) continue
-      let bin = ''
-      for (let i = 0; i < bytes.length; i += 0x8000)
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
-      const src = 'data:' + mime + ';base64,' + btoa(bin)
+      const src = imageData(bytes, path)
       out.set(r.getAttribute('Id'), src)
       // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
       const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null
@@ -186,32 +194,4 @@ export async function readKtavyaHints(read) {
     } catch {}
   }
   return null
-}
-
-// שם החיבור מתוך מאפייני הקובץ (docProps/core.xml)
-export async function readTitle(read) {
-  try {
-    const core = await read('docProps/core.xml')
-    const t = core && Array.from(core.children).find(n => n.localName === 'title')
-    return t?.textContent?.trim() || ''
-  } catch {
-    return ''
-  }
-}
-
-export const HIGHLIGHTS = {
-  yellow: '#fff2a8',
-  green: '#c8f0c0',
-  cyan: '#c4eef5',
-  magenta: '#f5c8ef',
-  blue: '#c9d8ff',
-  red: '#ffc9c9',
-  darkYellow: '#efe0a0',
-  lightGray: '#e6e6e6',
-  darkGray: '#cfcfcf',
-  darkGreen: '#bfe0bf',
-  darkCyan: '#bfe3e8',
-  darkMagenta: '#e8c4e8',
-  darkBlue: '#c4cdf0',
-  darkRed: '#f0c4c4'
 }

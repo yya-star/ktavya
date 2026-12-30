@@ -2,7 +2,7 @@ import { innerTabs } from '../innertabs.js'
 
 const GROUPS = [
   ['כללי', ['name', 'role', 'side', 'key', 'color']],
-  ['מספור וסימנים', ['mark', 'label', 'reset', 'affix']],
+  ['מספור וסימנים', ['mark', 'label', 'reset', 'start', 'affix']],
   ['עיצוב הציון', ['placement', 'size', 'gap', 'markSide', 'font', 'markColor', 'bold']],
   ['אופן הכתיבה', ['edit', 'triggers']],
   ['פריסת הביאורים', ['indent', 'center', 'columns', 'runIn']],

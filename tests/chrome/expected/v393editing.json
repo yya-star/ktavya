@@ -1,0 +1,217 @@
+{
+ "heading": {
+  "cell": false,
+  "said": "בתא של טבלה, בפריט של רשימה ובדף שער אין כותרות. אפשר לעצב את הטקסט עצמו.",
+  "item": [
+   false,
+   true
+  ],
+  "mixed": [
+   true,
+   [
+    "heading פסקה לפני",
+    "paragraph בתוך תא",
+    "paragraph פריט",
+    "heading פסקה אחרי"
+   ],
+   ""
+  ],
+  "byWord": [
+   1,
+   [
+    "heading סעיף ראשון",
+    "paragraph סעיף בתא"
+   ]
+  ]
+ },
+ "tracked": {
+  "caption ins": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "ins"
+    ],
+    "אחרי"
+   ]
+  },
+  "caption del": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "del"
+    ],
+    "אחרי"
+   ]
+  },
+  "above ins": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "איור 1 שם",
+     "ins"
+    ],
+    "אחרי"
+   ]
+  },
+  "above del": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "איור 1 שם",
+     "del"
+    ],
+    "אחרי"
+   ]
+  },
+  "top ins": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "ins"
+    ],
+    "אחרי"
+   ]
+  },
+  "top del": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "del"
+    ],
+    "אחרי"
+   ]
+  },
+  "around ins": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "ins"
+    ],
+    "אחרי"
+   ]
+  },
+  "around del": {
+   "marked": "כהן",
+   "back": [
+    "לפני",
+    [
+     "image",
+     "כיתוב",
+     "del"
+    ],
+    "אחרי"
+   ]
+  }
+ },
+ "repeat": {
+  "dialog": [
+   true,
+   "הוספת טבלה",
+   [
+    "מוטה"
+   ]
+  ],
+  "lazy": [
+   [
+    1,
+    2,
+    2
+   ],
+   [
+    "מוטה"
+   ]
+  ],
+  "typed": [
+   false,
+   [
+    "מוטה",
+    "שני"
+   ]
+  ],
+  "cellBorder": true,
+  "word": [
+   true,
+   "האפשרות הזו אינה זמינ"
+  ]
+ },
+ "paste": {
+  "split": [
+   [
+    "א1 | גבוה | ג1",
+    "X | Y | ג2",
+    "א3 |  | ג3"
+   ],
+   "פסקה שלפני הטבלה, עם טקסט",
+   3,
+   "cell"
+  ],
+  "merged": [
+   [
+    "X | Y ↕2 | ג1",
+    "Z | ג2",
+    "א3 |  | ג3"
+   ],
+   "פסקה שלפני הטבלה, עם טקסט",
+   3,
+   "cell"
+  ]
+ },
+ "markUndo": [],
+ "rowBreak": [
+  true,
+  1,
+  1
+ ],
+ "atEnd": [
+  "gapcursor",
+  [],
+  ""
+ ],
+ "final": {
+  "header_edit": [
+   false,
+   false
+  ],
+  "pagenum_format": [
+   false,
+   false
+  ],
+  "page_setup": [
+   false,
+   false
+  ],
+  "columns_dialog": [
+   false,
+   false
+  ],
+  "notes_form": [
+   false,
+   false
+  ],
+  "brackets_to_notes": [
+   false,
+   false
+  ],
+  "text": "מסמך שהסתיים",
+  "open": true
+ }
+}

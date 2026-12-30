@@ -1,6 +1,4 @@
-// רשימות, הוספה (טבלה, תמונה, מפריד, דף שער...) והערות
-import { wordToggleList, wordLevel, wordRestart } from '../word/wordlists.js'
-import { wrapInList, liftListItem, sinkListItem } from 'prosemirror-schema-list'
+// הוספה (טבלה, תמונה, מפריד, דף שער...) והערות. רשימות – lists.js
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
@@ -9,128 +7,20 @@ import { editorHooks } from '../ctx/editor.js'
 import { gotoNote, closeNote } from '../editor/notes.js'
 import { newId } from '../util.js'
 import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
-import { V, def, run } from './registry.js'
+import { shiftPicked } from './headingtree.js'
+import { V, def } from './registry.js'
+import { insertBlock, insertBreak } from './breaks.js'
+import { currentSection } from './sectionscope.js'
 import { stillSelected } from './transaction.js'
 import { switchNoteOpen, noteOpenPref } from '../ui/shell/docview.js'
 import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
 
-// ----- רשימות -----
-export const inList = state => {
-  const $f = state.selection.$from
-  for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'list_item') return true
-  return false
-}
-def(
-  'list_bullet',
-  'רשימת תבליטים',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('bullet') : toggleList(schema.nodes.bullet_list, {})),
-  { key: 'Mod-Shift-8', icon: '•≡' }
-)
-def(
-  'list_heb',
-  'רשימה באותיות עבריות',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('heb') : toggleList(schema.nodes.ordered_list, { kind: 'heb' })),
-  { key: 'Mod-Shift-7', icon: 'א.≡' }
-)
-def(
-  'list_num',
-  'רשימה ממוספרת',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('decimal') : toggleList(schema.nodes.ordered_list, { kind: 'decimal' })),
-  { icon: '1.≡' }
-)
-def(
-  'list_hebg',
-  'רשימה א׳ ב׳ ג׳',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('hebg') : toggleList(schema.nodes.ordered_list, { kind: 'heb-g' })),
-  { icon: 'א׳≡' }
-)
-for (const [id, kind, title, icon] of [
-  ['list_alpha', 'alpha', 'מספור באותיות לטיניות', 'a.'],
-  ['list_heb_paren', 'heb-paren', 'מספור עברי עם סוגר', 'א)']
-]) {
-  def(
-    id,
-    title,
-    'רשימות',
-    () => (docState.meta?.word ? wordToggleList(kind) : toggleList(schema.nodes.ordered_list, { kind })),
-    { icon }
-  )
-}
-def(
-  'list_restart',
-  'התחלת מספור מחדש / המשך רשימה קודמת',
-  'רשימות',
-  () => {
-    if (docState.meta?.word) return wordRestart()
-    const v = docState.view
-    const $f = v.state.selection.$from
-    for (let d = $f.depth; d > 0; d--) {
-      const n = $f.node(d)
-      if (n.type.name === 'ordered_list') {
-        v.dispatch(v.state.tr.setNodeMarkup($f.before(d), null, { ...n.attrs, cont: !n.attrs.cont }))
-        services.toast(n.attrs.cont ? 'המספור מתחיל מחדש' : 'המספור ממשיך מהרשימה הקודמת')
-        return true
-      }
-    }
-    return false
-  },
-  { icon: '↻1' }
-)
-def(
-  'list_sink',
-  'הורדת רמה ברשימה',
-  'רשימות',
-  () => (docState.meta?.word ? wordLevel(1) : run(sinkListItem(schema.nodes.list_item))()),
-  { icon: '→•' }
-)
-def(
-  'list_lift',
-  'העלאת רמה ברשימה',
-  'רשימות',
-  () => (docState.meta?.word ? wordLevel(-1) : run(liftListItem(schema.nodes.list_item))()),
-  { icon: '•←' }
-)
-function toggleList(type, attrs) {
-  const v = docState.view
-  const $f = v.state.selection.$from
-  for (let d = $f.depth; d > 0; d--) {
-    const n = $f.node(d)
-    if (n.type === schema.nodes.ordered_list || n.type === schema.nodes.bullet_list) {
-      if (n.type === type && (!attrs.kind || n.attrs.kind === attrs.kind))
-        return liftListItem(schema.nodes.list_item)(v.state, v.dispatch)
-      v.dispatch(v.state.tr.setNodeMarkup($f.before(d), type, { ...n.attrs, ...attrs }))
-      return true
-    }
-  }
-  const r = wrapInList(type, attrs)(v.state, v.dispatch)
-  v.focus()
-  return r
-}
-
 // ----- הוספה -----
-export function insertBlock(node) {
-  const v = docState.view
-  const { state } = v
-  const $t = state.selection.$to
-  // כשבלוק שלם מסומן (למשל מעבר מקטע) הבחירה מסתיימת ברמת המסמך, ו־after(1) נכשל – מוסיפים במקום הזה
-  const pos = $t.depth ? $t.after(1) : $t.pos
-  const tr = state.tr.insert(pos, node)
-  if (node.isAtom) {
-    const after = pos + node.nodeSize
-    if (!tr.doc.resolve(after).nodeAfter?.isTextblock) tr.insert(after, schema.nodes.paragraph.create())
-    tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(after + 1, tr.doc.content.size))))
-  }
-  v.dispatch(tr.scrollIntoView())
-  v.focus()
-  return true
-}
-def('page_break', 'מעבר עמוד', 'הוספה', () => insertBlock(schema.nodes.page_break.create({ id: newId() })), {
+export { insertBlock }
+def('page_break', 'מעבר עמוד', 'הוספה', () => insertBreak('page_break'), {
   key: 'Mod-Enter',
-  icon: '⤓עמ׳'
+  icon: '⤓עמ׳',
+  desc: 'הטקסט שאחרי הסמן מתחיל בעמוד הבא'
 })
 // מעבר מקטע (ui/dialogs/section.js) ומעבר טור – כמו ב־Word (Ctrl+Shift+Enter)
 def(
@@ -155,16 +45,18 @@ def(
     const v = V(),
       sel = v.state.selection,
       n = sel.node
-    if (!n || n.type.name !== 'section_break') {
+    // מעבר מסומן, או המקטע שבו הסמן
+    const at = n?.type.name === 'section_break' ? sel.from : v === docState.view ? currentSection()?.pos : null
+    if (at == null) {
       services.toast('בחרו מעבר מקטע (לחיצה עליו), או לחצו עליו לחיצה כפולה')
       return false
     }
-    import('../ui/dialogs/section.js').then(m => m.sectionDialog(sel.from))
+    import('../ui/dialogs/section.js').then(m => m.sectionDialog(at))
     return true
   },
-  { icon: '§✎' }
+  { icon: '§✎', desc: 'הדף, השוליים, הטורים והמספור של המקטע המסומן' }
 )
-def('column_break', 'מעבר טור', 'הוספה', () => insertBlock(schema.nodes.column_break.create({ id: newId() })), {
+def('column_break', 'מעבר טור', 'הוספה', () => insertBreak('column_break'), {
   key: 'Mod-Shift-Enter',
   icon: '⫼',
   desc: 'הטקסט שאחרי ממשיך בטור הבא (בגוף של טור אחד – בעמוד הבא)'
@@ -178,7 +70,7 @@ def(
     v.dispatch(v.state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
     return true
   },
-  { icon: '↵' }
+  { icon: '↵', desc: 'השורה נגמרת כאן, והטקסט ממשיך באותה פסקה' }
 )
 for (const [k, n] of [
   ['ornament', 'מפריד מעוטר ❦'],
@@ -269,14 +161,14 @@ def(
   { icon: '🖼' }
 )
 // תמונה מסומנת
-const withImage = f => () =>
+export const withImage = f => () =>
   import('../editor/imageview.js').then(m => {
     const s = m.ImageView.selected()
     if (!s) {
       services.toast('סמנו תמונה (לחיצה עליה)')
       return
     }
-    f(m, s)
+    return f(m, s)
   })
 def(
   'image_props',
@@ -425,10 +317,7 @@ for (const [k, n, ic] of TITLE_LOOKS)
   })
 // ליטוש עמוד
 const PL = f => () => import('../ui/pages/polish.js').then(m => f(m.Polish))
-const plActive = k => st => {
-  const $f = st.selection.$from
-  return $f.depth >= 1 && !!$f.node(1).attrs[k]
-}
+const plActive = k => st => !!st.selection.$from.parent.attrs[k]
 def(
   'pl_break',
   'התחלה בעמוד חדש',
@@ -436,10 +325,7 @@ def(
   PL(P => P.toggle('breakBefore', 'page')),
   {
     icon: '⤒',
-    active: st => {
-      const $f = st.selection.$from
-      return $f.depth >= 1 && $f.node(1).attrs.breakBefore === 'page'
-    }
+    active: st => st.selection.$from.parent.attrs.breakBefore === 'page'
   }
 )
 def(
@@ -603,12 +489,20 @@ const markerView = () => {
   const v = docState.activeView?.() || docState.view
   return markerAtCursor(v.state) == null && markerAtCursor(docState.view.state) != null ? docState.view : v
 }
-def('marker_fwd', 'הזזת הציון מילה קדימה (עם הביאור)', 'הערות', () => moveMarkerBy(markerView(), 1), {
+// בכותרת, כשהסמן לא על ציון, אותם מקשים משנים את רמת הכותרת, כמו ב־Word. החץ לכיוון תחילת השורה מעלה רמה
+const moveMarker = dir => {
+  const view = markerView(),
+    { $head } = view.state.selection,
+    ltr = $head.parent.attrs.dir === 'ltr'
+  if (markerAtCursor(view.state) == null && shiftPicked(dir > 0 === !ltr ? 1 : -1)) return true
+  return moveMarkerBy(view, dir)
+}
+def('marker_fwd', 'הזזת הציון מילה קדימה (עם הביאור)', 'הערות', () => moveMarker(1), {
   key: 'Alt-Shift-ArrowLeft',
   icon: '⇠¹',
   desc: 'הסמן צמוד לציון; תוכן הביאור עובר איתו. אפשר גם לגרור את הציון בעכבר'
 })
-def('marker_back', 'הזזת הציון מילה אחורה (עם הביאור)', 'הערות', () => moveMarkerBy(markerView(), -1), {
+def('marker_back', 'הזזת הציון מילה אחורה (עם הביאור)', 'הערות', () => moveMarker(-1), {
   key: 'Alt-Shift-ArrowRight',
   icon: '¹⇢'
 })

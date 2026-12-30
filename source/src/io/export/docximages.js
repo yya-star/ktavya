@@ -1,6 +1,10 @@
 // @ts-check
 // תמונות ב־Word – בשורה, עטופות (floatRun נכנס לפסקה הבאה), מעוגנות לראש/תחתית העמוד, חיתוך.
 import { X } from './xmlesc.js'
+import { docPr, pictureXml } from './docxpicture.js'
+import { describe } from '../../editor/picturefx.js'
+import { pngOf } from './pictureraster.js'
+import { trackBlockRuns } from './docxtrack.js'
 
 function imgSize(bytes, type) {
   try {
@@ -28,8 +32,15 @@ function imgSize(bytes, type) {
   return [4, 3]
 }
 // pg = meta.layout.page; textRun – מ־docx.js (לכיתוב ולתמונה חסרה)
-export function wordImages(pg, textRun, existing = null) {
+/** @param {any} pg @param {any} textRun @param {any} existing @param {(n: any) => string} captionOf פסקת הכיתוב */
+export function wordImages(pg, textRun, existing, captionOf) {
   const media = []
+  /** @type {Record<string, any>} צורות, תרשימים ותיבות טקסט, לפי שם התמונה בקובץ – לעריכה חוזרת ברושם */
+  const objects = {},
+    /** @type {Record<string, any>} מספור הכיתוב של תמונה עטופה: ב־Word הכיתוב שלה הוא רק הטקסט החלופי */
+    caps = {}
+  // הטורים במקום שנכתב עכשיו (docx.js)
+  let run = {}
   // תמונה בעטיפת טקסט נכנסת לתחילת הפסקה שאחריה
   let floatRun = ''
   function takeFloat() {
@@ -37,9 +48,11 @@ export function wordImages(pg, textRun, existing = null) {
     floatRun = ''
     return f
   }
-  function image(n) {
+  /** @param {any} n @param {{ cols?: number, gap?: number | null }} [at] */
+  function image(n, at) {
+    if (at) run = at
     const a = n.attrs
-    const m = /^data:image\/(png|jpe?g|gif);base64,(.*)$/i.exec(a.src || '')
+    const m = /^data:image\/(png|jpe?g|gif);base64,(.*)$/i.exec(pngOf(a.src) || '')
     const jc = { right: 'start', left: 'end', center: 'center' }[a.align] || 'center'
     if (!m && existing) throw Error('לא ניתן לשמור את סוג התמונה הזה ב־Word. המירו אותה ל־PNG או ל־JPEG.')
     if (!m) return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun('[תמונה]', [], {})}</w:p>`
@@ -67,30 +80,32 @@ export function wordImages(pg, textRun, existing = null) {
         : ''
     pw = ((pw || 4) * (100 - cl - cr)) / 100
     ph = ((ph || 3) * (100 - ct - cb)) / 100
-    const textW = (pg.w - pg.inner - pg.outer) * 36000 // EMU
-    const cx = Math.round((textW * Math.min(100, Math.max(5, a.width || 60))) / 100),
-      cy = Math.round((cx * ph) / pw)
-    const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/>${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`
+    const look = pictureXml(a, pw / ph, pg, run),
+      { cx, cy } = look
+    const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"${look.blip ? `>${look.blip}</a:blip>` : '/>'}${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>${look.spPr}</pic:pic></a:graphicData></a:graphic>`
+    const label = 'תמונה ' + k
+    if (a.shape && !existing) objects[label] = a.shape
+    const alt = a.alt || (a.shape ? describe(a) : '')
     const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
-    const capP = a.caption
-      ? `<w:p><w:pPr><w:pStyle w:val="Caption"/><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(a.caption, [], { size: 10 })}</w:p>`
-      : ''
+    const capP = a.caption ? captionOf(n) : '',
+      withCaption = xml => (a.cap?.above ? capP + xml : xml + capP)
     // עיגון לראש או לתחתית העמוד: תמונה צפה ביחס לשוליים, הטקסט מעליה ומתחתיה
     if (a.anchor === 'top' || a.anchor === 'bottom') {
       const h = { right: 'right', left: 'left', center: 'center' }[a.align] || 'center'
-      return (
-        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/><wp:docPr id="${k}" name="תמונה ${k}"${!existing && a.caption ? ` descr="${X(a.caption)}"` : ''}/>${pic}</wp:anchor></w:drawing></w:r></w:p>` +
-        capP
+      return withCaption(
+        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapTopAndBottom/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption) })}${pic}</wp:anchor></w:drawing></w:r></w:p>`
       )
     }
     if (a.wrap === 'around') {
       const h = a.align === 'left' ? 'left' : 'right'
-      floatRun = `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="57150" distL="114300" distR="114300" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="bothSides"/><wp:docPr id="${k}" name="תמונה ${k}"${!existing && a.caption ? ` descr="${X(a.caption)}"` : ''}/>${pic}</wp:anchor></w:drawing></w:r>`
-      if (existing) return '<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>' + capP
+      const float = `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${pic}</wp:anchor></w:drawing></w:r>`
+      floatRun += trackBlockRuns(n, float)
+      if (existing) return withCaption('<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>')
+      if (a.cap) caps[label] = a.cap
       return ''
     }
-    let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline ${WP}><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${k}" name="תמונה ${k}"/>${pic}</wp:inline></w:drawing></w:r></w:p>`
-    return s + capP
+    let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline ${WP}><wp:extent cx="${cx}" cy="${cy}"/>${look.spread ? look.extent : ''}${docPr(k, label, { alt })}${pic}</wp:inline></w:drawing></w:r></w:p>`
+    return withCaption(s)
   }
-  return { image, takeFloat, media }
+  return { image, takeFloat, media, objects, caps }
 }

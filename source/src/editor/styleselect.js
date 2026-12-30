@@ -51,6 +51,8 @@ Selection.jsonID('kystyle', StyleSelection)
 
 // מפתח הסגנון של פסקה/כותרת, כמו בחלונית הסגנונות: 'body' וכו', ובכותרות 'h1'...
 export function styleKeyOf(node, meta = docState.meta) {
+  // כותרת במסמך Word: הסגנון של הקובץ עצמו
+  if (meta?.word && Object.hasOwn(meta.styles.para, node.attrs.style)) return node.attrs.style
   if (node.type.name === 'heading') return 'h' + node.attrs.level
   if (node.type.name === 'paragraph') return node.attrs.style || meta?.settings?.defaultStyle || 'body'
   return null
@@ -70,15 +72,24 @@ export function selectStyle(key, view = docState.view) {
     services.toast?.('אין בחיבור טקסט בסגנון הזה')
     return 0
   }
-  view.dispatch(view.state.tr.setSelection(new StyleSelection(view.state.doc, spans, key)).scrollIntoView())
-  view.focus()
+  selectSpans(view, spans, key)
   services.toast?.(`נבחרו ${spans.length} פסקאות בסגנון. עיצוב שתבחרו יחול על כולן. הקלדה או לחיצה מבטלות את הבחירה.`)
   return spans.length
+}
+
+/** בחירה של כמה קטעי טקסט יחד. key מבדיל בין סוגי בחירה @param {any} view @param {number[][]} spans @param {string} key */
+export function selectSpans(view, spans, key) {
+  view.dispatch(view.state.tr.setSelection(new StyleSelection(view.state.doc, spans, key)).scrollIntoView())
+  view.focus()
 }
 
 const collapse = view => {
   const s = view.state.selection
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, s.spans[0][1])))
+}
+/** לפני הדבקה: בחירה לפי סגנון מתבטלת, כדי שההדבקה לא תחליף את כל הפסקאות */
+export const dropStyleSelection = view => {
+  if (view.state.selection instanceof StyleSelection) collapse(view)
 }
 const SAFE_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'])
 export const styleSelectPlugin = new Plugin({
@@ -108,7 +119,7 @@ export const styleSelectPlugin = new Plugin({
       return ['Backspace', 'Delete', 'Enter'].includes(e.key)
     },
     handlePaste(view) {
-      if (view.state.selection instanceof StyleSelection) collapse(view)
+      dropStyleSelection(view)
       return false
     },
     handleClick(view) {

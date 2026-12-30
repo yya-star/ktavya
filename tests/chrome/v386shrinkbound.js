@@ -15,8 +15,8 @@ const b = {
   chain: 1,
   style: { sides: 0, indent: 0, align: 'justify', space: 10 },
   seg: [
-    { from: 0, to: 3, w: 40, sp: 10 },
-    { from: 3, to: 5, w: 41.5, sp: 0 }
+    { from: 0, to: 3, w: 40, hyphen: 0, sp: 10 },
+    { from: 3, to: 5, w: 41.5, hyphen: 0, sp: 0 }
   ]
 }
 const stream = () => new Stream([b], m, 90)

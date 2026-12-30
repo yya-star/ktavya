@@ -1,6 +1,6 @@
 // @ts-check
 // ייצוא ומטפל בהערות יתומות
-import { noteSide } from '../../doc/notelook.js'
+import { wordKind } from '../../doc/notenumbers.js'
 import { Node as PMNode } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
@@ -10,15 +10,19 @@ import { downloadText, downloadBlob } from '../storage.js'
 import { orphanKey } from '../../editor/plugins.js'
 import { el } from '../../util.js'
 import { dialog, confirmDlg, toast } from '../../ui/dom.js'
-import { exportHTML, exportText, exportDOCX } from '../export.js'
+import { exportHTML, exportText, exportDOCX, exportRTF } from '../export.js'
 import { closeNote } from '../../editor/notes.js'
 import { safeName } from './picker.js'
+import { placeFile } from './place.js'
 import { docxRisks } from '../export/docxwarn.js'
 import { notePlan } from '../export/notePlan.js'
 import { docxRoundTrip } from '../export/roundtrip.js'
+import { prepareImages } from '../export/pictureraster.js'
+import { resolvedDoc } from '../../editor/track/resolve.js'
 
 // ---------- ייצוא ----------
-export async function exportAs(fmt) {
+/** @param {string} fmt @param {{ pick?: boolean }} [opts] pick – בחירת המקום בחלון שמירה, ולא הורדה */
+export async function exportAs(fmt, { pick = false } = {}) {
   const tab = docState.tab
   // ייצוא לפרסום לפי פרופיל ההפקה. קובץ העבודה שומר תמיד את כל המערכות.
   const hiddenSections = new Set(tab.meta.profiles.find(p => p.id === tab.meta.profile)?.hide || [])
@@ -37,9 +41,14 @@ export async function exportAs(fmt) {
   }
   const doc = visible(docState.view.state.doc)
   const name = safeName(tab.meta.title)
-  if (fmt === 'html') downloadText(name + '.html', exportHTML(doc, tab.meta), 'text/html')
-  else if (fmt === 'txt') downloadText(name + '.txt', exportText(doc, tab.meta, false), 'text/plain')
-  else if (fmt === 'md') downloadText(name + '.md', exportText(doc, tab.meta, true), 'text/markdown')
+  const text = (ext, content, type, about) =>
+    pick
+      ? placeFile(name + ext, new Blob([content], { type: type + ';charset=utf-8' }), about)
+      : downloadText(name + ext, content, type)
+  if (fmt === 'html') await text('.html', exportHTML(doc, tab.meta), 'text/html', 'דף אינטרנט')
+  else if (fmt === 'txt') await text('.txt', exportText(doc, tab.meta, false), 'text/plain', 'טקסט')
+  else if (fmt === 'md') await text('.md', exportText(doc, tab.meta, true), 'text/markdown', 'Markdown')
+  else if (fmt === 'rtf') await text('.rtf', exportRTF(doc, tab.meta), 'application/rtf', 'טקסט מעוצב (RTF)')
   else if (fmt === 'docx') {
     /** @type {Record<string, string>} */
     const modes = {}
@@ -48,14 +57,7 @@ export async function exportAs(fmt) {
     const { totals } = notePlan(doc, modes)
     const summary = el('div', { class: 'hint', role: 'status', 'data-export-counts': 'notes' })
     const rows = tab.meta.systems.map((s, i) => {
-      const def =
-        s.role === 'foot' || noteSide(s)
-          ? 'footnote'
-          : s.role === 'end'
-            ? 'endnote'
-            : s.role === 'side'
-              ? 'inline'
-              : 'end'
+      const def = wordKind(tab.meta, s)
       modes[s.id] = def
       const sel = el('select', { id: 'export-system-' + i, 'data-export-system': s.id })
       for (const [k, n] of [
@@ -157,9 +159,12 @@ export async function exportAs(fmt) {
         {
           label: 'ייצוא',
           cls: 'pri',
-          click: () => {
+          click: async () => {
+            await prepareImages(doc)
             const { blob, report } = exportDOCX(doc, tab.meta, { modes, mapFonts })
-            downloadBlob(name + '.docx', blob)
+            if (pick) {
+              if (!(await placeFile(name + '.docx', blob, 'מסמך Word'))) return false
+            } else downloadBlob(name + '.docx', blob)
             toast('יוצא ל-Word. ' + report.join(' · '), [], 9000)
           }
         },
@@ -208,8 +213,9 @@ export async function exportAs(fmt) {
         {
           label: 'תבנית Word (.dotx)',
           title: 'אותו קובץ כתבנית: ב־Word "קובץ › חדש" ממנה פותח מסמך חדש עם הסגנונות והעימוד',
-          click: () => {
-            const { blob } = exportDOCX(doc, tab.meta, { modes, mapFonts, template: true })
+          click: async () => {
+            await prepareImages(doc)
+            const { blob } = exportDOCX(resolvedDoc(doc), tab.meta, { modes, mapFonts, template: true })
             downloadBlob(name + '.dotx', blob)
             toast('נשמרה תבנית Word (.dotx)')
           }

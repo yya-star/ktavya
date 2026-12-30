@@ -1,0 +1,51 @@
+{
+ "read": [
+  "#a1b2c3",
+  "#c4cdf0",
+  "#a1b2c3,#c8f0c0",
+  "",
+  "#cca300",
+  "",
+  "",
+  ""
+ ],
+ "shown": "rgb(161, 178, 195)",
+ "untouched": [
+  true,
+  true
+ ],
+ "bold": [
+  "b: shd:A1B2C3",
+  "b: highlight:darkBlue",
+  "b: highlight:green shd:A1B2C3",
+  "b: highlight:black",
+  "b: shd:FFCC00",
+  "b: shd:FFFFFF"
+ ],
+ "oldDraft": "b: shd:A1B2C3",
+ "edited": [
+  "shd:E8E0D0",
+  "",
+  "",
+  "highlight:black",
+  "shd:FFCC00",
+  "shd:FFFFFF",
+  "color:8A1C1C",
+  "smallCaps: u:double"
+ ],
+ "caseText": "PLAIN",
+ "painted": [
+  "shd:E8E0D0",
+  "shd:E8E0D0 | color:8A1C1C"
+ ],
+ "again": [
+  "#e8e0d0",
+  "",
+  "",
+  "",
+  "#cca300",
+  "#e8e0d0",
+  "#e8e0d0,#8a1c1c",
+  "underline,caps"
+ ]
+}

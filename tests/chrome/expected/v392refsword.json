@@ -1,0 +1,38 @@
+{
+ "untouched": [
+  0,
+  false
+ ],
+ "caption": "<w:p><w:pPr><w:keepNext/><w:bidi/><w:ind w:firstLine=\"0\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">טבלה </w:t></w:r><w:fldSimple w:instr=\" SEQ טבלה \\* ARABIC \"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">1</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">: מידות</w:t></w:r></w:p>",
+ "captionBeforeTable": true,
+ "fields": [
+  "SEQ טבלה \\* ARABIC",
+  "REF _Ref \\h",
+  "PAGEREF _Ref \\h",
+  "ADDIN KTAVYA_CITE {\"src\":\"x\",\"page\":\"\"}",
+  "XE \"ערך\" \\t \"ראה אחר\" \\b",
+  "TOC \\o \"1-1\" \\h \\z",
+  "INDEX \\c \"2\" \\z \"1037\"",
+  "ADDIN KTAVYA_BIB {\"title\":\"מקורות\",\"all\":false,\"style\":\"author\"}"
+ ],
+ "bookmark": 1,
+ "dirtyPage": true,
+ "valid": true,
+ "rewritten": [
+  13,
+  13,
+  2
+ ],
+ "reopened": true,
+ "converted": {
+  "seq": 1,
+  "xref": 2,
+  "index_entry": 1,
+  "cite": 1,
+  "toc": 1,
+  "index_block": 1,
+  "bib_block": 1
+ },
+ "off": [],
+ "on": []
+}

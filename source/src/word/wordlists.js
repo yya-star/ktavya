@@ -6,18 +6,19 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { X } from '../io/export/xmlesc.js' // עותק אחד שמסנן גם תווי בקרה
+import { abstractXml } from '../io/export/docxnumbering.js'
+import { LEVELS, STEP, bulletLevel, firstRef, kindLevel, toWord } from '../doc/listformat.js'
 import { MetadataStep } from '../editor/metastep.js'
 
-const BUL = ['•', '◦', '▪']
+const cycle = (level, ...kinds) => toWord(kindLevel(kinds[level % kinds.length], level))
+/** @type {Record<string, (level: number) => import('../doc/listformat.js').ListLevel>} */
 const KINDS = {
-  alpha: l => ({ fmt: 'lowerLetter', text: '%' + (l + 1) + '.' }),
-  'heb-paren': l => ({ fmt: 'hebrew1', text: '%' + (l + 1) + ')' }),
-  bullet: l => ({ fmt: 'bullet', text: BUL[l % 3] }),
-  decimal: l => ({ fmt: ['decimal', 'hebrew1', 'lowerRoman'][l % 3], text: '%' + (l + 1) + '.' }),
-  heb: l =>
-    l % 2 === 0 ? { fmt: 'hebrew1', text: '%' + (l + 1) + '.' } : { fmt: 'decimal', text: '%' + (l + 1) + '.' },
-  hebg: l =>
-    l % 2 === 0 ? { fmt: 'hebrew1', text: '%' + (l + 1) + '׳' } : { fmt: 'decimal', text: '%' + (l + 1) + ')' }
+  alpha: l => cycle(l, 'alpha'),
+  'heb-paren': l => cycle(l, 'heb-paren'),
+  bullet: l => bulletLevel(l, 3),
+  decimal: l => cycle(l, 'decimal', 'heb', 'roman'),
+  heb: l => cycle(l, 'heb', 'decimal'),
+  hebg: l => cycle(l, 'heb-g', 'decimal-paren')
 }
 const kindOf = lvl0 =>
   !lvl0
@@ -52,34 +53,42 @@ export function effNum(node, meta = docState.meta) {
   return num && w.abs[num.abs] ? { numId, ilvl: +l || 0, num, lv: w.abs[num.abs] } : null
 }
 
-function newList(kind) {
+/** תבנית חדשה ומופע שלה. ערכים שלא נקבעו מקבלים את ברירת המחדל
+ * @param {(level: number) => any} make התבנית של כל רמה @param {Record<string, number>} [starts] */
+export function newList(make, starts = {}) {
   const w = wn()
   const absId = String(Math.max(999, ...Object.keys(w.abs).map(Number).filter(Number.isFinite)) + 1)
   const lv = {}
-  for (let l = 0; l < 9; l++) {
-    const f = KINDS[kind](l)
+  for (let l = 0; l < LEVELS; l++) {
+    const f = make(l)
     lv[l] = {
-      ...f,
       start: 1,
       suff: 'tab',
       restart: null,
-      ind: { start: 360 * (l + 1), first: 0, hang: 360 },
       bold: null,
       font: '',
       size: null,
-      legal: false
+      legal: false,
+      ...f,
+      ind: { start: STEP * (l + 1), first: 0, hang: STEP, ...f.ind }
     }
   }
   w.abs[absId] = lv
-  const numId = nextId(w.nums)
-  w.nums[numId] = { abs: absId, starts: {} }
   w.added.abs.push(absId)
+  return newNum(absId, starts)
+}
+/** מופע נוסף של אותה תבנית. starts – רמה → המספר שממנו היא מתחילה @param {string} abs @param {Record<string, number>} starts */
+export function newNum(abs, starts) {
+  const w = wn(),
+    numId = nextId(w.nums)
+  w.nums[numId] = { abs, starts }
   w.added.nums.push(numId)
   return numId
 }
 
-function selectedBlocks(state) {
-  const out = [],
+/** @returns {[any, number][]} */
+export function selectedBlocks(state) {
+  const out = /** @type {[any, number][]} */ ([]),
     { from, to } = state.selection
   state.doc.nodesBetween(from, to, (n, pos) => {
     if (n.isTextblock) {
@@ -103,10 +112,7 @@ export function wordToggleList(kind, tr0 = null) {
   })
   const tr = tr0 || v.state.tr
   if (all) {
-    for (const [n, pos] of blocks) {
-      const styleHas = docState.meta.wnum.styleNum?.[n.attrs.style || docState.meta.settings.defaultStyle]
-      tr.setNodeMarkup(pos, null, { ...n.attrs, wnum: styleHas ? '0' : null })
-    }
+    for (const [n, pos] of blocks) tr.setNodeMarkup(pos, null, withoutNumber(n))
   } else {
     // המשך הרשימה שלפני הבחירה אם היא באותה צורה (כמו Word), אחרת רשימה חדשה
     let numId = null
@@ -121,7 +127,7 @@ export function wordToggleList(kind, tr0 = null) {
     })
     const pe = prev && effNum(prev)
     if (pe && kindOf(pe.lv[0]) === kind) numId = pe.numId
-    if (!numId) numId = newList(kind)
+    if (!numId) numId = newList(KINDS[kind])
     for (const [n, pos] of blocks) {
       const e = effNum(n)
       tr.setNodeMarkup(pos, null, {
@@ -130,13 +136,22 @@ export function wordToggleList(kind, tr0 = null) {
       })
     }
   }
-  // שינוי הגדרות המספור נכנס לאותה טרנזקציה (צעד ביטול אחד), ולא כטרנזקציה נפרדת לפניה
-  const next = JSON.stringify(docState.meta),
+  return commitNumbering(tr)
+}
+/** שינוי הגדרות המספור נכנס לאותה טרנזקציה (צעד ביטול אחד), ולא כטרנזקציה נפרדת לפניה */
+export function commitNumbering(tr) {
+  const v = docState.view,
+    next = JSON.stringify(docState.meta),
     old = docState.tab.metaSnapshot || next
   if (old !== next) tr.step(new MetadataStep(old, next))
   v.dispatch(tr.setMeta('metaChanged', true).scrollIntoView())
   v.focus()
   return true
+}
+/** פסקה שיוצאת מהמספור: גם אם המספור בא מהסגנון שלה */
+export function withoutNumber(node) {
+  const byStyle = docState.meta.wnum?.styleNum?.[node.attrs.style || docState.meta.settings.defaultStyle]
+  return { ...node.attrs, wnum: byStyle ? '0' : null }
 }
 
 // Tab / Shift+Tab: רמה בתוך הרשימה
@@ -186,9 +201,7 @@ export function wordRestart() {
     }
     target = prev.numId
   } else {
-    target = nextId(w.nums)
-    w.nums[target] = { abs: e.num.abs, starts: { [e.ilvl]: e.lv[e.ilvl]?.start ?? 1 } }
-    w.added.nums.push(target)
+    target = newNum(e.num.abs, { [e.ilvl]: e.lv[e.ilvl]?.start ?? 1 })
   }
   const tr = state.tr
   state.doc.nodesBetween(from, state.doc.content.size, (n, pos) => {
@@ -215,13 +228,7 @@ export function wordListKey(key, state, dispatch) {
   if (!e) return false
   if (key === 'Enter' && n.content.size > 0) return false
   if (e.ilvl > 0 && key === 'Enter') return wordLevel(-1, state, dispatch)
-  const styleHas = docState.meta.wnum.styleNum?.[n.attrs.style || docState.meta.settings.defaultStyle]
-  if (dispatch)
-    dispatch(
-      state.tr
-        .setNodeMarkup($f.before(), null, { ...n.attrs, wnum: styleHas ? '0' : null })
-        .setMeta('metaChanged', true)
-    )
+  if (dispatch) dispatch(state.tr.setNodeMarkup($f.before(), null, withoutNumber(n)).setMeta('metaChanged', true))
   return true
 }
 
@@ -232,14 +239,13 @@ export function numberingAdditions(meta) {
   const abs = w.added.abs
     .filter(id => w.abs[id])
     .map(id => {
-      const lv = w.abs[id]
-      const lvls = Object.entries(lv)
-        .map(
-          ([l, L]) =>
-            `<w:lvl w:ilvl="${l}"><w:start w:val="${L.start ?? 1}"/><w:numFmt w:val="${X(L.fmt)}"/><w:lvlText w:val="${X(L.text)}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${L.ind.start}" w:hanging="${L.ind.hang}"/></w:pPr>${L.fmt === 'bullet' ? '<w:rPr><w:rFonts w:hint="default"/></w:rPr>' : ''}</w:lvl>`
-        )
-        .join('')
-      return `<w:abstractNum w:abstractNumId="${X(id)}"><w:multiLevelType w:val="hybridMultilevel"/>${lvls}</w:abstractNum>`
+      const levels = /** @type {any[]} */ (Object.values(w.abs[id]))
+      return abstractXml(
+        id,
+        levels,
+        false,
+        levels.some((spec, l) => firstRef(spec, l) < l)
+      )
     })
     .join('')
   const nums = w.added.nums

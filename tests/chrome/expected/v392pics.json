@@ -1,0 +1,270 @@
+{
+ "turned": {
+  "rot": 270,
+  "flipH": true
+ },
+ "backAgain": {
+  "rot": 270,
+  "flipH": true
+ },
+ "dressed": [
+  "left",
+  {
+   "rot": 270,
+   "flipH": true,
+   "line": "double",
+   "lineW": 4.5,
+   "tone": "gray"
+  },
+  60,
+  10
+ ],
+ "undone": "colour",
+ "reset": [
+  null,
+  60,
+  10
+ ],
+ "resetSize": [
+  null,
+  93.4,
+  0
+ ],
+ "wrapped": [
+  "around",
+  "left"
+ ],
+ "centred": [
+  "none",
+  "center"
+ ],
+ "active": [
+  true,
+  false,
+  true,
+  false
+ ],
+ "places": {
+  "plain": {
+   "editor": [
+    60,
+    1.5,
+    0
+   ],
+   "lines": [
+    "lines",
+    [
+     60,
+     1.5,
+     0
+    ]
+   ],
+   "book": [
+    "book",
+    [
+     60,
+     1.5,
+     0
+    ]
+   ],
+   "classic": [
+    "book",
+    [
+     60,
+     1.5,
+     0
+    ]
+   ]
+  },
+  "quarter": {
+   "editor": [
+    40,
+    0.7,
+    0
+   ],
+   "lines": [
+    "lines",
+    [
+     40,
+     0.7,
+     0
+    ]
+   ],
+   "book": [
+    "book",
+    [
+     40,
+     0.7,
+     0
+    ]
+   ],
+   "classic": [
+    "book",
+    [
+     40,
+     0.7,
+     0
+    ]
+   ]
+  },
+  "slant": {
+   "editor": [
+    72.2,
+    1.1,
+    0
+   ],
+   "lines": [
+    "lines",
+    [
+     72.2,
+     1.1,
+     0
+    ]
+   ],
+   "book": [
+    "book",
+    [
+     72.2,
+     1.1,
+     0
+    ]
+   ],
+   "classic": [
+    "book",
+    [
+     72.2,
+     1.1,
+     0
+    ]
+   ]
+  },
+  "tall": {
+   "editor": [
+    60,
+    1,
+    0
+   ],
+   "lines": [
+    "lines",
+    [
+     60,
+     1,
+     0
+    ]
+   ],
+   "book": [
+    "book",
+    [
+     60,
+     1,
+     0
+    ]
+   ],
+   "classic": [
+    "book",
+    [
+     60,
+     1,
+     0
+    ]
+   ]
+  },
+  "wrap": {
+   "editor": [
+    26.7,
+    0.7,
+    0
+   ],
+   "lines": [
+    "lines",
+    [
+     26.7,
+     0.7,
+     0
+    ]
+   ],
+   "book": [
+    "book",
+    [
+     26.7,
+     0.7,
+     0
+    ]
+   ],
+   "classic": [
+    "book",
+    [
+     26.7,
+     0.7,
+     0
+    ]
+   ]
+  }
+ },
+ "gap": 8,
+ "lum": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "saved": [
+  [
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  false,
+  []
+ ],
+ "slim": "align,anchor,caption,cropB,cropL,cropR,cropT,id,natH,natW,src,width,wrap",
+ "copied": [
+  "ok",
+  "ok",
+  "ok",
+  "ok"
+ ],
+ "html": [
+  true,
+  true,
+  true
+ ],
+ "xml": [
+  "<wp:docPr id=\"1\" name=\"תמונה 1\" descr=\"ריבוע &quot;אדום&quot;\"/>",
+  "<a:xfrm rot=\"5400000\" flipH=\"1\">",
+  "<a:ln w=\"57150\" cmpd=\"dbl\">",
+  "<a:outerShdw blurRad=\"50800\" dist=\"53882\" dir=\"8100000\" algn=\"tr\" rotWithShape=\"0\">",
+  "<wp:docPr id=\"2\" name=\"תמונה 2\"/>",
+  "<a:grayscl/>",
+  "<a:lum bright=\"20000\" contrast=\"-30000\"/>",
+  "<a:xfrm rot=\"2010000\" flipV=\"1\">",
+  "prst=\"roundRect\">",
+  "<a:ln w=\"25400\">",
+  "<a:prstDash val=\"dash\"/>",
+  "<wp:docPr id=\"3\" name=\"תמונה 3\"/>",
+  "<a:alphaModFix amt=\"60000\"/>",
+  "<a:xfrm>",
+  "<a:outerShdw blurRad=\"76200\" sx=\"101000\" sy=\"101000\" algn=\"ctr\" rotWithShape=\"0\">",
+  "distL=\"216000\"",
+  "distR=\"216000\"",
+  "<wp:docPr id=\"4\" name=\"תמונה 4\" descr=\"תיאור\" title=\"כיתוב של תמונה עטופה\"/>",
+  "<a:biLevel thresh=\"50000\"/>",
+  "<a:xfrm>",
+  "<a:ln w=\"38100\">",
+  "<a:prstDash val=\"sysDot\"/>"
+ ],
+ "xmlOk": true,
+ "word": [
+  [
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ],
+  true
+ ]
+}

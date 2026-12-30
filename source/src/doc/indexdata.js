@@ -1,12 +1,15 @@
 // @ts-check
 // נתוני מפתח העניינים – מכל ערך מסומן (index_entry) בגוף ובביאורים.
 // כל הופעה זוכרת את הבלוק העליון שבו היא (למספר העמוד אחרי העימוד) ואת הכותרת שלפניה (למפתח "לפי סימן").
-// מיון לפי א״ב עברי. המפתח עצמו מצויר ב־layout/engine/serialize.js, ומספרי העמודים ב־layout/refpages.js.
+// מיון לפי א״ב עברי. המפתח עצמו מצויר ב־doc/indexdom.js.
 import { computeNumbering } from '../editor/plugins.js'
 
 const he = new Intl.Collator('he')
 
-// [{ term, see, refs: [{ bid, seif }], subs: [{ sub, see, refs }] }]
+/** @typedef {{ bid: string, seif: string, look?: string }} IndexRef look – b ו־i: מספר עמוד מודגש או נטוי */
+
+/** @param {import('prosemirror-model').Node} doc @param {any} meta
+ * @returns {{ term: string, see: string | null, refs: IndexRef[], subs: { sub: string, see: string | null, refs: IndexRef[] }[] }[]} */
 export function collectIndex(doc, meta) {
   const N = computeNumbering(doc, meta),
     terms = new Map()
@@ -19,7 +22,8 @@ export function collectIndex(doc, meta) {
       const term = n.attrs.term.trim()
       const t = terms.get(term) || { term, see: null, refs: [], subs: new Map() }
       terms.set(term, t)
-      const ref = { bid: block.attrs.id, seif }
+      const look = (n.attrs.bold ? 'b' : '') + (n.attrs.italic ? 'i' : ''),
+        ref = { bid: block.attrs.id, seif, ...(look ? { look } : {}) }
       if (n.attrs.sub && n.attrs.sub.trim()) {
         const k = n.attrs.sub.trim(),
           s = t.subs.get(k) || { sub: k, see: null, refs: [] }

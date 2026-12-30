@@ -28,6 +28,7 @@ import { layoutKey, setBottomColumns, templateList } from '../../../doc/model.js
 import { mbLayoutLook, mbLookOn, mbPrint, mbStyles } from '../../../doc/mblook.js'
 import { docState } from '../../../ctx/doc.js'
 import { chk, num, row, sel } from '../controls.js'
+import { formatSelect } from '../numberfields.js'
 import { LAYOUT_ITEMS } from './layoutitems.js'
 import { commentaryRows, forBoth } from './commentary.js'
 import { hfEdges } from '../../../doc/hfedges.js'
@@ -587,19 +588,11 @@ export function layoutRows({ meta, changed, draft = false }, redraw) {
               changed()
             }
           ),
-          sel(
-            [
-              ['heb', 'אותיות'],
-              ['num', 'ספרות'],
-              ['daf', 'דף ועמוד (ב. ב:)']
-            ],
-            P.pageNumFmt,
-            v => {
-              P.pageNumFmt = v
-              changed()
-              redraw?.()
-            }
-          ),
+          formatSelect(P.pageNumFmt, v => {
+            P.pageNumFmt = v
+            changed()
+            redraw?.()
+          }),
           el(
             'span',
             { style: { whiteSpace: 'nowrap' } },

@@ -12,6 +12,7 @@ import { commands } from '../../../commands.js'
 import { ribbonCustomizer } from './ribboncust.js'
 import { chk, row, scope, sel } from '../controls.js'
 import { startChoice } from './startchoice.js'
+import { autoCorrectDialog } from '../autocorrect.js'
 import { familiarUi, rowCount } from '../../shell/visual-flags.js'
 import { windowHost } from '../../shell/windowframe.js'
 import { setLanguage, uiLanguages } from '../../i18n/translate.js'
@@ -102,6 +103,18 @@ export function tUI(c, redraw, ctx) {
           events.emit('ribbon')
         },
         'כפתורים קומפקטיים'
+      ),
+      'me'
+    ),
+    ...row(
+      'רמזי מקשים',
+      chk(
+        p.keyTips !== false,
+        v => {
+          p.keyTips = v
+          userPrefs.savePrefs()
+        },
+        'לחיצה על Alt לבד מציגה אות ליד כל כפתור בסרגל'
       ),
       'me'
     )
@@ -281,7 +294,7 @@ export function tUI(c, redraw, ctx) {
           'button',
           {
             class: 'btn sm',
-            title: 'למעלה',
+            title: 'הזזה למעלה',
             onclick: () => {
               if (i > 0) {
                 moveItem(qa, i, i - 1)
@@ -295,7 +308,7 @@ export function tUI(c, redraw, ctx) {
           'button',
           {
             class: 'btn sm',
-            title: 'למטה',
+            title: 'הזזה למטה',
             onclick: () => {
               if (i < qa.length - 1) {
                 moveItem(qa, i, i + 1)
@@ -453,6 +466,43 @@ function addTyping(c, p, paste = c) {
       'me'
     )
   ]
+  typing.push(
+    ...row(
+      'תיקון אוטומטי',
+      el(
+        'div',
+        {},
+        el('button', { type: 'button', class: 'btn', onclick: () => autoCorrectDialog() }, 'אפשרויות תיקון אוטומטי…'),
+        el(
+          'div',
+          { class: 'hint', style: { margin: '2px 0 0' } },
+          'החלפת טקסט בזמן ההקלדה, קישורים, שברים, קווים, מירכאות אנגליות ומקש Insert.'
+        )
+      ),
+      'me'
+    ),
+    ...row(
+      'סרגל צף',
+      el(
+        'div',
+        {},
+        chk(
+          p.miniBar !== false,
+          v => {
+            p.miniBar = v
+            userPrefs.savePrefs()
+          },
+          'פעיל'
+        ),
+        el(
+          'div',
+          { class: 'hint', style: { margin: '2px 0 0' } },
+          'סרגל קטן עם כלי העיצוב השכיחים, ליד טקסט שסומן בעכבר ומעל תפריט הלחיצה הימנית.'
+        )
+      ),
+      'me'
+    )
+  )
   const pasteRows = [
     ...row(
       'אפשרויות הדבקה',

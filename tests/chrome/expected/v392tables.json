@@ -1,0 +1,277 @@
+{
+ "select": {
+  "cell": "ב2",
+  "col": "ב1,ב2,ב3",
+  "row": "א2,ב2,ג2",
+  "all": "א1,ב1,ג1,א2,ב2,ג2,א3,ב3,ג3"
+ },
+ "rowBelow": {
+  "table": [
+   "H:כ1|H:כ2",
+   "א|ב",
+   "|"
+  ],
+  "undo": true
+ },
+ "inherits": {
+  "height": 12,
+  "background": "#ffeecc",
+  "valign": "middle",
+  "width": [
+   100
+  ],
+  "align": "center",
+  "newId": true
+ },
+ "belowHeader": {
+  "table": [
+   "H:כ1|H:כ2",
+   "|",
+   "א|ב",
+   "|"
+  ],
+  "undo": true
+ },
+ "aboveHeader": {
+  "table": [
+   "H:|H:",
+   "H:כ1|H:כ2",
+   "|",
+   "א|ב",
+   "|"
+  ],
+  "undo": true
+ },
+ "colAfter": {
+  "table": [
+   "H:כ1|H:כ2|H:",
+   "א|ב|"
+  ],
+  "undo": true
+ },
+ "colWidths": [
+  60,
+  120,
+  120
+ ],
+ "caretKept": "א2,ב2,א3,ב3",
+ "twoRowsAbove": {
+  "table": [
+   "א1|ב1|ג1",
+   "||",
+   "||",
+   "א2|ב2|ג2",
+   "א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "twoColsRight": {
+  "table": [
+   "||א1|ב1|ג1",
+   "||||",
+   "||||",
+   "||א2|ב2|ג2",
+   "||א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "mergedRow": {
+  "table": [
+   "רחב[2×1]|ג1",
+   "גבוה[1×3]|ב2|ג2",
+   "|",
+   "ב3|ג3"
+  ],
+  "undo": true
+ },
+ "mergedCol": {
+  "table": [
+   "רחב[3×1]|ג1",
+   "גבוה[1×2]||ב2|ג2",
+   "|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "domGrid": [
+  [
+   "3×1",
+   "1×1"
+  ],
+  [
+   "1×2",
+   "1×1",
+   "1×1",
+   "1×1"
+  ],
+  [
+   "1×1",
+   "1×1",
+   "1×1"
+  ]
+ ],
+ "deleteShiftRight": {
+  "table": [
+   "א1|ב1|ג1",
+   "ב2|ג2|",
+   "א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "deleteShiftUp": {
+  "table": [
+   "א1|ג2|ג1",
+   "ב2|ב3|",
+   "א3||ג3"
+  ],
+  "undo": true
+ },
+ "deleteRowChoice": {
+  "table": [
+   "א1|ג2|ג1",
+   "ב2|ב3|"
+  ],
+  "undo": true
+ },
+ "backspaceRow": {
+  "table": [
+   "א1|ב1|ג1",
+   "א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "backspaceCol": {
+  "table": [
+   "א1|ג1",
+   "א3|ג3"
+  ],
+  "undo": true
+ },
+ "deleteKeyClears": {
+  "table": [
+   "|",
+   "א3|ג3"
+  ],
+  "undo": true
+ },
+ "backspaceTable": {
+  "table": null,
+  "undo": true
+ },
+ "backspaceCell": [
+  "א1|ב1|ג1",
+  "א2||ג2",
+  "א3|ב3|ג3"
+ ],
+ "mergeOne": true,
+ "merge": {
+  "table": [
+   "א1ב1א2ב2[2×2]|ג1",
+   "ג2",
+   "א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "splitDefaults": [
+  "2",
+  "2"
+ ],
+ "splitMerged": {
+  "table": [
+   "א1ב1א2ב2||ג1",
+   "||ג2",
+   "א3|ב3|ג3"
+  ],
+  "undo": true
+ },
+ "splitPlain": {
+  "table": [
+   "א|||ב[1×2]",
+   "||"
+  ],
+  "undo": true
+ },
+ "splitWidths": [
+  [
+   40
+  ],
+  [
+   40
+  ],
+  [
+   40
+  ],
+  [
+   90
+  ]
+ ],
+ "splitTogether": {
+  "table": [
+   "א1ב1[2×1]|[2×1]|[2×1]|ג1",
+   "א2[3×1]|ב2[3×1]|ג2",
+   "א3[3×1]|ב3[3×1]|ג3"
+  ],
+  "undo": true
+ },
+ "equalParts": true,
+ "splitEach": {
+  "table": [
+   "א1||ב1||ג1",
+   "א2[2×1]|ב2[2×1]|ג2",
+   "א3[2×1]|ב3[2×1]|ג3"
+  ],
+  "undo": true
+ },
+ "twoTables": [
+  2,
+  [
+   "א3|ב3|ג3"
+  ],
+  true
+ ],
+ "splitTable": {
+  "table": [
+   "א1|ב1|ג1",
+   "א2|ב2|ג2"
+  ],
+  "undo": true
+ },
+ "splitAtTop": [
+  "paragraph",
+  "table"
+ ],
+ "splitCrossing": 1,
+ "caretMoved": "ב3",
+ "moveUp": {
+  "table": [
+   "א1|ב1|ג1",
+   "א3|ב3|ג3",
+   "א2|ב2|ג2"
+  ],
+  "undo": true
+ },
+ "moveLeft": {
+  "table": [
+   "ב1|א1|ג1",
+   "ב3|א3|ג3",
+   "ב2|א2|ג2"
+  ],
+  "undo": true
+ },
+ "edge": "ב1|א1|ג1",
+ "moveMerged": {
+  "table": [
+   "גבוה[1×2]|ב2|ג2",
+   "ב3|ג3",
+   "רחב[2×1]|ג1"
+  ],
+  "undo": true
+ },
+ "valid": true,
+ "outside": [
+  false,
+  false,
+  false,
+  false,
+  false
+ ]
+}

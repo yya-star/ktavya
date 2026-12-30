@@ -6,7 +6,7 @@ import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { readFrame } from './frame.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
-import { styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
+import { alignOf, styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
 import { closest, tableParts } from '../../word/tableobject.js'
 import { attr, child } from './parts.js'
 
@@ -79,9 +79,10 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const attrs = {
       id: newId(),
       style: key,
-      align: d.jc ? WM.alignOf(d.jc, bidi) : null,
-      dir: !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null,
-      ...readFrame(props, bidi),
+      align: d.jc ? alignOf(d.jc, bidi) : null,
+      // כיוון שנקבע בפסקה עצמה חל גם על עברית
+      dir: !bidi && (d.bidi === false || (/[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt))) ? 'ltr' : null,
+      ...readFrame(props, bidi, 240, true),
       indentEnd: d.ind_end != null ? em(d.ind_end) : null,
       indent: d.ind_start != null ? em(d.ind_start) : null,
       firstIndent: d.first != null ? em(d.first) : d.hang != null ? -em(d.hang) : null,
@@ -93,6 +94,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       ctxSpace: d.ctx != null ? d.ctx : null,
       widow: d.widow != null ? d.widow : null,
       mirror: d.mirror ? true : null,
+      noLineNum: d.noLineNum ? true : null,
       outline,
       keepNext: d.keepNext ? true : null,
       keepTogether: d.keepLines ? true : null,
@@ -151,7 +153,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         'במסמך יש שינויים במעקב: הם מוצגים כאילו התקבלו, ונשמרים בקובץ כמו שהם. מה שתכתבו כאן לא נרשם במעקב.'
       )
     if (has('commentRangeStart') || has('commentReference'))
-      warnings.add('הערות (Comments) של Word אינן מוצגות, אבל נשמרות בקובץ.')
+      warnings.add('הערות (Comments) של Word מוצגות לקריאה ונשמרות בקובץ. הוספה, תשובה ומחיקה – אחרי המרה לחיבור רושם.')
     if (main.getElementsByTagNameNS('*', 'txbxContent').length)
       warnings.add(
         'תיבות טקסט בגוף הפסקה מוצגות בתצוגה מקורבת. מבנה התיבה נשמר גם כשעורכים טקסט סמוך באותה פסקה. לחיצה כפולה מאפשרת עריכת טקסט בתיבה בעלת פסקה אחת וריצת טקסט אחת. תיבות מעוצבות מורכבות ניתנות לעריכה ב־Word.'

@@ -10,6 +10,7 @@ out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'KtavYad.html'
 def module_url(source):
     return 'data:text/javascript;base64,' + base64.b64encode(source.encode()).decode()
 modules = {}
+needs = {}
 def imports(path, matches):
     name = matches.group(2)
     if name.startswith('.'):
@@ -19,6 +20,7 @@ for path in sorted((ROOT / 'src').rglob('*.js')):
     rel = path.relative_to(ROOT)
     source = re.sub(r"""(\bfrom\s+|\bimport\s*\(\s*)['"]([.\w/-]+)['"]""", lambda m: imports(rel,m),path.read_text(encoding='utf-8'))
     modules['ky/' + rel.as_posix()] = module_url(source)
+    needs['ky/' + rel.as_posix()] = re.findall(r"^(?:import|export|\})[^'\n]*\bfrom\s+'(ky/[^']+)'",source,re.M)
     for names, name in re.findall(r"import\s*\{([^}]+)\}\s*from\s*'(prosemirror-[\w-]+|fflate)'",source):
         keys = {x.strip().split(' as ')[0] for x in names.split(',')}
         modules.setdefault(name,set()).update(keys)
@@ -39,6 +41,11 @@ modules['floating-ui'] = module_url('const __c={};(function(exports,module){' + 
 srt = (ROOT / 'vendor/Sortable.min.js').read_text(encoding='utf-8')
 modules['sortablejs'] = module_url('var module={exports:{}},exports=module.exports;\n' + srt + '\nexport default module.exports;')
 modules['fuse'] = module_url((ROOT / 'vendor/fuse.basic.min.mjs').read_text(encoding='utf-8'))
+# כל המודולים שנטענים בפתיחה, ברשימה אחת אחרי main.js: הדפדפן מבקש את כולם יחד במקום לגלות אותם שכבה אחרי שכבה,
+# והפתיחה קצרה יותר. סדר ההרצה נשאר לפי main.js, כי הוא הראשון
+startup = ['ky/src/main.js']
+for name in startup:
+    startup += [n for n in dict.fromkeys(needs.get(name, ())) if n not in startup]
 # העיצוב מפוצל ל־src/styles/NN-*.css; מחברים לפי סדר השמות (זהה בדיוק ל־styles.css הקודם)
 # סמל התוכנה (גם בשורת המשימות של חלון Edge במצב יישום)
 icons = ''.join('<link rel="icon" type="image/png" sizes="%sx%s" href="data:image/png;base64,%s">' % (n, n, base64.b64encode((ROOT / f'src/app-icon-{n}.png').read_bytes()).decode()) for n in (64, 192))
@@ -49,4 +56,4 @@ css = (ROOT / 'vendor/fonts.css').read_text(encoding='utf-8') + '\n' + ''.join(p
 look = (ROOT / 'src/styles' / LOOKS[0]).read_text(encoding='utf-8')
 look_lab = (ROOT / 'src/styles' / LOOKS[1]).read_text(encoding='utf-8')
 runtime = (ROOT / 'vendor/runtime.js').read_text(encoding='utf-8').replace('</script','<\\/script')
-out.write_bytes(('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">'+icons+'<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src &apos;self&apos;; img-src data: blob:; object-src &apos;none&apos;; frame-src &apos;self&apos; blob:"><title>רושם – כתיבה שעושה רושם</title><style>'+css+'</style><style id="ky-look">'+look+'</style><style id="ky-look-lab" media="not all">'+look_lab+'</style></head><body><noscript>יש להפעיל JavaScript לכתיבה.</noscript><script>'+runtime+'</script><script type="importmap">'+json.dumps({'imports':modules})+'</script><script type="module">import "ky/src/main.js"</script></body></html>').encode('utf-8'))
+out.write_bytes(('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">'+icons+'<meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src &apos;self&apos;; img-src data: blob:; object-src &apos;none&apos;; frame-src &apos;self&apos; blob:"><title>רושם – כתיבה שעושה רושם</title><style>'+css+'</style><style id="ky-look">'+look+'</style><style id="ky-look-lab" media="not all">'+look_lab+'</style></head><body><noscript>יש להפעיל JavaScript לכתיבה.</noscript><script>'+runtime+'</script><script type="importmap">'+json.dumps({'imports':modules})+'</script><script type="module">'+';'.join(f'import "{n}"' for n in startup)+'</script></body></html>').encode('utf-8'))

@@ -1,8 +1,9 @@
 // הסידור הקבוע של הסרגל (visualPlaces): לכל פקודה מקום אחד, קבוצות קטנות מאוחדות ושם גלוי לכפתורים לא מוכרים.
 // ההגדרה המקורית (tabs.js) נשארת כמו שהיא: המתג מחזיר אליה, וקבוצה או תפריט שהמשתמש ערך נשמרים אצלו.
-import { RIBBON } from './tabs.js'
+import { NOTE_NUMBERS, RIBBON } from './tabs.js'
 import * as familiar from './familiar.js'
 import { userPrefs } from '../../../ctx/prefs.js'
+import { DECOR_ICONS } from '../../decoricons.js'
 
 // הסדר הקודם והסטודיו שומרים על החלוקה שלהם
 /** @param {any} prefs */
@@ -37,11 +38,28 @@ const GROUPS = {
       '@color',
       '@highlight',
       'font_dialog',
-      { menu: 'רישיות', icon: 'Aa', items: ['case_upper', 'case_lower', 'case_swap'], big: false },
+      {
+        menu: 'רישיות',
+        icon: 'Aa',
+        items: ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+        big: false
+      },
       M(
         'ניקוי והעתקת עיצוב',
         '',
-        ['clear_format', 'clear_local', '-', 'format_copy', 'format_paste', '-', 'mark_hidden'],
+        [
+          'clear_format',
+          'clear_chars',
+          'clear_local',
+          '-',
+          'format_copy',
+          'format_paste',
+          '-',
+          'underline_double',
+          'caps_small',
+          'caps_all',
+          'mark_hidden'
+        ],
         'h_font/עוד'
       )
     ]
@@ -118,7 +136,7 @@ const GROUPS = {
   },
   n_edit: { without: ['write_pages'] },
 
-  r_info: { items: ['word_count:lbl', 'check_page_objects:lbl', 'extensions:lbl', 'plugins:lbl'] },
+  r_info: { items: ['word_count:lbl', 'autocorrect:lbl', 'check_page_objects:lbl', 'extensions:lbl', 'plugins:lbl'] },
 
   v_navigation: { rename: { 'v_zoom/עמודים': 'מעבר בין עמודים' } },
   v_more: {
@@ -136,7 +154,7 @@ const MERGED = {
   i_pics: ['i_obj'],
   i_sym: ['i_struct'],
   n_move: ['n_desk'],
-  ref_notes: [],
+  ref_notes: ['n_cfg', [NOTE_NUMBERS]],
   r_find: [],
   i_cmt: []
 }
@@ -228,13 +246,30 @@ function arrange(prefs) {
       id: 'design',
       name: 'עיצוב',
       groups: [
+        {
+          id: 'd_sets',
+          name: 'עיצוב המסמך',
+          items: ['@stylesets', '@designtheme', 'design_default:big']
+        },
         { id: 'd_gallery', name: 'סגנונות המסמך', items: ['@styles'] },
         {
           id: 'd_styles',
           name: 'ניהול סגנונות',
-          items: ['style_manager:big', 'styles_pane:lbl', 'style_by_word:lbl', 'format_by_type:lbl']
+          items: [
+            'style_manager:big',
+            'style_update:lbl',
+            'format_reveal:lbl',
+            'styles_organizer:lbl',
+            'styles_pane:lbl',
+            'style_by_word:lbl',
+            'format_by_type:lbl'
+          ]
         },
-        { id: 'd_text', name: 'עיצוב הטקסט', items: ['font_dialog:big', '@color', '@highlight', 'clear_format:lbl'] },
+        {
+          id: 'd_text',
+          name: 'עיצוב הטקסט',
+          items: ['font_dialog:big', '@color', '@highlight', '@textfx', 'clear_format:lbl']
+        },
         {
           id: 'd_para',
           name: 'עיצוב פסקה',
@@ -250,10 +285,26 @@ function arrange(prefs) {
             'para_border_topbottom:lbl',
             'para_border_none:lbl'
           ]
-        }
+        },
+        { id: 'd_page', name: 'רקע העמוד', items: [WATERMARKS, '@pagecolor', 'page_borders:big'] }
       ]
     })
   return known ? [...tabs, ...familiar.NEW_TABS] : tabs
+}
+
+const WATERMARKS = {
+  ...M('סימן מים', DECOR_ICONS.watermark, [
+    'watermark_draft',
+    'watermark_secret',
+    'watermark_copy',
+    'watermark_sample',
+    'watermark_nocopy',
+    'watermark_urgent',
+    '-',
+    'watermark_custom',
+    'watermark_remove'
+  ]),
+  big: true
 }
 
 let memo = { key: '', tabs: RIBBON }

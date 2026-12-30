@@ -1,6 +1,9 @@
 // הסידור המוכר (familiarUi): הלשוניות, "בית" ו"הפניות" כמו ב־Word, והכלים שמיוחדים לרושם בשלוש לשוניות משלהם.
 // נבנה על הסידור הקבוע (places.js): אותם מזהים של קבוצות ותפריטים, כך שעריכה אישית נשמרת בכל הסידורים.
 import { TORANI_ICONS } from './toraniicons.js'
+import { TRACK_ICONS } from '../../trackicons.js'
+import { TABLE_GROUPS, TABLE_LAYOUT } from './tablegroups.js'
+import { NOTE_NUMBERS } from './tabs.js'
 
 const M = (menu, icon, items, mid) => ({ menu, icon, items, big: false, named: true, mid })
 
@@ -22,6 +25,7 @@ export const TAB_ORDER = [
 export const TAB_NAMES = { notes: 'הערות', torah: 'עיצוב תורני', layout: 'עימוד הספר' }
 
 export const GROUPS = {
+  ...TABLE_GROUPS,
   h_clip: { items: ['paste:big', 'cut:lbl', 'copy:lbl', 'format_painter:lbl'] },
   // חלון הגופן נפתח מהחץ שבפינת הקבוצה, כמו ב־Word, וגם מהתפריט
   h_font: {
@@ -30,7 +34,13 @@ export const GROUPS = {
       '@size',
       'font_grow',
       'font_shrink',
-      { menu: 'רישיות', icon: 'Aa', items: ['case_upper', 'case_lower', 'case_swap'], big: false, short: true },
+      {
+        menu: 'רישיות',
+        icon: 'Aa',
+        items: ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+        big: false,
+        short: true
+      },
       'clear_format',
       '|',
       'mark_bold',
@@ -42,12 +52,27 @@ export const GROUPS = {
       '|',
       '@color',
       '@highlight',
+      '@textfx',
       '|',
       'fixed_format:lbl',
       M(
         'עוד',
         '',
-        ['clear_local', '-', 'format_copy', 'format_paste', 'format_by_type', '-', 'mark_hidden', 'font_dialog'],
+        [
+          'clear_chars',
+          'clear_local',
+          '-',
+          'format_copy',
+          'format_paste',
+          'repeat_last',
+          'format_by_type',
+          '-',
+          'underline_double',
+          'caps_small',
+          'caps_all',
+          'mark_hidden',
+          'font_dialog'
+        ],
         'h_font/עוד'
       )
     ]
@@ -72,12 +97,17 @@ export const GROUPS = {
         icon: 'fl:border_all',
         short: true,
         items: [
-          'para_border_box',
           'para_border_bottom',
           'para_border_top',
-          'para_border_topbottom',
+          'para_border_right',
+          'para_border_left',
           '-',
-          'para_border_none'
+          'para_border_none',
+          'para_border_box',
+          'para_border_topbottom',
+          'para_border_between',
+          '-',
+          'borders_dialog'
         ],
         big: false
       },
@@ -96,6 +126,7 @@ export const GROUPS = {
           'move_up',
           'move_down',
           '-',
+          'tabs_dialog',
           'para_dialog'
         ],
         'h_para/עוד'
@@ -107,10 +138,18 @@ export const GROUPS = {
     items: [
       'find:lbl',
       'replace:lbl',
-      { menu: 'בחירה', icon: 'fl:cursor', items: ['select_all', 'select_style'], big: false, named: true }
+      {
+        menu: 'בחירה',
+        icon: 'fl:cursor',
+        items: ['select_all', 'select_style', 'select_similar', '-', 'select_objects'],
+        big: false,
+        named: true
+      }
     ]
   },
   v_more: { items: ['@density', '@theme'] },
+  i_obj: { name: 'טבלאות' },
+  i_pics: { name: 'איורים' },
   n_add: { name: 'הוספה', items: ['@addnote', '@notetype', 'note_nested:lbl'] },
   n_nav: {
     name: 'מעבר',
@@ -172,7 +211,7 @@ export const GROUPS = {
   },
   ref_notes: {
     name: 'הערות שוליים',
-    items: ['@notefoot', '@noteend', 'note_prev:lbl', 'note_next:lbl', 'view_notes:lbl']
+    items: ['@notefoot', '@noteend', NOTE_NUMBERS, 'note_prev:lbl', 'note_next:lbl', 'view_notes:lbl']
   }
 }
 
@@ -187,7 +226,7 @@ export const MERGED = {
   t_txt: ['t_br']
 }
 // מתפרקות בסידור הקבוע, ונשארות בסידור הזה
-export const APART = ['t_letters', 't_br']
+export const APART = ['t_letters', 't_br', 'i_pics']
 // קבוצה שנשארת נפרדת כי המשתמש ערך אותה – הפקודות שלה לא חוזרות בקבוצה שהייתה מקבלת אותן
 export const RECEIVES = { h_lists: 'h_para', h_indent: 'h_para', h_format: 'h_font' }
 
@@ -249,6 +288,33 @@ export const NEW_GROUPS = {
       ]
     }
   ],
+  insert: TABLE_LAYOUT,
+  review: [
+    {
+      id: 'r_track',
+      name: 'מעקב',
+      items: [
+        'track_changes:big',
+        {
+          ...M('תצוגת שינויים', TRACK_ICONS.all, [
+            'track_view_all',
+            'track_view_final',
+            'track_view_original',
+            '-',
+            'track_print_final'
+          ]),
+          big: false,
+          named: true
+        },
+        'changes_pane:lbl'
+      ]
+    },
+    {
+      id: 'r_changes',
+      name: 'שינויים',
+      items: ['change_accept:big', 'change_reject:big', 'change_prev:lbl', 'change_next:lbl']
+    }
+  ],
   notes: [
     {
       id: 'n_br',
@@ -267,11 +333,14 @@ export const GROUP_ORDER = {
 }
 // מי נשארת פתוחה אחרונה כשהחלון צר
 export const KEEP_OPEN = {
+  design: ['d_sets', 'd_styles', 'd_page', 'd_gallery', 'd_para', 'd_text', 'd_frame'],
   torah: ['t_para', 't_chars', 't_letters', 't_br', 'hd_lv'],
   layout: ['l_tpl', 'l_more', 'p_flow', 'l_page', 'l_press'],
   notes: ['n_add', 'n_nav', 'n_cfg', 'n_br', 'n_desk', 'n_edit'],
   help: ['he_start', 'he_pro', 'he_keys', 'he_app'],
-  home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit']
+  home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit'],
+  insert: ['i_img', 'i_tbl', 'i_tlay', 'i_pics', 'i_obj', 'i_pages', 'i_refs', 'i_struct', 'l_header'],
+  review: ['r_changes', 'r_track', 'r_cmt', 'r_author', 'r_info']
 }
 
 // השורה הראשונה בקבוצות "גופן" ו"פסקה"; השאר בשנייה
@@ -291,6 +360,7 @@ export const LABELS = {
   text_tools: 'כלי טקסט',
   orphans: 'מנותקות',
   brackets: 'עיצוב סוגריים',
+  sources_list: 'רשימה חופשית',
   help: 'מדריך למתחילים',
   tour: 'סיור קצר',
   palette: 'חיפוש פעולה',

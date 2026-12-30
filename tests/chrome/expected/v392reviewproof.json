@@ -1,0 +1,115 @@
+{
+ "off": [
+  "false",
+  "false"
+ ],
+ "on": [
+  "true",
+  "true"
+ ],
+ "explained": true,
+ "active": true,
+ "ours": true,
+ "entry": "הצעות איותShift+לחיצה ימנית",
+ "browserMenu": [
+  false,
+  false,
+  true
+ ],
+ "langs": [
+  [
+   "תנא דבי אליהו",
+   "none"
+  ],
+  [
+   "English",
+   "en"
+  ]
+ ],
+ "isOn": [
+  true,
+  false
+ ],
+ "dom": [
+  [
+   "תנא דבי אליהו",
+   "",
+   "false"
+  ],
+  [
+   "English",
+   "en",
+   null
+  ]
+ ],
+ "undo": [
+  [
+   "תנא דבי אליהו",
+   "none"
+  ]
+ ],
+ "saved": [
+  true,
+  false
+ ],
+ "docx": [
+  [
+   "תנא דבי אליהו",
+   "none"
+  ],
+  [
+   "English",
+   "en"
+  ]
+ ],
+ "afterClear": [
+  [
+   "תנא דבי אליהו",
+   "none"
+  ],
+  [
+   "English",
+   "en"
+  ]
+ ],
+ "cleared": [
+  [
+   "תנא דבי אליהו",
+   "none"
+  ]
+ ],
+ "styleOnly": [],
+ "noVoice": "אין במחשב קול עברי",
+ "voice": [
+  "קול עברי"
+ ],
+ "counter": "1 / 4",
+ "highlighted": "משפט ראשון.",
+ "said": [
+  "משפט ראשון.",
+  "משפט שני עם הערה.",
+  "תנא דבי אליהו"
+ ],
+ "paused": [
+  "המשך",
+  null
+ ],
+ "resumed": "תנא דבי אליהו",
+ "speed": [
+  [
+   "תנא דבי אליהו",
+   1.5
+  ],
+  1.5
+ ],
+ "stopped": [
+  true,
+  false
+ ],
+ "selection": [
+  [
+   "דבי"
+  ],
+  true
+ ]
+}

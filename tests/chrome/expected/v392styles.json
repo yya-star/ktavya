@@ -1,0 +1,181 @@
+{
+ "update": {
+  "style": {
+   "font": "David Libre",
+   "size": 15,
+   "color": "#1d4e89",
+   "italic": true,
+   "align": "center",
+   "indent": 2,
+   "spaceBefore": 9,
+   "lh": 1.8,
+   "edges": "top=single,1.5,#8a1c1c,2|bottom=double,0.75,#8a1c1c,2",
+   "shade": "#fff1b8",
+   "tabs": "50:center:dot:x"
+  },
+  "direct": [
+   [
+    "",
+    ""
+   ],
+   "bold"
+  ],
+  "other": [
+   "\"David Libre\", \"Noto Serif Hebrew\", serif",
+   "italic",
+   "rgb(29, 78, 137)",
+   "center",
+   "rgb(255, 241, 184)",
+   "0px"
+  ],
+  "untouched": null
+ },
+ "updateUndo": [
+  true,
+  null,
+  "Frank Ruhl Libre"
+ ],
+ "updateRedo": [
+  "",
+  "#fff1b8"
+ ],
+ "nothingToDo": true,
+ "saved": [
+  false,
+  true
+ ],
+ "docx": [
+  "<w:pBdr><w:top w:val=\"single\" w:sz=\"12\" w:space=\"2\" w:color=\"8A1C1C\"/><w:bottom w:val=\"double\" w:sz=\"6\" w:space=\"2\" w:color=\"8A1C1C\"/></w:pBdr>",
+  "FFF1B8",
+  "<w:tab w:val=\"center\" w:leader=\"dot\" w:pos=\"2835\"/>"
+ ],
+ "docxBack": {
+  "font": "David Libre",
+  "size": 15,
+  "color": "#1d4e89",
+  "italic": true,
+  "align": "center",
+  "indent": 2,
+  "spaceBefore": 9,
+  "lh": 1.8,
+  "edges": "top=single,1.5,#8a1c1c,2|bottom=double,0.75,#8a1c1c,2",
+  "shade": "#fff1b8",
+  "tabs": "50:center:dot:x"
+ },
+ "lines": [
+  [
+   "\"David Libre\"",
+   "solid",
+   "none",
+   "rgb(255, 241, 184)"
+  ],
+  [
+   "\"David Libre\"",
+   "none",
+   "double",
+   "rgb(255, 241, 184)"
+  ]
+ ],
+ "book": [
+  [
+   "\"David Libre\"",
+   "solid",
+   "none",
+   "rgb(255, 241, 184)"
+  ],
+  [
+   "\"David Libre\"",
+   "none",
+   "double",
+   "rgb(255, 241, 184)"
+  ]
+ ],
+ "heading": [
+  "#a33a52",
+  21,
+  [
+   "level=2",
+   ""
+  ],
+  [
+   "rgb(163, 58, 82)",
+   "28px"
+  ]
+ ],
+ "newDialog": [
+  "טקסט אדום ונטוי",
+  "rgb(138, 28, 28)",
+  "italic",
+  "rgb(238, 238, 238)"
+ ],
+ "nameTaken": "כבר יש סגנון בשם הזה",
+ "made": [
+  {
+   "font": "David Libre",
+   "size": 15,
+   "color": "#8a1c1c",
+   "italic": true,
+   "align": "left",
+   "indent": 2,
+   "spaceBefore": 9,
+   "lh": 1.8,
+   "edges": "top=single,1.5,#8a1c1c,2|bottom=double,0.75,#8a1c1c,2",
+   "shade": "#eeeeee",
+   "tabs": "50:center:dot:x"
+  },
+  "style=*",
+  "",
+  true
+ ],
+ "more": [
+  "עריכת הסגנון · שני",
+  true
+ ],
+ "menu": [
+  "החלה על הפסקה",
+  "עדכון הסגנון לפי הבחירה",
+  "עריכת הסגנון…",
+  "שינוי שם…",
+  "שכפול הסגנון",
+  "בחירת כל המופעים (1)",
+  "הזחת שורה שנייה",
+  "שורה אחרונה במרכז",
+  "הסרה מגלריית הסגנונות",
+  "מחיקת הסגנון…"
+ ],
+ "renamed": "אזהרה חשובה",
+ "copied": [
+  true,
+  true
+ ],
+ "builtIn": [
+  "שינוי שם…"
+ ],
+ "otherStyle": [
+  "summary",
+  "#8a1c1c",
+  "סיכום ממורכז",
+  "#eeeeee"
+ ],
+ "otherUndo": [
+  true,
+  null
+ ],
+ "offGallery": [
+  true,
+  false,
+  true
+ ],
+ "confirm": "למחוק את הסגנון \"אזהרה חשובה\"? פסקה אחת בסגנון הזה תעבור לסגנון \"גוף\". Ctrl+Z מחזיר.",
+ "deleted": [
+  false,
+  null,
+  "body"
+ ],
+ "paneUpdated": true,
+ "deleteUndo": [
+  true,
+  true,
+  true
+ ]
+}

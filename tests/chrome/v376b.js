@@ -74,7 +74,7 @@ o.savedChoice = app.prefs.statusShow
 await open()
 await pick('מה מוצג בשורה')
 await pick('סגנון הפסקה')
-o.without = visible().length === o.tidy.length
+o.without = visible().length === o.withStyle.length - 1
 
 // בתצוגת "ביאורים ברצף" הכפתור אומר איפה נמצאים
 app.ui.setView('notes')

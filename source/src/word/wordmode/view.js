@@ -3,10 +3,17 @@
 import { Plugin, EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { gematria } from '../../util.js'
+import { labelText } from '../../doc/listformat.js'
 import { cssFont } from '../../doc/schema.js'
-import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
+import { lineCss } from '../../doc/spacing.js'
+import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
+import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
+import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
+import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
+import { STYLE_SETS } from '../../doc/stylesets.js'
+import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
+import { takeProps } from '../../doc/docprops.js'
 
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
@@ -18,14 +25,21 @@ export const escXmlDv = s => cleanXmlText(s).replace(/&/g, '&amp;').replace(/</g
 export const WORD_OFF = new Set([
   'view_onpage',
   'note_nested',
-  'standard_page',
   'view_pages',
   'view_split',
   'view_notes',
   'pages_panel',
+  'zoom_many',
   'write_flow',
   'layout_settings',
   'layout_trial',
+  ...['regular', 'mb', 'sa', 'gemara', 'parallel'].map(id => 'tpl_' + id),
+  ...Object.keys(BOOK_SPACING).map(id => 'book_spacing_' + id),
+  ...RULE_STYLES.map(([id]) => 'pw_sep_' + id),
+  ...SIDE_PLACES.map(([id]) => 'side_place_' + id),
+  'side_style',
+  'rule_style',
+  'query',
   'systems_settings',
   'notes_form',
   'chapter_tpl',
@@ -34,12 +48,25 @@ export const WORD_OFF = new Set([
   'proof_review',
   'fill_page',
   'title_page',
+  'title_page_plain',
+  'title_page_frame',
+  'title_page_gate',
+  'title_page_full',
   'toc',
+  'toc_options',
+  'toc_update',
+  'toc_remove',
+  'figures_toc',
+  'index_insert',
+  'bib_insert',
+  'footnote_dialog',
+  'note_mark',
+  'notes_to_end',
+  'notes_to_foot',
   'side_heading',
   'pw_titles',
   'heading_gallery',
   'heading_nonum',
-  'pl_break',
   'pl_lock',
   'pl_unlock',
   'pl_nudge',
@@ -51,13 +78,22 @@ export const WORD_OFF = new Set([
   'pl_fit_more',
   'pl_clear',
   'pl_clear_all',
-  'pl_keep',
-  'pl_keepnext',
   'indent2',
   'last_center',
   'lead_more',
   'lead_less',
   'lead_until',
+  'lead_first',
+  'lead_off',
+  'auto_dibur',
+  'cols_1',
+  'cols_2',
+  'cols_3',
+  'cols_inherit',
+  'dir_auto',
+  'letter_big',
+  'letter_small',
+  'letter_hang',
   'dropcap',
   'dropcap_2',
   'dropcap_3',
@@ -86,7 +122,72 @@ export const WORD_OFF = new Set([
   'mark_rashi',
   'mark_inline_note',
   'export_docx',
-  'image_wrap'
+  'comment_add',
+  'doc_password',
+  'lang_he',
+  'lang_yi',
+  'lang_en',
+  'lang_none',
+  'lang_clear',
+  'comment_reply',
+  'comment_done',
+  'comment_delete',
+  'comment_delete_done',
+  'comment_delete_all',
+  'image_wrap',
+  'table_delcells',
+  'table_styles',
+  'table_look_clear',
+  'table_opt_header',
+  'table_opt_total',
+  'table_opt_rows',
+  'table_opt_first',
+  'table_opt_last',
+  'table_opt_cols',
+  // הסגנונות והכותרות במסמך Word הם של הקובץ
+  ...STYLE_SETS.map(s => 'style_set_' + s.id),
+  'style_set_save',
+  'style_set_reset',
+  ...PALETTES.map(p => 'theme_color_' + p.id),
+  'theme_fonts',
+  ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
+  'doc_spacing_reset',
+  'design_default',
+  // הכותרות, מספרי העמודים והמקטעים נשמרים כמו בקובץ המקורי
+  'header_footer',
+  'header_edit',
+  'footer_edit',
+  'header_remove',
+  'footer_remove',
+  'pagenum_top',
+  'pagenum_top_outer',
+  'pagenum_bottom',
+  'pagenum_bottom_outer',
+  'pagenum_bottom_inner',
+  'pagenum_remove',
+  'pagenum_format',
+  'page_field',
+  'page_of_field',
+  'section_next',
+  'section_cont',
+  'section_even',
+  'section_odd',
+  'doc_cols_1',
+  'doc_cols_2',
+  'doc_cols_3',
+  // השינויים שבקובץ נשמרים כמו שהם (contentPatch.js), ולא נערכים כאן
+  'track_changes',
+  'change_next',
+  'change_prev',
+  'change_accept',
+  'change_reject',
+  'change_accept_all',
+  'change_reject_all',
+  'changes_pane',
+  'track_view_all',
+  'track_view_final',
+  'track_view_original',
+  'track_print_final'
 ])
 export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
@@ -99,6 +200,7 @@ export function wordMeta(name, result) {
   if (result.page) Object.assign(meta.layout.page, result.page)
   Object.assign(meta.layout.page, { header: false, pageNum: 'none' })
   if (result.footCols > 1) meta.settings.footCols = result.footCols
+  meta.settings.tabStop = result.tabStop
   const fc = result.firstCols
   if (fc?.cols > 1) {
     meta.layout.body.columns = fc.cols
@@ -116,7 +218,12 @@ export function wordMeta(name, result) {
   meta.settings.defaultStyle = W.defaultPara && para[W.defaultPara] ? W.defaultPara : 'body'
   Object.assign(meta.settings, { pwSep: 'short', pwTitles: false })
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
-  meta.word = { v: 1, canResizePage: result.canResizePage === true }
+  meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor) }
+  keepDecor(meta, result.decor)
+  if (result.noteProps) applyNoteProps(meta.systems, result.noteProps)
+  if (result.comments?.length) meta.settings.comments = result.comments
+  takeProps(meta, result.props)
+  meta.word.props = result.props || {}
   return meta
 }
 
@@ -134,64 +241,19 @@ export function wordPackage(bytes, W) {
     footText: W.footText,
     footRef: W.footRef,
     endText: W.endText,
-    endRef: W.endRef
+    endRef: W.endRef,
+    runShade: true // הצללת תווים נקראה כצבע רקע (io/highlight.js)
   }
 }
 
 // ---------- מספור Word ----------
-const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'
-function fmtNum(fmt, n) {
-  switch (fmt) {
-    case 'hebrew1':
-      return gematria(n)
-    case 'hebrew2':
-      return LETTERS[(n - 1) % 22].repeat(Math.floor((n - 1) / 22) + 1)
-    case 'lowerLetter':
-      return String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.floor((n - 1) / 26) + 1)
-    case 'upperLetter':
-      return String.fromCharCode(65 + ((n - 1) % 26)).repeat(Math.floor((n - 1) / 26) + 1)
-    case 'lowerRoman':
-      return roman(n).toLowerCase()
-    case 'upperRoman':
-      return roman(n)
-    case 'decimalZero':
-      return n < 10 ? '0' + n : String(n)
-    case 'bullet':
-    case 'none':
-      return ''
-    default:
-      return String(n)
-  }
-}
-/** @param {number} n */
-function roman(n) {
-  let s = ''
-  for (const [v, r] of /** @type {[number, string][]} */ ([
-    [1000, 'M'],
-    [900, 'CM'],
-    [500, 'D'],
-    [400, 'CD'],
-    [100, 'C'],
-    [90, 'XC'],
-    [50, 'L'],
-    [40, 'XL'],
-    [10, 'X'],
-    [9, 'IX'],
-    [5, 'V'],
-    [4, 'IV'],
-    [1, 'I']
-  ]))
-    while (n >= v) {
-      s += r
-      n -= v
-    }
-  return s
-}
-export function computeLabels(doc, meta) {
+/** see – מקבל את המספרים של כל פסקה ממוספרת @param {any} doc @param {any} meta @param {(pos: number, counts: number[]) => void} [see] */
+export function computeLabels(doc, meta, see) {
   const wn = meta.wnum
   const out = []
   if (!wn) return out
   const counters = {},
+    latest = {},
     seen = new Set()
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
@@ -205,19 +267,15 @@ export function computeLabels(doc, meta) {
       const lvl = lv?.[ilvl]
       if (lvl) {
         const key = num.starts && Object.keys(num.starts).length ? 'n' + numId : 'a' + num.abs
-        const cnt = counters[key] || (counters[key] = [])
+        // מופע שמתחיל ממספר משלו לוקח את המספרים של הרמות שמעליו מהמקום שבו הרשימה עומדת
+        const cnt = counters[key] || (counters[key] = key[0] === 'n' ? (latest[num.abs] || []).slice(0, ilvl) : [])
+        latest[num.abs] = cnt
         if (num.starts?.[ilvl] != null && !seen.has(numId + ':' + ilvl)) cnt[ilvl] = num.starts[ilvl] - 1
         seen.add(numId + ':' + ilvl)
         cnt[ilvl] = (cnt[ilvl] ?? (lvl.start ?? 1) - 1) + 1
         for (let d = ilvl + 1; d < 9; d++) if (lv[d] && lv[d].restart !== '0') cnt[d] = undefined
-        const label =
-          lvl.fmt === 'bullet'
-            ? lvl.text
-            : lvl.text.replace(/%(\d)/g, (m, d) => {
-                const k = +d - 1,
-                  L = lv[k] || lvl
-                return fmtNum(lvl.legal && k < ilvl ? 'decimal' : L.fmt, cnt[k] ?? L.start ?? 1)
-              })
+        see?.(pos, cnt)
+        const label = labelText(lv, ilvl, cnt)
         wl = numId + ':' + ilvl + '|' + label.replace(/\|/g, '/') + '|' + (label ? lvl.suff || 'tab' : 'nothing')
       }
     }
@@ -264,7 +322,7 @@ export function wordCSS(meta, scope) {
     const r = [
       `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${st.size}pt`,
-      st.lineExact ? `line-height:${st.lineExact}pt` : `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`,
+      st.lineExact ? `line-height:${st.lineExact}pt` : lineCss(st.size, st.lh, meta),
       `text-align:${st.align || 'justify'}`,
       `margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`,
       `font-weight:${st.bold ? 700 : 400}`,
@@ -319,6 +377,7 @@ export function wordCSS(meta, scope) {
         if (L.bold != null) b.push(`font-weight:${L.bold ? 700 : 400}`)
         if (L.font) b.push(`font-family:${cssFont(L.font)}, "Noto Serif Hebrew", serif`)
         if (L.size) b.push(`font-size:${L.size}pt`)
+        if (L.color) b.push(`color:${L.color}`)
         out.push(`${sel}[data-wl]::before{${b.join(';')}}`)
       }
     }

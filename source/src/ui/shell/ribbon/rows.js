@@ -7,14 +7,14 @@ import { translateNow } from '../../i18n/translate.js'
 const GAP = 2
 
 // כמה שורות יוצאות ברוחב width (גלישה רגילה משמאל לימין של flex-wrap)
-function rowsAt(widths, width) {
+function rowsAt(widths, width, gap) {
   let rows = 1,
     used = 0
   for (const w of widths) {
-    if (used && used + GAP + w > width) {
+    if (used && used + gap + w > width) {
       rows++
       used = w
-    } else used += (used ? GAP : 0) + w
+    } else used += (used ? gap : 0) + w
   }
   return rows
 }
@@ -25,11 +25,13 @@ function balance(box, height) {
   const widths = items.map(x => Math.ceil(x.getBoundingClientRect().width))
   const tallest = Math.max(...items.map(x => x.getBoundingClientRect().height))
   const most = document.body.classList.contains('ribbon-rows-3') ? 3 : 2
-  const rowGap = Math.min(GAP, parseFloat(getComputedStyle(box).rowGap) || 0)
+  const style = getComputedStyle(box)
+  const rowGap = Math.min(GAP, parseFloat(style.rowGap) || 0),
+    gap = parseFloat(style.columnGap) || 0 // בקבוצות אחדות רווח גדול יותר, ובלעדיו נוספת שורה שנחתכת
   const rows = Math.max(1, Math.min(most, Math.floor((height + rowGap) / (tallest + rowGap))))
-  const total = widths.reduce((a, b) => a + b, 0) + GAP * (widths.length - 1)
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1)
   let width = Math.max(Math.max(...widths), Math.ceil(total / rows))
-  while (rowsAt(widths, width) > rows) width += 2
+  while (rowsAt(widths, width, gap) > rows) width += 2
   box.style.width = width + 'px'
 }
 

@@ -66,3 +66,10 @@
 .lines-page .flow-wrap > .flow-piece {
   display: flow-root;
 }
+/* תווית של רשימה שיש לה מקום משלה (listCSS ב־doc/listlabels.js): השורה הראשונה חושבה עם הרוחב שלה, ולכן כאן היא לא צפה */
+.ky-doc.lines-page li.lab::before {
+  float: none;
+  position: absolute;
+  margin: 0;
+  inset-inline-start: calc(-1 * var(--lab-hang, 23.4px));
+}

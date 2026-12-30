@@ -118,6 +118,7 @@
   border: 1px solid #999;
   padding: 3px 6px;
   vertical-align: top;
+  print-color-adjust: exact;
 }
 .ky-doc td p,
 .ky-doc th p {
@@ -126,6 +127,10 @@
 }
 .ky-doc .selectedCell {
   background: var(--sel);
+}
+/* תא עם רקע משלו נשאר בצבעו, כדי שהטקסט ייקרא */
+.ky-doc .selectedCell[style*='background-color'] {
+  background-image: linear-gradient(rgb(70 130 210 / 0.4) 0 100%) !important;
 }
 /* תמונות: הרוחב על ה־figure, חיתוך בתיבה עם aspect-ratio, עטיפה בציפה, כיתוב מתחת */
 .ky-doc figure.img {
@@ -532,11 +537,12 @@
   vertical-align: super;
 }
 /* ----- עיצובי כותרות תורניים ----- */
-.ky-doc .hd {
+/* צבע שנקבע בסגנון הכותרת (docstyles.js) גובר */
+:where(.ky-doc) .hd {
   color: #1a1a1a;
 }
 .ky-doc .deco-frame {
-  border: 3px double #444;
+  border: 3px double var(--hd-ink, #444);
   padding: 0.25em 1.1em;
   width: fit-content;
   max-width: 100%;
@@ -547,14 +553,14 @@
   content: '';
   display: inline-block;
   width: 2.4em;
-  border-top: 1px solid #555;
+  border-top: 1px solid var(--hd-ink, #555);
   vertical-align: middle;
   margin: 0 0.55em;
 }
 .ky-doc .deco-ornament::before {
   content: '❦ ';
   font-weight: 400;
-  color: #555;
+  color: var(--hd-ink, #555);
   transform: scaleX(-1);
   display: inline-block;
   margin-inline-end: 0.3em;
@@ -562,7 +568,7 @@
 .ky-doc .deco-ornament::after {
   content: ' ❦';
   font-weight: 400;
-  color: #555;
+  color: var(--hd-ink, #555);
   display: inline-block;
   margin-inline-start: 0.3em;
 }
@@ -570,28 +576,28 @@
   content: '◆ ';
   font-size: 0.55em;
   vertical-align: middle;
-  color: #555;
+  color: var(--hd-ink, #555);
 }
 .ky-doc .deco-diamonds::after {
   content: ' ◆';
   font-size: 0.55em;
   vertical-align: middle;
-  color: #555;
+  color: var(--hd-ink, #555);
 }
 .ky-doc .deco-stars::before {
   content: '✦ ';
   font-size: 0.7em;
   vertical-align: middle;
-  color: #555;
+  color: var(--hd-ink, #555);
 }
 .ky-doc .deco-stars::after {
   content: ' ✦';
   font-size: 0.7em;
   vertical-align: middle;
-  color: #555;
+  color: var(--hd-ink, #555);
 }
 .ky-doc .deco-bracket {
-  border-inline: 3px double #444;
+  border-inline: 3px double var(--hd-ink, #444);
   padding: 0 0.9em;
   width: fit-content;
   max-width: 100%;
@@ -602,7 +608,7 @@
   padding: 0.2em 0;
 }
 .ky-doc .deco-underline {
-  border-bottom: 3px double #444;
+  border-bottom: 3px double var(--hd-ink, #444);
   padding-bottom: 0.15em;
 }
 .ky-doc .deco-spaced {
@@ -613,7 +619,7 @@
   line-height: 1;
 }
 .ky-doc .deco-scroll {
-  border: 1px solid #444;
+  border: 1px solid var(--hd-ink, #444);
   border-radius: 1.4em;
   padding: 0.12em 1.2em;
   width: fit-content;
@@ -621,15 +627,15 @@
   margin-inline: auto !important;
   box-shadow:
     0 0 0 3px #fff,
-    0 0 0 4px #444;
+    0 0 0 4px var(--hd-ink, #444);
 }
 .ky-doc .deco-side {
-  border-inline-start: 5px solid #8a5a1c;
+  border-inline-start: 5px solid var(--hd-ink, #8a5a1c);
   padding-inline-start: 0.45em;
   text-align: start !important;
 }
 .ky-doc .deco-arch {
-  border-top: 2px solid #444;
+  border-top: 2px solid var(--hd-ink, #444);
   border-radius: 50% 50% 0 0 / 1em 1em 0 0;
   padding-top: 0.35em;
   width: fit-content;
@@ -942,12 +948,20 @@ body.show-marks .ProseMirror li > p::after {
   font-weight: 400;
   font-style: normal;
   font-size: 0.85em;
+  position: absolute; /* הסימן לא תופס מקום, ולכן לא מוסיף שורה */
+  text-indent: 0;
   padding-inline-start: 0.15em;
   pointer-events: none;
 }
-body.show-marks .ProseMirror br::before {
-  content: '↵';
-  color: #9aa7b8;
+body.show-marks .standard-sheet :is(p, h1, h2, h3, h4)::after {
+  content: none;
+}
+/* הסימנים שבתוך השורה (editor/marksview.js) */
+.marks-layer {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  color: #7f90a8;
 }
 /* ===== תצוגת דפים בכתיבה (ui/pages/pagewrite.js) ===== */
 .editor-pane.pw-pane {
@@ -1231,16 +1245,16 @@ body.theme-sepia .editor-pane.pw-pane {
   border-bottom: none;
 }
 /* תחנות טאב עם מוליך (doc/paraframe.js), חלון הכותרות */
-/* בלי flex – רוחב המוליך מחושב (layout/typography.js endTabWidth) */
-.ky-doc .blk[data-tabend] .tabch.last {
+/* בלי flex – הרוחב של כל טאב מחושב (layout/tabfit.js) */
+.ky-doc .blk.tabfit .tabch {
   display: inline-block;
   width: 0;
-  margin: 0 3px;
   font-size: 0;
   line-height: 0;
   vertical-align: baseline;
-  position: relative;
-  top: -0.28em;
+}
+.ky-doc .blk[data-tabend] .tabch.last {
+  margin: 0 3px;
 }
 .ky-doc .blk[data-tabend='dot'] .tabch.last {
   border-bottom: 1.3px dotted currentColor;
@@ -1260,7 +1274,8 @@ body.theme-sepia .editor-pane.pw-pane {
   background: #ffe48a;
 }
 .pv .ky-cmt,
-.standard-sheet .ky-cmt {
+.standard-sheet .ky-cmt,
+body.cmt-off .ProseMirror .ky-cmt {
   background: none;
   border: 0;
 }
@@ -1306,6 +1321,17 @@ body.show-marks .ProseMirror .ky-hidden {
   z-index: 70;
   pointer-events: none;
 }
+.ProseMirror.row-resize-hover,
+.ProseMirror.row-resize-hover :is(td, th) {
+  cursor: row-resize;
+}
+.row-resize-guide {
+  position: fixed;
+  height: 0;
+  border-top: 1px dashed var(--acc, #2b6cb0);
+  z-index: 70;
+  pointer-events: none;
+}
 /* גבולות הטבלה (data-borders) ויישורה בעמוד (data-align) */
 .ky-doc table[data-borders='outer'] {
   border: 1px solid #999;
@@ -1324,19 +1350,32 @@ body.show-marks .ProseMirror .ky-hidden {
 .ky-doc table[data-borders='horiz'] th {
   border-inline: none;
 }
-.ky-doc table[data-borders='none'] td,
-.ky-doc table[data-borders='none'] th {
-  border: 1px dotted rgba(128, 128, 128, 0.35);
+/* קווי רשת: מראים על המסך איפה התאים שאין להם גבול (גם doc/tableface.js). אינם נדפסים */
+.ky-doc {
+  --ky-gridline: rgba(128, 128, 128, 0.35);
+}
+body.no-gridlines .ky-doc {
+  --ky-gridline: transparent;
 }
 @media print {
-  .ky-doc table[data-borders='none'] td,
-  .ky-doc table[data-borders='none'] th {
-    border-color: transparent;
+  .ky-doc {
+    --ky-gridline: transparent;
   }
+}
+.ky-doc table[data-borders='none'] td,
+.ky-doc table[data-borders='none'] th {
+  border: 1px dotted var(--ky-gridline);
 }
 .ky-doc table[data-align='center'] {
   margin-inline: auto;
 }
 .ky-doc table[data-align='end'] {
-  margin-inline-start: auto;
+  margin-right: auto;
+}
+/* שורה בגובה מדויק: התוכן אינו מגדיל את השורה, ומה שלא נכנס נחתך (כמו ב־Word). תא מיושר למרכז או למטה גדל עם התוכן */
+.ky-doc tr[data-rule='exact'] > :is(td, th):not([style*='vertical-align']) {
+  overflow: clip;
+}
+.ky-doc tr[data-rule='exact'] > :is(td, th):not([style*='vertical-align']) > :last-child {
+  margin-bottom: -10000px;
 }

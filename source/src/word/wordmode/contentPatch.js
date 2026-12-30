@@ -2,7 +2,10 @@
 // פסקה שנערכה במצב Word: בקובץ משתנה רק מה שנערך. התוכן הישן והחדש מושווים, והשינויים נכתבים לתוך ה־XML המקורי –
 // כך נשארים בו קישורים, הערות (Comments), שינויים במעקב, סימניות, שדות ונוסחאות שהעורך לא מכיר.
 import { nodeSig } from '../wordimport.js'
+import { readHighlight } from '../../io/highlight.js'
 import { hashString } from '../../util.js'
+import { slimJSON } from '../../doc/lateattrs.js'
+import { shadeColor } from '../../doc/textfx.js'
 
 const MATH = /\/math$/
 const OBJECT_TEXT = '[תמונה או אובייקט]' // הציון של ציור שאין לו תצוגה (io/docx/drawings.js)
@@ -11,7 +14,11 @@ const LIMIT = 3e6 // גודל הטבלה בהשוואה; מעבר לזה כל מ
 const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ובצירוף
 
 // ---------- התוכן כרצף: תו לכל אות, ופריט אחד לכל הערה, מעבר שורה או אובייקט ----------
-const marksKey = marks => (marks.length ? hashString(JSON.stringify(marks.map(m => m.toJSON()))) : '')
+// סימון של הערת מגיה אינו עיצוב: ההערות של Word נשארות ב־XML המקורי
+const marksKey = all => {
+  const marks = all.filter(m => m.type.name !== 'comment')
+  return marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : ''
+}
 const atomKey = node => node.type.name + ':' + nodeSig(node.mark([]))
 
 /** התוכן של הפסקה בפתיחה, להשוואה בשמירה: [טקסט, עיצוב] או ['', מפתח של פריט] */
@@ -63,6 +70,8 @@ function newItems(nodes) {
 
 const isChar = item => item.length === 1
 const isLetter = item => isChar(item) && /[\p{L}\p{M}\p{N}]/u.test(item)
+// תווים שנכתבים ב־Word כאלמנט משלהם ולא כחלק מהטקסט
+const isOwnElement = item => item === '\u00ad' || item === '\u2011'
 const isSpace = item => isChar(item) && /\s/.test(item)
 
 // מילים ולא אותיות: השוואה לפי אותיות מוצאת התאמות מקריות בתוך מילים שונות
@@ -178,6 +187,8 @@ function readUnits(paragraph, items) {
       if (name === 't' && (isWord(el) || MATH.test(el.namespaceURI))) text = el.textContent
       else if (is(el, 'tab')) text = '\t'
       else if (is(el, 'noBreakHyphen')) text = '\u2011'
+      // בטיוטה שנפתחה לפני שהמקף האופציונלי נקרא, הוא חסר בתוכן
+      else if (is(el, 'softHyphen')) text = items[at] === '\u00ad' ? '\u00ad' : ''
       else if (is(el, 'sym')) {
         const code = parseInt(attr(el, 'char') || '', 16)
         text = code && !(code >= 0xf000 && code <= 0xf0ff) ? String.fromCodePoint(code) : ''
@@ -224,10 +235,26 @@ const RUN_ORDER =
   'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'.split(
     ' '
   )
-const UNSEEN = ['noProof', 'webHidden', 'bdr', 'shd', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+const UNSEEN = ['emboss', 'imprint', 'noProof', 'webHidden', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+// מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף: מה שהעורך לא מציג, ורקע שלא השתנה (גם מרקר שחור או הצללה בדוגמה, שהוא מציג
+// בקירוב). במסמך שנפתח בגרסה שעוד לא קראה מסגרת והצללה של תווים (seenShade) הן נשארות גם כשהעורך לא מכיר אותן
+function unseenProps(old, made, seenShade) {
+  const shade = props => {
+    const el = [...props.children].find(c => is(c, 'shd'))
+    return el ? shadeColor(el, attr) : null
+  }
+  const has = (props, name) => [...props.children].some(c => is(c, name))
+  const kept = c =>
+    is(c, ...UNSEEN) ||
+    (is(c, 'highlight') && readHighlight(old) === readHighlight(made)) ||
+    (is(c, 'shd') && (shade(old) === shade(made) || (!seenShade && !shade(made)))) ||
+    (is(c, 'bdr') && !seenShade && !has(made, 'bdr'))
+  return [...old.children].filter(kept)
+}
 
 class ParagraphPatch {
-  constructor(paragraph, units, parse) {
+  constructor(paragraph, units, parse, seenShade) {
+    this.seenShade = seenShade
     this.p = paragraph
     this.units = units
     this.parse = parse
@@ -401,9 +428,13 @@ class ParagraphPatch {
       if (!run) continue
       const old = [...run.children].find(c => is(c, 'rPr'))
       const props = style?.cloneNode(true) || run.ownerDocument.createElementNS(run.namespaceURI, 'w:rPr')
-      for (const kept of old ? [...old.children].filter(c => is(c, ...UNSEEN)) : []) {
+      for (const kept of old ? unseenProps(old, props, this.seenShade) : []) {
         const order = RUN_ORDER.indexOf(kept.localName)
-        if ([...props.children].some(c => c.localName === kept.localName)) continue
+        const twin = [...props.children].find(c => c.localName === kept.localName)
+        if (twin) {
+          if (is(kept, 'shd')) twin.replaceWith(kept) // אותו צבע, בדוגמה המקורית
+          continue
+        }
         props.insertBefore(kept, [...props.children].find(c => RUN_ORDER.indexOf(c.localName) > order) || null)
       }
       old?.remove()
@@ -447,9 +478,10 @@ class ParagraphPatch {
  * @param {any[]} nodes הפסקאות כפי שהן עכשיו; יותר מאחת כשפסקה נחלקה
  * @param {string} root תג הפתיחה של document.xml, עם הגדרות הקידומות
  * @param {(node: any) => string} render כתיבת תוכן חדש
+ * @param {boolean} [seenShade] המסמך נפתח בגרסה שמציגה הצללת תווים (w:shd) כצבע רקע
  * @returns {string[] | null} התוכן של כל פסקה, בלי מאפייני הפסקה; null כשהמבנה לא מוכר
  */
-export function patchContent(records, nodes, root, render) {
+export function patchContent(records, nodes, root, render, seenShade = false) {
   if (!root || records.some(r => !r?.[4])) return null
   const xml = new DOMParser().parseFromString(
     root + records.map(r => r[1]).join('') + '</w:document>',
@@ -482,7 +514,7 @@ export function patchContent(records, nodes, root, render) {
     if (made.getElementsByTagName('parsererror').length) throw Error('לא ניתן לשמור את העריכה בפסקה.')
     return [...made.documentElement.children].map(el => xml.importNode(el, true))
   }
-  const patch = new ParagraphPatch(p, units, parse)
+  const patch = new ParagraphPatch(p, units, parse, seenShade)
   // קודם העיצוב ואחר כך הטקסט, ומהסוף להתחלה: המקומות בתוכן הישן נשארים נכונים
   for (let i = map.length; i > 0;) {
     const end = i--
@@ -498,7 +530,9 @@ export function patchContent(records, nodes, root, render) {
     const near = h.b > h.a ? before.marks[h.a] : h.a > 0 ? after.marks[map[h.a - 1]] : null
     const plain =
       h.d > h.c &&
-      after.items.slice(h.c, h.d).every((item, i) => isChar(item) && item >= ' ' && after.marks[h.c + i] === near) &&
+      after.items
+        .slice(h.c, h.d)
+        .every((item, i) => isChar(item) && item >= ' ' && !isOwnElement(item) && after.marks[h.c + i] === near) &&
       !after.links.slice(h.c, h.d).some(Boolean)
     if (plain && patch.replaceInside(h, text)) continue
     const parts = ['']

@@ -1,10 +1,11 @@
 // @ts-check
 // יצירת CSS של החיבור מתוך הגדרות הסגנונות – משותף לעורך ולעימוד
 import { cssFont } from './schema.js'
+import { listCSS } from './listlabels.js'
 import { wordCSS } from '../word/wordmode.js'
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
-import { spacingCss } from './spacing.js'
+import { lineCss, spacingCss } from './spacing.js'
 
 /** ריווח השורות של כותרת שלא נקבע לה בסגנון */
 export const HEADING_LH = 1.35
@@ -27,6 +28,7 @@ export function styleLookCSS(st) {
     ...frameCss({
       indentEnd: st.indentEnd || null,
       border: st.border,
+      edges: st.edges,
       borderColor: st.borderColor,
       shade: st.shade,
       tabs: st.tabs
@@ -40,12 +42,11 @@ export function docCSS(meta, scope = '.ky-doc') {
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
   const center = centerLast(meta, scope)
+  const letters = st =>
+    `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif;font-size:${st.size}pt;` +
+    lineCss(st.size, st.lh, meta)
   const para = (sel, st) => {
-    const r = [
-      `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
-      `font-size:${st.size}pt`,
-      `line-height:calc(${st.size}pt * var(--lhm, ${st.lh}))`
-    ]
+    const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
     r.push(
       `text-align-last:${st.lastCenter || (center && st !== P.note && st.align === 'justify') ? 'center' : 'auto'}`
@@ -65,13 +66,14 @@ export function docCSS(meta, scope = '.ky-doc') {
     const r = [
       `font-family:${cssFont(h.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${h.size}pt`,
-      `line-height:calc(${h.size}pt * ${h.lh || HEADING_LH})`,
+      lineCss(h.size, h.lh || HEADING_LH, meta),
       `text-align:${h.align || 'center'}`
     ]
     if (h.spaceBefore != null) r.push(`margin-top:${h.spaceBefore}pt`)
     if (h.spaceAfter != null) r.push(`margin-bottom:${h.spaceAfter}pt`)
     if (h.indent) r.push(`margin-inline-start:${h.indent}em`)
     r.push(...styleLookCSS(h))
+    if (h.color && !h.word) r.push(`--hd-ink:${h.color}`) // העיטור בצבע הכותרת
     out.push(`${scope} h${lv}{${r.join(';')}}`)
   }
   const C = meta.styles.chars
@@ -109,6 +111,11 @@ export function docCSS(meta, scope = '.ky-doc') {
       `${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`
     )
   }
+  out.push(...listCSS(scope, letters(def)))
+  // תוכן עניינים, כיתוב ורשימות שהתוכנה בונה (doc/toclook.js, doc/refnodes.js): בגופן של הטקסט, ובחלק מהגודל שלו
+  out.push(
+    `${scope} .doc-font.doc-font{font-family:${cssFont(def.font)}, "Noto Serif Hebrew", serif;font-size:calc(var(--doc-part,1)*${def.size}pt);line-height:1.45}`
+  )
   // כיווניות
   const bidi = meta.settings.bidi || 'smart'
   out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)

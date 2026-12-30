@@ -17,6 +17,10 @@
   body .ribbon.ribbon-fit > .rgroup {
     min-height: 0;
   }
+  /* בסרגל קומפקטי במראה הקלאסי הכפתור היה נמוך מדי לאייקון ולשם שמתחתיו */
+  body.compact-ribbon.ribbon-rows-3:not(.look-office) .ribbon .rb.big {
+    height: 52px;
+  }
   body.ribbon-rows-3 .ribbon.ribbon-fit .rgroup-body.of-cols {
     min-height: 74px;
   }

@@ -1,11 +1,16 @@
 // @ts-check
 // תמונות, תיבות טקסט ואובייקטים בקריאת Word (הוצא מ־read.js כדי שיישאר קטן; בלי שינוי בהתנהגות).
-// c – ההקשר של readDocx: { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text }
+// c – ההקשר של readDocx: { WM, W, images, counts, warnings, textW, roomAt, objects, caps, own, xmlOf, inline, line, text }
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { boxLayers } from '../../word/wordobjects.js'
 import { closest } from '../../word/tableobject.js'
-import { child, imageSizes, word } from './parts.js'
+import { EMU_PER_MM } from '../ooxml.js'
+import { attr, child, imageSizes, word } from './parts.js'
+import { alignOf } from '../../word/wordimport.js'
+import { pictureLook } from './pictureprops.js'
+import { describe } from '../../editor/picturefx.js'
+import { cleanCap, isNumbered } from '../../doc/captions.js'
 
 // מצב Word – ציור או תיבת טקסט ליד טקסט נשמרים כמו שהם (word_object), כדי שעריכת הטקסט שלידם לא תפגע בהם.
 // מחזיר null כשהאובייקט לא מהסוג הזה (והקריאה ממשיכה כרגיל)
@@ -45,17 +50,26 @@ export function wordObjectInline(node, c) {
         key,
         label,
         src: box ? '' : src,
-        w: Number(extent?.getAttribute('cx') || 0) / 36000,
-        h: Number(extent?.getAttribute('cy') || 0) / 36000
+        w: Number(extent?.getAttribute('cx') || 0) / EMU_PER_MM,
+        h: Number(extent?.getAttribute('cy') || 0) / EMU_PER_MM
       })
     ]
   }
   return null
 }
 
+/** היישור שנקבע בפסקה של תמונה בשורה @param {Element} node */
+function lineAlign(node) {
+  const props = child(closest(node, 'p'), 'pPr'),
+    jc = attr(child(props, 'jc'), 'val'),
+    bidi = child(props, 'bidi'),
+    align = jc && alignOf(jc, !!bidi && !['0', 'false', 'off'].includes(attr(bidi, 'val') || ''))
+  return align === 'left' || align === 'right' ? { align } : {}
+}
+
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, textW, inline, line, text } = c
+  const { images, counts, warnings, textW, roomAt, objects, caps, own, inline, line, text } = c
 
   const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
   const rid =
@@ -67,8 +81,10 @@ export function drawingInline(node, marks, inNote, c) {
     const cx = +(node.getElementsByTagNameNS('*', 'extent')[0]?.getAttribute('cx') || 0)
     const width = cx ? Math.max(10, Math.min(100, Math.round((cx / textW) * 100))) : 60
     counts.images = (counts.images || 0) + 1
-    // חיתוך, עטיפה, עיגון לראש/תחתית העמוד וכיתוב (descr)
-    const a = { id: newId(), src, width }
+    // חיתוך, עטיפה, עיגון לראש/תחתית העמוד, כיתוב, ומראה התמונה (pictureprops.js)
+    const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+    /** @type {Record<string, any>} */
+    const a = { id: newId(), src, width, ...(anchor ? {} : lineAlign(node)) }
     const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
     if (rect)
       for (const [k, n] of [
@@ -80,7 +96,6 @@ export function drawingInline(node, marks, inNote, c) {
         const v = +(rect.getAttribute(n) || 0) / 1000
         if (v > 0 && v < 90) a[k] = Math.round(v * 10) / 10
       }
-    const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
     if (anchor) {
       const vAl = anchor
         .getElementsByTagNameNS('*', 'positionV')[0]
@@ -98,13 +113,30 @@ export function drawingInline(node, marks, inNote, c) {
         a.wrap = 'around'
         if (a.align === 'center') a.align = 'right'
       }
-      const d = anchor.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr')
-      if (d) a.caption = d
     }
     const sz = imageSizes.get(src)
     if (sz && sz[0]) {
       a.natW = sz[0]
       a.natH = sz[1]
+    }
+    if (word(node, 'drawing')) {
+      const room = a.anchor === 'top' || a.anchor === 'bottom' ? textW : roomAt(node)
+      Object.assign(a, pictureLook(node, a, room))
+      const about = node.getElementsByTagNameNS('*', 'docPr')[0],
+        title = about?.getAttribute('title')
+      // קובץ של רושם: הכיתוב של תמונה עטופה נשמר ב־title. בקבצים ישנים הוא היה בטקסט החלופי
+      if (own && a.wrap && (title || a.alt)) {
+        a.caption = title || a.alt
+        if (a.alt === a.caption) delete a.alt
+        const cap = cleanCap(caps?.[about?.getAttribute('name') || ''])
+        if (cap && isNumbered({ caption: a.caption, cap })) a.cap = cap
+      }
+      const object = objects.get(about?.getAttribute('name'))
+      // תמונה אחרת באותו שם (הוחלפה ב־Word) נשארת כמו שהיא
+      if (object && (!sz || Math.abs((sz[0] * object.natH) / (sz[1] * object.natW) - 1) < 0.03)) {
+        Object.assign(a, object)
+        if (a.alt === describe({ shape: object.shape })) delete a.alt
+      }
     }
     return [{ split: 'image', node: schema.nodes.image.create(a) }]
   }

@@ -1,69 +1,9 @@
-// ספירת מילים ועזרה
+// עזרה: טבלת הקיצורים ועיקרי העבודה
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { dialog } from '../dom.js'
 import { commands, keyedStyleName, shortcutMap, OFFICE_NOTE_KEYS } from '../../commands.js'
 import { keyName } from '../../editor/notes.js'
-
-// ===================== ספירה =====================
-export function wordCount() {
-  const doc = docState.view.state.doc
-  let bodyText = ''
-  const per = {}
-  doc.descendants((n, pos, parent) => {
-    if (n.type.name === 'note') {
-      const s = n.attrs.sys
-      per[s] = per[s] || { notes: 0, text: '' }
-      per[s].notes++
-      per[s].text += ' ' + directText(n)
-      return true
-    }
-    if (n.isTextblock) {
-      bodyText += ' ' + directText(n)
-    }
-    return true
-  })
-  const wc = t => (t.match(/[^\s￼]+/g) || []).length
-  const cc = t => t.replace(/[\s￼]/g, '').length
-  const t = el('table', { class: 'tbl' })
-  t.append(
-    el('tr', {}, el('th', {}, ''), el('th', {}, 'מילים'), el('th', {}, 'תווים (ללא רווחים)'), el('th', {}, 'הערות'))
-  )
-  t.append(
-    el('tr', {}, el('td', {}, 'גוף החיבור'), el('td', {}, wc(bodyText)), el('td', {}, cc(bodyText)), el('td', {}, ''))
-  )
-  let tw = wc(bodyText),
-    tc = cc(bodyText)
-  for (const s of docState.meta.systems) {
-    const p = per[s.id]
-    if (!p) continue
-    tw += wc(p.text)
-    tc += cc(p.text)
-    t.append(
-      el('tr', {}, el('td', {}, s.name), el('td', {}, wc(p.text)), el('td', {}, cc(p.text)), el('td', {}, p.notes))
-    )
-  }
-  t.append(
-    el(
-      'tr',
-      { style: { fontWeight: 700 } },
-      el('td', {}, 'סך הכול'),
-      el('td', {}, tw),
-      el('td', {}, tc),
-      el('td', {}, '')
-    )
-  )
-  dialog({ title: 'ספירת מילים ותווים', size: 'small', body: t, buttons: [{ label: 'סגירה' }] })
-}
-function directText(n) {
-  let s = ''
-  n.forEach(c => {
-    if (c.isText) s += c.text
-    else if (c.type.name === 'note') s += '￼'
-    else s += ' '
-  })
-  return s
-}
 
 // ===================== עזרה =====================
 /** כל הקיצורים: [קיצור, שם הפעולה, תחום] */

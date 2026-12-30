@@ -1,0 +1,134 @@
+{
+ "select": {
+  "whileDragging": false,
+  "after": true,
+  "rows": [
+   "font size font_grow font_shrink format_painter סגנונות ▾",
+   "mark_bold mark_italic mark_underline highlight color list_bullet list_num comment_add link"
+  ],
+  "covers": false,
+  "marks": [
+   "bold",
+   "size14"
+  ],
+  "pressed": "true",
+  "size": [
+   [
+    "bold",
+    "size20"
+   ],
+   "אשון בפסקה הזאת.",
+   true,
+   true
+  ],
+  "fontList": [
+   true,
+   false,
+   true
+  ],
+  "styles": [
+   "גוף",
+   "כותרת 1",
+   "כותרת 2"
+  ],
+  "heading": "heading3",
+  "escKeepsSelection": [
+   false,
+   "אשון בפסקה הזאת."
+  ]
+ },
+ "hide": {
+  "keyboard": false,
+  "typing": [
+   true,
+   false
+  ],
+  "wheel": [
+   true,
+   false
+  ],
+  "scroll": [
+   true,
+   false
+  ],
+  "fading": true,
+  "back": "1",
+  "far": false,
+  "tab": [
+   true,
+   false
+  ],
+  "dialog": [
+   true,
+   false
+  ],
+  "painter": false,
+  "off": false,
+  "offMenu": false
+ },
+ "menu": {
+  "both": [
+   true,
+   true,
+   false
+  ],
+  "offers": [
+   "הערה חדשה",
+   "קישור…"
+  ],
+  "click": [
+   false,
+   true,
+   [
+    "italic"
+   ],
+   "אשון בפסקה הזאת."
+  ],
+  "esc": [
+   false,
+   false
+  ],
+  "link": [
+   "פתיחת הקישור",
+   "עריכת הקישור…",
+   "הסרת קישור"
+  ],
+  "unlinked": true
+ },
+ "context": {
+  "inCell": [
+   "font size font_grow font_shrink format_painter סגנונות ▾ הוספה ▾",
+   "mark_bold mark_italic mark_underline highlight color list_bullet list_num comment_add link מחיקה ▾"
+  ],
+  "cells": [
+   "תאים: 4",
+   "mark_bold mark_italic color table_fill table_borders_dialog table_merge table_split",
+   "הוספה ▾ מחיקה ▾ יישור ▾"
+  ],
+  "merged": 3,
+  "picture": [
+   "image_crop image_frame image_adjust image_rotate_right image_wrap caption_add image_align_right image_align_center image_align_left"
+  ],
+  "rotated": 90
+ },
+ "note": [
+  [
+   "font size font_grow font_shrink format_painter",
+   "mark_bold mark_italic mark_underline highlight color comment_add link"
+  ],
+  [
+   "bold"
+  ]
+ ],
+ "pick": {
+  "bar": true,
+  "line": true,
+  "lines": true,
+  "paragraph": true,
+  "row": "תאים: 3",
+  "sentence": "ומשפט שני, קצת ארוך יותר? ",
+  "word": "משפט"
+ },
+ "now": true,
+ "errors": []
+}

@@ -4,6 +4,7 @@
 import { HEADING_FORMATS, MARK_FORMATS, NUMBER_FORMS, PARA_NUM_FORMATS } from '../util.js'
 import { HEADING_DECOS } from './model.js'
 import { RULE_STYLES } from './notelook.js'
+import { formatEdges, parseEdges } from './paraborders.js'
 
 /** צורות דף השער שתבנית קובעת. דף הקדשה, שער פנימי ועמוד ריק הם תוכן ולא מראה */
 export const COVER_LOOKS = ['plain', 'frame', 'gate', 'full']
@@ -16,7 +17,7 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v)
 const inRange = (v, a, b) => (isNum(v) && v >= a && v <= b ? v : undefined)
 const oneOf = (v, list) => (typeof v === 'string' && Object.hasOwn(list, v) ? v : undefined)
 const RULES = Object.fromEntries(RULE_STYLES)
-const RESETS = { none: 1, h1: 1, h2: 1, h3: 1 }
+const RESETS = { none: 1, h1: 1, h2: 1, h3: 1, section: 1 }
 const ALIGNS = { right: 1, left: 1, center: 1, justify: 1 }
 const FREE_TEXT = /^(numBefore|numAfter|prefix|suffix)$/
 /** מחרוזת שמותר לה להיכנס לעיצוב הדף */
@@ -148,7 +149,7 @@ export function missingInStyle(S) {
 }
 
 /** @param {any} values @returns {Record<string, any>} */
-function cleanLook(values) {
+export function cleanLook(values) {
   const out = {}
   for (const [path, v] of Object.entries(values || {})) {
     if (
@@ -159,6 +160,9 @@ function cleanLook(values) {
     if (v === null || typeof v === 'boolean' || (isNum(v) && Math.abs(v) <= 1000)) out[path] = v
     else if (path.endsWith('.tabs')) {
       if (typeof v === 'string' && /^[\d.:;a-z]{1,200}$/.test(v)) out[path] = v
+    } else if (path.endsWith('.edges')) {
+      const edges = typeof v === 'string' && formatEdges(parseEdges(v))
+      if (edges) out[path] = edges
     } else if (
       FREE_TEXT.test(path.split('.').pop()) ? typeof v === 'string' && v.length <= 40 : safeText(v) !== undefined
     )

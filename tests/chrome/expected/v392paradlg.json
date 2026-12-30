@@ -1,0 +1,58 @@
+{
+ "pages": [
+  "כניסות ומרווחים",
+  "מעברי שורה ועמוד",
+  "גופן ועיצוב"
+ ],
+ "preview": true,
+ "indents": [
+  1.5,
+  1.5,
+  1.5
+ ],
+ "flags": [
+  "true,page,true",
+  "true,page,true",
+  "true,page,true",
+  ",,false"
+ ],
+ "undone": true,
+ "toTabs": [
+  true,
+  true,
+  "center"
+ ],
+ "default": [
+  "center",
+  null
+ ],
+ "pressed": [
+  "right",
+  "between"
+ ],
+ "borders": [
+  [
+   "right=double,1.5,auto,9|between=double,1.5,auto,1",
+   "#ffeeaa"
+  ],
+  [
+   "right=double,1.5,auto,9|between=double,1.5,auto,1",
+   null
+  ],
+  [
+   null,
+   null
+  ]
+ ],
+ "remembered": "bottom=double,1.5,auto,1",
+ "untouched": true,
+ "marks": [
+  true,
+  true,
+  "none"
+ ],
+ "marksOff": true,
+ "inTable": 4,
+ "onDivider": 4,
+ "empty": 3
+}

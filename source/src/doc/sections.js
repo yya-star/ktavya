@@ -1,7 +1,9 @@
 // @ts-check
 // מקטעים כמו ב־Word. צומת section_break פותח מקטע חדש; המאפיינים שלו חלים על המקטע שאחריו
 // (המקטע הראשון – לפי הגדרות החיבור). start: page | odd | even | continuous (רציף).
-// cols / colGap / top / bottom / inner / outer: null = כמו בחיבור. מידות במ״מ.
+// cols / colGap / top / bottom / inner / outer / w / h: null = כמו בחיבור. מידות במ״מ.
+// pnFmt / pnStart / pnHide – מספור העמודים מהמקטע והלאה (doc/pagenumbers.js); hf – כותרות משלו (doc/headers.js), null = כמו
+// במקטע הקודם. כל אלה, והמידות, רק במקטע שמתחיל בעמוד חדש.
 // ב־DOCX: כל מקטע נכתב כ־w:sectPr (טורים ב־w:cols, שוליים ב־w:pgMar, התחלה ב־w:type) – io/export/docx.js, io/docx/read.js.
 
 export const SECTION_ATTRS = {
@@ -12,7 +14,13 @@ export const SECTION_ATTRS = {
   top: null,
   bottom: null,
   inner: null,
-  outer: null
+  outer: null,
+  w: null,
+  h: null,
+  pnFmt: null,
+  pnStart: null,
+  pnHide: null,
+  hf: null
 }
 export const SECTION_STARTS = [
   ['page', 'בעמוד חדש'],
@@ -29,18 +37,27 @@ const MARGINS = /** @type {const} */ (['top', 'bottom', 'inner', 'outer'])
 export function sectionLabel(a) {
   const parts = ['מעבר מקטע', START_NAME[a.start] || START_NAME.page]
   if (a.cols) parts.push(a.cols === 1 ? 'טור אחד' : a.cols + ' טורים')
+  if (a.w && a.h) parts.push(a.w > a.h ? 'עמוד לרוחב' : 'עמוד לאורך')
   if (MARGINS.some(k => a[k] != null)) parts.push('שוליים משלו')
+  if (a.pnFmt || a.pnStart != null || a.pnHide) parts.push('מספור עמודים משלו')
+  if (a.hf) parts.push('כותרות משלו')
   return parts.join(' · ')
 }
 
+/** למקטע יש דף אחר: מידות או שוליים משלו @param {any} a */
+export const ownPage = a => !!a && a.start !== 'continuous' && (!!(a.w && a.h) || MARGINS.some(k => a[k] != null))
+
 /** הגדרות העימוד של מקטע: עותק של meta עם הטורים והשוליים של המקטע @param {any} meta @param {any} a */
 export function applySection(meta, a) {
-  if (!a || (a.cols == null && a.colGap == null && a.colRule == null && MARGINS.every(k => a[k] == null))) return meta
+  if (!a || (a.cols == null && a.colGap == null && a.colRule == null && !ownPage(a))) return meta
   const m = JSON.parse(JSON.stringify(meta))
   if (a.cols != null) m.layout.body.columns = Math.max(1, Math.min(MAX_COLS, a.cols))
   if (a.colGap != null) m.layout.body.colGap = a.colGap
   if (a.colRule != null) m.layout.body.colRule = !!a.colRule
-  for (const k of MARGINS) if (a[k] != null) m.layout.page[k] = a[k]
+  // room – המקום שכותרת גבוהה צריכה (layout/hfzones.js)
+  const { room } = m.layout.page
+  for (const k of MARGINS) if (a[k] != null) m.layout.page[k] = Math.max(a[k], room?.[k] || 0)
+  if (ownPage(a) && a.w && a.h) Object.assign(m.layout.page, { w: a.w, h: a.h })
   return m
 }
 

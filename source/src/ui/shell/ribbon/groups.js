@@ -1,13 +1,13 @@
 // Shared presentation model for the ribbon, tool map and F2. Never mutate saved customizations.
 import { commands } from '../../../commands.js'
 import { singleGroup } from './compact.js'
-import { widgetCommands } from './catalog.js'
+import { splitCommands, widgetCommands } from './catalog.js'
 
 export function itemCommands(item) {
   if (typeof item !== 'string') return item.items
   const token = item.split(':')[0]
   if (token === '|') return []
-  return token.startsWith('@') ? widgetCommands[token.slice(1)] || [] : [token]
+  return token.startsWith('@') ? widgetCommands[token.slice(1)] || [] : [token, ...(splitCommands[token] || [])]
 }
 
 export function orderedGroups(groups, order) {

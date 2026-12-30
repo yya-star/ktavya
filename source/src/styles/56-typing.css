@@ -1,0 +1,336 @@
+/* כלי ההקלדה: סמלים, תיקון אוטומטי, קטעים מוכנים, אפקטי טקסט ומצב דריסה */
+.sym-ic {
+  display: inline-block;
+  min-width: 16px;
+  font:
+    600 13px/16px 'Assistant',
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}
+.sym-ic.fx-ic {
+  font:
+    500 20px/20px 'Frank Ruhl Libre',
+    serif;
+  color: var(--panel);
+  -webkit-text-stroke: 0.6px var(--acc);
+  text-shadow: 0 0 3px var(--acc);
+}
+/* לוח סמלים */
+.dlg.symbols-dlg {
+  width: min(760px, 96vw);
+}
+.symbols {
+  display: grid;
+  gap: 10px;
+}
+.symbols > input,
+.at-side > input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--field-ink);
+  font: inherit;
+}
+.sym-main {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  height: 336px;
+}
+.sym-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+.sym-tab {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sym-tab:hover {
+  background: var(--acc-soft);
+}
+.sym-tab[aria-pressed='true'] {
+  background: var(--sel);
+  font-weight: 600;
+}
+.sym-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  grid-auto-rows: 38px;
+  gap: 3px;
+  align-content: start;
+  overflow: auto;
+}
+.sym {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font:
+    20px/1 'Frank Ruhl Libre',
+    'Noto Serif Hebrew',
+    'Segoe UI Symbol',
+    serif;
+  cursor: pointer;
+}
+.sym:hover,
+.sym:focus-visible {
+  border-color: var(--acc);
+  background: var(--sel);
+}
+.sym.sym-word {
+  font-size: 11px;
+}
+.sym-recents h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sym-recent {
+  grid-template-columns: repeat(14, 1fr);
+}
+.sym-info {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+}
+.sym-big {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font:
+    32px/1 'Frank Ruhl Libre',
+    'Noto Serif Hebrew',
+    'Segoe UI Symbol',
+    serif;
+  overflow: hidden;
+}
+.sym-name {
+  font-weight: 600;
+}
+.sym-code {
+  color: var(--muted);
+  text-align: right;
+}
+.sym-panel {
+  width: 312px;
+}
+.sym-panel .sym-grid {
+  grid-template-columns: repeat(10, 1fr);
+  grid-auto-rows: 29px;
+  margin-bottom: 6px;
+}
+.sym-panel .sym {
+  font-size: 16px;
+}
+.sym-panel hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.sym-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sym-row:hover,
+.sym-row:focus-visible {
+  background: var(--sel);
+}
+.sym-row .mi-icon {
+  min-width: 24px;
+  text-align: center;
+}
+.sym-row > span:nth-child(2) {
+  flex: 1;
+}
+.sym-row .k {
+  color: var(--muted);
+  font-size: 11px;
+}
+/* תיקון אוטומטי */
+.dlg.autocorrect-dlg {
+  width: min(620px, 96vw);
+}
+.autocorrect-dlg .frm {
+  display: block;
+}
+.typing-switch {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0;
+}
+.typing-switch .hint {
+  display: block;
+  margin: 1px 0 0;
+}
+.cor-new,
+.cor-find,
+.cor-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.cor-new input,
+.cor-find input {
+  flex: 1;
+  min-width: 0;
+}
+.cor-list {
+  height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.cor-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cor-list th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  text-align: start;
+}
+.cor-list :is(th, td) {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+/* בגופן של הממשק ‎--> מצויר כחץ אחד. כאן רואים את התווים שמקלידים */
+.cor-new input,
+.cor-list bdi {
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0;
+}
+.cor-list td:last-child {
+  text-align: end;
+  white-space: nowrap;
+}
+.cor-list td .btn {
+  margin-inline-start: 4px;
+}
+.cor-list tr.on td {
+  background: var(--sel);
+}
+/* קטעים מוכנים */
+.dlg.autotext-dlg {
+  width: min(820px, 96vw);
+}
+.autotext {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 12px;
+  height: 380px;
+}
+.at-side {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  min-height: 0;
+}
+.at-list {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.at-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.at-item small {
+  color: var(--muted);
+}
+.at-item[aria-selected='true'] {
+  background: var(--sel);
+  font-weight: 600;
+}
+.at-tools {
+  display: flex;
+  gap: 8px;
+}
+.at-view {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+}
+.at-page {
+  padding: 18px 22px;
+}
+.at-page .ky-note {
+  font-size: 0.8em;
+  color: #666;
+}
+.at-page .ky-note::before {
+  content: ' [';
+}
+.at-page .ky-note::after {
+  content: ']';
+}
+/* גופן: אפקטים וברירת מחדל */
+.font-fx {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.font-fx .chk-line {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.font-fx [hidden] {
+  display: none;
+}
+.font-fx input[type='color'] {
+  width: 38px;
+}
+.font-default {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.st-typing.on {
+  font-weight: 700;
+}
+.st-typing[hidden] {
+  display: none;
+}
+/* ההצללה מודפסת גם כשהדפדפן מדפיס בלי רקעים */
+[data-tshade] {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}

@@ -1,0 +1,108 @@
+/* רקע העמוד: צבע, סימן מים, גבולות ומספרי שורות (layout/decor), וקווי הרשת שעל המסך */
+.has-decor {
+  isolation: isolate;
+}
+.pgdecor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  direction: ltr;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.pgd-bg,
+.pgd-border {
+  position: absolute;
+  inset: 0;
+}
+.pgd-border > svg {
+  display: block;
+}
+.pgd-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pgd-text::before {
+  content: attr(data-text);
+  unicode-bidi: plaintext;
+}
+.pgd-text.slant {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.pgd-text.soft {
+  opacity: 0.5;
+}
+.pgd-pic {
+  position: absolute;
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+/* "דהוי" של Word: שלושים אחוז מהתמונה והשאר לבן */
+.pgd-pic.wash {
+  opacity: 0.3;
+}
+.pgd-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  direction: ltr;
+  color: #111;
+}
+.pgd-lines > i {
+  position: absolute;
+  font-style: normal;
+  white-space: nowrap;
+}
+.pgd-lines > i::before {
+  content: attr(data-n);
+}
+/* צבע העמוד מודפס רק לפי בחירה, וכך גם בתצוגה המקדימה */
+.pp-host .pgd-bg:not(.prints) {
+  display: none;
+}
+@media print {
+  .pgd-bg:not(.prints) {
+    display: none;
+  }
+}
+/* בהפקה לדפוס הצבע נמשך אל אזור הגלישה (--bleed נקבע ב־ui/pages/printbook.js) */
+.press-sheet .pgdecor {
+  overflow: visible;
+}
+.press-sheet .pgd-bg {
+  inset: calc(-1 * var(--bleed, 0mm));
+}
+/* דפי הכתיבה: גיליון לכל עמוד מאחורי העורך (ui/pages/pagewrite/sheets.js) */
+.paper.pw-on.pw-sheeted {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  z-index: 0;
+}
+.pw-sheet {
+  isolation: isolate;
+}
+/* בכתיבה רציפה אין עמודים, והצבע הוא של כל הדף */
+.paper.page-colored:not(.pw-on) {
+  background: var(--page-color);
+}
+/* קווי רשת: על המסך בלבד, בדפי הכתיבה ובחלונית העימוד */
+@media screen {
+  body.show-grid .paper:not(.pw-sheeted),
+  body.show-grid .pw-sheet,
+  body.show-grid .pw-sheet .pgd-bg,
+  body.show-grid .pages-wrap :is(.page, .standard-sheet, .pgd-bg) {
+    background-image:
+      linear-gradient(to right, rgba(70, 110, 160, 0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(70, 110, 160, 0.22) 1px, transparent 1px);
+    background-size: 5mm 5mm;
+  }
+}

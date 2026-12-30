@@ -1,6 +1,9 @@
 // @ts-check
 // תמונה בחיבור: צורת התצוגה המשותפת לעורך, לעמודים ולייצוא HTML,
 // וקריאת קובץ תמונה (הקטנה של תמונה גדולה מאוד, ומידות טבעיות לחיתוך).
+import { cleanCap } from '../doc/captions.js'
+import { cleanPicture, describe, hasLook, pictureBox, usedLook } from './picturefx.js'
+
 export const IMAGE_DEFAULTS = {
   width: 60,
   align: 'center',
@@ -19,9 +22,18 @@ const MAX_SIDE = 3000
 export class ImageFigure {
   // מידות טבעיות של תמונות שנטענו לעימוד (לתמונות ישנות בלי natW/natH)
   static sizes = new Map()
+  static sizeOf(a) {
+    return a.natW && a.natH ? [a.natW, a.natH] : ImageFigure.sizes.get(a.src) || []
+  }
   static hasCrop(a) {
-    const [w, h] = a.natW && a.natH ? [a.natW, a.natH] : ImageFigure.sizes.get(a.src) || []
+    const [w, h] = ImageFigure.sizeOf(a)
     return !!(w && h && (a.cropT || a.cropR || a.cropB || a.cropL))
+  }
+  /** רוחב חלקי גובה של החלק שנשאר אחרי החיתוך (בלי מתיחה וסיבוב) */
+  static ratio(a) {
+    const [w, h] = ImageFigure.sizeOf(a)
+    if (!w || !h) return null
+    return (w * (100 - (+a.cropL || 0) - (+a.cropR || 0))) / (h * (100 - (+a.cropT || 0) - (+a.cropB || 0)))
   }
 
   // DOMOutputSpec של ProseMirror
@@ -36,32 +48,54 @@ export class ImageFigure {
     if (a.natH) attrs['data-nath'] = String(a.natH)
     if (a.wrap && a.wrap !== 'none') attrs['data-wrap'] = a.wrap
     if (a.anchor && a.anchor !== 'para') attrs['data-anchor'] = a.anchor
+    const look = usedLook(a),
+      alt = a.alt || describe(a)
+    if (look) attrs['data-pic'] = JSON.stringify(look)
+    if (look?.gap != null && a.wrap === 'around')
+      attrs.style += `;margin:.15em ${a.align === 'left' ? look.gap : 0}mm ${look.gap}mm ${a.align === 'left' ? 0 : look.gap}mm`
+    // יחס הממדים ידוע מראש, כדי שגובה התמונה יהיה נכון כבר במדידה הראשונה (בלי לחכות לפענוח התמונה)
+    const ratio = ImageFigure.ratio(a)
     let box
-    if (ImageFigure.hasCrop(a)) {
-      const l = +a.cropL || 0,
-        r = +a.cropR || 0,
-        t = +a.cropT || 0,
-        b = +a.cropB || 0
-      const kw = 100 - l - r,
-        kh = 100 - t - b
-      const [nw, nh] = a.natW && a.natH ? [a.natW, a.natH] : ImageFigure.sizes.get(a.src)
-      const ratio = (nw * kw) / (nh * kh)
-      const img = `position:absolute;max-width:none;width:${(1e4 / kw).toFixed(4)}%;height:${(1e4 / kh).toFixed(4)}%;left:${((-l * 100) / kw).toFixed(4)}%;top:${((-t * 100) / kh).toFixed(4)}%`
+    if (ratio && hasLook(a)) {
+      const made = pictureBox(a, w, ratio, style => [
+        'img',
+        { src: a.src, alt, style: ImageFigure.cropStyle(a) + (style && ';' + style), draggable: 'false' }
+      ])
+      attrs['data-w'] = String(w)
+      attrs.style = attrs.style.replace(
+        /^width:[^;]+/,
+        'width:' + made.width + (made.inset ? ';display:flow-root' : '')
+      )
+      box = made.box
+    } else if (ImageFigure.hasCrop(a)) {
       box = [
         'div',
         { class: 'imgbox crop', style: 'aspect-ratio:' + ratio.toFixed(5) },
-        ['img', { src: a.src, alt: a.caption || '', style: img, draggable: 'false' }]
+        ['img', { src: a.src, alt, style: ImageFigure.cropStyle(a), draggable: 'false' }]
       ]
     } else {
-      // יחס הממדים ידוע מראש, כדי שגובה התמונה יהיה נכון כבר במדידה הראשונה (בלי לחכות לפענוח התמונה)
-      const [w, h] = a.natW && a.natH ? [a.natW, a.natH] : ImageFigure.sizes.get(a.src) || []
       box = [
         'div',
-        { class: 'imgbox', style: w && h ? 'aspect-ratio:' + (w / h).toFixed(5) : null },
-        ['img', { src: a.src, alt: a.caption || '', draggable: 'false' }]
+        { class: 'imgbox', style: ratio ? 'aspect-ratio:' + ratio.toFixed(5) : null },
+        ['img', { src: a.src, alt, draggable: 'false' }]
       ]
     }
-    return a.caption ? ['figure', attrs, box, ['figcaption', {}, a.caption]] : ['figure', attrs, box]
+    if (!a.caption) return ['figure', attrs, box]
+    if (!a.cap) return ['figure', attrs, box, ['figcaption', {}, a.caption]]
+    const caption = ['figcaption', { class: 'doc-font' }, a.caption]
+    attrs['data-cap'] = JSON.stringify(a.cap)
+    if (!a.cap.above) return ['figure', attrs, box, caption]
+    attrs.class += ' cap-above'
+    return ['figure', attrs, caption, box]
+  }
+
+  // התמונה המלאה, מוזזת ומוגדלת כך שרק החלק שלא נחתך נמצא בתיבה
+  static cropStyle(a) {
+    const l = +a.cropL || 0,
+      t = +a.cropT || 0,
+      kw = 100 - l - (+a.cropR || 0),
+      kh = 100 - t - (+a.cropB || 0)
+    return `position:absolute;max-width:none;width:${(1e4 / kw).toFixed(4)}%;height:${(1e4 / kh).toFixed(4)}%;left:${((-l * 100) / kw).toFixed(4)}%;top:${((-t * 100) / kh).toFixed(4)}%`
   }
 
   static parse(d) {
@@ -84,12 +118,19 @@ export class ImageFigure {
       out.anchor = fig.getAttribute('data-anchor') || 'para'
       const al = [...fig.classList].find(c => c.startsWith('al-'))
       if (al) out.align = al.slice(3)
-      const w = parseFloat(fig.style.width)
+      const w = parseFloat(fig.getAttribute('data-w') || fig.style.width)
       if (w) out.width = w
       out.caption = fig.querySelector('figcaption')?.textContent || ''
+      try {
+        out.cap = cleanCap(JSON.parse(fig.getAttribute('data-cap') || 'null'))
+      } catch {}
+      try {
+        Object.assign(out, cleanPicture(JSON.parse(fig.getAttribute('data-pic') || '{}')))
+      } catch {}
     } else {
       const w = parseFloat(img.style.width)
       if (w && /%$/.test(img.style.width)) out.width = w
+      out.alt = img.getAttribute('alt') || ''
     }
     return out
   }
@@ -105,21 +146,21 @@ export class ImageFigure {
   }
 
   // קובץ → מאפייני תמונה. תמונה גדולה מ־3000 פיקסלים בצלע מוקטנת (מספיק לדפוס ברוחב עמוד)
-  static async fromFile(file) {
+  static async fromFile(file, most = MAX_SIDE) {
     const src = await new Promise((res, rej) => {
       const r = new FileReader()
       r.onload = () => res(r.result)
       r.onerror = rej
       r.readAsDataURL(file)
     })
-    return ImageFigure.fromSrc(src)
+    return ImageFigure.fromSrc(src, most)
   }
-  static async fromSrc(src) {
+  static async fromSrc(src, most = MAX_SIDE) {
     let [w, h] = await ImageFigure.natSize(src)
     // WebP, BMP ו־SVG הופכים ל־PNG (כדי שיעברו גם ל־Word); תמונה גדולה מאוד מוקטנת
     const odd = !/^data:image\/(png|jpe?g|gif)/.test(src)
-    if (w && h && (odd || (Math.max(w, h) > MAX_SIDE && !/^data:image\/gif/.test(src)))) {
-      const k = Math.min(1, MAX_SIDE / Math.max(w, h)),
+    if (w && h && (odd || (Math.max(w, h) > most && !/^data:image\/gif/.test(src)))) {
+      const k = Math.min(1, most / Math.max(w, h)),
         c = document.createElement('canvas')
       c.width = Math.round(w * k)
       c.height = Math.round(h * k)

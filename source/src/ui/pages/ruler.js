@@ -10,6 +10,7 @@ import { editorHooks } from '../../ctx/editor.js'
 import { el } from '../../util.js'
 import { colsActive } from '../../doc/sections.js'
 import { printLayoutOn } from './printlayout.js'
+import { SideRuler } from './sideruler.js'
 
 const MM = 96 / 25.4
 const INDENT_TYPES = new Set(['paragraph', 'heading'])
@@ -22,7 +23,9 @@ export const rulerOn = () => userPrefs.prefs?.ruler === true
 function selectedBlocks(state) {
   const { from, to, $from } = state.selection
   const out = []
-  state.doc.nodesBetween(from, Math.max(to, from + 1), (n, pos) => {
+  // סמן אחרי הבלוק האחרון (תמונה או טבלה בסוף המסמך) – אין אחריו כלום
+  const end = Math.min(Math.max(to, from + 1), state.doc.content.size)
+  state.doc.nodesBetween(from, end, (n, pos) => {
     if (n.isTextblock) {
       if (INDENT_TYPES.has(n.type.name)) out.push({ node: n, pos })
       return false
@@ -60,6 +63,7 @@ export class Ruler {
     this.el.append(this.track, this.tip, this.mirror)
     ws.editorPane.prepend(this.el)
     ws.editorPane.append(this.guide)
+    new SideRuler(ws, rulerOn)
     this.queued = false
     const later = () => this.queue()
     for (const e of ['selection', 'doc', 'meta', 'pagewrite', 'tab', 'tabs', 'ribbon']) events.on(e, later)

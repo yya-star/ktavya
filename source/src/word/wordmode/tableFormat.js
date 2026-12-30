@@ -71,12 +71,24 @@ export function tableFormats(tables = {}) {
     const mapped = Array.from(columns, (_, c) => nearest(columns, c))
     return {
       pre: resizeGrid(source.pre, mapped),
+      align: source.align,
+      borders: source.borders,
+      dir: source.dir,
+      indent: source.indent,
+      pad: source.pad,
+      fit: source.fit,
+      widths: source.widths && mapped.map(c => source.widths[c]),
       rows: Array.from(rows, (_, r) => {
         const original = source.rows[nearest(rows, r)]
         return {
           trPr: original.trPr,
           header: original.header,
+          size: original.size,
           fills: original.fills && mapped.map(c => original.fills[c]),
+          valigns: original.valigns && mapped.map(c => original.valigns[c]),
+          edges: original.edges && mapped.map(c => original.edges[c]),
+          pads: original.pads && mapped.map(c => original.pads[c]),
+          turns: original.turns && mapped.map(c => original.turns[c]),
           cells: mapped.map(c => original.cells[c])
         }
       })

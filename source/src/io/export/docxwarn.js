@@ -3,6 +3,7 @@
 // רק דברים שבאמת לא עוברים כמו שהם; לא אזהרות כלליות.
 import { TEMPLATES } from '../../doc/model.js'
 import { HINT_KEYS } from '../../doc/wordhints.js'
+import { decorOf, isOrnament } from '../../doc/pagedecor.js'
 
 /**
  * @param {import('prosemirror-model').Node} doc
@@ -37,6 +38,16 @@ export function docxRisks(doc, meta, modes = {}) {
   if (asFoot.length > 1)
     out.push(`ב־Word יש סדרת הערות שוליים אחת: ${asFoot.map(s => s.name).join(', ')} – ימוספרו יחד.`)
   if (asEnd.length > 1) out.push(`ב־Word יש סדרת הערות סיום אחת: ${asEnd.map(s => s.name).join(', ')} – ימוספרו יחד.`)
+  const perHeading = [...asFoot, ...asEnd].filter(s => /^h\d/.test(s.reset || ''))
+  if (perHeading.length)
+    out.push(
+      `ב־Word אין מספור הערות שמתחיל מחדש בכל כותרת: ${perHeading.map(s => s.name).join(', ')} – ימוספרו ברצף. אפשר לבחור "בכל מקטע".`
+    )
+  let floating = 0
+  doc.descendants(n => {
+    if (n.type.name === 'image' && n.attrs.cap && n.attrs.wrap === 'around') floating++
+  })
+  if (floating) out.push('כיתוב ממוספר של תמונה שהטקסט עוטף אותה נשמר ב־Word כטקסט חלופי, ולא יופיע ברשימת האיורים שם.')
   const H = meta.styles?.heading || {},
     cs = meta.layout?.chapterStart
   if (
@@ -61,6 +72,11 @@ export function docxRisks(doc, meta, modes = {}) {
   if (omitted.length) out.push('לא ייכללו בקובץ: ' + omitted.map(s => s.name).join(', ') + '.')
   if (sections && !printLayout && tpl !== 'regular' && !meta.leaflet)
     out.push('מעברי המקטע נשמרים, אבל ההגדרות שלהם לפי העימוד התורני לא עוברות.')
+  const P = meta.layout?.page || {}
+  if (P.pageNumFmt === 'daf' && P.pageNum && P.pageNum !== 'none')
+    out.push('מספור דף ועמוד (ב. ב:) יהיה ב־Word מספור רגיל באותיות; כשהקובץ חוזר לרושם הוא חוזר כמו שהיה.')
+  if (isOrnament(decorOf(meta).border?.style))
+    out.push('המסגרת המעוטרת של העמודים תהיה ב־Word קו כפול; כשהקובץ חוזר לרושם היא חוזרת כמו שהייתה.')
   // עיצוב פסקה שאין לו מקבילה ב־Word: נשמר בקובץ לרושם, ו־Word מציג קירוב (doc/wordhints.js)
   if (!meta.word) {
     const P = meta.styles?.para || {}

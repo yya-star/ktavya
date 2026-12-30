@@ -1,0 +1,77 @@
+{
+ "buttons": [
+  "OK",
+  "Cancel"
+ ],
+ "undoTitle": "Undo (Ctrl+Z)",
+ "menuNames": [],
+ "pairs": [
+  "Undo",
+  "Page background ▾",
+  "Text color: Dark red",
+  "é with acute",
+  "210×297 mm"
+ ],
+ "onButton": "Cancel",
+ "pane": "Body",
+ "untranslated": null,
+ "noFreeze": true,
+ "hebrewAgain": [
+  "אישור",
+  "ביטול"
+ ],
+ "enter": [
+  true,
+  "לדוגמה"
+ ],
+ "enterInSearch": true,
+ "esc": [
+  [
+   true,
+   true
+  ],
+  [
+   false,
+   true
+  ],
+  [
+   false,
+   false
+  ]
+ ],
+ "focus": {
+  "page_setup": [
+   true,
+   true,
+   0
+  ],
+  "save_type": [
+   true,
+   true,
+   0
+  ],
+  "shape_insert": [
+   true,
+   true,
+   0
+  ],
+  "list_bullet_new": [
+   true,
+   true,
+   0
+  ]
+ },
+ "bullets": [
+  "תבליט עגול",
+  "תבליט חלול",
+  "עיגול חלול"
+ ],
+ "keys": [
+  "Alt+↑",
+  "Ctrl+Shift+←",
+  "Ctrl+b"
+ ],
+ "measures": true,
+ "setCard": "rgb(255, 255, 255)",
+ "density": true
+}

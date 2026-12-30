@@ -2,6 +2,10 @@
 import { docState } from '../../../ctx/doc.js'
 import { moduleOn } from '../../../app/modules.js'
 import { def } from '../../../commands/registry.js'
+import { DECOR_ICONS } from '../../decoricons.js'
+import { REF_ICONS } from '../../reficons.js'
+import { PAGE_ICONS } from '../../pageicons.js'
+import { REVIEW_ICONS } from '../../reviewicons.js'
 
 // אותו חלון ואותן פעולות, עם תחום ברירת מחדל מפורש.
 def(
@@ -14,9 +18,48 @@ def(
 
 // הסרגל: לשוניות, קבוצות, כפתורים – עם אפשרות הסתרה וסידור
 
+// תמונה מסומנת (i_img), לפי הסדר של "עיצוב תמונה" ב־Word
+const PICTURE_ALIGN = ['image_align_right', 'image_align_center', 'image_align_left']
+const PICTURE_TURN = ['image_rotate_right', 'image_rotate_left', '-', 'image_flip_h', 'image_flip_v']
+const PICTURE_MORE = [
+  'object_edit',
+  '-',
+  'image_replace',
+  'image_save',
+  '-',
+  'image_compress',
+  'image_reset',
+  'image_reset_size'
+]
+
 // סידור הסרגל: מעט לשוניות, קבוצות ברורות, כל כפתור עם שם.
 // פעולות נדירות נמצאות בתפריטים נפתחים (▾) ובפלטת הפקודות (F2).
 const M = (menu, icon, items, big = true) => ({ menu, icon, items, big })
+const TOC_TEXT = {
+  ...M(
+    'הוספת טקסט',
+    REF_ICONS.level,
+    ['toc_level_1', 'toc_level_2', 'toc_level_3', 'toc_level_4', '-', 'toc_level_0'],
+    false
+  ),
+  named: true,
+  mid: 'ref_contents/הוספת טקסט'
+}
+const FREE_CAPTIONS = {
+  ...M('כיתוב חופשי', '', ['image_caption', 'figures_list'], false),
+  named: true,
+  mid: 'ref_fig/כיתוב חופשי'
+}
+export const NOTE_NUMBERS = {
+  ...M(
+    'מספור והמרה',
+    REF_ICONS.noteformat,
+    ['footnote_dialog', 'note_mark', '-', 'notes_to_end', 'notes_to_foot'],
+    false
+  ),
+  named: true,
+  mid: 'ref_notes/מספור'
+}
 export const RIBBON = [
   {
     id: 'file',
@@ -33,8 +76,16 @@ export const RIBBON = [
           'recent_files:big',
           'save:big',
           'save_as:lbl',
+          'save_type:lbl',
           M('ניהול חיבור', '▤', ['close_tab', 'exit_app'], false)
         ]
+      },
+      {
+        id: 'f_info',
+        displayOrder: 3,
+        compactPriority: 4,
+        name: 'מידע והגנה',
+        items: ['doc_props:big', 'doc_inspect:lbl', 'doc_final:lbl', 'doc_password:lbl', 'user_name:lbl']
       },
       {
         id: 'f_library',
@@ -56,12 +107,13 @@ export const RIBBON = [
         name: 'הדפסה וייצוא',
         items: [
           'print:big',
+          'print_options:lbl',
           'print_ways:lbl',
           'print_preview:lbl',
           M('בחירת הדפסה', '🖨', ['print_write_pages', 'print_book_pages'], false),
           'print_booklet:lbl',
           'export_docx:big',
-          M('ייצוא', '⇪', ['export_html', 'export_md', 'export_txt'])
+          M('ייצוא', '⇪', ['export_pdf', '-', 'export_rtf', 'export_html', 'export_md', 'export_txt'])
         ]
       },
       {
@@ -98,8 +150,30 @@ export const RIBBON = [
           '@color',
           '@highlight',
           'font_dialog',
-          M('רישיות', 'Aa', ['case_upper', 'case_lower', 'case_swap'], false),
-          M('עוד', '', ['format_copy', 'format_paste', '-', 'clear_format', 'clear_local', '-', 'mark_hidden'], false)
+          M(
+            'רישיות',
+            'Aa',
+            ['case_sentence', 'case_lower', 'case_upper', 'case_title', 'case_swap', '-', 'case_cycle'],
+            false
+          ),
+          M(
+            'עוד',
+            '',
+            [
+              'format_copy',
+              'format_paste',
+              '-',
+              'clear_format',
+              'clear_chars',
+              'clear_local',
+              '-',
+              'underline_double',
+              'caps_small',
+              'caps_all',
+              'mark_hidden'
+            ],
+            false
+          )
         ]
       },
       {
@@ -127,8 +201,13 @@ export const RIBBON = [
               'para_border_bottom',
               'para_border_top',
               'para_border_topbottom',
+              'para_border_right',
+              'para_border_left',
+              'para_border_between',
               '-',
-              'para_border_none'
+              'para_border_none',
+              '-',
+              'borders_dialog'
             ],
             false
           ),
@@ -176,7 +255,14 @@ export const RIBBON = [
       {
         id: 'h_edit',
         name: 'עריכה',
-        items: ['find:lbl', 'replace:lbl', { ...M('בחירה', '', ['select_all', 'select_style'], false), named: true }]
+        items: [
+          'find:lbl',
+          'replace:lbl',
+          {
+            ...M('בחירה', '', ['select_all', 'select_style', 'select_similar', '-', 'select_objects'], false),
+            named: true
+          }
+        ]
       },
       { id: 'h_notes', compactPriority: 3, name: 'ביאורים', items: ['@notes'] }
     ]
@@ -292,7 +378,13 @@ export const RIBBON = [
         ]
       },
       { id: 'i_obj', displayOrder: 2, compactPriority: 1, name: 'טבלאות', items: ['table_choose:big'] },
-      { id: 'i_pics', displayOrder: 3, compactPriority: 2, name: 'איורים', items: ['image:big'] },
+      {
+        id: 'i_pics',
+        displayOrder: 3,
+        compactPriority: 2,
+        name: 'איורים',
+        items: ['image:big', '@objectshapes', 'text_box:lbl', 'chart_insert:lbl', 'word_art:lbl']
+      },
       {
         id: 'i_refs',
         displayOrder: 4,
@@ -313,6 +405,7 @@ export const RIBBON = [
         name: 'טקסט',
         items: [
           'insert_datetime:lbl',
+          'insert_file:lbl',
           'hard_break:lbl',
           'tab:lbl',
           M(
@@ -335,17 +428,24 @@ export const RIBBON = [
           )
         ]
       },
-      { id: 'i_sym', displayOrder: 8, compactPriority: 8, name: 'סימנים', items: ['special_chars:big'] },
+      { id: 'i_sym', displayOrder: 8, compactPriority: 8, name: 'סימנים', items: ['@symbols', '@autotext'] },
       {
         id: 'i_img',
         displayOrder: 10,
         name: 'תמונה מסומנת',
         items: [
-          'image_props:lbl',
-          'image_crop:lbl',
+          '@piccolor',
+          '@picstyles',
           'image_caption:lbl',
+          'image_alt:lbl',
           'image_wrap:lbl',
-          M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false)
+          M('עיגון', '⚓', ['image_anchor_para', 'image_anchor_top', 'image_anchor_bottom'], false),
+          { ...M('יישור', 'cmd:image_align_center', PICTURE_ALIGN, false), named: true },
+          { ...M('סיבוב', 'cmd:image_rotate_right', PICTURE_TURN, false), named: true },
+          'image_crop:lbl',
+          'image_size:lbl',
+          'image_props:lbl',
+          { ...M('עוד', '', PICTURE_MORE, false), named: true }
         ]
       },
       {
@@ -406,7 +506,25 @@ export const RIBBON = [
         displayOrder: 7,
         compactPriority: 6,
         name: 'כותרת עליונה ותחתונה',
-        items: ['@pagenum', '@header', 'header_footer:lbl']
+        items: [
+          '@headerlooks',
+          '@footerlooks',
+          M('מספר עמוד', PAGE_ICONS.number, [
+            'pagenum_top',
+            'pagenum_top_outer',
+            '-',
+            'pagenum_bottom',
+            'pagenum_bottom_outer',
+            'pagenum_bottom_inner',
+            '-',
+            'page_field',
+            'page_of_field',
+            '-',
+            'pagenum_format',
+            'pagenum_remove'
+          ]),
+          'header_footer:lbl'
+        ]
       }
     ]
   },
@@ -420,7 +538,30 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 1,
         name: 'הגדרת עמוד',
-        items: ['@margins', 'page_setup:big', '@pagesize']
+        items: [
+          '@margins',
+          M('כיוון', PAGE_ICONS.portrait, ['orient_portrait', 'orient_landscape']),
+          '@papersize',
+          'page_setup:big',
+          {
+            ...M(
+              'מספרי שורות',
+              DECOR_ICONS.lines,
+              [
+                'line_numbers_none',
+                'line_numbers_cont',
+                'line_numbers_page',
+                'line_numbers_section',
+                '-',
+                'line_numbers_skip',
+                '-',
+                'line_numbers_options'
+              ],
+              false
+            ),
+            named: true
+          }
+        ]
       },
       {
         id: 'l_sections',
@@ -428,11 +569,24 @@ export const RIBBON = [
         compactPriority: 3,
         name: 'טורים ומקטעים',
         items: [
-          'columns_document:big',
-          'columns_align:big',
-          'section_break:lbl',
-          'column_break:lbl',
-          'section_edit:lbl'
+          M('טורים', PAGE_ICONS.columns2, ['doc_cols_1', 'doc_cols_2', 'doc_cols_3', '-', 'columns_document']),
+          {
+            ...M('מעברים', PAGE_ICONS.next, [
+              'page_break',
+              'column_break',
+              'hard_break',
+              '-',
+              'section_next',
+              'section_cont',
+              'section_even',
+              'section_odd',
+              '-',
+              'section_break',
+              'section_edit'
+            ]),
+            notes: true // הסבר מתחת לכל מעבר, כמו ב־Word
+          },
+          'columns_align:lbl'
         ]
       },
       {
@@ -482,12 +636,24 @@ export const RIBBON = [
     id: 'references',
     name: 'הפניות',
     groups: [
-      { id: 'ref_contents', name: 'תוכן עניינים', items: ['toc:big', 'toc_options:lbl'] },
-      { id: 'ref_notes', name: 'הערות וביאורים', items: ['@notes', 'note_prev', 'note_next', 'view_notes:lbl'] },
+      {
+        id: 'ref_contents',
+        name: 'תוכן עניינים',
+        items: ['toc:big', TOC_TEXT, 'toc_update:lbl', 'toc_options:lbl', 'toc_remove:lbl']
+      },
+      {
+        id: 'ref_notes',
+        name: 'הערות וביאורים',
+        items: ['@notes', 'note_prev', 'note_next', NOTE_NUMBERS, 'view_notes:lbl']
+      },
       { id: 'ref_cross', name: 'קישורים והפניות', items: ['xref:big', 'bookmarks:lbl', 'link:lbl'] },
-      { id: 'ref_fig', name: 'כיתובים ואיורים', items: ['image_caption:lbl', 'figures_list:lbl'] },
+      { id: 'ref_fig', name: 'כיתובים ואיורים', items: ['caption_add:big', 'figures_toc:lbl', FREE_CAPTIONS] },
       { id: 'ref_index', name: 'מפתח עניינים', items: ['index_mark:lbl', 'index_insert:lbl'] },
-      { id: 'ref_sources', name: 'ביבליוגרפיה', items: ['sources_list:big'] }
+      {
+        id: 'ref_sources',
+        name: 'ביבליוגרפיה',
+        items: ['cite_insert:big', 'sources_manage:lbl', 'bib_insert:lbl', 'sources_list:lbl']
+      }
     ]
   },
   {
@@ -635,7 +801,30 @@ export const RIBBON = [
         id: 'r_cmt',
         compactPriority: 2,
         name: 'הערות מגיה',
-        items: ['comment_add:big', 'comment_list:big', 'comment_delete:lbl']
+        items: [
+          'comment_add:big',
+          'comment_list:big',
+          'comment_prev:lbl',
+          'comment_next:lbl',
+          'comment_done:lbl',
+          M('מחיקת הערות', '⌫', ['comment_delete', '-', 'comment_delete_done', 'comment_delete_all'], false),
+          'comment_marks:lbl'
+        ]
+      },
+      {
+        id: 'r_proof',
+        compactPriority: 4,
+        name: 'הגהה',
+        items: [
+          'spellcheck:lbl',
+          M(
+            'שפת הגהה',
+            REVIEW_ICONS.language,
+            ['lang_he', 'lang_yi', 'lang_en', 'lang_none', '-', 'lang_clear'],
+            false
+          ),
+          'read_aloud:lbl'
+        ]
       },
       { id: 'r_author', compactPriority: 3, name: 'בירורים', items: ['query:big', 'queries:big'] },
       {
@@ -661,7 +850,14 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 1,
         name: 'מצב',
-        items: ['view_write:big', 'view_split:big', 'view_onpage:big', 'view_pages:big', 'view_notes:big']
+        items: [
+          'view_write:big',
+          'view_split:big',
+          'view_onpage:big',
+          'view_pages:big',
+          'read_mode:big',
+          'view_notes:big'
+        ]
       },
       {
         id: 'v_writelayout',
@@ -674,20 +870,36 @@ export const RIBBON = [
         displayOrder: 3,
         compactPriority: 2,
         name: 'חלוניות',
-        items: ['outline:big', 'selection_properties:big', 'styles_pane:big', 'view_ruler:big', 'focus_mode:big']
+        items: [
+          'outline:big',
+          'selection_properties:lbl',
+          'styles_pane:lbl',
+          'view_ruler:lbl',
+          'view_grid:lbl',
+          'focus_mode:lbl',
+          'full_screen:lbl'
+        ]
       },
       {
         id: 'v_zoom',
         displayOrder: 5,
         compactPriority: 3,
         name: 'זום',
-        items: ['zoom_out', 'zoom_in', 'zoom_fit']
+        items: [
+          'zoom_dialog:big',
+          'zoom_100:big',
+          'zoom_page:lbl',
+          'zoom_many:lbl',
+          'zoom_width:lbl',
+          M('עוד', '', ['zoom_text', 'zoom_fit', '-', 'zoom_in', 'zoom_out'], false)
+        ]
       },
       {
         id: 'v_navigation',
         displayOrder: 4,
         name: 'ניווט ופריסת תצוגה',
         items: [
+          'goto_page:lbl',
           {
             ...M(
               'עמודים',
@@ -695,18 +907,29 @@ export const RIBBON = [
               [
                 'page_prev',
                 'page_next',
-                'goto_page',
                 'nav_back',
                 '-',
                 'page_smaller',
                 'page_larger',
                 'fit_pages',
                 'spread',
-                'sync_page'
+                'sync_page',
+                '-',
+                'next_pane'
               ],
-              true
+              false
             ),
+            named: true,
             mid: 'v_zoom/עמודים'
+          },
+          {
+            ...M(
+              'סידור פרקים',
+              '',
+              ['heading_promote', 'heading_demote', '-', 'section_up', 'section_down', 'section_select'],
+              false
+            ),
+            named: true
           }
         ]
       },

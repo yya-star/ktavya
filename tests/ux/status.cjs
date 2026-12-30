@@ -12,7 +12,7 @@ async function run() {
   docState.tab = { meta }
   userPrefs.prefs = { uxNavigation: true, visualStatus: false }
   services.pageWrite = { active: true }
-  const stub = { printSource: { setAttribute() {} }, pages: {}, pwPages: 4, bookPages: 5 }
+  const stub = { printSource: { setAttribute() {} }, pages: {}, pwPages: 4, bookPages: 5, live: { printed: {} }, syncPages: StatusBar.prototype.syncPages }
   const refresh = () => StatusBar.prototype.syncPrintSource.call(stub)
   meta.settings.printLayout = true
   meta.settings.plPaginate = 'basic'

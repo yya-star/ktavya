@@ -1,0 +1,88 @@
+{
+ "writing": [
+  "ספר//הקדמה | /i/",
+  "ריק | ",
+  "ספר//פרק ראשון | /1/",
+  "ספר//פרק ראשון | /2/",
+  "/נספח/ | 3//",
+  "/נספח/ | //"
+ ],
+ "writingText": "i 1 3 4 i vi 1 vi 3 vi 4 vi",
+ "lines": {
+  "engine": "lines",
+  "pages": [
+   "ספר//הקדמה | /i/ | לאורך",
+   "ריק |  | לאורך",
+   "ספר//פרק ראשון | /1/ | לאורך",
+   "ספר//פרק ראשון | /2/ | לאורך",
+   "/נספח/ | 3// | לרוחב",
+   "/נספח/ | // | לאורך"
+  ],
+  "text": "i 1 3 4 i vi 1 vi 3 vi 4 vi"
+ },
+ "book": {
+  "engine": "book",
+  "same": true,
+  "text": "i 1 3 4 i vi 1 vi 3 vi 4 vi"
+ },
+ "why": [],
+ "wideText": "257 מ״מ",
+ "pageOf": [
+  2,
+  5
+ ],
+ "margins": [
+  "lines",
+  22,
+  60
+ ],
+ "chapter": [
+  "א.1",
+  "ב.5"
+ ],
+ "formats": {
+  "heb": "א ד כח",
+  "num": "1 4 28",
+  "dash": "- 1 - - 4 - - 28 -",
+  "roman": "i iv xxviii",
+  "ROMAN": "I IV XXVIII",
+  "abc": "a d bb",
+  "ABC": "A D BB",
+  "daf": "ב. ג: טו:",
+  "חדש": "א ד כח"
+ },
+ "plain": [
+  "i",
+  "ii"
+ ],
+ "edited": "/11/",
+ "undone": "/1/",
+ "inNote": "2",
+ "center": [
+  true,
+  true
+ ],
+ "bottom": [
+  true,
+  true
+ ],
+ "topAgain": [
+  0,
+  0
+ ],
+ "printed": {
+  "rules": [
+   "@page{size:210mm 297mm;margin:0}",
+   "@page ky-297-210{size:297mm 210mm;margin:0}"
+  ],
+  "pages": [
+   "רגיל",
+   "רגיל",
+   "רגיל",
+   "רגיל",
+   "ky-297-210",
+   "רגיל"
+  ]
+ },
+ "errors": 0
+}

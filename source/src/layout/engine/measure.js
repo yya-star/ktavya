@@ -1,9 +1,14 @@
 // מבנה הפריסה (geometry) ובניית הזרמים ומדידתם
-import { computeNumbering, listLabels, leadRange } from '../../editor/plugins.js'
+import { computeNumbering, leadRange } from '../../editor/plugins.js'
+import { tocEntries } from '../../doc/tocentries.js'
+import { collectIndex } from '../../doc/indexdata.js'
+import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { MM } from '../../util.js'
 import { measureCSS } from '../pagecss.js'
 import { decorateRule, ruleStyle } from '../../doc/notelook.js'
+import { borderJoins } from '../../doc/borderjoin.js'
 import { PT, makeSerializer } from './serialize.js'
+import { fitTabsIn } from '../tabfit.js'
 import { cacheGeo } from './lines.js'
 
 // ---------- מבנה הפריסה ----------
@@ -41,19 +46,13 @@ export async function measure(doc, meta, measureRoot) {
   for (const s of sections) for (const id of s.systems) secBySys.set(id, s)
   const sysMap = new Map(meta.systems.map(s => [s.id, s]))
   const num = computeNumbering(doc, meta)
-  // רשומות תוכן עניינים
-  const tocEntries = []
-  doc.forEach(n => {
-    if (n.type.name === 'heading') {
-      const pre = num.heads.get(n.attrs.id)
-      tocEntries.push({ id: n.attrs.id, level: n.attrs.level, text: (pre ? pre + ' ' : '') + n.textContent })
-    }
-  })
   const ctx = {
     meta,
     num,
     headings: [],
-    tocEntries,
+    tocEntries: tocEntries(doc, meta, num),
+    ixData: collectIndex(doc, meta),
+    joins: borderJoins(doc, meta),
     secOf: id => secBySys.get(id),
     sys: id => sysMap.get(id) || { markSize: 0.75 }
   }
@@ -98,10 +97,8 @@ export async function measure(doc, meta, measureRoot) {
   root.append(body)
   // תוויות רשימות
   const labels = listLabels(doc)
-  const lis = body.querySelectorAll('li')
-  lis.forEach((li, i) => {
-    if (labels[i]) li.dataset.label = labels[i].label
-  })
+  body.querySelectorAll('li').forEach((li, i) => dressItem(li, labels[i]))
+  fitTabsIn(body)
 
   function renderNote(id, sec, tag) {
     const node = nodeById.get(id)

@@ -5,10 +5,13 @@ import { ReplaceStep } from 'prosemirror-transform'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { isHistoryTransaction } from 'prosemirror-history'
 import { openingDrops } from '../doc/pagerules.js'
-import { newId, formatNumber, headingNumber, LIST_FORMATS, BULLETS, PARA_NUM_FORMATS } from '../util.js'
+import { newId, formatNumber, headingNumber, PARA_NUM_FORMATS } from '../util.js'
+import { itemAttrs, listLabels } from '../doc/listlabels.js'
 import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
 import { cssFont } from '../doc/schema.js'
+import { startOf } from '../doc/notenumbers.js'
+import { isShownOut } from './track/display.js'
 
 // ---------- מזהים יציבים ----------
 const ID_TYPES = new Set([
@@ -23,6 +26,7 @@ const ID_TYPES = new Set([
   'column_break',
   'index_block',
   'toc',
+  'bib_block',
   'image',
   'title_page',
   'note'
@@ -63,6 +67,11 @@ export const numKey = new PluginKey('numbering')
 export function computeNumbering(doc, meta) {
   const systems = new Map(meta.systems.map(s => [s.id, s]))
   const counters = {}
+  // המספר הבא במערכת; start – המספר הראשון, גם אחרי איפוס
+  const count = s => (counters[s.id] = (counters[s.id] ?? startOf(s) - 1) + 1)
+  const restart = when => {
+    for (const s of meta.systems) if (when(s.reset || '')) delete counters[s.id]
+  }
   const labels = new Map() // nid -> {mark, label, n, sys, parent}
   const heads = new Map() // bid -> prefix
   const order = [] // סדר ההערות במסמך
@@ -93,19 +102,21 @@ export function computeNumbering(doc, meta) {
         }
         for (const [id, st] of numbered) if (lv <= (st.numReset || 4)) pc[id] = 0
         // איפוס מספור הערות לפי כותרת
-        for (const s of meta.systems) {
-          if (s.reset && s.reset.startsWith('h') && lv <= +s.reset.slice(1)) counters[s.id] = 0
-        }
+        restart(r => r.startsWith('h') && lv <= +r.slice(1))
       }
+      if (child.type.name === 'section_break') restart(r => r === 'section')
+      if (isShownOut(child)) return // נמחק במעקב, בתצוגה בלי סימונים
       if (child.type.name === 'note') {
-        const s = systems.get(child.attrs.sys) || { markFmt: 'num', labelFmt: 'num' }
-        const n = (counters[child.attrs.sys] = (counters[child.attrs.sys] || 0) + 1)
+        const s = systems.get(child.attrs.sys) || { id: child.attrs.sys, markFmt: 'num', labelFmt: 'num' }
+        // הערה עם סימן משלה לא נספרת, כמו ב־Word
+        const { mark } = child.attrs,
+          n = mark ? counters[s.id] || 0 : count(s)
         labels.set(child.attrs.id, {
           n,
           sys: child.attrs.sys,
           parent: parentNote,
-          mark: formatNumber(s.markFmt, n, s.prefix, s.suffix),
-          label: formatNumber(s.labelFmt || s.markFmt, n, s.prefix, s.suffix)
+          mark: mark || formatNumber(s.markFmt, n, s.prefix, s.suffix),
+          label: mark || formatNumber(s.labelFmt || s.markFmt, n, s.prefix, s.suffix)
         })
         order.push(child.attrs.id)
         walk(child, child.attrs.id)
@@ -131,46 +142,6 @@ export function computeNumbering(doc, meta) {
   }
   walk(doc, null)
   return { labels, heads, order, paras, drops: openingDrops(doc, meta) }
-}
-
-// תוויות לרשימות (לפי מיקום)
-export function listLabels(doc) {
-  const out = []
-  const lastByKind = {}
-  function walkList(node, pos, depth) {
-    if (node.type.name === 'ordered_list') {
-      let n =
-        node.attrs.cont && lastByKind[node.attrs.kind + depth]
-          ? lastByKind[node.attrs.kind + depth] + 1
-          : node.attrs.order || 1
-      const f = LIST_FORMATS[node.attrs.kind] || LIST_FORMATS.decimal
-      node.forEach((item, off) => {
-        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: f(n) })
-        lastByKind[node.attrs.kind + depth] = n
-        n++
-        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
-      })
-      return
-    }
-    if (node.type.name === 'bullet_list') {
-      node.forEach((item, off) => {
-        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: BULLETS[depth % BULLETS.length] })
-        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
-      })
-      return
-    }
-    if (
-      node.type.name === 'blockquote' ||
-      node.type.name === 'table' ||
-      node.type.name === 'table_row' ||
-      node.type.name === 'table_cell' ||
-      node.type.name === 'table_header'
-    ) {
-      node.forEach((c, off) => walkList(c, pos + 1 + off, depth))
-    }
-  }
-  doc.forEach((c, off) => walkList(c, off, 0))
-  return out
 }
 
 // טווח המילים הפותחות של פסקה (בתוך התוכן)
@@ -290,8 +261,7 @@ export function simpleTextChange(tr) {
 
 function buildDecos(doc, meta, num) {
   const decos = []
-  const lists = listLabels(doc)
-  for (const l of lists) decos.push(Decoration.node(l.pos, l.pos + l.size, { 'data-label': l.label }))
+  for (const item of listLabels(doc)) decos.push(Decoration.node(item.pos, item.pos + item.size, itemAttrs(item)))
   doc.descendants((node, pos) => {
     if (node.type.name === 'heading') {
       const pre = num.heads.get(node.attrs.id),

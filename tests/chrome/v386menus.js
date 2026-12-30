@@ -100,9 +100,11 @@ const pic = N.image.create({ id: 'menu-image', src: canvas.toDataURL(), width: 2
 v.dispatch(v.state.tr.insert(v.state.doc.content.size, [table, pic]))
 await wait()
 ctx(v.dom.querySelector('td'))
+// הוספת שורה ועמודה בתת־תפריט "הוספה", כמו ב־Word
+;[...root().querySelectorAll('.mi')].find(r => r.textContent.trim() === 'הוספה ◂')?.click()
 o.table =
-  !!row('table_row') &&
-  !!row('table_col') &&
+  !!q('.msub [data-cmd=table_row]') &&
+  !!q('.msub [data-cmd=table_col]') &&
   ![...root().querySelectorAll('.mi')].some(r => r.textContent.trim() === 'הוספת ביאור ◂')
 closeMenu()
 ctx(v.dom.querySelector('figure.img-ed'))

@@ -18,8 +18,13 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { refreshNoteLabels } from '../plugins.js'
+import { sentencePlugin } from '../sentenceselect.js'
 import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
+import { clipboardProps } from '../clipattrs.js'
+import { isFinal, refusesEdit } from '../finaldoc.js'
+import { trackComposePlugin } from '../track/compose.js'
+import { noteEdit, tracked } from '../track/dispatch.js'
 
 export function closeNote(nv, opts = {}) {
   if (!nv) return
@@ -352,11 +357,14 @@ export class NoteView {
         plugins: [
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
           fixedFormatPlugin,
-          bracketLivePlugin
+          bracketLivePlugin,
+          sentencePlugin,
+          trackComposePlugin
         ]
       }),
       dispatchTransaction: this.dispatchInner.bind(this),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
+      editable: () => !isFinal(),
       attributes: {
         class: 'note-editor ky-doc' + (s.smartIndent ? ' smart-indent' : ''),
         style: 'text-align-last:' + (s.lastCenter ? 'center' : 'auto'),
@@ -384,6 +392,7 @@ export class NoteView {
           return false
         }
       },
+      ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
       transformPastedHTML: html => editorHooks.transformPastedHTML(html)
@@ -442,10 +451,12 @@ export class NoteView {
     events.emit('noteClose', this)
   }
   dispatchInner(tr) {
+    if (refusesEdit(tr)) return
+    if (!tr.getMeta('fromOutside')) tr = tracked(this.innerView.state, tr)
     const { state, transactions } = this.innerView.state.applyTransaction(tr)
     this.innerView.updateState(state)
     if (!tr.getMeta('fromOutside')) {
-      const outerTr = this.outerView.state.tr
+      const outerTr = noteEdit(this.outerView, tr)
       const offsetMap = StepMap.offset(this.getPos() + 1)
       for (const t of transactions) for (const step of t.steps) outerTr.step(step.map(offsetMap))
       if (outerTr.docChanged) this.outerView.dispatch(outerTr)
@@ -482,7 +493,12 @@ export class NoteView {
   }
 }
 
+const ARROWS = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 export function keyName(k) {
   if (!k) return ''
-  return k.replace('Mod-', 'Ctrl+').replace('Shift-', 'Shift+').replace('Alt-', 'Alt+')
+  return k
+    .replace('Mod-', 'Ctrl+')
+    .replace('Shift-', 'Shift+')
+    .replace('Alt-', 'Alt+')
+    .replace(/Arrow\w+$/, a => ARROWS[a] || a)
 }

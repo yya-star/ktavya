@@ -12,6 +12,7 @@ import { events } from '../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../dialogs/mylayouts.js'
 import { templateName } from '../../doc/mylayout.js'
 import { layoutDocument } from '../../layout/layout.js'
+import { dressBook, numberBook } from '../../layout/decor/book.js'
 import { TextSelection } from 'prosemirror-state'
 import { openNoteById, closeNote } from '../../editor/notes.js'
 import { setBottomColumns, templateList } from '../../doc/model.js'
@@ -21,6 +22,7 @@ import { menu } from '../dom.js'
 import { OnPage, onPageActive } from './onpage.js'
 import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages, BASIC_TPL, BASIC_TPL_NAME, plBasic } from './printlayout.js'
 import { printBook } from './printbook.js'
+import { printedDisplay } from '../../editor/track/display.js'
 import { PrintPane, plPaneSheets } from './printpane.js'
 import { alignBookPages, bookAlignBody } from './bookalign.js'
 import { nearScreen, mountPages, drawNear, drawAll } from './linepages.js'
@@ -317,6 +319,14 @@ export function createPageView(pane) {
     laidDoc: null,
     lastBlock: Infinity
   }
+  // העימוד נמשך כמה פעימות, וההגדרות משתנות במקומן (גם בביטול). הוא עובד על עותק, כדי שלא יראה חצי שינוי.
+  // כל עוד לא השתנה דבר זה אותו עותק
+  let settled = { json: '', meta: null }
+  function settledMeta(meta) {
+    const json = JSON.stringify(meta)
+    if (json !== settled.json) settled = { json, meta: JSON.parse(json) }
+    return settled.meta
+  }
   function sizeShells() {
     sheets.zoom = state.zoom
     for (const shell of wrap.querySelectorAll(':scope > .sheet-shell')) {
@@ -330,8 +340,10 @@ export function createPageView(pane) {
   }
   // רוחב העמודים בזום 1; 16 – הרווח בין עמודים זה לצד זה
   const pagesWidth = zoom => {
-    const n = userPrefs.prefs.spread ? 2 : 1
-    return docState.meta.layout.page.w * MM * zoom * n + 16 * (n - 1)
+    const n = userPrefs.prefs.spread ? 2 : 1,
+      // מקטע לרוחב רחב משאר העמודים
+      widest = Math.max(0, ...(state.result?.els || []).map(p => parseFloat(p.style.width) || 0))
+    return Math.max(docState.meta.layout.page.w * MM, widest) * zoom * n + 16 * (n - 1)
   }
   // מה שמסביב לעמודים: הריפוד של .pages-wrap, פס הגלילה והמסגרת
   const aroundPages = () => {
@@ -346,7 +358,7 @@ export function createPageView(pane) {
   }
   // fit – הזום עוקב אחרי רוחב החלונית (גם כשמגדילים או מקטינים אותה); הגדלה או הקטנה ידנית מבטלות את המעקב
   function setZoom(z, fit = false) {
-    const next = Math.max(0.1, Math.min(2.5, Math.round(z * 100) / 100))
+    const next = Math.max(0.1, Math.min(5, Math.round(z * 100) / 100))
     if (next !== state.zoom) events.emit('preview-zoom', next)
     state.zoom = next
     zoomV.textContent = Math.round(state.zoom * 100) + '%'
@@ -453,7 +465,7 @@ export function createPageView(pane) {
       const output = document.createElement('div')
       // עימוד חלקי – רק עד העמוד שעל המסך. רענון בלחיצה, הדפסה ויישור (force) – תמיד הכל
       const until = force === true ? null : paneUntil(doc)
-      const r = await layoutDocument(doc, meta, measureRoot, output, {
+      const r = await layoutDocument(doc, settledMeta(meta), measureRoot, output, {
         until,
         converge: scopeMode() !== 'all' && (force !== true || userPrefs.prefs.fullPrintLayout === false),
         stale: () => docState.tab !== tab || docState.view.state.doc !== doc,
@@ -475,6 +487,7 @@ export function createPageView(pane) {
         measureRoot.append(output)
         try {
           alignBookPages(output, meta)
+          numberBook(r, doc, meta, measureRoot)
         } finally {
           output.remove()
         }
@@ -527,10 +540,10 @@ export function createPageView(pane) {
       state.total = r.pages.length + tail.length
       state.laidDoc = doc
       state.lastBlock = r.partial ? lastBlockOn(doc, r.pages.at(-1)) : Infinity
+      state.result = r
       // מידת העמוד יכולה להשתנות (תבנית, חיבור אחר) – ההתאמה לרוחב מחושבת מחדש
       if (userPrefs.prefs.pageFit) fitWidth()
       else sizeShells()
-      state.result = r
       const n = state.total
       pageInput.max = n
       pageInput.value = Math.min(n, Math.max(1, pageInput.valueAsNumber || 1))
@@ -644,6 +657,10 @@ export function createPageView(pane) {
     const now = refreshMode() === 'change' || (refreshMode() === 'auto' && state.quick && linesEngineOn())
     return onPageActive() || (kind === 'doc' && now) ? fast() : slow()
   }
+  // רק הרקע של העמודים השתנה: מציירים אותו על העמודים שכבר מוצגים
+  events.on('decor', () => {
+    if (state.result && !state.running) dressBook(state.result, state.laidDoc, docState.meta, measureRoot)
+  })
   // שמירה לקובץ (לא טיוטה – אחריה החיבור עדיין "לא נשמר")
   events.on('saved', () => {
     if (refreshMode() === 'save' && docState.tab && !docState.tab.dirty && refresh.classList.contains('stale')) run()
@@ -826,7 +843,7 @@ export function createPageView(pane) {
       !userPrefs.prefs.pageFit && pane.offsetWidth >= parseFloat(pane.style.getPropertyValue('--pages-hug')) - 1,
     gotoPage,
     currentPage,
-    print: opts => printBook(state, wrap, run, opts),
+    print: opts => printedDisplay(() => printBook(state, wrap, run, opts)),
     state,
     wrap,
     measureRoot,

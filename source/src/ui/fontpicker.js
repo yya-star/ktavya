@@ -12,7 +12,7 @@ const SAMPLE = 'אבגד הוזח טיכל'
 let open = null
 const recent = []
 const richPicker = select =>
-  select.matches('body.office-active .ribbon [data-k=font], .office-font select[data-font-picker]')
+  select.matches('body.office-active :is(.ribbon, .minibar) [data-k=font], .office-font select[data-font-picker]')
 
 export function rememberFont(v) {
   if (!v) return
@@ -37,7 +37,7 @@ export function showFontPicker(select) {
   close()
   const office = richPicker(select)
   const returnFocus = () => {
-    if (office && select.closest('.ribbon')) docState.activeView()?.focus()
+    if (office && select.closest('.ribbon, .minibar')) docState.activeView()?.focus()
     else select.focus()
   }
   const box = el('div', { class: 'fp-box', role: 'listbox', 'aria-label': 'גופנים' })
@@ -99,7 +99,7 @@ export function showFontPicker(select) {
   )
   const pick = v => {
     close()
-    if (office && select.closest('.ribbon')) rememberFont(v)
+    if (office && select.closest('.ribbon, .minibar')) rememberFont(v)
     if (select.value !== v || (office && (!v || select.closest('.office-font')))) {
       select.value = v
       select.dispatchEvent(new Event('change', { bubbles: true }))

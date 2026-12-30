@@ -8,7 +8,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { dialog } from '../dom.js'
 import { fontSelect, canQueryLocal, queryLocal, systemFonts } from '../../doc/fonts.js'
-import { setMarkAttr, removeMarkType } from '../../commands.js'
+import { firstMarks, setMarkAttr, removeMarkType } from '../../commands.js'
 import { schema } from '../../doc/schema.js'
 import { UNDERLINES } from '../../doc/runfx.js'
 import { textColors } from '../textcolors.js'
@@ -16,19 +16,10 @@ import { rememberFont } from '../fontpicker.js'
 import { innerTabs } from './innertabs.js'
 import { selectedFont, selectedText } from '../fontselection.js'
 import { row } from './controls.js'
+import { textFxFields } from './fontfx.js'
+import { fontDefaultDialog } from './fontdefault.js'
 
 const M = schema.marks
-function marksAtSelection(state) {
-  const { from, to, empty, $from } = state.selection
-  if (state.storedMarks) return state.storedMarks
-  if (empty) return $from.marks()
-  let ms = null
-  state.doc.nodesBetween(from, to, n => {
-    if (ms) return false
-    if (n.isText) ms = n.marks
-  })
-  return ms || $from.marks()
-}
 const select = (opts, val) => {
   const s = el('select', {})
   for (const [k, n] of opts) s.append(el('option', { value: k }, n))
@@ -38,7 +29,7 @@ const select = (opts, val) => {
 
 export function fontDialog() {
   const view = docState.activeView(),
-    ms = marksAtSelection(view.state)
+    ms = firstMarks(view.state)
   const has = t => ms.find(m => m.type === M[t])
   const u = has('underline'),
     st = has('strike'),
@@ -176,6 +167,8 @@ export function fontDialog() {
     preview()
   })
 
+  const fx = textFxFields(ms, () => preview())
+
   const fallback = 'בְּרֵאשִׁית בָּרָא – אבגדהוזחטיכלמנסעפצקרשת Abc 123'
   const sample = el('span', {}, office ? selectedText(view.state, fallback) : fallback)
   let color = current?.mixedColor ? null : has('color')?.attrs.color || ''
@@ -251,6 +244,7 @@ export function fontDialog() {
   )
   function preview() {
     const s = sample.style
+    s.cssText = fx.css()
     if (office) {
       s.color = color || '#192737'
       if (/^#[a-f0-9]{6}$/i.test(color)) customColor.value = color
@@ -345,9 +339,19 @@ export function fontDialog() {
       if (caps.value === 'none') removeMarkType(M.caps)
       else setMarkAttr(M.caps, { kind: caps.value })
     }
+    fx.apply()
     if (dirty.has('hidden') && hidden.checked && !document.body.classList.contains('show-marks'))
       services.toast('הטקסט הוסתר. כדי לראות אותו בעורך: הצגת סימני עיצוב (¶)')
     docState.activeView().focus()
+  }
+
+  // הגופן, הגודל והצבע שמוצגים בחלון נעשים הסגנון הרגיל; שאר השדות הם של הבחירה בלבד
+  function setDefault() {
+    const st = docState.meta.styles.para[docState.meta.settings.defaultStyle || 'body']
+    fontDefaultDialog({ font: fam.value || st.font, size: +size.value || st.size, color: color ?? undefined }, () =>
+      close()
+    )
+    return false
   }
 
   const sec = t => el('h4', { class: 'frm-sec' }, t)
@@ -370,6 +374,7 @@ export function fontDialog() {
     ...row('קו תחתון', uKind),
     ...colorRow,
     ...row('קו חוצה', strike),
+    ...fx.rows,
     ...row(
       'טקסט מוסתר',
       el(
@@ -403,10 +408,14 @@ export function fontDialog() {
         ['מתקדם', advanced]
       ])
     : el('div', { class: 'frm' }, ...basic, ...advanced)
-  dialog({
+  const { close } = dialog({
     title: 'גופן',
     size: office ? 'mid office-font' : 'small',
     body: el('div', {}, form, more, prev),
-    buttons: [{ label: 'החלה על הבחירה', cls: 'pri', click: apply }, { label: 'ביטול' }]
+    buttons: [
+      { label: 'החלה על הבחירה', cls: 'pri', click: apply },
+      { label: 'קביעה כברירת מחדל…', click: setDefault },
+      { label: 'ביטול' }
+    ]
   })
 }

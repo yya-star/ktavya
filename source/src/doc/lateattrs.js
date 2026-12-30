@@ -1,0 +1,48 @@
+// @ts-check
+// מאפיינים שנוספו לסכמה אחרי שכבר נשמרו קבצים. כל עוד המאפיין בערך ברירת המחדל הוא לא נכתב לקובץ ולא נכנס
+// לחתימות של מסמך Word. כך פסקה שלא נערכה נשארת זהה למקור, וגרסה קודמת של רושם פותחת קובץ שלא השתמש בחידוש.
+// שימוש בסכמה:  attrs: { ...existing, ...late('image', { rot: { default: 0 } }) }
+
+/** @type {Map<string, Map<string, any>>} */
+const registry = new Map()
+
+/** רישום מאפיינים חדשים של צומת (או כמה צמתים) או של סימן; מחזיר אותם לשילוב בסכמה
+ * @template {Record<string, {default: any}>} T
+ * @param {string | string[]} types @param {T} attrs @returns {T} */
+export function late(types, attrs) {
+  for (const type of [types].flat()) {
+    const known = registry.get(type) || new Map()
+    for (const [name, spec] of Object.entries(attrs)) known.set(name, spec.default)
+    registry.set(type, known)
+  }
+  return attrs
+}
+
+/** המאפיינים בלי חידושים שלא נעשה בהם שימוש
+ * @param {string} type @param {any} attrs */
+export function slimAttrs(type, attrs) {
+  const known = registry.get(type)
+  if (!known || !attrs) return attrs
+  /** @type {Record<string, any>} */
+  const out = {}
+  for (const name in attrs) if (!known.has(name) || known.get(name) !== attrs[name]) out[name] = attrs[name]
+  return out
+}
+
+/** צומת או סימן בצורת JSON, על כל תוכנו. json – תוצאה חדשה של toJSON, והיא מתוקנת במקומה: החיבור כולו עובר כאן בכל
+ * שמירה של הטיוטה @param {any} json @returns {any} */
+export function slimJSON(json) {
+  if (Array.isArray(json)) {
+    for (const part of json) slimJSON(part)
+    return json
+  }
+  if (!json || typeof json !== 'object' || !json.type) return json
+  if (json.attrs) {
+    json.attrs = slimAttrs(json.type, json.attrs)
+    // לצומת שכל המאפיינים שלו חדשים לא היה קודם שדה attrs
+    if (!Object.keys(json.attrs).length) delete json.attrs
+  }
+  if (json.content) slimJSON(json.content)
+  if (json.marks) slimJSON(json.marks)
+  return json
+}

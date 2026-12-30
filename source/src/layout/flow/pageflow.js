@@ -5,6 +5,7 @@ import { geometry, pageLabel, pageNumText } from '../layout.js'
 import { elem, px } from './stream.js'
 import { MM } from '../../util.js'
 import { hfFontStyle } from '../../doc/headers.js'
+import { bookFoot, bookHead } from '../../doc/hfedges.js'
 import { ruleStyle, toraniRuleStyle, sideConf, sideIsLeft } from '../../doc/notelook.js'
 
 export class PageFlow {
@@ -84,7 +85,7 @@ export class PageFlow {
       const h = elem('div', 'phead' + (P.headerRule ? ' rule' : ''))
       h.append(elem('span', '', P.headerText && !['title', 'auto'].includes(P.headerText) ? P.headerText : meta.title))
       Object.assign(h.style, {
-        top: px(Math.max(2, geom.top - (P.headerGap ?? 9) * MM)),
+        top: px(Math.max(2, bookHead(P, geom.top, MM))),
         right: px(geom.mR),
         width: px(geom.cw),
         ...hfFontStyle(P)
@@ -93,7 +94,7 @@ export class PageFlow {
     }
     if (P.pageNum && P.pageNum !== 'none') {
       const pageNo = elem('div', 'pnum', pageNumText(meta, this.pageIndex - 1))
-      pageNo.style[P.pageNum.startsWith('top') ? 'top' : 'bottom'] = px((P.footerGap ?? 3.5) * MM)
+      pageNo.style[P.pageNum.startsWith('top') ? 'top' : 'bottom'] = px(bookFoot(P) * MM)
       if (P.pageNum.includes('outer')) pageNo.style[geom.spineRight ? 'left' : 'right'] = px(geom.mL)
       else if (P.pageNum.includes('inner'))
         pageNo.style[geom.spineRight ? 'right' : 'left'] = px(geom.spineRight ? geom.mR : geom.mL)

@@ -1,5 +1,5 @@
 import { docState } from '../../ctx/doc.js'
-import { PAGE_SIZES } from '../../doc/model.js'
+import { sizeName } from '../../doc/papersizes.js'
 import { pageSizeLimit } from '../../word/wordmode/pageSize.js'
 import { el } from '../../util.js'
 import { row, sel, box, hint, stop } from './actionForm.js'
@@ -19,11 +19,9 @@ export function editPageSize(m, changed) {
     )
       return stop('העמוד קטן מדי ביחס לשוליים.')
     if (a === p.w && b === p.h) return true
-    const size =
-      Object.entries(PAGE_SIZES).find(([, dims]) => dims[0] === a && dims[1] === b)?.[0] || a + '×' + b + ' מ״מ'
     if (m.word && [a, b].some(value => value < 70 || value > 600))
       return stop('במצב Word המידות הנתמכות הן 70 עד 600 מ״מ.')
-    Object.assign(p, { w: a, h: b, size })
+    Object.assign(p, { w: a, h: b, size: sizeName(a, b) })
     if (m.word) m.word.resizePage = true
     changed()
     return true

@@ -32,6 +32,7 @@
   direction: ltr;
 }
 .menu .mi-icon {
+  white-space: nowrap; /* סימן של שני תווים (← →) נשאר בשורה אחת */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -814,7 +815,7 @@ body.focus .side-resizer {
   grid-column: 1 / -1;
   margin: 8px 0 0;
   font-size: 12.5px;
-  color: var(--accent, #8a5a1c);
+  color: var(--acc);
   border-bottom: 1px solid var(--line);
   padding-bottom: 2px;
 }
@@ -880,7 +881,7 @@ body.focus .side-resizer {
   max-width: none;
   width: var(--pw-w);
   box-sizing: border-box;
-  padding: var(--pw-top) var(--pw-in) 0 var(--pw-out);
+  padding: var(--pw-top0, var(--pw-top)) var(--pw-in) 0 var(--pw-out);
   min-height: 0;
   margin: 18px auto 40px;
   position: relative;
@@ -890,7 +891,7 @@ body.focus .side-resizer {
   margin: 12px auto 30px;
 }
 .compact-ribbon .split .paper.pw-on {
-  padding-top: var(--pw-top);
+  padding-top: var(--pw-top0, var(--pw-top));
 }
 /* בתצוגת "כתיבה ועימוד" עם סרגל קומפקטי השוליים העליונים של הדף נדרסו ל־20px – הכותרת הרצה עלתה על הטקסט ומספר העמוד עלה */
 .pages-handle.hidden {

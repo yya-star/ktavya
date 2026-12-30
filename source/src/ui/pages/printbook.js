@@ -2,6 +2,7 @@ import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { printRoot } from './pdfprint.js'
+import { paperOf, paperRules } from './papersize.js'
 
 // הדפסה: אותו חישוב עימוד, ללא זום
 // opts (הפקה לדפוס): bleed – גלישה במ״מ, marks – סימני חיתוך ופרטי עמוד בשוליים, from/to – טווח עמודים
@@ -49,7 +50,7 @@ export async function printBook(state, wrap, run, opts = {}) {
     off = bleed + slug
   const W = P.w + 2 * off,
     H = P.h + 2 * off
-  const st = el('style', {}, opts.into ? '' : `@page{size:${W}mm ${H}mm;margin:0}`)
+  const st = el('style', {})
   root.append(st)
   const pages = []
   for (const n of wrap.children) {
@@ -66,21 +67,34 @@ export async function printBook(state, wrap, run, opts = {}) {
     services.toast('ההפקה נעצרה כי מספר העמודים אינו תואם לעימוד.')
     return
   }
-  pages.slice(from - 1, to).forEach((src, k) => {
-    const c = src.cloneNode(true)
+  const chosen = pages.slice(from - 1, to),
+    papers = paperRules(
+      chosen.map(src => paperOf(src, P)),
+      P,
+      2 * off
+    )
+  if (!opts.into) st.textContent = papers.css
+  chosen.forEach((src, k) => {
+    const c = src.cloneNode(true),
+      paper = paperOf(src, P),
+      W = paper.w + 2 * off,
+      H = paper.h + 2 * off
     c.style.transform = ''
     c.querySelectorAll('.page-num-tag,.lm-mark,.op-layer').forEach(x => x.remove())
     c.classList.remove('flash')
     if (!off) {
       // Printer drivers round page sizes to whole points. Leave the final
       // millimetre to the driver; all content coordinates remain unchanged.
-      c.style.height = P.h - 1.5 + 'mm'
+      c.style.height = paper.h - 1.5 + 'mm'
       c.style.overflow = 'visible'
+      papers.name(c, paper)
       root.append(c)
       return
     }
     // גיליון לדפוס: העמוד במרכז, גלישה סביבו, וסימני חיתוך מחוץ לגלישה
     const sheet = el('div', { class: 'press-sheet', style: { width: W + 'mm', height: H - 1.5 + 'mm' } })
+    papers.name(sheet, paper)
+    sheet.style.setProperty('--bleed', bleed + 'mm') // צבע העמוד נמשך עד קצה הגלישה
     Object.assign(c.style, {
       position: 'absolute',
       top: off + 'mm',
@@ -100,8 +114,8 @@ export async function printBook(state, wrap, run, opts = {}) {
             style: { left: x + 'mm', top: y + 'mm', width: w + 'mm', height: h + 'mm' }
           })
         )
-      for (const x of [off, off + P.w])
-        for (const y of [off, off + P.h]) {
+      for (const x of [off, off + paper.w])
+        for (const y of [off, off + paper.h]) {
           const sx = x === off ? -1 : 1,
             sy = y === off ? -1 : 1
           line(sx < 0 ? x - gap - L : x + gap, y, L, 0) // אופקי
@@ -111,7 +125,7 @@ export async function printBook(state, wrap, run, opts = {}) {
         el(
           'div',
           { class: 'press-info', style: { top: slug / 2 - 1.5 + 'mm', right: off + 'mm' } },
-          `${docState.meta.title || ''} · עמוד ${from + k} · ${P.w}×${P.h} מ״מ${bleed ? ' · גלישה ' + bleed + ' מ״מ' : ''}`
+          `${docState.meta.title || ''} · עמוד ${from + k} · ${paper.w}×${paper.h} מ״מ${bleed ? ' · גלישה ' + bleed + ' מ״מ' : ''}`
         )
       )
     }

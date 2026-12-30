@@ -1,10 +1,12 @@
 // מדידה: כל פסקה הופכת לשורות עם גובה, ומכאן החלוקה לעמודים היא חשבון בלבד.
 // הדפדפן נשאל רק על סגנונות (פעם אחת לכל סגנון), על גובה של צירופי סגנונות בשורה, ועל ספרות ולועזית
 import { lengthInDoc } from '../../doc/spacing.js'
+import { textLines } from '../decor/linecount.js'
 import { make } from './content.js'
 import { Style } from './widths.js'
 import { notSupported } from './support.js'
-import { wrapped, readRows } from './blocks.js'
+import { wrapped, readRows, hasLabel, labelLook, labelIndent } from './blocks.js'
+import { fitTabs } from '../tabfit.js'
 import { shapedLines, figureBox, capBox } from './shape.js'
 
 // הדפדפן מעגל רוחב ל־1/64 פיקסל
@@ -19,8 +21,10 @@ const EVEN_LINE = 0.5, // ועוד מחיר קבוע לשורה, כדי שפסק
   EVEN_JOINED = 4, // שבירה בלי רווח, אחרי מקף: כמו שורה שהרווחים בה גדלו פי שלושה
   // שורה בלי רווחים שאינה האחרונה (מילה אחת, או מילים שמחוברות במקף) לא יכולה להתיישר: רק כשאין שבירה אחרת
   EVEN_LONE = 1e6
-const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
+const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'capno', 'cite', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
 const SPACE = /[ \t\n\r]/
+/** מקף אופציונלי: לא נראה באמצע השורה, ובסופה מצויר מקף. הרוחב של המקף הזה הוא hyphen של הקטע */
+export const SOFT_HYPHEN = '\u00ad'
 /** הרווח שבין שני קטעים כשהרווחים שונו (scale). בקטע עם מרווחים משלו הרווח נשאר כמו שהוא */
 export const spaceAfter = (s, next, scale) => (scale === 1 || s.fixed || next?.fixed ? s.sp : s.sp * scale)
 /** כמה להוריד מכל רווח בציור. בשורה מיושרת רווח גדול יותר נוצר מהיישור, ורק שורה אחרונה צריכה אותו במפורש
@@ -82,9 +86,12 @@ export class Measure {
       }
     }
     const flowing = blocks.filter(b => !b.solid)
+    this.fitTabs(flowing)
     for (const b of flowing) this.scan(b)
     this.readStyles()
     for (const b of flowing) {
+      const { label } = b.style
+      if (label) b.style = { ...b.style, indent: b.style.indent + labelIndent(label, b.wrap) }
       if (b.shape?.figure) figureBox(this, b)
       if (b.shape?.cap) capBox(this, b)
       this.segment(b)
@@ -107,6 +114,19 @@ export class Measure {
     }
   }
 
+  /** פסקאות עם טאבים: הרוחב של כל טאב נקבע כשהפסקה עומדת בטור, ומכאן הוא רכיב ברוחב קבוע */
+  fitTabs(blocks) {
+    const tabbed = blocks.filter(b => b.el.classList.contains('tabfit'))
+    const pieces = tabbed.map(b => {
+      const piece = make('div', 'flow-piece')
+      piece.append(wrapped(b.wrap || [], b.el))
+      this.host.append(piece)
+      return piece
+    })
+    fitTabs(tabbed.map(b => b.el))
+    for (const p of pieces) p.remove()
+  }
+
   // המרווח שמעל הבלוק ומתחתיו. העוטף שהוא פותח או סוגר (רשימה, ציטוט) רק משלים את המרווח שלו, כמו שוליים מתלכדים
   margins(b, top, bottom, wraps = []) {
     const wrap = b.wrap || []
@@ -119,7 +139,12 @@ export class Measure {
   // ---- סריקת התוכן: טקסט הפסקה ברצף, ומאיזה צומת וסגנון כל קטע ----
   scan(b) {
     const look = e => e.tagName + '|' + e.className + '|' + e.style.cssText + '|' + (e.dir || ''),
-      base = look(b.el) + '|' + b.note + b.runIn + (b.wrap || []).map(w => '<' + look(w.el)).join('')
+      base =
+        look(b.el) +
+        '|' +
+        b.note +
+        b.runIn +
+        (b.wrap || []).map(w => '<' + look(w.el) + (hasLabel(w) ? '#' : '')).join('')
     b.style = this.blockStyles.get(base)
     if (!b.style) {
       // עותק: האלמנט של הפסקה עצמה עוד משתנה, והסגנון משמש גם פסקאות אחרות. האות הפותחת נמדדת לחוד (shape.js)
@@ -153,13 +178,14 @@ export class Measure {
             if (!atom) pos += atoms.shift() || 0
             continue
           }
-          // תמונה או תיבה בתוך השורה: תו אחד, ברוחב שלה
-          if (!atom && n.classList.contains('word-object')) {
+          // תמונה, תיבה או טאב שכבר נמדד בתוך השורה: תו אחד, ברוחב שלו
+          const tab = n.classList.contains('tabch')
+          if (!atom && (tab || n.classList.contains('word-object'))) {
             const style = this.styleOf(b, parent, key + '#' + this.styles.size)
             style.obj = n
             runs.push({ n, start: text.length, len: 1, style, pos, atom: true })
             text += '\ufffc'
-            pos += atoms.shift() || 0
+            pos += tab ? 1 : atoms.shift() || 0
             continue
           }
           const own = !atom && INLINE_ATOMS.some(c => n.classList.contains(c)),
@@ -248,6 +274,7 @@ export class Measure {
           [cs, ...outer].reduce((a, s) => a + px(s['marginInline' + k]) + px(s['paddingInline' + k]), 0)
         ),
         indent: x.runIn ? 0 : px(cs.textIndent),
+        label: labelLook(x.wrap, x.probe),
         space: x.runIn ? new Style(cs, false).width(' ') : 0,
         word: px(cs.wordSpacing),
         align: cs.textAlign,
@@ -278,6 +305,8 @@ export class Measure {
     })
     // הזחת טאבים וצורת הפסקה נקבעות אחרי שהבלוק עומד בדף
     pieces.forEach((p, i) => blocks[i].node.isTextblock && this.typeset?.(p))
+    // וכך גם הטאבים שבתאי טבלה ובדף שער
+    fitTabs(pieces.flatMap((p, i) => (blocks[i].node.isTextblock ? [] : [...p.querySelectorAll('.blk.tabfit')])))
     const px = v => Math.max(0, parseFloat(v) || 0)
     const outers = blocks.map(b => {
       const out = []
@@ -289,6 +318,8 @@ export class Measure {
     })
     const boxes = blocks.map(b => {
       const cs = getComputedStyle(b.el)
+      // כמה שורות יש בפסקה שלא מתחלקת, למספור השורות
+      if (b.node.isTextblock && !b.note) b.textLines = textLines(b.el).length
       return { box: b.el.getBoundingClientRect(), top: px(cs.marginTop), bottom: px(cs.marginBottom) }
     })
     const hs = pieces.map(
@@ -371,7 +402,8 @@ export class Measure {
       if (last.style.style.nowrap && to < last.start + last.len) continue
       let end = to
       while (end > from && SPACE.test(T[end - 1])) end--
-      const s = { from, end, to, w: 0, sp: 0, hard: !!last.br, fixed: false, odd: null, notes: null }
+      const s = { from, end, to, w: 0, sp: 0, hard: !!last.br, fixed: false, odd: null, notes: null, hyphen: 0 }
+      if (T[to - 1] === SOFT_HYPHEN && to < T.length) s.hyphen = last.style.style.width('-')
       for (let i = ri; i < runs.length && runs[i].start < to; i++) {
         const r = runs[i]
         const x = Math.max(from, r.start),
@@ -472,7 +504,8 @@ export class Measure {
             hard: false,
             notes: null,
             fixed: s.fixed,
-            innerSpace: s.innerSpace
+            innerSpace: s.innerSpace,
+            hyphen: 0
           })
         run = r
       }
@@ -481,7 +514,7 @@ export class Measure {
         for (const x of parts) x.w *= s.w / sum
       }
       parts[0].fresh = true
-      Object.assign(parts.at(-1), { to: s.to, sp: s.sp, hard: s.hard, notes: s.notes })
+      Object.assign(parts.at(-1), { to: s.to, sp: s.sp, hard: s.hard, notes: s.notes, hyphen: s.hyphen })
       return parts
     })
   }
@@ -547,13 +580,13 @@ export class Measure {
         spaces = 0
       for (let k = i; k < N; k++) {
         const s = S[k]
-        if (k > i && (s.fresh || x + gap + s.w > room)) break
+        if (k > i && (s.fresh || x + gap + s.w + s.hyphen > room)) break
         spaces += gap
         x += gap + s.w
         gap = x ? spaceAfter(s, S[k + 1], 1) : 0
         // שורה אחרונה, או לפני מעבר שורה ידני, לא נמתחת; שורה של מילה אחת לא יכולה להתיישר
         const last = k + 1 === N || s.hard,
-          loose = last ? 0 : spaces ? ((room - x) / spaces) ** 2 : EVEN_LONE,
+          loose = last ? 0 : spaces ? ((room - x - s.hyphen) / spaces) ** 2 : EVEN_LONE,
           // שורה שנגמרת באמצע צירוף (אחרי מקף) – רק כשזה משפר הרבה
           cost = start.cost + loose + EVEN_LINE + (last || s.sp ? 0 : EVEN_JOINED)
         if (!best[k + 1] || cost < best[k + 1].cost) best[k + 1] = { cost, from: i }
@@ -581,7 +614,7 @@ export class Measure {
     while (k < upto) {
       const s = S[k]
       fixed ||= s.fixed
-      const over = x + gap + s.w - room
+      const over = x + gap + s.w + s.hyphen - room
       if (k > i && (s.fresh || over > 0)) {
         const count = gap ? gaps + 1 : gaps,
           most = Math.min(least, gap || Infinity, s.innerSpace ?? Infinity)
@@ -607,7 +640,7 @@ export class Measure {
       a: S[i].from,
       // עם הרווח שבסוף השורה: הוא לא נראה, אבל נחוץ להעתקה ולחישוב המקום של לחיצה
       z: z.to,
-      w: x,
+      w: x + z.hyphen,
       // כמה להוריד מכל רווח
       squeeze: shrink && gaps && x > room ? (x - room) / gaps : spaceChange(space, scale, last && loose),
       h: 0,

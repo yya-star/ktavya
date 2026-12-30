@@ -1,6 +1,7 @@
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { swatches } from '../swatches.js'
+import { sel } from './controls.js'
 
 function dimension(label, max) {
   const input = el('input', {
@@ -21,6 +22,18 @@ export function chooseTable(create) {
   const columns = dimension('עמודות', 63),
     rows = dimension('שורות', 100)
   const header = el('input', { type: 'checkbox' })
+  // כמו ב־Word: איך הטבלה קובעת את רוחב העמודות
+  const fit = sel(
+    [
+      ['window', 'כל רוחב הדף'],
+      ['contents', 'לפי התוכן'],
+      ['fixed', 'רוחב קבוע לעמודה']
+    ],
+    'window',
+    kind => (width.closest('label').hidden = kind !== 'fixed')
+  )
+  const width = el('input', { type: 'number', dir: 'ltr', min: 0.5, max: 50, step: 0.5, value: 3, required: true })
+  const widthChoice = () => (fit.value === 'fixed' ? width.valueAsNumber : fit.value)
   let typed = null
   const title = el('output', { 'aria-live': 'polite' })
   const grid = el('div', { class: 'ot-grid', role: 'group', 'aria-label': 'בחירת גודל הטבלה בעזרת מקשי החצים' })
@@ -30,6 +43,12 @@ export function chooseTable(create) {
     title,
     grid,
     el('div', { class: 'ot-dimensions' }, columns.field, rows.field),
+    el(
+      'div',
+      { class: 'ot-dimensions ot-fit' },
+      el('label', {}, 'רוחב הטבלה', fit),
+      el('label', { hidden: true }, 'רוחב עמודה בס״מ', width)
+    ),
     el('label', { class: 'ot-check' }, header, 'שורת כותרת ראשונה')
   )
   function markGrid(x, y, temporary = false) {
@@ -53,7 +72,11 @@ export function chooseTable(create) {
   }
   function submit() {
     for (const { input } of [columns, rows]) if (!input.reportValidity()) return false
-    return create(columns.input.valueAsNumber, rows.input.valueAsNumber, header.checked)
+    return add(columns.input.valueAsNumber, rows.input.valueAsNumber)
+  }
+  function add(x, y) {
+    if (fit.value === 'fixed' && !width.reportValidity()) return false
+    return create(x, y, header.checked, widthChoice())
   }
   for (const { input } of [columns, rows]) {
     input.addEventListener('input', () => {
@@ -87,7 +110,7 @@ export function chooseTable(create) {
             grid.querySelector('[data-col="' + c + '"][data-row="' + r + '"]')?.focus()
           },
           onclick: () => {
-            if (create(x, y, header.checked)) modal.close()
+            if (add(x, y)) modal.close()
           }
         })
       )

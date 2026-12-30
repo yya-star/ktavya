@@ -14,6 +14,7 @@ import { fillMyOptions, currentTemplateKey } from '../../dialogs/mylayouts.js'
 import { commands, runCommand, setMarkAttr, removeMarkType, setStyle, setHeadingDeco } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { fontSelect } from '../../../doc/fonts.js'
+import { PAGE_FORMATS } from '../../../doc/pagenumbers.js'
 import { fillStyleSelect } from '../../styles/stylelist.js'
 import { HEADING_DECOS, pageSizes, templateList, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
 import { menu } from '../../dom.js'
@@ -25,18 +26,31 @@ import { selectedFont } from '../../fontselection.js'
 import { sizeBox } from './sizebox.js'
 import { headingNumberDialog } from '../../styles/headingnumber.js'
 import { paintButton } from './paint.js'
+import { textFxButton } from './textfx.js'
+import { blocksButton, symbolsButton } from './typingtools.js'
 import { headingButton } from './headingtools.js'
 import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
+import { PICTURE_TOOLS } from './picturetools.js'
+import { pageColorButton } from './pagecolor.js'
+import { DESIGN_TOOLS } from './designtools.js'
+import { HEADER_TOOLS } from './headertools.js'
+import { showTableSize, tableSizeBox } from './tablesize.js'
+import { showTableDesign, TABLE_TOOLS } from './tabledesign.js'
 import { markShapes, shapeGallery } from './shapetools.js'
 import { shownSystems } from '../../../doc/notetypes.js'
 import { familiarUi } from '../visual-flags.js'
-import { MARGIN_MENU, applyMarginPreset, marginPresetOf, marginsDialog } from '../../dialogs/margins.js'
+import { MARGIN_MENU, applyMarginPreset, marginPresetOf } from '../../dialogs/margins.js'
 
 const densityButton = () => /** @type {HTMLButtonElement | null} */ (document.querySelector('[data-density]'))
 
 export function special(kind, g) {
   if (TORANI_TOOLS[kind]) return TORANI_TOOLS[kind](g)
+  if (PICTURE_TOOLS[kind]) return PICTURE_TOOLS[kind]()
+  if (HEADER_TOOLS[kind]) return HEADER_TOOLS[kind]()
+  if (kind === 'tablesize') return tableSizeBox()
+  if (TABLE_TOOLS[kind]) return TABLE_TOOLS[kind]()
+  if (DESIGN_TOOLS[kind]) return DESIGN_TOOLS[kind]()
   if (kind === 'paragraphActions') return paragraphActions()
   if (kind === 'measureGroup') return measureGroup()
   if (kind === 'hnum_button' || kind === 'hgallery_button')
@@ -57,7 +71,7 @@ export function special(kind, g) {
         },
         'data-density': 'true'
       },
-      'סרגל קומפקטי'
+      el('span', { class: 'lbl' }, 'סרגל קומפקטי')
     )
     return button
   }
@@ -97,6 +111,10 @@ export function special(kind, g) {
     return box
   }
   if (kind === 'color' || kind === 'highlight') return paintButton(kind)
+  if (kind === 'textfx') return textFxButton()
+  if (kind === 'symbols') return symbolsButton()
+  if (kind === 'autotext') return blocksButton()
+  if (kind === 'pagecolor') return pageColorButton()
   if (kind === 'lh') {
     // ריווח שורות ופסקה כמו ב־Word (יחיד, 1.15, 1.5, כפול…; רווח לפני/אחרי; אפשרויות)
     const b = officeLook()
@@ -113,29 +131,32 @@ export function special(kind, g) {
           el('span', { class: 'lbl' }, '↕ ריווח ▾')
         )
     b.addEventListener('mousedown', e => e.preventDefault())
-    const item = id => {
+    const item = (id, label) => {
       const c = commands.get(id)
       if (!c || userPrefs.prefs.ribbon.hidden.includes(id)) return null
       const on = activeCommand(c, docState.view?.state)
       return {
-        label: c.name.replace(/^ריווח שורות /, ''),
-        checked: on,
+        label: label || c.name.replace(/^ריווח שורות /, ''),
+        checked: label ? undefined : on,
         title: c.desc || '',
         commandId: id,
         run: () => runCommand(id)
       }
     }
+    const spaced = id => activeCommand(commands.get(id), docState.view?.state)
     b.addEventListener('click', () =>
       menu(
         b,
         [
+          // הסדר של Word: הערכים, האפשרויות, והוספה או הסרה של הרווח לפני הפסקה ואחריה
           { label: 'ריווח שורות', cls: 'mhead' },
-          ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(item),
+          ...['ls_1', 'ls_1_15', 'ls_1_5', 'ls_2', 'ls_2_5', 'ls_3', 'ls_style'].map(id => item(id)),
           '-',
-          { label: 'רווח בין פסקאות', cls: 'mhead' },
-          ...['space_before', 'space_after', 'space_none'].map(item),
+          item('ls_options', 'אפשרויות מרווח שורות…'),
           '-',
-          item('ls_options')
+          item('space_before', (spaced('space_before') ? 'הסרת' : 'הוספת') + ' רווח לפני הפסקה'),
+          item('space_after', (spaced('space_after') ? 'הסרת' : 'הוספת') + ' רווח אחרי הפסקה'),
+          item('space_none')
         ].filter(Boolean)
       )
     )
@@ -309,7 +330,7 @@ export function special(kind, g) {
     s.addEventListener('change', () => {
       if (s.value === '…') {
         s.value = cur
-        marginsDialog()
+        runCommand('standard_page')
       } else applyMarginPreset(s.value)
     })
     return el('label', { class: 'lbl', style: { display: 'flex', gap: '4px', alignItems: 'center' } }, 'שוליים', s)
@@ -331,12 +352,7 @@ export function special(kind, g) {
       editorHooks.metaChanged()
     })
     const f = el('select', { class: 'rsel', title: 'סוג המספרים' })
-    for (const [k, n] of [
-      ['heb', 'א ב ג'],
-      ['num', '1 2 3'],
-      ['daf', 'ב. ב:']
-    ])
-      f.append(el('option', { value: k }, n))
+    for (const [k, { name }] of Object.entries(PAGE_FORMATS)) f.append(el('option', { value: k }, name))
     f.value = docState.meta ? docState.meta.layout.page.pageNumFmt : 'heb'
     f.addEventListener('change', () => {
       docState.meta.layout.page.pageNumFmt = f.value
@@ -440,7 +456,7 @@ export function updateActive() {
   if (!v) return
   const state = docState.activeView().state
   /** @type {NodeListOf<HTMLElement>} */
-  const commandButtons = document.querySelectorAll('.ribbon [data-cmd]')
+  const commandButtons = document.querySelectorAll(':is(.ribbon, .minibar) [data-cmd]')
   commandButtons.forEach(b => {
     const c = commands.get(b.dataset.cmd)
     if (c && b.classList.contains('rb')) {
@@ -463,31 +479,33 @@ export function updateActive() {
   })
   markShapes()
   updateChecks()
+  showTableSize()
+  showTableDesign()
   // סגנון פסקה נוכחי
   const block = currentBlock()
   const cur = currentStyle(block)
   /** @type {NodeListOf<HTMLElement>} */
-  const styleButtons = document.querySelectorAll('.ribbon [data-style]')
+  const styleButtons = document.querySelectorAll(':is(.ribbon, .minibar) [data-style]')
   styleButtons.forEach(b => b.classList.toggle('on', b.dataset.style === cur))
   /** @type {NodeListOf<HTMLSelectElement>} */
-  const stylePickers = document.querySelectorAll('.ribbon select[data-k=styles]')
+  const stylePickers = document.querySelectorAll(':is(.ribbon, .minibar) select[data-k=styles]')
   stylePickers.forEach(s => {
     s.value = cur || ''
     s.disabled = !!docState.activeInner
   })
   // גופן וגודל נוכחיים
-  if (!document.querySelector('.ribbon [data-k=font],.ribbon [data-k=size]')) return
+  if (!document.querySelector(':is(.ribbon, .minibar) :is([data-k=font], [data-k=size])')) return
   const office = officeRibbon(userPrefs.prefs)
   const { family, pt } = selectedFont(state, block, office)
   /** @type {NodeListOf<HTMLSelectElement>} */
-  const fontPickers = document.querySelectorAll('.ribbon select[data-k=font]')
+  const fontPickers = document.querySelectorAll(':is(.ribbon, .minibar) select[data-k=font]')
   fontPickers.forEach(s => {
     if (family && ![...s.options].some(o => o.value === family)) s.append(el('option', { value: family }, family))
     s.value = family
     if (office && !family) s.selectedIndex = -1
   })
   /** @type {NodeListOf<HTMLInputElement>} */
-  const sizeFields = document.querySelectorAll('.ribbon [data-k=size]')
+  const sizeFields = document.querySelectorAll(':is(.ribbon, .minibar) [data-k=size]')
   sizeFields.forEach(s => {
     s.dataset.currentSize = String(pt)
     if (s !== document.activeElement) s.value = String(pt)

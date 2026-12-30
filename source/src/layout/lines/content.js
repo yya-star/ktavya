@@ -1,14 +1,16 @@
 // מהחיבור לרשימת הבלוקים של העימוד: כל פסקה וביאור כאלמנט DOM במראה הסופי שלו, עם מה שהחלוקה לעמודים צריכה לדעת
 import { MM } from '../../util.js'
-import { leadRange, listLabels } from '../../editor/plugins.js'
+import { leadRange } from '../../editor/plugins.js'
+import { itemAttrs, listLabels } from '../../doc/listlabels.js'
 import { Bidi } from '../../editor/bidi.js'
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
+import { applyJoin } from '../../doc/borderjoin.js'
 import { headingStart, headingKeepLines } from '../../doc/pagerules.js'
 import { bookColsFor, applySection } from '../../doc/sections.js'
 import { ruleStyle, decorateRule, styleSide, markSettings } from '../../doc/notelook.js'
 import { spacingCss, stripPoints } from '../../doc/spacing.js'
 import { groupsOf } from '../../doc/notegroups.js'
-import { endTab, tabsOf } from '../../doc/paraframe.js'
+import { tabPlan } from '../../doc/tabplan.js'
 import { leaves, rowsOf, splitIndex } from './blocks.js'
 import { hasSides } from './support.js'
 
@@ -73,6 +75,8 @@ export async function collect(ctx, kept, pause) {
       colStart,
       !!near?.top,
       !!near?.bottom,
+      ctx.joins.get(node)?.above,
+      ctx.joins.get(node)?.below,
       num.heads.get(id),
       num.paras.get(id),
       num.drops.get(id),
@@ -128,7 +132,7 @@ export async function collect(ctx, kept, pause) {
         !node.content.size ||
         // A marker-only paragraph has model positions but no printable line to split.
         (ctx.lineAtoms && !el.textContent && !el.querySelector('br, .word-object')) ||
-        (!long && !!endTab(tabsOf(node, meta)) && node.textContent.includes('\t')),
+        (!long && !!tabPlan(node, meta)?.end),
       shape = solid
         ? null
         : shapeOf({
@@ -139,6 +143,7 @@ export async function collect(ctx, kept, pause) {
             goblet: attrs.ending === 'goblet',
             figure: pic
           })
+    if (source !== node) applyJoin(el, ctx.joins.get(node))
     if (first) {
       el.dataset.dropcap = String(opener)
       // האות עומדת בתחילת הטור, גם בפסקה שהשורה הראשונה שלה מוזחת
@@ -160,6 +165,7 @@ export async function collect(ctx, kept, pause) {
       shape,
       flat: !!more?.flat, // בעמוד משלו, בלי פירושים בצדדים
       heading: type === 'heading',
+      figure: figure?.attrs.id, // התמונה שהפסקה עוטפת, ליעדים של הפניות ושל רשימת האיורים
       keepLines: headingKeepLines(meta, node),
       keepNext: type === 'heading' || !!node.attrs.keepNext || !!more?.title,
       keep: !!node.attrs.keepTogether,
@@ -224,10 +230,10 @@ export async function collect(ctx, kept, pause) {
       end = pos + block.nodeSize
     while (labels[label]?.pos < pos) label++
     while (labels[label]?.pos < end) own.push(labels[label++])
-    const tag = own.map(l => l.label).join('|')
+    const tag = own.map(l => Object.values(itemAttrs(l)).join()).join('|')
     let got = kept.lists.get(block)
     if (got?.tag !== tag) {
-      got = { tag, list: leaves(ctx.ser, new Map(own.map(l => [l.pos, l.label])), block, pos) }
+      got = { tag, list: leaves(ctx.ser, new Map(own.map(l => [l.pos, l])), block, pos) }
       kept.lists.set(block, got)
     }
     return got.list
@@ -287,7 +293,10 @@ export async function collect(ctx, kept, pause) {
       return
     }
     const band = bandOf(cols, set)
-    for (const { node, wrap } of partsOf(block, pos)) add(node, wrap, band)
+    for (const { node, wrap } of partsOf(block, pos)) {
+      if (node !== block && node.attrs.breakBefore) breakPage() // פריט ברשימה שמתחיל עמוד חדש
+      add(node, wrap, band)
+    }
   }
   const until = range?.to ?? doc.childCount
   for (let i = 0, pos = 0; i < until; i++) {

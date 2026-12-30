@@ -1,0 +1,93 @@
+{
+ "xml": {
+  "ins": 9,
+  "del": 7,
+  "delText": [
+   "נמחק",
+   "שניהם"
+  ],
+  "wrong": 0,
+  "ids": 18,
+  "author": "Dan <x> & co 2026-03-02THH:MMZ",
+  "mark": "w:ins",
+  "row": [
+   "w:cantSplit",
+   "w:ins",
+   "w:del",
+   "w:ins"
+  ],
+  "link": "w:ins",
+  "foot": [
+   1,
+   1
+  ],
+  "settings": true
+ },
+ "back": [
+  "same",
+  "same",
+  "same",
+  "same",
+  "same",
+  "same",
+  [
+   "<divider¶+ראובן> ",
+   "+ראובן[❦]¶+ראובן | "
+  ],
+  "same",
+  "same",
+  "same",
+  "same"
+ ],
+ "dates": [
+  "2026-03-01THH:MMZ",
+  "2026-03-02THH:MMZ"
+ ],
+ "track": [
+  true,
+  true
+ ],
+ "check": [
+  "טקסט הגוף: 10 פסקאות שונות (מתוך 15). הראשונה – פסקה 7: \"א\" ← \"❦\""
+ ],
+ "foreign": [
+  "Before +Ann[added]-Ann[ gone] after | ",
+  "-Ann[whole paragraph]¶-Ann | ",
+  "-Ann[moved] x +Ann[moved] | ",
+  "<table><table_row><table_cell>one | </> </> <table_row¶-Ann><table_cell>-Ann[two] | </> </> </> ",
+  "end | "
+ ],
+ "accepted": [
+  "Before added after | ",
+  " x moved | ",
+  "<table><table_row><table_cell>one | </> </> </> ",
+  "end | "
+ ],
+ "original": [
+  "Before  gone after | ",
+  "whole paragraph | ",
+  "moved x  | ",
+  "<table><table_row><table_cell>one | </> </> <table_row><table_cell>two | </> </> </> ",
+  "end | "
+ ],
+ "word": {
+  "mode": true,
+  "text": [
+   "Before added after",
+   "",
+   " x moved"
+  ],
+  "marks": false,
+  "off": [
+   null,
+   true
+  ],
+  "saved": [
+   1,
+   5,
+   3,
+   1,
+   true
+  ]
+ }
+}

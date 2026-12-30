@@ -1,0 +1,157 @@
+{
+ "facts": [
+  "נוצר: 2 בינו׳ 2020, 3:04",
+  "נשמר לאחרונה: —",
+  "קובץ: עוד לא נשמר לקובץ",
+  "מילים: 13",
+  "תווים: 57 (בלי רווחים: 49)",
+  "פסקאות: 3",
+  "הערות: 2",
+  "טבלאות ותמונות: 0 · 0",
+  "הערות מגיה: 1"
+ ],
+ "placeholder": "רבקה לוי",
+ "props": [
+  "שם חדש",
+  {
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב"
+  }
+ ],
+ "saved": [
+  {
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב"
+  },
+  false
+ ],
+ "core": {
+  "title": "שם חדש",
+  "subject": "הלכה",
+  "creator": "רבקה לוי",
+  "keywords": "שבת, חגים",
+  "description": "שורה א\nשורה ב",
+  "lastModifiedBy": "רבקה לוי",
+  "created": "2020-01-02THH:MMZ"
+ },
+ "back": [
+  {
+   "author": "רבקה לוי",
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב"
+  },
+  "2020-01-02THH:MM.000Z"
+ ],
+ "undoProps": [
+  "ספר בדיקה",
+  null
+ ],
+ "found": [
+  "הערות מגיה: 1",
+  "טקסט מוסתר: 2",
+  "בירורים: 1",
+  "הערות מנותקות: לא נמצא",
+  "שמות: 2: דוד, שרה"
+ ],
+ "copy": [
+  "שם חדש (לשליחה)",
+  [
+   "פתיחה  והמשךביאור",
+   "לברר את זה"
+  ],
+  null,
+  {
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב",
+   "anonymous": true
+  }
+ ],
+ "copyCore": {
+  "title": "שם חדש (לשליחה)",
+  "subject": "הלכה",
+  "creator": "רושם",
+  "keywords": "שבת, חגים",
+  "description": "שורה א\nשורה ב",
+  "created": "2020-01-02THH:MMZ"
+ },
+ "original": [
+  "פתיחה סמויה מעט והמשךביאור",
+  "כל הפסקה הזו",
+  "לבררצריך עיון את זה"
+ ],
+ "cleaned": [
+  [
+   "פתיחה  והמשךביאור",
+   "לברר את זה"
+  ],
+  null,
+  {
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב"
+  }
+ ],
+ "undone": [
+  [
+   "פתיחה סמויה מעט והמשךביאור",
+   "כל הפסקה הזו",
+   "לבררצריך עיון את זה"
+  ],
+  1
+ ],
+ "final": [
+  false,
+  true,
+  true
+ ],
+ "dialogs": 0,
+ "meta": 12.7,
+ "note": [
+  false,
+  "ביאור"
+ ],
+ "same": true,
+ "toast": "המסמך סומן כסופי ואינו משתנהעריכה בכל זאת",
+ "fileFinal": true,
+ "docxFinal": true,
+ "docxOpen": false,
+ "again": [
+  true,
+  false
+ ],
+ "edits": "שינוי פתיחה ",
+ "word": [
+  true,
+  false,
+  {
+   "author": "רבקה לוי",
+   "subject": "הלכה",
+   "keywords": "שבת, חגים",
+   "comments": "שורה א\nשורה ב"
+  }
+ ],
+ "wordSame": {
+  "title": "שם חדש",
+  "subject": "הלכה",
+  "creator": "רבקה לוי",
+  "keywords": "שבת, חגים",
+  "description": "שורה א\nשורה ב",
+  "lastModifiedBy": "רבקה לוי",
+  "created": "2020-01-02THH:MMZ"
+ },
+ "wordChanged": [
+  {
+   "title": "שם חדש",
+   "subject": "הלכה",
+   "creator": "מחבר חדש",
+   "description": "שורה א\nשורה ב",
+   "lastModifiedBy": "רבקה לוי",
+   "created": "2020-01-02THH:MMZ"
+  },
+  false
+ ]
+}

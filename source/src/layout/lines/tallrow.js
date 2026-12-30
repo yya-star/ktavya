@@ -57,7 +57,8 @@ export function splitRow(tr) {
   const row = tr.getBoundingClientRect(),
     cells = [...tr.children].map(el => ({ el, lines: linesOf(el, row.top) })),
     main = cells.reduce((a, c) => (c.lines.length > a.lines.length ? c : a), cells[0])
-  if (!main || main.lines.length < 2) return null
+  // טקסט שנכתב לאורך התא אי אפשר לחתוך בין שורות
+  if (!main || main.lines.length < 2 || tr.querySelector(':scope > [data-turn]')) return null
   const cuts = [...main.lines.slice(0, -1).map(l => l.end), row.height]
   let enter = 0,
     leave = 0,
@@ -90,6 +91,7 @@ export function splitRow(tr) {
 /** עותק של השורה עם החלקים from עד to בלבד @param {any} tall @param {number} from @param {number} to */
 export function sliceRow(tall, from, to) {
   const row = tall.tr.cloneNode(true)
+  row.style.height = '' // הגובה שנקבע הוא של השורה השלמה
   tall.cells.forEach(({ at, upTo }, i) => {
     const cell = row.children[i],
       a = from ? upTo[from - 1] : 0,

@@ -1,13 +1,23 @@
 // סכמת המסמך של ״רושם״
 import { dividerDOM } from './dividers.js'
 import { sectionLabel } from './sections.js'
+import { hexColor } from './colors.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
 import { cleanWordSpace, spacingCss } from './spacing.js'
+import { LIST_ATTRS, listData, parseList } from './listattrs.js'
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
+import { PICTURE_ATTRS } from '../editor/picturefx.js'
 import { FX_MARKS } from './runfx.js'
+import { TEXTFX_MARKS } from './textfx.js'
+import { REF_NODES } from './refnodes.js'
+import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
+import { late, slimAttrs } from './lateattrs.js'
+import { FITS, parseRow, rowDOM } from './tablesize.js'
+import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
+import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
@@ -47,7 +57,8 @@ const blockAttrs = {
   widow: { default: null }, // שורה יתומה/אלמנה לפסקה: false – מותר לפצל בכל שורה; true – לפחות 2 שורות; null – לפי הגדרת החיבור
   mirror: { default: null }, // הזחות מראה: בעמוד זוגי ההזחה מההתחלה והזחה מהסוף מתחלפות (בפריסת העמודים)
   outline: { default: null }, // רמת חלוקה 1–4 לפסקה רגילה: מופיעה בחלונית המבנה ובתוכן העניינים
-  cols: { default: null } // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
+  cols: { default: null }, // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
+  ...late(['paragraph', 'heading'], { noLineNum: { default: null } }) // true – בלי מספור שורות (doc/pagedecor.js)
 }
 
 function blockDomAttrs(node, extra = {}) {
@@ -81,6 +92,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.mirror) attrs['data-mirror'] = '1'
   if (a.outline) attrs['data-outline'] = String(a.outline)
   if (a.cols) attrs['data-cols'] = String(a.cols)
+  if (a.noLineNum) attrs['data-noln'] = '1'
   if (a.dir) attrs.dir = a.dir
   s.push(...spacingCss(a))
   s.push(...frameCss(a))
@@ -133,6 +145,7 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-words')) out.wordSpace = cleanWordSpace(dom.getAttribute('data-words'))
   if (dom.getAttribute('data-wnum')) out.wnum = dom.getAttribute('data-wnum')
   if (+dom.getAttribute('data-cols')) out.cols = +dom.getAttribute('data-cols')
+  if (dom.getAttribute('data-noln')) out.noLineNum = true
   Object.assign(out, parseFrame(dom))
   return out
 }
@@ -140,46 +153,29 @@ function parseBlockAttrs(dom) {
 const tn = tableNodes({
   tableGroup: 'block',
   cellContent: 'paragraph+',
-  cellAttributes: {
-    background: {
-      default: null,
-      getFromDOM(dom) {
-        return dom.style.backgroundColor || null
-      },
-      setDOMAttr(value, attrs) {
-        if (value) attrs.style = (attrs.style || '') + `background-color: ${value};`
-      }
-    },
-    // יישור אנכי בתא: top / middle / bottom (null – למעלה)
-    valign: {
-      default: null,
-      getFromDOM(dom) {
-        const v = dom.style.verticalAlign
-        return v === 'middle' || v === 'bottom' ? v : null
-      },
-      setDOMAttr(value, attrs) {
-        if (value) attrs.style = (attrs.style || '') + `vertical-align: ${value};`
-      }
-    }
-  }
+  cellAttributes
 })
-// גבולות הטבלה (all / outer / inner / horiz / none; null – כל הגבולות, או כמו בקובץ Word שיובא)
-// ויישור הטבלה בעמוד (start / center / end; משמעותי כשהטבלה צרה מהעמוד)
-const TABLE_LOOK = ['borders', 'align']
 tn.table = {
   ...tn.table,
-  attrs: Object.fromEntries(TABLE_LOOK.map(k => [k, { default: null }])),
+  attrs: { ...TABLE_ATTRS, ...late('table', { fit: { default: null } }) },
   parseDOM: [
     {
       tag: 'table',
-      getAttrs: d => Object.fromEntries(TABLE_LOOK.map(k => [k, d.getAttribute('data-' + k) || null]))
+      getAttrs: d => ({ ...parseTableLook(d), fit: FITS.includes(d.dataset.fit) ? d.dataset.fit : null })
     }
   ],
-  toDOM: node => ['table', Object.fromEntries(TABLE_LOOK.map(k => ['data-' + k, node.attrs[k]])), ['tbody', 0]]
+  toDOM: node => ['table', { ...tableLookDOM(node.attrs), 'data-fit': node.attrs.fit }, ['tbody', 0]]
+}
+// גובה השורה והאם היא יכולה להימשך לעמוד הבא (doc/tablesize.js)
+tn.table_row = {
+  ...tn.table_row,
+  attrs: late('table_row', { height: { default: null }, rule: { default: null }, split: { default: false } }),
+  parseDOM: [{ tag: 'tr', getAttrs: parseRow }],
+  toDOM: node => /** @type {[string, ...any[]]} */ (['tr', rowDOM(node.attrs), 0])
 }
 
 export const schema = new Schema({
-  nodes: {
+  nodes: withTrack({
     doc: { content: 'block+' },
     paragraph: {
       content: 'inline*',
@@ -232,13 +228,21 @@ export const schema = new Schema({
     ordered_list: {
       content: 'list_item+',
       group: 'block',
-      attrs: { id: { default: null }, order: { default: 1 }, kind: { default: 'heb' }, cont: { default: false } },
+      attrs: {
+        id: { default: null },
+        order: { default: 1 },
+        kind: { default: 'heb' },
+        cont: { default: false },
+        ...LIST_ATTRS
+      },
       parseDOM: [
         {
           tag: 'ol',
           getAttrs: d => ({
             order: d.hasAttribute('start') ? +d.getAttribute('start') : 1,
-            kind: d.getAttribute('data-kind') || 'decimal'
+            kind: d.getAttribute('data-kind') || 'decimal',
+            cont: d.dataset.cont === '1',
+            ...parseList(d)
           })
         }
       ],
@@ -249,7 +253,8 @@ export const schema = new Schema({
             'data-bid': node.attrs.id,
             'data-kind': node.attrs.kind,
             start: node.attrs.order === 1 ? null : node.attrs.order,
-            class: 'lst'
+            class: 'lst',
+            ...listData(node.attrs)
           },
           0
         ]
@@ -258,10 +263,10 @@ export const schema = new Schema({
     bullet_list: {
       content: 'list_item+',
       group: 'block',
-      attrs: { id: { default: null } },
-      parseDOM: [{ tag: 'ul' }],
+      attrs: { id: { default: null }, ...LIST_ATTRS },
+      parseDOM: [{ tag: 'ul', getAttrs: parseList }],
       toDOM(node) {
-        return ['ul', { 'data-bid': node.attrs.id, class: 'lst' }, 0]
+        return ['ul', { 'data-bid': node.attrs.id, class: 'lst', ...listData(node.attrs) }, 0]
       }
     },
     list_item: {
@@ -387,7 +392,15 @@ export const schema = new Schema({
         top: { default: null },
         bottom: { default: null },
         inner: { default: null },
-        outer: { default: null }
+        outer: { default: null },
+        ...late('section_break', {
+          w: { default: null },
+          h: { default: null },
+          pnFmt: { default: null },
+          pnStart: { default: null },
+          pnHide: { default: null },
+          hf: { default: null }
+        })
       },
       parseDOM: [
         {
@@ -402,7 +415,8 @@ export const schema = new Schema({
         }
       ],
       toDOM(node) {
-        const { id, colRule, ...a } = node.attrs
+        const { id, colRule, ...rest } = node.attrs,
+          a = slimAttrs('section_break', rest)
         if (colRule != null) a.colRule = colRule
         return [
           'div',
@@ -420,131 +434,7 @@ export const schema = new Schema({
         return ['div', { class: 'colbreak', 'data-bid': node.attrs.id }]
       }
     },
-    // הפניה צולבת (editor/xref.js) – to = מזהה היעד, show = text|num|page, cache = הטקסט האחרון שחושב
-    xref: {
-      inline: true,
-      group: 'inline',
-      atom: true,
-      selectable: true,
-      attrs: { to: { default: null }, show: { default: 'text' }, cache: { default: '' } },
-      parseDOM: [
-        {
-          tag: 'span.xref',
-          getAttrs: d => ({
-            to: d.getAttribute('data-to'),
-            show: d.getAttribute('data-show') || 'text',
-            cache: d.textContent
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'span',
-          { class: 'xref', 'data-to': n.attrs.to, 'data-show': n.attrs.show, title: 'הפניה צולבת' },
-          n.attrs.cache || '?'
-        ]
-      }
-    },
-    // ערך במפתח (ui/dialogs/refs.js) – סימון בלתי נראה בהדפסה; term, sub = תת־ערך, see = "ראה"
-    index_entry: {
-      inline: true,
-      group: 'inline',
-      atom: true,
-      selectable: true,
-      attrs: { term: { default: '' }, sub: { default: null }, see: { default: null } },
-      parseDOM: [
-        {
-          tag: 'span.ixe',
-          getAttrs: d => ({
-            term: d.getAttribute('data-term') || '',
-            sub: d.getAttribute('data-sub') || null,
-            see: d.getAttribute('data-see') || null
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'span',
-          {
-            class: 'ixe',
-            'data-term': n.attrs.term,
-            'data-sub': n.attrs.sub,
-            'data-see': n.attrs.see,
-            title: 'ערך במפתח: ' + n.attrs.term + (n.attrs.sub ? ' › ' + n.attrs.sub : '')
-          }
-        ]
-      }
-    },
-    // מפתח עניינים – נבנה מהערכים המסומנים; by = page (עמודי ההדפסה) | seif (לפי הכותרת שלפני הערך)
-    index_block: {
-      group: 'block',
-      atom: true,
-      selectable: true,
-      attrs: {
-        id: { default: null },
-        title: { default: 'מפתח עניינים' },
-        by: { default: 'page' },
-        cols: { default: 2 }
-      },
-      parseDOM: [
-        {
-          tag: 'div.ixblock',
-          getAttrs: d => ({
-            title: d.getAttribute('data-title') || 'מפתח עניינים',
-            by: d.getAttribute('data-by') || 'page',
-            cols: +d.getAttribute('data-cols') || 2
-          })
-        }
-      ],
-      toDOM(n) {
-        return [
-          'div',
-          {
-            class: 'ixblock',
-            'data-bid': n.attrs.id,
-            'data-title': n.attrs.title,
-            'data-by': n.attrs.by,
-            'data-cols': n.attrs.cols
-          }
-        ]
-      }
-    },
-    toc: {
-      group: 'block',
-      atom: true,
-      attrs: {
-        id: { default: null },
-        depth: { default: 2 },
-        title: { default: 'תוכן העניינים' },
-        pages: { default: true },
-        dots: { default: true }
-      }, // pages/dots
-      parseDOM: [
-        {
-          tag: 'div.toc',
-          getAttrs: d => ({
-            depth: +d.getAttribute('data-depth') || 2,
-            title: d.getAttribute('data-title') ?? 'תוכן העניינים',
-            pages: d.getAttribute('data-pages') !== 'false',
-            dots: d.getAttribute('data-dots') !== 'false'
-          })
-        }
-      ],
-      toDOM(node) {
-        const a = node.attrs
-        return [
-          'div',
-          {
-            class: 'toc',
-            'data-bid': a.id,
-            'data-depth': a.depth,
-            'data-title': a.title,
-            'data-pages': String(a.pages),
-            'data-dots': String(a.dots)
-          }
-        ]
-      }
-    },
+    ...REF_NODES, // הפניות, כיתובים, ציטוטים, מפתח ותוכן עניינים (doc/refnodes.js)
     image: {
       group: 'block',
       atom: true,
@@ -552,10 +442,19 @@ export const schema = new Schema({
       attrs: {
         id: { default: null },
         src: { default: '' },
-        ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }]))
+        ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
+        ...PICTURE_ATTRS,
+        ...late('image', { cap: { default: null } }) // מספור הכיתוב (doc/captions.js)
       },
       parseDOM: [
-        { tag: 'figure.img', getAttrs: d => ImageFigure.parse(d) },
+        {
+          tag: 'figure.img',
+          // המזהה – כדי שהפניה לתמונה שנגזרה והודבקה תמצא אותה
+          getAttrs: d => {
+            const a = ImageFigure.parse(d)
+            return a && { ...a, id: d.getAttribute('data-bid') || null }
+          }
+        },
         { tag: 'img[src]', getAttrs: d => ImageFigure.parse(d) }
       ],
       toDOM(node) {
@@ -607,7 +506,13 @@ export const schema = new Schema({
       content: 'inline*',
       atom: true,
       // look: עיצוב ידני לכותרת צד אחת – דורס את עיצוב כותרות הצד של החיבור
-      attrs: { id: { default: null }, sys: { default: 's1' }, done: { default: false }, look: { default: null } },
+      attrs: {
+        id: { default: null },
+        sys: { default: 's1' },
+        done: { default: false },
+        look: { default: null },
+        ...late('note', { mark: { default: null } }) // סימן משלה במקום המספר, למשל ✡
+      },
       parseDOM: [
         {
           tag: 'span.ky-note',
@@ -620,7 +525,8 @@ export const schema = new Schema({
               id: d.getAttribute('data-nid'),
               sys: d.getAttribute('data-sys'),
               done: d.getAttribute('data-done') === '1',
-              look
+              look,
+              mark: d.getAttribute('data-mark') || null
             }
           }
         }
@@ -633,14 +539,16 @@ export const schema = new Schema({
             'data-nid': node.attrs.id,
             'data-sys': node.attrs.sys,
             'data-done': node.attrs.done ? '1' : null,
-            'data-look': node.attrs.look ? JSON.stringify(node.attrs.look) : null
+            'data-look': node.attrs.look ? JSON.stringify(node.attrs.look) : null,
+            'data-mark': node.attrs.mark
           },
           0
         ]
       }
     }
-  },
+  }),
   marks: {
+    ...TRACK_MARKS, // מעקב אחר שינויים (editor/track)
     // עוגן טווח של הערה
     anchor: {
       attrs: { nid: { default: null } },
@@ -660,6 +568,8 @@ export const schema = new Schema({
         return ['span', { 'data-wc': m.attrs.id, class: 'wc-' + m.attrs.id }, 0]
       }
     },
+    lang: LANG_MARK, // שפת ההגהה (doc/textlang.js)
+    ...TEXTFX_MARKS, // מסגרת, הצללה, מתאר וצל – עוטפים את שאר העיצוב, כדי שהמסגרת תהיה אחת (doc/textfx.js)
     bold: {
       parseDOM: [
         { tag: 'strong' },
@@ -699,7 +609,7 @@ export const schema = new Schema({
     caps: FX_MARKS.caps,
     color: {
       attrs: { color: {} },
-      parseDOM: [{ style: 'color', getAttrs: v => ({ color: v }) }],
+      parseDOM: [{ style: 'color', getAttrs: v => (hexColor(v) ? { color: hexColor(v) } : false) }],
       toDOM(m) {
         return ['span', { style: 'color:' + m.attrs.color }, 0]
       }
@@ -707,7 +617,13 @@ export const schema = new Schema({
     highlight: {
       attrs: { color: { default: '#fff2a8' } },
       parseDOM: [
-        { tag: 'mark', getAttrs: d => (d.getAttribute('data-color') ? { color: d.getAttribute('data-color') } : null) }
+        {
+          tag: 'mark',
+          getAttrs: d => {
+            const color = hexColor(d.getAttribute('data-color') || d.style.backgroundColor)
+            return color ? { color } : null
+          }
+        }
       ],
       toDOM(m) {
         return ['mark', { style: 'background:' + m.attrs.color }, 0]

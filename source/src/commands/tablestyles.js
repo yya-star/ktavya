@@ -1,0 +1,73 @@
+// @ts-check
+// סגנונות טבלה: בחירת סגנון, האפשרויות שלו (כותרת, סיכום, פסים, עמודות קצה) וניקוי. הנתונים – doc/tablelooks.js
+import { lookText, readLook } from '../doc/tablelooks.js'
+import { EDGE_ICONS } from '../ui/shell/ribbon/edgeicons.js'
+import { def, V } from './registry.js'
+import { inTable, tableAt } from './tablecontext.js'
+import { commit } from './transaction.js'
+
+/** הסגנון של הטבלה שבה הסמן @param {any} [state] */
+export const lookNow = (state = V()?.state) => {
+  const table = state && tableAt(state)
+  return table ? readLook(table.node.attrs.look) : null
+}
+const setLook = (v, { pos, node }, look) =>
+  // צורת הגבולות שנבחרה קודם לכל הטבלה מפנה מקום לסגנון; מה שנקבע לתאים נשאר
+  commit(v, v.state.tr.setNodeMarkup(pos, null, { ...node.attrs, look, borders: null }))
+
+/** @param {string} id */
+export const applyLook = id => inTable((v, ctx) => setLook(v, ctx, lookText(id, lookNow(v.state)?.parts)))()
+
+/** האפשרויות, בסדר של Word */
+export const LOOK_OPTIONS = [
+  ['header', 'שורת כותרת', 'מדגיש את השורה הראשונה'],
+  ['total', 'שורת סיכום', 'מדגיש את השורה האחרונה'],
+  ['rows', 'שורות בפסים', 'רקע לשורה אחת מכל שתיים'],
+  ['first', 'עמודה ראשונה', 'מדגיש את העמודה הראשונה'],
+  ['last', 'עמודה אחרונה', 'מדגיש את העמודה האחרונה'],
+  ['cols', 'עמודות בפסים', 'רקע לעמודה אחת מכל שתיים']
+]
+// בטבלה בלי סגנון האפשרות מוחלת על סגנון הרשת, שנראה כמו טבלה רגילה
+const toggle = part =>
+  inTable((v, ctx) => {
+    const now = lookNow(v.state),
+      parts = new Set(now?.parts)
+    if (!parts.delete(part)) parts.add(part)
+    const text = lookText(now?.look.id || 'grid', parts)
+    return commit(v, v.state.tr.setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look: text }))
+  })
+for (const [part, name, desc] of LOOK_OPTIONS)
+  def('table_opt_' + part, 'סגנון טבלה: ' + name, 'טבלה', toggle(part), {
+    short: name,
+    desc,
+    icon: EDGE_ICONS[part],
+    active: state => !!lookNow(state)?.parts.has(part)
+  })
+
+def(
+  'table_styles',
+  'סגנונות טבלה…',
+  'טבלה',
+  inTable(v => {
+    const { state } = v
+    import('../ui/dialogs/tablestyles.js').then(m => m.tableStylesDialog(lookNow(state)))
+    return true
+  }),
+  { icon: EDGE_ICONS.styles, short: 'סגנונות טבלה', desc: 'מראה מוכן לכל הטבלה: כותרת, פסים וקווים' }
+)
+def(
+  'table_look_clear',
+  'ניקוי עיצוב הטבלה',
+  'טבלה',
+  inTable((v, { node, pos, grid, start }) => {
+    const { tr } = v.state
+    tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, borders: null })
+    for (const cell of grid.cells) {
+      const { attrs } = cell.node
+      if (attrs.edges || attrs.background)
+        tr.setNodeMarkup(start + cell.pos, null, { ...attrs, edges: null, background: null })
+    }
+    return tr.doc.eq(v.state.doc) ? true : commit(v, tr)
+  }),
+  { icon: EDGE_ICONS.clear, desc: 'מסיר את הסגנון, הגבולות והרקעים. הטקסט ועיצובו נשארים' }
+)

@@ -7,12 +7,15 @@ import { editorHooks } from '../../../ctx/editor.js'
 import { el } from '../../../util.js'
 import { editNameField } from '../../../editor/notes/rename.js'
 import { createNote } from '../../../editor/notes.js'
+import { selectLines } from '../../../editor/marginselect.js'
 import { sideHeadsDialog } from '../../notes/sideheads.js'
 import { placeFloating } from '../../float.js'
 import { promptDlg } from '../../dom.js'
 import { isSideHead, setRuleStyle } from '../../../doc/notelook.js'
 import { renameSystem } from '../../../doc/model.js'
 import { PW_SEPS } from './shared.js'
+
+const DRAG = 5
 
 export class PWMargin {
   // ---------- שם מערכת ומפריד ----------
@@ -145,9 +148,24 @@ export class PWMargin {
     this.ghost.addEventListener('mousedown', e => {
       e.preventDefault()
       e.stopPropagation()
-      const s = this.sideSystem()
-      if (!line || !s) return
-      this.addSide(line.pos)
+      const at = line,
+        leave = () => {
+          window.removeEventListener('mousemove', move)
+          window.removeEventListener('mouseup', up)
+        }
+      // גרירה לאורך השוליים בוחרת שורות, כמו ב־Word
+      const move = ev => {
+        if (Math.abs(ev.clientY - e.clientY) < DRAG) return
+        leave()
+        this.ghost.classList.remove('show')
+        selectLines(e)
+      }
+      const up = () => {
+        leave()
+        if (at && this.sideSystem()) this.addSide(at.pos)
+      }
+      window.addEventListener('mousemove', move)
+      window.addEventListener('mouseup', up)
     })
   }
   addSide(pos) {

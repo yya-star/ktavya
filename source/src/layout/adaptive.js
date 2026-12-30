@@ -4,7 +4,7 @@
 import { sideConf, hasSideVariants, restyleSide } from '../doc/notelook.js'
 import { computeNumbering } from '../editor/plugins.js'
 import { measureCSS, shownCSS } from './pagecss.js'
-import { makeSerializer, pageLabel } from './layout.js'
+import { makeSerializer } from './layout.js'
 import { elem, Stream, cutOpts } from './flow/stream.js'
 import { FootLanes } from './flow/footlanes.js'
 import { fillOpts } from './flow/pagefill.js'
@@ -15,11 +15,13 @@ import { FootLayout } from './flow/footlayout.js'
 import { GroupLayout } from './flow/grouplayout.js'
 import { BandLayout } from './flow/bandlayout.js'
 import { PageFinish } from './flow/pagefinish.js'
-import { tocLevel } from '../doc/outlinelevel.js'
+import { tocEntries as entriesOf } from '../doc/tocentries.js'
 import { ImageFigure } from '../editor/figure.js'
 import { justifyPages } from './justify.js'
 import { fillRefPages } from './refpages.js'
 import { collectIndex } from '../doc/indexdata.js'
+import { borderJoins } from '../doc/borderjoin.js'
+import { flowMeta } from '../doc/pagedecor.js'
 
 const hasNode = (doc, name) => {
   let f = false
@@ -45,17 +47,14 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   const sectionFor = new Map(sections.flatMap(s => s.systems.map(id => [id, s])))
   const sys = id => meta.systems.find(s => s.id === id) || {}
   const num = computeNumbering(doc, meta),
-    tocEntries = []
-  doc.forEach(n => {
-    const lv = tocLevel(n)
-    if (lv) tocEntries.push({ id: n.attrs.id, level: lv, text: n.textContent })
-  }) // גם פסקה עם רמת חלוקה
+    tocEntries = entriesOf(doc, meta, num)
   const ser = makeSerializer({
     meta,
     num,
     headings: [],
     tocEntries,
     ixData: hasNode(doc, 'index_block') ? collectIndex(doc, meta) : [],
+    joins: borderJoins(doc, meta),
     secOf: id => sectionFor.get(id),
     sys
   })
@@ -225,7 +224,7 @@ const Reuse = {
     const toc = hasNode(doc, 'toc'),
       ix = hasNode(doc, 'index_block')
     return JSON.stringify([
-      meta,
+      flowMeta(meta),
       pageOff,
       range,
       toc ? tocEntries : 0,

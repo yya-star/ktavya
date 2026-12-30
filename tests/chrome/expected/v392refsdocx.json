@@ -1,0 +1,319 @@
+{
+ "fields": [
+  "REF _Refn_ \\h",
+  "REF _Ref \\p \\h",
+  "REF _Refb_ \\h",
+  "REF _Ref",
+  "REF _Ref \\p \\h",
+  "REF _Refn_ \\h",
+  "PAGEREF _Ref \\h",
+  "SEQ איור \\* ARABIC",
+  "SEQ איור \\* ARABIC",
+  "SEQ טבלה \\* HEBREW1 \\s 1",
+  "ADDIN KTAVYA_CITE {\"src\":\"b\",\"page\":\"5\"}",
+  "TOC \\o \"1-3\" \\h \\z \\u",
+  "TOC \\h \\z \\c \"איור\"",
+  "XE \"שבת\" \\b",
+  "XE \"ברכות:סדר\" \\t \"ראה שבת\"",
+  "INDEX \\h \"A\" \\r \\c \"1\" \\z \"1037\"",
+  "ADDIN KTAVYA_BIB {\"title\":\"מקורות\",\"all\":true,\"style\":\"author\"}"
+ ],
+ "valid": [
+  true,
+  true,
+  true
+ ],
+ "bookmarks": [
+  true,
+  true,
+  true
+ ],
+ "notePr": [
+  "<w:footnotePr><w:numFmt w:val=\"lowerRoman\"/><w:numStart w:val=\"3\"/><w:numRestart w:val=\"eachSect\"/></w:footnotePr>",
+  "<w:footnotePr><w:numFmt w:val=\"lowerRoman\"/><w:numStart w:val=\"3\"/><w:numRestart w:val=\"eachSect\"/></w:footnotePr>"
+ ],
+ "customMark": [
+  true,
+  true
+ ],
+ "tocStyles": [
+  "w:styleId=\"TOC1\"><w:name w:val=\"toc 1\"/><w:basedOn w:val=\"Normal\"/><w:next w:val=\"Normal\"/><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"hyphen\" w:pos=\"9638\"/></w:tabs><w:bidi/><w:jc w:val=\"start\"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val=\"25\"/><w:szCs w:val=\"25\"/></w:rPr></w:style>",
+  "w:styleId=\"TOC2\"><w:name w:val=\"toc 2\"/><w:basedOn w:val=\"Normal\"/><w:next w:val=\"Normal\"/><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"hyphen\" w:pos=\"9638\"/></w:tabs><w:bidi/><w:ind w:start=\"520\"/><w:jc w:val=\"start\"/></w:pPr><w:rPr><w:i/><w:iCs/><w:sz w:val=\"25\"/><w:szCs w:val=\"25\"/></w:rPr></w:style>"
+ ],
+ "same": {
+  "toc": true,
+  "index_block": true,
+  "bib_block": true,
+  "seq": true,
+  "cite": true,
+  "index_entry": true
+ },
+ "captions": [
+  [
+   "איור 1: מפה",
+   {
+    "label": "איור",
+    "fmt": "num",
+    "chap": false,
+    "n": "1",
+    "above": false
+   }
+  ],
+  [
+   "איור 2: ציור",
+   {
+    "label": "איור",
+    "fmt": "num",
+    "chap": false,
+    "n": "2",
+    "above": true
+   }
+  ],
+  [
+   "כיתוב חופשי",
+   null
+  ],
+  [
+   "איור 3: עטופה",
+   {
+    "label": "איור",
+    "fmt": "num",
+    "chap": false,
+    "n": "3",
+    "above": false
+   }
+  ]
+ ],
+ "xrefs": [
+  [
+   [
+    "num",
+    "איור 1 להלן",
+    true,
+    true,
+    false
+   ],
+   [
+    "body",
+    "מפה",
+    false,
+    true,
+    false
+   ],
+   [
+    "text",
+    "טבלה א-א: סדר",
+    false,
+    false,
+    false
+   ],
+   [
+    "dir",
+    "לעיל",
+    false,
+    true,
+    false
+   ],
+   [
+    "num",
+    "סימן א׳",
+    false,
+    true,
+    false
+   ],
+   [
+    "page",
+    "",
+    false,
+    true,
+    true
+   ]
+  ],
+  [
+   [
+    "num",
+    "איור 1 להלן",
+    true,
+    true,
+    false
+   ],
+   [
+    "body",
+    "מפה",
+    false,
+    true,
+    false
+   ],
+   [
+    "text",
+    "טבלה א-א: סדר",
+    false,
+    false,
+    false
+   ],
+   [
+    "dir",
+    "לעיל",
+    false,
+    true,
+    false
+   ],
+   [
+    "num",
+    "סימן א׳ משנה",
+    false,
+    true,
+    false
+   ],
+   [
+    "page",
+    "",
+    false,
+    true,
+    true
+   ]
+  ]
+ ],
+ "notes": [
+  [
+   "roman",
+   3,
+   "section"
+  ]
+ ],
+ "noteMarks": [
+  [
+   false,
+   "רגילה"
+  ],
+  [
+   true,
+   "מיוחדת"
+  ]
+ ],
+ "captionPara": [
+  [
+   "טבלה #א-א: סדר",
+   "center",
+   true
+  ]
+ ],
+ "again": true,
+ "check": {
+  "ok": false,
+  "lines": [
+   "טקסט הגוף: 1 פסקאות שונות (מתוך 9). הראשונה – פסקה 8: \"משנה\" ← \"סימן א׳ משנה\""
+  ]
+ },
+ "foreign": [
+  [
+   "paragraph",
+   "Table |1| Days",
+   null,
+   null
+  ],
+  [
+   "paragraph",
+   "Figure |1|: Map",
+   null,
+   null
+  ],
+  [
+   "paragraph",
+   "ראו |לעיל| וגם |Table 1",
+   null,
+   null
+  ],
+  [
+   "toc",
+   "",
+   "Table",
+   "line"
+  ]
+ ],
+ "foreignNotes": [
+  [
+   "heb",
+   4
+  ]
+ ],
+ "html": {
+  "toc": [
+   [
+    "ראשון",
+    "פסקה בתוכן",
+    "סימן א׳ משנה"
+   ],
+   [
+    "איור 1: מפה",
+    "איור 2: ציור",
+    "איור 3: עטופה"
+   ]
+  ],
+  "links": true,
+  "index": [
+   "בברכות; סדר ראה שבת",
+   "ששבת, ראשון"
+  ],
+  "xrefs": [
+   "איור 1 להלן",
+   "מפה",
+   "טבלה א-א: סדר",
+   "לעיל",
+   "סימן א׳",
+   "טבלה א-א"
+  ],
+  "bib": [
+   "כהן, הלכות, תש״ס."
+  ],
+  "note": [
+   "iii",
+   "✡"
+  ]
+ },
+ "text": [
+  "תוכן העניינים",
+  "ראשון",
+  "  פסקה בתוכן",
+  "  סימן א׳ משנה",
+  "רשימת איורים",
+  "איור 1: מפה",
+  "איור 2: ציור",
+  "איור 3: עטופה",
+  "ראשון",
+  "שדות: איור 1 להלן מפה טבלה א-א: סדר לעיל סימן א׳ טבלה א-א",
+  "[תמונה: איור 1: מפה]",
+  "[תמונה: איור 2: ציור]",
+  "[תמונה: כיתוב חופשי]",
+  "[תמונה: איור 3: עטופה]",
+  "ליד התמונה",
+  "טבלה א-א: סדר",
+  "א\tב",
+  "פסקה בתוכן",
+  "סימן א׳ משנה",
+  "הערותiii וגם✡(כהן, תש״ס, עמ׳ 5)",
+  "מפתח עניינים",
+  "ברכות",
+  "  סדר, ראה שבת",
+  "שבת: ראשון",
+  "מקורות",
+  "כהן, הלכות, תש״ס.",
+  "==== הערות שוליים ====",
+  "iii רגילה",
+  "✡ מיוחדת"
+ ],
+ "md": [
+  "- ראשון",
+  "  - פסקה בתוכן",
+  "  - סימן א׳ משנה",
+  "- איור 1: מפה",
+  "- איור 2: ציור",
+  "- איור 3: עטופה",
+  "שדות: איור 1 להלן מפה טבלה א-א: סדר לעיל סימן א׳ טבלה א-א",
+  "טבלה א-א: סדר",
+  "- ברכות",
+  "  - סדר, ראה שבת",
+  "- שבת: ראשון",
+  "- כהן, הלכות, תש״ס."
+ ]
+}

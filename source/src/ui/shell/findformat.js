@@ -1,38 +1,66 @@
 // @ts-check
-// חיפוש לפי עיצוב והחלפה בעיצוב (כמו "עיצוב" בחלון החיפוש של Word): סגנון פסקה, סגנון תו, מודגש ונטוי.
+// חיפוש לפי עיצוב והחלפה בעיצוב (כמו "עיצוב" בחלון החיפוש של Word): סגנון פסקה וכותרת, סגנון תו, מודגש, נטוי, קו תחתון,
+// גופן, גודל, צבע, הדגשת רקע ויישור. גופן, גודל ויישור נמצאים גם כשהם באים מהסגנון.
 // בלי טקסט לחיפוש – נמצאים קטעי הטקסט שבעיצוב הזה. החלפה בשדה ריק עם עיצוב – רק משנה את העיצוב, הטקסט נשאר.
 import { schema } from '../../doc/schema.js'
 import { styleKeyOf } from '../../editor/styleselect.js'
 import { textStyleOf, textStyles } from '../../doc/textstyles.js'
+import { styleFor } from '../../doc/paraframe.js'
+import { hexColor } from '../../doc/colors.js'
+import { styledBlock } from '../../commands/format.js'
+import { inlineChange } from '../../editor/track/marks.js'
 
 export const CHAR_MARKS = ['dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note']
 // סגנון טקסט בשם חופשי ברשימות: 't:' והמזהה
 const TEXT = 't:'
-export const emptyFormat = () => ({
-  find: { para: '', char: '', bold: '', italic: '' },
-  repl: { para: '', char: '', bold: '', italic: '' }
+const TOGGLES = ['bold', 'italic', 'underline']
+const COLORS = ['color', 'highlight']
+const side = () => ({
+  para: '',
+  char: '',
+  bold: '',
+  italic: '',
+  underline: '',
+  font: '',
+  size: '',
+  color: '',
+  highlight: '',
+  align: ''
 })
+export const emptyFormat = () => ({ find: side(), repl: side() })
 export const fmtActive = f => !!f && Object.values(f).some(Boolean)
 
-function textOk(node, f) {
+// הסגנון של הפסקה או של הביאור שהטקסט בו
+const lookOf = (block, meta) => styleFor(block, meta) || (block.type.name === 'note' ? meta?.styles.para.note : null)
+
+function textOk(node, f, block, meta) {
   const has = name => node.marks.some(m => m.type.name === name)
   const named = textStyleOf(node.marks)
   if (f.char === 'none') {
     if (named || CHAR_MARKS.some(has)) return false
   } else if (f.char && !(f.char.startsWith(TEXT) ? named === f.char.slice(TEXT.length) : has(f.char))) return false
-  if (f.bold && has('bold') !== (f.bold === 'yes')) return false
-  if (f.italic && has('italic') !== (f.italic === 'yes')) return false
+  for (const k of TOGGLES) if (f[k] && has(k) !== (f[k] === 'yes')) return false
+  const attrs = name => node.marks.find(m => m.type.name === name)?.attrs
+  for (const k of COLORS) {
+    if (!f[k]) continue
+    const color = hexColor(attrs(k)?.color)
+    if (f[k] === 'any' ? !color : f[k] === 'none' ? color : color !== f[k]) return false
+  }
+  if (f.font && (attrs('font')?.family || lookOf(block, meta)?.font) !== f.font) return false
+  if (f.size && +(attrs('size')?.pt || lookOf(block, meta)?.size) !== +f.size) return false
   return true
 }
-const blockOk = (node, f, meta) => !f.para || styleKeyOf(node, meta) === f.para
+const blockOk = (node, f, meta) =>
+  (!f.para || styleKeyOf(node, meta) === f.para) &&
+  (!f.align || (node.attrs.align || lookOf(node, meta)?.align) === f.align)
 
 // האם כל הטקסט בטווח בעיצוב המבוקש
 export function matchesFormat(doc, from, to, f, meta) {
   let ok = true
-  doc.nodesBetween(from, to, node => {
+  doc.nodesBetween(from, to, (node, pos, parent) => {
     if (!ok) return false
     if (node.isTextblock && !blockOk(node, f, meta)) ok = false
-    else if (node.isText && !textOk(node, f)) ok = false
+    else if (node.isText && !textOk(node, f, parent, meta)) ok = false
     return ok
   })
   return ok
@@ -57,7 +85,7 @@ export function formatRuns(doc, f, meta, withNotes) {
       }
       child.forEach((c, o2) => {
         const q = p + 1 + o2
-        if (take && c.isText && textOk(c, f)) {
+        if (take && c.isText && !inlineChange(c, 'del') && textOk(c, f, child, meta)) {
           if (run && run.to === q) {
             run.to = q + c.nodeSize
             run.text += c.text
@@ -78,7 +106,7 @@ export function formatRuns(doc, f, meta, withNotes) {
   return hits
 }
 
-// העיצוב החדש על טווח: סגנון תו מחליף סגנון תו אחר, מודגש/נטוי – הוספה או הסרה, סגנון פסקה לפסקאות שבטווח
+// העיצוב החדש על טווח: סגנון תו מחליף סגנון תו אחר, מודגש וכדומה – הוספה או הסרה, סגנון פסקה (או כותרת) ויישור לפסקאות
 export function applyFormat(tr, from, to, f) {
   const M = schema.marks
   if (f.char) {
@@ -87,13 +115,20 @@ export function applyFormat(tr, from, to, f) {
     if (f.char.startsWith(TEXT)) tr.addMark(from, to, M.wchar.create({ id: f.char.slice(TEXT.length) }))
     else if (f.char !== 'none') tr.addMark(from, to, M[f.char].create())
   }
-  for (const k of ['bold', 'italic'])
+  for (const k of TOGGLES)
     if (f[k] === 'add') tr.addMark(from, to, M[k].create())
     else if (f[k] === 'remove') tr.removeMark(from, to, M[k])
-  if (f.para)
+  for (const k of COLORS)
+    if (f[k] === 'none') tr.removeMark(from, to, M[k])
+    else if (f[k]) tr.addMark(from, to, M[k].create({ color: f[k] }))
+  if (f.font) tr.addMark(from, to, M.font.create({ family: f.font }))
+  if (f.size) tr.addMark(from, to, M.size.create({ pt: +f.size }))
+  if (f.para || f.align)
     tr.doc.nodesBetween(from, to, (node, pos) => {
-      if (node.type === schema.nodes.paragraph) tr.setNodeMarkup(pos, null, { ...node.attrs, style: f.para })
-      return !node.isTextblock
+      if (!['paragraph', 'heading'].includes(node.type.name)) return !node.isTextblock
+      const next = f.para ? styledBlock(node, f.para) : { type: node.type, attrs: node.attrs }
+      tr.setNodeMarkup(pos, next.type, f.align ? { ...next.attrs, align: f.align } : next.attrs)
+      return false
     })
   return tr
 }

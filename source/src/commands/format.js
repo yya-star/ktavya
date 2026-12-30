@@ -1,5 +1,12 @@
-// עיצוב: תווים, מאפייני פסקה, עיצוב בסיסי כמו ב־Word, הזחה, מכחול, סגנונות וכותרות
-import { newStyleFromPara, wordHeadingStyle } from '../ui/styles/stylelist.js'
+// עיצוב: תווים, מאפייני פסקה, עיצוב בסיסי כמו ב־Word, הזחה, סגנונות וכותרות
+// לידו: clearformat – ניקוי עיצוב · fontsteps – הגדלת הגופן · painter – מברשת העיצוב · changecase – רישיות
+export * from './textrange.js'
+export * from './clearformat.js'
+export * from './fontsteps.js'
+export * from './painter.js'
+export * from './charkeys.js'
+export * from './changecase.js'
+import { wordHeadingStyle } from '../ui/styles/stylelist.js'
 import { toggleMark } from 'prosemirror-commands'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
@@ -8,10 +15,15 @@ import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { events } from '../ctx/events.js'
 import { BOOK_SPACING, applyBookSpacing } from '../doc/model.js'
-import { centerLast } from '../doc/docstyles.js'
+import { centerLast, HEADING_LH } from '../doc/docstyles.js'
+import { lhToWord, lineUnit, wordToLh } from '../doc/spacing.js'
 import { V, def, markActive, run } from './registry.js'
+import { spansOf } from './textrange.js'
 import { selectStyle, styleKeyOf } from '../editor/styleselect.js'
 import { fixedFormatOn, toggleFixedFormat } from '../editor/fixedformat.js'
+import { remember } from './repeat.js'
+import { editDocument } from './metaedit.js'
+import { duplicateStyle } from '../doc/stylebook.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -33,9 +45,8 @@ for (const [id, name, key, icon] of [
   def('mark_' + id, name, 'תווים', run(toggleMark(M[id])), { key, icon, active: s => markActive(s, M[id]) })
 }
 
-// כל הטווחים של הבחירה (בבחירה לפי סגנון יש הרבה – editor/styleselect.js)
-export const spansOf = sel => sel.ranges.map(r => [r.$from.pos, r.$to.pos])
 export function setMarkAttr(type, attrs) {
+  remember(() => setMarkAttr(type, attrs))
   const v = V()
   const { state } = v
   const { empty } = state.selection
@@ -59,6 +70,7 @@ export function applyTextStyle(tr, from, to, id) {
 }
 /** החלה על הטקסט המסומן (או על ההקלדה הבאה); אם כולו כבר בסגנון – הסרה */
 export function toggleTextStyle(id) {
+  remember(() => toggleTextStyle(id))
   const v = V(),
     { state } = v,
     { selection } = state,
@@ -82,6 +94,7 @@ export function toggleTextStyle(id) {
   return true
 }
 export function removeMarkType(type) {
+  remember(() => removeMarkType(type))
   const v = V()
   let tr = v.state.tr
   for (const [from, to] of spansOf(v.state.selection)) tr = tr.removeMark(from, to, type)
@@ -125,76 +138,6 @@ def(
   { short: 'הסרת סימון', icon: '⌫', desc: 'הטקסט המסומן, או הסימון שהסמן בתוכו, חוזר לכתב הרגיל' }
 )
 
-// סימונים שאינם עיצוב – ציון ביאור, קישור, הערת מגיה – נשארים בניקוי עיצוב ובמברשת
-const KEEP_ON_CLEAR = new Set(['anchor', 'link', 'comment'])
-def(
-  'clear_format',
-  'ניקוי עיצוב (תווים ופסקה)',
-  'תווים',
-  () => {
-    const v = V()
-    const { state } = v
-    let tr = state.tr
-    for (const [from, to] of spansOf(state.selection)) {
-      for (const m of Object.values(schema.marks)) if (!KEEP_ON_CLEAR.has(m.name)) tr = tr.removeMark(from, to, m)
-      tr = resetLocalTr(tr, from, to)
-    }
-    v.dispatch(tr)
-    return true
-  },
-  { key: 'Mod-Space', icon: '⌫ע' }
-)
-
-def(
-  'clear_local',
-  'איפוס חריגה מקומית בפסקה',
-  'פסקה',
-  () => {
-    const v = V()
-    let tr = v.state.tr
-    for (const [from, to] of spansOf(v.state.selection)) tr = resetLocalTr(tr, from, to)
-    v.dispatch(tr)
-    return true
-  },
-  { icon: '↺¶', desc: 'הפסקה חוזרת להיראות כמו הסגנון שלה' }
-)
-
-const LOCAL_KEYS = [
-  'align',
-  'lastCenter',
-  'indent2',
-  'lead',
-  'leadEnd',
-  'dropcap',
-  'indent',
-  'firstIndent',
-  'spaceBefore',
-  'spaceAfter',
-  'wordSpace',
-  'lineHeight',
-  'lineExact',
-  'font',
-  'size',
-  'ending',
-  'indentEnd',
-  'border',
-  'borderColor',
-  'shade',
-  'tabs'
-] // גם כוס הפוכה ומסגרת הפסקה
-function resetLocalTr(tr, from, to) {
-  tr.doc.nodesBetween(from, to, (node, pos) => {
-    if (node.isTextblock) {
-      const a = { ...node.attrs }
-      for (const k of LOCAL_KEYS) if (k in a) a[k] = null
-      tr.setNodeMarkup(pos, null, a)
-      return false
-    }
-    return true
-  })
-  return tr
-}
-
 // ----- מאפייני פסקה -----
 export function eachTextblock(state, f) {
   const seen = new Set()
@@ -212,6 +155,7 @@ export function eachTextblock(state, f) {
     })
 }
 export function setParaAttrs(attrs, toggle = false) {
+  remember(() => setParaAttrs(attrs, toggle))
   const v = docState.view
   const state = v.state
   const tr = state.tr
@@ -240,8 +184,8 @@ export function effective(node, key) {
   }
   if (node.type.name === 'heading') {
     const st = meta.styles.heading[node.attrs.level] || {}
-    if (key === 'align') return st.align
     if (key === 'deco') return node.attrs.deco || st.deco
+    return st[key] ?? null
   }
   return null
 }
@@ -491,7 +435,9 @@ for (const [lh, name] of [
   [1.9, 'ריווח רחב'],
   [2.3, 'ריווח כפול']
 ]) {
-  def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setParaAttrs({ lineHeight: lh }), { icon: '↕' + lh })
+  def('lh_' + String(lh).replace('.', '_'), name, 'פסקה', () => setLine(lhToAttr(lh)), {
+    icon: '↕' + lh
+  })
 }
 
 // ----- עיצוב בסיסי כמו ב־Word -----
@@ -504,34 +450,37 @@ export const WORD_SPACING = [
   [2.5, '2.5'],
   [3, '3.0']
 ]
-export const wordToLh = w => Math.round(w * 1.2 * 1000) / 1000
-export const lhToWord = lh => Math.round((lh / 1.2) * 100) / 100
-for (const [w, name] of WORD_SPACING) {
-  const lh = wordToLh(w)
-  def(
-    'ls_' + String(w).replace('.', '_'),
-    'ריווח שורות ' + name,
-    'פסקה',
-    () => setParaAttrs({ lineHeight: lh, lineExact: null }),
-    {
-      icon: '↕',
-      active: () => {
-        const b = curBlock()
-        return !!b && !b.attrs.lineExact && Math.abs((effective(b, 'lineHeight') || effLh(b)) - lh) < 0.01
-      }
+export { wordToLh, lhToWord }
+/** המכפיל של Word לערך של lineHeight בפסקה, ובחזרה @param {number} w */
+export const lineToAttr = w => lhToAttr(wordToLh(w))
+const lhToAttr = lh => Math.round((lh / lineUnit(docState.meta)) * 1000) / 1000
+export const attrToLine = lh => lhToWord(lh * lineUnit(docState.meta))
+/** ריווח השורות של הפסקה או של הסגנון שלה, במכפיל של Word; null – ריווח בנקודות (בדיוק או לפחות) */
+export function lineOf(b) {
+  const { lineExact, lineMin, lineHeight } = b.attrs
+  if (lineExact || lineMin) return null
+  if (lineHeight) return attrToLine(lineHeight)
+  const { heading, para } = docState.meta.styles,
+    st =
+      b.type.name === 'heading'
+        ? { lh: HEADING_LH, ...heading[b.attrs.level] }
+        : para[b.attrs.style || docState.meta.settings.defaultStyle || 'body'] || para.body
+  return st.lineExact ? null : lhToWord(st.lh || 0)
+}
+/** ריווח השורות הוא ערך אחד: בחירה במכפיל מבטלת ריווח בנקודות, ולהפך */
+export const LINE_ATTRS = { lineHeight: null, lineExact: null, lineMin: null }
+const setLine = lh => setParaAttrs({ ...LINE_ATTRS, lineHeight: lh })
+for (const [w, name] of /** @type {Array<[number, string]>} */ (WORD_SPACING)) {
+  def('ls_' + String(w).replace('.', '_'), 'ריווח שורות ' + name, 'פסקה', () => setLine(lineToAttr(w)), {
+    icon: '↕',
+    active: () => {
+      const b = curBlock(),
+        now = b && lineOf(b)
+      return now != null && Math.abs(now - w) < 0.01
     }
-  )
+  })
 }
-function effLh(b) {
-  if (b.type.name !== 'paragraph') return 0
-  const st =
-    docState.meta.styles.para[b.attrs.style || docState.meta.settings.defaultStyle || 'body'] ||
-    docState.meta.styles.para.body
-  return st.lh || 0
-}
-def('ls_style', 'ריווח שורות לפי הסגנון', 'פסקה', () => setParaAttrs({ lineHeight: null, lineExact: null }), {
-  icon: '↕'
-})
+def('ls_style', 'ריווח שורות לפי הסגנון', 'פסקה', () => setLine(null), { icon: '↕' })
 def('ls_options', 'אפשרויות ריווח שורות ופסקה…', 'פסקה', () => services.ui.paraDialog(), { icon: '↕¶' })
 // רווח לפני/אחרי פסקה – הוספה או הסרה (כמו "הוסף רווח לפני פסקה" ב־Word)
 const SPACE_STEP = 6
@@ -627,155 +576,6 @@ def(
   }
 )
 
-// הגדלה והקטנה של הגופן בשלבים (Ctrl+Shift+> / <)
-export const FONT_STEPS = [7, 8, 9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72]
-function curFontSize(state) {
-  const { $from } = state.selection
-  const marks = state.selection.empty ? state.storedMarks || $from.marks() : $from.marks()
-  const m = marks.find(x => x.type === M.size)
-  if (m) return m.attrs.pt
-  for (let d = $from.depth; d >= 0; d--) {
-    const n = $from.node(d)
-    if (!n.isTextblock) continue
-    if (n.attrs.size) return n.attrs.size
-    if (n.type.name === 'heading') return (docState.meta.styles.heading[n.attrs.level] || {}).size || 13
-    if (docState.activeInner) return (docState.meta.styles.para.note || {}).size || 10.5
-    return (
-      (
-        docState.meta.styles.para[n.attrs.style || docState.meta.settings.defaultStyle || 'body'] ||
-        docState.meta.styles.para.body
-      ).size || 13
-    )
-  }
-  return 13
-}
-function stepFont(dir) {
-  const v = V()
-  const cur = curFontSize(v.state)
-  const next =
-    dir > 0 ? FONT_STEPS.find(z => z > cur + 0.01) || cur : [...FONT_STEPS].reverse().find(z => z < cur - 0.01) || cur
-  setMarkAttr(M.size, { pt: next })
-  return true
-}
-def('font_grow', 'הגדלת הגופן', 'תווים', () => stepFont(1), { key: 'Mod-Shift-.', icon: 'א<sup>+</sup>' })
-def('font_shrink', 'הקטנת הגופן', 'תווים', () => stepFont(-1), { key: 'Mod-Shift-,', icon: 'א<sup>−</sup>' })
-
-// מברשת עיצוב: מעתיקה את עיצוב התווים והפסקה ומחילה על הבחירה הבאה
-export const painter = { fmt: null, sticky: false }
-const PAINT_PARA = [
-  'style',
-  'align',
-  'lastCenter',
-  'indent2',
-  'lead',
-  'leadEnd',
-  'indent',
-  'firstIndent',
-  'spaceBefore',
-  'spaceAfter',
-  'wordSpace',
-  'lineHeight',
-  'lineExact',
-  'font',
-  'size',
-  'dir',
-  'indentEnd',
-  'border',
-  'borderColor',
-  'shade',
-  'tabs', // מסגרת וטאבים, כמו מברשת העיצוב של Word
-  'dropcap',
-  'ending'
-] // גם אות פתיחה וסיום בכוס הפוכה (לא במסמך Word – אין להם מקבילה שם)
-const PAINT_NOT_WORD = new Set(['dropcap', 'ending'])
-export function copyFormat() {
-  const v = V()
-  const { state } = v
-  const { $from } = state.selection
-  const marks = (state.selection.empty ? state.storedMarks || $from.marks() : $from.marks()).filter(
-    m => !KEEP_ON_CLEAR.has(m.type.name)
-  )
-  let para = null
-  for (let d = $from.depth; d >= 0; d--) {
-    const n = $from.node(d)
-    if (n.isTextblock) {
-      para =
-        n.type.name === 'paragraph'
-          ? Object.fromEntries(
-              PAINT_PARA.filter(k => !(docState.meta?.word && PAINT_NOT_WORD.has(k)) && k in n.attrs).map(k => [
-                k,
-                n.attrs[k]
-              ])
-            )
-          : null
-      break
-    }
-  }
-  painter.fmt = { marks, para }
-  return painter.fmt
-}
-export function pasteFormat() {
-  if (!painter.fmt) {
-    services.toast('אין עיצוב מועתק. סמנו טקסט מעוצב ולחצו על מברשת העיצוב (Ctrl+Shift+C)')
-    return false
-  }
-  const v = V()
-  const { state } = v
-  const { from, to, empty } = state.selection
-  let tr = state.tr
-  if (!empty) {
-    for (const m of Object.values(M)) if (!KEEP_ON_CLEAR.has(m.name)) tr = tr.removeMark(from, to, m)
-    for (const m of painter.fmt.marks) tr = tr.addMark(from, to, m)
-  } else tr = tr.setStoredMarks(painter.fmt.marks)
-  // עיצוב הפסקה מועבר כשמסמנים פסקה שלמה או לוחצים בתוכה בלי בחירה
-  if (painter.fmt.para && v === docState.view) {
-    state.doc.nodesBetween(from, to, (node, pos) => {
-      if (node.type.name === 'note') return false
-      if (!node.isTextblock) return true
-      const whole = empty || (from <= pos + 1 && to >= pos + node.nodeSize - 1)
-      const para = docState.meta?.word
-        ? Object.fromEntries(Object.entries(painter.fmt.para).filter(([k]) => !PAINT_NOT_WORD.has(k)))
-        : painter.fmt.para
-      if (whole && node.type.name === 'paragraph') tr = tr.setNodeMarkup(pos, null, { ...node.attrs, ...para })
-      return false
-    })
-  }
-  v.dispatch(tr)
-  v.focus()
-  return true
-}
-def(
-  'format_painter',
-  'מברשת עיצוב (העתקת עיצוב לטקסט אחר)',
-  'תווים',
-  () => {
-    if (docState.painterOn) {
-      docState.painterOn = false
-      document.body.classList.remove('painter-on')
-      events.emit('selection')
-      return true
-    }
-    copyFormat()
-    docState.painterOn = true
-    document.body.classList.add('painter-on')
-    services.toast('מברשת עיצוב: סמנו את הטקסט שיקבל את העיצוב (Esc לביטול)')
-    events.emit('selection')
-    return true
-  },
-  { icon: '🖌', active: () => !!docState.painterOn }
-)
-def(
-  'format_copy',
-  'העתקת עיצוב',
-  'תווים',
-  () => {
-    copyFormat()
-    services.toast('העיצוב הועתק. Ctrl+Shift+V מחיל אותו על הבחירה')
-    return true
-  },
-  { key: 'Mod-Shift-c', icon: '🖌' }
-)
-def('format_paste', 'הדבקת עיצוב', 'תווים', () => pasteFormat(), { key: 'Mod-Shift-v', icon: '🖌' })
 def(
   'fixed_format',
   'כתיבה בעיצוב קבוע (לא לפי הטקסט שליד)',
@@ -825,6 +625,7 @@ def(
     userPrefs.prefs.showMarks = !userPrefs.prefs.showMarks
     userPrefs.savePrefs()
     document.body.classList.toggle('show-marks', !!userPrefs.prefs.showMarks)
+    events.emit('marks')
     return true
   },
   { icon: '¶', active: () => !!userPrefs.prefs?.showMarks }
@@ -842,33 +643,53 @@ export const DIRECT_PARA_KEYS = [
   'spaceAfter',
   'wordSpace',
   'lineHeight',
-  'lineExact'
+  'lineExact',
+  'lineMin'
 ]
 export function setStyle(styleId) {
-  // במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
-  if (docState.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
+  remember(() => setStyle(styleId))
   const v = docState.view
   const { state } = v
-  const tr = state.tr
-  eachTextblock(state, (node, pos) => {
-    if (/^h[1-4]$/.test(styleId)) {
-      const level = +styleId[1]
-      tr.setNodeMarkup(pos, schema.nodes.heading, {
-        ...pickAttrs(node.attrs, schema.nodes.heading),
-        level,
-        style: null,
-        deco: null
-      })
-    } else {
-      // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
-      const a = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
-      if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in a) a[k] = null
-      tr.setNodeMarkup(pos, schema.nodes.paragraph, a)
-    }
-  })
-  v.dispatch(tr)
+  const apply = tr => {
+    let any = false
+    eachTextblock(state, (node, pos) => (any = styleBlock(tr, node, pos, styleId) || any))
+    return any
+  }
+  const { tr } = state,
+    any = apply(tr),
+    level = /^h[1-4]$/.test(styleId) && +styleId[1]
+  if (!any) services.toast('בתא של טבלה, בפריט של רשימה ובדף שער אין כותרות. אפשר לעצב את הטקסט עצמו.')
+  // כותרת שאין לה סגנון בקובץ Word: הסגנון נוסף לקובץ, כמו ש־Word עצמו עושה
+  else if (docState.meta?.word && level && !wordHeadingStyle(level))
+    editDocument((meta, tr) => {
+      const id = duplicateStyle(meta, styleId, 'heading ' + level)
+      meta.styles.para[id].outline = level - 1
+      apply(tr)
+    })
+  else v.dispatch(tr)
   v.focus()
+  return any
+}
+/** פסקה אחת מקבלת סגנון פסקה או כותרת. מחזיר false במקום שאין בו כותרות (תא, פריט ברשימה, דף שער) */
+export function styleBlock(tr, node, pos, styleId) {
+  const { type, attrs } = styledBlock(node, styleId)
+  const $pos = tr.doc.resolve(pos)
+  if (!$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) return false
+  tr.setNodeMarkup(pos, type, attrs)
   return true
+}
+/** הפסקה או הכותרת אחרי החלת סגנון @param {import('prosemirror-model').Node} node @param {string} styleId */
+export function styledBlock(node, styleId) {
+  // במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
+  if (docState.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
+  if (/^h[1-4]$/.test(styleId)) {
+    const attrs = { ...pickAttrs(node.attrs, schema.nodes.heading), level: +styleId[1], style: null, deco: null }
+    return { type: schema.nodes.heading, attrs }
+  }
+  // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
+  const attrs = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
+  if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in attrs) attrs[k] = null
+  return { type: schema.nodes.paragraph, attrs }
 }
 function pickAttrs(attrs, type) {
   const out = {}
@@ -885,7 +706,7 @@ def(
   'סגנון חדש מהפסקה (שם, והעיצוב נלקח מהפסקה)',
   'סגנונות',
   () => {
-    newStyleFromPara()
+    import('../ui/styles/stylenew.js').then(m => m.newStyleFromPara())
     return true
   },
   { icon: '＋ס', short: 'סגנון חדש' }

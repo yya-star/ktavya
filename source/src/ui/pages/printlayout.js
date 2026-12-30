@@ -11,6 +11,7 @@ import { editorHooks } from '../../ctx/editor.js'
 import { familiarUi } from '../shell/visual-flags.js'
 import { newDocNotes } from '../../doc/notetypes.js'
 import { mbStyles, startMbLook } from '../../doc/mblook.js'
+import { applyNewDocDesign } from '../../doc/newdocdesign.js'
 import { setWordEdges } from '../../doc/hfedges.js'
 import { isBasicLayout, bottomOrder } from '../../doc/basiclayout.js'
 
@@ -33,6 +34,7 @@ const TORANI_PRESETS = new Set(['classic', 'mb', 'sa', 'gemara', 'nehardea', 'fr
 /** חיבור חדש שהמשתמש יוצר: פריסת הדפסה לפי ההעדפה */
 export function applyNewDocLayout(meta, preset = null) {
   if (!meta?.settings || meta.word || meta.leaflet) return meta
+  meta.settings.pasteMode = userPrefs.prefs?.pasteMode || meta.settings.pasteMode // "קביעת ברירת המחדל להדבקה"
   meta.settings.printLayout = userPrefs.prefs?.newDocLayout !== 'torani' && !TORANI_PRESETS.has(preset)
   if (meta.settings.printLayout && meta.layout?.page) {
     setWordEdges(meta.layout.page) // כותרות במרחק של Word
@@ -44,7 +46,10 @@ export function applyNewDocLayout(meta, preset = null) {
     meta.settings.noteCols = 2
     meta.settings.plPaginate = 'basic'
   } else if (startMbLook(meta)) mbStyles(meta)
-  return familiarUi() ? newDocNotes(meta) : meta
+  if (familiarUi()) newDocNotes(meta)
+  // מה שהמשתמש קבע כברירת מחדל. תבנית שנבחרה קובעת את העמוד שלה
+  if (!TORANI_PRESETS.has(preset)) applyNewDocDesign(meta, meta.settings.printLayout && (!preset || preset === 'plain'))
+  return meta
 }
 
 /** מעבר בין פריסת הדפסה לעימוד תורני בחיבור הפתוח */

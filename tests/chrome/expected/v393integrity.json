@@ -1,0 +1,108 @@
+{
+ "file": [
+  false,
+  true,
+  true
+ ],
+ "kept": "popup",
+ "twice": [],
+ "look": [
+  "left - - -",
+  "right - 16 -",
+  "right ltr - 1.8",
+  "left 40"
+ ],
+ "lookAgain": true,
+ "head": {
+  "top": {
+   "odd": [
+    "מקטע",
+    "",
+    ""
+   ],
+   "even": [
+    "מקטע",
+    "",
+    ""
+   ]
+  },
+  "bottom": {
+   "odd": [
+    "",
+    "",
+    ""
+   ],
+   "even": [
+    "",
+    "",
+    ""
+   ]
+  }
+ },
+ "headAgain": true,
+ "final": [
+  "כותרת|שנייה / גבוה|א / ג|ד",
+  "כותרת|שנייה / גבוה|א / ג|ד"
+ ],
+ "original": [
+  "כותרת|שנייה / גבוה×2|א / ב / ג|ד",
+  "כותרת|שנייה / גבוה×2|א / ב / ג|ד"
+ ],
+ "takenBack": true,
+ "first": "×2|ב / ג",
+ "cut": [
+  "image true",
+  "איור 1",
+  "(כהן, תש״ף)",
+  "comment c1",
+  "link img01"
+ ],
+ "undone": true,
+ "other": [
+  "image true",
+  "איור 1",
+  "(כהן, תש״ף)",
+  "comment c1",
+  "link img01"
+ ],
+ "carried": [
+  [
+   "src1"
+  ],
+  [
+   "הערה"
+  ]
+ ],
+ "inCell": [
+  "image",
+  "כותרת|שנייה / גבוה|א / ג|כותרת בתאפריטעודד"
+ ],
+ "cells": [
+  "image",
+  "כותרת|שנייה / גבוה|א / חדש|חדש 2"
+ ],
+ "divider": [
+  "divider",
+  "כותרת|שנייה / גבוה|א / חדש|חדש 2"
+ ],
+ "untouched": {
+  "kept": 17,
+  "rewritten": 0,
+  "newNotes": 0,
+  "images": 0
+ },
+ "off": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "heading": true,
+ "word": [
+  "paragraph - ltr",
+  "heading 3 -"
+ ]
+}

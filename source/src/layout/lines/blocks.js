@@ -1,15 +1,17 @@
 // תוכן שאינו פסקה פשוטה. רשימה וציטוט מתפרקים לפסקאות שבתוכם, וכל פסקה זוכרת את העוטפים שלה, ולכן הם נחתכים בין
 // שורות כמו כל פסקה. טבלה, תוכן עניינים ומפתח נחתכים בין שורות של טבלה או בין ערכים (rows)
+import { dressItem } from '../../doc/listlabels.js'
 import { make } from './content.js'
 import { splitRow, sliceRow } from './tallrow.js'
+import { Style } from './widths.js'
 
 const LONG_TABLE = 800 // תווים: טבלה בת שורה אחת עם פחות מזה לא נחתכת
 const NESTING = new Set(['ordered_list', 'bullet_list', 'list_item', 'blockquote'])
 
 /** הבלוקים שבתוך block, כל אחד עם העוטפים שלו מהחיצוני לפנימי. first/last – הבלוק פותח או סוגר את העוטף
- * @param {any} ser @param {Map<number, string>} labels תוויות הרשימות לפי מיקום
+ * @param {any} ser @param {Map<number, any>} items פריטי הרשימות לפי מיקום
  * @returns {{ node: any, wrap: { el: HTMLElement, first: boolean, last: boolean }[] }[]} */
-export function leaves(ser, labels, block, pos) {
+export function leaves(ser, items, block, pos) {
   if (!NESTING.has(block.type.name)) return [{ node: block, wrap: [] }]
   const out = []
   const walk = (node, at, path) => {
@@ -25,7 +27,7 @@ export function leaves(ser, labels, block, pos) {
       return out.push({ node, wrap })
     }
     const el = ser.serializeNode(node.type.create(node.attrs, null, node.marks))
-    if (node.type.name === 'list_item') el.dataset.label = labels.get(at) || ''
+    if (node.type.name === 'list_item') dressItem(el, items.get(at))
     el.classList.add('ln-wrap')
     node.forEach((child, off, i) => walk(child, at + 1 + off, [...path, { el, i, n: node.childCount }]))
   }
@@ -45,11 +47,34 @@ export function wrapped(wrap, el, opens = true) {
   return at
 }
 
+// תווית של פריט שיש לה מקום משלה (li.lab ב־doc/listlabels.js) משפיעה על השורה הראשונה: הטקסט שלה מתחיל אחריה
+export const hasLabel = w => w.first && w.el.classList.contains('lab') && !!w.el.dataset.label
+/** המידות של התוויות, פעם אחת לכל עיצוב. probe – פסקה לדוגמה שעומדת בדף @param {any[]} wrap @param {HTMLElement} probe */
+export function labelLook(wrap, probe) {
+  const li = wrap.at(-1)
+  if (!li || !hasLabel(li)) return null
+  // בעימוד השורות התווית עומדת במרחק hang לפני הטקסט (styles/44-lines-engine.css)
+  const css = getComputedStyle(probe.parentElement, '::before'),
+    px = v => parseFloat(v) || 0
+  return {
+    letters: new Style(css, false),
+    gap: px(css.paddingInlineStart) + px(css.paddingInlineEnd),
+    hang: -px(css.insetInlineStart),
+    turned: css.justifyContent !== 'normal' && !li.el.classList.contains('lab-flip'),
+    run: li.el.classList.contains('lab-run')
+  }
+}
+/** כמה השורה הראשונה מתחילה פנימה מההזחה שלה */
+export function labelIndent({ letters, gap, hang, turned, run }, wrap) {
+  const width = (turned ? 0 : letters.width(wrap.at(-1).el.dataset.label)) + gap
+  return run ? width : Math.max(0, width - hang)
+}
+
 /** היחידות שביניהן מותר לחתוך: path – האלמנטים שעוטפים אותן; head – כמה מהן חוזרות בראש כל עמוד; least/rest – הכי
  * מעט יחידות לפני החיתוך ואחריו. null – הבלוק לא נחתך */
 export function rowsOf(node, el) {
   const kind = node.type.name
-  if (kind === 'toc') {
+  if (kind === 'toc' || kind === 'bib_block') {
     const list = [...el.children].map(c => [c])
     return list.length > 4 ? { path: [el], list, head: 0, least: 3, rest: 2 } : null
   }
@@ -107,6 +132,9 @@ export function rowSlice(b, from, to) {
     if (from) outer.classList.add('table-cont')
     // רוחב העמודות נקבע לפי השורה הראשונה, ובהמשך הטבלה היא אחרת
     if (widths) {
+      // טבלה לפי תוכן: בכל חלק שלה תאים אחרים, והרוחב נשאר של הטבלה השלמה
+      if (outer.dataset.fit === 'contents')
+        outer.style.cssText += `table-layout:fixed;width:${widths.reduce((a, w) => a + w, 0)}px`
       const group = make('colgroup')
       group.append(...widths.map(w => Object.assign(make('col'), { style: 'width:' + w + 'px' })))
       outer.prepend(group)
@@ -141,7 +169,10 @@ export function readRows(b, box, most = Infinity) {
     leave = 0
   heights.forEach((h, i) => {
     const unit = rows.list[i],
-      tall = h > most && i >= rows.head && unit.length === 1 ? splitRow(unit[0]) : null,
+      // שורה בגובה מדויק לא נחתכת; שורה שמותר לה להימשך לעמוד הבא (split) נחתכת גם כשהיא נמוכה
+      { rule, split } = unit[0].dataset,
+      cuts = rule !== 'exact' && (h > most || split),
+      tall = cuts && i >= rows.head && unit.length === 1 ? splitRow(unit[0]) : null,
       from = i ? rows.ends[i - 1] : 0,
       size = rows.ends[i] - from,
       n = tall ? tall.heights.length : 1
@@ -176,7 +207,7 @@ function measureRows(b, box) {
     const cells = list.flat().map(r => [...r.children]),
       most = Math.max(...cells.map(r => r.length)),
       full = cells.find(r => r.length === most)
-    if (cells.some(r => r.length !== most) && full.every(c => c.colSpan === 1))
+    if ((cells.some(r => r.length !== most) || path[0].dataset.fit === 'contents') && full.every(c => c.colSpan === 1))
       b.rows.widths = full.map(c => c.getBoundingClientRect().width)
   }
   return tops.map((t, i) => (tops[i + 1] ?? end) - t)

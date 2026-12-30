@@ -2,6 +2,7 @@
 // התחלה בעמוד חדש, נעילת עמוד, פסקה שלא מתפצלת, צמודה לבאה, העברת שורות לעמוד הבא, צמצום וריווח אותיות.
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
+import { eachTextblock } from '../../commands/format.js'
 
 const TRACK_MIN = -40,
   TRACK_MAX = 40
@@ -34,8 +35,24 @@ export class Polish {
   static get(key) {
     return Polish.block()?.node.attrs[key]
   }
+  /** מדליק או מכבה בכל הפסקאות שבבחירה, גם בתוך רשימה (לא בתאים של טבלה) */
   static toggle(key, on) {
-    return Polish.set({ [key]: Polish.get(key) ? null : on })
+    const view = docState.view,
+      { doc } = view.state
+    /** @type {[any, number][]} */
+    const list = []
+    eachTextblock(view.state, (node, pos) => {
+      const $pos = doc.resolve(pos)
+      for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.spec.tableRole) return
+      list.push([node, pos])
+    })
+    if (!list.length) return Polish.set({}) // ההודעה הרגילה
+    const value = list.every(([node]) => node.attrs[key] === on) ? null : on,
+      tr = view.state.tr
+    for (const [node, pos] of list) tr.setNodeMarkup(pos, null, { ...node.attrs, [key]: value })
+    view.dispatch(tr)
+    view.focus()
+    return true
   }
 
   static nudge(d) {

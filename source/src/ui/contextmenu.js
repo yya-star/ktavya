@@ -4,19 +4,29 @@ import { shownSystems } from '../doc/notetypes.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { commands, runCommand, shortcutMap } from '../commands.js'
+import { PASTE_MENU, commands, listAround, runCommand, shortcutMap } from '../commands.js'
 import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
-import { openNoteById, findNote, openNoteViews, canNest } from '../editor/notes.js'
+import { openNoteById, findNote, canNest } from '../editor/notes.js'
 import { systemMenuItems } from './notes/quicknotes.js'
 import { noteOpenPref } from './shell/docview.js'
 const editModeNow = () => (userPrefs.prefs.writeLayout === 'pages' ? 'pages' : noteOpenPref())
 import { moveMarkerBy } from '../editor/markermove.js'
 import { menu } from '../ui/dom.js'
+import { spellOn, takeNextMenu } from '../editor/spellcheck.js'
 import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
+import { CELL_PLACES } from '../commands/cellalign.js'
+import { EDGE_MENU, TABLE_DELETE, TABLE_INSERT } from './shell/ribbon/tablegroups.js'
+import { editorAt } from './editorat.js'
+import { miniBarOver } from './minibar/bar.js'
 import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
+import { pictureMenu } from './pictures/menu.js'
+import { refMenu } from './refmenu.js'
+import { followLink } from '../editor/xref.js'
+import { canTrack } from '../editor/track/dispatch.js'
+import { hasChanges } from '../editor/track/resolve.js'
 
 function command(id, prepare = () => true, options = {}) {
   const command = commands.get(id)
@@ -27,26 +37,50 @@ function command(id, prepare = () => true, options = {}) {
   return officeRibbon(userPrefs.prefs) ? commandMenuItem(id, { ...options, run }) : { label: command.name, run }
 }
 
-function editorFor(dom) {
-  const views = [
-    docState.view,
-    docState.activeInner?.innerView,
-    services.pageWrite?.live?.innerView,
-    ...openNoteViews().map(n => n.innerView),
-    ...[...(services.desk?.cards?.values() || [])].map(n => n.innerView)
-  ]
-  return views.find(view => view?.dom === dom && !view.isDestroyed)
-}
+// כמו ב־Word: ההוספה, המחיקה והמיזוג, ואחריהם העיצוב והמידות
+const TABLE_MENU = [
+  ['הוספה', ...TABLE_INSERT],
+  ['מחיקה', ...TABLE_DELETE],
+  ['בחירה', 'table_select_cell', 'table_select_col', 'table_select_row', 'table_select_all'],
+  ['מיזוג ופיצול', 'table_merge', 'table_split', 'table_split_table'],
+  ['העברה', 'table_move_up', 'table_move_down', '-', 'table_move_right', 'table_move_left'],
+  [
+    'התאמה ופיזור',
+    'table_fit_contents',
+    'table_fit_window',
+    'table_fit_fixed',
+    '-',
+    'table_even_rows',
+    'table_even',
+    '-',
+    'table_row_split'
+  ],
+  [
+    'עיצוב טבלה',
+    'table_styles',
+    'table_fill',
+    'table_borders_dialog',
+    '-',
+    'table_header',
+    'table_header_through',
+    '-',
+    'table_gridlines'
+  ],
+  ['גבולות', ...EDGE_MENU],
+  ['יישור הטקסט בתא', ...CELL_PLACES, '-', 'table_turn', 'table_margins'],
+  ['המרה וחישוב', 'table_to_text', 'table_formula']
+]
 
-function editorItems(view, target, point) {
+/** מה נלחץ בעורך, והבחירה שהפקודות יפעלו עליה: מה שהיה מסומן, או המקום שנלחץ */
+function aimAt(view, target, point) {
   const image = target.closest('figure.img-ed')
-  const table = target.closest('td,th')
+  const tab = docState.tab
   const initial = view.state
   const hit = point && view.posAtCoords({ left: point.x, top: point.y })
   const selection = initial.selection
-  const modern = officeRibbon(userPrefs.prefs)
-  const keys = modern ? shortcutMap() : null
-  const inside = !selection.empty && (!hit || (hit.pos >= selection.from && hit.pos <= selection.to))
+  // בבחירת תאים יש טווח לכל תא
+  const inside =
+    !selection.empty && (!hit || selection.ranges.some(r => hit.pos >= r.$from.pos && hit.pos <= r.$to.pos))
   const prepare = () => {
     if (view.isDestroyed || !view.dom.isConnected || docState.tab !== tab || view.state.doc !== initial.doc)
       return false
@@ -58,23 +92,31 @@ function editorItems(view, target, point) {
       })
       if (pos == null) return false
       sel = NodeSelection.create(initial.doc, pos)
-    } else if (hit && (selection.empty || hit.pos < selection.from || hit.pos > selection.to)) {
+    } else if (hit && !inside) {
       sel = TextSelection.near(initial.doc.resolve(hit.pos))
     }
     if (sel && !view.state.selection.eq(sel)) view.dispatch(view.state.tr.setSelection(sel))
     view.focus()
     return true
   }
-  const tab = docState.tab
+  return { view, target, image, initial, hit, selection, inside, prepare }
+}
+
+function editorItems({ view, target, image, initial, hit, selection, inside, prepare }) {
+  const table = target.closest('td,th')
+  const modern = officeRibbon(userPrefs.prefs)
+  const keys = modern ? shortcutMap() : null
   const items = (...ids) =>
     ids.map(id =>
-      command(id, prepare, {
-        state: initial,
-        keys,
-        check: !image && (!hit || inside),
-        limit: !hit || inside || hit.pos === selection.head,
-        disabled: (id === 'cut' || id === 'copy') && !image && !inside
-      })
+      id === '-'
+        ? id
+        : command(id, prepare, {
+            state: initial,
+            keys,
+            check: !image && (!hit || inside),
+            limit: !hit || inside || hit.pos === selection.head,
+            disabled: (id === 'cut' || id === 'copy') && !image && !inside
+          })
     )
   const box = target.closest('.wo-box')
   if (box)
@@ -87,10 +129,12 @@ function editorItems(view, target, point) {
       },
       ...items('copy', 'undo')
     ]
+  const auto = refMenu(view, target)
+  if (auto) return auto
   if (image)
     return [
       ...(modern ? [...items('cut', 'copy'), '-'] : []),
-      ...items('image_props', 'image_crop', 'image_caption', 'image_wrap', 'image_anchor_para')
+      ...pictureMenu(image.classList.contains('img-shape'), items)
     ]
   const note = view !== docState.view
   /** @typedef {{label:string,run:()=>void}} Action */
@@ -100,6 +144,16 @@ function editorItems(view, target, point) {
     const sub = items(...ids).filter(Boolean)
     if (sub.length) base.push({ label, sub })
   }
+  base.push({
+    label: 'אפשרויות הדבקה',
+    sub: PASTE_MENU.map(id =>
+      id === '-' ? id : { ...items(id)[0], label: commands.get(id).short || commands.get(id).name }
+    )
+  })
+  // על שינוי שנרשם במעקב – כמו ב־Word
+  const $at = initial.doc.resolve(hit ? hit.pos : selection.head)
+  if (canTrack() && [$at.nodeBefore, $at.nodeAfter].some(n => n?.isInline && hasChanges(n)))
+    base.push('-', ...items('change_accept', 'change_reject'))
   if (!modern) submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
   base.push('-')
   const styleManager = {
@@ -112,9 +166,20 @@ function editorItems(view, target, point) {
     base.push(...items('font_dialog'))
     if (!note) base.push(...items('para_dialog'))
     submenu('עיצוב טקסט', 'mark_bold', 'mark_italic', 'mark_underline', 'clear_format')
-    const styles = items('styles_pane').filter(Boolean)
-    if (!note && !docState.meta.leaflet) styles.push(styleManager)
+    const own = !note && !docState.meta.leaflet
+    const styles = items(...(own ? ['style_update', 'style_new', '-'] : []), 'format_reveal', 'styles_pane').filter(
+      Boolean
+    )
+    if (own) styles.push(styleManager)
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
+  }
+  const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
+  if (spellOn() && hit && !inside && initial.doc.resolve(hit.pos).parent.isTextblock)
+    base.push({ ...items('spell_suggest')[0], run: () => runCommand('spell_suggest'), key: 'Shift+לחיצה ימנית' }, '-')
+  if (list) {
+    const numbers = list.fmt === 'bullet' ? [] : ['list_from_one', 'list_continue', 'list_value']
+    submenu('רשימה', ...numbers, 'list_sink', 'list_lift', 'list_levels', 'list_indents', 'list_none')
+    base.push('-')
   }
   if (modern && !table) {
     styleTools()
@@ -136,11 +201,8 @@ function editorItems(view, target, point) {
       })
   }
   if (table) {
-    base.push(...items('table_row', 'table_col'))
-    submenu('הוספה לפני', 'table_row_before', 'table_col_before')
-    submenu('עיצוב טבלה', 'table_fill', 'table_header', 'table_header_through')
-    submenu('מיזוג ופיצול תאים', 'table_merge', 'table_split')
-    submenu('מחיקה מהטבלה', 'table_delrow', 'table_delcol')
+    for (const [label, ...ids] of TABLE_MENU) submenu(label, ...ids)
+    base.push(...items('table_props', 'caption_add'))
     if (modern) {
       base.push('-')
       styleTools()
@@ -179,11 +241,24 @@ function editorItems(view, target, point) {
   if (!note && !table && !docState.meta.leaflet && editModeNow() === 'inline')
     submenu('תצוגת ביאורים', 'note_fold', 'note_open_all', 'note_close_all', 'note_fold_type')
   if (base.at(-1) !== '-') base.push('-')
+  const $hit = hit ? initial.doc.resolve(hit.pos) : selection.$from
+  const link = target.closest('a.ky-link')
+  if (link)
+    base.push(
+      { label: 'פתיחת הקישור', run: () => followLink(link) },
+      { ...items('link')[0], label: 'עריכת הקישור…' },
+      ...items('link_remove'),
+      '-'
+    )
+  if ([...$hit.marks(), ...($hit.nodeAfter?.marks || [])].some(m => m.type.name === 'comment'))
+    submenu('הערת מגיה', 'comment_add', '-', 'comment_reply', 'comment_done', 'comment_delete')
+  else base.push(...items('comment_add'))
+  if (!link) base.push(...items('link'))
   if (!modern && !note) base.push(...items('para_dialog'))
   // כלים תורניים נשארים בהישג יד, אחרי כלי העריכה השכיחים.
   if (!table) submenu('הדגשת מילים ראשונות', 'lead_first', 'lead_more', 'lead_until', 'lead_off', 'body_notes')
   if (modern) {
-    submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
+    submenu('פעולות עריכה', 'undo', 'redo', 'select_all', 'select_style', 'select_similar')
   } else {
     submenu('עיצוב טקסט', 'mark_bold', 'mark_italic', 'mark_underline', 'font_dialog')
     base.push(...items('styles_pane'))
@@ -239,8 +314,8 @@ function itemsAt(target, point) {
       command('view_notes')
     ]
   }
-  const editor = editorFor(target.closest('.ProseMirror'))
-  if (editor) return editorItems(editor, target, point)
+  const editor = editorAt(target)
+  if (editor) return editorItems(aimAt(editor, target, point))
   const row = target.closest('.pw-row[data-nid],.desk-card[data-nid]')
   if (row) return markerItems(row.dataset.nid)
   const frame = target.closest('.ly-frame')
@@ -288,13 +363,14 @@ export function installContextMenus() {
     )
       return
     const target = event.target
+    if (target.closest('.ProseMirror') && !keyboard && takeNextMenu()) return
     const point = keyboard || (!event.clientX && !event.clientY) ? null : { x: event.clientX, y: event.clientY }
     const items = itemsAt(target, point).filter(Boolean)
     if (!items.length) return
     event.preventDefault()
     let anchor = point || target
     if (!point) {
-      const view = editorFor(target.closest('.ProseMirror'))
+      const view = editorAt(target)
       if (view) {
         const rect = view.coordsAtPos(view.state.selection.head)
         anchor = {
@@ -303,7 +379,10 @@ export function installContextMenus() {
         }
       }
     }
-    menu(anchor, items, { commandRows: officeRibbon(userPrefs.prefs) })
+    const opened = menu(anchor, items, { commandRows: officeRibbon(userPrefs.prefs) })
+    // סרגל צף מעל התפריט – רק מעל התפריט של טקסט או תמונה, לא של ציון, תוכן עניינים וכדומה
+    if (point && items.some(item => item.commandId === 'cut'))
+      miniBarOver(opened, aimAt(editorAt(target), target, point))
   }
   document.addEventListener('contextmenu', event => show(event))
   document.addEventListener('keydown', event => {

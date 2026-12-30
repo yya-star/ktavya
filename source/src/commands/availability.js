@@ -1,6 +1,9 @@
+// מה אי אפשר לעשות במסמך Word פתוח, וההסבר שמוצג למשתמש
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
 
+// הדף והשוליים נכתבים חזרה כשמבנה המקטעים פשוט
+const PAPER = new Set(['page_setup', 'standard_page', 'orient_portrait', 'orient_landscape'])
 const structure = new Set([
   'table_row',
   'table_col',
@@ -8,12 +11,17 @@ const structure = new Set([
   'table_col_before',
   'table_delrow',
   'table_delcol',
+  'table_split_table',
+  'table_move_up',
+  'table_move_down',
+  'table_move_right',
+  'table_move_left',
   'table_merge',
   'table_split'
 ])
 export function wordCommandLimit(id, ctx) {
   if (!ctx.meta?.word) return ''
-  if (id === 'page_setup') return pageSizeLimit(ctx.meta.word)
+  if (PAPER.has(id)) return pageSizeLimit(ctx.meta.word)
   if (id.startsWith('note:') ? !WORD_SYSTEMS.has(id.slice(5)) : WORD_OFF.has(id))
     return 'האפשרות הזו אינה זמינה במסמך Word. להפעלת כל היכולות אפשר להמיר את המסמך לחיבור רושם.'
   if (!structure.has(id)) return ''

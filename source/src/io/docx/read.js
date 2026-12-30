@@ -1,19 +1,24 @@
 // @ts-check
 // readDocx – המרת מסמך Word למסמך רושם
 import { runFonts } from './runFonts.js'
-import { TWIPS_PER_PX } from '../../doc/tablewidths.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
-import { wordParaExtras } from './paraextras.js'
+import { dropStyleLang } from '../../doc/textlang.js'
+import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
-import { wordContext, nodeSig } from '../../word/wordimport.js'
+import { alignOf, wordContext, nodeSig } from '../../word/wordimport.js'
+import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
+import { readCore } from '../docxcore.js'
+import { twipsToMm } from '../ooxml.js'
 import { readFrame } from './frame.js'
+import { readHighlight } from '../highlight.js'
+import { TAB_GAP } from '../../doc/tabplan.js'
+import { readDecor } from './decor.js'
 import {
-  HIGHLIGHTS,
   MATH_NS,
   attr,
   child,
@@ -22,15 +27,24 @@ import {
   readImages,
   readKtavyaMeta,
   readKtavyaHints,
-  readTitle,
   word,
   zipParts
 } from './parts.js'
+import { joinVertical, readRowSize, readTableWidth } from './tablesize.js'
+import { readTableLook } from './tablelook.js'
+import { lean } from './tablelean.js'
+import { inked } from '../export/docxtablelook.js'
+import { readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
-import { listReader, mergeCaptions } from './lists.js'
+import { listReader } from './lists.js'
+import { joinChapter, mergeCaptions } from './captions.js'
+import { readNoteProps } from '../export/docxnoteprops.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
+import { readObjects } from './objects.js'
+import { sectionRoom } from './columns.js'
+import { changeKind, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
@@ -40,7 +54,7 @@ export async function readDocx(buffer, opts = {}) {
   )
   imageSizes.clear()
   const images = await readImages(read),
-    title = await readTitle(read)
+    { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
   const WM = opts.word ? await wordContext(read, styles, numbering) : null
@@ -51,10 +65,10 @@ export async function readDocx(buffer, opts = {}) {
     : null
   const serializer = WM ? new XMLSerializer() : null
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
-  const RR = WM ? null : new RefReader(await readLinkRels(read))
+  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta)
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
-  // הערות מגיה (comments.xml)
-  const CR = WM ? null : await readComments(read, ktMeta)
+  // הערות מגיה (comments.xml). במצב Word הן לקריאה בלבד, וה־XML שלהן נשאר כמו שהוא
+  const CR = await readComments(read, WM ? null : ktMeta)
   if (CR) for (const part of [main, footnotes, endnotes]) CR.tag(part)
   const rootNs =
     WM && main
@@ -105,7 +119,15 @@ export async function readDocx(buffer, opts = {}) {
     : 1
   const pgW = +attr(child(sect, 'pgSz'), 'w') || 11906,
     mar = child(sect, 'pgMar')
-  const textW = Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  const saved = WM ? null : ktMeta?.layout?.page || null
+  // בקובץ שיצא מרושם התמונות נמדדו לפי הדף של החיבור, גם כשלמקטע האחרון יש דף אחר
+  const textW = saved
+    ? textWidth(saved) * 36000 // מ״מ → EMU
+    : Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  // רוחב הטור במקום של תמונה; ב־w:cols של המקטע שבו היא נמצאת (במצב Word – לפי העמוד, כמו בשמירה)
+  const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
+  // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
+  const objects = await readObjects(ktMeta)
   const { baseFont, baseSize, runFont, runSize } = runFonts(main)
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
@@ -127,8 +149,14 @@ export async function readDocx(buffer, opts = {}) {
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 },
     bySys = {}
-  const S = sectionReader(main, counts),
+  const settings = await read('word/settings.xml')
+  const mirrorSetting = child(settings, 'mirrorMargins')
+  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const S = sectionReader(main, counts, { saved, mirror }),
     { sectionAfter } = S // מקטעים
+  // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
+  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved)
+  if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
   const WR = WM ? wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) : null // מצב Word
@@ -137,6 +165,12 @@ export async function readDocx(buffer, opts = {}) {
   const captions = new Set()
   /** @type {Map<any, { name: string, font: string }>} */
   const wordStyles = new Map()
+  // ריווח השורות של הסגנון, כמו שהוא נכתב לקובץ (io/export/docx.js)
+  const usualLine = level => {
+    const { heading, para } = ktMeta.styles || {},
+      st = level ? heading?.[Math.min(level, 4)] : para?.[ktMeta.settings?.defaultStyle] || para?.body
+    return st?.lh || 1.3
+  }
   const line = () => schema.nodes.hard_break.create()
   const text = value => schema.text(value)
   function paragraphInfo(p) {
@@ -149,7 +183,7 @@ export async function readDocx(buffer, opts = {}) {
     const named = /^(?:heading|כותרת)[ _-]*([1-9])$/i.exec(attr(child(style, 'name'), 'val') || styleId || '')
     const level = /^[0-8]$/.test(outline || '') ? +outline + 1 : Number(named?.[1] || 0)
     const extras = wordParaExtras(props, child, attr, level ? null : direct) // לפחות, בלי רווח באותו סגנון, יתומה/אלמנה, מראה, רמת חלוקה
-    const align = { left: 'left', right: 'right', center: 'center', both: 'justify' }[attr(child(props, 'jc'), 'val')]
+    if (ktMeta) Object.assign(extras, ownLine(child(props, 'spacing'), attr, usualLine(level)))
     const numPr = child(props, 'numPr') || child(child(style, 'pPr'), 'numPr')
     let num = null
     if (numPr) {
@@ -163,7 +197,11 @@ export async function readDocx(buffer, opts = {}) {
     const bidiEl = child(props, 'bidi') || child(child(style, 'pPr'), 'bidi')
     const bidi = bidiEl && !['0', 'false', 'off'].includes(attr(bidiEl, 'val'))
     const txt = p.textContent
-    const dir = !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null
+    const foreign = /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt)
+    // רושם כותב bidi=0 רק בפסקה שהכיוון שלה נקבע משמאל לימין
+    const dir = !bidi && (foreign || (ktMeta && child(props, 'bidi'))) ? 'ltr' : null
+    const jc = attr(child(props, 'jc'), 'val'),
+      align = jc ? alignOf(jc, !!bidi) : undefined
     const ind = child(props, 'ind'),
       first = +attr(ind, 'firstLine') || 0
     // הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
@@ -231,18 +269,24 @@ export async function readDocx(buffer, opts = {}) {
       )
       return node.textContent ? [schema.text(node.textContent, marks)] : []
     }
+    if (!WM && changeKind(node))
+      return markChange(
+        node,
+        Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+      )
     if (
       word(node, 'pPr') ||
       word(node, 'rPr') ||
       word(node, 'instrText') ||
       word(node, 'del') ||
       word(node, 'moveFrom') ||
-      word(node, 'delText')
+      (WM && word(node, 'delText'))
     )
       return []
-    if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
-    if (word(node, 'tab')) return [text('\t')]
+    if (word(node, 't') || word(node, 'delText')) return node.textContent ? [schema.text(node.textContent, marks)] : []
+    if (word(node, 'tab')) return [schema.text('\t', marks)]
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
+    if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
     if (word(node, 'sym')) {
       const c = parseInt(attr(node, 'char') || '', 16)
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
@@ -258,6 +302,10 @@ export async function readDocx(buffer, opts = {}) {
         counts,
         warnings,
         textW,
+        roomAt,
+        objects,
+        caps: ktMeta?.caps,
+        own: !!ktMeta,
         xmlOf,
         inline,
         line,
@@ -288,15 +336,15 @@ export async function readDocx(buffer, opts = {}) {
       ]
         .filter(([on]) => on)
         .map(([, kind]) => schema.marks[/** @type {string} */ (kind)].create())
-      marks.push(...fxFromRPr(props, child, attr, schema)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
+      marks.push(...fxFromRPr(props, child, attr, schema, !WM)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
       const named = TS?.markOf(props)
       if (named) marks.push(named)
       // צבע, הדגשת רקע, גופן וגודל שאינם הנפוצים במסמך
       const color = attr(child(props, 'color'), 'val')
       if (color && /^[0-9a-f]{6}$/i.test(color) && !/^0{6}$/.test(color))
         marks.push(schema.marks.color.create({ color: '#' + color.toLowerCase() }))
-      const hl = attr(child(props, 'highlight'), 'val')
-      if (hl && HIGHLIGHTS[hl]) marks.push(schema.marks.highlight.create({ color: HIGHLIGHTS[hl] }))
+      const back = readHighlight(props)
+      if (back) marks.push(schema.marks.highlight.create({ color: back }))
       if (WM) marks = wordRunMarks(node, props, marks, inNote)
       // בכותרות ובהערות הגופן והגודל באים מהסגנון של רושם
       else if (!inNote && !curHeading) {
@@ -317,6 +365,7 @@ export async function readDocx(buffer, opts = {}) {
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
       const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      const mark = WM ? null : ownMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
       while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
         const rest = content[0].text.replace(/^\s+/, '')
@@ -329,12 +378,29 @@ export async function readDocx(buffer, opts = {}) {
       const rStyle = attr(child(child(node.parentNode, 'rPr'), 'rStyle'), 'val')
       const sys = systemOf([pStyle, rStyle], foot ? 's4' : 's5')
       bySys[sys] = (bySys[sys] || 0) + 1
-      const nn = schema.nodes.note.create({ id: newId(), sys }, content)
+      const nn = schema.nodes.note.create({ id: newId(), sys, mark }, content)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
       if (W && word(node.parentNode, 'r')) W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode)]
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+  }
+  // הערה עם סימן משלה: הסימן כתוב אחרי הציון, ושוב בתחילת ההערה
+  function ownMark(node, content) {
+    if (!['1', 'true', 'on'].includes(attr(node, 'customMarkFollows') || '')) return null
+    let mark = ''
+    for (let n = node.nextElementSibling; n; n = n.nextElementSibling)
+      if (word(n, 't')) {
+        mark += n.textContent
+        n.textContent = ''
+      }
+    mark = mark.trim().slice(0, 10)
+    const first = content[0]
+    if (mark && first?.isText && first.text.startsWith(mark)) {
+      const rest = first.text.slice(mark.length)
+      content.splice(0, 1, ...(rest ? [schema.text(rest, first.marks)] : []))
+    }
+    return mark || null
   }
   function simpleTable(table) {
     const rows = Array.from(table.children).filter(n => word(n, 'tr'))
@@ -347,75 +413,79 @@ export async function readDocx(buffer, opts = {}) {
     if (!rows.length || allRows.length !== rows.length) return null
     const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
     for (const tag of ['hMerge', 'gridBefore', 'gridAfter']) if (own(tag).length) return null
-    // במצב Word מה שבתוך פסקה או במאפייני השורה נשמר עם המקור
-    const kept = n => WM && (closest(n, 'p') || closest(n, 'trPr'))
+    // במצב Word מה שבתוך פסקה או במאפייני השורה נשמר עם המקור; מחוצה לו השינויים במעקב נקראים (track.js)
+    const kept = n => (WM || changeKind(n)) && (closest(n, 'p') || closest(n, 'trPr'))
     for (const tag of ['sdt', 'customXml', 'ins', 'del']) if (own(tag).some(n => !kept(n))) return null
     // תא ממוזג לגובה (vMerge) – הטקסט נשאר בתא העליון, ובשורות שמתחתיו תא ריק
     const vCont = cell => {
       const m = child(child(cell, 'tcPr'), 'vMerge')
       return !!m && attr(m, 'val') !== 'restart'
     }
-    if (own('vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
+    if (WM && own('vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
     // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
     const after = []
-    // רוחב העמודות מ־tblGrid (twips), לתא – הרוחב של העמודות שהוא תופס
-    const gridCols = Array.from(child(table, 'tblGrid')?.children || [])
-      .filter(n => word(n, 'gridCol'))
-      .map(n => Math.round((+attr(n, 'w') || 0) / TWIPS_PER_PX))
-    const knownGrid = gridCols.length === widthOf(grid[0]) && gridCols.every(w => w > 0)
-    const nodes = grid.map((cells, index) => {
+    const { fit, widths } = readTableWidth(table, grid, widthOf(grid[0]))
+    const look = readTableLook(table, grid, widthOf(grid[0]), { styles: styleMap, plain: !!WM })
+    const made = grid.map((cells, index) => {
       let column = 0
       const header = child(child(rows[index], 'trPr'), 'tblHeader')
       const cellType =
         header && !['false', '0', 'off'].includes(attr(header, 'val'))
           ? schema.nodes.table_header
           : schema.nodes.table_cell
-      return schema.nodes.table_row.createChecked(
-        null,
-        cells.map(cell => {
-          const continuation = vCont(cell)
-          const hasContent =
-            continuation &&
-            ['t', 'drawing', 'object', 'footnoteReference', 'endnoteReference'].some(tag =>
-              Array.from(cell.getElementsByTagNameNS('*', tag)).some(item => tag !== 't' || item.textContent.length > 0)
+      return cells.map((cell, place) => {
+        const continuation = vCont(cell)
+        const hasContent =
+          continuation &&
+          ['t', 'drawing', 'object', 'footnoteReference', 'endnoteReference'].some(tag =>
+            Array.from(cell.getElementsByTagNameNS('*', tag)).some(item => tag !== 't' || item.textContent.length > 0)
+          )
+        if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
+        const inner = continuation && !hasContent && !WM ? [] : blocks(cell)
+        // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
+        const pics = inner.filter(n => n.type.name === 'image')
+        if (pics.length) {
+          after.push(...pics)
+          warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
+        }
+        const paragraphs = inner.filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs, n.content))
+        if (pics.length)
+          paragraphs.push(
+            schema.nodes.paragraph.create(
+              { id: newId() },
+              schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
             )
-          if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
-          const inner = continuation && !hasContent ? [] : blocks(cell)
-          // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
-          const pics = inner.filter(n => n.type.name === 'image')
-          if (pics.length) {
-            after.push(...pics)
-            warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
-          }
-          const paragraphs = inner
-            .filter(n => n.isTextblock)
-            .map(n => schema.nodes.paragraph.create(n.attrs, n.content))
-          if (pics.length)
-            paragraphs.push(
-              schema.nodes.paragraph.create(
-                { id: newId() },
-                schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
-              )
-            )
-          const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
-          const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
-          const colwidth = knownGrid ? gridCols.slice(column, column + span(cell)) : null
-          column += span(cell)
-          const va = attr(child(child(cell, 'tcPr'), 'vAlign'), 'val')
-          const valign = va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : null
-          return cellType.createAndFill({ colspan: span(cell), background, colwidth, valign }, paragraphs)
-        })
-      )
+          )
+        const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
+        const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
+        const colwidth = widths && widths.slice(column, column + span(cell))
+        column += span(cell)
+        const va = attr(child(child(cell, 'tcPr'), 'vAlign'), 'val')
+        const valign = va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : null
+        const { fill: areaFill, ink, bold, ...own } = look.cell(index, place)
+        const node = cellType.createAndFill(
+          { colspan: span(cell), background: background || areaFill, colwidth, valign, ...own },
+          paragraphs.map(p => inked(p, { ink, bold }))
+        )
+        return { node, follows: continuation && !hasContent }
+      })
     })
+    // במצב Word תא ההמשך נשאר תא לעצמו, כי כל תא נכתב חזרה למקומו
+    const cellsOf = WM ? made.map(cells => cells.map(c => c.node)) : joinVertical(made)
+    const lines = cellsOf.map((cells, i) =>
+      schema.nodes.table_row.createChecked(
+        { ...readRowSize(rows[i]), tc: WM ? null : readChange(child(rows[i], 'trPr')) },
+        cells
+      )
+    )
     counts.tables++
-    // יישור הטבלה בעמוד (בטבלה מימין לשמאל right/start הוא ההתחלה)
-    const jc = attr(child(child(table, 'tblPr'), 'jc'), 'val')
-    const rtlTable = !!child(child(table, 'tblPr'), 'bidiVisual')
-    const align = jc === 'center' ? 'center' : jc === 'end' || jc === (rtlTable ? 'left' : 'right') ? 'end' : null
-    const tableNode = schema.nodes.table.createChecked({ borders: null, align }, nodes)
+    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared, !!WM),
+      tableNode = WM ? read0 : wholeTableChange(read0),
+      nodes = tableNode.content.content,
+      { fit: _, look: __, ...original } = tableNode.attrs
     if (W && !after.length) {
       const first = tableNode.firstChild?.firstChild?.firstChild
       if (first?.attrs.id)
@@ -424,12 +494,18 @@ export async function readDocx(buffer, opts = {}) {
             .filter(n => !word(n, 'tr'))
             .map(xmlOf)
             .join(''),
-          align,
+          ...original,
+          fit,
+          widths,
           complex: ['gridSpan', 'vMerge'].some(tag => own(tag).length > 0),
           rows: rows.map((r, i) => ({
+            size: readRowSize(r),
             header: nodes[i].firstChild?.type.name === 'table_header',
             fills: nodes[i].content.content.map(cell => cell.attrs.background),
             valigns: nodes[i].content.content.map(cell => cell.attrs.valign),
+            edges: nodes[i].content.content.map(cell => cell.attrs.edges),
+            pads: nodes[i].content.content.map(cell => cell.attrs.pad),
+            turns: nodes[i].content.content.map(cell => cell.attrs.turn),
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
             cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))
@@ -495,6 +571,7 @@ export async function readDocx(buffer, opts = {}) {
           extras,
           wordStyle
         } = paragraphInfo(node)
+        let ending = false // החלק האחרון, שבו סוף הפסקה
         const make = content => {
           /** @type {Record<string, any>} */
           const attrs = {
@@ -506,7 +583,8 @@ export async function readDocx(buffer, opts = {}) {
             keepTogether,
             keepNext: level ? null : keepNext,
             ...frame,
-            ...extras
+            ...extras,
+            tc: ending ? paragraphChange(node) : null
           }
           if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
@@ -515,7 +593,7 @@ export async function readDocx(buffer, opts = {}) {
             content = [schema.text(pendingDrop.text), ...content]
             pendingDrop = null
           }
-          const p = schema.nodes.paragraph.create(attrs, content)
+          const p = schema.nodes.paragraph.create(attrs, joinChapter(content))
           if (wordStyle && !WM) wordStyles.set(attrs.id, wordStyle)
           if (caption) captions.add(p)
           if (num) numInfo.set(p, num)
@@ -545,6 +623,7 @@ export async function readDocx(buffer, opts = {}) {
             if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
           } else run.push(x)
         }
+        ending = true
         flush(out.length === before)
         // סוף מקטע (w:sectPr בפסקה) – מעבר מקטע עם המאפיינים של המקטע הבא
         const sp = child(child(node, 'pPr'), 'sectPr')
@@ -566,7 +645,9 @@ export async function readDocx(buffer, opts = {}) {
     })
   }
   if (WM) WR.warnAbout(body, main, read)
-  const content = WM ? WR.joinImageCaptions(blocks(body)) : LR.groupLists(mergeCaptions(blocks(body), captions))
+  const content = WM
+    ? WR.joinImageCaptions(blocks(body))
+    : LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to)))
   if (!WM) {
     const fb = S.firstBreak()
     if (fb) content.unshift(fb)
@@ -576,21 +657,30 @@ export async function readDocx(buffer, opts = {}) {
     doc = RR.resolve(doc)
     for (const [k, v] of Object.entries(RR.counts)) if (v) counts[k] = v
   }
-  const settings = await read('word/settings.xml')
-  const mirrorSetting = child(settings, 'mirrorMargins')
-  const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const noteProps = sect ? readNoteProps(sect, child, attr) : null
   const page = sect ? pageGeometry(sect, warnings, mirror) : null
+  const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
   if (addedSystems.length)
     warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
+  const decor = await readDecor(read, main, settings, warnings)
+  const revisions = child(settings, 'trackRevisions')
   if (W) WR.finish()
   return {
-    doc,
+    // המעקב פועל במסמך
+    track: !!revisions && !['0', 'false', 'off'].includes(attr(revisions, 'val')),
+    doc: ktMeta ? dropStyleLang(doc, ktMeta) : doc,
     counts,
     bySys,
     warnings: [...warnings],
     title,
+    props,
     page,
+    tabStop,
     footCols,
+    noteProps,
+    decor,
+    heads: heads?.page || null,
+    vAlign: attr(child(sect, 'vAlign'), 'val') || '',
     systems,
     ktMeta,
     word: W,

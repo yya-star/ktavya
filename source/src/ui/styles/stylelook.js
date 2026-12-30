@@ -18,6 +18,7 @@ const LOOK = [
   'wordSpace',
   'border',
   'borderColor',
+  'edges',
   'shade',
   'indent',
   'indentEnd',

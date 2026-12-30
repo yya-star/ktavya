@@ -1,3 +1,8 @@
+import { PASTE_MENU } from '../../../commands/clipboard.js'
+import { STYLE_SETS } from '../../../doc/stylesets.js'
+import { PALETTES, PARA_SPACINGS } from '../../../doc/theme.js'
+import { PICTURE_STYLES, PICTURE_TONES } from '../../../editor/picturestyles.js'
+
 // A widget can expose multiple existing commands and non-command controls.
 // Include only actions that can actually be reached inside that widget.
 export const widgetCommands = {
@@ -11,6 +16,14 @@ export const widgetCommands = {
     'list_sink',
     'list_lift',
     'list_restart',
+    'list_none',
+    'list_from_one',
+    'list_continue',
+    'list_value',
+    'list_bullet_new',
+    'list_format_new',
+    'list_levels',
+    'list_indents',
     'para_shade',
     'para_shade_clear'
   ],
@@ -41,6 +54,26 @@ export const widgetCommands = {
     'style_summary',
     'styles_pane'
   ],
+  stylesets: [...STYLE_SETS.map(s => 'style_set_' + s.id), 'style_set_save', 'style_set_reset'],
+  designtheme: [
+    ...PALETTES.map(p => 'theme_color_' + p.id),
+    'theme_fonts',
+    ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
+    'doc_spacing_reset'
+  ],
+  textfx: ['mark_textoutline', 'mark_textshadow', 'text_border', 'text_shade'],
+  symbols: [
+    'symbol',
+    'special_chars',
+    'nbsp',
+    'nb_hyphen',
+    'soft_hyphen',
+    'en_dash',
+    'em_dash',
+    'ellipsis',
+    'unicode_toggle'
+  ],
+  autotext: ['autotext', 'autotext_save', 'autotext_expand'],
   hgallery_button: ['heading_gallery'],
   leadword: ['lead_first', 'lead_more', 'lead_less', 'lead_until', 'lead_off', 'lead_design', 'body_notes'],
   applyall: ['body_notes'],
@@ -52,7 +85,29 @@ export const widgetCommands = {
   pageshape: ['page_setup', 'columns_document', 'layout_settings'],
   shapegallery: ['tpl_regular', 'tpl_mb', 'tpl_sa', 'tpl_gemara', 'tpl_parallel'],
   template: ['tpl_regular', 'tpl_mb', 'tpl_sa', 'tpl_gemara', 'tpl_parallel'],
+  objectshapes: ['shape_insert'],
+  picstyles: PICTURE_STYLES.map(s => 'image_look_' + s.id).concat('image_frame'),
+  piccolor: PICTURE_TONES.map(([id]) => 'image_tone_' + (id || 'none')).concat('image_adjust'),
+  pagecolor: ['page_color', 'page_color_print'],
+  headerlooks: ['header_edit', 'header_remove'],
+  footerlooks: ['footer_edit', 'footer_remove'],
+  papersize: ['page_setup'],
+  tablesize: ['table_props'],
+  tableoptions: ['header', 'total', 'rows', 'first', 'last', 'cols'].map(part => 'table_opt_' + part),
+  tablelooks: ['table_styles'],
+  tablepen: ['table_borders_dialog'],
+  cellplaces: ['top', 'middle', 'bottom'].flatMap(row =>
+    ['right', 'center', 'left'].map(side => `table_place_${row}_${side}`)
+  ),
   bookspacing: ['book_spacing_tight', 'book_spacing_sefer', 'book_spacing_airy']
+}
+
+// פקודות שנמצאות בחץ של כפתור מפוצל (office.js)
+export const splitCommands = {
+  paste: [...PASTE_MENU, 'clip_history'],
+  toc: ['toc_options', 'toc_update', 'toc_remove'],
+  change_accept: ['change_accept_all'],
+  change_reject: ['change_reject_all']
 }
 
 const aliases = {
@@ -67,6 +122,16 @@ const aliases = {
   mark_: 'גופן כתב תווים עיצוב',
   table: 'טבלה טבלאות תא תאים שורה עמודה',
   image: 'תמונה תמונות איור צילום',
+  shape: 'צורה צורות ציור חץ מלבן עיגול',
+  chart: 'גרף דיאגרמה',
+  toc: 'תוכן העניינים',
+  caption: 'כתובית מספור איור טבלה',
+  cite: 'ציטוט מראה מקום',
+  bib: 'ביבליוגרפיה מקורות',
+  footnote: 'הערת שוליים הערת סיום מספור הערות',
+  track: 'מעקב שינויים רוויזיה סקירה סימונים',
+  change: 'מעקב שינויים קבל דחה הבא הקודם',
+  word_art: 'wordart וורד ארט',
   style: 'סגנון סגנונות עיצוב',
   header: 'כותרת רצה עליונה תחתונה מספור',
   page: 'עמוד דף פריסה'
@@ -87,6 +152,8 @@ export const searchText = value =>
 
 // Task phrases are ranked above partial matches and shared with the tool map.
 const phrases = {
+  clip_history: ['לוח Office', 'לוח', 'מה העתקתי', 'העתקות קודמות'],
+  paste_text: ['הדבקה בלי עיצוב', 'הדבקת טקסט נקי'],
   page_setup: ['גודל עמוד', 'גודל דף', 'מידות דף', 'רוחב וגובה', 'גודל מותאם אישית'],
   note_nested: ['הערה בתוך הערה', 'ביאור בתוך ביאור', 'הערת שוליים בתוך הערת שוליים', 'הערה פנימית', 'הערה מקוננת'],
   link_remove: ['מחיקת קישור', 'מחק קישור', 'הסר קישור', 'ביטול קישור', 'מחיקת היפר קישור', 'הסרת לינק'],
@@ -98,6 +165,30 @@ const phrases = {
   lead_more: ['דיבור המתחיל מילה נוספת', 'הדגשת מילים ראשונות'],
   lead_until: ['דיבור המתחיל עד הנקודה'],
   auto_dibur: ['דיבור המתחיל אוטומטי'],
+  symbol: ['תו מיוחד', 'סימן', 'יוניקוד', 'אותיות יווניות', 'מטבע', 'שקל', 'אירו', 'חצים', 'שברים'],
+  autocorrect: ['החלפה אוטומטית', 'תיקון שגיאות', 'עיצוב אוטומטי', 'קיצורי טקסט'],
+  autotext: ['טקסט אוטומטי', 'חלקים מהירים', 'אבני בניין', 'קטעים קבועים'],
+  overtype: ['החלפה', 'דריסה', 'Insert'],
+  image_rotate_right: ['סיבוב תמונה', 'סובב תמונה'],
+  image_compress: ['הקטנת הקובץ', 'כיווץ תמונות'],
+  image_adjust: ['תמונה בשחור לבן', 'בהירות', 'ניגודיות'],
+  image_size: ['שינוי גודל תמונה', 'רוחב תמונה בסנטימטרים'],
+  page_borders: ['מסגרת לעמוד', 'מסגרת סביב הדף', 'גבול עמוד'],
+  page_color: ['רקע לדף', 'רקע צבעוני'],
+  watermark_custom: ['חותמת על הדף', 'כיתוב ברקע', 'תמונה ברקע הדף'],
+  line_numbers_cont: ['מספור שורות'],
+  style_update: ['עדכן סגנון כך שיתאים לבחירה', 'שינוי סגנון לפי הפסקה'],
+  format_reveal: ['בודק הסגנונות', 'גלה עיצוב', 'מאיפה העיצוב'],
+  styles_organizer: ['מארגן', 'ייבוא סגנונות', 'סגנונות ממסמך אחר'],
+  select_similar: ['טקסט עם עיצוב דומה', 'בחירה לפי עיצוב'],
+  select_objects: ['חלונית בחירה', 'בחירת אובייקטים', 'כל התמונות'],
+  design_default: ['ברירת מחדל למסמכים חדשים', 'גופן ברירת מחדל'],
+  theme_fonts: ['ערכת גופנים'],
+  orient_landscape: ['דף לרוחב', 'עמוד שוכב'],
+  standard_page: ['שולי העמוד', 'שוליים מותאמים'],
+  pagenum_format: ['מספור עמודים', 'להתחיל ממספר', 'מספרים רומיים', 'דף ועמוד'],
+  page_field: ['שדה מספר עמוד'],
+  header_footer: ['כותרת רצה', 'לוגו בכותרת', 'תאריך בכותרת'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

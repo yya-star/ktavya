@@ -8,6 +8,7 @@ import { schema } from '../../doc/schema.js'
 import { newDocMeta, renameSystem } from '../../doc/model.js'
 import { readDocx } from '../../io/docx.js'
 import { makeTab, addTab } from '../../io/fileops.js'
+import { decodeText } from '../../io/fileops/foreign.js'
 import { pickFiles, fileOrder, joinDocs } from '../../io/mergedocx.js'
 import { scanCodes, suggestActions } from '../../io/codes/scan.js'
 import { convertCodes } from '../../io/codes/convert.js'
@@ -36,18 +37,6 @@ const sampleOf = ({ code, sample }) =>
   sample.startsWith(code) ? [el('bdi', { dir: 'ltr' }, code), sample.slice(code.length)] : [sample]
 const kindOf = act => act.split(':')[0]
 const valueOf = act => act.slice(kindOf(act).length + 1)
-
-/** טקסט מקובץ: UTF-8 או UTF-16, ואם אינו תקין – הקידוד העברי הישן של Windows @param {ArrayBuffer} buffer */
-export function decodeText(buffer) {
-  const b = new Uint8Array(buffer)
-  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b)
-  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b)
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(b)
-  } catch (e) {
-    return new TextDecoder('windows-1255').decode(b)
-  }
-}
 
 /** @param {File} file */
 async function readPart(file) {

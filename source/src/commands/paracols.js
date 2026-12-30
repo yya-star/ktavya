@@ -25,7 +25,9 @@ export function inheritedCols(doc, node, pos) {
 function topBlocks(state) {
   const { from, to } = state.selection,
     out = []
-  state.doc.nodesBetween(from, Math.max(to, from + 1), (n, pos, parent) => {
+  // סמן אחרי הבלוק האחרון (תמונה או טבלה בסוף המסמך) – אין אחריו כלום
+  const end = Math.min(Math.max(to, from + 1), state.doc.content.size)
+  state.doc.nodesBetween(from, end, (n, pos, parent) => {
     if (parent === state.doc) {
       if (n.type.name === 'paragraph' || n.type.name === 'heading') out.push([n, pos])
       return false

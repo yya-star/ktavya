@@ -1,0 +1,253 @@
+/* תוכן עניינים, רשימת איורים, מפתח, כיתובים וציטוטים בעמוד (doc/toclook.js, doc/indexdom.js, doc/refnodes.js) */
+.ky-doc .toc-row.toc-l4 {
+  padding-inline-start: 3.6em;
+}
+.ky-doc .toc-dots.dash {
+  border-bottom: 1px dashed #777;
+}
+.ky-doc .toc-dots.line {
+  border-bottom: 0.8px solid #777;
+}
+.ky-doc .toc-inline .toc-row {
+  gap: 0.6em;
+}
+.ky-doc .toc-inline .tocp {
+  min-width: 0;
+}
+.ky-doc .toc-title:empty {
+  display: none;
+}
+.ProseMirror .toc-row[data-target] {
+  cursor: pointer;
+}
+.ProseMirror .toc.toc-of:not(.pl-filled)::before {
+  content: attr(data-title) ' (הרשימה תיבנה בעימוד)';
+}
+.ky-doc .ix-letter {
+  margin-top: 0.5em;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.ky-doc .ix-group {
+  break-inside: avoid;
+}
+.ky-doc figure.img.cap-above figcaption {
+  margin-top: 0;
+  margin-bottom: 0.3em;
+}
+.ky-doc .bibl {
+  margin: 0.6em 0;
+}
+.ky-doc .bib-title {
+  margin-bottom: 0.4em;
+  text-align: center;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.ky-doc .bib-row {
+  margin-bottom: 0.25em;
+  padding-inline-start: 1.5em;
+  text-indent: -1.5em;
+}
+/* כמו שדה ב־Word: רקע אפור במעבר עכבר, כדי לדעת שהתוכנה ממלאת את זה */
+.ProseMirror .capno:hover,
+.ProseMirror .cite:hover {
+  background: #e4e7eb;
+}
+.ProseMirror .capno.ProseMirror-selectednode,
+.ProseMirror .cite.ProseMirror-selectednode {
+  outline: 2px solid var(--acc, #b8862f);
+}
+
+/* הגודל ביחס לטקסט הגוף (doc/docstyles.js) */
+.ky-doc .toc.doc-font {
+  --doc-part: 0.95;
+}
+.ky-doc figcaption.doc-font {
+  --doc-part: 0.85;
+}
+
+/* הגלריה שברצועה והתצוגה שבחלון */
+.toc-sample {
+  background: #fff;
+  color: #111;
+  font:
+    9px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+.toc-sample .toc {
+  margin: 0;
+}
+/* גובר על הגודל שבחיבור (docCSS), כי זו תצוגה מוקטנת */
+.toc-sample .toc.doc-font {
+  font:
+    1em/1.5 'Frank Ruhl Libre',
+    serif !important;
+}
+.toc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  gap: 8px;
+}
+.toc-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.toc-card:hover {
+  border-color: var(--acc);
+}
+.toc-card.on {
+  outline: 2px solid var(--acc);
+}
+.toc-card .toc-sample {
+  height: 88px;
+  padding: 4px 6px;
+  overflow: hidden;
+  font-size: 7px;
+  text-align: start;
+  pointer-events: none;
+}
+.toc-card .toc-sample .toc {
+  padding: 2px 5px;
+}
+body .ribbon-panel.toc-panel {
+  max-width: calc(100vw - 12px);
+}
+.toc-panel .shape-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.toc-panel .shape-links > button {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.toc-panel .shape-links > button:hover:enabled {
+  text-decoration: underline;
+}
+.toc-panel .shape-links > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* החלונות של לשונית "הפניות" */
+body .dlg.toc-dialog {
+  width: min(600px, 95vw);
+}
+.toc-preview {
+  grid-column: 1 / -1;
+  max-height: 190px;
+  padding: 10px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.toc-preview .toc-sample {
+  font-size: 13px;
+}
+.toc-levels {
+  display: grid;
+  gap: 5px;
+}
+.toc-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.toc-level > b {
+  min-width: 48px;
+  font-weight: 600;
+}
+.toc-level > input {
+  width: 58px;
+  min-width: 0;
+}
+.cap-sample {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 15px;
+}
+.cap-label {
+  display: flex;
+  gap: 6px;
+}
+.cap-label > [hidden],
+.xref-more > [hidden] {
+  display: none !important;
+}
+.cap-label > input {
+  flex: 1;
+  min-width: 0;
+}
+.xref-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.note-kinds {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+.note-signs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.src-tools {
+  display: flex;
+  gap: 6px;
+  margin-block: 8px;
+}
+.src-dialog .src-list {
+  min-height: 120px;
+}
+.src-dialog .frm {
+  margin-top: 10px;
+}
+
+/* חלון שנשאר פתוח ליד המסמך (ui/dialogs/floatpanel.js) */
+body .dlg.float-panel {
+  position: fixed;
+  z-index: 60;
+  bottom: 60px;
+  left: 28px;
+  width: min(380px, 94vw);
+  margin: 0;
+}
+.float-panel .dlg-head {
+  cursor: move;
+  touch-action: none;
+}
+/* שדה החיפוש ברשימת היעדים: כמו שאר השדות בחלון */
+.ref-filters input[type='search'] {
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid var(--vd-control, var(--line));
+  border-radius: 5px;
+  background: var(--v-raised, var(--field));
+  color: inherit;
+  font: inherit;
+}

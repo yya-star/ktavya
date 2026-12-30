@@ -1,0 +1,75 @@
+{
+ "reading": [
+  true,
+  false,
+  false,
+  true
+ ],
+ "turn": [
+  1,
+  true,
+  true
+ ],
+ "end": true,
+ "click": true,
+ "left": [
+  false,
+  true,
+  true,
+  true
+ ],
+ "steps": [
+  "מרכוז",
+  "הדגשה",
+  "הקלדה \"שלום עולם\""
+ ],
+ "menu": [
+  "מרכוז",
+  "הדגשה",
+  "הקלדה \"שלום עולם\""
+ ],
+ "undone": [
+  [
+   "הקלדה \"שלום עולם\""
+  ],
+  "שלום עולם",
+  null
+ ],
+ "redone": 2,
+ "empty": [
+  0,
+  ""
+ ],
+ "tabs": [
+  true,
+  true,
+  true
+ ],
+ "viewTip": true,
+ "body": [
+  "view",
+  true,
+  true
+ ],
+ "backToTabs": true,
+ "closed": 0,
+ "altShift": 0,
+ "altLetter": 0,
+ "off": 0,
+ "tabCount": true,
+ "ruler": [
+  true,
+  2
+ ],
+ "tip": "3 ס״מ",
+ "margin": 10,
+ "marginBack": true,
+ "rulerOff": true,
+ "panes": [
+  "next_pane",
+  ".outline",
+  ".status",
+  ".ribbon-tabs",
+  ".editor-pane"
+ ]
+}

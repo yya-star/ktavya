@@ -11,15 +11,15 @@ import { decorateRule, ruleStyle } from '../../../doc/notelook.js'
 import { pwKey, headRows, ownRow, NOTE_COL_GAP } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { printLayoutOn, bottomOrder } from '../printlayout.js'
-import { runningHeads, bottomNumber } from './heads.js'
-
-// שלושה אזורים של כותרת: ימין, מרכז, שמאל (בכיוון הדף – הראשון מימין)
-const zoneSpans = z => z.map((t, i) => el('span', { class: 'hfz hfz' + i }, t))
+import { runningHeads, bottomNumber, writingNumbers } from './heads.js'
 import { fillPlRefs } from './refs.js'
-import { drawSheets, mirrorIndents } from './mirror.js'
+import { mirrorIndents } from './mirror.js'
+import { drawSheets } from './sheets.js'
 import { headCopy } from './headrep.js'
+import { alignHeights } from './valign.js'
 import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
+import { zoneSig, zoneSpans } from '../../../layout/hfzones.js'
 import { sideMeasure, startKey } from './colflow.js'
 import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
@@ -224,7 +224,9 @@ export class PWRender {
     // בפריסת הדפסה הכותרת הרצה ומספר העמוד לפי הגדרות העמוד של החיבור (כמו בעימוד הספר ובשמירה ל־Word)
     const printLayout = printLayoutOn()
     this.paper.classList.toggle('pw-pl', printLayout)
-    const heads = printLayout ? runningHeads(pages, docState.meta, view) : null
+    const numbers = printLayout ? writingNumbers(pages, docState.meta, view.state.doc) : null
+    this.numbers = numbers // גם לשורת המצב ולמעבר לעמוד (ui/view/pagenow.js)
+    const heads = printLayout ? runningHeads(pages, docState.meta, view, numbers) : null
     if (printLayout) this.setHead(this.firstHeader, heads[0], 0)
     else {
       this.firstHeader.textContent = header
@@ -238,11 +240,13 @@ export class PWRender {
       if (printLayout) this.setHead(p.top, heads[k + 1], k + 1)
       else p.top.textContent = header
       const num = printLayout
-        ? bottomNumber(docState.meta, k)
+        ? pg.brk?.blank
+          ? ''
+          : bottomNumber(docState.meta, k, numbers, !k || !!pages[k - 1].brk?.forced)
         : settings.standardNumbers === false || docState.meta.word
           ? ''
           : String(k + 1)
-      if (printLayout && heads[k]?.zones) this.setFootZones(p, heads[k].zones.bottom)
+      if (printLayout && heads[k]?.zones) this.setFootZones(p, heads[k])
       else if (p.zoneSig) {
         p.zoneSig = ''
         p.num.replaceChildren()
@@ -349,7 +353,8 @@ export class PWRender {
           )
         const kind = cin ? 'cin' : page.brk.row ? 'row' : page.brk.kind === 'endpage' ? 'block' : page.brk.kind
         decos.push(
-          Decoration.widget(page.brk.pos, () => this.wrap(page.uid, kind, page.brk.pos), {
+          // המקום מהעורך: הטבלה יכולה להיבנות מחדש אחרי ששינוי לפניה הזיז אותה
+          Decoration.widget(page.brk.pos, (_, at) => this.wrap(page.uid, kind, at()), {
             ...spec(page, -1),
             key:
               'pw' +
@@ -433,11 +438,13 @@ export class PWRender {
     balanceCols(this.balEl, docState.view?.dom, colInfo && { ...colInfo, aligned: upToDate, kept }, ratio)
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
+    alignHeights(this, pages, g, true)
     if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio)
-    drawSheets(this, pages, g, ratio) // שוליים מראה
+    alignHeights(this, pages, g) // הטקסט באמצע העמוד או בתחתיתו
     mirrorIndents(this) // הזחות מראה לפסקה
+    drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
     // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
-    if (fillPlRefs(this)) {
+    if (fillPlRefs(this, numbers)) {
       if ((this.refPasses = (this.refPasses || 0) + 1) <= 2) {
         this.needFull = true
         this.schedule()
@@ -585,11 +592,12 @@ export class PWRender {
   }
 
   // כותרת תחתונה בשלושה אזורים במקום מספר העמוד (doc/headers.js)
-  setFootZones(p, z) {
-    const sig = z ? z.join('|') : '-'
+  setFootZones(p, { zones, page, kinds }) {
+    const z = zones.bottom,
+      sig = z ? z.join('|') + zoneSig(page, 'bottom', kinds.bottom) : '-'
     if (p.zoneSig === sig) return
     p.zoneSig = sig
-    p.num.replaceChildren(...(z ? zoneSpans(z) : []))
+    p.num.replaceChildren(...(z ? zoneSpans(z, page, 'bottom', kinds.bottom) : []))
     p.num.classList.toggle('pw-zones', !!z)
   }
 
@@ -602,7 +610,8 @@ export class PWRender {
       fontSig = (font.fontFamily || '') + (font.fontSize || '')
     if (h?.zones) {
       const z = h.zones.top
-      const sig = 'z|' + (z ? z.join('|') : '-') + '|' + h.rule + '|' + top + '|' + fontSig
+      const sig =
+        'z|' + (z ? z.join('|') + zoneSig(h.page, 'top', h.kinds.top) : '-') + '|' + h.rule + '|' + top + '|' + fontSig
       if (box.dataset.sig === sig) return
       box.dataset.sig = sig
       box.hidden = false
@@ -612,14 +621,14 @@ export class PWRender {
               el(
                 'div',
                 { class: 'pw-head pw-zones' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
-                ...zoneSpans(z)
+                ...zoneSpans(z, h.page, 'top', h.kinds.top)
               )
             ]
           : [])
       )
       return
     }
-    const sig = h ? h.text + '|' + h.num + '|' + h.rule + '|' + top + '|' + fontSig : ''
+    const sig = h ? h.text + '|' + h.num + '|' + (h.side || '') + '|' + h.rule + '|' + top + '|' + fontSig : ''
     if (box.dataset.sig === sig) return
     box.dataset.sig = sig
     box.hidden = false
@@ -629,8 +638,8 @@ export class PWRender {
             el(
               'div',
               { class: 'pw-head' + (h.rule ? ' rule' : ''), style: { marginTop: top + 'px', ...font } },
-              el('span', {}, h.text),
-              ...(h.num ? [el('span', { class: 'pw-hnum' }, h.num)] : [])
+              ...(h.text || !h.num ? [el('span', {}, h.text)] : []),
+              ...(h.num ? [el('span', { class: 'pw-hnum ' + (h.side || '') }, h.num)] : [])
             )
           ]
         : [])
@@ -709,12 +718,9 @@ export class PWRender {
     const p = this.pageEl(uid)
     if (kind === 'row') {
       // מספר העמודות האמיתי: colspan גדול מדי מחלק את רוחב הטבלה (table-layout:fixed) בין עמודות ריקות
-      const row = docState.view.state.doc.nodeAt(pos)
+      // נספר בשורה הראשונה, שבה אין תאים שנמשכים מלמעלה
       let cols = 0
-      row &&
-        row.forEach(c => {
-          cols += c.attrs.colspan || 1
-        })
+      docState.view.state.doc.resolve(pos).parent.firstChild?.forEach(c => (cols += c.attrs.colspan || 1))
       // גבול עמוד בתוך טבלה – שורת טבלה שבתא שלה (ברוחב 0, כדי לא להרחיב את הטבלה) תיבה ברוחב הדף
       const box = el('div', { class: 'pw-rowbox' }, p.el)
       const td = el('td', { colspan: String(Math.max(1, cols)) }, box)

@@ -1,35 +1,57 @@
 // @ts-check
 // מקטעים ב־Word → מעברי מקטע של רושם (doc/sections.js).
-// כל w:sectPr מסיים מקטע; ברושם מעבר מקטע נושא את מאפייני המקטע שאחריו.
+// כל w:sectPr מסיים מקטע; ברושם מעבר מקטע נושא את מאפייני המקטע שאחריו. הדף של החיבור הוא של המקטע האחרון, ובקובץ
+// שיצא מרושם – מה שרושם שמר בו; מקטע מקבל רק את מה ששונה ממנו.
 import { schema } from '../../doc/schema.js'
+import { ownPage } from '../../doc/sections.js'
 import { newId } from '../../util.js'
 import { attr, child, word } from './parts.js'
+import { twips, twipsToMm } from '../ooxml.js'
 
-export function sectionReader(main, counts) {
-  const allSects = main ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')) : []
-  const twMM = v => Math.round((+v / 1440) * 25.4 * 10) / 10
-  const lastMar = child(allSects.at(-1), 'pgMar')
+/** @param {any} main @param {any} counts @param {{ saved?: any, mirror?: boolean }} [doc] saved – layout.page שרושם שמר */
+export function sectionReader(main, counts, { saved = null, mirror = false } = {}) {
+  /** @type {any[]} */
+  const allSects = main
+    ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')).filter(
+        s => !word(s.parentNode, 'sectPrChange') // גרסה קודמת של מקטע, ממעקב שינויים
+      )
+    : []
+  const last = allSects.at(-1),
+    // הצד הפנימי: מימין, ובשוליים מראה – משמאל, כמו ב־pageGeometry
+    sides = /** @type {[string, string][]} */ ([
+      ['top', 'top'],
+      ['bottom', 'bottom'],
+      ['inner', saved && mirror ? 'left' : 'right'],
+      ['outer', saved && mirror ? 'right' : 'left']
+    ])
+  // מה שיש בחיבור עצמו, ביחידות של Word
+  const base = k => {
+    if (saved) return saved[k] == null ? null : twips(saved[k])
+    if (k === 'w' || k === 'h') return +attr(child(last, 'pgSz'), k) || null
+    return attr(child(last, 'pgMar'), sides.find(([own]) => own === k)?.[1])
+  }
+  const differs = (k, v) => v != null && (base(k) == null || Math.abs(+v - +(base(k) || 0)) > 1)
+  /** @type {any[]} מה שקוראים הכותרות ומספרי העמודים, לכל מקטע (headers.js) */
+  let more = []
+
   function sectAttrs(sp) {
     const type = attr(child(sp, 'type'), 'val') || 'nextPage',
       c = child(sp, 'cols'),
-      m = child(sp, 'pgMar')
+      m = child(sp, 'pgMar'),
+      size = child(sp, 'pgSz')
+    /** @type {Record<string, any>} */
     const a = {
       start: { oddPage: 'odd', evenPage: 'even', continuous: 'continuous', nextColumn: 'continuous' }[type] || 'page'
     }
     const n = +attr(c, 'num') || 1
     a.cols = Math.min(6, n)
-    if (attr(c, 'space')) a.colGap = twMM(attr(c, 'space'))
+    if (attr(c, 'space')) a.colGap = twipsToMm(attr(c, 'space'))
     if (n > 1 && /^(1|true|on)$/.test(attr(c, 'sep') || '')) a.colRule = true // קו בין הטורים
-    for (const [k, w] of [
-      ['top', 'top'],
-      ['bottom', 'bottom'],
-      ['inner', 'right'],
-      ['outer', 'left']
-    ]) {
-      const v = attr(m, w),
-        base = attr(lastMar, w)
-      if (v != null && v !== base) a[k] = twMM(v)
-    }
+    for (const [k, w] of sides) if (differs(k, attr(m, w))) a[k] = twipsToMm(attr(m, w))
+    const w = attr(size, 'w'),
+      h = attr(size, 'h')
+    if (w && h && (differs('w', w) || differs('h', h)) && +w > 2200 && +h > 2200)
+      Object.assign(a, { w: twipsToMm(w), h: twipsToMm(h) })
     return a
   }
   // סימניות נסתרות של רושם בפסקה שבה ה־sectPr: _ktcols = סוף מקטע של סגנון עם טורים, _ktcolb = סוף קטע של הגוף לפני סגנון או איזון בסוף
@@ -46,7 +68,9 @@ export function sectionReader(main, counts) {
   function bodyAttrs(i) {
     let j = i
     while (j < allSects.length - 1 && isStyle(allSects[j])) j++
-    return j === i ? sectAttrs(allSects[i]) : { ...sectAttrs(allSects[j]), start: sectAttrs(allSects[i]).start }
+    const start = sectAttrs(allSects[i]).start,
+      a = { ...sectAttrs(allSects[j]), start }
+    return start === 'continuous' ? { ...a, w: null, h: null } : { ...a, ...more[i] }
   }
   function sectionAfter(sp, para) {
     const i = allSects.indexOf(sp)
@@ -56,13 +80,22 @@ export function sectionReader(main, counts) {
     counts.sections = (counts.sections || 0) + 1
     return schema.nodes.section_break.create({ id: newId(), ...bodyAttrs(i + 1) })
   }
-  // המקטע הראשון בטורים או בשוליים משלו – מעבר מקטע בתחילת החיבור (או null)
+  // המקטע הראשון בטורים או בדף משלו – מעבר מקטע בתחילת החיבור (או null)
   function firstBreak() {
     if (!allSects.length) return null
     const fa = bodyAttrs(0)
-    if (fa.cols > 1 || ['top', 'bottom', 'inner', 'outer'].some(k => fa[k] != null))
+    if (fa.cols > 1 || ownPage({ ...fa, start: 'page' }))
       return schema.nodes.section_break.create({ id: newId(), ...fa, start: 'page' })
     return null
   }
-  return { allSects, sectAttrs, sectionAfter, firstBreak }
+  return {
+    allSects,
+    sectAttrs,
+    sectionAfter,
+    firstBreak,
+    /** @param {any[]} attrs */
+    setMore(attrs) {
+      more = attrs
+    }
+  }
 }

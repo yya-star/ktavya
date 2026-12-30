@@ -2,7 +2,10 @@
 // אריזת קובץ ה־DOCX – Content_Types, קשרים, settings, core, customXml (הגדרות רושם), zip.
 import { zipSync, strToU8 } from 'fflate'
 import { X } from './xmlesc.js'
+import { tabGapXml } from './docxframe.js'
 import { HINTS_NS } from '../../doc/wordhints.js'
+import { decorSettings, relsXml } from './docxdecor.js'
+import { coreXml, markFinal } from '../docxcore.js'
 
 export const KTAVYA_NS = 'urn:ktavya:meta'
 
@@ -15,7 +18,8 @@ export function packDocx(
 ) {
   const pg = meta.layout.page,
     media = images.media,
-    { headParts, even } = headFoot
+    { headParts, even, rels, pictures } = headFoot,
+    backdrop = decorSettings(meta)
   // הגדרות החיבור (מערכות, סגנונות, עימוד) נשמרות בחלק XML מותאם, ש־Word משמר בשמירה. בייבוא חזרה הן משוחזרות
   const ktMeta = JSON.stringify({
     v: 1,
@@ -28,18 +32,21 @@ export function packDocx(
     settings: meta.settings.comments ? { ...meta.settings, comments: comments.included } : meta.settings,
     profiles: meta.profiles,
     profile: meta.profile,
-    title: meta.title
+    title: meta.title,
+    ...(Object.keys(images.objects).length ? { objects: images.objects } : {}),
+    ...(Object.keys(images.caps).length ? { caps: images.caps } : {}),
+    ...(Object.keys(refs.blocks.own).length ? { refBlocks: refs.blocks.own } : {})
   })
   const files = {
-    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>${[...new Set(media.map(m => m.ext))].map(e => `<Default Extension="${e}" ContentType="image/${e === 'jpg' ? 'jpeg' : e}"/>`).join('')}${numbering.any ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ''}${headParts.map(([f, kind]) => `<Override PartName="/word/${f}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml"/>`).join('')}${comments.any ? comments.contentType : ''}</Types>`,
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>${[...new Set([...media, ...pictures].map(m => m.ext))].map(e => `<Default Extension="${e}" ContentType="image/${e === 'jpg' ? 'jpeg' : e}"/>`).join('')}${numbering.any ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ''}${headParts.map(([f, kind]) => `<Override PartName="/word/${f}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml"/>`).join('')}${comments.any ? comments.contentType : ''}</Types>`,
     '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
     'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/><Relationship Id="rIdEn" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdKt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item1.xml"/>${numbering.any ? '<Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' : ''}${media.map(m => `<Relationship Id="${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}${refs.relsXml()}${headParts.map(([f, kind], i) => `<Relationship Id="rIdHF${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${kind}" Target="${f}"/>`).join('')}${comments.any ? comments.rel : ''}</Relationships>`,
     'word/document.xml': documentXml,
     'word/styles.xml': stylesXml,
     'word/footnotes.xml': fnXml,
     'word/endnotes.xml': enXml,
-    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${pg.mirror ? '<w:mirrorMargins/>' : ''}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
-    'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(meta.title)}</dc:title><dc:creator>רושם</dc:creator></cp:coreProperties>`
+    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${backdrop.display}${pg.mirror ? '<w:mirrorMargins/>' : ''}${backdrop.around}${meta.settings.track ? '<w:trackRevisions/>' : ''}${tabGapXml(meta)}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
+    'docProps/core.xml': coreXml(meta)
   }
   files['customXml/item1.xml'] =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><ktavya xmlns="${KTAVYA_NS}" version="1">${X(ktMeta)}</ktavya>`
@@ -69,8 +76,9 @@ export function packDocx(
   /** @type {Record<string, Uint8Array>} */
   const z = {}
   for (const [f, , xml] of headParts) files['word/' + f] = xml
+  for (const [f, xml] of Object.entries(rels)) files[`word/_rels/${f}.rels`] = relsXml(xml)
   if (numbering.any) files['word/numbering.xml'] = numbering.numberingXml()
-  if (comments.any) files['word/comments.xml'] = comments.xml()
+  if (comments.any) Object.assign(files, comments.parts())
   // קישורים חיצוניים בתוך הערות שוליים / סיום
   for (const part of ['footnotes', 'endnotes']) {
     const x = refs.relsXml(part)
@@ -78,8 +86,15 @@ export function packDocx(
       files[`word/_rels/${part}.xml.rels`] =
         `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${x}</Relationships>`
   }
+  if (meta.settings.final)
+    markFinal(
+      name => files[name] || null,
+      (name, xml) => (files[name] = xml),
+      true
+    )
   for (const [k, v] of Object.entries(files)) z[k] = strToU8(v)
   for (const m of media) z['word/media/' + m.name] = m.bytes
+  for (const picture of pictures) z['word/media/' + picture.name] = picture.bytes
   const report = groups
     .filter(g => g.ids.length)
     .map(

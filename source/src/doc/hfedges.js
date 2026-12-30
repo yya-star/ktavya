@@ -31,3 +31,10 @@ export function bodyMargins(P, hH, fH) {
   const gap = 0.5 // חצי מ״מ, שהקו של הכותרת לא ייגע בשורה הראשונה
   return { top: hH ? Math.max(top, e.head + hH + gap) : top, bottom: fH ? Math.max(bottom, e.foot + fH + gap) : bottom }
 }
+
+/** המרחק של הכותרת העליונה מראש הדף בעימוד הספר. edgesOwn – נקבע במפורש בחלון; אחרת לפי המרחק מהטקסט.
+ * top – השוליים העליונים, ו־unit – כמה הם במ״מ אחד */
+export const bookHead = (P, top = P.top, unit = 1) =>
+  P.edgesOwn && P.headerEdge != null ? P.headerEdge * unit : top - (P.headerGap ?? 9) * unit
+/** המרחק של הכותרת התחתונה (מספר העמוד) מתחתית הדף בעימוד הספר */
+export const bookFoot = P => (P.edgesOwn && P.footerEdge != null ? P.footerEdge : (P.footerGap ?? 3.5))

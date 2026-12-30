@@ -4,6 +4,7 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { eachTextblock, effective } from './format.js'
 import { def } from './registry.js'
+import { noFill, selectedCells } from './tablelook.js'
 import { canWrite } from './transaction.js'
 
 const lengths = new Set(['indent', 'indentEnd'])
@@ -15,7 +16,8 @@ export const measures = {
 }
 const allowed = () => docState.view && !docState.activeInner && canWrite(docState.view)
 const pointsPerCm = 72 / 2.54
-function points(n) {
+/** גודל האותיות של הפסקה בנקודות: יחידת ההזחות (em) שלה */
+export function points(n) {
   const meta = docState.meta
   const style =
     n.type.name === 'heading'
@@ -23,13 +25,15 @@ function points(n) {
       : meta.styles.para[n.attrs.style || meta.settings.defaultStyle || 'body']
   return Number(n.attrs.size || style?.size || (meta.word ? 11 : meta.styles.para.body?.size)) || 12
 }
+export const cmToEm = (cm, n) => (cm * pointsPerCm) / points(n)
+export const emToCm = (em, n) => Math.round(((em * points(n)) / pointsPerCm) * 100) / 100
 function value(n, k) {
   const raw =
     n.attrs[k] ??
     effective(n, k) ??
     (n.type.name === 'heading' ? docState.meta.styles.heading[n.attrs.level]?.[k] : null) ??
     0
-  return Math.round((lengths.has(k) ? (raw * points(n)) / pointsPerCm : raw) * 100) / 100
+  return lengths.has(k) ? emToCm(raw, n) : Math.round(raw * 100) / 100
 }
 export function measureValues() {
   const result = {}
@@ -57,7 +61,7 @@ export function changeMeasures(changes, focus = false) {
     if (!('indent' in n.attrs)) return
     const attrs = { ...n.attrs }
     for (const [key, val] of Object.entries(changes)) {
-      attrs[key] = val !== null && lengths.has(key) ? (val * pointsPerCm) / points(n) : val
+      attrs[key] = val !== null && lengths.has(key) ? cmToEm(val, n) : val
     }
     if (Object.keys(changes).some(k => !Object.is(attrs[k], n.attrs[k]))) tr.setNodeMarkup(pos, null, attrs)
   })
@@ -65,14 +69,27 @@ export function changeMeasures(changes, focus = false) {
   if (focus) view.focus()
   return tr.docChanged
 }
+function cellsAt(state) {
+  const { $from, $to } = state.selection
+  for (let d = $from.depth; d > 0; d--)
+    if ($from.node(d).type.spec.tableRole === 'table') return $to.pos <= $from.end(d) ? selectedCells(state) : []
+  return []
+}
 export function shadeParagraph(fill) {
   if (!allowed() || (fill !== null && !/^#[a-f\d]{6}$/i.test(fill))) return false
   const view = docState.view,
     state = view.state,
-    tr = state.tr
-  eachTextblock(state, (n, pos) => {
-    if ('shade' in n.attrs && n.attrs.shade !== fill) tr.setNodeMarkup(pos, null, { ...n.attrs, shade: fill })
-  })
+    tr = state.tr,
+    cells = cellsAt(state)
+  // בטבלה הצבע הוא של התאים, כמו ב־Word
+  for (const { node, pos } of cells) {
+    const background = fill || noFill(state.doc.resolve(pos).node(-1))
+    if (node.attrs.background !== background) tr.setNodeMarkup(pos, null, { ...node.attrs, background })
+  }
+  if (!cells.length)
+    eachTextblock(state, (n, pos) => {
+      if ('shade' in n.attrs && n.attrs.shade !== fill) tr.setNodeMarkup(pos, null, { ...n.attrs, shade: fill })
+    })
   if (tr.docChanged) view.dispatch(tr)
   view.focus()
   return true
@@ -98,29 +115,17 @@ def(
   },
   { icon: '↺' }
 )
-
-// גבול לפסקה (מאפיין המסגרת border – doc/paraframe.js), כמו כפתור הגבולות של Word
-export function borderParagraph(kind) {
-  if (!allowed()) return false
-  const view = docState.view,
-    tr = view.state.tr
-  eachTextblock(view.state, (n, pos) => {
-    if ('border' in n.attrs && n.attrs.border !== kind) tr.setNodeMarkup(pos, null, { ...n.attrs, border: kind })
-  })
-  if (tr.docChanged) view.dispatch(tr)
-  view.focus()
-  return true
-}
-function borderNow() {
-  let kind
-  if (allowed()) eachTextblock(docState.view.state, n => (kind ??= n.attrs.border ?? null))
-  return kind
-}
-for (const [kind, name, icon] of [
-  ['box', 'מסגרת לפסקה', '▭'],
-  ['bottom', 'קו מתחת לפסקה', '▁'],
-  ['top', 'קו מעל הפסקה', '▔'],
-  ['topbottom', 'קו מעל ומתחת לפסקה', '☰']
-])
-  def('para_border_' + kind, name, 'פסקה', () => borderParagraph(kind), { icon, active: () => borderNow() === kind })
-def('para_border_none', 'בלי גבול לפסקה', 'פסקה', () => borderParagraph(null), { icon: '□' })
+def(
+  'tabs_dialog',
+  'טאבים…',
+  'פסקה',
+  () => {
+    if (!allowed()) return false
+    import('../ui/dialogs/tabstops.js').then(m => m.tabsDialog())
+    return true
+  },
+  {
+    icon: '<svg class="ki" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="1.6" d="M13 3v7H8"/><path stroke-width="1.2" d="M3 3v7"/><path stroke-width="1" d="M1 13.5h14"/></svg>',
+    desc: 'תחנות טאב: מיקום, יישור ומוליך, והמרחק בין תחנות ברירת המחדל'
+  }
+)

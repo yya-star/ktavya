@@ -1,27 +1,115 @@
 // הערות מגיה בחלונית הצד (לשונית "הערות" ליד מבנה / ביאורים / סגנונות) – במקום חלון שחוסם את המסמך ונסגר בכל מעבר להערה.
-// רשימה: מעבר לטקסט, עריכה, "טופל", מחיקה. הנתונים והפעולות – ui/dialogs/comments.js ו־doc/comments.js.
-import { TextSelection } from 'prosemirror-state'
+// הרשימה לפי הסדר בחיבור: מעבר לטקסט, עריכה, תשובות, "טופל", מחיקה. הפעולות – ui/dialogs/comments.js, הנתונים – doc/comments.js.
 import { docState } from '../../ctx/doc.js'
-import { userPrefs } from '../../ctx/prefs.js'
-import { services } from '../../ctx/services.js'
 import { el } from '../../util.js'
-import { commentsOf, commentRanges } from '../../doc/comments.js'
-import { removeComment, setComments } from '../dialogs/comments.js'
+import { commentsOf, orderedComments } from '../../doc/comments.js'
+import { addReply, removeComment, removeReply, setDone, setText } from '../dialogs/comments.js'
 import { runCommand } from '../../commands.js'
-
+import { goToComment } from './commentgo.js'
 import { shortDateTime } from './dateTime.js'
 
 let showDone = false
+/** במסמך Word ההערות לקריאה בלבד */
+const writable = () => docState.view.editable && !docState.meta.word
 
 export const openComments = () => commentsOf(docState.meta || {}).filter(c => !c.done).length
 
-function goTo(id) {
-  const r = commentRanges(docState.view.state.doc).get(id)
-  if (!r) return
-  if (userPrefs.prefs.view === 'pages' || userPrefs.prefs.view === 'notes') services.ui.setView('write')
-  const v = docState.view
-  v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, r.from, r.to)).scrollIntoView())
-  v.focus()
+const button = (label, onclick, attrs = {}) => el('button', { class: 'btn sm', onclick, ...attrs }, label)
+
+/** תיבת כתיבה במקום אלמנט בשורה; נשמרת ביציאה מהתיבה או ב־Ctrl+Enter, ו־Esc מוותר עליה */
+function editor(value, label, save, draw) {
+  const box = el('textarea', { rows: 3, class: 'cmt-edit', 'aria-label': label }, value)
+  let dropped = false
+  box.onblur = () => {
+    if (!dropped && box.value.trim() && box.value.trim() !== value) save(box.value.trim())
+    draw()
+  }
+  box.onkeydown = e => {
+    if (e.key === 'Escape') dropped = true
+    else if (!(e.key === 'Enter' && (e.ctrlKey || e.metaKey))) return
+    e.preventDefault()
+    e.stopPropagation()
+    box.blur()
+  }
+  return box
+}
+
+const signature = c => [
+  el('strong', {}, c.author || 'מגיה'),
+  el('span', { class: 'hint' }, c.date ? shortDateTime(c.date) : '')
+]
+
+function reply(comment, r, draw) {
+  const remove = () => {
+    removeReply(comment.id, r.id)
+    draw()
+  }
+  return el(
+    'div',
+    { class: 'cmt-reply' },
+    el(
+      'div',
+      { class: 'cmt-head' },
+      ...signature(r),
+      writable()
+        ? el('button', { class: 'cmt-x', title: 'מחיקת התשובה', 'aria-label': 'מחיקת התשובה', onclick: remove }, '✕')
+        : null
+    ),
+    el('div', { class: 'cmt-text', translate: 'no' }, r.text)
+  )
+}
+
+function card({ comment: c, range }, draw) {
+  const act = run => () => {
+    run()
+    draw()
+  }
+  const tick = el('input', {
+    type: 'checkbox',
+    checked: c.done ? true : null,
+    disabled: !writable(),
+    title: 'טופל',
+    'aria-label': 'טופל',
+    onchange: act(() => setDone(c.id, tick.checked))
+  })
+  const text = el('div', { class: 'cmt-text', translate: 'no' }, c.text)
+  const swap = (old, box) => {
+    old.replaceWith(box)
+    box.focus()
+  }
+  const actions = el(
+    'div',
+    { class: 'cmt-actions' },
+    button('תשובה', () => {
+      swap(
+        actions,
+        editor('', 'תשובה להערה', value => addReply(c.id, value), draw)
+      )
+    }),
+    button('עריכה', () =>
+      swap(
+        text,
+        editor(c.text, 'עריכת ההערה', value => setText(c.id, value), draw)
+      )
+    ),
+    button(
+      'מחיקה',
+      act(() => removeComment(c.id))
+    )
+  )
+  return el(
+    'div',
+    { class: 'cmt-row' + (c.done ? ' done' : ''), 'data-cid': c.id },
+    el('div', { class: 'cmt-head' }, tick, ...signature(c)),
+    el(
+      'button',
+      { class: 'cmt-quote', translate: 'no', disabled: !range, onclick: () => goToComment(c.id) },
+      range ? '„' + range.text.slice(0, 70) + '”' : '(הטקסט נמחק)'
+    ),
+    text,
+    ...(c.replies || []).map(r => reply(c, r, draw)),
+    writable() ? actions : null
+  )
 }
 
 // tools = שורת הכלים של החלונית, body = גוף הרשימה
@@ -34,78 +122,22 @@ export function renderComments(tools, body) {
       draw()
     }
   })
+  const step = (id, label, mark) => button(mark, () => runCommand(id), { title: label, 'aria-label': label })
   tools.style.display = ''
   tools.append(
-    el('label', { class: 'cmt-showdone' }, done, ' הצגת הערות שטופלו'),
-    el('button', { class: 'btn sm', title: 'הערה על הטקסט המסומן', onclick: () => runCommand('comment_add') }, '+ הערה')
+    el(
+      'div',
+      { class: 'cmt-bar' },
+      button('+ הערה', () => runCommand('comment_add'), { title: 'הערה על הטקסט המסומן או על המילה שבסמן' }),
+      step('comment_prev', 'ההערה הקודמת', '▲'),
+      step('comment_next', 'ההערה הבאה', '▼'),
+      el('label', { class: 'cmt-showdone' }, done, ' הצגת הערות שטופלו')
+    )
   )
   function draw() {
-    body.replaceChildren()
-    const ranges = commentRanges(docState.view.state.doc)
-    for (const c of commentsOf(docState.meta)) {
-      if (c.done && !showDone) continue
-      const r = ranges.get(c.id)
-      const tick = el('input', { type: 'checkbox', checked: c.done ? true : null, title: 'טופל' })
-      tick.onchange = () => {
-        setComments(commentsOf(docState.meta).map(x => (x.id === c.id ? { ...x, done: tick.checked } : x)))
-        draw()
-      }
-      const text = el('div', { class: 'cmt-text' }, c.text)
-      const edit = el(
-        'button',
-        {
-          class: 'btn sm',
-          onclick: () => {
-            const t = el('textarea', { rows: 3, class: 'cmt-edit' }, c.text)
-            text.replaceWith(t)
-            t.focus()
-            t.onblur = () => {
-              setComments(
-                commentsOf(docState.meta).map(x => (x.id === c.id ? { ...x, text: t.value.trim() || x.text } : x))
-              )
-              draw()
-            }
-          }
-        },
-        'עריכה'
-      )
-      body.append(
-        el(
-          'div',
-          { class: 'cmt-row' + (c.done ? ' done' : '') },
-          el(
-            'div',
-            { class: 'cmt-head' },
-            tick,
-            el('strong', {}, c.author || 'מגיה'),
-            el('span', { class: 'hint' }, shortDateTime(c.date))
-          ),
-          el(
-            'button',
-            { class: 'cmt-quote', disabled: !r, onclick: () => goTo(c.id) },
-            r ? '„' + r.text.slice(0, 70) + '”' : '(הטקסט נמחק)'
-          ),
-          text,
-          el(
-            'div',
-            { class: 'cmt-actions' },
-            edit,
-            el(
-              'button',
-              {
-                class: 'btn sm',
-                onclick: () => {
-                  removeComment(c.id)
-                  draw()
-                }
-              },
-              'מחיקה'
-            )
-          )
-        )
-      )
-    }
-    if (!body.children.length)
+    const shown = orderedComments(docState.view.state.doc, docState.meta).filter(x => showDone || !x.comment.done)
+    body.replaceChildren(...shown.map(x => card(x, draw)))
+    if (!shown.length)
       body.append(el('div', { class: 'ol-empty' }, 'אין הערות ברשימה זו. להוספה: סמנו טקסט › סקירה › הערה חדשה.'))
   }
   draw()

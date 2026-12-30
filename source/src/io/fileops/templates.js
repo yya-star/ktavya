@@ -75,7 +75,12 @@ export function saveTemplateDialog() {
     toast('במסמך Word במצב תאימות – שמירה כתבנית Word דרך ייצוא ל־Word')
     return false
   }
-  const name = el('input', { type: 'text', value: tab.meta.title || 'תבנית', style: { width: '100%' } })
+  const name = el('input', {
+    type: 'text',
+    'aria-label': 'שם התבנית',
+    value: tab.meta.title || 'תבנית',
+    style: { width: '100%' }
+  })
   const withContent = el('input', { type: 'checkbox' })
   dialog({
     title: 'שמירה כתבנית',

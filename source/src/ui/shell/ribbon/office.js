@@ -3,8 +3,10 @@ import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { schema } from '../../../doc/schema.js'
 import { UNDERLINES } from '../../../doc/runfx.js'
-import { setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
+import { commands, lockPainter, setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
 import { splitButton } from './splitbutton.js'
+import { tocButton } from './tocgallery.js'
+import { splitCommands } from './catalog.js'
 import { commandMenuItem } from '../../commandmenu.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 
@@ -35,13 +37,37 @@ function lineChoices(main, underline) {
   ]
 }
 
+// כמו תפריט "טבלה" ב־Word
+const tableChoices = () => [
+  commandMenuItem('table_choose', { label: 'הוספת טבלה…' }),
+  commandMenuItem('text_to_table'),
+  '-',
+  { label: 'טבלאות מהירות', cls: 'mhead' },
+  ...['table_quick_list', 'table_quick_week', 'table_quick_month'].map(id =>
+    commandMenuItem(id, { label: commands.get(id)?.short })
+  )
+]
+
 export function officeButton(node, item, group) {
   if (!node.matches('button[data-cmd]')) return node
+  if (group === 'h_clip' && node.dataset.cmd === 'paste')
+    return splitButton(node, 'אפשרויות הדבקה', () =>
+      splitCommands.paste
+        .filter(id => !userPrefs.prefs.ribbon.hidden.includes(id))
+        .map(id => (id === '-' ? id : commandMenuItem(id, { label: commands.get(id)?.short })))
+    )
   if (group === 'h_clip' && node.dataset.cmd === 'format_painter') {
+    node.addEventListener('dblclick', lockPainter)
     const ids = ['format_copy', 'format_paste'].filter(id => !userPrefs.prefs.ribbon.hidden.includes(id))
     if (!ids.length) return node
     return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))
   }
+  if (node.dataset.cmd === 'toc') return tocButton(node)
+  if (node.dataset.cmd === 'change_accept' || node.dataset.cmd === 'change_reject') {
+    const all = node.dataset.cmd + '_all'
+    return splitButton(node, commands.get(all).name, () => [commandMenuItem(node.dataset.cmd), commandMenuItem(all)])
+  }
+  if (node.dataset.cmd === 'table_choose') return splitButton(node, 'עוד דרכים להוסיף טבלה', tableChoices)
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {
     const underline = item === 'mark_underline'

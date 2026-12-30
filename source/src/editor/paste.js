@@ -1,7 +1,7 @@
 // הדבקה, העתקה וקיצורי פתיחת ביאור בהקלדה.
 // משותף לעורך הראשי, לעורכי הביאורים ולשולחן הביאורים (דרך app.transformPasted / app.handlePaste / app.triggerInput).
 import { Fragment, Slice } from 'prosemirror-model'
-import { schema } from '../doc/schema.js'
+import { BLOCK_ATTR_KEYS, schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { createNote } from './notes.js'
 import { TextTools } from '../ui/styles/texttools.js'
@@ -9,12 +9,23 @@ import { showPasteOptions } from '../ui/pastemenu.js'
 import { cleanXmlText } from '../io/export/xmlesc.js'
 import { externalPasteHTML } from './pastehtml.js'
 import { adoptTextStyles, textStyleOf, textStyles } from '../doc/textstyles.js'
+import { commentsOf } from '../doc/comments.js'
 import { editorHooks } from '../ctx/editor.js'
+import { carried, carryOver, carryStyles } from './pastecarry.js'
+import { forCell, insertSlice, pasteCells } from './pastecells.js'
+import { installClipHistory, lastClip } from './cliphistory.js'
+import { dispatchPaste } from './clipread.js'
+import { dropStyleSelection } from './styleselect.js'
+import { typedInput } from './typing/input.js'
+import { finalSlice } from './track/resolve.js'
+import { overtypeInput, overtypeNext } from './typing/overtype.js'
 
-// סוגי ההערות של החיבור שממנו הועתק לאחרונה – להתאמת ביאורים שמודבקים בחיבור אחר
-let copiedSystems = null
-// סגנונות הטקסט של החיבור שממנו הועתק, כדי שהמראה יעבור עם הטקסט לחיבור אחר
-let copiedTextStyles = null
+// החיבור שממנו הועתק לאחרונה: סוגי ההערות (להתאמת ביאורים שמודבקים בחיבור אחר)
+// סגנונות הטקסט (כדי שהמראה יעבור עם הטקסט לחיבור אחר), והמקורות והערות המגיה שהוא מצביע עליהם
+let copied = { systems: null, textStyles: null, refs: null }
+// הדבקה מפקודה (ולא מהמקלדת): הצורה שנבחרה בתפריט, והקטע שנבחר בהיסטוריית ההעתקות
+/** @type {{ mode?: string | null, clip?: import('./cliphistory.js').Clip | null }} */
+let request = {}
 
 // סימונים שנשמרים בהדבקה "התאמה לסגנון": רק סימוני תוכן, לא עיצוב חיצוני
 const KEEP_MARKS = new Set([
@@ -32,23 +43,17 @@ const KEEP_MARKS = new Set([
   'inline_note',
   'link'
 ]) // + קישור (תוכן, לא עיצוב)
-const STYLE_ATTRS_RESET = {
-  style: null,
-  align: null,
-  font: null,
-  size: null,
-  lineHeight: null,
-  lineExact: null,
-  spaceBefore: null,
-  spaceAfter: null,
-  indent: null,
-  firstIndent: null,
-  indentEnd: null,
-  border: null,
-  borderColor: null,
-  shade: null,
-  tabs: null
-} // + מסגרת הפסקה
+// מיזוג עיצוב: הפסקה מקבלת את מראה היעד. נשארים הזהות, הכיוון והמספור
+const KEEP_ATTRS = new Set(['id', 'dir', 'numbered', 'wnum', 'wl'])
+const STYLE_ATTRS_RESET = Object.fromEntries(BLOCK_ATTR_KEYS.filter(k => !KEEP_ATTRS.has(k)).map(k => [k, null]))
+
+/** צורות ההדבקה, באותם שמות בסרגל, בתפריט הלחיצה הימנית, בהגדרות ובכפתור שאחרי ההדבקה */
+export const PASTE_MODES = [
+  ['keep', 'שמירת עיצוב המקור'],
+  ['match', 'מיזוג עיצוב'],
+  ['text', 'טקסט בלבד']
+]
+const [KEEP, MATCH, TEXT] = PASTE_MODES.map(([id, label]) => ({ id, label }))
 
 export class PasteFilters {
   // בונה מחדש את תוכן החתיכה; mapNode מחזיר צומת חדש, או null כדי להשמיט אותו
@@ -64,13 +69,13 @@ export class PasteFilters {
     return new Slice(walk(slice.content), slice.openStart, slice.openEnd)
   }
 
-  // מזהים חדשים לכל ביאור ובלוק מודבק, כולל עדכון העוגנים שמצביעים אליהם
-  // ביאור שנגזר ומודבק (המזהה שלו כבר לא במסמך) שומר על המזהה – כך נשמרים סימוני "טעון בירור" וקישורים אליו
+  // מזהים חדשים לכל ביאור ובלוק מודבק, כולל עדכון העוגנים, ההפניות והקישורים שהודבקו איתו ומצביעים אליו
+  // מה שנגזר ומודבק (המזהה שלו כבר לא במסמך) שומר על המזהה – כך נשמרים סימוני "טעון בירור", סימניות, הפניות וקישורים אליו
   // ביאור שהודבק מחיבור אחר: אם אין ביעד סוג הערה עם אותו מזהה – לפי השם, ואחר כך לפי התפקיד (הערות שוליים, כותרות צד וכו').
   // בלי זה הביאור נשאר עם סוג לא מוכר ולא מוצג באף מדור
-  static targetSys(sys, systems) {
+  static targetSys(sys, systems, from = copied.systems) {
     if (!systems || systems.some(s => s.id === sys)) return sys
-    const src = copiedSystems?.find(s => s.id === sys)
+    const src = from?.find(s => s.id === sys)
     const hit =
       (src && systems.find(s => s.name === src.name)) ||
       (src?.role && systems.find(s => s.role === src.role)) ||
@@ -80,15 +85,14 @@ export class PasteFilters {
   }
 
   // סגנונות הטקסט שבקטע המודבק: מיפוי למזהים שבחיבור היעד. סגנון שאין לו הגדרה כאן – הסימון יורד
-  static textStyleMap(slice, meta) {
+  static textStyleMap(slice, meta, from = copied.textStyles) {
     const ids = new Set()
     slice.content.descendants(n => {
       const id = n.isText && textStyleOf(n.marks)
       if (id) ids.add(id)
     })
     if (!ids.size) return null
-    const have = meta.styles.wchars || {},
-      from = copiedTextStyles
+    const have = meta.styles.wchars || {}
     if (!from || from === have) return new Map([...ids].filter(id => have[id]).map(id => [id, id]))
     // במסמך Word אין הוספת סגנונות: הסימון נשאר רק אם יש שם סגנון באותו שם
     if (meta.word) {
@@ -101,28 +105,43 @@ export class PasteFilters {
     return map
   }
 
-  static regenIds(slice, doc = null, systems = null, styleIds = null) {
+  static regenIds(
+    slice,
+    doc = null,
+    systems = null,
+    styleIds = null,
+    from = copied.systems,
+    comments = null,
+    paras = null
+  ) {
     const map = {},
       present = new Set(),
       cmts = new Set()
     if (doc)
       doc.descendants(n => {
-        if (n.type.name === 'note' && n.attrs.id) present.add(n.attrs.id)
+        if (n.attrs.id) present.add(n.attrs.id)
         if (n.isText) for (const m of n.marks) if (m.type.name === 'comment') cmts.add(m.attrs.id)
         return true
       })
     slice.content.descendants(n => {
-      if (n.type.name === 'note' && n.attrs.id)
-        map[n.attrs.id] = doc && !present.has(n.attrs.id) ? n.attrs.id : newId('n')
+      const { id } = n.attrs
+      if (id) map[id] = doc && !present.has(id) ? id : newId(n.type.name === 'note' ? 'n' : 'b')
       return true
     })
+    const marked = m => {
+      const { nid, to } = m.attrs
+      if (m.type.name === 'anchor' && map[nid]) return m.type.create({ nid: map[nid] })
+      return m.type.name === 'link' && map[to] ? m.type.create({ ...m.attrs, to: map[to] }) : m
+    }
     return PasteFilters.rebuild(slice, (n, walk) => {
       // הערת מגיה שעדיין במסמך (העתקה) לא מוכפלת לטקסט המודבק; בגזירה והדבקה (ההערה כבר לא במסמך) – עוברת עם הטקסט
       const marks = n.marks
-        .filter(m => m.type.name !== 'comment' || (doc && !cmts.has(m.attrs.id)))
-        .map(m =>
-          m.type.name === 'anchor' && map[m.attrs.nid] ? schema.marks.anchor.create({ nid: map[m.attrs.nid] }) : m
+        .filter(
+          m =>
+            m.type.name !== 'comment' ||
+            (doc && !cmts.has(m.attrs.id) && (!comments || comments.some(c => c.id === m.attrs.id)))
         )
+        .map(marked)
         .filter(m => !styleIds || m.type.name !== 'wchar' || styleIds.has(m.attrs.id))
         .map(m =>
           styleIds && m.type.name === 'wchar' ? schema.marks.wchar.create({ id: styleIds.get(m.attrs.id) }) : m
@@ -133,9 +152,10 @@ export class PasteFilters {
         return t ? (t === n.text ? n : schema.text(t)).mark(marks) : null
       }
       let attrs = n.attrs
-      if ('id' in attrs)
-        attrs = { ...attrs, id: n.type.name === 'note' ? map[attrs.id] || newId('n') : attrs.id ? newId('b') : null }
-      if (n.type.name === 'note') attrs = { ...attrs, sys: PasteFilters.targetSys(attrs.sys, systems) }
+      if ('id' in attrs) attrs = { ...attrs, id: map[attrs.id] || (n.type.name === 'note' ? newId('n') : null) }
+      if (n.type.name === 'xref' && map[attrs.to]) attrs = { ...attrs, to: map[attrs.to] }
+      if (paras?.has(attrs.style)) attrs = { ...attrs, style: paras.get(attrs.style) }
+      if (n.type.name === 'note') attrs = { ...attrs, sys: PasteFilters.targetSys(attrs.sys, systems, from) }
       return n.type.create(attrs, walk(n.content), marks)
     })
   }
@@ -159,47 +179,105 @@ export class PasteFilters {
     })
   }
 
-  // טקסט בלבד – כל שורה פסקה (בעורך ביאור, שבו אין פסקאות, השורות מחוברות ברווח)
-  static textSlice(text, doc) {
+  // טקסט בלבד – כל שורה פסקה, בעיצוב של מקום ההדבקה (בעורך ביאור, שבו אין פסקאות, השורות מחוברות ברווח)
+  static textSlice(text, state) {
     const lines = String(text || '')
       .replace(/\r/g, '')
       .split('\n')
       .map(cleanXmlText)
-    if (doc.type.name === 'note' || lines.length < 2) {
+    const marks = state.storedMarks || state.selection.$from.marks()
+    if (state.doc.type.name === 'note' || lines.length < 2) {
       const t = lines.join(' ')
-      return new Slice(t ? Fragment.from(schema.text(t)) : Fragment.empty, 0, 0)
+      return new Slice(t ? Fragment.from(schema.text(t, marks)) : Fragment.empty, 0, 0)
     }
-    const paras = lines.map(l => schema.nodes.paragraph.create({ id: newId('b') }, l ? schema.text(l) : null))
+    const paras = lines.map(l => schema.nodes.paragraph.create({ id: newId('b') }, l ? schema.text(l, marks) : null))
     return new Slice(Fragment.from(paras), 1, 1)
   }
 
+  // הדבקה בפסקה ריקה: גם הפסקה הראשונה שומרת על העיצוב שלה, ולא מקבלת את של הפסקה הריקה. בהעתקה של חלק מפסקה – לא
+  static fitEmpty(slice, { selection }, whole) {
+    const { $from, empty } = selection
+    const { content, openStart } = slice
+    if (!empty || $from.parent.content.size || !$from.depth || !openStart || !content.firstChild?.isTextblock)
+      return slice
+    if (content.childCount < 2 && !whole) return slice
+    const at = $from.index(-1)
+    return $from.node(-1).canReplace(at, at + 1, content) ? new Slice(content, 0, 0) : slice
+  }
+
   // הגרסאות שאפשר לבחור ביניהן אחרי הדבקה (ui/pastemenu.js)
-  static variants(slice, text, internal, doc) {
-    const v = []
-    if (internal) {
-      v.push({ id: 'keep', label: 'כמו שהועתק', slice })
-      v.push({ id: 'nonotes', label: 'בלי הביאורים', slice: PasteFilters.stripNotes(slice) })
-    } else {
-      v.push({ id: 'keep', label: 'שמירת העיצוב המקורי', slice })
-      v.push({ id: 'match', label: 'התאמה לעיצוב היעד', slice: PasteFilters.matchStyle(slice) })
-    }
-    if (text) v.push({ id: 'text', label: 'טקסט בלבד', slice: PasteFilters.textSlice(text, doc) })
+  static variants(slice, text, internal, state) {
+    const v = [
+      { ...KEEP, slice: PasteFilters.fitEmpty(slice, state, internal && (request.clip || lastClip(text))?.whole) },
+      { ...MATCH, slice: PasteFilters.matchStyle(slice) }
+    ]
+    if (internal) v.push({ id: 'nonotes', label: 'בלי הביאורים', slice: PasteFilters.stripNotes(slice) })
+    if (text) v.push({ ...TEXT, slice: PasteFilters.textSlice(text, state) })
     return v
+  }
+
+  /** מריץ הדבקה בצורה שנבחרה, ולא לפי ברירת המחדל @param {typeof request} wanted @param {() => any} paste */
+  static withRequest(wanted, paste) {
+    request = wanted
+    try {
+      return paste()
+    } finally {
+      request = {}
+    }
+  }
+
+  /** קטע מהיסטוריית ההעתקות נכנס במקום הסמן, עם העיצוב שלו
+   * @param {any} view @param {import('./cliphistory.js').Clip} clip */
+  static insertClip(view, clip) {
+    const last = copied
+    const { dom, text } = view.serializeForClipboard(clip.slice)
+    copied = clip.source
+    PasteFilters.withRequest({ mode: 'keep', clip }, () => dispatchPaste(view, { html: dom.innerHTML, text }))
+    copied = last
+  }
+
+  // בעורך ביאור אין פסקאות: כל פסקה מודבקת נכנסת בשורה חדשה, ולא נדבקת למילה האחרונה של הקודמת
+  static forNote(slice, view) {
+    if (!view?.state.doc.inlineContent) return slice
+    const lines = []
+    slice.content.descendants(node => {
+      if (node.isTextblock) lines.push(node.content)
+      return !node.isTextblock
+    })
+    if (lines.length < 2) return slice
+    const joined = lines.reduce((all, line) => all.addToEnd(schema.nodes.hard_break.create()).append(line))
+    return new Slice(joined, 0, 0)
   }
 
   // רושם את המטפלים על app כדי שכל העורכים ישתמשו בהם
   static install(app) {
+    installClipHistory(() => copied)
     app.transformPastedHTML = externalPasteHTML
-    app.transformPasted = slice =>
-      PasteFilters.regenIds(
-        slice,
+    app.transformPasted = (slice, view) => {
+      const { meta } = app
+      let styles = null
+      if (meta?.settings) {
+        styles = !request.mode || request.mode === 'keep' ? carryStyles(slice.content, meta, copied.refs?.book) : null
+        if (carryOver(slice.content, meta, copied.refs) || styles?.size)
+          queueMicrotask(() => editorHooks.metaChanged?.())
+      }
+      return PasteFilters.regenIds(
+        PasteFilters.forNote(finalSlice(slice), view),
         app.view?.state.doc,
-        app.meta?.systems,
-        app.meta?.styles && PasteFilters.textStyleMap(slice, app.meta)
+        meta?.systems,
+        meta?.styles && PasteFilters.textStyleMap(slice, meta),
+        copied.systems,
+        commentsOf(meta),
+        styles
       )
+    }
     app.transformCopied = slice => {
-      copiedSystems = app.meta.systems.map(({ id, name, role }) => ({ id, name, role }))
-      copiedTextStyles = app.meta.styles.wchars || null
+      copied = {
+        systems: app.meta.systems.map(({ id, name, role }) => ({ id, name, role })),
+        textStyles: app.meta.styles.wchars || null,
+        refs: carried(app.meta)
+      }
+      slice = finalSlice(slice) // בלי מה שנמחק במעקב ובלי סימוני השינוי
       return app.meta.settings.copyNotes ? slice : PasteFilters.stripNotes(slice)
     }
     app.handlePaste = (view, event, slice) => {
@@ -207,21 +285,28 @@ export class PasteFilters {
       const internal = html && html.includes('data-pm-slice')
       if (!html) return false // טקסט פשוט – אין בין מה לבחור
       const text = event.clipboardData.getData('text/plain')
-      const variants = PasteFilters.variants(slice, text, internal, view.state.doc)
-      const current = internal ? 'keep' : app.meta.settings.pasteMode === 'match' ? 'match' : 'keep'
-      const chosen = variants.find(v => v.id === current)
+      dropStyleSelection(view)
+      const variants = PasteFilters.variants(slice, text, internal, view.state)
+      const wanted = request.mode || (internal ? 'keep' : app.meta.settings.pasteMode)
+      const chosen = variants.find(v => v.id === wanted) || variants[0]
+      const current = chosen.id
+      if (pasteCells(view, event, chosen.slice)) return true
       const from = view.state.selection.from
-      const tr = view.state.tr.replaceSelection(chosen.slice).setMeta('paste', true).setMeta('uiEvent', 'paste')
+      const tr = insertSlice(view.state.tr, chosen.slice).setMeta('paste', true).setMeta('uiEvent', 'paste')
+      for (const v of variants) v.slice = forCell(view.state, v.slice)?.slice || v.slice
       const start = tr.mapping.map(from, -1)
       view.dispatch(tr.scrollIntoView())
       showPasteOptions({ view, from: start, to: view.state.selection.to, variants, current })
       return true
     }
     app.triggerInput = (view, text) => {
-      if (TextTools.smartInput(view, text)) return true
-      if (!app.meta.settings.triggers) return false
-      const s = app.meta.systems.find(x => x.open && x.open === text)
-      if (!s || view.state.doc.type.name === 'note') return false
+      if (typedInput(view, text)) return true // תיקון ועיצוב אוטומטי (editor/typing)
+      if (TextTools.smartInput(view, text)) {
+        overtypeNext(view)
+        return true
+      }
+      const s = app.meta.settings.triggers && app.meta.systems.find(x => x.open && x.open === text)
+      if (!s || view.state.doc.type.name === 'note') return overtypeInput(view, text)
       app.lastSys = s.id
       return createNote(view, s.id)
     }

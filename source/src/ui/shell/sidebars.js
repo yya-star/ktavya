@@ -1,6 +1,6 @@
 // שני סרגלי אייקונים צרים: מימין החלוניות של המסמך, משמאל העימוד והתוספים. לחיצה פותחת, לחיצה חוזרת סוגרת.
 // הסרגל רק קורא לפתיחה ולסגירה הקיימות (outline.show, setLeftTab, togglePages), וההעדפות השמורות זהות.
-import { el } from '../../util.js'
+import { debounce, el } from '../../util.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { docState } from '../../ctx/doc.js'
 import { events } from '../../ctx/events.js'
@@ -9,6 +9,7 @@ import { orphanKey } from '../../editor/plugins.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { fluentIcon } from '../icons.js'
 import { openComments } from './commentspane.js'
+import { changesCount } from './changespane.js'
 import { FEEDBACK_PANE } from './feedbackpane.js'
 import { leftPlugins, pluginsOnLeft } from './plugindock.js'
 import { VERY_NARROW } from './narrow.js'
@@ -20,11 +21,15 @@ const orphans = () => (docState.view && orphanKey.getState(docState.view.state)?
 const DOCUMENT_PANES = [
   ['find', 'חיפוש והחלפה', 'search'],
   ['struct', 'מבנה', 'text_bullet_list_rtl'],
+  ['thumbs', 'תמונות העמודים', 'document_multiple'],
   ['notes', 'ביאורים', 'note'],
   ['styles', 'סגנונות', 'paint_brush'],
   ['properties', 'מאפיינים', 'options'],
   ['comments', 'הערות מגיה', 'comment_multiple', openComments],
   ['orphans', 'ביאורים שהטקסט שלהם נמחק', 'link_dismiss', orphans, orphans],
+  ['changes', 'שינויים', 'document_edit', changesCount, changesCount], // מעקב אחר שינויים: כשיש שינויים או כשהיא פתוחה
+  ['clips', 'היסטוריית העתקות', 'clipboard_task_list', null, () => false], // מופיעה בסרגל רק כשהיא פתוחה
+  ['objects', 'אובייקטים', 'image', null, () => false], // כמו ההיסטוריה
   ['feedback', 'משוב', 'document_question_mark', null, () => FEEDBACK_PANE && userPrefs.prefs.paneExtras]
 ]
 
@@ -42,6 +47,15 @@ export class SideBars {
     ws.el.append(this.left)
     for (const name of ['ribbon', 'meta', 'orphans', 'tab', 'view-changed']) events.on(name, () => this.sync())
     onPluginsChanged(() => this.sync())
+    // מספר השינויים שנרשמו במעקב מתעדכן גם תוך כדי כתיבה
+    let changes = 0
+    events.on(
+      'doc',
+      debounce(() => {
+        if (changes === (changes = changesCount())) return
+        this.sync()
+      }, 800)
+    )
     // בחלון צר החלונית פתוחה מעל הטקסט, ולחיצה על הטקסט סוגרת אותה
     ws.editorPane.addEventListener('pointerdown', () => {
       if (sideBarsOn() && innerWidth < VERY_NARROW && this.rightOpen()) ws.toggleOutline()

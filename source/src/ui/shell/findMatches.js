@@ -1,5 +1,6 @@
 // Offsets refer to the searched document. An inactive tab or draft owns its own style defaults.
 import { docState } from '../../ctx/doc.js'
+import { inlineChange } from '../../editor/track/marks.js'
 import { hasFindSpecial, specialSearch } from './findspecial.js'
 import { fmtActive, matchesFormat, formatRuns } from './findformat.js'
 
@@ -42,6 +43,7 @@ function segments(doc, withNotes) {
     }
     node.forEach((child, off) => {
       const p = pos + 1 + off
+      if (inlineChange(child, 'del')) return // נמחק במעקב
       if (child.isText) {
         text += child.text
         for (let i = 0; i < child.text.length; i++) posMap.push(p + i)
@@ -125,7 +127,7 @@ export function search(doc, q, o, meta = docState.meta) {
           pattern.lastIndex++
           continue
         }
-        found.push([m.index, m.index + m[0].length])
+        found.push([m.index, m.index + m[0].length, [...m]])
       }
     } else {
       let i = H.indexOf(nq)
@@ -134,7 +136,7 @@ export function search(doc, q, o, meta = docState.meta) {
         i = H.indexOf(nq, i + nq.length)
       }
     }
-    for (const [a, b] of found) {
+    for (const [a, b, groups] of found) {
       if (o.word) {
         const before = H[a - 1],
           after = H[b]
@@ -155,7 +157,8 @@ export function search(doc, q, o, meta = docState.meta) {
         nid: s.nid,
         pre: s.text.slice(ctxA, fromI).replace(/￼/g, ''),
         match: s.text.slice(fromI, endI),
-        post: s.text.slice(endI, ctxB).replace(/￼/g, '')
+        post: s.text.slice(endI, ctxB).replace(/￼/g, ''),
+        ...(groups ? { groups } : {})
       })
     }
   }

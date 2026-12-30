@@ -15,14 +15,16 @@
  ],
  "tidy": [
   "side-toggle",
+  "st-pages",
   "st-words",
+  "st-lang",
   "view-seg write-seg",
   "view-seg",
   "zoom-grp",
   "seg seg-more"
  ],
  "menu": [
-  "5 מילים · ביאור אחד · סגנון: גוף",
+  "5 מילים · ביאור אחד · עמוד 1 מתוך 1 · סגנון: גוף",
   "✓ כתיבה בדפים",
   "כתיבה ברצף",
   "איפה הביאורים נפתחים (בכתיבה ברצף) ◂",
@@ -44,6 +46,7 @@
  "withStyle": [
   "side-toggle",
   "st-words",
+  "st-lang",
   "st-pos",
   "view-seg write-seg",
   "view-seg",

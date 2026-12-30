@@ -1,0 +1,195 @@
+{
+ "keys": [
+  "Mod-Shift-Space nbsp",
+  "Mod-Shift-- nb_hyphen",
+  "Mod-Alt-. ellipsis",
+  "Alt-x unicode_toggle",
+  "F3 autotext_expand",
+  "Alt-F3 autotext_save",
+  "F4 repeat_last"
+ ],
+ "chars": "אבU+a0U+2011U+adU+2013U+2014U+2026",
+ "unicode": {
+  "code": [
+   "סימן ־",
+   "סימן 05BE"
+  ],
+  "prefix": [
+   "₪",
+   "20AA"
+  ],
+  "letter": [
+   "שלו05DD",
+   "שלום"
+  ],
+  "glued": [
+   "abcא",
+   "abc05D0"
+  ],
+  "emoji": [
+   "🕎",
+   "1F54E"
+  ],
+  "shortWord": [
+   "עמוד @",
+   "עמוד 0040"
+  ],
+  "empty": [
+   "",
+   true
+  ]
+ },
+ "symbols": {
+  "groups": [
+   "סימנים תורניים 24",
+   "ניקוד 23",
+   "טעמי המקרא 30",
+   "פיסוק 32",
+   "מטבעות 20",
+   "שברים ומספרים 38",
+   "מתמטיקה 44",
+   "חצים 32",
+   "תבליטים וקישוטים 48",
+   "יוונית 49",
+   "לועזית עם סימנים 158",
+   "תווים שלא רואים 13"
+  ],
+  "noName": 0,
+  "repeatedInGroup": [],
+  "search": [
+   "₪",
+   "€",
+   "→ ↗ ↘",
+   "½",
+   "Ê Ě ê",
+   ""
+  ],
+  "inserted": [
+   "גודל ₪₪α",
+   1,
+   true,
+   "נוסף לטקסט"
+  ],
+  "recent": [
+   "α",
+   "₪",
+   "־"
+  ],
+  "repeated": "גודל ₪₪α₪₪α",
+  "onNode": [
+   false,
+   "divider"
+  ]
+ },
+ "ribbon": [
+  19,
+  "α",
+  " | אחריα",
+  true
+ ],
+ "blocks": {
+  "saved": [
+   [
+    "פתיח",
+    [
+     "foot"
+    ]
+   ],
+   [
+    "מילה",
+    []
+   ]
+  ],
+  "expanded": [
+   "paragraph",
+   "כאן ",
+   "בס״ד  [bold]",
+   "פתיחה [anchor]",
+   "note other",
+   "תוכן ההערה",
+   "table",
+   "table_row",
+   "table_cell",
+   "paragraph",
+   "א",
+   "table_cell",
+   "paragraph",
+   "ב",
+   "paragraph",
+   "סוף"
+  ],
+  "newIds": true,
+  "undo": "כאן פתיח",
+  "repeated": [
+   "paragraph הבא: בס״ד פתיחהתוכן ההערה",
+   "table אב",
+   "paragraph סוף"
+  ],
+  "alone": [
+   "paragraph null ראש",
+   "paragraph center בס״ד פתיחהתוכן ההערה",
+   "table null אב",
+   "paragraph null סוף",
+   "paragraph null המשך"
+  ],
+  "caret": "סוף+",
+  "twice": [
+   2,
+   2
+  ],
+  "unknown": [
+   "אין קטע בשם הזה",
+   true
+  ],
+  "notInside": "הפתיח",
+  "inNote": "בס״ד פתיחהתוכן ההערהאבסוף",
+  "all": [
+   "מילה",
+   "מקום להשלמת מקור",
+   "פתיח"
+  ]
+ },
+ "window": {
+  "preview": [
+   true,
+   "בס״ד פתיחה"
+  ],
+  "toolLocked": true,
+  "added": [
+   "סוףלפני",
+   true
+  ],
+  "left": [
+   "פתיח"
+  ],
+  "nothing": true
+ },
+ "repeat": {
+  "bold": [
+   [
+    "bold"
+   ],
+   [
+    "bold"
+   ],
+   []
+  ],
+  "dialog": [
+   "color#1d4e89",
+   "size20"
+  ],
+  "afterUndo": [
+   "color#1d4e89",
+   "size20"
+  ],
+  "align": [
+   "center",
+   "center"
+  ],
+  "redo": [
+   "center",
+   "center"
+  ],
+  "indent": 3
+ }
+}

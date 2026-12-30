@@ -1,0 +1,111 @@
+{
+ "tabs": [
+  "שוליים",
+  "נייר*",
+  "פריסה"
+ ],
+ "papers": 21,
+ "fromList": "170×240",
+ "turned": "240×170",
+ "applied": {
+  "size": "170×240 ספר 17×24",
+  "top": 31,
+  "first": true,
+  "diff": true,
+  "edge": 9,
+  "middle": "center"
+ },
+ "undone": {
+  "size": "210×297 A4",
+  "top": 20,
+  "first": false,
+  "diff": false,
+  "edge": 12.5,
+  "middle": null
+ },
+ "margins": "שוליים",
+ "small": true,
+ "landscape": "297×210 297×210 מ״מ",
+ "portrait": "210×297 A4",
+ "next": [
+  "1:start=page"
+ ],
+ "odd": [
+  "1:start=page",
+  "3:start=odd"
+ ],
+ "onlyHere": [
+  "210×297 A4",
+  "1:start=page w=297 h=210",
+  "3:start=odd"
+ ],
+ "told": true,
+ "onlyHereUndone": [
+  "1:start=page",
+  "3:start=odd"
+ ],
+ "scope": [
+  "section",
+  "doc,section,here"
+ ],
+ "sectionMargins": [
+  20,
+  "1:start=page bottom=44 w=297 h=210",
+  "3:start=odd"
+ ],
+ "whole": [
+  "210×148 210×148 מ״מ",
+  "1:start=page",
+  "3:start=odd"
+ ],
+ "wholeUndone": [
+  "210×297 A4",
+  "1:start=page bottom=44 w=297 h=210",
+  "3:start=odd"
+ ],
+ "saved": true,
+ "slim": "id,start,cols,colGap,colRule,top,bottom,inner,outer",
+ "selection": [
+  "pspsp",
+  "1:start=page w=297 h=210",
+  "3:start=page"
+ ],
+ "firstSection": [
+  "0:start=page w=297 h=210",
+  "2:start=page w=297 h=210",
+  "4:start=page"
+ ],
+ "cols": 2,
+ "split": "para,sect,para,para",
+ "newDocs": [
+  160,
+  235,
+  "ספר 16×23.5",
+  "210×297 A4"
+ ],
+ "cleared": 210,
+ "orient": [
+  "לאורך",
+  "לרוחב"
+ ],
+ "breaks": {
+  "rows": [
+   "מעבר עמוד",
+   "מעבר טור",
+   "שורה חדשה בתוך הפסקה",
+   "מקטע חדש: העמוד הבא",
+   "מקטע חדש: רציף",
+   "מקטע חדש: עמוד זוגי",
+   "מקטע חדש: עמוד אי־זוגי",
+   "מעבר מקטע…",
+   "מאפייני המקטע…"
+  ],
+  "notes": 9
+ },
+ "sizes": [
+  24,
+  "גדלים נוספים…"
+ ],
+ "picked": "148×210 A5",
+ "errors": 0
+}

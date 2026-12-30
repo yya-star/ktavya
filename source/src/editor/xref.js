@@ -1,13 +1,15 @@
 // @ts-check
-// קישורים והפניות צולבות בעורך.
+// קישורים, הפניות צולבות ותוכן עניינים בעורך.
 // - goTarget(id): מעבר ליעד (כותרת, סעיף, ביאור או בלוק של סימנייה) – לפי המזהה היציב.
-// - refsPlugin: Ctrl+לחיצה על קישור או הפניה (כמו ב־Word); עדכון הטקסט של הפניות (text/num) כשהיעד משתנה –
-//   ברגע של שקט אחרי הקלדה, בלי להיכנס להיסטוריית הביטול. הפניה לעמוד מתמלאת בעימוד (layout/refpages.js).
-import { Plugin, TextSelection } from 'prosemirror-state'
+// - refsPlugin: Ctrl+לחיצה על קישור, הפניה או שורה בתוכן העניינים (כמו ב־Word); עדכון כל מה שמתמלא לבד
+//   (doc/autofields.js) ברגע של שקט אחרי הקלדה, בלי להיכנס להיסטוריית הביטול. מספרי עמודים – בעימוד (layout/refpages.js).
+import { NodeSelection, Plugin, TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
+import { events } from '../ctx/events.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { listTargets, targetText } from '../doc/targets.js'
+import { settleFields } from '../doc/autofields.js'
+import { isField } from '../doc/pagefield.js'
 import { openNoteById } from './notes.js'
 
 const SAFE_URL = /^(https?:|mailto:)/i
@@ -43,29 +45,37 @@ export function openLink(href) {
   return true
 }
 
-// הטקסט הנוכחי של כל הפניה (מזהה יעד → טקסט); null כשאין הפניות בכלל
-export function xrefUpdates(doc, meta) {
-  const refs = []
-  doc.descendants((n, pos) => {
-    if (n.type.name === 'xref') refs.push({ n, pos })
-    return true
-  })
-  if (!refs.length) return null
-  const byId = new Map(listTargets(doc, meta).map(t => [t.id, t]))
-  return refs
-    .filter(r => r.n.attrs.show !== 'page')
-    .map(r => ({ ...r, text: targetText(byId.get(r.n.attrs.to), r.n.attrs.show) }))
-    .filter(r => r.text !== r.n.attrs.cache)
+/** קישור או שורה בתוכן העניינים: מעבר ליעד בחיבור, או פתיחת הכתובת @param {HTMLElement} a */
+export const followLink = a => {
+  const inside = a.dataset.target || a.dataset.to
+  return inside ? goTarget(inside) : openLink(a.dataset.href)
 }
 
 export function refreshXrefs(view = docState.view) {
   const meta = docState.meta
   if (!view || !meta) return false
-  const ups = xrefUpdates(view.state.doc, meta)
-  if (!ups || !ups.length) return false
-  const tr = view.state.tr
-  for (const u of ups) tr.setNodeMarkup(u.pos, null, { ...u.n.attrs, cache: u.text })
+  const tr = settleFields(view.state.tr, meta)
+  if (!tr.docChanged) return false
   view.dispatch(tr.setMeta('addToHistory', false).setMeta('xrefRefresh', true))
+  return true
+}
+
+/** לחיצה כפולה על רכיב שהתוכנה ממלאת פותחת את החלון שלו */
+export function openField(view, node, pos) {
+  const dialogs = {
+    xref: () =>
+      isField(node.attrs.to)
+        ? import('../ui/dialogs/pagenumber.js').then(m => m.pageNumberDialog())
+        : import('../ui/dialogs/refs.js').then(m => m.xrefDialog()),
+    index_entry: () => import('../ui/dialogs/refs.js').then(m => m.indexEntryDialog()),
+    seq: () => import('../ui/dialogs/caption.js').then(m => m.captionDialog()),
+    cite: () => import('../ui/dialogs/sources.js').then(m => m.citeDialog()),
+    bib_block: () => import('../ui/dialogs/sources.js').then(m => m.bibDialog(pos))
+  }
+  const show = dialogs[node.type.name]
+  if (!show) return false
+  view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+  show()
   return true
 }
 
@@ -73,15 +83,16 @@ export const refsPlugin = new Plugin({
   props: {
     handleClickOn(view, pos, node, nodePos, e, direct) {
       if (!(e.ctrlKey || e.metaKey) || !direct) return false
-      if (node.type.name === 'xref' && node.attrs.to) return goTarget(node.attrs.to)
+      const { to, link } = node.attrs
+      if (node.type.name === 'xref' && to && link && !isField(to)) return goTarget(to)
       return false
     },
     handleClick(view, pos, e) {
       if (!(e.ctrlKey || e.metaKey)) return false
-      const a = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('a.ky-link'))
-      if (!a) return false
-      if (a.dataset.to) return goTarget(a.dataset.to)
-      return openLink(a.dataset.href)
+      const a = /** @type {HTMLElement | null} */ (
+        /** @type {HTMLElement} */ (e.target).closest?.('a.ky-link, .toc-row[data-target]')
+      )
+      return !!a && followLink(a)
     }
   },
   view(view0) {
@@ -93,11 +104,14 @@ export const refsPlugin = new Plugin({
       }, IDLE)
     }
     later(view0) // מסמך שנפתח: הפניות שנשמרו לפני שהיעד השתנה
+    // מספור כותרות, מקורות וצורת ציטוט הם הגדרות של החיבור
+    const off = events.on('meta', () => later(view0))
     return {
       update(view, prev) {
         if (view.state.doc !== prev.doc) later(view)
       },
       destroy() {
+        off()
         clearTimeout(timer)
       }
     }
