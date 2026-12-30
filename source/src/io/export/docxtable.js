@@ -1,3 +1,4 @@
+import { trackRow } from './docxtrack.js'
 import { tableHeaderCount } from '../../doc/tableheaders.js'
 import { same } from '../../doc/tableedges.js'
 import { property } from './docxprops.js'
@@ -33,8 +34,9 @@ function color(value) {
 const shading = fill => (fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : '')
 const span = cell => Math.max(1, cell.attrs.colspan || 1)
 
-function rowProperties(row, repeated, original) {
-  if (!original) return '<w:trPr>' + rowSize(row.attrs) + (repeated ? '<w:tblHeader/>' : '') + '</w:trPr>'
+function rowProperties(row, repeated, original, table) {
+  if (!original)
+    return '<w:trPr>' + rowSize(row.attrs) + (repeated ? '<w:tblHeader/>' : '') + trackRow(row, table) + '</w:trPr>'
   const trPr = patchRowSize(original, row.attrs)
   const wasHeader = original.header ?? /<w:tblHeader\b(?![^>]*w:val="(?:0|false|off)")/.test(original.trPr)
   if (wasHeader === repeated) return trPr
@@ -122,7 +124,12 @@ export function writeTable(table, block, original = null, named = false) {
     const style = original?.rows[r]
     xml +=
       '<w:tr>' +
-      rowProperties(row, r < headings || !!(style?.header && row.firstChild?.type.name === 'table_header'), style)
+      rowProperties(
+        row,
+        r < headings || !!(style?.header && row.firstChild?.type.name === 'table_header'),
+        style,
+        table
+      )
     let column = 0
     function continuations() {
       while (spans.has(column)) {

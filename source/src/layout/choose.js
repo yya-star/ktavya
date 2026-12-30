@@ -10,6 +10,7 @@ import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { dressBook } from './decor/book.js'
 import { withHeadRoom } from './hfzones.js'
+import { shownDoc } from '../editor/track/display.js'
 
 // הפניה לעמוד נמדדת עם המספר שלה, כשהוא ידוע (ctx.refs)
 const serializer = ctx => {
@@ -28,11 +29,12 @@ export const engineLog = { lines: 0, book: 0, why: [] }
 
 export const linesEngineOn = () => userPrefs.prefs?.layoutEngine === 'lines'
 
-/** @param {import('prosemirror-model').Node} doc @param {any} meta
+/** @param {import('prosemirror-model').Node} source @param {any} meta
  * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
-export async function layoutDocument(doc, meta, measureRoot, pagesRoot, opts = {}) {
-  // כותרת גבוהה מהשוליים דוחפת את הטקסט
-  const roomy = withHeadRoom(doc, meta, measureRoot)
+export async function layoutDocument(source, meta, measureRoot, pagesRoot, opts = {}) {
+  const doc = shownDoc(source),
+    // כותרת גבוהה מהשוליים דוחפת את הטקסט
+    roomy = withHeadRoom(doc, meta, measureRoot)
   const r = await layoutPages(doc, roomy, measureRoot, pagesRoot, opts)
   dressBook(r, doc, roomy, measureRoot)
   return r

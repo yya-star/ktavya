@@ -63,6 +63,10 @@ export function officeButton(node, item, group) {
     return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))
   }
   if (node.dataset.cmd === 'toc') return tocButton(node)
+  if (node.dataset.cmd === 'change_accept' || node.dataset.cmd === 'change_reject') {
+    const all = node.dataset.cmd + '_all'
+    return splitButton(node, commands.get(all).name, () => [commandMenuItem(node.dataset.cmd), commandMenuItem(all)])
+  }
   if (node.dataset.cmd === 'table_choose') return splitButton(node, 'עוד דרכים להוסיף טבלה', tableChoices)
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {

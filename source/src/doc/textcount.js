@@ -1,6 +1,7 @@
 // @ts-check
 // ספירת מילים, תווים ופסקאות בגוף ובביאורים, לכל החיבור או לקטע המסומן.
 // הספירה של פסקה נשמרת לפי הצומת שלה: אחרי הקלדה נספרת מחדש רק הפסקה שהשתנתה, גם בחיבור גדול.
+import { resolvedDoc } from '../editor/track/resolve.js'
 
 /** chars – כולל רווחים; bare – בלי רווחים; paras – פסקאות שיש בהן טקסט; notes – כמה ביאורים (בסיכום של ביאורים)
  * @typedef {{ words: number, chars: number, bare: number, paras: number, notes: number }} Tally */
@@ -66,10 +67,10 @@ function merge(into, more) {
   }
 }
 
-/** @param {PMNode} doc @returns {Count} */
+/** @param {PMNode} doc @returns {Count} בלי מה שנמחק במעקב */
 export function countDoc(doc) {
   const out = { body: empty(), systems: new Map() }
-  doc.descendants(node => {
+  resolvedDoc(doc).descendants(node => {
     if (!node.isTextblock) return true
     merge(out, countBlock(node))
     return false

@@ -53,6 +53,9 @@ import { docCSS } from '../doc/docstyles.js'
 import { doneCommentsCSS } from '../doc/comments.js'
 import * as F from '../io/fileops.js'
 import { clipboardProps } from './clipattrs.js'
+import { trackComposePlugin } from './track/compose.js'
+import { tracked } from './track/dispatch.js'
+import { paintDisplay, trackDisplayPlugin } from './track/display.js'
 
 export class DocumentEditor {
   // רשימת התוספים של כל מצב עורך (חדשה בכל פעם, כי keymap תלוי בהגדרות המקשים)
@@ -90,6 +93,8 @@ export class DocumentEditor {
       tabStopsPlugin,
       borderJoinPlugin,
       commentsPlugin,
+      trackComposePlugin,
+      trackDisplayPlugin, // מה שמוסתר בתצוגות "ללא סימונים" ו"מקור"
       styleSelectPlugin, // בחירה לפי סגנון
       typingAlignPlugin, // שורה אחרונה במרכז – לא בזמן ההקלדה (editor/paracarry.js)
       pluginMarksPlugin, // סימונים של תוספים – קישוטים בלבד
@@ -161,6 +166,7 @@ export class DocumentEditor {
   // מחבר את העורך ל־app (הממשק הישן נשמר כמו שהוא)
   install() {
     docState.view = this.view
+    paintDisplay()
     editorHooks.makeState = DocumentEditor.makeState
     editorHooks.refreshNodeViews = () => this.refreshNodeViews()
     editorHooks.applyDocCSS = () => this.applyDocCSS()
@@ -172,6 +178,7 @@ export class DocumentEditor {
     if (refusesEdit(tr)) return
     const view = this.view
     const before = view.state
+    tr = tracked(before, tr)
     const settings = tr.steps.filter(s => s instanceof MetadataStep),
       metadata = settings.at(-1),
       // רק הרקע של העמודים השתנה: מציירים אותו שוב, בלי עימוד

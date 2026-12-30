@@ -3,8 +3,8 @@ import { BLOCK_ATTR_KEYS, schema } from '../doc/schema.js'
 import { V, def } from './registry.js'
 import { spansOf, wordAt } from './textrange.js'
 
-// סימונים שאינם עיצוב – ציון ביאור, קישור, הערת מגיה – נשארים בניקוי עיצוב ובמברשת
-const KEEP_MARKS = new Set(['anchor', 'link', 'comment', 'lang'])
+// סימונים שאינם עיצוב – ציון ביאור, קישור, הערת מגיה, שפת ההגהה, שינוי במעקב – נשארים בניקוי עיצוב ובמברשת
+const KEEP_MARKS = new Set(['anchor', 'link', 'comment', 'lang', 'ins', 'del'])
 export const isLook = mark => !KEEP_MARKS.has(mark.type.name)
 const LOOK_MARKS = Object.values(schema.marks).filter(type => !KEEP_MARKS.has(type.name))
 

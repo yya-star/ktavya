@@ -105,7 +105,9 @@ export const widgetCommands = {
 // פקודות שנמצאות בחץ של כפתור מפוצל (office.js)
 export const splitCommands = {
   paste: [...PASTE_MENU, 'clip_history'],
-  toc: ['toc_options', 'toc_update', 'toc_remove']
+  toc: ['toc_options', 'toc_update', 'toc_remove'],
+  change_accept: ['change_accept_all'],
+  change_reject: ['change_reject_all']
 }
 
 const aliases = {
@@ -127,6 +129,8 @@ const aliases = {
   cite: 'ציטוט מראה מקום',
   bib: 'ביבליוגרפיה מקורות',
   footnote: 'הערת שוליים הערת סיום מספור הערות',
+  track: 'מעקב שינויים רוויזיה סקירה סימונים',
+  change: 'מעקב שינויים קבל דחה הבא הקודם',
   word_art: 'wordart וורד ארט',
   style: 'סגנון סגנונות עיצוב',
   header: 'כותרת רצה עליונה תחתונה מספור',

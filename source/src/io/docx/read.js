@@ -42,6 +42,7 @@ import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
 import { sectionRoom } from './columns.js'
+import { changeKind, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
@@ -253,16 +254,21 @@ export async function readDocx(buffer, opts = {}) {
       )
       return node.textContent ? [schema.text(node.textContent, marks)] : []
     }
+    if (!WM && changeKind(node))
+      return markChange(
+        node,
+        Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+      )
     if (
       word(node, 'pPr') ||
       word(node, 'rPr') ||
       word(node, 'instrText') ||
       word(node, 'del') ||
       word(node, 'moveFrom') ||
-      word(node, 'delText')
+      (WM && word(node, 'delText'))
     )
       return []
-    if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
+    if (word(node, 't') || word(node, 'delText')) return node.textContent ? [schema.text(node.textContent, marks)] : []
     if (word(node, 'tab')) return [text('\t')]
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
     if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
@@ -392,8 +398,8 @@ export async function readDocx(buffer, opts = {}) {
     if (!rows.length || allRows.length !== rows.length) return null
     const grid = rows.map(row => Array.from(row.children).filter(n => word(n, 'tc')))
     for (const tag of ['hMerge', 'gridBefore', 'gridAfter']) if (own(tag).length) return null
-    // במצב Word מה שבתוך פסקה או במאפייני השורה נשמר עם המקור
-    const kept = n => WM && (closest(n, 'p') || closest(n, 'trPr'))
+    // במצב Word מה שבתוך פסקה או במאפייני השורה נשמר עם המקור; מחוצה לו השינויים במעקב נקראים (track.js)
+    const kept = n => (WM || changeKind(n)) && (closest(n, 'p') || closest(n, 'trPr'))
     for (const tag of ['sdt', 'customXml', 'ins', 'del']) if (own(tag).some(n => !kept(n))) return null
     // תא ממוזג לגובה (vMerge) – הטקסט נשאר בתא העליון, ובשורות שמתחתיו תא ריק
     const vCont = cell => {
@@ -454,9 +460,15 @@ export async function readDocx(buffer, opts = {}) {
     })
     // במצב Word תא ההמשך נשאר תא לעצמו, כי כל תא נכתב חזרה למקומו
     const cellsOf = WM ? made.map(cells => cells.map(c => c.node)) : joinVertical(made)
-    const lines = cellsOf.map((cells, i) => schema.nodes.table_row.createChecked(readRowSize(rows[i]), cells))
+    const lines = cellsOf.map((cells, i) =>
+      schema.nodes.table_row.createChecked(
+        { ...readRowSize(rows[i]), tc: WM ? null : readChange(child(rows[i], 'trPr')) },
+        cells
+      )
+    )
     counts.tables++
-    const tableNode = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared),
+    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared),
+      tableNode = WM ? read0 : wholeTableChange(read0),
       nodes = tableNode.content.content,
       { fit: _, look: __, ...original } = tableNode.attrs
     if (W && !after.length) {
@@ -472,7 +484,7 @@ export async function readDocx(buffer, opts = {}) {
           widths,
           complex: ['gridSpan', 'vMerge'].some(tag => own(tag).length > 0),
           rows: rows.map((r, i) => ({
-            size: nodes[i].attrs,
+            size: readRowSize(r),
             header: nodes[i].firstChild?.type.name === 'table_header',
             fills: nodes[i].content.content.map(cell => cell.attrs.background),
             valigns: nodes[i].content.content.map(cell => cell.attrs.valign),
@@ -544,6 +556,7 @@ export async function readDocx(buffer, opts = {}) {
           extras,
           wordStyle
         } = paragraphInfo(node)
+        let ending = false // החלק האחרון, שבו סוף הפסקה
         const make = content => {
           /** @type {Record<string, any>} */
           const attrs = {
@@ -555,7 +568,8 @@ export async function readDocx(buffer, opts = {}) {
             keepTogether,
             keepNext: level ? null : keepNext,
             ...frame,
-            ...extras
+            ...extras,
+            tc: ending ? paragraphChange(node) : null
           }
           if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
           if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
@@ -594,6 +608,7 @@ export async function readDocx(buffer, opts = {}) {
             if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
           } else run.push(x)
         }
+        ending = true
         flush(out.length === before)
         // סוף מקטע (w:sectPr בפסקה) – מעבר מקטע עם המאפיינים של המקטע הבא
         const sp = child(child(node, 'pPr'), 'sectPr')
@@ -633,8 +648,11 @@ export async function readDocx(buffer, opts = {}) {
   if (addedSystems.length)
     warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
   const decor = await readDecor(read, main, settings, warnings)
+  const revisions = child(settings, 'trackRevisions')
   if (W) WR.finish()
   return {
+    // המעקב פועל במסמך
+    track: !!revisions && !['0', 'false', 'off'].includes(attr(revisions, 'val')),
     doc: ktMeta ? dropStyleLang(doc, ktMeta) : doc,
     counts,
     bySys,

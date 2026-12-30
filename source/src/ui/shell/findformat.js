@@ -8,6 +8,7 @@ import { textStyleOf, textStyles } from '../../doc/textstyles.js'
 import { styleFor } from '../../doc/paraframe.js'
 import { hexColor } from '../../doc/colors.js'
 import { styledBlock } from '../../commands/format.js'
+import { inlineChange } from '../../editor/track/marks.js'
 
 export const CHAR_MARKS = ['dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note']
 // סגנון טקסט בשם חופשי ברשימות: 't:' והמזהה
@@ -84,7 +85,7 @@ export function formatRuns(doc, f, meta, withNotes) {
       }
       child.forEach((c, o2) => {
         const q = p + 1 + o2
-        if (take && c.isText && textOk(c, f, child, meta)) {
+        if (take && c.isText && !inlineChange(c, 'del') && textOk(c, f, child, meta)) {
           if (run && run.to === q) {
             run.to = q + c.nodeSize
             run.text += c.text

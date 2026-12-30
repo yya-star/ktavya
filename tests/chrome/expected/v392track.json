@@ -1,0 +1,163 @@
+{
+ "off": [
+  null,
+  [
+   true,
+   "מעקב כבוי"
+  ]
+ ],
+ "on": [
+  true,
+  [
+   false,
+   "מעקב פועל"
+  ]
+ ],
+ "typing": {
+  "insert": "אחת +[חדש ]שתיים שלוש |",
+  "ownIsDeleted": "אחת +[חד]שתיים שלוש |",
+  "over": "אחת -[שתיים]+[אב] שלוש |",
+  "back": [
+   "א-[חת] -[שתיים]+[אב] שלוש |",
+   2
+  ],
+  "again": [
+   "א-[חת] -[שתיים]+[אב] שלוש |",
+   3
+  ],
+  "undo": "אחת -[שתיים]+[אב] שלוש |",
+  "undoAll": "אחת -[שתיים]+[א] שלוש |",
+  "redo": "אחת -[שתיים]+[אב] שלוש |"
+ },
+ "phone": {
+  "over": [
+   false,
+   "אחת -[שתיים]+[אב] שלוש |",
+   12
+  ],
+  "undo": true,
+  "word": [
+   false,
+   "אחת -[שתיים]+[שלושים] שלוש |",
+   16
+  ],
+  "insert": [
+   false,
+   "אחת +[שש ]שתיים שלוש |",
+   8
+  ]
+ },
+ "paragraphs": {
+  "enter": "אחת ¶+ | שתיים | שלוש | ארבע |",
+  "typed": "אחת ¶+ | +[א]שתיים | שלוש | ארבע |",
+  "rejoin": "אחת שתיים | שלוש | ארבע |",
+  "join": [
+   "אחת¶- | שתיים | שלוש |",
+   4
+  ],
+  "across": [
+   "אח-[ת]¶- | -[שתיים]¶- | -[ש]לוש |",
+   14
+  ],
+  "final": "אחלוש |",
+  "list": [
+   "del ראובן ת ¶ שתיים ¶ ש"
+  ],
+  "accepted": "אחלוש |",
+  "rejected": true
+ },
+ "edits": {
+  "paste": "אחת +[מודבק]¶+ | +[פסקה]שתיים | סוף |",
+  "cut": [
+   "-[אחת ]שתיים | סוף |",
+   "אחת "
+  ],
+  "cutPaste": "-[אחת ]שתיים | סוף+[אחת ] |",
+  "copy": [
+   "שתיים",
+   false
+  ],
+  "drag": "-[אחת ]שתיים | סוף+[אחת ] |",
+  "replaceAll": "-[בית]+[בתים] גדול ו-[בית]+[בתים] קטן | עוד -[בית]+[בתים] אחד |",
+  "replaceAgain": true,
+  "correct": "+[אמר שלום לכולם] |",
+  "upper": "-[hello]+[HELLO] world |",
+  "move": "+[שתיים]¶+ | אחת | -[שתיים]¶- |",
+  "clearKeeps": "+[שתיים]¶+ | אחת | -[שתיים]¶- |"
+ },
+ "notes": {
+  "replace": [
+   "לפניnote(-[ביאור]+[הערה] ראשון) אחרי |",
+   "ביאורהערה ראשון",
+   9
+  ],
+  "undo": [
+   "לפניnote(ביאור ראשון) אחרי |",
+   "ביאור ראשון"
+  ],
+  "deleted": [
+   "לפני-[note(ביאור ראשון)] אחרי |",
+   0
+  ],
+  "added": "לפני-[note(ביאור ראשון)]+[note()] אחרי |",
+  "typed": "לפני-[note(ביאור ראשון)]+[note(+[חדש])] אחרי |",
+  "list": [
+   "del [ביאור]",
+   "ins [ביאור]"
+  ]
+ },
+ "blocks": {
+  "divider": "אחת | <divider¶-> שתיים | <table><table_row><table_cell>א | </> <table_cell>ב | </> </> <table_row><table_cell>ג | </> <table_cell>ד | </> </> </> סוף |",
+  "row": "אחת | <divider¶-> שתיים | <table><table_row><table_cell>א | </> <table_cell>ב | </> </> <table_row¶-><table_cell>ג | </> <table_cell>ד | </> </> </> סוף |",
+  "newRow": "אחת | <divider¶-> שתיים | <table><table_row><table_cell>א | </> <table_cell>ב | </> </> <table_row¶+><table_cell> | </> <table_cell> | </> </> <table_row¶-><table_cell>ג | </> <table_cell>ד | </> </> </> סוף |",
+  "column": [
+   "אחת | <divider¶-> שתיים | <table><table_row><table_cell>א | </> <table_cell> | </> <table_cell>ב | </> </> <table_row¶+><table_cell> | </> <table_cell> | </> <table_cell> | </> </> <table_row¶-><table_cell>ג | </> <table_cell> | </> <table_cell>ד | </> </> </> סוף | !!אחת | <divider> שתיים | <table><table_row><table_cell>א | </> <table_cell> | </> <table_cell>ב | </> </> <table_row><table_cell>ג | </> <table_cell> | </> <table_cell>ד | </> </> </> סוף |",
+   "הפעולה הזו אינה נרשמת כשינוי. אפשר לבטל אותה עם Ctrl+Z"
+  ],
+  "accepted": "אחת | שתיים | <table><table_row><table_cell>א | </> <table_cell> | </> <table_cell>ב | </> </> <table_row><table_cell> | </> <table_cell> | </> <table_cell> | </> </> </> סוף |"
+ },
+ "review": {
+  "start": "אחת -[שתיים ]שלוש+[!] | ארבע חמש+[ שש] |",
+  "next": [
+   "שתיים ",
+   "!",
+   " שש",
+   "שתיים ",
+   " שש"
+  ],
+  "accept": [
+   "אחת שלוש+[!] | ארבע חמש+[ שש] |",
+   "!"
+  ],
+  "reject": [
+   "אחת שלוש | ארבע חמש+[ שש] |",
+   " שש"
+  ],
+  "undo": "אחת שלוש+[!] | ארבע חמש+[ שש] |",
+  "selection": "אחת שלוש | ארבע חמש |"
+ },
+ "file": {
+  "two": "¶+ | אחת שתיים+[ ח]+-[דש] |",
+  "saved": [
+   true,
+   true,
+   false
+  ],
+  "authors": [
+   "שמעון",
+   "ראובן"
+  ],
+  "clean": false
+ },
+ "quiet": {
+  "off": [
+   null,
+   [
+    true,
+    "מעקב כבוי"
+   ]
+  ],
+  "typed": "אחת +[א]ב+[אא]שג-[תי]ים |  |"
+ },
+ "errors": 0
+}

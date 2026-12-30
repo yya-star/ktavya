@@ -446,6 +446,8 @@ export const PREF_DEFAULTS = {
   readVoice: '',
   authorInitials: '', // ריק – ראשי התיבות של השם (doc/author.js)
   commentMarks: true, // הסימון הצהוב של הערות מגיה בטקסט
+  trackView: 'all', // מעקב אחר שינויים: כל הסימונים ('all'), הנוסח הסופי ('final') או המקור ('original') – editor/track
+  trackPrint: 'view', // הדפסה עם שינויים: כמו בתצוגה ('view') או תמיד הנוסח הסופי ('final')
   userTemplates: [],
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
@@ -570,6 +572,8 @@ const PREF_CHECKS = {
   readVoice: v => typeof v === 'string' && v.length <= 200,
   authorInitials: v => typeof v === 'string' && v.length <= 9,
   commentMarks: v => typeof v === 'boolean',
+  trackView: v => ['all', 'final', 'original'].includes(v),
+  trackPrint: v => v === 'view' || v === 'final',
   userTemplates: v => Array.isArray(v) && v.every(isTemplateRecord),
   sideWidth: num(100, 3000),
   writeFrac: num(0.05, 0.95),

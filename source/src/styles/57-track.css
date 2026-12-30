@@ -1,0 +1,198 @@
+/* מעקב אחר שינויים (editor/track): צבע לכל מחבר, הוספה בקו תחתון, מחיקה בקו חוצה וקו בשוליים */
+.tc-a0,
+[data-tc-color='0'] {
+  --tc: #b3261e;
+}
+.tc-a1,
+[data-tc-color='1'] {
+  --tc: #1a5fb4;
+}
+.tc-a2,
+[data-tc-color='2'] {
+  --tc: #7b3fa0;
+}
+.tc-a3,
+[data-tc-color='3'] {
+  --tc: #0b7a4b;
+}
+.tc-a4,
+[data-tc-color='4'] {
+  --tc: #a85200;
+}
+.tc-a5,
+[data-tc-color='5'] {
+  --tc: #00707a;
+}
+.tc-a6,
+[data-tc-color='6'] {
+  --tc: #a3195b;
+}
+.tc-a7,
+[data-tc-color='7'] {
+  --tc: #5a5f00;
+}
+.tc-ins,
+.tc-del {
+  color: var(--tc);
+  print-color-adjust: exact;
+}
+.tc-ins {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+.tc-del {
+  text-decoration: line-through;
+}
+/* בלוק שלם שנוסף או נמחק */
+[data-tc]:not(p, h1, h2, h3, h4) {
+  outline: 2px solid var(--tc);
+  outline-offset: 1px;
+  print-color-adjust: exact;
+}
+[data-tc='del']:not(p, h1, h2, h3, h4) {
+  outline-style: dashed;
+  text-decoration: line-through var(--tc);
+  opacity: 0.6;
+}
+tr[data-tc]:not(p) {
+  outline: none;
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+}
+/* סוף פסקה שנוסף או נמחק: הסימן לא תופס מקום */
+.ProseMirror :is(p, h1, h2, h3, h4)[data-tc]::after {
+  content: '¶';
+  position: absolute;
+  color: var(--tc);
+  font-weight: 400;
+  font-style: normal;
+  text-indent: 0;
+  padding-inline-start: 0.1em;
+  pointer-events: none;
+}
+.ProseMirror :is(p, h1, h2, h3, h4)[data-tc='del']::after {
+  text-decoration: line-through;
+}
+.standard-sheet :is(p, h1, h2, h3, h4)[data-tc]::after {
+  content: none;
+}
+/* קו בשוליים: בעורך לאורך הפסקה, בעמודים ליד כל שורה */
+:is(.ProseMirror, .standard-sheet) :is(p, h1, h2, h3, h4):is([data-tc], :has(.tc-ins, .tc-del)),
+.lines-page .ln:has(.tc-ins, .tc-del) {
+  position: relative;
+}
+:is(.ProseMirror, .standard-sheet) :is(p, h1, h2, h3, h4):is([data-tc], :has(.tc-ins, .tc-del))::before,
+.lines-page .ln:has(.tc-ins, .tc-del)::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -10px;
+  width: 0;
+  border-left: 1.5px solid #8a8f98;
+  pointer-events: none;
+}
+/* ללא סימונים: הנוסח הסופי */
+.tc-final .tc-ins,
+.tc-original .tc-del {
+  color: inherit;
+  text-decoration: none;
+}
+.tc-final .tc-del,
+.tc-original .tc-ins {
+  display: none;
+}
+:is(.tc-final, .tc-original)
+  :is(.ProseMirror, .standard-sheet, .lines-page)
+  :is(p, h1, h2, h3, h4, .ln):is([data-tc], :has(.tc-ins, .tc-del))::before {
+  content: none;
+}
+:is(.tc-final, .tc-original) :is(p, h1, h2, h3, h4)[data-tc]::after {
+  content: none;
+}
+:is(.tc-final, .tc-original) [data-tc] {
+  outline: none;
+  background: none;
+  opacity: 1;
+  text-decoration: none;
+}
+/* בלוק שלא מוצג נשאר במקומו בגובה אפס, כדי שהעימוד ימדוד אותו נכון */
+.tc-gone,
+.tc-final [data-tc='del']:not(p, h1, h2, h3, h4, tr),
+.tc-original [data-tc='ins']:not(p, h1, h2, h3, h4, tr) {
+  display: block;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border-block: 0 !important;
+  overflow: hidden;
+}
+.tc-gone::before,
+.tc-gone::after {
+  content: none !important;
+}
+.tc-final tr[data-tc='del'],
+.tc-original tr[data-tc='ins'] {
+  display: none;
+}
+/* החלונית */
+.chg-row {
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--tc);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  background: var(--pop);
+}
+.chg-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.chg-head .hint {
+  white-space: nowrap;
+}
+.chg-text {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.chg-text:hover {
+  color: var(--acc);
+}
+.chg-ins {
+  text-decoration: underline var(--tc);
+}
+.chg-del {
+  text-decoration: line-through var(--tc);
+}
+.chg-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.chg-toggle {
+  margin-inline-end: auto;
+}
+.chg-author {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-track.on {
+  font-weight: 700;
+}
+.st-track[hidden] {
+  display: none;
+}

@@ -16,6 +16,7 @@ import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
+import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
 import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
@@ -174,7 +175,7 @@ tn.table_row = {
 }
 
 export const schema = new Schema({
-  nodes: {
+  nodes: withTrack({
     doc: { content: 'block+' },
     paragraph: {
       content: 'inline*',
@@ -538,8 +539,9 @@ export const schema = new Schema({
         ]
       }
     }
-  },
+  }),
   marks: {
+    ...TRACK_MARKS, // מעקב אחר שינויים (editor/track)
     // עוגן טווח של הערה
     anchor: {
       attrs: { nid: { default: null } },

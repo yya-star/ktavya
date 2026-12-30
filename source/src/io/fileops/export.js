@@ -18,6 +18,7 @@ import { docxRisks } from '../export/docxwarn.js'
 import { notePlan } from '../export/notePlan.js'
 import { docxRoundTrip } from '../export/roundtrip.js'
 import { prepareImages } from '../export/pictureraster.js'
+import { resolvedDoc } from '../../editor/track/resolve.js'
 
 // ---------- ייצוא ----------
 /** @param {string} fmt @param {{ pick?: boolean }} [opts] pick – בחירת המקום בחלון שמירה, ולא הורדה */
@@ -214,7 +215,7 @@ export async function exportAs(fmt, { pick = false } = {}) {
           title: 'אותו קובץ כתבנית: ב־Word "קובץ › חדש" ממנה פותח מסמך חדש עם הסגנונות והעימוד',
           click: async () => {
             await prepareImages(doc)
-            const { blob } = exportDOCX(doc, tab.meta, { modes, mapFonts, template: true })
+            const { blob } = exportDOCX(resolvedDoc(doc), tab.meta, { modes, mapFonts, template: true })
             downloadBlob(name + '.dotx', blob)
             toast('נשמרה תבנית Word (.dotx)')
           }

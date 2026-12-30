@@ -22,6 +22,8 @@ import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
 import { clipboardProps } from '../clipattrs.js'
 import { isFinal, refusesEdit } from '../finaldoc.js'
+import { trackComposePlugin } from '../track/compose.js'
+import { noteEdit, tracked } from '../track/dispatch.js'
 
 export function closeNote(nv, opts = {}) {
   if (!nv) return
@@ -354,7 +356,8 @@ export class NoteView {
         plugins: [
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
           fixedFormatPlugin,
-          bracketLivePlugin
+          bracketLivePlugin,
+          trackComposePlugin
         ]
       }),
       dispatchTransaction: this.dispatchInner.bind(this),
@@ -447,10 +450,11 @@ export class NoteView {
   }
   dispatchInner(tr) {
     if (refusesEdit(tr)) return
+    if (!tr.getMeta('fromOutside')) tr = tracked(this.innerView.state, tr)
     const { state, transactions } = this.innerView.state.applyTransaction(tr)
     this.innerView.updateState(state)
     if (!tr.getMeta('fromOutside')) {
-      const outerTr = this.outerView.state.tr
+      const outerTr = noteEdit(this.outerView, tr)
       const offsetMap = StepMap.offset(this.getPos() + 1)
       for (const t of transactions) for (const step of t.steps) outerTr.step(step.map(offsetMap))
       if (outerTr.docChanged) this.outerView.dispatch(outerTr)

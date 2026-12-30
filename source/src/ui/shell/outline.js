@@ -13,6 +13,7 @@ import { events } from '../../ctx/events.js'
 import { orphanKey } from '../../editor/plugins.js'
 import { StylesPane } from '../styles/stylespane.js'
 import { renderComments, openComments } from './commentspane.js'
+import { renderChanges } from './changespane.js'
 import { renderFeedback, FEEDBACK_PANE } from './feedbackpane.js'
 import { renderClips } from './clippane.js'
 import { renderObjectList } from './objectlist.js'
@@ -45,14 +46,15 @@ export function createOutline(pane, dockBody) {
     ['styles', 'סגנונות'],
     ['comments', familiarUi() ? 'הערות מגיה' : 'הערות'],
     ['orphans', 'יתומות'],
+    ['changes', 'שינויים'],
     ['clips', 'היסטוריית העתקות'],
     ['objects', 'אובייקטים']
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
-  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" ו"אובייקטים" – רק
-  // מפקודה, ותמונות העמודים – רק מסרגל הצד
-  const FROM_COMMAND = ['clips', 'objects', 'thumbs']
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "שינויים", "העתקות" ו"אובייקטים" –
+  // רק מפקודה, ותמונות העמודים – רק מסרגל הצד
+  const FROM_COMMAND = ['changes', 'clips', 'objects', 'thumbs']
   const allTabs = () => [
     ...T.filter(
       ([k]) =>
@@ -189,6 +191,8 @@ export function createOutline(pane, dockBody) {
       styles.render(tools, body)
     } else if (tab === 'comments') {
       renderComments(tools, body)
+    } else if (tab === 'changes') {
+      renderChanges(tools, body)
     } else if (tab === 'clips') {
       renderClips(tools, body)
     } else if (tab === 'objects') {
@@ -271,7 +275,7 @@ export function createOutline(pane, dockBody) {
   function show(t, focusFind) {
     if (t.startsWith('plugin:') && pluginsOnLeft()) return services.ui.openLeft(t)
     tab = t
-    if (t !== 'find' && t !== 'clips') userPrefs.prefs.outlineTab = t // חיפוש והעתקות לא נזכרים כחלונית שנפתחת בפעם הבאה
+    if (!['find', 'clips', 'changes'].includes(t)) userPrefs.prefs.outlineTab = t // חיפוש, העתקות ושינויים לא נזכרים כחלונית שנפתחת בפעם הבאה
     acceptPref(userPrefs.prefs, 'outline')
     userPrefs.prefs.outline = true
     if (docState.tab) delete docState.tab.quietSide

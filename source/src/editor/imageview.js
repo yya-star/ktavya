@@ -15,7 +15,7 @@ export class ImageView {
     this.node = node
     this.view = view
     this.getPos = getPos
-    this.dom = DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs)).dom
+    this.dom = DOMSerializer.renderSpec(document, node.type.spec.toDOM(node)).dom
     this.dom.classList.add('img-ed')
     if (node.attrs.shape) this.dom.classList.add('img-shape')
     this.dom.contentEditable = 'false'

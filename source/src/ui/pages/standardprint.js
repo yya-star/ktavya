@@ -4,9 +4,12 @@ import { el } from '../../util.js'
 import { printRoot } from './pdfprint.js'
 import { offerAlign } from './colalign.js'
 import { sheetContext, buildSheets } from './printsheet.js'
+import { display, printedDisplay } from '../../editor/track/display.js'
 
 // opts.into – בונים את הגיליונות לתוך אלמנט (תצוגה מקדימה) ולא מדפיסים; מחזיר { W, H, count, from }
-export async function standardPrint(opts = {}) {
+export const standardPrint = (opts = {}) => printedDisplay(() => printSheets(opts))
+
+async function printSheets(opts) {
   const pw = services.pageWrite,
     tab = docState.tab
   if (!pw?.active) return false
@@ -24,6 +27,8 @@ export async function standardPrint(opts = {}) {
   root.classList.add('preparing-sheets')
   try {
     buildSheets(ctx, [...pw.pages.keys()], root)
+    // הגיליונות נשארים גם אחרי שהתצוגה בעורך משתנה
+    for (const shell of root.children) shell.classList.add('tc-' + display())
   } catch (error) {
     root.replaceChildren()
     services.toast(error.message)

@@ -22,6 +22,8 @@ import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
 import { pictureMenu } from './pictures/menu.js'
 import { refMenu } from './refmenu.js'
+import { canTrack } from '../editor/track/dispatch.js'
+import { hasChanges } from '../editor/track/resolve.js'
 
 function command(id, prepare = () => true, options = {}) {
   const command = commands.get(id)
@@ -149,6 +151,10 @@ function editorItems(view, target, point) {
       id === '-' ? id : { ...items(id)[0], label: commands.get(id).short || commands.get(id).name }
     )
   })
+  // על שינוי שנרשם במעקב – כמו ב־Word
+  const $at = initial.doc.resolve(hit ? hit.pos : selection.head)
+  if (canTrack() && [$at.nodeBefore, $at.nodeAfter].some(n => n?.isInline && hasChanges(n)))
+    base.push('-', ...items('change_accept', 'change_reject'))
   if (!modern) submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
   base.push('-')
   const styleManager = {

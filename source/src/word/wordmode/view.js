@@ -151,7 +151,20 @@ export const WORD_OFF = new Set([
   'section_odd',
   'doc_cols_1',
   'doc_cols_2',
-  'doc_cols_3'
+  'doc_cols_3',
+  // השינויים שבקובץ נשמרים כמו שהם (contentPatch.js), ולא נערכים כאן
+  'track_changes',
+  'change_next',
+  'change_prev',
+  'change_accept',
+  'change_reject',
+  'change_accept_all',
+  'change_reject_all',
+  'changes_pane',
+  'track_view_all',
+  'track_view_final',
+  'track_view_original',
+  'track_print_final'
 ])
 export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word

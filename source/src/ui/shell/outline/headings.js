@@ -12,6 +12,7 @@ import {
   shiftSection,
   stepSection
 } from '../../../commands/headingtree.js'
+import { finalText } from '../../../editor/track/resolve.js'
 import { el, stripNikud } from '../../../util.js'
 import { menu } from '../../dom.js'
 import { revealPos } from '../../view/reveal.js'
@@ -160,7 +161,7 @@ export function headingList(body, shown) {
     let hiddenTo = 0
     for (const h of tree) {
       const pre = docState.labelsHeads?.get(h.id) || '',
-        label = (pre ? pre + ' ' : '') + (h.node.textContent || '(כותרת ריקה)')
+        label = (pre ? pre + ' ' : '') + (finalText(h.node) || '(כותרת ריקה)')
       if (words.length) {
         const text = stripNikud(label).toLocaleLowerCase()
         if (words.every(word => text.includes(word))) rows.append(row(h, label, false))

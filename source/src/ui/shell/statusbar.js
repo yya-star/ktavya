@@ -9,6 +9,7 @@ import { svg } from '../icons.js'
 import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
+import { canTrack, recording } from '../../editor/track/dispatch.js'
 import { overtypeOn, setOvertype } from '../../editor/typing/overtype.js'
 import { typingOn } from '../../editor/typing/prefs.js'
 import { runCommand } from '../../commands.js'
@@ -42,6 +43,8 @@ export class StatusBar {
     this.notes = el('span', { class: 'st-notes' })
     this.pages = el('button', { type: 'button', class: 'st-pages', onclick: () => runCommand('goto_page') })
     this.pos = el('span', { class: 'st-pos' })
+    // מעקב אחר שינויים – מוצג כשהוא פועל, או כשבוחרים להציג אותו תמיד
+    this.trackMode = el('button', { type: 'button', class: 'st-track', onclick: () => runCommand('track_changes') })
     // הוספה או דריסה (מקש Insert) – מוצג רק למי שהפעיל את המקש, או כשהדריסה דלוקה
     this.typeMode = el('button', { type: 'button', class: 'st-typing', onclick: () => setOvertype(!overtypeOn()) })
     this.printSource = el('button', {
@@ -157,6 +160,7 @@ export class StatusBar {
       this.printSource,
       this.pos,
       this.typeMode,
+      this.trackMode,
       el('span', { class: 'sp' }),
       this.layoutBtn,
       this.noteSeg,
@@ -186,6 +190,7 @@ export class StatusBar {
     this.arrange()
     this.countedDoc = null
     this.syncTypeMode()
+    for (const name of ['meta', 'tab', 'ribbon']) events.on(name, () => this.syncTrack())
     events.on('typing-mode', () => this.syncTypeMode())
     this.update = debounce(() => this.refresh(), 250)
     events.on('selection', this.update)
@@ -241,6 +246,17 @@ export class StatusBar {
     const home = statusTidy() ? this.controls : this.viewSeg
     if (this.moreBtn.parentNode !== home) home.append(this.moreBtn)
     this.moreBtn.title = statusTidy() ? 'מידע, צורת הכתיבה ותצוגות נוספות' : 'תצוגות נוספות'
+  }
+
+  syncTrack() {
+    const on = recording()
+    this.trackMode.hidden = !canTrack() || (!on && !(userPrefs.prefs.statusShow || []).includes('track'))
+    this.trackMode.textContent = on ? 'מעקב פועל' : 'מעקב כבוי'
+    this.trackMode.classList.toggle('on', on)
+    this.trackMode.setAttribute('aria-pressed', String(on))
+    this.trackMode.title = on
+      ? 'מעקב אחר שינויים פועל: מה שמוסיפים ומוחקים נרשם. לחיצה מכבה'
+      : 'מעקב אחר שינויים כבוי. לחיצה מפעילה'
   }
 
   syncTypeMode() {

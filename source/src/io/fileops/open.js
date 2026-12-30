@@ -33,6 +33,7 @@ import { el, newId } from '../../util.js'
 import { dialog, promptDlg, toast } from '../../ui/dom.js'
 import { closeNote } from '../../editor/notes.js'
 import { MetadataStep } from '../../editor/metastep.js'
+import { SETTLED } from '../../editor/track/record.js'
 import { readDocx } from '../docx.js'
 import { mergeDecor } from '../docx/decor.js'
 import { setZones } from '../../doc/headers.js'
@@ -258,7 +259,7 @@ function keepHeads(meta, { heads: found, hfZones, ...look }) {
 // יצירת חיבור מתוצאת ייבוא Word – עם הגדרות רושם שנשמרו בקובץ (אם יש) ומערכות שזוהו לפי סגנון
 export function metaFromDocx(
   name,
-  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props },
+  { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
   keepPage
 ) {
   const meta = newDocMeta(name)
@@ -274,6 +275,8 @@ export function metaFromDocx(
   // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
   if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
   else if (tabStop) meta.settings.tabStop = tabStop
+  if (track) meta.settings.track = true
+  else delete meta.settings.track // כובה ב־Word
   if (decor) keepDecor(meta, ktMeta ? mergeDecor(meta.settings.decor, decor) : decor)
   if (bookmarks) meta.settings.bookmarks = bookmarks // סימניות מ־Word (המזהים של הבלוקים חדשים בכל ייבוא)
   if (meta.settings.comments || comments) meta.settings.comments = comments || [] // ההערות כפי שהן בקובץ Word (מה שנמחק שם – נמחק)
@@ -323,7 +326,8 @@ function previewDocx(
     comments,
     wordStyles,
     textStyles,
-    props
+    props,
+    track
   },
   asWord = null
 ) {
@@ -404,7 +408,7 @@ function previewDocx(
         const name = docTitle || fileName.replace(/\.docx$/i, '')
         const meta = metaFromDocx(
           name,
-          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props },
+          { systems, ktMeta, page, tabStop, footCols, noteProps, decor, heads, vAlign, bookmarks, comments, textStyles, props, track },
           keepPage.checked
         )
         const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc
@@ -708,6 +712,7 @@ export async function openVersion(v, replace) {
   // שחזור כפעולה אחת שאפשר לבטל
   const view = docState.view // MetadataStep נטען מראש – בלי המתנה בין הבדיקה להחלה
   const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, p.doc.content)
+  tr.setMeta(SETTLED, true) // שחזור גרסה אינו שינוי שנרשם במעקב
   tr.setMeta(orphanKey, { set: p.orphans }).step(new MetadataStep(JSON.stringify(tab.meta), JSON.stringify(p.meta)))
   view.dispatch(tr)
 

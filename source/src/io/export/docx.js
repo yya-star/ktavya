@@ -26,6 +26,7 @@ import { headerSets, wordHeads } from './docxheads.js'
 import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
+import { trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
@@ -46,7 +47,7 @@ export { KTAVYA_NS }
 
 export function exportDOCX(doc, meta, opts = {}) {
   const mode = opts.modes || {} // sysId -> end | footnote | inline | omit
-  doc = exportTree(doc, mode)
+  doc = trackedForWord(exportTree(doc, mode))
   const { num, byId, groups } = notesBySystem(doc, meta)
   const modeOf = sid => {
     if (mode[sid]) return mode[sid]
@@ -86,13 +87,16 @@ export function exportDOCX(doc, meta, opts = {}) {
           isLead && k < c.text.length
             ? textRun(c.text.slice(0, k), c.marks, ex) + textRun(c.text.slice(k), c.marks, extra)
             : textRun(c.text, c.marks, ex)
-        out += link ? refs.hyperlink(link, runs) : runs
-      } else if (c.type.name === 'hard_break') out += '<w:r><w:br/></w:r>'
-      else if (c.type.name === 'xref') out += refs.xref(c, t => textRun(t, c.marks, ex))
-      else if (c.type.name === 'seq') out = caption.number(out + seqField(c.attrs, t => textRun(t, c.marks, ex)))
-      else if (c.type.name === 'cite') out += citeField(c.attrs, t => textRun(t, c.marks, ex))
-      else if (c.type.name === 'index_entry') out += xeField(c.attrs)
-      else if (c.type.name === 'note') out += noteRef(c)
+        out += trackRuns(c, link ? refs.hyperlink(link, runs) : runs)
+      } else if (c.type.name === 'hard_break') out += trackRuns(c, '<w:r><w:br/></w:r>')
+      else {
+        const field = t => textRun(t, c.marks, ex)
+        if (c.type.name === 'xref') out += trackRuns(c, refs.xref(c, field))
+        else if (c.type.name === 'seq') out = caption.number(out + trackRuns(c, seqField(c.attrs, field)))
+        else if (c.type.name === 'cite') out += trackRuns(c, citeField(c.attrs, field))
+        else if (c.type.name === 'index_entry') out += trackRuns(c, xeField(c.attrs))
+        else if (c.type.name === 'note') out += trackRuns(c, noteRef(c))
+      }
       if (c.isText) out += comments.after(node, pos)
       pos += c.nodeSize
     })
@@ -180,7 +184,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     r.push(outlineXml(a))
     const font = a.font || (st && st.font)
     const size = a.size || st?.size || meta.styles.heading?.[a.level]?.size
-    r.push(rPr([], { font, size }))
+    r.push(trackEnd(node, rPr([], { font, size })))
     return '<w:pPr>' + r.join('') + '</w:pPr>'
   }
   // רשימות: abstractNum אחד לכל סוג, ומופע num לכל רשימה (התחלה מחדש) או המשך של הקודמת
@@ -294,15 +298,18 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return s
     }
-    if (t === 'page_break') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
-    if (t === 'column_break') return '<w:p><w:r><w:br w:type="column"/></w:r></w:p>'
+    if (t === 'page_break') return trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    if (t === 'column_break') return trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
     if (t === 'section_break') return '' // נכתב כ־w:sectPr בסוף המקטע הקודם (למטה)
     if (t === 'divider')
-      return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
+      return trackObject(
+        n,
+        `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
+      )
     if (t === 'toc') return refs.blocks.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
     if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
-    if (t === 'image') return image(n, { cols: run.cols, gap: run.gap })
+    if (t === 'image') return trackObject(n, image(n, { cols: run.cols, gap: run.gap }))
     // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
     if (t === 'title_page') {
       let out = '',

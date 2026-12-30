@@ -6,7 +6,7 @@ import { docState } from '../ctx/doc.js'
 
 const key = new PluginKey('fixedFormat')
 // סימנים שאינם עיצוב – לא עוברים לטקסט החדש
-const NOT_FORMAT = new Set(['link', 'comment'])
+const NOT_FORMAT = new Set(['link', 'comment', 'ins', 'del'])
 const formatMarks = marks => (marks || []).filter(m => !NOT_FORMAT.has(m.type.name))
 
 export const fixedFormatOn = () => !!docState.fixedFmt

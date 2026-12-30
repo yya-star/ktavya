@@ -11,6 +11,7 @@ import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
 import { cssFont } from '../doc/schema.js'
 import { startOf } from '../doc/notenumbers.js'
+import { isShownOut } from './track/display.js'
 
 // ---------- מזהים יציבים ----------
 const ID_TYPES = new Set([
@@ -104,6 +105,7 @@ export function computeNumbering(doc, meta) {
         restart(r => r.startsWith('h') && lv <= +r.slice(1))
       }
       if (child.type.name === 'section_break') restart(r => r === 'section')
+      if (isShownOut(child)) return // נמחק במעקב, בתצוגה בלי סימונים
       if (child.type.name === 'note') {
         const s = systems.get(child.attrs.sys) || { id: child.attrs.sys, markFmt: 'num', labelFmt: 'num' }
         // הערה עם סימן משלה לא נספרת, כמו ב־Word

@@ -19,6 +19,8 @@ import { bracketLivePlugin } from '../../../editor/bracketlive.js'
 import { topNotes } from './shared.js'
 import { clipboardProps } from '../../../editor/clipattrs.js'
 import { isFinal, refusesEdit } from '../../../editor/finaldoc.js'
+import { trackComposePlugin } from '../../../editor/track/compose.js'
+import { noteEdit, tracked } from '../../../editor/track/dispatch.js'
 
 export class PWLive {
   // ---------- גלילה יציבה ----------
@@ -146,7 +148,8 @@ export class PWLive {
         plugins: [
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
           fixedFormatPlugin,
-          bracketLivePlugin
+          bracketLivePlugin,
+          trackComposePlugin
         ]
       }),
       dispatchTransaction: tr => this.dispatchInner(noteView, tr),
@@ -231,12 +234,13 @@ export class PWLive {
   }
   dispatchInner(nv, tr) {
     if (refusesEdit(tr)) return
+    if (!tr.getMeta('fromOutside')) tr = tracked(nv.innerView.state, tr)
     const { state, transactions } = nv.innerView.state.applyTransaction(tr)
     nv.innerView.updateState(state)
     if (!tr.getMeta('fromOutside')) {
       const pos = nv.getPos()
       if (pos == null) return
-      const outerTr = docState.view.state.tr
+      const outerTr = noteEdit(docState.view, tr)
       const map = StepMap.offset(pos + 1)
       for (const t of transactions) for (const step of t.steps) outerTr.step(step.map(map))
       if (outerTr.docChanged) docState.view.dispatch(outerTr)

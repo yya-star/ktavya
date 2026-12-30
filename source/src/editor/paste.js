@@ -14,6 +14,7 @@ import { installClipHistory, lastClip } from './cliphistory.js'
 import { dispatchPaste } from './clipread.js'
 import { dropStyleSelection } from './styleselect.js'
 import { typedInput } from './typing/input.js'
+import { finalSlice } from './track/resolve.js'
 import { overtypeInput, overtypeNext } from './typing/overtype.js'
 
 // החיבור שממנו הועתק לאחרונה: סוגי ההערות (להתאמת ביאורים שמודבקים בחיבור אחר)
@@ -235,7 +236,7 @@ export class PasteFilters {
     app.transformPastedHTML = externalPasteHTML
     app.transformPasted = (slice, view) =>
       PasteFilters.regenIds(
-        PasteFilters.forNote(slice, view),
+        PasteFilters.forNote(finalSlice(slice), view),
         app.view?.state.doc,
         app.meta?.systems,
         app.meta?.styles && PasteFilters.textStyleMap(slice, app.meta)
@@ -245,6 +246,7 @@ export class PasteFilters {
         systems: app.meta.systems.map(({ id, name, role }) => ({ id, name, role })),
         textStyles: app.meta.styles.wchars || null
       }
+      slice = finalSlice(slice) // בלי מה שנמחק במעקב ובלי סימוני השינוי
       return app.meta.settings.copyNotes ? slice : PasteFilters.stripNotes(slice)
     }
     app.handlePaste = (view, event, slice) => {

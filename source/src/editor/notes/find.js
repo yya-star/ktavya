@@ -88,7 +88,7 @@ export function docPos(view, pos) {
   return nv ? rootPos(nv) + 1 + pos : pos
 }
 
-function rootPos(nv) {
+export function rootPos(nv) {
   let pos = nv.getPos()
   let v = nv.outerView
   while (v !== docState.view) {

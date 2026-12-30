@@ -1,6 +1,7 @@
 // הסידור המוכר (familiarUi): הלשוניות, "בית" ו"הפניות" כמו ב־Word, והכלים שמיוחדים לרושם בשלוש לשוניות משלהם.
 // נבנה על הסידור הקבוע (places.js): אותם מזהים של קבוצות ותפריטים, כך שעריכה אישית נשמרת בכל הסידורים.
 import { TORANI_ICONS } from './toraniicons.js'
+import { TRACK_ICONS } from '../../trackicons.js'
 import { TABLE_GROUPS, TABLE_LAYOUT } from './tablegroups.js'
 import { NOTE_NUMBERS } from './tabs.js'
 
@@ -288,6 +289,32 @@ export const NEW_GROUPS = {
     }
   ],
   insert: TABLE_LAYOUT,
+  review: [
+    {
+      id: 'r_track',
+      name: 'מעקב',
+      items: [
+        'track_changes:big',
+        {
+          ...M('תצוגת שינויים', TRACK_ICONS.all, [
+            'track_view_all',
+            'track_view_final',
+            'track_view_original',
+            '-',
+            'track_print_final'
+          ]),
+          big: false,
+          named: true
+        },
+        'changes_pane:lbl'
+      ]
+    },
+    {
+      id: 'r_changes',
+      name: 'שינויים',
+      items: ['change_accept:big', 'change_reject:big', 'change_prev:lbl', 'change_next:lbl']
+    }
+  ],
   notes: [
     {
       id: 'n_br',
@@ -312,7 +339,8 @@ export const KEEP_OPEN = {
   notes: ['n_add', 'n_nav', 'n_cfg', 'n_br', 'n_desk', 'n_edit'],
   help: ['he_start', 'he_pro', 'he_keys', 'he_app'],
   home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit'],
-  insert: ['i_img', 'i_tbl', 'i_tlay', 'i_pics', 'i_obj', 'i_pages', 'i_refs', 'i_struct', 'l_header']
+  insert: ['i_img', 'i_tbl', 'i_tlay', 'i_pics', 'i_obj', 'i_pages', 'i_refs', 'i_struct', 'l_header'],
+  review: ['r_changes', 'r_track', 'r_cmt', 'r_author', 'r_info']
 }
 
 // השורה הראשונה בקבוצות "גופן" ו"פסקה"; השאר בשנייה

@@ -19,6 +19,8 @@ import { NoteView, keyName } from '../../editor/notes.js'
 import { refreshNoteLabels } from '../../editor/plugins.js'
 import { clipboardProps } from '../../editor/clipattrs.js'
 import { isFinal, refusesEdit } from '../../editor/finaldoc.js'
+import { trackComposePlugin } from '../../editor/track/compose.js'
+import { noteEdit, tracked } from '../../editor/track/dispatch.js'
 
 const CTX_WORDS = 14
 
@@ -125,7 +127,12 @@ class Card {
     this.innerView = new EditorView(this.mount, {
       state: EditorState.create({
         doc: node,
-        plugins: [new Plugin({ props: { handleKeyDown: this.keyHandler() } }), fixedFormatPlugin, bracketLivePlugin]
+        plugins: [
+          new Plugin({ props: { handleKeyDown: this.keyHandler() } }),
+          fixedFormatPlugin,
+          bracketLivePlugin,
+          trackComposePlugin
+        ]
       }),
       dispatchTransaction: tr => this.dispatchInner(tr),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
@@ -300,14 +307,14 @@ class Card {
   // עריכה בכרטיס עוברת כצעדים ממופים לעורך הראשי (אותו Undo)
   dispatchInner(tr) {
     if (refusesEdit(tr)) return
-    const { state, transactions } = this.innerView.state.applyTransaction(tr)
+    const { state, transactions } = this.innerView.state.applyTransaction(tracked(this.innerView.state, tr))
     this.innerView.updateState(state)
     const pos = this.getPos()
     if (pos == null || !transactions.some(t => t.docChanged)) {
       events.emit('selection')
       return
     }
-    const outerTr = docState.view.state.tr
+    const outerTr = noteEdit(docState.view, tr)
     const offset = StepMap.offset(pos + 1)
     for (const t of transactions) for (const step of t.steps) outerTr.step(step.map(offset))
     this.desk.selfChange = true

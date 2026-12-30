@@ -35,17 +35,23 @@ function newEntry(text, author = authorName()) {
   return { id: newId('c'), author, ...(own ? { initials: own } : {}), date: new Date().toISOString(), text }
 }
 
-/** חלון קצר לכתיבת הערה או תשובה, עם שם הכותב @param {(text: string, author: string) => void} done */
-function writeBox(title, quote, action, done) {
-  const text = el('textarea', { rows: 4, 'aria-label': title, style: { width: '100%', boxSizing: 'border-box' } })
-  const author = el('input', {
+/** שם הכותב, בהערות ובמעקב אחר שינויים */
+export function authorBox() {
+  const name = el('input', {
     type: 'text',
     value: authorName(),
     placeholder: 'שם הכותב (נשמר בהעדפות)',
     'aria-label': 'שם הכותב',
     style: { width: '100%' },
-    onchange: () => setAuthor(author.value)
+    onchange: () => setAuthor(name.value)
   })
+  return name
+}
+
+/** חלון קצר לכתיבת הערה או תשובה, עם שם הכותב @param {(text: string, author: string) => void} done */
+function writeBox(title, quote, action, done) {
+  const text = el('textarea', { rows: 4, 'aria-label': title, style: { width: '100%', boxSizing: 'border-box' } })
+  const author = authorBox()
   dialog({
     title,
     size: 'small cmt-dialog',

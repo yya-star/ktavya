@@ -22,6 +22,7 @@ import { menu } from '../dom.js'
 import { OnPage, onPageActive } from './onpage.js'
 import { PRINT_TPL, PRINT_TPL_NAME, plPrintPages, BASIC_TPL, BASIC_TPL_NAME, plBasic } from './printlayout.js'
 import { printBook } from './printbook.js'
+import { printedDisplay } from '../../editor/track/display.js'
 import { PrintPane, plPaneSheets } from './printpane.js'
 import { alignBookPages, bookAlignBody } from './bookalign.js'
 import { nearScreen, mountPages, drawNear, drawAll } from './linepages.js'
@@ -834,7 +835,7 @@ export function createPageView(pane) {
       !userPrefs.prefs.pageFit && pane.offsetWidth >= parseFloat(pane.style.getPropertyValue('--pages-hug')) - 1,
     gotoPage,
     currentPage,
-    print: opts => printBook(state, wrap, run, opts),
+    print: opts => printedDisplay(() => printBook(state, wrap, run, opts)),
     state,
     wrap,
     measureRoot,

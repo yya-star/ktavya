@@ -45,7 +45,7 @@ export function packDocx(
     'word/styles.xml': stylesXml,
     'word/footnotes.xml': fnXml,
     'word/endnotes.xml': enXml,
-    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${backdrop.display}${pg.mirror ? '<w:mirrorMargins/>' : ''}${backdrop.around}${tabGapXml(meta)}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
+    'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${backdrop.display}${pg.mirror ? '<w:mirrorMargins/>' : ''}${backdrop.around}${meta.settings.track ? '<w:trackRevisions/>' : ''}${tabGapXml(meta)}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
     'docProps/core.xml': coreXml(meta)
   }
   files['customXml/item1.xml'] =

@@ -24,7 +24,7 @@ export function pageWords(a, num) {
 export function plainText(node, to = Infinity) {
   let s = ''
   node.forEach((c, off) => {
-    if (off >= to) return
+    if (off >= to || c.marks.some(m => m.type.name === 'del')) return // נמחק במעקב
     if (c.isText) s += c.text
     else if (c.type.name === 'hard_break') s += ' '
     else s += fieldText(c) ?? ''

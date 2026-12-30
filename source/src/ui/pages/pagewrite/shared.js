@@ -1,4 +1,5 @@
 // @ts-check
+import { isShownOut } from '../../../editor/track/display.js'
 import { tableHeaderCount } from '../../../doc/tableheaders.js'
 // חלקים משותפים לתצוגת הדפים לכתיבה (תוסף ProseMirror, קבועים ועזרים). הועבר כמות שהוא מ־pagewrite.js
 import { Plugin, PluginKey } from 'prosemirror-state'
@@ -88,6 +89,7 @@ export const ownRow = sysId => {
 export function topNotes(doc) {
   const out = []
   doc.descendants((n, pos) => {
+    if (!n.isTextblock && isShownOut(n)) return false // נמחק במעקב, בתצוגה בלי סימונים
     if (n.type.name === 'note') {
       out.push({ pos, at: pos, id: n.attrs.id, sys: n.attrs.sys, node: n })
       n.descendants((c, off, parent) => {

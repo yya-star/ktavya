@@ -8,6 +8,7 @@ import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { tableDOM } from '../../doc/tablesize.js'
 import { escapeHtml } from '../../util.js'
+import { resolvedDoc } from '../../editor/track/resolve.js'
 import { describe } from '../../editor/picturefx.js'
 import { tocDOM } from '../../doc/toclook.js'
 import { entriesFor } from '../../doc/tocentries.js'
@@ -28,8 +29,9 @@ export function notesBySystem(doc, meta) {
 }
 
 // ---------- HTML ----------
-export function exportHTML(doc, meta, opts = {}) {
-  const { num, byId, groups } = notesBySystem(doc, meta),
+export function exportHTML(source, meta, opts = {}) {
+  const doc = resolvedDoc(source), // שינויים במעקב: הנוסח הסופי
+    { num, byId, groups } = notesBySystem(doc, meta),
     refs = textRefs(doc, meta, num)
   const nodes = DOMSerializer.nodesFromSchema(schema)
   let ser
@@ -136,8 +138,9 @@ function mdInline(node, num, refs) {
   return s
 }
 
-export function exportText(doc, meta, md = false) {
-  const { num, byId, groups } = notesBySystem(doc, meta),
+export function exportText(source, meta, md = false) {
+  const doc = resolvedDoc(source),
+    { num, byId, groups } = notesBySystem(doc, meta),
     refs = textRefs(doc, meta, num),
     lineOf = node => (md ? mdInline(node, num, refs) : inlineText(node, num, refs))
   const out = []

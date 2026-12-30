@@ -2,7 +2,6 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { leadRange, leadOf, leadCss, styleOf } from '../../editor/plugins.js'
-import { ImageFigure } from '../../editor/figure.js'
 import { applyJoin } from '../../doc/borderjoin.js'
 import { wrapTabs } from '../../doc/paraframe.js'
 import { tabPlan } from '../../doc/tabplan.js'
@@ -147,7 +146,7 @@ export function makeSerializer(ctx) {
       return { dom: d }
     },
     image(node) {
-      return DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs))
+      return DOMSerializer.renderSpec(document, schema.nodes.image.spec.toDOM(node))
     },
     table: node => tableDOM(node, ser)
   }
