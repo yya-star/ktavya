@@ -4,6 +4,7 @@
 import { Fragment } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { newId } from '../util.js'
+import { fold, spelled } from '../doc/flatfold.js'
 import { paragraphLook } from '../doc/tablegrid.js'
 import { stop } from '../ui/dialogs/actionForm.js'
 import { textToTableDialog, tableToTextDialog } from '../ui/dialogs/tableconvert.js'
@@ -105,6 +106,9 @@ function textToTable() {
   return true
 }
 
+// בשורה שיש בה כמה תאים המספר של פריט נעשה טקסט
+const written = paragraph => (paragraph.attrs.li ? spelled(paragraph) : paragraph)
+
 /** הפסקאות של הטבלה. separator ריק – כל פסקה נשארת לעצמה, ואחרת כל שורה היא פסקה אחת */
 function tableText(table, separator) {
   const out = []
@@ -115,16 +119,18 @@ function tableText(table, separator) {
     row.forEach(cell =>
       cell.forEach((paragraph, _, i) => {
         if (line && !i && separator)
-          line = line.copy(line.content.append(Fragment.from(schema.text(separator))).append(paragraph.content))
+          line = line.copy(
+            line.content.append(Fragment.from(schema.text(separator))).append(written(paragraph).content)
+          )
         else {
           if (line) out.push(line)
-          line = paragraph
+          line = separator ? written(paragraph) : paragraph
         }
       })
     )
     if (line) out.push(line)
   })
-  return out
+  return fold(out)
 }
 
 const tableToText = inTable((v, { node, pos }) => {

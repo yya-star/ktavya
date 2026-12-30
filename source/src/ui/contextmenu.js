@@ -4,7 +4,7 @@ import { shownSystems } from '../doc/notetypes.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { PASTE_MENU, commands, listAround, runCommand, shortcutMap } from '../commands.js'
+import { PASTE_MENU, commands, listAround, listNow, runCommand, shortcutMap } from '../commands.js'
 import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
 import { openNoteById, findNote, canNest } from '../editor/notes.js'
@@ -173,7 +173,8 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
     if (own) styles.push(styleManager)
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
   }
-  const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
+  const list =
+    !docState.meta.leaflet && (note ? listNow() : listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from))
   if (spellOn() && hit && !inside && initial.doc.resolve(hit.pos).parent.isTextblock)
     base.push({ ...items('spell_suggest')[0], run: () => runCommand('spell_suggest'), key: 'Shift+לחיצה ימנית' }, '-')
   if (list) {

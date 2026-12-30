@@ -33,6 +33,7 @@ import { refViews } from '../ui/pages/pagewrite/refs.js'
 import { wordNumPlugin } from '../word/wordmode.js'
 import { leafletPlugin } from '../leaflet/plugin.js'
 import { autoListPlugin } from './autolist.js'
+import { flatListPlugin } from './flatedit.js'
 import { bracketLivePlugin } from './bracketlive.js'
 import { fixedFormatPlugin } from './fixedformat.js'
 import { styleSelectPlugin } from './styleselect.js'
@@ -87,6 +88,7 @@ export class DocumentEditor {
       plColsPlugin,
       colsTagPlugin,
       wordNumPlugin(),
+      flatListPlugin, // רשימות בתאים ובביאורים
       leafletPlugin,
       new Plugin({ props: ImageView.props() }),
       autoListPlugin,

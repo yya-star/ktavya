@@ -16,6 +16,7 @@ import { setStyle } from './format.js'
 import { inList } from './lists.js'
 import { wholeSelection } from './tablecells.js'
 import { carryEnter, carryInList, enterOverBlocks } from '../editor/paracarry.js'
+import { flatBackspace, flatEnter } from '../editor/flatedit.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
 import { finalBlocks } from '../editor/finaldoc.js'
@@ -183,6 +184,7 @@ export function editingKeys() {
   const li = schema.nodes.list_item
   return {
     Enter: (state, dispatch) =>
+      flatEnter(state, dispatch) ||
       carryInList(splitListItem(li))(state, dispatch) ||
       wordListKey('Enter', state, dispatch) ||
       wordEnter(state, dispatch) ||
@@ -217,6 +219,7 @@ export function editingKeys() {
       tableBackspace(state) ||
       emptyHeadingBackspace(state, dispatch) ||
       wordListKey('Backspace', state, dispatch) ||
+      flatBackspace(state, dispatch) ||
       noteBackspace(state, dispatch, view),
     Delete: (state, dispatch) => noteDelete(state, dispatch) || graphemeDelete(state, dispatch)
   }

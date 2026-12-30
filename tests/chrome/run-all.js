@@ -408,6 +408,8 @@ const SUITE = [
   S('v393mini', 'v393mini.js', {}, { node: true, defaults: true }), // עכבר אמיתי
   S('v393ux', null, {}, { defaults: true }),
   S('v393integrity', null, {}, { defaults: true }),
+  S('v394cells', null, {}, { defaults: true }),
+  S('v394cellnotes', null, {}, { defaults: true }),
   S('linesquality', null, {}, { timeout: 600 }),
   S('v392w'),
   S('v392r'),

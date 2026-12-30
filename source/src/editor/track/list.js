@@ -2,6 +2,7 @@
 // רשימת השינויים לפי הסדר במסמך. קטעים צמודים של אותו מחבר ואותו סוג הם שינוי אחד, גם כשהם נמשכים על כמה פסקאות.
 import { KINDS, changeOf, isWhole } from './marks.js'
 import { hasChanges } from './resolve.js'
+import { markText } from '../../doc/flatlist.js'
 
 /** @typedef {{ kind: 'ins' | 'del', author: string, date: string, from: number, to: number, text: string }} Change */
 
@@ -15,7 +16,11 @@ const LABELS = {
   index_block: '[מפתח]'
 }
 const nameOf = node =>
-  node.isText ? node.text : LABELS[node.type.name] || (node.isInline ? node.textContent : '[מפריד או מעבר]')
+  node.isText
+    ? node.text
+    : node.type.name === 'list_mark'
+      ? markText(node.attrs.li).trim() + ' '
+      : LABELS[node.type.name] || (node.isInline ? node.textContent : '[מפריד או מעבר]')
 
 /** @type {WeakMap<any, Change[]>} */
 const cache = new WeakMap()

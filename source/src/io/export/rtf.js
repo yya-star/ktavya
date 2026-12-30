@@ -3,6 +3,7 @@
 // והערות שוליים וסיום. העימוד התורני, כותרות העמוד והתיבות אינם עוברים.
 import { dividerText } from '../../doc/dividers.js'
 import { listLabels } from '../../doc/listlabels.js'
+import { markText } from '../../doc/flatlist.js'
 import { styleFor } from '../../doc/paraframe.js'
 import { propsOf } from '../../doc/docprops.js'
 import { textStyleOf } from '../../doc/textstyles.js'
@@ -103,6 +104,7 @@ class RtfWriter {
       else if (c.type.name === 'note') out += this.note(c, base)
       else if (c.type.name === 'hard_break') out += '\\line '
       else if (c.type.name === 'xref') out += this.run(c.attrs.cache || '', c.marks, base)
+      else if (c.type.name === 'list_mark') out += this.run(markText(c.attrs.li), c.marks, base)
     })
     return out
   }
@@ -199,7 +201,10 @@ class RtfWriter {
         const { colspan = 1, rowspan = 1 } = cell.attrs
         for (let k = col; k < col + colspan; k++) covered[k] = rowspan - 1
         spans[col] = colspan
-        const paras = cell.children.map(p => this.para(p, null, true))
+        const paras = cell.children.map(p => {
+          const { li } = p.attrs
+          return this.para(p, li ? { depth: li.level, label: li.label || '' } : null, true)
+        })
         add(colspan, rowspan > 1 ? '\\clvmgf' : '', paras.join('\\par\n'))
       }
       const head = row.firstChild?.type.name === 'table_header' ? '\\trhdr' : ''

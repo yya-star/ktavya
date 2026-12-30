@@ -11,7 +11,7 @@ import { firstMarks, spansOf, wordAt } from './textrange.js'
 export const painter = { fmt: null, sticky: false }
 
 // מה ששייך לפסקה עצמה ולמקום שלה בעמוד, ולא לעיצוב
-const NOT_LOOK = new Set(['id', 'wl', 'breakBefore', 'nudge', 'track', 'cols', 'tpl'])
+const NOT_LOOK = new Set(['id', 'wl', 'li', 'breakBefore', 'nudge', 'track', 'cols', 'tpl'])
 // עיצוב שאין לו מקבילה במסמך Word
 const NOT_WORD = new Set([...HINT_KEYS, 'dropcap', 'lead', 'leadEnd'])
 

@@ -85,7 +85,7 @@ const para = {
   cols: 2
 }
 const known = Object.keys(N.paragraph.spec.attrs)
-o.notCovered = known.filter(k => !(k in para)) // מזהה, מספור של Word, ושינוי במעקב (מועתק הנוסח הסופי)
+o.notCovered = known.filter(k => !(k in para)) // מזהה, מספור של Word, שינוי במעקב (מועתק הנוסח הסופי), ופריט בתא (v394cells)
 const cell = (attrs, text) => N.table_cell.create(attrs, P({ align: 'center' }, T(text)))
 await open(
   P(para, T('פסקה', M.highlight.create({ color: '#cdeccd' })), T(' צבועה', M.color.create({ color: '#8a1c1c' }))),

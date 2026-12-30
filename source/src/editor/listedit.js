@@ -17,7 +17,6 @@ import { bulletLevel, cleanLevels, kindOf, sameFormat, shiftLevel } from '../doc
 const { ordered_list: ordered, bullet_list: bullets, list_item: item, paragraph } = schema.nodes
 const isList = node => LISTS.has(node?.type.name)
 const HEADING = 'כותרת לא יכולה להיות פריט ברשימה. למספור כותרות: לשונית ״כותרות״, ״מספור כותרות״.'
-const TABLE = 'בתוך תא של טבלה אין רשימות. אפשר להקליד את המספר בתחילת הפסקה.'
 
 /** תבליט רגיל: הצורה שלו נקבעת לפי העומק */
 export const AUTO_BULLET = { fmt: 'bullet', text: '' }
@@ -216,7 +215,6 @@ function convert(state, format) {
     range = $from.blockRange($to)
   if (!range) return null
   const { parent } = range
-  for (let d = range.depth; d > 0; d--) if (/^table/.test($from.node(d).type.name)) return TABLE
   const outer = listAt(state.doc.resolve(range.start)),
     depth = outer ? outer.depth + 1 : 0,
     { type, attrs } = shapeOf(format, depth),

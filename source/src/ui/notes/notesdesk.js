@@ -1,5 +1,6 @@
 // שולחן הביאורים: עריכת כל הביאורים ברצף, כל אחד עם ההקשר שלו בגוף.
 // מיועד למי שמתמקד בכתיבת ההערות. כל שינוי נכתב ישר לחיבור (אותו עץ, אותו Undo).
+import { flatBackspace, noteBreak, noteEnter, noteLinePlugin } from '../../editor/flatedit.js'
 import { fixedFormatPlugin } from '../../editor/fixedformat.js'
 import { bracketLivePlugin } from '../../editor/bracketlive.js'
 import { EditorState, TextSelection, Plugin } from 'prosemirror-state'
@@ -14,7 +15,6 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
-import { schema } from '../../doc/schema.js'
 import { NoteView, keyName } from '../../editor/notes.js'
 import { refreshNoteLabels } from '../../editor/plugins.js'
 import { clipboardProps } from '../../editor/clipattrs.js'
@@ -129,6 +129,7 @@ class Card {
         doc: node,
         plugins: [
           new Plugin({ props: { handleKeyDown: this.keyHandler() } }),
+          noteLinePlugin,
           fixedFormatPlugin,
           bracketLivePlugin,
           trackComposePlugin
@@ -169,16 +170,13 @@ class Card {
   // סדר המטפלים: שינוי סדר (Alt+חץ) לפני הפקודות הכלליות, ואז מקשי השולחן והמקשים הבסיסיים
   keyHandler() {
     const desk = this.desk
-    const breakLine = (state, dispatch) => {
-      dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
-      return true
-    }
     const keys = keydownHandler({
       'Mod-z': () => undo(docState.view.state, docState.view.dispatch),
       'Mod-y': () => redo(docState.view.state, docState.view.dispatch),
       'Shift-Mod-z': () => redo(docState.view.state, docState.view.dispatch),
-      Enter: breakLine,
-      'Shift-Enter': breakLine,
+      Enter: noteEnter,
+      Backspace: flatBackspace,
+      'Shift-Enter': noteBreak,
       ArrowDown: state => NotesDesk.atEdge(state, 1) && desk.focusSibling(this, 1, 'start'),
       ArrowUp: state => NotesDesk.atEdge(state, -1) && desk.focusSibling(this, -1, 'end'),
       'Mod-Enter': () => desk.focusSibling(this, 1, 'end'),

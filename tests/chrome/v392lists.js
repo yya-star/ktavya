@@ -101,16 +101,16 @@ pick('שניים', 'שלושה')
 C.applyFormat({ spec: kindLevel('alpha', 0) })
 o.part = rows()
 
-// ---- תא וביאור ----
+// ---- תא וביאור: פריט בלי עטיפה של רשימה (v394cells, v394cellnotes) ----
 const cell = S.nodes.table_cell.create(null, p('תא'))
 set(p('לפני'), S.nodes.table.create({ id: newId() }, S.nodes.table_row.create(null, cell)), p('אחרי'))
 pick('תא')
-o.cell = [C.runCommand('list_bullet'), lastToast()]
+o.cell = [C.runCommand('list_bullet'), app.view.state.doc.child(1).firstChild.firstChild.firstChild.attrs.li]
 set(p('גוף'))
 pick('גוף')
 C.runCommand('note:s1')
 await w(400)
-o.note = [!!app.activeInner, C.runCommand('list_num'), lastToast(), rows()]
+o.note = [!!app.activeInner, C.runCommand('list_num'), app.activeInner.node.firstChild?.type.name, rows()]
 app.activeInner?.close?.()
 app.closeNote?.()
 await w(200)

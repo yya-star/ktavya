@@ -44,7 +44,7 @@ import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
 import { sectionRoom } from './columns.js'
-import { changeKind, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
+import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
@@ -189,7 +189,7 @@ export async function readDocx(buffer, opts = {}) {
     if (numPr) {
       const numId = attr(child(numPr, 'numId'), 'val'),
         ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
-      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8) }
+      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8), ind: null }
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
     if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (ברושם יש ארבע רמות כותרת).')
@@ -207,6 +207,9 @@ export async function readDocx(buffer, opts = {}) {
     // הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
     const hang = +attr(ind, 'hanging') || 0,
       start = +(attr(ind, 'start') || attr(ind, bidi ? 'right' : 'left')) || 0
+    // הזחה של הפסקה עצמה גוברת על זו של הרשימה
+    const from = +(attr(ind, 'start') || attr(ind, 'left')) || 0
+    if (num && from && !ktMeta) num.ind = { start: from, hang: hang || -first }
     const firstIndent =
       first > 60 ? Math.round((first / 240) * 10) / 10 : hang > 60 ? -Math.round((hang / 240) * 10) / 10 : null
     const runProps = child(props, 'rPr')
@@ -364,13 +367,16 @@ export async function readDocx(buffer, opts = {}) {
         return [text('[הערה חסרה]')]
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
-      const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      const content = paras.flatMap((p, i) => {
+        const marks = i && !WM ? lineMarks(paras[i - 1]) : []
+        return [...(i ? [line().mark(marks)] : []), ...noteItem(p, !i, marks), ...inline(p, [], true)]
+      })
       const mark = WM ? null : ownMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
-      while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
-        const rest = content[0].text.replace(/^\s+/, '')
-        if (rest) content[0] = schema.text(rest, content[0].marks)
-        else content.shift()
+      const from = content[0]?.type.name === 'list_mark' ? 1 : 0
+      while (content[from]?.isText && /^\s/.test(content[from].text)) {
+        const rest = content[from].text.replace(/^\s+/, '')
+        content.splice(from, 1, ...(rest ? [schema.text(rest, content[from].marks)] : []))
       }
       const foot = kind === 'footnoteReference'
       counts[foot ? 'footnotes' : 'endnotes']++
@@ -384,6 +390,14 @@ export async function readDocx(buffer, opts = {}) {
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+  }
+  /** הסימן של פסקה ממוספרת בהערה @param {any} p @param {boolean} opens הפסקה הראשונה של ההערה
+   * @param {readonly any[]} marks הסימנים של מעבר השורה שלפניה: פריט שנוסף במעקב נוסף עם המספר שלו */
+  function noteItem(p, opens, marks) {
+    const { num } = WM ? { num: null } : paragraphInfo(p)
+    if (opens || !num) LR.noteItems.gap()
+    const added = marks.filter(m => m.type.name === 'ins')
+    return num ? [schema.nodes.list_mark.create({ li: LR.noteItems.read(num) }, null, added)] : []
   }
   // הערה עם סימן משלה: הסימן כתוב אחרי הציון, ושוב בתחילת ההערה
   function ownMark(node, content) {
@@ -401,6 +415,12 @@ export async function readDocx(buffer, opts = {}) {
       content.splice(0, 1, ...(rest ? [schema.text(rest, first.marks)] : []))
     }
     return mark || null
+  }
+  /** פסקה ממוספרת בתא: הפריט, וההזחה שלו במקום ההזחה של הפסקה @param {any} n */
+  function itemOf(n) {
+    const num = WM ? null : numInfo.get(n)
+    if (!num) LR.cellItems.gap()
+    return num ? { li: LR.cellItems.read(num, num.ind), ...(num.ind ? { indent: null, firstIndent: null } : {}) } : {}
   }
   function simpleTable(table) {
     const rows = Array.from(table.children).filter(n => word(n, 'tr'))
@@ -427,6 +447,7 @@ export async function readDocx(buffer, opts = {}) {
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
     const after = []
+    if (!WM) LR.cellItems.newTable()
     const { fit, widths } = readTableWidth(table, grid, widthOf(grid[0]))
     const look = readTableLook(table, grid, widthOf(grid[0]), { styles: styleMap, plain: !!WM })
     const made = grid.map((cells, index) => {
@@ -451,7 +472,10 @@ export async function readDocx(buffer, opts = {}) {
           after.push(...pics)
           warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
         }
-        const paragraphs = inner.filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs, n.content))
+        LR.cellItems.gap()
+        const paragraphs = inner
+          .filter(n => n.isTextblock)
+          .map(n => schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content))
         if (pics.length)
           paragraphs.push(
             schema.nodes.paragraph.create(

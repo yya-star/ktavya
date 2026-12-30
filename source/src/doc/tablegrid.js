@@ -2,6 +2,7 @@
 // מודל של טבלה כרשת: כל תא יודע באיזו שורה ועמודה הוא מתחיל וכמה הוא תופס, גם כשיש תאים ממוזגים.
 // פעולות המבנה (הוספה, פיצול, העברה) משנות את הרשת, ו־build בונה ממנה טבלה חדשה. תא ושורה שלא השתנו נשארים אותו צומת.
 import { newId } from '../util.js'
+import { itemBelow } from './flatrows.js'
 import { joinEdges, spreadEdges } from './gridedges.js'
 
 /** @typedef {{ node: any, row: number, col: number, rowspan: number, colspan: number, pos: number }} GridCell
@@ -29,8 +30,9 @@ const PARA_LOOK = [
   'ctxSpace'
 ]
 export const paragraphLook = paragraph => Object.fromEntries(PARA_LOOK.map(key => [key, paragraph?.attrs[key] ?? null]))
-/** תוכן ריק לתא, בעיצוב הפסקה הראשונה של התא like */
-export const blankContent = like => like.type.schema.nodes.paragraph.create({ ...paragraphLook(like.firstChild), id: newId() })
+/** תוכן ריק לתא, בעיצוב הפסקה הראשונה של התא like. li – פריט ברשימה, כשהתא ממשיך עמודה ממוספרת */
+export const blankContent = (like, li = null) =>
+  like.type.schema.nodes.paragraph.create({ ...paragraphLook(like.firstChild), li, id: newId() })
 
 export class TableGrid {
   /** @param {any} table */
@@ -121,8 +123,8 @@ export class TableGrid {
     return this.cells.some(c => c.col < col && c.col + c.colspan > col)
   }
   /** תא ריק בעיצוב של like @returns {GridCell} */
-  blank(like, place, type = like.node.type) {
-    const node = type.create({ ...like.node.attrs, rowspan: 1, colspan: 1 }, blankContent(like.node))
+  blank(like, place, type = like.node.type, li = null) {
+    const node = type.create({ ...like.node.attrs, rowspan: 1, colspan: 1 }, blankContent(like.node, li))
     return { node, rowspan: 1, colspan: 1, pos: -1, ...place }
   }
 
@@ -134,7 +136,7 @@ export class TableGrid {
     const typeOf = c => (heading ? below?.[c.col]?.node.type || this.table.type.schema.nodes.table_cell : c.node.type)
     const added = models.flatMap(c => {
       const made = Array.from({ length: count }, (_, i) =>
-        this.blank(c, { row: at + i, col: c.col, colspan: c.colspan }, typeOf(c))
+        this.blank(c, { row: at + i, col: c.col, colspan: c.colspan }, typeOf(c), like < at ? itemBelow(c.node) : null)
       )
       const ends = { top: !c.row, bottom: c.row + c.rowspan === this.height }
       if (like < at) spreadEdges(c, made, ['top', 'bottom'], { away: ends.top, toward: ends.bottom })

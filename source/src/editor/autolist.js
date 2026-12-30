@@ -9,6 +9,7 @@ import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { parseGematria, gematria } from '../util.js'
+import { cellOf } from '../doc/flatlines.js'
 import { wordToggleList } from '../word/wordlists.js'
 
 // מה שהוקלד לפני הרווח → סוג הרשימה ומספר ההתחלה
@@ -36,8 +37,9 @@ export const autoListPlugin = new Plugin({
         $f = state.doc.resolve(from)
       const par = $f.parent
       if (par.type !== schema.nodes.paragraph || $f.parentOffset > 6) return false
-      for (let d = $f.depth - 1; d > 0; d--)
-        if (['list_item', 'table_cell', 'table_header', 'note'].includes($f.node(d).type.name)) return false
+      for (let d = $f.depth - 1; d > 0; d--) if ($f.node(d).type.name === 'list_item') return false
+      const inCell = !docState.meta?.word && !!cellOf($f)
+      if (par.attrs.li || (docState.meta?.word && cellOf($f))) return false
       const prefix = par.textBetween(0, $f.parentOffset, '￼', '￼')
       if (prefix.length !== $f.parentOffset) return false
       const k = autoListKind(prefix)
@@ -52,6 +54,10 @@ export const autoListPlugin = new Plugin({
       if (docState.meta?.word) {
         // המחיקה והרשימה בעסקה אחת: Ctrl+Z מבטל את הרשימה ומחזיר את "1." שהוקלד
         if (!wordToggleList(k.kind === 'bullet' ? 'bullet' : k.kind, tr)) return true
+      } else if (inCell) {
+        // בתא הפסקה עצמה נעשית פריט
+        const li = { level: 0, kind: k.kind, ...(k.order > 1 ? { start: k.order } : {}) }
+        view.dispatch(tr.setNodeMarkup(start - 1, null, { ...par.attrs, li }))
       } else {
         const type = k.kind === 'bullet' ? schema.nodes.bullet_list : schema.nodes.ordered_list
         const attrs = k.kind === 'bullet' ? {} : { kind: k.kind, order: k.order }

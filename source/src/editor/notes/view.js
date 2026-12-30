@@ -1,4 +1,5 @@
 // ביאורים: העורך הפנימי (NoteView – חלונית, בשורה, בלוח), סגירה, צורת העריכה של מערכת, מקשים
+import { flatBackspace, noteBreak, noteEnter, noteLinePlugin } from '../flatedit.js'
 import { fixedFormatPlugin } from '../fixedformat.js'
 import { placeFloating } from '../../ui/float.js'
 import { markGroup, groupBadge, noteGroup } from './groups.js'
@@ -11,7 +12,6 @@ import { StepMap } from 'prosemirror-transform'
 import { undo, redo } from 'prosemirror-history'
 import { keydownHandler } from 'prosemirror-keymap'
 import { baseKeymap } from 'prosemirror-commands'
-import { schema } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
@@ -113,14 +113,9 @@ function innerKeys(nv) {
     'Mod-z': () => undo(nv.outerRoot().state, nv.outerRoot().dispatch),
     'Mod-y': () => redo(nv.outerRoot().state, nv.outerRoot().dispatch),
     'Shift-Mod-z': () => redo(nv.outerRoot().state, nv.outerRoot().dispatch),
-    Enter: (state, dispatch) => {
-      dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
-      return true
-    },
-    'Shift-Enter': (state, dispatch) => {
-      dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
-      return true
-    }
+    Enter: noteEnter,
+    Backspace: flatBackspace,
+    'Shift-Enter': noteBreak
   }
   return bindings
 }
@@ -356,6 +351,7 @@ export class NoteView {
         doc: this.node,
         plugins: [
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
+          noteLinePlugin,
           fixedFormatPlugin,
           bracketLivePlugin,
           sentencePlugin,

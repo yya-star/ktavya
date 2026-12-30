@@ -9,7 +9,7 @@ import { V } from '../commands/registry.js'
 import { editorHooks } from '../ctx/editor.js'
 import { PasteFilters } from '../editor/paste.js'
 import { carryOver } from '../editor/pastecarry.js'
-import { forCell, insertSlice } from '../editor/pastecells.js'
+import { forCell, forNote, insertSlice } from '../editor/pastecells.js'
 import { READABLE, readContent } from '../io/fileops/foreign.js'
 import { pickFileInput } from '../io/storage.js'
 
@@ -23,7 +23,7 @@ export function insertContent(view, { doc, systems, textStyles, sources }) {
   const inside = !(empty && !$from.parent.content.size) && blocks[0]?.isTextblock && blocks.at(-1)?.isTextblock
   let slice = new Slice(Fragment.from(blocks), inside ? 1 : 0, inside ? 1 : 0)
   if (view.state.doc.inlineContent)
-    slice = PasteFilters.stripNotes(PasteFilters.forNote(new Slice(Fragment.from(blocks), 1, 1), view))
+    slice = PasteFilters.stripNotes(forNote(new Slice(Fragment.from(blocks), 1, 1), view))
   const own = PasteFilters.textStyleMap(slice, meta, textStyles)
   // בלי doc: מזהים חדשים לכל בלוק והערה, והערות המגיה של הקובץ השני לא עוברות
   slice = PasteFilters.regenIds(slice, null, meta.systems, own, systems)

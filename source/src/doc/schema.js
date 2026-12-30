@@ -5,6 +5,7 @@ import { hexColor } from './colors.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
 import { cleanWordSpace, spacingCss } from './spacing.js'
 import { LIST_ATTRS, listData, parseList } from './listattrs.js'
+import { LIST_MARK, cleanItem, itemLook } from './flatlist.js'
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
@@ -112,6 +113,19 @@ function blockDomAttrs(node, extra = {}) {
   return attrs
 }
 
+/** פסקה שהיא פריט ברשימה: התווית וההזחה נוספות למראה שלה */
+function itemAttrs(li, attrs) {
+  if (!li) return attrs
+  const { cls, label, css } = itemLook(li)
+  return {
+    ...attrs,
+    class: attrs.class + ' ' + cls,
+    'data-label': label,
+    'data-li': JSON.stringify(cleanItem(li)),
+    style: [attrs.style, ...css].filter(Boolean).join(';')
+  }
+}
+
 export function cssFont(f) {
   if (!f) return 'inherit'
   return f
@@ -147,7 +161,15 @@ function parseBlockAttrs(dom) {
   if (+dom.getAttribute('data-cols')) out.cols = +dom.getAttribute('data-cols')
   if (dom.getAttribute('data-noln')) out.noLineNum = true
   Object.assign(out, parseFrame(dom))
+  if (dom.dataset.li) out.li = parseItem(dom.dataset.li)
   return out
+}
+function parseItem(text) {
+  try {
+    return cleanItem(JSON.parse(text))
+  } catch {
+    return null
+  }
 }
 
 const tn = tableNodes({
@@ -180,13 +202,14 @@ export const schema = new Schema({
     paragraph: {
       content: 'inline*',
       group: 'block',
-      attrs: blockAttrs,
+      // li – פריט ברשימה, בתא של טבלה (doc/flatlist.js)
+      attrs: { ...blockAttrs, ...late('paragraph', { li: { default: null } }) },
       parseDOM: [
         { tag: 'p', getAttrs: parseBlockAttrs },
         { tag: 'div.blk', getAttrs: parseBlockAttrs }
       ],
       toDOM(node) {
-        return ['p', blockDomAttrs(node), 0]
+        return ['p', itemAttrs(node.attrs.li, blockDomAttrs(node)), 0]
       }
     },
     heading: {
@@ -434,6 +457,7 @@ export const schema = new Schema({
         return ['div', { class: 'colbreak', 'data-bid': node.attrs.id }]
       }
     },
+    list_mark: LIST_MARK, // המספר של שורה בביאור (doc/flatlist.js)
     ...REF_NODES, // הפניות, כיתובים, ציטוטים, מפתח ותוכן עניינים (doc/refnodes.js)
     image: {
       group: 'block',

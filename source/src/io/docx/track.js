@@ -47,6 +47,11 @@ export function readChange(props) {
 /** @param {Element} paragraph */
 export const paragraphChange = paragraph => readChange(child(child(paragraph, 'pPr'), 'rPr'))
 
+/** הסימנים של מעבר השורה שאחרי פסקה בהערה: ברושם ההערה היא שורות, והשינוי של סוף הפסקה רשום על המעבר
+ * @param {Element} paragraph */
+export const lineMarks = paragraph =>
+  Object.entries(paragraphChange(paragraph) || {}).map(([kind, stamp]) => schema.marks[kind].create(stamp))
+
 /** טבלה שכל השורות שלה נוספו או נמחקו היא שינוי אחד @param {any} table */
 export function wholeTableChange(table) {
   const [first, ...rest] = table.children.map(row => row.attrs.tc)

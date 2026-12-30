@@ -1,5 +1,6 @@
 // שיטות של PageWrite (דפי הכתיבה), לפי נושא. המחלקה עצמה ב־pagewrite.js מצרפת את כל החלקים (composeParts).
 // עריכה חיה: גלילה יציבה, פתיחת ביאור לעריכה, חצים בין גוף לביאור.
+import { flatBackspace, noteBreak, noteEnter, noteLinePlugin } from '../../../editor/flatedit.js'
 import { fixedFormatPlugin } from '../../../editor/fixedformat.js'
 import { Plugin, EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
@@ -7,7 +8,6 @@ import { StepMap } from 'prosemirror-transform'
 import { undo, redo } from 'prosemirror-history'
 import { keydownHandler } from 'prosemirror-keymap'
 import { baseKeymap } from 'prosemirror-commands'
-import { schema } from '../../../doc/schema.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { services } from '../../../ctx/services.js'
@@ -21,6 +21,17 @@ import { clipboardProps } from '../../../editor/clipattrs.js'
 import { isFinal, refusesEdit } from '../../../editor/finaldoc.js'
 import { trackComposePlugin } from '../../../editor/track/compose.js'
 import { noteEdit, tracked } from '../../../editor/track/dispatch.js'
+
+/** הסמן בשורה הראשונה (dir<0) או האחרונה של הביאור: אין מעבר שורה בינו לבין הקצה, והוא באותו גובה. הגובה לבדו לא מספיק,
+ * כי ביאור נמשך גם בטור הסמוך; ו־endOfTextblock מתאים רק לבלוק, וביאור הוא רכיב בשורה @param {EditorView} view @param {number} dir */
+function atEdgeLine(view, dir) {
+  const { doc, selection } = view.state,
+    [from, to] = dir < 0 ? [0, selection.head] : [selection.head, doc.content.size]
+  if (doc.content.cut(from, to).content.some(node => node.type.name === 'hard_break')) return false
+  const first = view.coordsAtPos(from),
+    last = view.coordsAtPos(to)
+  return last.top < first.bottom - 2 && first.top < last.bottom - 2
+}
 
 export class PWLive {
   // ---------- גלילה יציבה ----------
@@ -128,14 +139,9 @@ export class PWLive {
       'Mod-z': () => undo(outer().state, outer().dispatch),
       'Mod-y': () => redo(outer().state, outer().dispatch),
       'Shift-Mod-z': () => redo(outer().state, outer().dispatch),
-      Enter: (state, dispatch) => {
-        dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
-        return true
-      },
-      'Shift-Enter': (state, dispatch) => {
-        dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView())
-        return true
-      },
+      Enter: noteEnter,
+      Backspace: flatBackspace,
+      'Shift-Enter': noteBreak,
       ArrowUp: (state, dispatch, v) => this.arrow(noteView, v, -1),
       ArrowDown: (state, dispatch, v) => this.arrow(noteView, v, 1)
     })
@@ -147,6 +153,7 @@ export class PWLive {
         doc: node,
         plugins: [
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
+          noteLinePlugin,
           fixedFormatPlugin,
           bracketLivePlugin,
           trackComposePlugin
@@ -273,7 +280,7 @@ export class PWLive {
   }
   // חץ למעלה/למטה בקצה הביאור: לביאור הסמוך בעמוד, ומהקצה – לגוף
   arrow(nv, v, dir) {
-    if (!v.endOfTextblock(dir < 0 ? 'up' : 'down')) return false
+    if (!atEdgeLine(v, dir)) return false
     const k = this.pages.findIndex(p => p.order?.some(n => n.id === nv.row.id))
     if (k < 0) return false
     const list = this.pages[k].order,

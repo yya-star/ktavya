@@ -3224,7 +3224,6 @@
   "רשימה": "List",
   "בתוך ביאור אין רשימות. אפשר להקליד את המספר או את התבליט בתחילת השורה.": "There are no lists inside a note. You can type the number or bullet at the start of the line.",
   "כותרת לא יכולה להיות פריט ברשימה. למספור כותרות: לשונית ״כותרות״, ״מספור כותרות״.": "A heading cannot be a list item. To number headings: the Headings tab, Heading numbering.",
-  "בתוך תא של טבלה אין רשימות. אפשר להקליד את המספר בתחילת הפסקה.": "There are no lists inside a table cell. You can type the number at the start of the paragraph.",
   "אין לפני הרשימה הזאת רשימה ממוספרת שאפשר להמשיך.": "There is no numbered list before this one to continue.",
   "הסמן אינו בפסקה ממוספרת": "The cursor is not in a numbered paragraph",
   "אין רשימה קודמת להמשיך": "There is no previous list to continue",

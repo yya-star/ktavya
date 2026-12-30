@@ -21,7 +21,18 @@ const EVEN_LINE = 0.5, // ועוד מחיר קבוע לשורה, כדי שפסק
   EVEN_JOINED = 4, // שבירה בלי רווח, אחרי מקף: כמו שורה שהרווחים בה גדלו פי שלושה
   // שורה בלי רווחים שאינה האחרונה (מילה אחת, או מילים שמחוברות במקף) לא יכולה להתיישר: רק כשאין שבירה אחרת
   EVEN_LONE = 1e6
-const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'capno', 'cite', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
+const INLINE_ATOMS = [
+  'nmark',
+  'nhid',
+  'xref',
+  'capno',
+  'fl-mark',
+  'cite',
+  'ixe',
+  'inl-note',
+  'pw-nested-text',
+  'word-object'
+]
 const SPACE = /[ \t\n\r]/
 /** מקף אופציונלי: לא נראה באמצע השורה, ובסופה מצויר מקף. הרוחב של המקף הזה הוא hyphen של הקטע */
 export const SOFT_HYPHEN = '\u00ad'

@@ -12,7 +12,7 @@ import { adoptTextStyles, textStyleOf, textStyles } from '../doc/textstyles.js'
 import { commentsOf } from '../doc/comments.js'
 import { editorHooks } from '../ctx/editor.js'
 import { carried, carryOver, carryStyles } from './pastecarry.js'
-import { forCell, insertSlice, pasteCells } from './pastecells.js'
+import { fitted, forNote, insertSlice, pasteCells } from './pastecells.js'
 import { installClipHistory, lastClip } from './cliphistory.js'
 import { dispatchPaste } from './clipread.js'
 import { dropStyleSelection } from './styleselect.js'
@@ -236,19 +236,6 @@ export class PasteFilters {
     copied = last
   }
 
-  // בעורך ביאור אין פסקאות: כל פסקה מודבקת נכנסת בשורה חדשה, ולא נדבקת למילה האחרונה של הקודמת
-  static forNote(slice, view) {
-    if (!view?.state.doc.inlineContent) return slice
-    const lines = []
-    slice.content.descendants(node => {
-      if (node.isTextblock) lines.push(node.content)
-      return !node.isTextblock
-    })
-    if (lines.length < 2) return slice
-    const joined = lines.reduce((all, line) => all.addToEnd(schema.nodes.hard_break.create()).append(line))
-    return new Slice(joined, 0, 0)
-  }
-
   // רושם את המטפלים על app כדי שכל העורכים ישתמשו בהם
   static install(app) {
     installClipHistory(() => copied)
@@ -262,7 +249,7 @@ export class PasteFilters {
           queueMicrotask(() => editorHooks.metaChanged?.())
       }
       return PasteFilters.regenIds(
-        PasteFilters.forNote(finalSlice(slice), view),
+        forNote(finalSlice(slice), view),
         app.view?.state.doc,
         meta?.systems,
         meta?.styles && PasteFilters.textStyleMap(slice, meta),
@@ -293,7 +280,7 @@ export class PasteFilters {
       if (pasteCells(view, event, chosen.slice)) return true
       const from = view.state.selection.from
       const tr = insertSlice(view.state.tr, chosen.slice).setMeta('paste', true).setMeta('uiEvent', 'paste')
-      for (const v of variants) v.slice = forCell(view.state, v.slice)?.slice || v.slice
+      for (const v of variants) v.slice = fitted(view.state, v.slice)
       const start = tr.mapping.map(from, -1)
       view.dispatch(tr.scrollIntoView())
       showPasteOptions({ view, from: start, to: view.state.selection.to, variants, current })

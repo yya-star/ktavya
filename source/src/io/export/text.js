@@ -5,6 +5,7 @@ import { schema } from '../../doc/schema.js'
 import { dividerText } from '../../doc/dividers.js'
 import { computeNumbering } from '../../editor/plugins.js'
 import { dressItem, listLabels } from '../../doc/listlabels.js'
+import { markText } from '../../doc/flatlist.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { tableDOM } from '../../doc/tablesize.js'
 import { escapeHtml } from '../../util.js'
@@ -178,7 +179,7 @@ export function exportText(source, meta, md = false) {
           const parts = []
           cell.descendants(child => {
             if (!child.isTextblock) return true
-            parts.push(lineOf(child))
+            parts.push((child.attrs.li ? markText(child.attrs.li) : '') + lineOf(child))
             return false
           })
           const text = parts.join(md ? '<br>' : ' ')

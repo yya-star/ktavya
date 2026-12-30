@@ -29,6 +29,10 @@ export function trackRuns(node, xml) {
   return xml.replace(RUNS, runs => around('ins', changeOf(node, 'ins'), around('del', changeOf(node, 'del'), runs)))
 }
 
+/** השינוי של מעבר שורה בהערה שכל שורה שלה היא פסקה, על סוף הפסקה (docxnotelist.js) @param {any} node */
+export const lineSigns = node =>
+  KINDS.map(kind => (changeOf(node, kind) ? `<w:${kind} ${attrs(changeOf(node, kind))}/>` : '')).join('')
+
 const signs = node =>
   KINDS.map(kind => (blockChange(node, kind) ? `<w:${kind} ${attrs(blockChange(node, kind))}/>` : '')).join('')
 

@@ -21,11 +21,12 @@ const NOT_CARRIED = new Set([
   'keepNext',
   'outline',
   'wnum',
-  'wl'
+  'wl',
+  'li'
 ])
 
 /** @param {import('prosemirror-model').Node} par */
-function carriedAttrs(par) {
+export function carriedAttrs(par) {
   const attrs = {}
   for (const [k, v] of Object.entries(par.attrs)) if (!NOT_CARRIED.has(k)) attrs[k] = v
   attrs.id = newId()
