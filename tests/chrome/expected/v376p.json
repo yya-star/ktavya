@@ -64,6 +64,14 @@
    "h_style",
    "v_ui"
   ],
+  "page_break": [
+   "i_pages",
+   "l_sections"
+  ],
+  "hard_break": [
+   "i_struct",
+   "l_sections"
+  ],
   "view_notes": [
    "n_desk",
    "v_mode"
