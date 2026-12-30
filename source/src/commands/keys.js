@@ -15,7 +15,7 @@ import { commands } from './registry.js'
 import { setStyle } from './format.js'
 import { inList } from './lists.js'
 import { wholeSelection } from './tablecells.js'
-import { carryEnter, carryInList } from '../editor/paracarry.js'
+import { carryEnter, carryInList, enterOverBlocks } from '../editor/paracarry.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
 import { finalBlocks } from '../editor/finaldoc.js'
@@ -186,7 +186,8 @@ export function editingKeys() {
       carryInList(splitListItem(li))(state, dispatch) ||
       wordListKey('Enter', state, dispatch) ||
       wordEnter(state, dispatch) ||
-      carryEnter(state, dispatch),
+      carryEnter(state, dispatch) ||
+      enterOverBlocks(state, dispatch),
     Tab: (state, dispatch) => {
       if (isInTable(state)) return false
       if (

@@ -39,7 +39,14 @@ export function deletedSlice(slice, stamp) {
         else if (isOwn(node, stamp) && !made.content.size && !openLeft) return
         else out.push(retouch(made, setChange(node.attrs.tc, 'del', stamp)))
       } else {
-        const content = inner()
+        let content = inner()
+        // הפסקה הראשונה של הפריט נעלמה, והרשימה שבתוכו נשארה: פריט מתחיל בפסקה, ולכן היא נשארת ריקה ומחוקה
+        if (!openLeft && !node.type.contentMatch.matchFragment(content)) {
+          const first = node.firstChild
+          content = content.addToStart(
+            first.type.create({ ...first.attrs, tc: setChange(first.attrs.tc, 'del', stamp) })
+          )
+        }
         // פריט או רשימה שכל מה שהיה בהם נעלם
         if (content.size || openLeft || openRight) out.push(node.copy(content))
       }

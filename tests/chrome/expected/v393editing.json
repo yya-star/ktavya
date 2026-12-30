@@ -186,6 +186,14 @@
   [],
   ""
  ],
+ "lists": {
+  "enter": "doc(divider(),paragraph(),divider())",
+  "tracked": "doc(paragraph(לפני),bullet_list(list_item(paragraph(),ordered_list(list_item(paragraph(פנימי))))),paragraph(אחרי))",
+  "pasted": [
+   "doc(heading(פסקה),bullet_list(list_item(paragraph(פריט,כותרת))),divider())",
+   []
+  ]
+ },
  "final": {
   "header_edit": [
    false,
