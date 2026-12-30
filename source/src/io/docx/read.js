@@ -243,6 +243,7 @@ export async function readDocx(buffer, opts = {}) {
     if (word(node, 't')) return node.textContent ? [schema.text(node.textContent, marks)] : []
     if (word(node, 'tab')) return [text('\t')]
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
+    if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
     if (word(node, 'sym')) {
       const c = parseInt(attr(node, 'char') || '', 16)
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []

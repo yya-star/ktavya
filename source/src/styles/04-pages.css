@@ -133,7 +133,7 @@
 .page .margin-note {
   text-align: right;
   color: #222;
-  hyphens: none;
+  hyphens: manual;
 }
 .page [data-nid],
 .page [data-bid] {

@@ -8,7 +8,9 @@ import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { docState } from '../ctx/doc.js'
 
-export const LATIN_RUN = /[A-Za-z\u00C0-\u024F](?:[A-Za-z\u00C0-\u024F0-9'’.,\-:\/&+ ]*[A-Za-z\u00C0-\u024F0-9])?/g
+// גם רווח קשיח, מקף קשיח ומקף אופציונלי שבין שתי מילים או חלקי מילה
+export const LATIN_RUN =
+  /[A-Za-z\u00C0-\u024F](?:[A-Za-z\u00C0-\u024F0-9'’.,\-:\/&+ \u00A0\u00AD\u2011]*[A-Za-z\u00C0-\u024F0-9])?/g
 export const BIDI_MODES = [
   ['smart', 'חכם: אנגלית ומספרים מבודדים (מומלץ)'],
   ['office', 'כמו Office / Word'],

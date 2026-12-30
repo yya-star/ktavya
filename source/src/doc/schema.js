@@ -8,6 +8,7 @@ import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
 import { FX_MARKS } from './runfx.js'
+import { TEXTFX_MARKS } from './textfx.js'
 import { tableRowDOM } from '../word/tableobject.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
@@ -661,6 +662,7 @@ export const schema = new Schema({
         return ['span', { 'data-wc': m.attrs.id, class: 'wc-' + m.attrs.id }, 0]
       }
     },
+    ...TEXTFX_MARKS, // מסגרת, הצללה, מתאר וצל – עוטפים את שאר העיצוב, כדי שהמסגרת תהיה אחת (doc/textfx.js)
     bold: {
       parseDOM: [
         { tag: 'strong' },

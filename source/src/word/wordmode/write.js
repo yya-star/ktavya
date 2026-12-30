@@ -18,6 +18,7 @@ import { dividerText, NEW_LOOKS } from '../../doc/dividers.js'
 import { nodeSig, attrSig } from '../wordimport.js'
 import { escXmlDv } from './view.js'
 import { X as escX } from '../../io/export/xmlesc.js'
+import { runsOf } from '../../io/export/runtext.js'
 import { renumberNotes, finishParts } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
@@ -122,15 +123,7 @@ export async function writeWordDocx(doc, meta, P) {
     const s = RPR_KEYS.map(k => r[k] || '').join('')
     return s ? `<w:rPr>${s}</w:rPr>` : ''
   }
-  const textRuns = (t, marks) =>
-    t
-      .split('\t')
-      .map(
-        (part, i) =>
-          (i ? `<w:r>${rPr(marks, part)}<w:tab/></w:r>` : '') +
-          (part ? `<w:r>${rPr(marks, part)}<w:t xml:space="preserve">${X(part)}</w:t></w:r>` : '')
-      )
-      .join('')
+  const textRuns = (t, marks) => runsOf(t, part => rPr(marks, part))
   // קישור לכתובת → w:hyperlink עם קשר חיצוני (קישור פנימי נשמר כטקסט במצב Word)
   function linkWrap(c, xml) {
     const m = c.marks.find(k => k.type.name === 'link')

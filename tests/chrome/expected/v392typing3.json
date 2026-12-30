@@ -1,0 +1,171 @@
+{
+ "marks": {
+  "set": [
+   [
+    "שתיים",
+    "textborder single 0.5",
+    "textshade #e5e8ed",
+    "textoutline",
+    "textshadow"
+   ]
+  ],
+  "sameWidth": true,
+  "look": {
+   "box": "solid",
+   "back": "rgb(229, 232, 237)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "shadow": "rgb(168, 168, 168) 0.866667px 0.866667px 0px"
+  },
+  "undo": 3,
+  "menu": [
+   [
+    "שתיים",
+    "textborder double 1.5",
+    "textshade #e4f2d2",
+    "textoutline"
+   ]
+  ],
+  "cleared": []
+ },
+ "keep": {
+  "runs": [
+   [
+    "קו",
+    "textborder dashed 2.25 #8a1c1c"
+   ],
+   [
+    "רקע",
+    "textshade #fff1b8"
+   ],
+   [
+    "מתאר",
+    "textoutline"
+   ],
+   [
+    "צל",
+    "textshadow"
+   ],
+   [
+    "הכול",
+    "textborder double 0.5",
+    "textshade #dceaf7",
+    "textoutline",
+    "textshadow"
+   ]
+  ],
+  "file": true,
+  "copy": true,
+  "badColor": [
+   [
+    "א",
+    "textborder single 6"
+   ]
+  ],
+  "html": true
+ },
+ "docx": {
+  "bdr": [
+   "<w:bdr w:val=\"dashed\" w:sz=\"18\" w:space=\"0\" w:color=\"8A1C1C\"/>",
+   "<w:bdr w:val=\"double\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"
+  ],
+  "shd": [
+   "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFF1B8\"/>",
+   "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DCEAF7\"/>"
+  ],
+  "effects": [
+   2,
+   2
+  ],
+  "order": true,
+  "back": true
+ },
+ "hyphenDocx": {
+  "elements": [
+   true,
+   true,
+   true
+  ],
+  "noRaw": true,
+  "back": true
+ },
+ "hyphenLines": {
+  "used": true,
+  "someBreak": true,
+  "shownOnlyAtEnd": true,
+  "neverHidden": true,
+  "noOverflow": true,
+  "textKept": true,
+  "latin": true
+ },
+ "hyphenBook": true,
+ "pageFx": {
+  "box": "dashed",
+  "back": "rgb(255, 241, 184)",
+  "oneLine": 1
+ },
+ "font": {
+  "preview": [
+   "dotted",
+   true
+  ],
+  "applied": [
+   [
+    "אחת",
+    "textborder dotted 1",
+    "textshadow"
+   ]
+  ],
+  "shown": [
+   true,
+   "dotted"
+  ]
+ },
+ "setDefault": {
+  "closed": true,
+  "doc": [
+   "body David Libre 15",
+   "seif David Libre 15",
+   "source Noto Rashi Hebrew 11.5",
+   "note David Libre 10.5"
+  ],
+  "rendered": "\"David Libre\"",
+  "pref": null,
+  "undo": "body Frank Ruhl Libre 13",
+  "newDoc": [
+   "body David Libre 13",
+   "seif David Libre 13",
+   "source Noto Rashi Hebrew 11.5",
+   "note David Libre 10.5"
+  ],
+  "torani": "body Frank Ruhl Libre 13",
+  "badPref": "body Frank Ruhl Libre 13"
+ },
+ "word": {
+  "read": [
+   [
+    "ממוסגר",
+    "textborder single 0.75 #ff0000",
+    "textshade #bfbfbf"
+   ],
+   [
+    " אפקט",
+    "textoutline",
+    "textshadow"
+   ]
+  ],
+  "text": "פתיחה ממוסגר אפקט תבליט מי¬לה",
+  "untouched": [
+   0,
+   true
+  ],
+  "edited": {
+   "borderGone": true,
+   "shadeKept": true,
+   "embossKept": true,
+   "effectKept": true,
+   "softHyphen": true,
+   "noBreak": true
+  },
+  "added": true
+ }
+}

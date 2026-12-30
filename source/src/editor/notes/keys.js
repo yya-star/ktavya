@@ -97,7 +97,7 @@ function segmenter() {
 }
 // Formatting can split a Hebrew letter and its marks between consecutive text nodes.
 // An inline object, note or hard break always ends the text run.
-function graphemeLength(pos, backward) {
+export function graphemeLength(pos, backward) {
   const seg = segmenter()
   let text = ''
   const parent = pos.parent

@@ -11,6 +11,7 @@ import { editorHooks } from '../../ctx/editor.js'
 import { familiarUi } from '../shell/visual-flags.js'
 import { newDocNotes } from '../../doc/notetypes.js'
 import { mbStyles, startMbLook } from '../../doc/mblook.js'
+import { applyNewDocFont } from '../../doc/defaultfont.js'
 import { setWordEdges } from '../../doc/hfedges.js'
 import { isBasicLayout, bottomOrder } from '../../doc/basiclayout.js'
 
@@ -45,6 +46,7 @@ export function applyNewDocLayout(meta, preset = null) {
     meta.settings.noteCols = 2
     meta.settings.plPaginate = 'basic'
   } else if (startMbLook(meta)) mbStyles(meta)
+  if (!TORANI_PRESETS.has(preset)) applyNewDocFont(meta)
   return familiarUi() ? newDocNotes(meta) : meta
 }
 

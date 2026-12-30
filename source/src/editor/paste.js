@@ -13,6 +13,8 @@ import { editorHooks } from '../ctx/editor.js'
 import { installClipHistory, lastClip } from './cliphistory.js'
 import { dispatchPaste } from './clipread.js'
 import { dropStyleSelection } from './styleselect.js'
+import { typedInput } from './typing/input.js'
+import { overtypeInput, overtypeNext } from './typing/overtype.js'
 
 // החיבור שממנו הועתק לאחרונה: סוגי ההערות (להתאמת ביאורים שמודבקים בחיבור אחר)
 // וסגנונות הטקסט (כדי שהמראה יעבור עם הטקסט לחיבור אחר)
@@ -67,9 +69,9 @@ export class PasteFilters {
   // ביאור שנגזר ומודבק (המזהה שלו כבר לא במסמך) שומר על המזהה – כך נשמרים סימוני "טעון בירור" וקישורים אליו
   // ביאור שהודבק מחיבור אחר: אם אין ביעד סוג הערה עם אותו מזהה – לפי השם, ואחר כך לפי התפקיד (הערות שוליים, כותרות צד וכו').
   // בלי זה הביאור נשאר עם סוג לא מוכר ולא מוצג באף מדור
-  static targetSys(sys, systems) {
+  static targetSys(sys, systems, from = copied.systems) {
     if (!systems || systems.some(s => s.id === sys)) return sys
-    const src = copied.systems?.find(s => s.id === sys)
+    const src = from?.find(s => s.id === sys)
     const hit =
       (src && systems.find(s => s.name === src.name)) ||
       (src?.role && systems.find(s => s.role === src.role)) ||
@@ -79,15 +81,14 @@ export class PasteFilters {
   }
 
   // סגנונות הטקסט שבקטע המודבק: מיפוי למזהים שבחיבור היעד. סגנון שאין לו הגדרה כאן – הסימון יורד
-  static textStyleMap(slice, meta) {
+  static textStyleMap(slice, meta, from = copied.textStyles) {
     const ids = new Set()
     slice.content.descendants(n => {
       const id = n.isText && textStyleOf(n.marks)
       if (id) ids.add(id)
     })
     if (!ids.size) return null
-    const have = meta.styles.wchars || {},
-      from = copied.textStyles
+    const have = meta.styles.wchars || {}
     if (!from || from === have) return new Map([...ids].filter(id => have[id]).map(id => [id, id]))
     // במסמך Word אין הוספת סגנונות: הסימון נשאר רק אם יש שם סגנון באותו שם
     if (meta.word) {
@@ -100,7 +101,7 @@ export class PasteFilters {
     return map
   }
 
-  static regenIds(slice, doc = null, systems = null, styleIds = null) {
+  static regenIds(slice, doc = null, systems = null, styleIds = null, from = copied.systems) {
     const map = {},
       present = new Set(),
       cmts = new Set()
@@ -134,7 +135,7 @@ export class PasteFilters {
       let attrs = n.attrs
       if ('id' in attrs)
         attrs = { ...attrs, id: n.type.name === 'note' ? map[attrs.id] || newId('n') : attrs.id ? newId('b') : null }
-      if (n.type.name === 'note') attrs = { ...attrs, sys: PasteFilters.targetSys(attrs.sys, systems) }
+      if (n.type.name === 'note') attrs = { ...attrs, sys: PasteFilters.targetSys(attrs.sys, systems, from) }
       return n.type.create(attrs, walk(n.content), marks)
     })
   }
@@ -264,10 +265,13 @@ export class PasteFilters {
       return true
     }
     app.triggerInput = (view, text) => {
-      if (TextTools.smartInput(view, text)) return true
-      if (!app.meta.settings.triggers) return false
-      const s = app.meta.systems.find(x => x.open && x.open === text)
-      if (!s || view.state.doc.type.name === 'note') return false
+      if (typedInput(view, text)) return true // תיקון ועיצוב אוטומטי (editor/typing)
+      if (TextTools.smartInput(view, text)) {
+        overtypeNext(view)
+        return true
+      }
+      const s = app.meta.settings.triggers && app.meta.systems.find(x => x.open && x.open === text)
+      if (!s || view.state.doc.type.name === 'note') return overtypeInput(view, text)
       app.lastSys = s.id
       return createNote(view, s.id)
     }

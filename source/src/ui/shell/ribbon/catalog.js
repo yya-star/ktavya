@@ -43,6 +43,19 @@ export const widgetCommands = {
     'style_summary',
     'styles_pane'
   ],
+  textfx: ['mark_textoutline', 'mark_textshadow', 'text_border', 'text_shade'],
+  symbols: [
+    'symbol',
+    'special_chars',
+    'nbsp',
+    'nb_hyphen',
+    'soft_hyphen',
+    'en_dash',
+    'em_dash',
+    'ellipsis',
+    'unicode_toggle'
+  ],
+  autotext: ['autotext', 'autotext_save', 'autotext_expand'],
   hgallery_button: ['heading_gallery'],
   leadword: ['lead_first', 'lead_more', 'lead_less', 'lead_until', 'lead_off', 'lead_design', 'body_notes'],
   applyall: ['body_notes'],
@@ -107,6 +120,10 @@ const phrases = {
   lead_more: ['דיבור המתחיל מילה נוספת', 'הדגשת מילים ראשונות'],
   lead_until: ['דיבור המתחיל עד הנקודה'],
   auto_dibur: ['דיבור המתחיל אוטומטי'],
+  symbol: ['תו מיוחד', 'סימן', 'יוניקוד', 'אותיות יווניות', 'מטבע', 'שקל', 'אירו', 'חצים', 'שברים'],
+  autocorrect: ['החלפה אוטומטית', 'תיקון שגיאות', 'עיצוב אוטומטי', 'קיצורי טקסט'],
+  autotext: ['טקסט אוטומטי', 'חלקים מהירים', 'אבני בניין', 'קטעים קבועים'],
+  overtype: ['החלפה', 'דריסה', 'Insert'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

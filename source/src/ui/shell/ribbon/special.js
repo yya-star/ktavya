@@ -25,6 +25,8 @@ import { selectedFont } from '../../fontselection.js'
 import { sizeBox } from './sizebox.js'
 import { headingNumberDialog } from '../../styles/headingnumber.js'
 import { paintButton } from './paint.js'
+import { textFxButton } from './textfx.js'
+import { blocksButton, symbolsButton } from './typingtools.js'
 import { headingButton } from './headingtools.js'
 import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
@@ -97,6 +99,9 @@ export function special(kind, g) {
     return box
   }
   if (kind === 'color' || kind === 'highlight') return paintButton(kind)
+  if (kind === 'textfx') return textFxButton()
+  if (kind === 'symbols') return symbolsButton()
+  if (kind === 'autotext') return blocksButton()
   if (kind === 'lh') {
     // ריווח שורות ופסקה כמו ב־Word (יחיד, 1.15, 1.5, כפול…; רווח לפני/אחרי; אפשרויות)
     const b = officeLook()

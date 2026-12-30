@@ -36,14 +36,9 @@ export function writeHighlight(r, color) {
   else r.shd = `<w:shd w:val="clear" w:color="auto" w:fill="${wordColor(hex)}"/>`
 }
 
-/** צבע הרקע של ריצה, או null. מרקר מכסה הצללה, כמו ב־Word; לבן הוא "בלי צבע" בקבצים שהודבקו מאתרים
+/** צבע המרקר של ריצה, או null. הצללת תווים (w:shd) נקראת ב־doc/textfx.js
  * @param {any} props */
 export function readHighlight(props) {
   const name = attr(child(props, 'highlight'), 'val')
-  if (name && Object.hasOwn(HIGHLIGHTS, name)) return HIGHLIGHTS[/** @type {keyof typeof HIGHLIGHTS} */ (name)]
-  if (name && name !== 'none') return null
-  const shd = child(props, 'shd'),
-    fill = attr(shd, 'fill')
-  if (!shd || !['clear', null, undefined].includes(attr(shd, 'val')) || !/^[0-9a-f]{6}$/i.test(fill || '')) return null
-  return /^f{6}$/i.test(fill || '') ? null : '#' + String(fill).toLowerCase()
+  return name && Object.hasOwn(HIGHLIGHTS, name) ? HIGHLIGHTS[/** @type {keyof typeof HIGHLIGHTS} */ (name)] : null
 }

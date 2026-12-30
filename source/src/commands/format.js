@@ -20,6 +20,7 @@ import { V, def, markActive, run } from './registry.js'
 import { spansOf } from './textrange.js'
 import { selectStyle, styleKeyOf } from '../editor/styleselect.js'
 import { fixedFormatOn, toggleFixedFormat } from '../editor/fixedformat.js'
+import { remember } from './repeat.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -42,6 +43,7 @@ for (const [id, name, key, icon] of [
 }
 
 export function setMarkAttr(type, attrs) {
+  remember(() => setMarkAttr(type, attrs))
   const v = V()
   const { state } = v
   const { empty } = state.selection
@@ -65,6 +67,7 @@ export function applyTextStyle(tr, from, to, id) {
 }
 /** החלה על הטקסט המסומן (או על ההקלדה הבאה); אם כולו כבר בסגנון – הסרה */
 export function toggleTextStyle(id) {
+  remember(() => toggleTextStyle(id))
   const v = V(),
     { state } = v,
     { selection } = state,
@@ -88,6 +91,7 @@ export function toggleTextStyle(id) {
   return true
 }
 export function removeMarkType(type) {
+  remember(() => removeMarkType(type))
   const v = V()
   let tr = v.state.tr
   for (const [from, to] of spansOf(v.state.selection)) tr = tr.removeMark(from, to, type)
@@ -148,6 +152,7 @@ export function eachTextblock(state, f) {
     })
 }
 export function setParaAttrs(attrs, toggle = false) {
+  remember(() => setParaAttrs(attrs, toggle))
   const v = docState.view
   const state = v.state
   const tr = state.tr
@@ -632,6 +637,7 @@ export const DIRECT_PARA_KEYS = [
   'lineExact'
 ]
 export function setStyle(styleId) {
+  remember(() => setStyle(styleId))
   // במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
   if (docState.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
   const v = docState.view

@@ -112,7 +112,7 @@ export class Stream {
       for (; s < b.seg.length && !hard; s++) {
         const g = b.seg[s]
         fixed ||= g.fixed
-        const over = x + gap + g.w - room
+        const over = x + gap + g.w + g.hyphen - room
         if (any && (g.fresh || over > 0)) {
           const save =
             fixed || g.fresh

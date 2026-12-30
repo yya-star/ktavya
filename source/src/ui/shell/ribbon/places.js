@@ -135,7 +135,7 @@ const GROUPS = {
   },
   n_edit: { without: ['write_pages'] },
 
-  r_info: { items: ['word_count:lbl', 'check_page_objects:lbl', 'extensions:lbl', 'plugins:lbl'] },
+  r_info: { items: ['word_count:lbl', 'autocorrect:lbl', 'check_page_objects:lbl', 'extensions:lbl', 'plugins:lbl'] },
 
   v_navigation: { rename: { 'v_zoom/עמודים': 'מעבר בין עמודים' } },
   v_more: {
@@ -251,7 +251,11 @@ function arrange(prefs) {
           name: 'ניהול סגנונות',
           items: ['style_manager:big', 'styles_pane:lbl', 'style_by_word:lbl', 'format_by_type:lbl']
         },
-        { id: 'd_text', name: 'עיצוב הטקסט', items: ['font_dialog:big', '@color', '@highlight', 'clear_format:lbl'] },
+        {
+          id: 'd_text',
+          name: 'עיצוב הטקסט',
+          items: ['font_dialog:big', '@color', '@highlight', '@textfx', 'clear_format:lbl']
+        },
         {
           id: 'd_para',
           name: 'עיצוב פסקה',

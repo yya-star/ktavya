@@ -9,6 +9,8 @@ import { svg } from '../icons.js'
 import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
+import { overtypeOn, setOvertype } from '../../editor/typing/overtype.js'
+import { typingOn } from '../../editor/typing/prefs.js'
 import { countText, moreItems, statusShown, statusTidy } from './statusmore.js'
 
 // שלוש תצוגות עיקריות בקבוצת כפתורים אחת; "על הדף" ו"ביאורים ברצף" בתפריט "עוד ▾" שליד
@@ -32,6 +34,8 @@ export class StatusBar {
     this.notes = el('span', { class: 'st-notes' })
     this.pages = el('span', { class: 'st-pages' })
     this.pos = el('span', { class: 'st-pos' })
+    // הוספה או דריסה (מקש Insert) – מוצג רק למי שהפעיל את המקש, או כשהדריסה דלוקה
+    this.typeMode = el('button', { type: 'button', class: 'st-typing', onclick: () => setOvertype(!overtypeOn()) })
     this.printSource = el('button', {
       type: 'button',
       class: 'st-print-source',
@@ -141,6 +145,7 @@ export class StatusBar {
       this.pages,
       this.printSource,
       this.pos,
+      this.typeMode,
       el('span', { class: 'sp' }),
       this.layoutBtn,
       this.noteSeg,
@@ -157,6 +162,8 @@ export class StatusBar {
     this.el = el('div', { class: 'status' }, this.controls)
     this.arrange()
     this.countedDoc = null
+    this.syncTypeMode()
+    events.on('typing-mode', () => this.syncTypeMode())
     this.update = debounce(() => this.refresh(), 250)
     events.on('selection', this.update)
     events.on('preview-zoom', zoom => {
@@ -210,6 +217,17 @@ export class StatusBar {
     const home = statusTidy() ? this.controls : this.viewSeg
     if (this.moreBtn.parentNode !== home) home.append(this.moreBtn)
     this.moreBtn.title = statusTidy() ? 'מידע, צורת הכתיבה ותצוגות נוספות' : 'תצוגות נוספות'
+  }
+
+  syncTypeMode() {
+    const over = overtypeOn()
+    this.typeMode.hidden = !over && !typingOn('insertKey')
+    this.typeMode.textContent = over ? 'דריסה' : 'הוספה'
+    this.typeMode.classList.toggle('on', over)
+    this.typeMode.setAttribute('aria-pressed', String(over))
+    this.typeMode.title = over
+      ? 'מצב דריסה: מה שמקלידים מחליף את הטקסט שאחרי הסמן. לחיצה חוזרת להוספה'
+      : 'מצב הוספה: הטקסט שאחרי הסמן נדחק. לחיצה עוברת לדריסה'
   }
 
   viewItems(actions) {

@@ -3,6 +3,8 @@
 // ריווח אותיות לקטע טקסט, אותיות קטנות/גדולות (לטקסט לועזי). כאן: הגדרות הסימנים בסכמה, וההמרה ל־Word ובחזרה
 // (משותף ל־io/export/docx.js, word/wordmode/write.js ו־io/docx/read.js).
 // טקסט מוסתר לא נכנס לעימוד ולהדפסה בכלל (display:none) – בעורך הוא נראה רק כשמוצגים סימני העיצוב (¶).
+// מסגרת, הצללה, מתאר וצל – doc/textfx.js.
+import { textFxFrom, textFxProps } from './textfx.js'
 
 export const UNDERLINES = [
   ['', 'יחיד'],
@@ -115,7 +117,7 @@ export function fxRunProps(marks, r) {
       else r.smallCaps = '<w:smallCaps/>'
     }
   }
-  return r
+  return textFxProps(marks, r)
 }
 // סדר ‎CT_RPr של Word (ECMA-376) – כל מפתח פעם אחת
 export const RPR_KEYS = [
@@ -127,6 +129,8 @@ export const RPR_KEYS = [
   'smallCaps',
   'strike',
   'dstrike',
+  'outline',
+  'shadow',
   'noProof',
   'vanish',
   'color',
@@ -135,6 +139,7 @@ export const RPR_KEYS = [
   'sz',
   'highlight',
   'u',
+  'bdr',
   'shd',
   'vertAlign',
   'rtl',
@@ -181,5 +186,6 @@ export function fxFromRPr(props, child, attr, schema) {
   if (sp) out.push(schema.marks.letterspace.create({ pt: sp }))
   if (on('caps')) out.push(schema.marks.caps.create({ kind: 'all' }))
   else if (on('smallCaps')) out.push(schema.marks.caps.create({ kind: 'small' }))
+  out.push(...textFxFrom(props, child, attr, schema, on))
   return out
 }

@@ -16,6 +16,8 @@ export const SHRINK_SPARE = 0.02
 export const shrinkRoom = (count, least) => (count ? count * (least * SHRINK - SHRINK_SPARE) : 0)
 const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
 const SPACE = /[ \t\n\r]/
+/** מקף אופציונלי: לא נראה באמצע השורה, ובסופה מצויר מקף. הרוחב של המקף הזה הוא hyphen של הקטע */
+export const SOFT_HYPHEN = '\u00ad'
 /** הרווח שבין שני קטעים כשהרווחים שונו (scale). בקטע עם מרווחים משלו הרווח נשאר כמו שהוא */
 export const spaceAfter = (s, next, scale) => (scale === 1 || s.fixed || next?.fixed ? s.sp : s.sp * scale)
 /** כמה להוריד מכל רווח בציור. בשורה מיושרת רווח גדול יותר נוצר מהיישור, ורק שורה אחרונה צריכה אותו במפורש
@@ -365,7 +367,8 @@ export class Measure {
       if (last.style.style.nowrap && to < last.start + last.len) continue
       let end = to
       while (end > from && SPACE.test(T[end - 1])) end--
-      const s = { from, end, to, w: 0, sp: 0, hard: !!last.br, fixed: false, odd: null, notes: null }
+      const s = { from, end, to, w: 0, sp: 0, hard: !!last.br, fixed: false, odd: null, notes: null, hyphen: 0 }
+      if (T[to - 1] === SOFT_HYPHEN && to < T.length) s.hyphen = last.style.style.width('-')
       for (let i = ri; i < runs.length && runs[i].start < to; i++) {
         const r = runs[i]
         const x = Math.max(from, r.start),
@@ -466,7 +469,8 @@ export class Measure {
             hard: false,
             notes: null,
             fixed: s.fixed,
-            innerSpace: s.innerSpace
+            innerSpace: s.innerSpace,
+            hyphen: 0
           })
         run = r
       }
@@ -475,7 +479,7 @@ export class Measure {
         for (const x of parts) x.w *= s.w / sum
       }
       parts[0].fresh = true
-      Object.assign(parts.at(-1), { to: s.to, sp: s.sp, hard: s.hard, notes: s.notes })
+      Object.assign(parts.at(-1), { to: s.to, sp: s.sp, hard: s.hard, notes: s.notes, hyphen: s.hyphen })
       return parts
     })
   }
@@ -536,7 +540,7 @@ export class Measure {
     while (k < S.length) {
       const s = S[k]
       fixed ||= s.fixed
-      const over = x + gap + s.w - room
+      const over = x + gap + s.w + s.hyphen - room
       if (k > i && (s.fresh || over > 0)) {
         const count = gap ? gaps + 1 : gaps,
           most = Math.min(least, gap || Infinity, s.innerSpace ?? Infinity)
@@ -562,7 +566,7 @@ export class Measure {
       a: S[i].from,
       // עם הרווח שבסוף השורה: הוא לא נראה, אבל נחוץ להעתקה ולחישוב המקום של לחיצה
       z: z.to,
-      w: x,
+      w: x + z.hyphen,
       // כמה להוריד מכל רווח
       squeeze: shrink && gaps && x > room ? (x - room) / gaps : spaceChange(space, scale, last && loose),
       h: 0,

@@ -357,7 +357,7 @@ export const RIBBON = [
           )
         ]
       },
-      { id: 'i_sym', displayOrder: 8, compactPriority: 8, name: 'סימנים', items: ['special_chars:big'] },
+      { id: 'i_sym', displayOrder: 8, compactPriority: 8, name: 'סימנים', items: ['@symbols', '@autotext'] },
       {
         id: 'i_img',
         displayOrder: 10,

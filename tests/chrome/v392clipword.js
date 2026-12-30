@@ -74,7 +74,7 @@ const colors = () =>
 
 let tab = await open()
 o.read = colors()
-o.shown = getComputedStyle(app.view.dom.querySelector('mark')).backgroundColor
+o.shown = getComputedStyle(app.view.dom.querySelector('[data-tshade]')).backgroundColor
 const untouched = await save(tab)
 o.untouched = [untouched.kept >= lines.length, props(untouched.xml).join() === props((await save(tab)).xml).join()]
 // הדגשה לא משנה את הרקע
@@ -90,7 +90,7 @@ o.bold = await bold()
 tab = await open()
 delete tab.wordPkg.runShade
 select(0)
-app.view.dispatch(app.view.state.tr.removeMark(at(0), at(0) + 5, S.marks.highlight))
+app.view.dispatch(app.view.state.tr.removeMark(at(0), at(0) + 5, S.marks.textshade))
 runCommand('mark_bold')
 o.oldDraft = props((await save(tab)).xml)[0]
 // החלפת הצבע והסרתו

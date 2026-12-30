@@ -15,6 +15,9 @@ import { commands } from './registry.js'
 import { setStyle } from './format.js'
 import { inList } from './insert.js'
 import { carryEnter, carryInList } from '../editor/paracarry.js'
+import { enterInput } from '../editor/typing/input.js'
+import { insertKey } from '../editor/typing/overtype.js'
+import { tracked } from './repeat.js'
 
 // ----- קיצורים -----
 // קיצורים כמו ב־Word (נוספים לקיצור הרגיל של הפקודה, רק אם המקש פנוי ואם המשתמש לא שינה את קיצור הפקודה).
@@ -136,7 +139,7 @@ export function runCommand(id) {
     return false
   }
   try {
-    const result = c.run()
+    const result = tracked(c, () => c.run())
     // Preserve the synchronous keyboard contract. Lazy dialogs can still fail later.
     if (result && typeof result.then === 'function') Promise.resolve(result).catch(failed)
     events.emit('selection')
@@ -146,6 +149,8 @@ export function runCommand(id) {
   }
 }
 export function handleKey(view, event) {
+  if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && enterInput(view, event)) return true
+  if (insertKey(event)) return true
   const sig =
     JSON.stringify((userPrefs.prefs && userPrefs.prefs.keys) || {}) +
     JSON.stringify(userPrefs.prefs?.modules || {}) +

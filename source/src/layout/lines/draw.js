@@ -9,7 +9,7 @@ import { marginBox } from './side.js'
 import { stackBox } from './marginstack.js'
 import { catchPlaces } from './catchword.js'
 import { facing } from './around.js'
-import { SHRINK_SPARE } from './measure.js'
+import { SHRINK_SPARE, SOFT_HYPHEN } from './measure.js'
 
 const px = v => v + 'px'
 
@@ -378,12 +378,14 @@ function capital(b, cap, at) {
 
 // הטקסט של השורה עם אותם עוטפים (הדגשה, גופן, ציון) שהיו לו בפסקה
 function fillLine(ln, b, l, run) {
-  const open = [] // [מקור, עותק]
+  const open = [], // [מקור, עותק]
+    cutWord = l.z < b.text.length && b.text[l.z - 1] === SOFT_HYPHEN
   for (let i = run; i < b.runs.length && b.runs[i].start < l.z; i++) {
     const r = b.runs[i]
     if (r.br) continue
-    const text = r.style.obj ? r.n.cloneNode(true) : r.n.data.slice(Math.max(l.a, r.start) - r.start, l.z - r.start)
+    let text = r.style.obj ? r.n.cloneNode(true) : r.n.data.slice(Math.max(l.a, r.start) - r.start, l.z - r.start)
     if (!text) continue
+    if (cutWord && r.start + r.len >= l.z && !r.style.obj) text = shownHyphen(text)
     const chain = r.style.chain.length ? ancestors(r.n, b.el) : []
     let same = 0
     while (same < chain.length && same < open.length && open[same][0] === chain[same]) same++
@@ -396,6 +398,8 @@ function fillLine(ln, b, l, run) {
     ;(open.at(-1)?.[1] || ln).append(text)
   }
 }
+// מקף אופציונלי שהשורה נשברה בו. במילה לועזית המקף צמוד לסוף המילה גם בשורה עברית
+const shownHyphen = text => text.slice(0, -1) + (/[A-Za-z\u00c0-\u024f]\u00ad$/.test(text) ? '-\u200e' : '-')
 function ancestors(n, root) {
   const out = []
   for (let e = n.parentElement; e && e !== root; e = e.parentElement) out.unshift(e)

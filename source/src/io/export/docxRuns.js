@@ -1,6 +1,7 @@
 // @ts-check
 import { X } from './xmlesc.js'
 import { wordColor, writeHighlight } from '../highlight.js'
+import { runsOf } from './runtext.js'
 import { lookProps } from './docxlook.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { textStyleId } from './docxtextstyles.js'
@@ -49,15 +50,6 @@ export function wordRuns(meta, mf) {
     if (extra.color) r.color = `<w:color w:val="${extra.color}"/>`
     return '<w:rPr>' + RPR_ORDER.map(k => r[k] || '').join('') + '</w:rPr>'
   }
-  function textRun(t, marks, extra) {
-    return t
-      .split('\t')
-      .map(
-        (part, i) =>
-          (i ? `<w:r>${rPr(marks, extra)}<w:tab/></w:r>` : '') +
-          (part ? `<w:r>${rPr(marks, extra)}<w:t xml:space="preserve">${X(part)}</w:t></w:r>` : '')
-      )
-      .join('')
-  }
+  const textRun = (t, marks, extra) => runsOf(t, () => rPr(marks, extra))
   return { rPr, textRun }
 }

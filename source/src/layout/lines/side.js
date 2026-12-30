@@ -137,7 +137,7 @@ export function resumeAt(stream, { n, l, c }) {
   if (!s || s.from === c) return k < 0 ? b.seg.length - 1 : k
   const part = (c - s.from) / Math.max(1, s.end - s.from),
     cut = [
-      { ...s, end: c, to: c, w: s.w * part, sp: 0, hard: false, notes: null },
+      { ...s, end: c, to: c, w: s.w * part, sp: 0, hard: false, notes: null, hyphen: 0 },
       { ...s, from: c, w: s.w * (1 - part), fresh: false }
     ]
   stream.notes[n] = { ...b, seg: [...b.seg.slice(0, k), ...cut, ...b.seg.slice(k + 1)] }

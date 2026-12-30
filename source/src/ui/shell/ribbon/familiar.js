@@ -48,6 +48,7 @@ export const GROUPS = {
       '|',
       '@color',
       '@highlight',
+      '@textfx',
       '|',
       'fixed_format:lbl',
       M(
@@ -59,6 +60,7 @@ export const GROUPS = {
           '-',
           'format_copy',
           'format_paste',
+          'repeat_last',
           'format_by_type',
           '-',
           'underline_double',

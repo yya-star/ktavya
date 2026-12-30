@@ -1,0 +1,154 @@
+{
+ "correct": {
+  "word": "אמר שלום לכולם",
+  "notInside": "הבנתיים בנתייםה נגמר",
+  "several": "אלא אם כן בא ",
+  "punctuation": "שאל למה? ואמר (תודה) משהו.",
+  "symbols": "© ® ™ f(c) סוף… המשך→",
+  "moreDots": "ועוד…. ",
+  "latin": "The cat and the dog ",
+  "enter": "כלשהו | הבא"
+ },
+ "undo": [
+  "אמר שלום ",
+  "אמר שלומ ",
+  "",
+  "אמר שלום "
+ ],
+ "undoStays": "כמה (c) פעמים ",
+ "marks": {
+  "kept": [
+   [
+    "א ",
+    ""
+   ],
+   [
+    "שלום",
+    "anchor+bold"
+   ],
+   [
+    " ",
+    "bold"
+   ]
+  ],
+  "partAnchor": "שלומ "
+ },
+ "latin": {
+  "off": "THe end. new line ",
+  "on": "Hello The USA end. New line www.a.com "
+ },
+ "dashOff": "ירושלים - עיר 1/2 \"word\" ",
+ "links": [
+  [
+   "www.example.com",
+   "https://www.example.com"
+  ],
+  [
+   "name@example.com",
+   "mailto:name@example.com"
+  ]
+ ],
+ "linkEnter": [
+  [
+   [
+    "https://example.com/a",
+    "https://example.com/a"
+   ]
+  ],
+  "https://example.com/a | "
+ ],
+ "rule": {
+  "line": "<divider:line> | המשך",
+  "double": "<divider:double> | ",
+  "notInText": "א --- | ",
+  "undo": "--- | "
+ },
+ "locked": [
+  true,
+  "שלומ"
+ ],
+ "formats": {
+  "dash": "ירושלים – עיר -5 א-ב ",
+  "bullets": "פתיחה | <bullet_list>",
+  "fractions": "כ־½ או ¼ ו ¾. ו 11/2 וגם 1/25 ",
+  "quotes": "He said “good day” and ‘it’ don’t, והרמב״ם אמר \"שלום\" ",
+  "linkOff": [],
+  "ruleOff": "--- | "
+ },
+ "switchedOff": "שלומ (c) ",
+ "note": [
+  "גוף הטקסטראו שלום וסוף",
+  "גוף הטקסטראו שלומ "
+ ],
+ "overtype": {
+  "keyOff": "ששאבגד",
+  "shown": "הוספה",
+  "on": "דריסה",
+  "replaces": "ששגד",
+  "pastEnd": "א123",
+  "nikud": "שרָא",
+  "note": [
+   [
+    "שת",
+    "anchor"
+   ],
+   [
+    "ר",
+    ""
+   ],
+   [
+    "note:ביאור",
+    ""
+   ],
+   [
+    "גד",
+    ""
+   ]
+  ],
+  "click": "הוספה",
+  "off": "ששאבגד",
+  "hidden": "מוסתר"
+ },
+ "dialog": {
+  "before": 23,
+  "added": [
+   1,
+   true
+  ],
+  "found": [
+   "רמבם"
+  ],
+  "removed": true,
+  "emptyIgnored": true,
+  "used": "כתב הרמב״ם, teh "
+ },
+ "stored": {
+  "added": {
+   "רמבם": "הרמב״ם"
+  },
+  "removed": [
+   "teh"
+  ]
+ },
+ "validPrefs": true,
+ "importText": [
+  true,
+  [
+   [
+    "א",
+    "ב"
+   ],
+   [
+    "ג",
+    "ד"
+   ],
+   [
+    "ה",
+    "ו"
+   ]
+  ]
+ ],
+ "quotesInKey": "נכתב על ידי אדם וכולי ",
+ "reset": true,
+ "file": true
+}
