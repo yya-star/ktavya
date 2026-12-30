@@ -83,6 +83,7 @@ export function drawingInline(node, marks, inNote, c) {
     counts.images = (counts.images || 0) + 1
     // חיתוך, עטיפה, עיגון לראש/תחתית העמוד, כיתוב, ומראה התמונה (pictureprops.js)
     const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+    /** @type {Record<string, any>} */
     const a = { id: newId(), src, width, ...(anchor ? {} : lineAlign(node)) }
     const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
     if (rect)

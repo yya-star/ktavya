@@ -30,7 +30,7 @@ const PARA_LOOK = [
 ]
 export const paragraphLook = paragraph => Object.fromEntries(PARA_LOOK.map(key => [key, paragraph?.attrs[key] ?? null]))
 /** תוכן ריק לתא, בעיצוב הפסקה הראשונה של התא like */
-const blankContent = like => like.type.schema.nodes.paragraph.create({ ...paragraphLook(like.firstChild), id: newId() })
+export const blankContent = like => like.type.schema.nodes.paragraph.create({ ...paragraphLook(like.firstChild), id: newId() })
 
 export class TableGrid {
   /** @param {any} table */
