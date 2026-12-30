@@ -18,6 +18,7 @@ import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
 import { MetadataStep, adoptMeta } from './metastep.js'
 import { isFinal, refusesEdit } from './finaldoc.js'
+import { exactMarkUndo } from './markundo.js'
 import { undoNames } from './undolist.js'
 import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
@@ -57,6 +58,8 @@ import { clipboardProps } from './clipattrs.js'
 import { trackComposePlugin } from './track/compose.js'
 import { tracked } from './track/dispatch.js'
 import { paintDisplay, trackDisplayPlugin } from './track/display.js'
+
+exactMarkUndo()
 
 export class DocumentEditor {
   // רשימת התוספים של כל מצב עורך (חדשה בכל פעם, כי keymap תלוי בהגדרות המקשים)

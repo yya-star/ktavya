@@ -650,27 +650,33 @@ export function setStyle(styleId) {
   remember(() => setStyle(styleId))
   const v = docState.view
   const { state } = v
-  const apply = tr => eachTextblock(state, (node, pos) => styleBlock(tr, node, pos, styleId))
-  const level = /^h[1-4]$/.test(styleId) && +styleId[1]
+  const apply = tr => {
+    let any = false
+    eachTextblock(state, (node, pos) => (any = styleBlock(tr, node, pos, styleId) || any))
+    return any
+  }
+  const { tr } = state,
+    any = apply(tr),
+    level = /^h[1-4]$/.test(styleId) && +styleId[1]
+  if (!any) services.toast('בתא של טבלה, בפריט של רשימה ובדף שער אין כותרות. אפשר לעצב את הטקסט עצמו.')
   // כותרת שאין לה סגנון בקובץ Word: הסגנון נוסף לקובץ, כמו ש־Word עצמו עושה
-  if (docState.meta?.word && level && !wordHeadingStyle(level))
+  else if (docState.meta?.word && level && !wordHeadingStyle(level))
     editDocument((meta, tr) => {
       const id = duplicateStyle(meta, styleId, 'heading ' + level)
       meta.styles.para[id].outline = level - 1
       apply(tr)
     })
-  else {
-    const { tr } = state
-    apply(tr)
-    v.dispatch(tr)
-  }
+  else v.dispatch(tr)
   v.focus()
-  return true
+  return any
 }
-/** פסקה אחת מקבלת סגנון פסקה או כותרת */
+/** פסקה אחת מקבלת סגנון פסקה או כותרת. מחזיר false במקום שאין בו כותרות (תא, פריט ברשימה, דף שער) */
 export function styleBlock(tr, node, pos, styleId) {
   const { type, attrs } = styledBlock(node, styleId)
+  const $pos = tr.doc.resolve(pos)
+  if (!$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) return false
   tr.setNodeMarkup(pos, type, attrs)
+  return true
 }
 /** הפסקה או הכותרת אחרי החלת סגנון @param {import('prosemirror-model').Node} node @param {string} styleId */
 export function styledBlock(node, styleId) {

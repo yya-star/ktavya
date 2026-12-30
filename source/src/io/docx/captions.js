@@ -58,6 +58,9 @@ function asImageCaption(p, above) {
     : { caption }
 }
 
+/** הכיתוב של תמונה שנמחקה במעקב נמחק איתה, ובתמונה עצמה הוא נשאר שלם @param {any} p */
+const unerased = p => p.copy(Fragment.from(p.children.map(c => c.mark(c.marks.filter(m => m.type.name !== 'del')))))
+
 /** פסקת כיתוב שאחרי תמונה (או לפניה, כשהיא צמודה לפסקה הבאה) היא הכיתוב שלה
  * @param {any[]} nodes @param {Set<any>} captions הפסקאות שבסגנון כיתוב
  * @param {(from: string, to: string) => void} moved ההפניות לפסקה עוברות לתמונה */
@@ -65,7 +68,7 @@ export function mergeCaptions(nodes, captions, moved) {
   /** @type {any[]} */
   const out = []
   const join = (image, p, above) => {
-    const found = asImageCaption(p, above)
+    const found = asImageCaption(image.attrs.tc?.del ? unerased(p) : p, above)
     // בייצוא מרושם הכיתוב הוא גם הטקסט החלופי, אלא אם נכתב אחד אחר
     const alt = image.attrs.alt === found.caption ? '' : image.attrs.alt,
       id = image.attrs.id || newId()

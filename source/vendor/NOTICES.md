@@ -63,6 +63,11 @@ GNU General Public License version 2 (GPL-2.0.txt), with the font exception in f
 | rope-sequence | 1.3.4 | MIT |
 | w3c-keyname | 2.2.8 | MIT |
 
+`runtime.js` differs from the packages above in two places, both in pasting a table into a table with merged cells (prosemirror-tables, `copypaste.ts`; checked by `tests/chrome/v393editing.js`):
+
+- `isolateHorizontal`: the second half of a split cell is inserted at `map.positionAt(top, cellLeft, table) + start`. Without the start of the table it lands in earlier text.
+- `insertCells`: the selection after the paste ends at `map.map[(bottom - 1) * map.width + right - 1]`, the cell that covers the last corner, so a pasted merged cell there does not throw.
+
 ## MIT License
 
 ProseMirror packages and associated utilities are by Marijn Haverbeke and contributors. fflate is by Arjun Barrett. Copyright remains with the respective authors.

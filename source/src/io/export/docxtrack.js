@@ -38,14 +38,17 @@ export const trackEnd = (node, rPr) => (node.attrs?.tc ? rPr.replace('<w:rPr>', 
 /** בתוך w:trPr: שורה שנוספה או נמחקה, או שכל הטבלה כזו @param {any} row @param {any} table */
 export const trackRow = (row, table) => signs(row.attrs.tc ? row : table)
 
-/** פסקה של אובייקט אחד: תמונה, מפריד או מעבר @param {any} node @param {string} xml */
+/** ריצות של בלוק שלם: אובייקט, או תמונה עטופה שנכתבת בתוך הפסקה שאחריה @param {any} node @param {string} runs */
+export const trackBlockRuns = (node, runs) =>
+  around('ins', blockChange(node, 'ins'), around('del', blockChange(node, 'del'), runs))
+
+/** הפסקה של תמונה, מפריד או מעבר, וגם פסקת הכיתוב של התמונה @param {any} node @param {string} xml */
 export function trackObject(node, xml) {
   if (!node.attrs.tc) return xml
-  const [, open, props = '', runs] = /^(<w:p>)(<w:pPr>.*?<\/w:pPr>)?(<w:r>.*<\/w:r>)<\/w:p>$/s.exec(xml) || []
-  if (!runs) return xml
-  const inner = props.slice('<w:pPr>'.length, -'</w:pPr>'.length)
-  const inside = around('ins', blockChange(node, 'ins'), around('del', blockChange(node, 'del'), runs))
-  return `${open}<w:pPr>${inner}<w:rPr>${signs(node)}</w:rPr></w:pPr>${inside}</w:p>`
+  return xml.replace(/<w:p>(?:<w:pPr>(.*?)<\/w:pPr>)?(.*?)<\/w:p>/gs, (_, props = '', content) => {
+    const runs = content.replace(RUNS, part => trackBlockRuns(node, part))
+    return `<w:p><w:pPr>${props}<w:rPr>${signs(node)}</w:rPr></w:pPr>${runs}</w:p>`
+  })
 }
 
 const UNMARKED = new Set(['toc', 'index_block', 'bib_block', 'section_break'])

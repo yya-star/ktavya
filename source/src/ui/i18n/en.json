@@ -4908,6 +4908,7 @@
   "השם שלי בשינויים": "My Name in Changes",
   "התקבל שינוי אחד. Ctrl+Z מבטל": "One change accepted. Ctrl+Z undoes this",
   "נדחה שינוי אחד. Ctrl+Z מבטל": "One change rejected. Ctrl+Z undoes this",
+  "בתא של טבלה, בפריט של רשימה ובדף שער אין כותרות. אפשר לעצב את הטקסט עצמו.": "Table cells, list items and title pages have no headings. You can format the text itself.",
   "סרגל צף": "Mini toolbar",
   "סרגל קטן עם כלי העיצוב השכיחים, ליד טקסט שסומן בעכבר ומעל תפריט הלחיצה הימנית.": "A small toolbar with the most used formatting tools, next to text selected with the mouse and above the right-click menu.",
   "פתיחת הקישור": "Open link",

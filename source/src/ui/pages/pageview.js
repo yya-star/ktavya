@@ -319,6 +319,14 @@ export function createPageView(pane) {
     laidDoc: null,
     lastBlock: Infinity
   }
+  // העימוד נמשך כמה פעימות, וההגדרות משתנות במקומן (גם בביטול). הוא עובד על עותק, כדי שלא יראה חצי שינוי.
+  // כל עוד לא השתנה דבר זה אותו עותק
+  let settled = { json: '', meta: null }
+  function settledMeta(meta) {
+    const json = JSON.stringify(meta)
+    if (json !== settled.json) settled = { json, meta: JSON.parse(json) }
+    return settled.meta
+  }
   function sizeShells() {
     sheets.zoom = state.zoom
     for (const shell of wrap.querySelectorAll(':scope > .sheet-shell')) {
@@ -457,7 +465,7 @@ export function createPageView(pane) {
       const output = document.createElement('div')
       // עימוד חלקי – רק עד העמוד שעל המסך. רענון בלחיצה, הדפסה ויישור (force) – תמיד הכל
       const until = force === true ? null : paneUntil(doc)
-      const r = await layoutDocument(doc, meta, measureRoot, output, {
+      const r = await layoutDocument(doc, settledMeta(meta), measureRoot, output, {
         until,
         converge: scopeMode() !== 'all' && (force !== true || userPrefs.prefs.fullPrintLayout === false),
         stale: () => docState.tab !== tab || docState.view.state.doc !== doc,

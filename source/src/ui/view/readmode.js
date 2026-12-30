@@ -40,6 +40,9 @@ async function layout(cols) {
   show(on?.page || 0)
 }
 
+/** חלון, תפריט או הודעה שנפתחו מעל הדפים פועלים כרגיל */
+const above = target => target instanceof Element && !!target.closest('.dlg-back,.menu,.toast')
+
 const TURNS = {
   ArrowLeft: 1,
   ArrowRight: -1,
@@ -52,6 +55,7 @@ const TURNS = {
   Backspace: -1
 }
 function onKey(e) {
+  if (document.querySelector('.dlg-back') || above(e.target)) return
   if (e.key === 'Escape') leaveReading()
   else if (e.key === 'Home') show(0)
   else if (e.key === 'End') show(Infinity)
@@ -67,13 +71,13 @@ function onKey(e) {
 }
 /** לחיצה בחצי השמאלי – לעמוד הבא, ובימני – לקודם */
 function onPointer(e) {
-  if (!on || (e.target instanceof Node && on.bar.contains(e.target))) return
+  if (!on || above(e.target) || (e.target instanceof Node && on.bar.contains(e.target))) return
   e.preventDefault()
   e.stopPropagation()
   if (e.type === 'click' && e.button === 0) turn(e.clientX < innerWidth / 2 ? 1 : -1)
 }
 function onWheel(e) {
-  if (!on || e.ctrlKey) return
+  if (!on || e.ctrlKey || above(e.target)) return
   e.preventDefault()
   if (Math.abs(e.deltaY) < 8 || performance.now() - on.wheel < WHEEL_WAIT) return
   on.wheel = performance.now()

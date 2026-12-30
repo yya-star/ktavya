@@ -23,7 +23,9 @@ export const rulerOn = () => userPrefs.prefs?.ruler === true
 function selectedBlocks(state) {
   const { from, to, $from } = state.selection
   const out = []
-  state.doc.nodesBetween(from, Math.max(to, from + 1), (n, pos) => {
+  // סמן אחרי הבלוק האחרון (תמונה או טבלה בסוף המסמך) – אין אחריו כלום
+  const end = Math.min(Math.max(to, from + 1), state.doc.content.size)
+  state.doc.nodesBetween(from, end, (n, pos) => {
     if (n.isTextblock) {
       if (INDENT_TYPES.has(n.type.name)) out.push({ node: n, pos })
       return false

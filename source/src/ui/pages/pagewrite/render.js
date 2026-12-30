@@ -353,7 +353,8 @@ export class PWRender {
           )
         const kind = cin ? 'cin' : page.brk.row ? 'row' : page.brk.kind === 'endpage' ? 'block' : page.brk.kind
         decos.push(
-          Decoration.widget(page.brk.pos, () => this.wrap(page.uid, kind, page.brk.pos), {
+          // המקום מהעורך: הטבלה יכולה להיבנות מחדש אחרי ששינוי לפניה הזיז אותה
+          Decoration.widget(page.brk.pos, (_, at) => this.wrap(page.uid, kind, at()), {
             ...spec(page, -1),
             key:
               'pw' +

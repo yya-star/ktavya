@@ -38,6 +38,7 @@ export function moveBlock(dir) {
       limit = wordCommandLimit(id, docState)
     return limit ? stop(limit) : commands.get(id).run()
   }
+  if (first >= parent.childCount) return true // סמן אחרי הבלוק האחרון
   const other = dir < 0 ? first - 1 : last + 1
   if (other < 0 || other >= parent.childCount) return true
   const offset = i => {

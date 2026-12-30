@@ -38,7 +38,7 @@ export function refusesEdit(tr) {
 }
 
 const EDIT_GROUPS = new Set(
-  'תווים,פסקה,גופן,סגנונות,כותרות,עיצוב תורני,רשימות,הוספה,ליטוש,עימוד,עיצוב,הפניות,טבלה,תמונה,סימן מים,רקע העמוד,מספרי שורות'.split(
+  'תווים,פסקה,גופן,סגנונות,כותרות,עיצוב תורני,רשימות,הוספה,ליטוש,עימוד,עיצוב,הפניות,טבלה,תמונה,סימן מים,רקע העמוד,מספרי שורות,פריסה,כותרות העמוד,מספר עמוד'.split(
     ','
   )
 )
@@ -48,9 +48,16 @@ const READ_ONLY = new Set([
   'format_copy',
   'check_page_objects',
   'table_gridlines',
-  'image_save'
+  'image_save',
+  // תבניות עימוד: נשמרות מחוץ למסמך
+  'layout_save_mine',
+  'layout_wizard',
+  'layout_maker',
+  'layout_import_mine'
 ])
-const ALSO = /^(comment_(add|reply|done|delete)|lang_)/ // פקודות עריכה בקבוצה "סקירה"
+// פקודות עריכה בקבוצות "סקירה", "הערות" ו"ביאורים"
+const ALSO =
+  /^(comment_(add|reply|done|delete)|lang_|notes_(form|to_)|brackets_to_notes|footnote_dialog|side_heading|note_(nested|mark|delete)$)/
 /** פקודת עריכה במסמך סופי: הודעה מיד, ולא אחרי שממלאים את החלון שלה @param {{ id: string, group: string }} command */
 export function finalBlocks({ id, group }) {
   if (!isFinal()) return false

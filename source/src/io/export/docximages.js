@@ -4,6 +4,7 @@ import { X } from './xmlesc.js'
 import { docPr, pictureXml } from './docxpicture.js'
 import { describe } from '../../editor/picturefx.js'
 import { pngOf } from './pictureraster.js'
+import { trackBlockRuns } from './docxtrack.js'
 
 function imgSize(bytes, type) {
   try {
@@ -97,7 +98,8 @@ export function wordImages(pg, textRun, existing, captionOf) {
     }
     if (a.wrap === 'around') {
       const h = a.align === 'left' ? 'left' : 'right'
-      floatRun += `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${pic}</wp:anchor></w:drawing></w:r>`
+      const float = `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${pic}</wp:anchor></w:drawing></w:r>`
+      floatRun += trackBlockRuns(n, float)
       if (existing) return withCaption('<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>')
       if (a.cap) caps[label] = a.cap
       return ''

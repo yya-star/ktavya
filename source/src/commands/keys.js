@@ -144,7 +144,11 @@ export function runCommand(id) {
     return false
   }
   try {
-    const result = tracked(c, () => c.run())
+    const result = tracked(
+      c,
+      () => c.run(),
+      () => runCommand(id)
+    )
     // Preserve the synchronous keyboard contract. Lazy dialogs can still fail later.
     if (result && typeof result.then === 'function') Promise.resolve(result).catch(failed)
     events.emit('selection')

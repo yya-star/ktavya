@@ -167,7 +167,11 @@ export class TextScanner {
       if (done.has(pos)) continue
       if (atStart && !TextScanner.isParaStart(state.doc, h.from)) continue
       done.add(pos)
-      const node = state.doc.nodeAt(pos)
+      const node = state.doc.nodeAt(pos),
+        index = $p.index(depth - 1)
+      // בתא של טבלה, בפריט של רשימה ובדף שער אין כותרות
+      if (style.kind === 'heading' && !$p.node(depth - 1).canReplaceWith(index, index + 1, schema.nodes.heading))
+        continue
       if (style.kind === 'heading')
         tr.setNodeMarkup(pos, schema.nodes.heading, {
           ...TextScanner.pick(node.attrs, schema.nodes.heading),
