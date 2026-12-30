@@ -2,15 +2,9 @@
 import { stop } from '../ui/dialogs/actionForm.js'
 import { V, def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
-import { columnWidths, allWidths } from '../doc/tablewidths.js'
-import { setWidths } from '../editor/tablewidth.js'
-
-function tableAt(state) {
-  const { $from: f } = state.selection
-  for (let d = f.depth; d > 0; d--)
-    if (f.node(d).type.spec.tableRole === 'table') return { node: f.node(d), pos: f.before(d) }
-  return null
-}
+import { cleanEdges, SIDES } from '../doc/tableedges.js'
+import { readLook } from '../doc/tablelooks.js'
+import { inTable, tableAt } from './tablecontext.js'
 
 /** התאים שבבחירה (בחירת תאים, או התא שבו הסמן) */
 export function selectedCells(state) {
@@ -47,6 +41,9 @@ function setCells(key, value) {
   return tr.docChanged ? commit(v, tr) : true
 }
 
+/** הרקע של תא שבחרו לו "ללא". סגנון הטבלה צובע תאים, ולכן שם צריך לכתוב שהתא שקוף */
+export const noFill = table => (readLook(table.attrs.look) ? 'transparent' : null)
+
 export const TABLE_BORDERS = [
   ['all', 'כל הגבולות', '▦'],
   ['outer', 'גבולות חיצוניים', '□'],
@@ -54,8 +51,21 @@ export const TABLE_BORDERS = [
   ['horiz', 'קווים לרוחב בלבד', '☰'],
   ['none', 'בלי גבולות', '⬚']
 ]
-for (const [k, n, icon] of TABLE_BORDERS)
-  def('table_borders_' + k, 'טבלה: ' + n, 'טבלה', () => setTable('borders', k === 'all' ? null : k), { icon })
+// צורת הגבולות של כל הטבלה. היא באה במקום קווים שנקבעו לתאים (tableborders.js) ובמקום הקווים של סגנון הטבלה
+const shapeBorders = kind =>
+  inTable((v, { node, pos, grid, start }) => {
+    const { tr } = v.state,
+      borders = kind === 'all' && !readLook(node.attrs.look) ? null : kind
+    if (node.attrs.borders !== borders) tr.setNodeMarkup(pos, null, { ...node.attrs, borders })
+    for (const { node: cell, pos: at } of grid.cells) {
+      const { edges } = cell.attrs
+      if (!edges || !SIDES.some(side => edges[side])) continue
+      const cross = cleanEdges({ down: edges.down, up: edges.up })
+      tr.setNodeMarkup(start + at, null, { ...cell.attrs, edges: cross })
+    }
+    return tr.docChanged ? commit(v, tr) : true
+  })
+for (const [k, n, icon] of TABLE_BORDERS) def('table_borders_' + k, 'כל הטבלה: ' + n, 'טבלה', shapeBorders(k), { icon })
 
 for (const [k, n, icon] of [
   ['top', 'למעלה', '⤒'],
@@ -70,28 +80,3 @@ for (const [k, n, icon] of [
   ['end', 'לשמאל', '⇤']
 ])
   def('table_align_' + k, 'יישור הטבלה ' + n, 'טבלה', () => setTable('align', k === 'start' ? null : k), { icon })
-
-// פיזור עמודות שווה: אותו רוחב כולל (או הרוחב שהטבלה תופסת עכשיו), מחולק שווה
-def(
-  'table_even',
-  'פיזור עמודות',
-  'טבלה',
-  () => {
-    const v = V()
-    if (!canWrite(v)) return false
-    const t = tableAt(v.state)
-    if (!t) return stop('יש להציב את הסמן בטבלה.')
-    const widths = columnWidths(t.node)
-    const dom = v.nodeDOM(t.pos)
-    const table = dom?.matches?.('table') ? dom : dom?.querySelector?.('table')
-    const total = allWidths(widths) ? widths.reduce((a, b) => a + b, 0) : table?.getBoundingClientRect().width
-    if (!total) return true
-    const even = total / widths.length
-    return setWidths(
-      v,
-      t.pos,
-      widths.map(() => even)
-    )
-  },
-  { icon: '⇹', desc: 'כל העמודות באותו רוחב' }
-)

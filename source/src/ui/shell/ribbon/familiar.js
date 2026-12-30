@@ -1,6 +1,7 @@
 // הסידור המוכר (familiarUi): הלשוניות, "בית" ו"הפניות" כמו ב־Word, והכלים שמיוחדים לרושם בשלוש לשוניות משלהם.
 // נבנה על הסידור הקבוע (places.js): אותם מזהים של קבוצות ותפריטים, כך שעריכה אישית נשמרת בכל הסידורים.
 import { TORANI_ICONS } from './toraniicons.js'
+import { TABLE_GROUPS, TABLE_LAYOUT } from './tablegroups.js'
 
 const M = (menu, icon, items, mid) => ({ menu, icon, items, big: false, named: true, mid })
 
@@ -22,6 +23,7 @@ export const TAB_ORDER = [
 export const TAB_NAMES = { notes: 'הערות', torah: 'עיצוב תורני', layout: 'עימוד הספר' }
 
 export const GROUPS = {
+  ...TABLE_GROUPS,
   h_clip: { items: ['paste:big', 'cut:lbl', 'copy:lbl', 'format_painter:lbl'] },
   // חלון הגופן נפתח מהחץ שבפינת הקבוצה, כמו ב־Word, וגם מהתפריט
   h_font: {
@@ -278,6 +280,7 @@ export const NEW_GROUPS = {
       ]
     }
   ],
+  insert: TABLE_LAYOUT,
   notes: [
     {
       id: 'n_br',

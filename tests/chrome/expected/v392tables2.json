@@ -1,0 +1,247 @@
+{
+ "panel": [
+  "i_tmain",
+  "i_tlay",
+  "i_tmerge",
+  "i_tsize",
+  "i_talign",
+  "i_tdata"
+ ],
+ "contents": {
+  "fit": "contents",
+  "narrow": true,
+  "longer": true
+ },
+ "growsWithText": true,
+ "fixed": {
+  "fit": null,
+  "same": true,
+  "set": true
+ },
+ "window": {
+  "fit": "window",
+  "full": true,
+  "ratio": true
+ },
+ "active": [
+  false,
+  true,
+  false
+ ],
+ "width": {
+  "shown": true,
+  "fit": null
+ },
+ "height": {
+  "attrs": [
+   null,
+   19,
+   19
+  ],
+  "shown": [
+   false,
+   true,
+   true
+  ]
+ },
+ "boxes": [
+  "1.9",
+  "7.73"
+ ],
+ "heightUndo": [
+  null,
+  null,
+  null
+ ],
+ "heightOff": [
+  null,
+  null,
+  null
+ ],
+ "evenPart": [
+  true,
+  true
+ ],
+ "evenAll": [
+  true,
+  true
+ ],
+ "evenRows": true,
+ "rowCursor": true,
+ "rowGuide": true,
+ "dragged": [
+  true,
+  null
+ ],
+ "exact": [
+  10,
+  20
+ ],
+ "grows": true,
+ "exactClips": "clip",
+ "page_lines": {
+  "rows": [
+   10,
+   20
+  ],
+  "widths": [
+   true,
+   true
+  ],
+  "centered": true,
+  "contents": true
+ },
+ "page_book": {
+  "rows": [
+   10,
+   20
+  ],
+  "widths": [
+   true,
+   true
+  ],
+  "centered": true,
+  "contents": true
+ },
+ "cut_lines": {
+  "parts": true,
+  "same": true,
+  "heads": true,
+  "rows": 71
+ },
+ "cut_book": {
+  "parts": true,
+  "same": true,
+  "heads": true,
+  "rows": 71
+ },
+ "keepRows": {
+  "pages": 3,
+  "broken": false,
+  "all": true
+ },
+ "breakRows": {
+  "pages": 3,
+  "broken": true,
+  "all": true
+ },
+ "reopened": true,
+ "attrs": [
+  [
+   null,
+   "center"
+  ],
+  [
+   10,
+   "exact",
+   false
+  ],
+  [
+   20,
+   null,
+   false
+  ],
+  [
+   5,
+   null,
+   true
+  ],
+  [
+   "contents",
+   null
+  ],
+  [
+   null,
+   null,
+   false
+  ],
+  [
+   null,
+   null,
+   false
+  ]
+ ],
+ "slim": [
+  [
+   "borders",
+   "align"
+  ],
+  false
+ ],
+ "xml": {
+  "heights": [
+   "<w:trHeight w:val=\"567\" w:hRule=\"exact\"/>",
+   "<w:trHeight w:val=\"1134\" w:hRule=\"atLeast\"/>",
+   "<w:trHeight w:val=\"283\" w:hRule=\"atLeast\"/>"
+  ],
+  "cantSplit": 4,
+  "layout": [
+   "<w:tblLayout w:type=\"fixed\"/>",
+   "<w:tblLayout w:type=\"autofit\"/>"
+  ],
+  "width": [
+   "<w:tblW w:w=\"4500\" w:type=\"dxa\"/>",
+   "<w:tblW w:w=\"0\" w:type=\"auto\"/>"
+  ]
+ },
+ "docxAttrs": "same",
+ "docxWidths": [
+  [
+   [
+    150
+   ],
+   [
+    150
+   ]
+  ],
+  [
+   null,
+   null
+  ]
+ ],
+ "docxWindow": [
+  [
+   [
+    "window",
+    null
+   ],
+   [
+    null,
+    null
+   ]
+  ],
+  [
+   [
+    [
+     100
+    ],
+    [
+     300
+    ]
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ ],
+ "docxMerged": [
+  [
+   "גבוה 1×2",
+   "ב 1×1"
+  ],
+  [
+   "ג 1×1"
+  ],
+  [
+   "רחב 2×1"
+  ]
+ ],
+ "html": [
+  "table-layout: fixed; width: 300px; max-width: 100%;",
+  "table-layout: auto; width: auto; max-width: 100%;"
+ ],
+ "htmlRow": "20mm",
+ "pasted": true
+}

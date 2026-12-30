@@ -1,7 +1,7 @@
 // Tab בטבלה כמו ב־Word: Tab עובר לתא הבא ובוחר את התוכן שלו, Shift+Tab – לתא הקודם, ו־Tab בתא האחרון מוסיף שורה.
 // מחוץ לטבלה Tab ממשיך לטפל כרגיל (תחנות טאב, רשימות).
 import { Plugin, TextSelection } from 'prosemirror-state'
-import { addRowAfter } from 'prosemirror-tables'
+import { TableGrid } from '../doc/tablegrid.js'
 
 /** עומק הטבלה שבה נמצא המיקום, או 0 */
 function tableDepth($pos) {
@@ -39,10 +39,13 @@ export function moveCell(view, dir) {
     view.dispatch(state.tr.setSelection(selectCell(state, cells[next])).scrollIntoView())
     return true
   }
-  // Tab בתא האחרון: שורה חדשה, והסמן בתא הראשון שלה
-  let added = null
-  addRowAfter(state, tr => (added = tr))
-  if (!added) return true
+  // Tab בתא האחרון: שורה חדשה בעיצוב של האחרונה, והסמן בתא הראשון שלה
+  const grid = new TableGrid(state.doc.nodeAt(tablePos)),
+    { height } = grid,
+    end = tablePos + grid.table.nodeSize - 1
+  grid.insertRows(height, 1, height - 1)
+  const rows = grid.build().table.content.cutByIndex(height - 1, height + 1),
+    added = state.tr.replaceWith(end - grid.table.lastChild.nodeSize, end, rows)
   const after = cellPositions(added.doc, tablePos)
   const first = after[cells.length]
   added.setSelection(TextSelection.create(added.doc, first + 2))

@@ -3,7 +3,7 @@
 import { docState } from '../ctx/doc.js'
 import { stop } from '../ui/dialogs/actionForm.js'
 import { wordCommandLimit } from './availability.js'
-import { def } from './registry.js'
+import { commands, def } from './registry.js'
 
 /** ההורה שהילדים שלו זזים: הטבלה, הרשימה או החיבור, עם טווח הילדים שבבחירה */
 function movable(state) {
@@ -28,16 +28,15 @@ function rangeAt($from, $to, d) {
     last--
   return { first, last }
 }
-const crossesRows = table => table.content.content.some(row => row.content.content.some(cell => cell.attrs.rowspan > 1))
 
 export function moveBlock(dir) {
   const view = docState.view,
     { state } = view,
     { parent, start, first, last, table } = movable(state)
   if (table) {
-    const limit = wordCommandLimit('table_row', docState)
-    if (limit) return stop(limit)
-    if (crossesRows(parent)) return stop('בטבלה עם תאים ממוזגים לגובה אי אפשר להעביר שורות.')
+    const id = dir < 0 ? 'table_move_up' : 'table_move_down',
+      limit = wordCommandLimit(id, docState)
+    return limit ? stop(limit) : commands.get(id).run()
   }
   const other = dir < 0 ? first - 1 : last + 1
   if (other < 0 || other >= parent.childCount) return true

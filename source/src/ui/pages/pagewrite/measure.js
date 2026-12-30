@@ -1,5 +1,6 @@
 // שיטות של PageWrite (דפי הכתיבה), לפי נושא. המחלקה עצמה ב־pagewrite.js מצרפת את כל החלקים (composeParts).
 // מדידה וחלוקה לעמודים: שורות, גבהים, פיצול ביאורים.
+import { joinedRows } from '../../../doc/tablegrid.js'
 import { schema } from '../../../doc/schema.js'
 import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
@@ -99,7 +100,8 @@ export class PWMeasure {
   // info – הטורים: טבלה שעומדת בטור לא נחתכת (coltables.js)
   leaves(doc, rows = false, info = null) {
     const out = []
-    const visit = (node, pos, blockPos, depth) => {
+    // joined – שורה שתא ממוזג מחבר לשורה שמעליה
+    const visit = (node, pos, blockPos, depth, joined = false) => {
       const name = node.type.name,
         role = node.type.spec.tableRole
       if (
@@ -122,6 +124,7 @@ export class PWMeasure {
           text: node.isTextblock,
           heading: name === 'heading',
           row: role === 'row',
+          joined,
           parity: start === 'odd' || start === 'even' ? start : null,
           keepLines: top ? headingKeepLines(docState.meta, node) : 0,
           forceBefore: name === 'title_page' || !!node.attrs.breakBefore || !!start,
@@ -135,9 +138,10 @@ export class PWMeasure {
         return
       }
       let first = true
-      node.forEach((child, off) => {
+      const joins = role === 'table' ? joinedRows(node) : null
+      node.forEach((child, off, i) => {
         const cp = pos + 1 + off
-        visit(child, cp, first ? blockPos : cp, depth + 1)
+        visit(child, cp, first ? blockPos : cp, depth + 1, !!joins?.has(i))
         first = false
       })
     }
@@ -468,6 +472,15 @@ export class PWMeasure {
         i = last.i
         notesAcc.restore(last.snap)
         endY = last.endY
+      }
+      // שורות שתא ממוזג מחבר ביניהן עוברות יחד, אלא אם הן פותחות את העמוד
+      let group = i
+      while (group > 0 && leaves[group].joined) group--
+      const at = group < i ? hist.findIndex(h => h.i === group) : -1
+      if (at > 0) {
+        i = group
+        notesAcc.restore(hist[at].snap)
+        endY = hist[at].endY
       }
       blockBreak(i)
       break

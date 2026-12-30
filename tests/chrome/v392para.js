@@ -170,7 +170,8 @@ o.cells = [row().child(0).attrs.background, !!row().child(1).attrs.background, r
 runCommand('para_shade_clear')
 o.cellsClear = row().child(1).attrs.background
 runCommand('para_border_none')
-o.tableBorders = v.state.doc.child(1).attrs.borders
+const lines = v.state.doc.child(1).child(0).lastChild.attrs.edges
+o.cellBorders = [v.state.doc.child(1).attrs.borders, lines]
 measure.remove()
 out.remove()
 return o

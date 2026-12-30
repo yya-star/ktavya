@@ -42,15 +42,16 @@ function tableDetails(node, pos, depth) {
       'שורה ' + here + ' מתוך ' + rows,
       action('table_row_before', 'שורה מעל'),
       action('table_row', 'שורה מתחת'),
-      action('table_col_before', 'עמודה לפני'),
-      action('table_col', 'עמודה אחרי')
+      action('table_col_before', 'עמודה מימין'),
+      action('table_col', 'עמודה משמאל')
     ),
     section(
       heads ? 'שורות כותרת חוזרות · ' + heads : 'כותרות חוזרות',
       action('table_header', heads ? 'ביטול הכותרות' : 'שורה ראשונה', !!heads),
       action('table_header_through', 'עד שורה ' + here)
     ),
-    section('תאים', action('table_fill'), action('table_merge', 'מיזוג'), action('table_split', 'פיצול'))
+    section('תאים', action('table_fill'), action('table_merge', 'מיזוג'), action('table_split', 'פיצול')),
+    section('מידות', action('table_props', 'מאפייני טבלה'))
   ]
 }
 function imageDetails(node) {

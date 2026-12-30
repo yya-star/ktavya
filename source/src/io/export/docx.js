@@ -2,6 +2,7 @@
 import { wordRuns } from './docxRuns.js'
 import { noteSide } from '../../doc/notelook.js'
 import { writeTable } from './docxtable.js'
+import { lookStyles } from './docxtablelook.js'
 // ייצוא DOCX (exportDOCX ומאפייני ריצה): גוף המסמך – ריצות, פסקאות, בלוקים, מקטעים, הערות שוליים/סיום.
 import { dividerText, NEW_LOOKS } from '../../doc/dividers.js'
 import { leadOf, leadRange, leadLook, styleOf } from '../../editor/plugins.js'
@@ -306,7 +307,7 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return out + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
     }
-    if (t === 'table') return writeTable(n, block)
+    if (t === 'table') return writeTable(n, block, null, true)
     return ''
   }
   // תמונות: מוטמעות בקובץ (רק תמונות מקומיות מסוג data:)
@@ -473,7 +474,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   enXml += '</w:endnotes>'
   refs.setPart('document')
-  const stylesXml = wordStyles(meta, { NS, mf, modeOf, sysKey })
+  const stylesXml = wordStyles(meta, { NS, mf, modeOf, sysKey, tables: lookStyles(doc) })
   return packDocx(meta, opts, {
     NS,
     documentXml,

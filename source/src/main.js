@@ -8,7 +8,7 @@ import { initDisk, disk } from './io/disk.js'
 import { switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
-import { handleKey, installPageBackdrop } from './commands.js'
+import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
 import { installLineBox } from './editor/linebox.js'
 import { installTypography } from './layout/typography.js'
 import { installMarks } from './editor/marksview.js'
@@ -382,6 +382,7 @@ class KtavYadApp {
     syncVisualFlags(document.body, app.prefs)
     syncWording(app.prefs.uiLang)
     document.body.classList.remove('theme-dark', 'theme-sepia')
+    showGridlines()
     if (app.prefs.theme === 'dark') document.body.classList.add('theme-dark')
     if (app.prefs.theme === 'sepia') document.body.classList.add('theme-sepia')
     document.body.classList.toggle('show-marks', !!app.prefs.showMarks)

@@ -13,6 +13,8 @@ import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { late } from './lateattrs.js'
+import { FITS, parseRow, rowDOM } from './tablesize.js'
+import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
@@ -148,42 +150,25 @@ function parseBlockAttrs(dom) {
 const tn = tableNodes({
   tableGroup: 'block',
   cellContent: 'paragraph+',
-  cellAttributes: {
-    background: {
-      default: null,
-      getFromDOM(dom) {
-        return hexColor(dom.style.backgroundColor) || null
-      },
-      setDOMAttr(value, attrs) {
-        if (value) attrs.style = (attrs.style || '') + `background-color: ${value};`
-      }
-    },
-    // יישור אנכי בתא: top / middle / bottom (null – למעלה)
-    valign: {
-      default: null,
-      getFromDOM(dom) {
-        const v = dom.style.verticalAlign
-        return v === 'middle' || v === 'bottom' ? v : null
-      },
-      setDOMAttr(value, attrs) {
-        if (value) attrs.style = (attrs.style || '') + `vertical-align: ${value};`
-      }
-    }
-  }
+  cellAttributes
 })
-// גבולות הטבלה (all / outer / inner / horiz / none; null – כל הגבולות, או כמו בקובץ Word שיובא)
-// ויישור הטבלה בעמוד (start / center / end; משמעותי כשהטבלה צרה מהעמוד)
-const TABLE_LOOK = ['borders', 'align']
 tn.table = {
   ...tn.table,
-  attrs: Object.fromEntries(TABLE_LOOK.map(k => [k, { default: null }])),
+  attrs: { ...TABLE_ATTRS, ...late('table', { fit: { default: null } }) },
   parseDOM: [
     {
       tag: 'table',
-      getAttrs: d => Object.fromEntries(TABLE_LOOK.map(k => [k, d.getAttribute('data-' + k) || null]))
+      getAttrs: d => ({ ...parseTableLook(d), fit: FITS.includes(d.dataset.fit) ? d.dataset.fit : null })
     }
   ],
-  toDOM: node => ['table', Object.fromEntries(TABLE_LOOK.map(k => ['data-' + k, node.attrs[k]])), ['tbody', 0]]
+  toDOM: node => ['table', { ...tableLookDOM(node.attrs), 'data-fit': node.attrs.fit }, ['tbody', 0]]
+}
+// גובה השורה והאם היא יכולה להימשך לעמוד הבא (doc/tablesize.js)
+tn.table_row = {
+  ...tn.table_row,
+  attrs: late('table_row', { height: { default: null }, rule: { default: null }, split: { default: false } }),
+  parseDOM: [{ tag: 'tr', getAttrs: parseRow }],
+  toDOM: node => /** @type {[string, ...any[]]} */ (['tr', rowDOM(node.attrs), 0])
 }
 
 export const schema = new Schema({

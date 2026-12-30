@@ -104,7 +104,9 @@ export function dialog({ title, body, buttons = [], size = '', onClose, focus, b
   setTimeout(() => {
     if (!box.isConnected) return
     const want = typeof focus === 'function' ? focus() : focus
-    ;(want || box.querySelector('input,select,textarea,button.pri') || box.querySelector('button'))?.focus()
+    // בקבוצת בחירה המיקוד הוא באפשרות שנבחרה, ולא בראשונה
+    const first = 'input:not([type=radio]:not(:checked)),select,textarea,button.pri'
+    ;(want || box.querySelector(first) || box.querySelector('button'))?.focus()
   }, 30)
   return { close, box, body: b }
 }

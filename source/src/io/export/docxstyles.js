@@ -4,8 +4,8 @@ import { X } from './xmlesc.js'
 import { textStylesXml } from './docxtextstyles.js'
 import { lookRunProps, styleSpacing } from './docxlook.js'
 
-// NS – מרחבי השמות של המסמך; mf – מיפוי גופנים; modeOf / sysKey – מ־docx.js
-export function wordStyles(meta, { NS, mf, modeOf, sysKey }) {
+// NS – מרחבי השמות של המסמך; mf – מיפוי גופנים; modeOf / sysKey – מ־docx.js; tables – סגנונות הטבלאות שבמסמך
+export function wordStyles(meta, { NS, mf, modeOf, sysKey, tables = '' }) {
   const P = meta.styles.para
   const body0 = P.body
   const H = meta.styles.heading
@@ -17,7 +17,7 @@ export function wordStyles(meta, { NS, mf, modeOf, sysKey }) {
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${X(mf(body0.font))}" w:hAnsi="${X(mf(body0.font))}" w:cs="${X(mf(body0.font))}"/><w:sz w:val="${body0.size * 2}"/><w:szCs w:val="${body0.size * 2}"/><w:rtl/><w:lang w:bidi="he-IL"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:widowControl/><w:bidi/><w:jc w:val="both"/></w:pPr></w:style>
 ${[1, 2, 3, 4].map(l => `<w:style w:type="paragraph" w:styleId="Heading${l}"><w:name w:val="heading ${l}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>${startsPage(l) ? '<w:pageBreakBefore/>' : ''}${styleSpacing(H[l])}<w:jc w:val="${H[l].align === 'right' ? 'start' : 'center'}"/><w:outlineLvl w:val="${l - 1}"/></w:pPr><w:rPr><w:rFonts w:ascii="${X(mf(H[l].font))}" w:hAnsi="${X(mf(H[l].font))}" w:cs="${X(mf(H[l].font))}"/>${lookRunProps(H[l], true, `<w:sz w:val="${H[l].size * 2}"/><w:szCs w:val="${H[l].size * 2}"/>`)}</w:rPr></w:style>`).join('')}
-${sysStyles()}${textStylesXml(meta, mf)}
+${sysStyles()}${textStylesXml(meta, mf)}${tables}
 <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="200"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>

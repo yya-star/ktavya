@@ -36,6 +36,17 @@ function lineChoices(main, underline) {
   ]
 }
 
+// כמו תפריט "טבלה" ב־Word
+const tableChoices = () => [
+  commandMenuItem('table_choose', { label: 'הוספת טבלה…' }),
+  commandMenuItem('text_to_table'),
+  '-',
+  { label: 'טבלאות מהירות', cls: 'mhead' },
+  ...['table_quick_list', 'table_quick_week', 'table_quick_month'].map(id =>
+    commandMenuItem(id, { label: commands.get(id)?.short })
+  )
+]
+
 export function officeButton(node, item, group) {
   if (!node.matches('button[data-cmd]')) return node
   if (group === 'h_clip' && node.dataset.cmd === 'paste')
@@ -50,6 +61,7 @@ export function officeButton(node, item, group) {
     if (!ids.length) return node
     return splitButton(node, 'אפשרויות העתקת עיצוב', () => ids.map(id => commandMenuItem(id)).filter(Boolean))
   }
+  if (node.dataset.cmd === 'table_choose') return splitButton(node, 'עוד דרכים להוסיף טבלה', tableChoices)
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {
     const underline = item === 'mark_underline'

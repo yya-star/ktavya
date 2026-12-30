@@ -85,7 +85,16 @@ export const WORD_OFF = new Set([
   'mark_rashi',
   'mark_inline_note',
   'export_docx',
-  'image_wrap'
+  'image_wrap',
+  'table_delcells',
+  'table_styles',
+  'table_look_clear',
+  'table_opt_header',
+  'table_opt_total',
+  'table_opt_rows',
+  'table_opt_first',
+  'table_opt_last',
+  'table_opt_cols'
 ])
 export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word

@@ -1,8 +1,10 @@
-// רוחב עמודות בעורך: מציג את colwidth של התאים, ומאפשר לגרור את קו העמודה (כמו ב־Word – קו מנחה בזמן הגרירה,
+// הטבלה בעורך: מציג את העיצוב של התאים ואת הרוחב שלהם (doc/tablesize.js), ומאפשר לגרור את קו העמודה (כמו ב־Word – קו מנחה בזמן הגרירה,
 // והרוחב נקבע בשחרור). בגרירה הראשונה כל העמודות מקבלות את הרוחב שהן תופסות עכשיו, כדי שהטבלה לא תשנה צורה.
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
-import { columnWidths, allWidths, cellColumns } from '../doc/tablewidths.js'
+import { allWidths } from '../doc/tablewidths.js'
+import { tableStyles } from '../doc/tablesize.js'
+import { TableGrid } from '../doc/tablegrid.js'
 import { el } from '../util.js'
 
 const EDGE = 4
@@ -12,38 +14,35 @@ function decorations(doc) {
   const decos = []
   doc.descendants((node, pos) => {
     if (node.type.spec.tableRole !== 'table') return true
-    const widths = columnWidths(node)
-    if (!widths.some(w => w > 0)) return false
-    if (allWidths(widths)) {
-      const total = widths.reduce((a, b) => a + b, 0)
-      decos.push(Decoration.node(pos, pos + node.nodeSize, { style: `table-layout: fixed; width: ${total}px` }))
-    }
-    node.forEach((row, rowOffset) => {
-      const cols = cellColumns(row)
-      row.forEach((cell, cellOffset, i) => {
-        const span = Math.max(1, cell.attrs.colspan || 1)
-        const own = widths.slice(cols[i], cols[i] + span)
-        if (!own.every(w => w > 0)) return
-        const at = pos + 1 + rowOffset + 1 + cellOffset
-        decos.push(Decoration.node(at, at + cell.nodeSize, { style: `width: ${own.reduce((a, b) => a + b, 0)}px` }))
-      })
-    })
+    const { table, rows } = tableStyles(node)
+    if (table) decos.push(Decoration.node(pos, pos + node.nodeSize, { style: table }))
+    if (rows)
+      node.forEach((row, rowOffset, r) =>
+        row.forEach((cell, offset, i) => {
+          const from = pos + 2 + rowOffset + offset
+          if (rows[r][i]) decos.push(Decoration.node(from, from + cell.nodeSize, { style: rows[r][i] }))
+        })
+      )
     return false
   })
   return DecorationSet.create(doc, decos)
 }
+
+/** האם העמודה הראשונה בטבלה היא הימנית @param {Element} cell */
+export const isRtl = cell => getComputedStyle(cell.closest('table')).direction === 'rtl'
 
 /** התא שקו הסוף שלו (בכיוון הטבלה) נמצא ליד העכבר */
 function edgeCell(view, e) {
   const cell = e.target instanceof Element ? e.target.closest('td, th') : null
   if (!cell || !view.dom.contains(cell)) return null
   const r = cell.getBoundingClientRect()
-  const rtl = getComputedStyle(cell).direction === 'rtl'
+  const rtl = isRtl(cell)
   const edge = rtl ? r.left : r.right
   return Math.abs(e.clientX - edge) <= EDGE ? { cell, rtl } : null
 }
 
-function cellPos(view, dom) {
+/** המקומות במסמך של התא שב־DOM, של השורה ושל הטבלה */
+export function cellPlace(view, dom) {
   const $p = view.state.doc.resolve(view.posAtDOM(dom, 0))
   for (let d = $p.depth; d > 0; d--) {
     const role = $p.node(d).type.spec.tableRole
@@ -54,33 +53,13 @@ function cellPos(view, dom) {
 }
 
 function startDrag(view, hit, e) {
-  const where = cellPos(view, hit.cell)
+  const where = cellPlace(view, hit.cell)
   if (!where) return false
-  const { doc } = view.state
-  const table = doc.nodeAt(where.table)
-  const row = doc.nodeAt(where.row)
-  const index = (() => {
-    let i = 0,
-      found = -1
-    row.forEach((c, offset) => {
-      if (where.row + 1 + offset === where.cell) found = i
-      i++
-    })
-    return found
-  })()
-  const cols = cellColumns(row)
-  const span = Math.max(1, row.child(index).attrs.colspan || 1)
-  const column = cols[index] + span - 1
-  // הרוחב הנוכחי של כל עמודה – לפי התאים בשורה הזו בעורך
-  const dom = hit.cell.parentElement
-  const now = []
-  ;[...dom.children].forEach((td, i) => {
-    const s = Math.max(1, row.child(i)?.attrs.colspan || 1)
-    const w = td.getBoundingClientRect().width / s
-    for (let k = 0; k < s; k++) now[cols[i] + k] = Math.round(w)
-  })
-  const known = columnWidths(table)
-  const widths = now.map((w, i) => known[i] || w)
+  const grid = new TableGrid(view.state.doc.nodeAt(where.table))
+  const cell = grid.cellAt(where.cell - where.table - 1)
+  if (!cell) return false
+  const column = cell.col + cell.colspan - 1
+  const widths = shownWidths(view, where.table)
   const guide = el('div', { class: 'col-resize-guide' })
   const tableRect = hit.cell.closest('table').getBoundingClientRect()
   Object.assign(guide.style, { top: tableRect.top + 'px', height: tableRect.height + 'px', left: e.clientX + 'px' })
@@ -91,7 +70,7 @@ function startDrag(view, hit, e) {
     document.removeEventListener('mousemove', move, true)
     document.removeEventListener('mouseup', up, true)
     guide.remove()
-    const delta = hit.rtl ? startX - ev.clientX : ev.clientX - startX
+    const delta = (hit.rtl ? startX - ev.clientX : ev.clientX - startX) / zoomOf(hit.cell)
     if (Math.abs(delta) < 2) return
     // קו בין שתי עמודות – הרוחב עובר מהשכנה (הטבלה שומרת על רוחבה, כמו ב־Word); הקו האחרון משנה את רוחב הטבלה
     const next = column + 1 < widths.length ? column + 1 : -1
@@ -106,21 +85,40 @@ function startDrag(view, hit, e) {
   return true
 }
 
-/** קובע את רוחב העמודות של הטבלה במיקום tablePos (מערך פיקסלים לכל עמודה) */
+/** הרוחב של כל עמודה כמו שהיא מוצגת עכשיו, בפיקסלים של הדף (בלי הגדלת התצוגה) */
+export function shownWidths(view, tablePos) {
+  const grid = new TableGrid(view.state.doc.nodeAt(tablePos))
+  if (allWidths(grid.widths) && grid.table.attrs.fit !== 'window') return grid.widths
+  const widths = Array(grid.width).fill(null)
+  // קודם לפי תאים שאינם ממוזגים; עמודה שכולה בתוך תאים ממוזגים – חלוקה שווה של מה שנשאר בתא
+  for (const cell of [...grid.cells].sort((a, b) => a.colspan - b.colspan)) {
+    const own = Array.from({ length: cell.colspan }, (_, i) => cell.col + i),
+      open = own.filter(i => widths[i] === null)
+    if (!open.length) continue
+    const size = view.nodeDOM(tablePos + 1 + cell.pos).offsetWidth
+    const rest = size - own.reduce((sum, i) => sum + (widths[i] || 0), 0)
+    for (const i of open) widths[i] = Math.max(1, Math.round(rest / open.length))
+  }
+  return widths
+}
+/** כמה התצוגה מוגדלת */
+export const zoomOf = dom => (dom.offsetWidth ? dom.getBoundingClientRect().width / dom.offsetWidth : 1)
+
+/** קובע את רוחב העמודות של הטבלה במיקום tablePos (מערך פיקסלים לכל עמודה), בלי לשלוח את השינוי */
+export function widthsStep(tr, tablePos, widths) {
+  const grid = new TableGrid(tr.doc.nodeAt(tablePos))
+  for (const { node, col, colspan, pos } of grid.cells) {
+    const colwidth = widths && widths.slice(col, col + colspan).map(w => Math.round(w))
+    if (JSON.stringify(colwidth) !== JSON.stringify(node.attrs.colwidth))
+      tr.setNodeMarkup(tablePos + 1 + pos, null, { ...node.attrs, colwidth })
+  }
+  return tr
+}
+/** גרירה או מספר קובעים רוחב קבוע, ולכן טבלה שהתאימה את עצמה לתוכן מפסיקה */
 export function setWidths(view, tablePos, widths) {
-  const { state } = view
-  const table = state.doc.nodeAt(tablePos)
-  const tr = state.tr
-  table.forEach((row, rowOffset) => {
-    const cols = cellColumns(row)
-    row.forEach((cell, cellOffset, i) => {
-      const span = Math.max(1, cell.attrs.colspan || 1)
-      const colwidth = widths.slice(cols[i], cols[i] + span).map(w => Math.round(w))
-      const at = tablePos + 1 + rowOffset + 1 + cellOffset
-      if (JSON.stringify(colwidth) !== JSON.stringify(cell.attrs.colwidth))
-        tr.setNodeMarkup(at, null, { ...cell.attrs, colwidth })
-    })
-  })
+  const tr = widthsStep(view.state.tr, tablePos, widths)
+  const table = tr.doc.nodeAt(tablePos)
+  if (table.attrs.fit === 'contents') tr.setNodeMarkup(tablePos, null, { ...table.attrs, fit: null })
   if (tr.docChanged) view.dispatch(tr)
   return tr.docChanged
 }

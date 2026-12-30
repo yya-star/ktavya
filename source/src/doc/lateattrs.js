@@ -34,6 +34,8 @@ export function slimJSON(json) {
   if (!json || typeof json !== 'object' || !json.type) return json
   const out = { ...json }
   if (json.attrs) out.attrs = slimAttrs(json.type, json.attrs)
+  // לצומת שכל המאפיינים שלו חדשים לא היה קודם שדה attrs
+  if (json.attrs && !Object.keys(out.attrs).length) delete out.attrs
   if (json.content) out.content = json.content.map(slimJSON)
   if (json.marks) out.marks = json.marks.map(slimJSON)
   return out

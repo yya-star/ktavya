@@ -39,6 +39,8 @@ import { tabStopsPlugin } from './tabstops.js'
 import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
+import { borderPainterPlugin } from './borderpainter.js'
+import { rowHeightPlugin } from './rowheight.js'
 import { commentsPlugin } from './comments.js'
 import { typingAlignPlugin } from './paracarry.js'
 import { pluginEventsPlugin } from '../plugins/host.js'
@@ -53,7 +55,9 @@ export class DocumentEditor {
   static plugins() {
     return [
       tableKeysPlugin, // לפני המקשים הכלליים: Tab בטבלה עובר בין תאים
+      borderPainterPlugin, // לפני כל גרירה אחרת בטבלה
       tableWidthPlugin, // לפני tableEditing: גרירת קו עמודה אינה בחירת תאים
+      rowHeightPlugin,
       new Plugin({ props: { handleKeyDown: (v, e) => handleKey(v, e) } }),
       keymap(editingKeys()),
       keymap(baseKeymap),

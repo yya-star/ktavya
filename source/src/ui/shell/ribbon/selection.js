@@ -1,7 +1,8 @@
 import { docState } from '../../../ctx/doc.js'
+import { TABLE_ORDER } from './tablegroups.js'
 
 // קבוצות שמוצגות רק כשהבחירה מתאימה – כמו לשוניות ההקשר ב־Word
-export const CONTEXT_GROUPS = { i_tbl: 'table', i_tlay: 'table', i_img: 'image' }
+export const CONTEXT_GROUPS = { ...Object.fromEntries(TABLE_ORDER.map(id => [id, 'table'])), i_img: 'image' }
 
 // "טורים לפסקאות" – רק כשיש טקסט מסומן או כשהפסקה כבר בטורים משלה, כדי לא להפריע לרצף הכתיבה.
 // הכפתור "טורים" בקבוצה "טורים ומקטעים" נשאר תמיד

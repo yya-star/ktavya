@@ -32,6 +32,8 @@ import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
 import { pageColorButton } from './pagecolor.js'
+import { showTableSize, tableSizeBox } from './tablesize.js'
+import { showTableDesign, TABLE_TOOLS } from './tabledesign.js'
 import { markShapes, shapeGallery } from './shapetools.js'
 import { shownSystems } from '../../../doc/notetypes.js'
 import { familiarUi } from '../visual-flags.js'
@@ -42,6 +44,8 @@ const densityButton = () => /** @type {HTMLButtonElement | null} */ (document.qu
 export function special(kind, g) {
   if (TORANI_TOOLS[kind]) return TORANI_TOOLS[kind](g)
   if (PICTURE_TOOLS[kind]) return PICTURE_TOOLS[kind]()
+  if (kind === 'tablesize') return tableSizeBox()
+  if (TABLE_TOOLS[kind]) return TABLE_TOOLS[kind]()
   if (kind === 'paragraphActions') return paragraphActions()
   if (kind === 'measureGroup') return measureGroup()
   if (kind === 'hnum_button' || kind === 'hgallery_button')
@@ -475,6 +479,8 @@ export function updateActive() {
   })
   markShapes()
   updateChecks()
+  showTableSize()
+  showTableDesign()
   // סגנון פסקה נוכחי
   const block = currentBlock()
   const cur = currentStyle(block)

@@ -64,6 +64,9 @@ let xml = new TextDecoder().decode(await zipParts(bytes.buffer)('word/document.x
 o.gridSpan = /<w:gridSpan w:val="2"\/>/.test(xml)
 v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, cellsAt()[0] + 2)))
 runCommand('table_split')
+// בתא ממוזג החלון מציע את מספר העמודות שמוזגו
+document.querySelector('.dlg .btn.pri').click()
+await wait(60)
 o.split = cellsAt().length
 // כותרת חוזרת עד השורה השנייה
 v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, cellsAt()[2] + 2)))

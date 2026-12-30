@@ -19,7 +19,12 @@ export function headCopy(pos) {
   const sum = cells.reduce((a, b) => a + b, 0) || 1
   const copy = el(
     'table',
-    { class: 'pw-headrep ' + table.className, 'aria-hidden': 'true' },
+    {
+      class: 'pw-headrep ' + table.className,
+      'aria-hidden': 'true',
+      'data-borders': table.dataset.borders || null,
+      style: { border: table.style.border, direction: table.style.direction }
+    },
     el('colgroup', {}, ...cells.map(w => el('col', { style: { width: (w / sum) * 100 + '%' } }))),
     el(
       'tbody',

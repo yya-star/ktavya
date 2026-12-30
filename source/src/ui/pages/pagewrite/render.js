@@ -710,12 +710,9 @@ export class PWRender {
     const p = this.pageEl(uid)
     if (kind === 'row') {
       // מספר העמודות האמיתי: colspan גדול מדי מחלק את רוחב הטבלה (table-layout:fixed) בין עמודות ריקות
-      const row = docState.view.state.doc.nodeAt(pos)
+      // נספר בשורה הראשונה, שבה אין תאים שנמשכים מלמעלה
       let cols = 0
-      row &&
-        row.forEach(c => {
-          cols += c.attrs.colspan || 1
-        })
+      docState.view.state.doc.resolve(pos).parent.firstChild?.forEach(c => (cols += c.attrs.colspan || 1))
       // גבול עמוד בתוך טבלה – שורת טבלה שבתא שלה (ברוחב 0, כדי לא להרחיב את הטבלה) תיבה ברוחב הדף
       const box = el('div', { class: 'pw-rowbox' }, p.el)
       const td = el('td', { colspan: String(Math.max(1, cols)) }, box)

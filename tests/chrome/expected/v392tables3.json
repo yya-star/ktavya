@@ -1,0 +1,211 @@
+{
+ "insert": {
+  "blocks": [
+   "paragraph:לפני",
+   "table",
+   "paragraph:אחרי"
+  ],
+  "fit": "contents",
+  "rows": 3,
+  "inCell": true
+ },
+ "insertUndo": [
+  "paragraph:לפני",
+  "paragraph",
+  "paragraph:אחרי"
+ ],
+ "insertFixed": {
+  "blocks": [
+   "paragraph:פסקה עם טקסט",
+   "table",
+   "paragraph"
+  ],
+  "width": [
+   [
+    113
+   ],
+   [
+    113
+   ],
+   [
+    113
+   ]
+  ],
+  "header": "table_header"
+ },
+ "quick": {
+  "list": [
+   2,
+   7,
+   "table"
+  ],
+  "week": [
+   7,
+   9,
+   "table"
+  ],
+  "month": [
+   7,
+   true,
+   "paragraph"
+  ]
+ },
+ "monthDays": true,
+ "tabs": {
+  "columns": [
+   "3"
+  ],
+  "rows": "3",
+  "tab": true
+ },
+ "tabsTable": [
+  "שם|כמות|הערה",
+  "מודגש|12ביאור, עם פסיק|סוף",
+  "חסר|7|"
+ ],
+ "tabsKeeps": [
+  [
+   "bold"
+  ],
+  [
+   "text",
+   "note"
+  ],
+  3
+ ],
+ "noteShown": true,
+ "tabsUndo": 3,
+ "comma": [
+  [
+   "2"
+  ],
+  ","
+ ],
+ "commaTable": [
+  "ראובן|5",
+  "שמעון|6",
+  "לוי|7"
+ ],
+ "paragraphRows": "3",
+ "paragraphTable": [
+  "א|ב",
+  "ג|ד",
+  "ה|"
+ ],
+ "otherTable": [
+  "א|ב",
+  "ג|ד"
+ ],
+ "toText": [
+  "paragraph:לפני",
+  "paragraph:א→בביאור, עם פסיק",
+  "paragraph:שנייה",
+  "paragraph:ג→ד",
+  "paragraph:סוף"
+ ],
+ "toTextNote": [
+  "text",
+  "note"
+ ],
+ "toParagraphs": [
+  "paragraph:לפני",
+  "paragraph:א",
+  "paragraph:בביאור, עם פסיק",
+  "paragraph:שנייה",
+  "paragraph:ג",
+  "paragraph:ד",
+  "paragraph:סוף"
+ ],
+ "formula": {
+  "side": "ABOVE",
+  "result": "1400.5"
+ },
+ "formulaCell": "1,400.50|סך",
+ "formulaAgain": "3|סך",
+ "numbers": [
+  1234,
+  -12,
+  5,
+  null,
+  null,
+  null,
+  45,
+  0.5
+ ],
+ "formats": [
+  "1234.567",
+  "1,235",
+  "1234.57",
+  "1235%"
+ ],
+ "tabNames": [
+  "טבלה",
+  "שורה",
+  "עמודה",
+  "תא"
+ ],
+ "where": [
+  "שורה 2 מתוך 5",
+  "עמודה 1 מתוך 2"
+ ],
+ "props": {
+  "table": [
+   null,
+   "center"
+  ],
+  "total": 10,
+  "rows": [
+   [
+    null,
+    null,
+    false
+   ],
+   [
+    12,
+    "exact",
+    true
+   ],
+   [
+    null,
+    null,
+    false
+   ]
+  ],
+  "valign": [
+   "middle",
+   null
+  ]
+ },
+ "propsUndo": [
+  null,
+  null
+ ],
+ "menu": [
+  "גזירהCtrl+X",
+  "העתקהCtrl+C",
+  "הדבקהCtrl+V",
+  "אפשרויות הדבקה",
+  "הוספה",
+  "מחיקה",
+  "בחירה",
+  "מיזוג ופיצול",
+  "העברה",
+  "התאמה ופיזור",
+  "עיצוב טבלה",
+  "גבולות",
+  "יישור הטקסט בתא",
+  "המרה וחישוב",
+  "מאפייני טבלה…",
+  "גופן…Ctrl+D",
+  "הגדרות פסקה",
+  "עיצוב טקסט",
+  "סגנונות",
+  "פעולות עריכה"
+ ],
+ "pages": {
+  "cut": false,
+  "whole": true,
+  "heads": true,
+  "narrow": true
+ }
+}

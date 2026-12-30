@@ -80,6 +80,13 @@ export const widgetCommands = {
   picstyles: PICTURE_STYLES.map(s => 'image_look_' + s.id).concat('image_frame'),
   piccolor: PICTURE_TONES.map(([id]) => 'image_tone_' + (id || 'none')).concat('image_adjust'),
   pagecolor: ['page_color', 'page_color_print'],
+  tablesize: ['table_props'],
+  tableoptions: ['header', 'total', 'rows', 'first', 'last', 'cols'].map(part => 'table_opt_' + part),
+  tablelooks: ['table_styles'],
+  tablepen: ['table_borders_dialog'],
+  cellplaces: ['top', 'middle', 'bottom'].flatMap(row =>
+    ['right', 'center', 'left'].map(side => `table_place_${row}_${side}`)
+  ),
   bookspacing: ['book_spacing_tight', 'book_spacing_sefer', 'book_spacing_airy']
 }
 

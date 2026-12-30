@@ -95,5 +95,13 @@
   null
  ],
  "cellsClear": null,
- "tableBorders": "none"
+ "cellBorders": [
+  null,
+  {
+   "top": "none",
+   "start": "none",
+   "bottom": "none",
+   "end": "none"
+  }
+ ]
 }

@@ -464,6 +464,7 @@ export const PREF_DEFAULTS = {
   colPages: 'part', // חישוב העמודים בטורים אחרי שינוי: מהמקום שהשתנה ('part') או כל החיבור בכל שינוי ('full') – הגדרות › למפתחים
   colEstimate: 'safe', // העמודים בטורים: ההערכה עם מרווח ביטחון ('safe') או ניסיוני – כל עמוד נבדק בבלוק טורים משלו ('exact') – הגדרות › למפתחים
   ruler: false, // הסרגל מעל הדף (תצוגה › סרגל)
+  tableGridlines: true, // קווי עזר על המסך בטבלה בלי גבולות (commands/tableborders.js)
   printVia: 'browser', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
   paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
   plPane: 'sheets' // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
@@ -559,6 +560,7 @@ const PREF_CHECKS = {
   plPane: v => v === 'sheets' || v === 'note',
   ruler: v => typeof v === 'boolean',
   viewGrid: v => typeof v === 'boolean',
+  tableGridlines: v => typeof v === 'boolean',
   printVia: v => v === 'pdf' || v === 'browser',
   paneExtras: v => typeof v === 'boolean',
   notesRunIn: v => v === 'on' || v === 'off',

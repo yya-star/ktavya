@@ -1,0 +1,290 @@
+{
+ "tabs": [
+  "עיצוב טבלה",
+  "פריסת טבלה"
+ ],
+ "design": [
+  "i_topt",
+  "i_tstyle",
+  "i_tbl"
+ ],
+ "look": {
+  "attr": "band-blue header rows",
+  "header": [
+   "rgb(31, 78, 121)",
+   "rgb(255, 255, 255)",
+   "700"
+  ],
+  "bands": [
+   "rgb(222, 235, 247)",
+   "rgba(0, 0, 0, 0)",
+   "rgb(222, 235, 247)"
+  ],
+  "frame": [
+   "solid",
+   "rgb(157, 195, 230)"
+  ],
+  "text": "rgb(255, 255, 255)"
+ },
+ "options": {
+  "attr": "band-blue header total cols first",
+  "checked": [
+   "header",
+   "total",
+   "first",
+   "cols"
+  ],
+  "total": [
+   "700",
+   "double"
+  ],
+  "first": [
+   "700",
+   "400"
+  ],
+  "columns": [
+   "rgba(0, 0, 0, 0)",
+   "rgb(222, 235, 247)",
+   "rgba(0, 0, 0, 0)"
+  ]
+ },
+ "optionUndo": "band-blue header total cols first",
+ "manual": [
+  "rgb(255, 238, 170)",
+  "4px",
+  "rgb(192, 0, 0)",
+  "band-blue header total cols first"
+ ],
+ "shapeOverLook": [
+  "outer",
+  null,
+  "dotted",
+  "rgb(31, 78, 121)"
+ ],
+ "cleared": [
+  null,
+  null,
+  null,
+  ""
+ ],
+ "outside": {
+  "corner": {
+   "top": "dashed 1.5 #0000ff",
+   "start": "dashed 1.5 #0000ff"
+  },
+  "inner": {
+   "bottom": "dashed 1.5 #0000ff",
+   "end": "dashed 1.5 #0000ff"
+  },
+  "neighbours": [
+   {
+    "bottom": "dashed 1.5 #0000ff"
+   },
+   {
+    "end": "dashed 1.5 #0000ff"
+   },
+   {
+    "top": "dashed 1.5 #0000ff"
+   },
+   null
+  ],
+  "shown": [
+   "dashed",
+   "rgb(0, 0, 255)",
+   "solid"
+  ]
+ },
+ "toggled": {
+  "top": "none",
+  "start": "none"
+ },
+ "edgesUndo": [
+  {
+   "top": "dashed 1.5 #0000ff",
+   "start": "dashed 1.5 #0000ff"
+  },
+  {
+   "bottom": "dashed 1.5 #0000ff"
+  }
+ ],
+ "right": [
+  {
+   "start": "dashed 1.5 #0000ff",
+   "down": "dashed 1.5 #0000ff"
+  },
+  {
+   "end": "dashed 1.5 #0000ff"
+  },
+  true
+ ],
+ "none": [
+  {
+   "top": "none",
+   "start": "none",
+   "bottom": "none",
+   "end": "none"
+  },
+  "dotted",
+  "rgba(128, 128, 128, 0.35)"
+ ],
+ "whole": [
+  null,
+  null,
+  null
+ ],
+ "added": {
+  "last": null,
+  "added": {
+   "bottom": "single 2.25 #000000"
+  }
+ },
+ "tab": [
+  6,
+  null,
+  {
+   "bottom": "single 2.25 #000000"
+  },
+  ""
+ ],
+ "merged": [
+  2,
+  2,
+  {
+   "bottom": "single 2.25 #000000"
+  }
+ ],
+ "paint": {
+  "cursor": "crosshair",
+  "edges": {
+   "bottom": "double 0.75 #008000",
+   "end": "double 0.75 #008000"
+  },
+  "on": true
+ },
+ "paintOff": [
+  false,
+  false
+ ],
+ "place": {
+  "valign": [
+   "middle",
+   "middle",
+   null
+  ],
+  "align": [
+   "center",
+   "middle"
+  ],
+  "active": [
+   true,
+   false
+  ]
+ },
+ "placeUndo": [
+  null,
+  null
+ ],
+ "turn": [
+  [
+   "down",
+   "vertical-rl"
+  ],
+  [
+   "up",
+   "sideways-lr"
+  ],
+  [
+   null,
+   "horizontal-tb"
+  ]
+ ],
+ "gridlines": [
+  "rgba(128, 128, 128, 0.35)",
+  "rgba(0, 0, 0, 0)"
+ ],
+ "ltr": {
+  "order": true,
+  "text": "rtl",
+  "padding": [
+   2,
+   5,
+   2,
+   1
+  ]
+ },
+ "indent": [
+  20,
+  20
+ ],
+ "ltrRight": [
+  {
+   "end": "single 1 #ff0000"
+  },
+  "rgb(255, 0, 0)"
+ ],
+ "engine_lines": {
+  "parts": true,
+  "heads": [
+   "rgb(56, 87, 35) rgb(255, 255, 255)"
+  ],
+  "rows": 70,
+  "bands": true,
+  "total": "700"
+ },
+ "engine_book": {
+  "parts": true,
+  "heads": [
+   "rgb(56, 87, 35) rgb(255, 255, 255)"
+  ],
+  "rows": 70,
+  "bands": true,
+  "total": "700"
+ },
+ "pages": [
+  "rgb(56, 87, 35)"
+ ],
+ "pagesNext": [
+  "rgb(123, 32, 54)"
+ ],
+ "reopened": true,
+ "pasted": true,
+ "slim": [
+  [
+   "borders",
+   "align"
+  ],
+  [
+   "colspan",
+   "rowspan",
+   "colwidth",
+   "background",
+   "valign"
+  ]
+ ],
+ "html": [
+  "rgb(31, 78, 121)",
+  "rgb(222, 235, 247)",
+  ""
+ ],
+ "htmlLines": [
+  [
+   "solid",
+   "solid",
+   "collapse"
+  ],
+  [
+   "solid",
+   "none",
+   "collapse"
+  ]
+ ],
+ "unsafe": [
+  false,
+  ""
+ ],
+ "outsideTable": [
+  38,
+  [],
+  1
+ ]
+}

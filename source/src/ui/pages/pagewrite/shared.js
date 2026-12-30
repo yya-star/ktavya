@@ -125,6 +125,7 @@ export function headRows(doc, pos) {
 // the displayed copy. Immutable tables share this value across their pages.
 const signatures = new WeakMap()
 function headerSignature(table, count) {
-  if (!signatures.has(table)) signatures.set(table, JSON.stringify(table.content.cutByIndex(0, count).toJSON()))
+  if (!signatures.has(table))
+    signatures.set(table, JSON.stringify([table.attrs, table.content.cutByIndex(0, count).toJSON()]))
   return signatures.get(table)
 }

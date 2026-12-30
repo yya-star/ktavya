@@ -52,6 +52,24 @@
     justify-content: space-between;
     gap: 5px;
   }
+  .ot-fit {
+    grid-template-columns: 1fr;
+  }
+  .ot-fit label[hidden] {
+    display: none;
+  }
+  .ot-dimensions :is(input[type='number'], select),
+  .office-tools .tc-other {
+    height: 28px;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper);
+    color: inherit;
+  }
+  .office-tools .frm input:disabled {
+    opacity: 0.5;
+  }
   .ot-dimensions input[type='number'] {
     width: 62px;
     text-align: center;
@@ -81,5 +99,63 @@
     width: 58px;
     height: 30px;
     cursor: pointer;
+  }
+}
+/* מידות התא בסרגל, וחלונות הטבלה */
+@media screen {
+  .ribbon .ts-box {
+    display: grid;
+    gap: 3px;
+    align-content: center;
+  }
+  .ribbon .ts-line {
+    display: grid;
+    grid-template-columns: 18px auto 58px;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .ribbon .ts-line .ts-value {
+    width: 58px;
+    height: 24px;
+    box-sizing: border-box;
+    text-align: center;
+    border: 1px solid var(--line);
+    background: var(--paper, #fff);
+    color: inherit;
+  }
+  .office-tools .radio-list {
+    display: grid;
+    gap: 8px;
+  }
+  .office-tools .radio-list label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .office-tools .radio-list input[type='radio'] {
+    margin: 0;
+  }
+  .office-tools .tc-other {
+    width: 44px;
+    text-align: center;
+  }
+  .office-tools .tc-title {
+    margin: 8px 0;
+    font-size: inherit;
+  }
+  .office-tools .tc-line {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .office-tools .tc-result {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .office-tools .tc-used {
+    color: var(--muted);
   }
 }

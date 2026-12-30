@@ -1,0 +1,71 @@
+{
+ "untouched": {
+  "kept": 13,
+  "rewritten": 0,
+  "newNotes": 0,
+  "images": 0
+ },
+ "start": [
+  "",
+  "7.06"
+ ],
+ "sized": {
+  "height": "<w:trHeight w:val=\"1134\" w:hRule=\"atLeast\"/>",
+  "noBreak": [
+   false,
+   true
+  ],
+  "width": "<w:tblW w:w=\"6270\" w:type=\"dxa\"/>",
+  "grid": [
+   "<w:gridCol w:w=\"2265\"/>",
+   "<w:gridCol w:w=\"4005\"/>"
+  ],
+  "cells": [
+   "<w:tcW w:w=\"2265\" w:type=\"dxa\"/>",
+   "<w:tcW w:w=\"4005\" w:type=\"dxa\"/>"
+  ],
+  "kept": true,
+  "order": true,
+  "paragraphs": 0
+ },
+ "reopened": [
+  {
+   "height": 20,
+   "rule": null,
+   "split": false
+  },
+  [
+   151
+  ],
+  [
+   267
+  ]
+ ],
+ "undone": true,
+ "rows": [
+  3,
+  3,
+  true,
+  true
+ ],
+ "split": [
+  2,
+  2,
+  true
+ ],
+ "text": [
+  1,
+  true,
+  true
+ ],
+ "limits": [
+  false,
+  false,
+  false
+ ],
+ "fresh": [
+  2,
+  true,
+  true
+ ]
+}

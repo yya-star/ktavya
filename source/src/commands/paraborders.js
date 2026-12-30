@@ -50,16 +50,15 @@ function toggleSides(sides) {
   })
 }
 
-// בתא: הפקודות של הטבלה. מעדיפים גבול לתא עצמו, כשיש פקודה כזאת, ואחרת את מראה הטבלה כולה
+// בתא: הקווים של התאים המסומנים (commands/tableborders.js)
 const CELL_COMMANDS = {
-  top: ['cell_border_top'],
-  bottom: ['cell_border_bottom'],
-  right: ['cell_border_right'],
-  left: ['cell_border_left'],
-  box: ['cell_border_box', 'table_borders_outer'],
-  topbottom: [],
-  between: ['cell_border_inner', 'table_borders_inner'],
-  none: ['cell_border_none', 'table_borders_none']
+  top: 'top',
+  bottom: 'bottom',
+  right: 'right',
+  left: 'left',
+  box: 'outside',
+  between: 'insideh',
+  none: 'none'
 }
 const inTable = () => {
   const { selection } = docState.view.state,
@@ -68,7 +67,7 @@ const inTable = () => {
   return typeof selection.forEachCell === 'function'
 }
 const cellCommand = kind =>
-  allowed() && inTable() ? CELL_COMMANDS[kind].map(id => commands.get(id)).find(Boolean) : null
+  allowed() && inTable() ? commands.get('table_edge_' + CELL_COMMANDS[kind]) : null
 
 const icon = sides => {
   const at = { top: 'M2 2.5h12', bottom: 'M2 13.5h12', left: 'M2.5 2v12', right: 'M13.5 2v12', between: 'M2 8h12' }

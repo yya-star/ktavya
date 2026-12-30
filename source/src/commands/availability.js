@@ -8,6 +8,11 @@ const structure = new Set([
   'table_col_before',
   'table_delrow',
   'table_delcol',
+  'table_split_table',
+  'table_move_up',
+  'table_move_down',
+  'table_move_right',
+  'table_move_left',
   'table_merge',
   'table_split'
 ])

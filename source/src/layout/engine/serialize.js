@@ -6,6 +6,7 @@ import { ImageFigure } from '../../editor/figure.js'
 import { applyJoin } from '../../doc/borderjoin.js'
 import { wrapTabs } from '../../doc/paraframe.js'
 import { tabPlan } from '../../doc/tabplan.js'
+import { tableDOM } from '../../doc/tablesize.js'
 
 // מנוע העימוד של ״רושם״
 // שיטה: גוף החיבור וכל מדור הערות מוצגים פעם אחת כ״זרם״ רציף ברוחב הטור שלהם.
@@ -223,7 +224,8 @@ export function makeSerializer(ctx) {
     },
     image(node) {
       return DOMSerializer.renderSpec(document, ImageFigure.spec(node.attrs))
-    }
+    },
+    table: node => tableDOM(node, ser)
   }
   ser = new ParagraphSerializer(o, marks, ctx)
   return ser

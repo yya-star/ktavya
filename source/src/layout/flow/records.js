@@ -9,6 +9,7 @@ import { ctxSpaceMap } from '../../doc/ctxspace.js'
 import { applyJoin } from '../../doc/borderjoin.js'
 import { headingStart } from '../../doc/pagerules.js'
 import { spacingCss } from '../../doc/spacing.js'
+import { frozenTable, tableSlice } from '../../doc/tablesize.js'
 
 // מדור "ברצף" (sec.runIn): כל ביאור ממשיך באותה שורה אחרי הקודם, כמו במשנה ברורה. בכל העמוד – לא בשוליים.
 // FlowRecords.runIn – הגדרה ב"למפתחים" (layout/adaptive.js); כבוי – כל ביאור בשורה חדשה, כמו קודם
@@ -127,6 +128,7 @@ export class FlowRecords {
   }
 
   renderBlock(n, absolute, max, from, to, part) {
+    if (n.type.name === 'table') n = frozenTable(n)
     const a = { ...n.attrs }
     if (from) {
       a.indent2 = false
@@ -149,7 +151,7 @@ export class FlowRecords {
         isHead =
           head.childCount && [...Array(head.childCount).keys()].every(i => head.child(i).type.name === 'table_header')
       if (from > 0 && isHead) rows = rows.addToStart(head)
-      src = n.type.create(n.attrs, rows, n.marks)
+      src = tableSlice(n, rows, n.marks)
     }
     const nested = isNested(n) && (from > 0 || to < max)
     if (nested) src = n.type.create(n.attrs, n.content.cut(from, to), n.marks)

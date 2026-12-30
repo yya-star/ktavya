@@ -2,6 +2,7 @@
 // positions, so switching the arrangement never rewrites user customizations.
 import { officeRibbon, familiarPlaces, placesOn, placeName, PLACE_ORDER } from './places.js'
 import { GROUP_ORDER, KEEP_OPEN, TAB_NAMES, TAB_ORDER } from './familiar.js'
+import { TABLE_ORDER } from './tablegroups.js'
 
 /** @param {any} prefs */
 export const modernArrangement = prefs => prefs.ribbonArrangement === 'studio'
@@ -110,19 +111,7 @@ const taskGroups = {
 }
 const officeGroups = {
   home: ['h_clip', 'h_font', 'h_para', 'h_style', 'h_edit', 'h_torah'],
-  insert: [
-    'i_pages',
-    'i_obj',
-    'i_pics',
-    'i_refs',
-    'i_cmt',
-    'l_header',
-    'i_struct',
-    'i_sym',
-    'i_tbl',
-    'i_tlay',
-    'i_img'
-  ],
+  insert: ['i_pages', 'i_obj', 'i_pics', 'i_refs', 'i_cmt', 'l_header', 'i_struct', 'i_sym', ...TABLE_ORDER, 'i_img'],
   page: ['l_orientation', 'l_sections', 'l_cols', 'l_spacing'],
   references: ['ref_contents', 'ref_notes', 'ref_sources', 'ref_fig', 'ref_index', 'ref_cross'],
   review: ['r_cmt', 'r_author', 'r_find', 'r_info'],

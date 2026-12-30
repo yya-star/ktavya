@@ -118,6 +118,7 @@
   border: 1px solid #999;
   padding: 3px 6px;
   vertical-align: top;
+  print-color-adjust: exact;
 }
 .ky-doc td p,
 .ky-doc th p {
@@ -126,6 +127,10 @@
 }
 .ky-doc .selectedCell {
   background: var(--sel);
+}
+/* תא עם רקע משלו נשאר בצבעו, כדי שהטקסט ייקרא */
+.ky-doc .selectedCell[style*='background-color'] {
+  background-image: linear-gradient(rgb(70 130 210 / 0.4) 0 100%) !important;
 }
 /* תמונות: הרוחב על ה־figure, חיתוך בתיבה עם aspect-ratio, עטיפה בציפה, כיתוב מתחת */
 .ky-doc figure.img {
@@ -1314,6 +1319,17 @@ body.show-marks .ProseMirror .ky-hidden {
   z-index: 70;
   pointer-events: none;
 }
+.ProseMirror.row-resize-hover,
+.ProseMirror.row-resize-hover :is(td, th) {
+  cursor: row-resize;
+}
+.row-resize-guide {
+  position: fixed;
+  height: 0;
+  border-top: 1px dashed var(--acc, #2b6cb0);
+  z-index: 70;
+  pointer-events: none;
+}
 /* גבולות הטבלה (data-borders) ויישורה בעמוד (data-align) */
 .ky-doc table[data-borders='outer'] {
   border: 1px solid #999;
@@ -1332,19 +1348,32 @@ body.show-marks .ProseMirror .ky-hidden {
 .ky-doc table[data-borders='horiz'] th {
   border-inline: none;
 }
-.ky-doc table[data-borders='none'] td,
-.ky-doc table[data-borders='none'] th {
-  border: 1px dotted rgba(128, 128, 128, 0.35);
+/* קווי רשת: מראים על המסך איפה התאים שאין להם גבול (גם doc/tableface.js). אינם נדפסים */
+.ky-doc {
+  --ky-gridline: rgba(128, 128, 128, 0.35);
+}
+body.no-gridlines .ky-doc {
+  --ky-gridline: transparent;
 }
 @media print {
-  .ky-doc table[data-borders='none'] td,
-  .ky-doc table[data-borders='none'] th {
-    border-color: transparent;
+  .ky-doc {
+    --ky-gridline: transparent;
   }
+}
+.ky-doc table[data-borders='none'] td,
+.ky-doc table[data-borders='none'] th {
+  border: 1px dotted var(--ky-gridline);
 }
 .ky-doc table[data-align='center'] {
   margin-inline: auto;
 }
 .ky-doc table[data-align='end'] {
-  margin-inline-start: auto;
+  margin-right: auto;
+}
+/* שורה בגובה מדויק: התוכן אינו מגדיל את השורה, ומה שלא נכנס נחתך (כמו ב־Word). תא מיושר למרכז או למטה גדל עם התוכן */
+.ky-doc tr[data-rule='exact'] > :is(td, th):not([style*='vertical-align']) {
+  overflow: clip;
+}
+.ky-doc tr[data-rule='exact'] > :is(td, th):not([style*='vertical-align']) > :last-child {
+  margin-bottom: -10000px;
 }

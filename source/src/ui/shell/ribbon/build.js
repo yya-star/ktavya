@@ -12,7 +12,8 @@ import {
 } from './selection.js'
 import { singleGroup, tabPicker, groupPicker } from './compact.js'
 import { atlas } from './toolMap.js'
-import { visibleGroups, isNotesGroup, itemCommands } from './groups.js'
+import { visibleGroups, isNotesGroup, itemCommands, orderedGroups } from './groups.js'
+import { TABLE_KEEP, TABLE_ORDER, TABLE_PANELS } from './tablegroups.js'
 import { showFontPicker } from '../../fontpicker.js'
 import { fitWorkspace } from './workspace.js'
 import { modernArrangement } from './arrangement.js'
@@ -87,16 +88,31 @@ export function buildRibbon(tabsEl, bodyEl) {
     },
     'כלי ביאור'
   )
+  // בסידור המוכר כלי הטבלה מוצגים לבדם בשתי לשוניות, "עיצוב טבלה" ו"פריסת טבלה", כמו ב־Word; בסטודיו כך מוצג כל הקשר
+  const tableTabs = () => familiarPlaces(prefs) && !modernArrangement(prefs)
+  const ownPanel = kind => modernArrangement(prefs) || (kind in TABLE_PANELS && tableTabs())
+  const kindOf = mode => (mode in TABLE_PANELS ? 'table' : mode)
+  const tableLayout = el('button', {
+    class: 'rtab va-context va-table-layout',
+    hidden: true,
+    onmousedown: e => e.preventDefault(),
+    onclick: () => openContextPanel('tablelayout')
+  })
   function openContextPanel(kind) {
     contextMode = contextMode === kind ? '' : kind
     prefs.ribbonCollapsed = false
-    const target = { table: 'i_tbl', image: 'i_img', note: 'n_nav' }[contextMode]
+    const target = { table: 'i_tbl', tablelayout: 'i_tlay', image: 'i_img', note: 'n_nav' }[contextMode]
     preferred = target || null
     renderTabs()
     renderBody()
-    if (target) bodyEl.querySelector('[data-g="' + target + '"]')?.classList.add('va-target')
+    if (target && !tableTabs()) bodyEl.querySelector('[data-g="' + target + '"]')?.classList.add('va-target')
   }
   const reveal = (tab, id) => {
+    if (CONTEXT_GROUPS[id] === 'table' && ownPanel('table') && selectionKind() === 'table') {
+      const panel = tableTabs() && TABLE_PANELS.tablelayout.includes(id) ? 'tablelayout' : 'table'
+      if (contextMode !== panel) openContextPanel(panel)
+      return
+    }
     if (prefs.uxNavigation !== false && !modernArrangement(prefs)) {
       const hint = groupHint(id)
       if (hint) return services.toast(hint)
@@ -120,17 +136,20 @@ export function buildRibbon(tabsEl, bodyEl) {
       return
     const chosenChanged = context.dataset.chosen !== chosen
     context.dataset.chosen = chosen
-    const closePanel = !!contextMode && (contextMode !== kind || !modernArrangement(prefs))
+    const closePanel = !!contextMode && (kindOf(contextMode) !== kind || !ownPanel(contextMode))
     if (closePanel) contextMode = ''
     context.dataset.studio = String(modernArrangement(prefs))
     context.dataset.kind = kind
     context.hidden = !kind
     context.title = kind === 'note' ? 'חזרה לטקסט (Esc)' : ''
-    context.textContent = { note: 'חזרה לטקסט', image: 'כלי תמונה', table: 'כלי טבלה' }[kind] || ''
+    context.textContent =
+      { note: 'חזרה לטקסט', image: 'כלי תמונה', table: tableTabs() ? 'עיצוב טבלה' : 'כלי טבלה' }[kind] || ''
+    tableLayout.hidden = kind !== 'table' || !tableTabs()
+    tableLayout.textContent = tableLayout.hidden ? '' : 'פריסת טבלה'
     noteTools.hidden = kind !== 'note' || !modernArrangement(prefs)
     context.onclick = () => {
       if (kind === 'note') return runCommand('back_to_anchor')
-      if (modernArrangement(prefs) && kind) return openContextPanel(kind)
+      if (kind && ownPanel(kind)) return openContextPanel(kind)
       const gid = kind === 'image' ? 'i_img' : 'i_tbl'
       const tab = visibleTabs().find(t => t.groups.some(g => g.id === gid))
       if (!tab || prefs.ribbon.hidden.includes(gid)) return runCommand('palette')
@@ -210,7 +229,7 @@ export function buildRibbon(tabsEl, bodyEl) {
     const navigation = prefs.uxNavigation !== false
     document.body.classList.toggle('ux-navigation', navigation)
     document.body.classList.toggle('ribbon-studio', modernArrangement(prefs))
-    if (!modernArrangement(prefs)) contextMode = ''
+    if (!ownPanel(contextMode)) contextMode = ''
     if (!shown.some(t => t.id === prefs.ribbonTab)) {
       prefs.ribbonTab =
         prefs.ribbonTab === 'headings' && shown.some(t => t.id === 'torah')
@@ -285,12 +304,15 @@ export function buildRibbon(tabsEl, bodyEl) {
         'מפת הכלים'
       )
     )
-    tabsEl.append(context, noteTools)
+    tabsEl.append(context, tableLayout, noteTools)
     syncContext()
-    context.classList.toggle('active', !!contextMode && contextMode !== 'note')
-    context.setAttribute('aria-pressed', String(!!contextMode && contextMode !== 'note'))
-    noteTools.classList.toggle('active', contextMode === 'note')
-    noteTools.setAttribute('aria-pressed', String(contextMode === 'note'))
+    const press = (button, on) => {
+      button.classList.toggle('active', on)
+      button.setAttribute('aria-pressed', String(on))
+    }
+    press(context, !!contextMode && !['note', 'tablelayout'].includes(contextMode))
+    press(tableLayout, contextMode === 'tablelayout')
+    press(noteTools, contextMode === 'note')
     tabsEl.append(el('span', { class: 'rtab-spacer' }))
     // סרגל הביאורים יושב בשורת הלשוניות (במקום שורה נפרדת מתחת לרצועה)
     if (docState.noteStripTop) tabsEl.append(docState.noteStripTop)
@@ -380,21 +402,28 @@ export function buildRibbon(tabsEl, bodyEl) {
     let groups = t.groups
     // Contextual groups expose existing commands only; never modify the selection,
     // document, or the user's saved ribbon layout.
-    if (contextMode && modernArrangement(prefs)) {
-      const groupId = contextMode === 'image' ? 'i_img' : contextMode === 'table' ? 'i_tbl' : 'n_nav'
+    if (contextMode) {
+      const groupId = contextMode === 'image' ? 'i_img' : contextMode in TABLE_PANELS ? 'i_tbl' : 'n_nav'
       const target = vt.flatMap(tab => tab.groups).find(g => g.id === groupId)
       const contextGroups =
         contextMode === 'note'
           ? vt.flatMap(tab => tab.groups).filter(g => ['n_nav', 'n_add', 'n_desk', 'n_move', 'n_edit'].includes(g.id))
-          : contextMode === 'table'
-            ? vt.flatMap(tab => tab.groups).filter(g => g.id === 'i_tbl' || g.id === 'i_tlay')
+          : contextMode in TABLE_PANELS
+            ? orderedGroups(
+                vt
+                  .flatMap(tab => tab.groups)
+                  .filter(g =>
+                    tableTabs() ? TABLE_PANELS[contextMode].includes(g.id) : CONTEXT_GROUPS[g.id] === 'table'
+                  ),
+                TABLE_ORDER
+              )
             : target
               ? [target]
               : []
       groups = contextGroups
         .filter(g => !prefs.ribbon.hidden.includes(g.id))
         .map(g => {
-          if (g !== target || contextMode === 'note') return g
+          if (g !== target || contextMode === 'note' || !modernArrangement(prefs)) return g
           const available = new Set(g.items.flatMap(itemCommands))
           const shortcuts =
             contextMode === 'table'
@@ -428,7 +457,7 @@ export function buildRibbon(tabsEl, bodyEl) {
     }
     groups = visibleGroups(contextMode || t.id, groups, prefs)
     if (!modernArrangement(prefs) && !contextMode) {
-      groups = groups.filter(g => !groupHint(g.id))
+      groups = groups.filter(g => !groupHint(g.id) && !(CONTEXT_GROUPS[g.id] === 'table' && ownPanel('table')))
     }
     for (const g of groups) {
       const body = el('div', { class: 'rgroup-body' })
@@ -476,6 +505,7 @@ export function buildRibbon(tabsEl, bodyEl) {
       .sort((a, b) => a.compactPriority - b.compactPriority)
       .map(g => g.id)
     // An explicit placement on the right should also keep the note controls visible.
+    if (contextMode in TABLE_PANELS) priority.unshift(...TABLE_KEEP)
     if (prefs.notesSide === 'right') priority.unshift(...groups.filter(isNotesGroup).map(g => g.id))
     if (singleGroup() && bodyEl.querySelector('.rgroup'))
       groupPicker(bodyEl, contextMode || t.id, preferred, recentGroup)

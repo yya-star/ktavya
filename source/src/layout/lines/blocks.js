@@ -132,6 +132,9 @@ export function rowSlice(b, from, to) {
     if (from) outer.classList.add('table-cont')
     // רוחב העמודות נקבע לפי השורה הראשונה, ובהמשך הטבלה היא אחרת
     if (widths) {
+      // טבלה לפי תוכן: בכל חלק שלה תאים אחרים, והרוחב נשאר של הטבלה השלמה
+      if (outer.dataset.fit === 'contents')
+        outer.style.cssText += `table-layout:fixed;width:${widths.reduce((a, w) => a + w, 0)}px`
       const group = make('colgroup')
       group.append(...widths.map(w => Object.assign(make('col'), { style: 'width:' + w + 'px' })))
       outer.prepend(group)
@@ -166,7 +169,10 @@ export function readRows(b, box, most = Infinity) {
     leave = 0
   heights.forEach((h, i) => {
     const unit = rows.list[i],
-      tall = h > most && i >= rows.head && unit.length === 1 ? splitRow(unit[0]) : null,
+      // שורה בגובה מדויק לא נחתכת; שורה שמותר לה להימשך לעמוד הבא (split) נחתכת גם כשהיא נמוכה
+      { rule, split } = unit[0].dataset,
+      cuts = rule !== 'exact' && (h > most || split),
+      tall = cuts && i >= rows.head && unit.length === 1 ? splitRow(unit[0]) : null,
       from = i ? rows.ends[i - 1] : 0,
       size = rows.ends[i] - from,
       n = tall ? tall.heights.length : 1
@@ -201,7 +207,7 @@ function measureRows(b, box) {
     const cells = list.flat().map(r => [...r.children]),
       most = Math.max(...cells.map(r => r.length)),
       full = cells.find(r => r.length === most)
-    if (cells.some(r => r.length !== most) && full.every(c => c.colSpan === 1))
+    if ((cells.some(r => r.length !== most) || path[0].dataset.fit === 'contents') && full.every(c => c.colSpan === 1))
       b.rows.widths = full.map(c => c.getBoundingClientRect().width)
   }
   return tops.map((t, i) => (tops[i + 1] ?? end) - t)

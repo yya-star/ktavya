@@ -15,6 +15,8 @@ import { moveMarkerBy } from '../editor/markermove.js'
 import { menu } from '../ui/dom.js'
 import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
+import { CELL_PLACES } from '../commands/cellalign.js'
+import { EDGE_MENU } from './shell/ribbon/tablegroups.js'
 import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
 import { pictureMenu } from './pictures/menu.js'
@@ -38,6 +40,40 @@ function editorFor(dom) {
   ]
   return views.find(view => view?.dom === dom && !view.isDestroyed)
 }
+
+// כמו ב־Word: ההוספה, המחיקה והמיזוג, ואחריהם העיצוב והמידות
+const TABLE_MENU = [
+  ['הוספה', 'table_col_before', 'table_col', '-', 'table_row_before', 'table_row'],
+  ['מחיקה', 'table_delcells', 'table_delcol', 'table_delrow', '-', 'table_delete'],
+  ['בחירה', 'table_select_cell', 'table_select_col', 'table_select_row', 'table_select_all'],
+  ['מיזוג ופיצול', 'table_merge', 'table_split', 'table_split_table'],
+  ['העברה', 'table_move_up', 'table_move_down', '-', 'table_move_right', 'table_move_left'],
+  [
+    'התאמה ופיזור',
+    'table_fit_contents',
+    'table_fit_window',
+    'table_fit_fixed',
+    '-',
+    'table_even_rows',
+    'table_even',
+    '-',
+    'table_row_split'
+  ],
+  [
+    'עיצוב טבלה',
+    'table_styles',
+    'table_fill',
+    'table_borders_dialog',
+    '-',
+    'table_header',
+    'table_header_through',
+    '-',
+    'table_gridlines'
+  ],
+  ['גבולות', ...EDGE_MENU],
+  ['יישור הטקסט בתא', ...CELL_PLACES, '-', 'table_turn', 'table_margins'],
+  ['המרה וחישוב', 'table_to_text', 'table_formula']
+]
 
 function editorItems(view, target, point) {
   const image = target.closest('figure.img-ed')
@@ -69,13 +105,15 @@ function editorItems(view, target, point) {
   const tab = docState.tab
   const items = (...ids) =>
     ids.map(id =>
-      command(id, prepare, {
-        state: initial,
-        keys,
-        check: !image && (!hit || inside),
-        limit: !hit || inside || hit.pos === selection.head,
-        disabled: (id === 'cut' || id === 'copy') && !image && !inside
-      })
+      id === '-'
+        ? id
+        : command(id, prepare, {
+            state: initial,
+            keys,
+            check: !image && (!hit || inside),
+            limit: !hit || inside || hit.pos === selection.head,
+            disabled: (id === 'cut' || id === 'copy') && !image && !inside
+          })
     )
   const box = target.closest('.wo-box')
   if (box)
@@ -149,11 +187,8 @@ function editorItems(view, target, point) {
       })
   }
   if (table) {
-    base.push(...items('table_row', 'table_col'))
-    submenu('הוספה לפני', 'table_row_before', 'table_col_before')
-    submenu('עיצוב טבלה', 'table_fill', 'table_header', 'table_header_through')
-    submenu('מיזוג ופיצול תאים', 'table_merge', 'table_split')
-    submenu('מחיקה מהטבלה', 'table_delrow', 'table_delcol')
+    for (const [label, ...ids] of TABLE_MENU) submenu(label, ...ids)
+    base.push(...items('table_props'))
     if (modern) {
       base.push('-')
       styleTools()

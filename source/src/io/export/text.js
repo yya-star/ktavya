@@ -6,6 +6,7 @@ import { dividerText } from '../../doc/dividers.js'
 import { computeNumbering } from '../../editor/plugins.js'
 import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { docCSS } from '../../doc/docstyles.js'
+import { tableDOM } from '../../doc/tablesize.js'
 import { escapeHtml } from '../../util.js'
 import { describe } from '../../editor/picturefx.js'
 
@@ -45,7 +46,8 @@ export function exportHTML(doc, meta, opts = {}) {
         if (pre) contentDOM.append(pre + ' ')
         contentDOM.append(ser.serializeFragment(node.content))
         return { dom }
-      }
+      },
+      table: node => tableDOM(node, ser)
     },
     DOMSerializer.marksFromSchema(schema)
   )
@@ -89,7 +91,11 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc .lst{margin:0 0 .4em}.ky-doc li{position:relative;list-style:none}.ky-doc li::before{content:attr(data-label);position:absolute}
 .ky-doc .lead,.ky-doc .cs-dibur{font-weight:700}.ky-doc .cs-spaced{letter-spacing:.2em}
 .ky-doc .deco-frame{border:3px double #444;padding:.2em 1em;width:fit-content;margin-inline:auto}
-.ky-doc .pagebreak{break-after:page}`
+.ky-doc .pagebreak{break-after:page}
+.ky-doc table{border-collapse:collapse;width:100%;margin:.5em 0;table-layout:fixed}.ky-doc :is(td,th){border:1px solid #999;padding:3px 6px;vertical-align:top}.ky-doc :is(td,th) p{margin:0;text-align:start}
+.ky-doc table[data-borders=outer]{border:1px solid #999}.ky-doc table:is([data-borders=outer],[data-borders=none]) :is(td,th){border:none}
+.ky-doc table[data-borders=inner]{border-style:hidden}.ky-doc table[data-borders=horiz]{border-inline-style:hidden}.ky-doc table[data-borders=horiz] :is(td,th){border-inline:none}
+.ky-doc table[data-align=center]{margin-inline:auto}.ky-doc table[data-align=end]{margin-right:auto}`
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(meta.title)}</title><style>${css}</style></head><body>${body.outerHTML}</body></html>`
 }
 

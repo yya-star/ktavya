@@ -1,7 +1,6 @@
 // @ts-check
 // readDocx – המרת מסמך Word למסמך רושם
 import { runFonts } from './runFonts.js'
-import { TWIPS_PER_PX } from '../../doc/tablewidths.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
 import { wordParaExtras } from './paraextras.js'
@@ -28,6 +27,10 @@ import {
   word,
   zipParts
 } from './parts.js'
+import { joinVertical, readRowSize, readTableWidth } from './tablesize.js'
+import { readTableLook } from './tablelook.js'
+import { lean } from './tablelean.js'
+import { inked } from '../export/docxtablelook.js'
 import { sectionReader } from './sections.js'
 import { listReader, mergeCaptions } from './lists.js'
 import { wordModeReader } from './wordpara.js'
@@ -367,67 +370,65 @@ export async function readDocx(buffer, opts = {}) {
       const m = child(child(cell, 'tcPr'), 'vMerge')
       return !!m && attr(m, 'val') !== 'restart'
     }
-    if (own('vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
+    if (WM && own('vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
     // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
     const after = []
-    // רוחב העמודות מ־tblGrid (twips), לתא – הרוחב של העמודות שהוא תופס
-    const gridCols = Array.from(child(table, 'tblGrid')?.children || [])
-      .filter(n => word(n, 'gridCol'))
-      .map(n => Math.round((+attr(n, 'w') || 0) / TWIPS_PER_PX))
-    const knownGrid = gridCols.length === widthOf(grid[0]) && gridCols.every(w => w > 0)
-    const nodes = grid.map((cells, index) => {
+    const { fit, widths } = readTableWidth(table, grid, widthOf(grid[0]))
+    const look = readTableLook(table, grid, widthOf(grid[0]), { styles: styleMap, plain: !!WM })
+    const made = grid.map((cells, index) => {
       let column = 0
       const header = child(child(rows[index], 'trPr'), 'tblHeader')
       const cellType =
         header && !['false', '0', 'off'].includes(attr(header, 'val'))
           ? schema.nodes.table_header
           : schema.nodes.table_cell
-      return schema.nodes.table_row.createChecked(
-        null,
-        cells.map(cell => {
-          const continuation = vCont(cell)
-          const hasContent =
-            continuation &&
-            ['t', 'drawing', 'object', 'footnoteReference', 'endnoteReference'].some(tag =>
-              Array.from(cell.getElementsByTagNameNS('*', tag)).some(item => tag !== 't' || item.textContent.length > 0)
+      return cells.map((cell, place) => {
+        const continuation = vCont(cell)
+        const hasContent =
+          continuation &&
+          ['t', 'drawing', 'object', 'footnoteReference', 'endnoteReference'].some(tag =>
+            Array.from(cell.getElementsByTagNameNS('*', tag)).some(item => tag !== 't' || item.textContent.length > 0)
+          )
+        if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
+        const inner = continuation && !hasContent ? [] : blocks(cell)
+        // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
+        const pics = inner.filter(n => n.type.name === 'image')
+        if (pics.length) {
+          after.push(...pics)
+          warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
+        }
+        const paragraphs = inner.filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs, n.content))
+        if (pics.length)
+          paragraphs.push(
+            schema.nodes.paragraph.create(
+              { id: newId() },
+              schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
             )
-          if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
-          const inner = continuation && !hasContent ? [] : blocks(cell)
-          // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
-          const pics = inner.filter(n => n.type.name === 'image')
-          if (pics.length) {
-            after.push(...pics)
-            warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
-          }
-          const paragraphs = inner
-            .filter(n => n.isTextblock)
-            .map(n => schema.nodes.paragraph.create(n.attrs, n.content))
-          if (pics.length)
-            paragraphs.push(
-              schema.nodes.paragraph.create(
-                { id: newId() },
-                schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
-              )
-            )
-          const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
-          const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
-          const colwidth = knownGrid ? gridCols.slice(column, column + span(cell)) : null
-          column += span(cell)
-          const va = attr(child(child(cell, 'tcPr'), 'vAlign'), 'val')
-          const valign = va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : null
-          return cellType.createAndFill({ colspan: span(cell), background, colwidth, valign }, paragraphs)
-        })
-      )
+          )
+        const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
+        const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
+        const colwidth = widths && widths.slice(column, column + span(cell))
+        column += span(cell)
+        const va = attr(child(child(cell, 'tcPr'), 'vAlign'), 'val')
+        const valign = va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : null
+        const { fill: areaFill, ink, bold, ...own } = look.cell(index, place)
+        const node = cellType.createAndFill(
+          { colspan: span(cell), background: background || areaFill, colwidth, valign, ...own },
+          paragraphs.map(p => inked(p, { ink, bold }))
+        )
+        return { node, follows: continuation && !hasContent }
+      })
     })
+    // במצב Word תא ההמשך נשאר תא לעצמו, כי כל תא נכתב חזרה למקומו
+    const cellsOf = WM ? made.map(cells => cells.map(c => c.node)) : joinVertical(made)
+    const lines = cellsOf.map((cells, i) => schema.nodes.table_row.createChecked(readRowSize(rows[i]), cells))
     counts.tables++
-    // יישור הטבלה בעמוד (בטבלה מימין לשמאל right/start הוא ההתחלה)
-    const jc = attr(child(child(table, 'tblPr'), 'jc'), 'val')
-    const rtlTable = !!child(child(table, 'tblPr'), 'bidiVisual')
-    const align = jc === 'center' ? 'center' : jc === 'end' || jc === (rtlTable ? 'left' : 'right') ? 'end' : null
-    const tableNode = schema.nodes.table.createChecked({ borders: null, align }, nodes)
+    const tableNode = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared),
+      nodes = tableNode.content.content,
+      { fit: _, look: __, ...original } = tableNode.attrs
     if (W && !after.length) {
       const first = tableNode.firstChild?.firstChild?.firstChild
       if (first?.attrs.id)
@@ -436,12 +437,18 @@ export async function readDocx(buffer, opts = {}) {
             .filter(n => !word(n, 'tr'))
             .map(xmlOf)
             .join(''),
-          align,
+          ...original,
+          fit,
+          widths,
           complex: ['gridSpan', 'vMerge'].some(tag => own(tag).length > 0),
           rows: rows.map((r, i) => ({
+            size: nodes[i].attrs,
             header: nodes[i].firstChild?.type.name === 'table_header',
             fills: nodes[i].content.content.map(cell => cell.attrs.background),
             valigns: nodes[i].content.content.map(cell => cell.attrs.valign),
+            edges: nodes[i].content.content.map(cell => cell.attrs.edges),
+            pads: nodes[i].content.content.map(cell => cell.attrs.pad),
+            turns: nodes[i].content.content.map(cell => cell.attrs.turn),
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
             cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))

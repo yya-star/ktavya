@@ -14,6 +14,7 @@ import { wordCommandLimit } from './availability.js'
 import { commands } from './registry.js'
 import { setStyle } from './format.js'
 import { inList } from './lists.js'
+import { wholeSelection } from './tablecells.js'
 import { carryEnter, carryInList } from '../editor/paracarry.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
@@ -206,11 +207,19 @@ export function editingKeys() {
       return true
     },
     Backspace: (state, dispatch, view) =>
+      tableBackspace(state) ||
       emptyHeadingBackspace(state, dispatch) ||
       wordListKey('Backspace', state, dispatch) ||
       noteBackspace(state, dispatch, view),
     Delete: (state, dispatch) => noteDelete(state, dispatch) || graphemeDelete(state, dispatch)
   }
+}
+
+// Backspace על שורות, עמודות או טבלה שלמות שנבחרו מוחק אותן (כמו ב־Word); Delete רק מרוקן את התאים
+function tableBackspace(state) {
+  const id = wholeSelection(state)
+  if (id) runCommand(id)
+  return !!id
 }
 
 // Backspace בכותרת ריקה לגמרי – הכותרת הופכת לפסקה רגילה (כמו ב־Word)
