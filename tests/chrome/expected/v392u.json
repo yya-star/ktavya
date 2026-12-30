@@ -22,8 +22,26 @@
  "tableStaysOpen": true,
  "nested": "2 מתוך 2",
  "nestedDone": "«דף 12 דף 13|דף 14«דף 15»|דף 16»",
+ "loose": [
+  [
+   "3 מתוך 5",
+   true
+  ],
+  [
+   true,
+   "left"
+  ],
+  [
+   "3 מתוך 5",
+   true
+  ],
+  [
+   true,
+   "left"
+  ]
+ ],
  "fromList": [
-  "ד*[56]>*",
+  "דף*",
   true
  ],
  "preference": true,

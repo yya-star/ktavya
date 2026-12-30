@@ -8,7 +8,7 @@ const N = schema.nodes,
 const T = (t, ...m) => schema.text(t, m)
 const P = (...kids) => N.paragraph.create({ id: 'p' + Math.random() }, kids)
 const note = (id, ...kids) => N.note.create({ id, sys: 's1' }, kids)
-const base = { full: true, nikud: true, notes: true, controls: false, kashida: false, hamza: false }
+const base = { full: true, nikud: true, notes: true, controls: false }
 const find = (d, q, o = {}) => search(d, q, { ...base, ...o })
 const words = (text, q, o) => find(N.doc.create(null, [P(T(text))]), q, o).map(h => h.match)
 const shape = d => {
@@ -33,8 +33,6 @@ r.prefix = words('ספר ספרים הספר', 'ספר', { prefix: true }).lengt
 r.suffix = words('ספר ספרים הספר', 'ספר', { suffix: true }).length
 r.space = words('א ב  ג אבג', 'אבג', { space: true })
 r.controls = [words('של\u200fום', 'שלום').length, words('של\u200fום', 'שלום', { controls: true }).length]
-r.kashida = [words('كـتاب', 'كتاب').length, words('كـتاب', 'كتاب', { kashida: true }).length]
-r.hamza = [words('أحمد', 'احمد').length, words('أحمد', 'احمد', { hamza: true }).length]
 r.forms = words('תורה התורה תורתו תורות ובתורתם אור תור הוראה', 'תורה', { forms: true })
 r.formsBook = words('ספר הספר ספרים ספרי וספריהם מספר סופר', 'ספר', { forms: true })
 r.formsEnglish = words('walk walked walking walks talk study studies', 'walk', { forms: true })

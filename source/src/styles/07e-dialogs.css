@@ -1559,18 +1559,7 @@ body.theme-dark .dlg textarea {
   grid-template-columns: repeat(2, minmax(0, auto));
   gap: 4px 10px;
 }
-.findbar .fgroups > .fhidden {
-  grid-column: 1 / -1;
-}
-.findbar .fhidden[open] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-}
-.findbar .fhidden > summary {
-  flex-basis: 100%;
-}
-.findbar :is(.fhidden, .flooks) > summary {
+.findbar .flooks > summary {
   cursor: pointer;
   font-size: 12.5px;
   color: var(--muted);

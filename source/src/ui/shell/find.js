@@ -93,7 +93,7 @@ export class FindBar {
   setup(pane) {
     this.box?.remove()
     this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
-    if (fullFind()) Object.assign(this.o, { full: true, controls: false, kashida: false, hamza: false })
+    if (fullFind()) Object.assign(this.o, { full: true, controls: false })
     this.dir = 'all' // כיוון החיפוש: הכול, מהסמן והלאה, או מהסמן ואחורה
     // עיצוב לחיפוש ולהחלפה (שורת "עיצוב ▾"); o.fmt מצביע על עיצוב החיפוש
     this.fmt = this.o.full ? emptyLook() : emptyFormat()
@@ -294,6 +294,7 @@ export class FindBar {
           o.full &&
             opt('sounds', 'נשמע דומה', 'אותיות שנשמעות אותו דבר: א–ע, ט–ת, כ–ק, ס–ש. במילים באנגלית – לפי הצליל'),
           o.full && opt('wild', 'תווים כלליים', 'תבנית כמו ב־Word: ? * [א-ת] {2,} @ < > ( )'),
+          o.full && opt('controls', 'התאם תווי כיווניות', 'כשלא מסומן, סימני כיוון נסתרים בטקסט לא מפריעים לחיפוש'),
           opt('regex', 'ביטוי רגולרי')
         ),
         group(
@@ -302,16 +303,7 @@ export class FindBar {
           o.full && el('label', { class: 'fscope' }, this.directionSelect()),
           opt('notes', 'גם בביאורים'),
           this.fmtBtn
-        ),
-        o.full &&
-          el(
-            'details',
-            { class: 'fhidden' },
-            el('summary', {}, 'תווים נסתרים וערבית'),
-            opt('controls', 'התאם תווי כיווניות', 'כשלא מסומן, סימני כיוון נסתרים בטקסט לא מפריעים לחיפוש'),
-            opt('kashida', 'התאם קשידה'),
-            opt('hamza', 'התאם אלף המזה')
-          )
+        )
       ),
       this.fmtRow,
       el(
@@ -618,6 +610,7 @@ export class FindBar {
 
   // ---------- החלפה ----------
   replaceOne() {
+    if (this.looseMatch()) return
     if (this.needsClipboard()) return this.withClipboard(() => this.replaceOne())
     this.ensureCurrent()
     if (this.cur < 0 || !this.hits[this.cur]) {
@@ -641,6 +634,17 @@ export class FindBar {
   findOnly(hits) {
     if (!hits.some(h => h.mark) || (!this.r.value && fmtActive(this.fmt.repl))) return false
     services.toast('להערות מגיה יש חיפוש בלבד, בלי החלפה')
+    return true
+  }
+
+  // "כל צורות המילה" ו"נשמע דומה" מוצאות גם "והתורה", "תורתו" ומילים דומות. החלפה הייתה מוחקת את אותיות השימוש והסיומות,
+  // ומשנה גם מילים אחרות, ולכן הן לחיפוש ולעיצוב בלבד
+  looseMatch() {
+    const { forms, sounds, wild, regex } = this.o
+    if (!(forms || sounds) || wild || regex || (!this.r.value && fmtActive(this.fmt.repl))) return false
+    services.toast(
+      `אי אפשר להחליף כש"${forms ? 'כל צורות המילה' : 'נשמע דומה'}" מסומן: ההחלפה הייתה מוחקת אותיות שימוש וסיומות. בטלו את הסימון, והחליפו כל צורה לבדה`
+    )
     return true
   }
 
@@ -680,6 +684,7 @@ export class FindBar {
   }
 
   replaceAll() {
+    if (this.looseMatch()) return
     if (this.needsClipboard()) return this.withClipboard(() => this.replaceAll())
     this.ensureCurrent()
     if (!this.hits.length) this.doSearch()

@@ -103,6 +103,27 @@ r.nestedDone = text()
 runCommand('undo')
 await wait()
 check('תווים כלליים').click()
+// "כל צורות המילה" ו"נשמע דומה" לא מחליפות טקסט (אותיות השימוש היו נמחקות); עיצוב בלבד – כן
+r.loose = []
+for (const label of ['כל צורות המילה', 'נשמע דומה']) {
+  check(label).click()
+  await type('q', 'דף')
+  field('r').value = 'עמוד'
+  const was = text()
+  btn('החלף').click()
+  btn('החלף הכול').click()
+  await wait()
+  r.loose.push([count(), text() === was])
+  field('r').value = ''
+  await pick('יישור להחלפה', 'left')
+  btn('החלף הכול').click()
+  await wait()
+  r.loose.push([text() === was, app.view.state.doc.child(2).attrs.align])
+  btn('בלי עיצוב').click()
+  runCommand('undo')
+  await wait()
+  check(label).click()
+}
 // סימן מהרשימה מפעיל את התבנית
 check('תווים כלליים').click()
 const specials = box().querySelector('select[aria-label="סימנים מיוחדים"]')

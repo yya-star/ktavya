@@ -8,7 +8,6 @@ import { matchesLook, lookRuns } from './findlook.js'
 const NIK = /[֑-ׇֽֿׁׂׅׄ]/
 const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 const CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
-const HAMZA = /[أإآٱ]/
 const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
 
 function normalize(str, o) {
@@ -19,8 +18,6 @@ function normalize(str, o) {
     if (o.nikud && NIK.test(c)) continue
     if (o.punct && PUNCT.test(c)) continue
     if (o.controls === false && CONTROLS.test(c)) continue
-    if (o.kashida === false && c === 'ـ') continue
-    if (o.hamza === false && HAMZA.test(c)) c = 'ا'
     if (!o.cs) c = c.toLowerCase()
     if (o.finals) c = FINALS[c] || c
     out += c
