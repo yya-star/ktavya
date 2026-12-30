@@ -12,7 +12,7 @@ export const SIDES = ['top', 'left', 'bottom', 'right', 'between'] // לפי ה�
 export const BOX = ['top', 'left', 'bottom', 'right']
 export const AUTO = 'auto'
 export const LINE_STYLES = [
-  ['single', 'רציף'],
+  ['single', 'קו רציף'],
   ['double', 'כפול'],
   ['dotted', 'נקודות'],
   ['dashed', 'מקווקו'],

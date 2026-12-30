@@ -42,8 +42,8 @@ body .dlg.decor-dlg {
   gap: 6px;
 }
 .dcp-color {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -52,6 +52,9 @@ body .dlg.decor-dlg {
 .dcp-color[aria-pressed='true'] {
   outline: 2px solid var(--acc);
   outline-offset: 1px;
+}
+.dcp-colors {
+  gap: 4px;
 }
 .dcp-colors > input[type='color'] {
   width: 34px;

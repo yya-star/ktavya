@@ -6,7 +6,7 @@ import { fromWordColor, okColor, toWordColor } from './colors.js'
 
 /** @type {Array<[string, string]>} */
 export const BORDER_KINDS = [
-  ['single', 'קו רגיל'],
+  ['single', 'קו רציף'],
   ['double', 'קו כפול'],
   ['dotted', 'קו מנוקד'],
   ['dashed', 'קו מקווקו']

@@ -394,3 +394,8 @@ body.reading .page.flash {
   z-index: 7;
   transform: translate(-22px, -50%);
 }
+/* שם סגנון ארוך בממשק באנגלית נחתך בסופו ולא בתחילתו */
+html[data-ui-lang='en'] :is(.sp-name, .sg-name) {
+  direction: ltr;
+  text-align: right;
+}

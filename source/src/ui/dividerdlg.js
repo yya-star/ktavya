@@ -83,7 +83,7 @@ export function dividerDialog(pos = null, initKind) {
       {},
       el('label', { style: { display: 'block', marginBottom: '4px' } }, 'כיתוב (לא חובה)'),
       input,
-      el('div', { style: { marginTop: '10px' } }, 'מראה'),
+      el('div', { style: { marginTop: '10px' } }, 'סגנון'),
       looks,
       prev
     ),

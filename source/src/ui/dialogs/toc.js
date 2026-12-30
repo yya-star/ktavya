@@ -171,7 +171,7 @@ function fields(st, title = txt(st.title, v => (st.title = v)), refresh = { now:
             }
           )
         )),
-    ...row('מראה', look),
+    ...row('סגנון', look),
     ...row('מספרי עמודים', pages),
     ...row('מוליך', leader),
     ...row('', frame),

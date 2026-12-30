@@ -45,7 +45,7 @@ function correctionTable() {
   const field = (label, attrs) => el('input', { type: 'text', 'aria-label': label, ...attrs })
   const from = field('מה מקלידים', { placeholder: 'מה מקלידים', maxlength: MAX_KEY }),
     to = field('במה להחליף', { placeholder: 'במה להחליף' }),
-    search = field('חיפוש ברשימה', { placeholder: 'חיפוש ברשימה', oninput: () => draw() })
+    search = field('חיפוש ברשימה', { role: 'searchbox', placeholder: 'חיפוש ברשימה', oninput: () => draw() })
   const rows = el('tbody', {}),
     count = el('span', { class: 'hint', role: 'status' })
   const table = () => new Map(corrections())

@@ -94,7 +94,13 @@ export function blocksDialog() {
   let current = allBlocks()[0]?.id || ''
   const list = el('div', { class: 'at-list', role: 'listbox', 'aria-label': 'קטעים מוכנים' }),
     view = el('div', { class: 'at-view', 'aria-label': 'תצוגה מקדימה' }),
-    search = el('input', { type: 'text', placeholder: 'חיפוש קטע', 'aria-label': 'חיפוש קטע', oninput: () => draw() })
+    search = el('input', {
+      type: 'text',
+      role: 'searchbox',
+      placeholder: 'חיפוש קטע',
+      'aria-label': 'חיפוש קטע',
+      oninput: () => draw()
+    })
   const tool = (label, run) => el('button', { type: 'button', class: 'btn', onclick: run }, label)
   const rename = tool('שינוי שם…', async () => {
     const block = picked()

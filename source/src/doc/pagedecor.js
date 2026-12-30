@@ -39,7 +39,7 @@ export const MARK_SIDE = 1400
 
 /** @type {[string, string][]} */
 export const BORDER_STYLES = [
-  ['single', 'קו רגיל'],
+  ['single', 'קו רציף'],
   ['double', 'קו כפול'],
   ['thickthin', 'עבה מבחוץ ודק מבפנים'],
   ['thinthick', 'דק מבחוץ ועבה מבפנים'],

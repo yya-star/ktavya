@@ -58,7 +58,7 @@ const RESULT_ROW = (h, extra = {}) =>
   )
 
 const specialOptions = list => [
-  el('option', { value: '' }, 'מיוחד ▾'),
+  el('option', { value: '' }, 'מיוחד'),
   ...list.map(([group, items]) =>
     el('optgroup', { label: group }, ...items.map(([k, v]) => el('option', { value: k }, v + ' ' + k)))
   )

@@ -68,6 +68,13 @@ button {
   font-size: 12px;
   margin: 4px 0 10px;
 }
+/* כיוון לפי הטקסט (dir=auto) בשדה ריק הוא משמאל לימין, והנקודות של הרמז עברו לצד הלא נכון */
+input[dir='auto']:placeholder-shown {
+  direction: rtl;
+}
+.hint a {
+  color: var(--acc);
+}
 :root {
   --ui-font: 'Segoe UI', Arial, sans-serif;
 }

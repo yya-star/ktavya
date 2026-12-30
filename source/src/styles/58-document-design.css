@@ -46,9 +46,11 @@
     opacity: 0.45;
     cursor: default;
   }
+  /* הדף עצמו לבן בכל ערכה, גם בכרטיס שנבחר (הסרגל צובע כפתור לחוץ) */
   .dset-thumb {
     position: absolute;
-    inset: 0;
+    inset: 1px;
+    background: #fff;
     overflow: hidden;
     pointer-events: none;
   }

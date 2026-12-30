@@ -294,7 +294,7 @@ export function tUI(c, redraw, ctx) {
           'button',
           {
             class: 'btn sm',
-            title: 'למעלה',
+            title: 'הזזה למעלה',
             onclick: () => {
               if (i > 0) {
                 moveItem(qa, i, i - 1)
@@ -308,7 +308,7 @@ export function tUI(c, redraw, ctx) {
           'button',
           {
             class: 'btn sm',
-            title: 'למטה',
+            title: 'הזזה למטה',
             onclick: () => {
               if (i < qa.length - 1) {
                 moveItem(qa, i, i + 1)

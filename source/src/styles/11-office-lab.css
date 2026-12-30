@@ -1568,7 +1568,7 @@
     background: var(--ui-selected);
     box-shadow: inset -3px 0 var(--ui-accent);
   }
-  .look-lab.theme-dark .outline .sp-name[style*='color:'] {
+  .theme-dark .outline .sp-name[style*='color:'] {
     background: #fffefa;
     border-radius: 3px;
     padding-inline: 4px;

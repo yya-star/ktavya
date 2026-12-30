@@ -162,7 +162,7 @@
     gap: 6px;
   }
   .sort-form .sort-key select {
-    flex: 1 1 110px;
+    flex: 1 1 auto;
     min-width: 0;
   }
   body.office-active .layout-paragraph .office-para-near {

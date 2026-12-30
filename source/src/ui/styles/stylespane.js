@@ -275,7 +275,7 @@ export class StylesPane {
         apply()
       }
     })
-    const s = el('select', {})
+    const s = el('select', { 'aria-label': 'סגנון להחלה' })
     for (const [k, n] of this.styleOptions()) s.append(el('option', { value: k }, n))
     s.value = f.style
     s.onchange = () => {

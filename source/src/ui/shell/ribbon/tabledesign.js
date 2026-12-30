@@ -13,7 +13,7 @@ import { lookGallery, optionBoxes, showLooks } from './tablelooks.js'
 
 const keep = e => e.preventDefault()
 const STYLES = [
-  ['single', 'קו רצוף'],
+  ['single', 'קו רציף'],
   ['dashed', 'קו מקווקו'],
   ['dotted', 'קו נקודות'],
   ['double', 'קו כפול'],

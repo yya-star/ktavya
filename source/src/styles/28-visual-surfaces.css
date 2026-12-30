@@ -150,13 +150,13 @@
     border-color: var(--v-control-line);
   }
   body.visual-surfaces
-    :is(.dlg, .backstage, .status)
+    :is(.dlg, .backstage, .status, .outline)
     :is(.btn.pri, .bn-scope button.on, .view-seg .seg.on, .note-open-seg .seg.on, .rc-tab.active) {
     background-color: var(--v-action);
     color: var(--v-on-action);
     border-color: var(--v-action);
   }
-  body.visual-surfaces :is(.dlg, .backstage) .btn.pri:not(:disabled):hover {
+  body.visual-surfaces :is(.dlg, .backstage, .outline) .btn.pri:not(:disabled):hover {
     background-color: var(--v-action-hover);
     border-color: var(--v-action-hover);
   }

@@ -148,7 +148,7 @@ function measurement(key, index, unit) {
     title: spec.label + ' (' + unit + ')',
     inputmode: 'decimal'
   })
-  const field = el('span', { class: 'om-field' }, input, el('span', { class: 'om-unit', 'aria-hidden': 'true' }, unit))
+  const field = el('span', { class: 'om-field' }, input, el('span', { class: 'om-unit' }, unit))
   let pending = null
   function start() {
     if (!docState.view) return

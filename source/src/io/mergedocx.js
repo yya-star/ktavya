@@ -93,7 +93,7 @@ export function fileOrder(files, changed, extra) {
             {
               class: 'btn sm',
               disabled: i === 0 || null,
-              title: 'למעלה',
+              title: 'הזזה למעלה',
               onclick: () => {
                 ;[list[i - 1], list[i]] = [list[i], list[i - 1]]
                 render()
@@ -106,7 +106,7 @@ export function fileOrder(files, changed, extra) {
             {
               class: 'btn sm',
               disabled: i === list.length - 1 || null,
-              title: 'למטה',
+              title: 'הזזה למטה',
               onclick: () => {
                 ;[list[i + 1], list[i]] = [list[i], list[i + 1]]
                 render()

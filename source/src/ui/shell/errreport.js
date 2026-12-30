@@ -31,7 +31,16 @@ export function errorReport() {
       'div',
       {},
       el('p', { class: 'hint' }, 'הדוח כולל את גרסת רושם, מצב התצוגה, שלב וסוג התקלה. בדקו את הדוח לפני העתקה.'),
-      el('textarea', { readonly: true, dir: 'ltr', style: { width: '100%', height: '260px', fontSize: '12px' } }, text)
+      el(
+        'textarea',
+        {
+          readonly: true,
+          'aria-label': 'דוח תקלות',
+          dir: 'ltr',
+          style: { width: '100%', height: '260px', fontSize: '12px' }
+        },
+        text
+      )
     ),
     buttons: [
       {

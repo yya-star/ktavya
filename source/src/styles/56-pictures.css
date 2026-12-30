@@ -130,6 +130,9 @@ body .dlg :is(.imgd-side, .obj-side) .frm {
   color: inherit;
   cursor: pointer;
 }
+.obj-cards:has(> :nth-child(6)) > .obj-card {
+  padding-inline: 0; /* שישה סגנונות בשורה אחת */
+}
 .obj-fig {
   display: inline-flex;
 }

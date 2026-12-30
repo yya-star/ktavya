@@ -71,7 +71,7 @@ export function special(kind, g) {
         },
         'data-density': 'true'
       },
-      'סרגל קומפקטי'
+      el('span', { class: 'lbl' }, 'סרגל קומפקטי')
     )
     return button
   }

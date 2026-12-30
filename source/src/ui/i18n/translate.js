@@ -21,16 +21,22 @@ const SKIP_ALWAYS = [
   'style',
   'textarea'
 ].join(',')
-// בתרגום לשפה אחרת כל חלונית הצד נשארת; בנוסח העברי רק הכותרות וההערות של החיבור עצמו
-const skipList = () => SKIP_ALWAYS + (active === 'notes' ? ',.ol-item,.ol-note' : ',.ol-body')
+// בחלוניות הצד: הכותרות וההערות של החיבור עצמו. בתרגום לשפה אחרת גם שאר מה שנכתב בידי המשתמש ומוצג בהן
+const FROM_DOC = ',.ol-item,.ol-note'
+const FROM_USER =
+  FROM_DOC +
+  ',.chg-text,.chg-head strong,.cmt-head strong,.clip-text > span,.vp-preview,.obj-row small,.fb-body,.ol-pages-list'
+const skipList = () => SKIP_ALWAYS + (active === 'notes' ? FROM_DOC : FROM_USER)
 // data-sub, data-area – שורות המשנה בתפריט ההגדרות, שה־CSS מציג מהתכונה (content: attr())
 const ATTRS = ['title', 'placeholder', 'aria-label', 'data-sub', 'data-area']
 const HEB = /[֐-׿]/
 // התרגום מבודד בכיוון משמאל לימין, כדי שסימני פיסוק (… : ?) יישארו בצד הנכון בתוך ממשק מימין לשמאל
 const LRI = '⁦',
   PDI = '⁩'
+const SHOWN = /^\s*\u2066[^\u2069]*\u2069\s*$/ // טקסט שכולו תרגום; מידה מבודדת (‎210×297) בתוך משפט אינה תרגום
 
 let words = null // טקסט עברי → תרגום
+let onButtons = null // תרגום אחר לאותה מילה על כפתור של חלון: "ביטול" הוא Cancel, והפקודה באותו שם היא Undo
 let active = '' // המילון שבשימוש: שפה, 'notes' לנוסח של הממשק המוכר, או ריק
 let kept = new WeakMap() // בנוסח העברי אין סימן מבחין בטקסט, ולכן זוכרים מה הוחלף בכל אלמנט: {תכונה: [מוצג, מקור]}
 let patterns = [] // [ביטוי, תבנית התרגום] – מפתחות עם {…}, למשל "{n} עמודים"
@@ -45,6 +51,7 @@ function load(name) {
   const dict = name === 'notes' ? heNotes : DICTS[name]
   words = new Map()
   patterns = []
+  onButtons = dict.$buttons || {}
   cache.clear()
   for (const [k, v] of Object.entries(dict)) {
     if (!v || k.startsWith('$')) continue
@@ -86,11 +93,16 @@ function lookup(key) {
 }
 // ערך בתוך תבנית – מילה מהמילון או תבנית אחרת, בעומק מוגבל
 let depth = 0
+const nested = new Map() // עומק וטקסט → תרגום; בלי הזיכרון משפט ארוך שאין לו תרגום נבדק שוב ושוב, והחלון נעצר לשניות
 function lookupNested(s) {
   if (depth > 3 || !HEB.test(s)) return null
+  const id = depth + s
+  if (nested.has(id)) return nested.get(id)
   depth++
   try {
-    return lookup(s) ?? compose(s)
+    const out = lookup(s) ?? compose(s)
+    nested.set(id, out)
+    return out
   } finally {
     depth--
   }
@@ -99,7 +111,9 @@ function lookupNested(s) {
 const piece = s => (HEB.test(s) ? lookupNested(norm(s)) : s)
 // רמזים מורכבים מכמה חלקים: "שם (Ctrl+B) הסבר", "מדור 1 · Ctrl+1 · …", או שם והסבר ברווח ביניהם.
 // מתרגמים כל חלק בנפרד, ורק אם כל החלקים העבריים מוכרים
+const TAIL_MARK = /\s*▾$/ // החץ של כפתור שפותח תפריט
 const KEYS = /(\s*[·›—]\s*|\s*\((?:[^()]*?(?:Ctrl|Alt|Shift|F\d|Esc|Enter|¶)[^()]*?)\)\s*)/
+const NAME_END = /(:\s+)/ // "שם: הסבר" או "צבע טקסט: אדום"
 // מפריד עם עברית, למשל "(גם Ctrl+H)" – מתורגם כמו כל קטע
 const sep = s => {
   if (!HEB.test(s)) return s
@@ -108,8 +122,14 @@ const sep = s => {
   return inner == null ? null : m[1] + inner + m[3]
 }
 function compose(key) {
-  const parts = key.split(KEYS)
-  if (parts.length > 1) {
+  const arrow = key.match(TAIL_MARK)?.[0]
+  if (arrow) {
+    const out = lookupNested(key.slice(0, -arrow.length))
+    return out && out + arrow
+  }
+  for (const marks of [KEYS, NAME_END]) {
+    const parts = key.split(marks)
+    if (parts.length < 2) continue
     const out = parts.map((s, i) => (i % 2 ? sep(s) : s.trim() ? piece(s) : s))
     if (!out.includes(null)) return out.join('')
   }
@@ -124,14 +144,18 @@ function compose(key) {
   return null
 }
 
-// התרגום של טקסט אחד, או null כשאין לו תרגום
-export function translateText(text) {
+/** התרגום של טקסט אחד, או null כשאין לו תרגום. button – הטקסט על כפתור של חלון
+ * @param {string} text @param {boolean} [button] */
+export function translateText(text, button = false) {
   if (active === 'notes') return reword(text)
   // טקסט שכבר תורגם (חלקית) לא מתורגם שוב
-  if (!words || !text || !HEB.test(text) || text.includes(LRI) || back.has(text)) return null
+  if (!words || !text || !HEB.test(text) || SHOWN.test(text) || back.has(text)) return null
   const key = norm(text)
-  if (!cache.has(key)) cache.set(key, lookup(key) ?? compose(key))
-  const out = cache.get(key)
+  if (!cache.has(key)) {
+    nested.clear()
+    cache.set(key, lookup(key) ?? compose(key))
+  }
+  const out = (button && onButtons[key]) || cache.get(key)
   if (out == null) return null
   const lead = text.match(/^\s*/)[0],
     trail = text.match(/\s*$/)[0]
@@ -183,7 +207,7 @@ function keep(node, key, shown, source) {
 
 function textNode(n) {
   const source = n.data,
-    t = translateText(source)
+    t = translateText(source, !!n.parentElement?.closest('.btn'))
   if (t == null || t === source) return
   n.data = t
   keep(n, 'text', t, source)

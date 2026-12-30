@@ -493,7 +493,12 @@ export class NoteView {
   }
 }
 
+const ARROWS = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
 export function keyName(k) {
   if (!k) return ''
-  return k.replace('Mod-', 'Ctrl+').replace('Shift-', 'Shift+').replace('Alt-', 'Alt+')
+  return k
+    .replace('Mod-', 'Ctrl+')
+    .replace('Shift-', 'Shift+')
+    .replace('Alt-', 'Alt+')
+    .replace(/Arrow\w+$/, a => ARROWS[a] || a)
 }

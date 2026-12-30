@@ -107,17 +107,14 @@ function closeFolded(group) {
   document.removeEventListener('keydown', escape, true)
 }
 
+// מה שנפתח מתוך הקבוצה: לחיצה בו אינה "בחוץ", ו־Esc סוגר אותו לפני הקבוצה
+const INNER = '.menu, .dropdown, .ribbon-panel, .sg-pop, .fp-box, .rsize-list'
 function outside(e) {
-  if (
-    openGroup &&
-    !openGroup.contains(e.target) &&
-    !e.target.closest?.('.menu, .dropdown, .ribbon-panel, .sg-pop, .fp-box, .rsize-list')
-  )
-    closeFolded(openGroup)
+  if (openGroup && !openGroup.contains(e.target) && !e.target.closest?.(INNER)) closeFolded(openGroup)
 }
 
 function escape(e) {
-  if (e.key !== 'Escape' || !openGroup || document.querySelector('.sg-pop')) return
+  if (e.key !== 'Escape' || !openGroup || document.querySelector(INNER + ', .dlg-back')) return
   const button = openGroup.querySelector(':scope > .ribbon-fold')
   closeFolded(openGroup)
   button?.focus()

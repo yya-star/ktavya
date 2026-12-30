@@ -6,6 +6,7 @@ import { cleanLevels, joinText, labelText, splitText } from '../../doc/listforma
 import { applyFormat, continueNumbering, currentList, setListIndent, setListValue } from '../../commands.js'
 import { listSample } from '../listpreview.js'
 import { rememberBullet } from '../shell/ribbon/listgallery.js'
+import { symbolName } from '../symbols/data.js'
 import { box, hint, row, sel, stop } from './actionForm.js'
 import { num, txt } from './controls.js'
 import { FMT_OPTIONS, JC, SUFF, frame, fromCm, live, lookFields, toCm } from './listfields.js'
@@ -41,6 +42,7 @@ export function bulletDialog() {
         {
           type: 'button',
           class: 'lg-cell',
+          title: symbolName(s),
           'aria-pressed': String(s === d.text),
           onclick: () => {
             input.value = s

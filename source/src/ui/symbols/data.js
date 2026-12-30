@@ -443,6 +443,9 @@ const UNNAMED = 'תו ללא שם ברשימה'
 /** תו לפי הרשימה, או תיאור כללי לתו שהגיע מקוד @param {string} ch @returns {Sym} */
 export const symbolOf = ch => byChar.get(ch) || { ch, name: UNNAMED, shown: /^\p{M}/u.test(ch) ? '◌' + ch : ch }
 
+/** השם מהרשימה, או null @param {string} ch */
+export const symbolName = ch => byChar.get(ch)?.name ?? null
+
 /** ‎U+05BE; לצירוף של כמה תווים – הקוד של כולם @param {string} ch */
 export const codeOf = ch =>
   [...ch].map(c => 'U+' + (c.codePointAt(0) || 0).toString(16).toUpperCase().padStart(4, '0')).join(' ')
