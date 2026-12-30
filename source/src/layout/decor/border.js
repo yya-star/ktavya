@@ -28,7 +28,7 @@ function strokes(style, t) {
   return [[t / 2, t]]
 }
 /** כמה הגבול תופס מהקצה החיצוני פנימה, בפיקסלים @param {import('../../doc/pagedecor.js').Border} b */
-export function borderDepth(b) {
+function borderDepth(b) {
   const t = b.width * PT
   if (isOrnament(b.style)) return t
   if (b.style === 'wave') return t + 4
@@ -37,7 +37,7 @@ export function borderDepth(b) {
 }
 
 /** הקצה החיצוני של הגבול בעמוד @param {import('../../doc/pagedecor.js').Border} b @param {import('./draw.js').PageBox} box */
-export function borderRect(b, box) {
+function borderRect(b, box) {
   const d = Object.fromEntries(Object.entries(b.dist).map(([k, v]) => [k, v * PT]))
   if (b.from === 'page') return { x: d.l, y: d.t, w: box.w - d.l - d.r, h: box.h - d.t - d.b }
   const deep = borderDepth(b),

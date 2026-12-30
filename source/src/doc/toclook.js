@@ -61,7 +61,7 @@ export const TOC_LOOKS = [
   { id: 'inline', name: 'מספר צמוד', attrs: { frame: false, inline: true } }
 ]
 /** המאפיינים שמראה מוכן קובע, עם ערך לכולם */
-export const LOOK_DEFAULTS = { dots: true, leader: null, inline: false, frame: true, levels: null }
+const LOOK_DEFAULTS = { dots: true, leader: null, inline: false, frame: true, levels: null }
 /** @param {string} id */
 export const lookAttrs = id => ({ ...LOOK_DEFAULTS, ...TOC_LOOKS.find(l => l.id === id)?.attrs })
 /** המראה המוכן שהבלוק נראה כמוהו @param {any} a */
@@ -82,7 +82,7 @@ export const tocShell = a => ({
 })
 
 /** @param {LevelLook | undefined} look */
-export function levelCss(look) {
+function levelCss(look) {
   const css = []
   if (look?.indent != null) css.push(`padding-inline-start:${look.indent}em`)
   if (look?.size != null) css.push(`font-size:${look.size}%`)

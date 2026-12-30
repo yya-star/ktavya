@@ -13,7 +13,7 @@ import { commands } from '../../../commands.js'
 import { closePanel, openPanel } from './panel.js'
 
 const keep = e => e.preventDefault()
-export const SYMBOL_ITEMS = ['nbsp', 'nb_hyphen', 'soft_hyphen', 'en_dash', 'em_dash', 'ellipsis', 'unicode_toggle']
+const SYMBOL_ITEMS = ['nbsp', 'nb_hyphen', 'soft_hyphen', 'en_dash', 'em_dash', 'ellipsis', 'unicode_toggle']
 const QUICK = 20
 const MOST_BLOCKS = 12
 

@@ -27,7 +27,7 @@ const backToText = () => {
 }
 
 /** @param {string} key כמה פסקאות בחיבור בסגנון הזה */
-export function countStyle(key) {
+function countStyle(key) {
   let n = 0
   docState.view.state.doc.descendants(node => {
     if (node.isTextblock && styleKeyOf(node) === key) n++
@@ -45,7 +45,7 @@ const changeStyle = (key, change) =>
   })
 
 /** @param {Entry} e */
-export async function renameStyle({ id, name }) {
+async function renameStyle({ id, name }) {
   const next = (await promptDlg('שינוי שם הסגנון', 'השם החדש של "' + name + '"', name))?.trim()
   if (!next || next === name || !styleAt(docState.meta, id)) return false
   if (styleNameTaken(next, id)) {
@@ -93,7 +93,7 @@ export async function deleteStyle({ id, name }) {
 }
 
 /** הפעולות על סגנון @param {Entry} e @returns {any[]} */
-export function styleActions(e) {
+function styleActions(e) {
   const { meta } = docState,
     { id } = e,
     st = styleAt(meta, id), // הרשימה יכולה להיות מלפני ביטול, שמחליף את האובייקט

@@ -45,7 +45,7 @@ function wordItem({ attrs: { grid, src, label } }, pos) {
   return { pos, kind, name, more: String(label || '').slice(0, 60), src }
 }
 /** האובייקטים שבגוף החיבור, לפי הסדר @param {import('prosemirror-model').Node} doc */
-export function objectsOf(doc) {
+function objectsOf(doc) {
   /** @type {Item[]} */
   const out = []
   let table = null // טבלה מ־Word שמורה בשורות, והיא מופיעה ברשימה פעם אחת

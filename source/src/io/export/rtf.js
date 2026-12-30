@@ -9,9 +9,9 @@ import { textStyleOf } from '../../doc/textstyles.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { notesBySystem } from './text.js'
 import { rtfColors, rtfPicture, rtfText } from './rtfparts.js'
+import { twips } from '../ooxml.js'
 
-const twips = pt => Math.round(pt * 20)
-const mm = value => Math.round((value / 25.4) * 1440)
+const ptTwips = pt => Math.round(pt * 20)
 const HEB = /[\u0590-\u05ff\ufb1d-\ufb4f]/
 // נקודות: ההזחה של כל רמה ברשימה, והמקום של המספר לפני הטקסט
 const LIST_STEP = 24
@@ -30,7 +30,7 @@ class RtfWriter {
     this.newPage = false // מעבר עמוד שנכתב על הפסקה שאחריו
     const P = meta.layout.page
     this.page = P
-    this.textWidth = mm(P.w - P.inner - P.outer)
+    this.textWidth = twips(P.w - P.inner - P.outer)
     // כמה סוגי הערות: המספור האוטומטי של RTF הוא אחד, ולכן כל סוג מקבל את הציון שלו כטקסט
     this.ownMarks = this.notes.groups.filter(g => g.ids.length).length > 1
   }
@@ -64,7 +64,7 @@ class RtfWriter {
         has('sub') ? '\\sub' : '',
         has('hidden') ? '\\v' : '',
         has('caps') ? (has('caps').attrs.kind === 'all' ? '\\caps' : '\\scaps') : '',
-        has('letterspace') ? '\\expndtw' + twips(has('letterspace').attrs.pt) : ''
+        has('letterspace') ? '\\expndtw' + ptTwips(has('letterspace').attrs.pt) : ''
       ].join('')
     }
   }
@@ -130,11 +130,11 @@ class RtfWriter {
       a.keepTogether ? '\\keep' : '',
       heading ? '\\outlinelevel' + (a.level - 1) : '',
       // \li ו־\ri הם שמאל וימין על הדף; \lin – הצד שבו הפסקה מתחילה
-      ltr ? `\\li${twips(start)}\\ri${twips(end)}` : `\\li${twips(end)}\\ri${twips(start)}`,
-      `\\lin${twips(start)}\\rin${twips(end)}\\fi${twips(first)}`,
-      `\\sb${twips(pick('spaceBefore') || 0)}\\sa${twips(pick('spaceAfter') || 0)}`,
+      ltr ? `\\li${ptTwips(start)}\\ri${ptTwips(end)}` : `\\li${ptTwips(end)}\\ri${ptTwips(start)}`,
+      `\\lin${ptTwips(start)}\\rin${ptTwips(end)}\\fi${ptTwips(first)}`,
+      `\\sb${ptTwips(pick('spaceBefore') || 0)}\\sa${ptTwips(pick('spaceAfter') || 0)}`,
       a.lineExact
-        ? `\\sl-${twips(a.lineExact)}\\slmult0`
+        ? `\\sl-${ptTwips(a.lineExact)}\\slmult0`
         : `\\sl${Math.round((a.lineHeight || st.lh || 1.3) * 200)}\\slmult1`,
       pick('shade') ? this.colors.ref('cbpat', pick('shade')) : ''
     ].join('')
@@ -149,7 +149,7 @@ class RtfWriter {
     this.newPage = false
     const number = this.notes.num.heads.get(a.id) || this.notes.num.paras?.get(a.id)
     const prefix = list ? this.run(list.label + '\t', [], base) : number ? this.run(number + ' ', [], base) : ''
-    return props + (list ? `\\tx${twips(start)}` : '') + ' ' + prefix + this.inline(node, base)
+    return props + (list ? `\\tx${ptTwips(start)}` : '') + ' ' + prefix + this.inline(node, base)
   }
   list(node, depth) {
     let out = ''
@@ -250,7 +250,7 @@ class RtfWriter {
     return (
       `{\\rtf1\\ansi\\ansicpg1255\\uc1\\deff0\\deflang1037\n{\\fonttbl${fonts || '{\\f0\\fnil David;}'}}\n` +
       `${this.colors.table()}\n{\\info${info.map(([k, v]) => (v ? `{\\${k} ${rtfText(v)}}` : '')).join('')}}\n` +
-      `\\paperw${mm(P.w)}\\paperh${mm(P.h)}\\margl${mm(P.outer)}\\margr${mm(P.inner)}\\margt${mm(P.top)}\\margb${mm(P.bottom)}` +
+      `\\paperw${twips(P.w)}\\paperh${twips(P.h)}\\margl${twips(P.outer)}\\margr${twips(P.inner)}\\margt${twips(P.top)}\\margb${twips(P.bottom)}` +
       `\\rtldoc\\ftnbj\\aftnnar\\sectd\\rtlsect\n${body}}`
     )
   }

@@ -22,7 +22,7 @@ export function hasChanges(node) {
 }
 
 /** בנוסח הסופי יורד מה שנמחק, ובנוסח המקורי מה שנוסף @param {boolean} final @returns {'ins' | 'del'} */
-export const dropped = final => (final ? 'del' : 'ins')
+const dropped = final => (final ? 'del' : 'ins')
 
 const caches = { ins: new WeakMap(), del: new WeakMap() }
 /** בלי מה שיורד ובלי סימוני השינוי. פסקה שהסוף שלה יורד נשארת מסומנת, ומתחברת אחר כך (joinParagraph)

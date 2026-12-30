@@ -5,7 +5,8 @@ const { schema: S } = await import('ky/src/doc/schema.js')
 const { openFile } = await import('ky/src/io/fileops.js')
 const { scanCodes, suggestActions, codesIn } = await import('ky/src/io/codes/scan.js')
 const { convertCodes } = await import('ky/src/io/codes/convert.js')
-const { importCodesDialog, importCodes, decodeText } = await import('ky/src/ui/dialogs/importcodes.js')
+const { importCodesDialog, importCodes } = await import('ky/src/ui/dialogs/importcodes.js')
+const { decodeText } = await import('ky/src/io/fileops/foreign.js')
 const w = ms => new Promise(r => setTimeout(r, ms))
 const o = {}
 const P = (...c) =>

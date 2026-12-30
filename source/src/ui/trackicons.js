@@ -1,5 +1,6 @@
 // הסמלים של מעקב אחר שינויים
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const LINES = '<path d="M20.5 5h-17M20.5 10h-9"/>'
 const PAGE =
   '<path d="M13 21H6.5A1.5 1.5 0 0 1 5 19.5v-16A1.5 1.5 0 0 1 6.5 2H15l4 4v5"/><path d="M15.5 7H9M15.5 11H9"/>'

@@ -35,13 +35,13 @@ const kindOf = lvl0 =>
               : 'heb'
           : 'decimal'
 
-export function wn() {
+function wn() {
   const m = docState.meta
   if (!m.wnum) m.wnum = { abs: {}, nums: {}, styleNum: {} }
   m.wnum.added = m.wnum.added || { abs: [], nums: [] }
   return m.wnum
 }
-export const nextId = obj => String(Math.max(0, ...Object.keys(obj).map(Number).filter(Number.isFinite)) + 1)
+const nextId = obj => String(Math.max(0, ...Object.keys(obj).map(Number).filter(Number.isFinite)) + 1)
 
 export function effNum(node, meta = docState.meta) {
   const w = meta.wnum

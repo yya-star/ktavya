@@ -1,5 +1,6 @@
 // הסמלים של פקודות התצוגה והמבנה. בכל הסמלים שיש בהם כיוון – לפי כתיבה מימין לשמאל
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from '../svgicon.js'
+
 const LENS = '<circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.7l5.3 5.3"/>'
 const PAGE = '<rect x="6" y="3" width="12" height="18" rx="1.2"/>'
 

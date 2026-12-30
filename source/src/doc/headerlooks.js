@@ -1,13 +1,14 @@
 // @ts-check
 // כותרות מוכנות, והמקום של מספר העמוד. מה שנבחר נכתב לשלושת האזורים (doc/headerzones.js), ומשם אפשר להמשיך לערוך
 import { setZones, threeOf, zoneKey, zonesFromClassic } from './headers.js'
+import { clone } from '../util.js'
 
 /** @typedef {import('./headerzones.js').Part} Part @typedef {import('./headerzones.js').Kind} Kind */
 /** odd – לכל העמודים, או לאי־זוגיים כשיש even. looks – עיצוב של אזור (0 – ימין)
  * @typedef {{ id: string, name: string, odd: string[], even?: string[], rule?: boolean, looks?: Record<number, any> }} HeaderLook */
 
 /** @type {HeaderLook[]} */
-export const TOP_LOOKS = [
+const TOP_LOOKS = [
   { id: 'title', name: 'שם החיבור במרכז', odd: ['', '{שם}', ''] },
   { id: 'line', name: 'שם וכותרת, עם קו', odd: ['{שם}', '', '{פרק}'], rule: true },
   { id: 'chapter', name: 'הכותרת הנוכחית ומספר', odd: ['{פרק}', '', '{עמוד}'], rule: true },
@@ -18,7 +19,7 @@ export const TOP_LOOKS = [
   { id: 'blank', name: 'ריקה, לכתיבה', odd: ['', '', ''] }
 ]
 /** @type {HeaderLook[]} */
-export const BOTTOM_LOOKS = [
+const BOTTOM_LOOKS = [
   { id: 'number', name: 'מספר במרכז', odd: ['', '{עמוד}', ''] },
   { id: 'of', name: 'עמוד מתוך', odd: ['', 'עמוד {עמוד} מתוך {עמודים}', ''] },
   { id: 'side', name: 'שם ומספר', odd: ['{שם}', '', '{עמוד}'] },
@@ -31,7 +32,6 @@ export const BOTTOM_LOOKS = [
 export const looksOf = part => (part === 'top' ? TOP_LOOKS : BOTTOM_LOOKS)
 
 const PARTS = /** @type {Part[]} */ (['top', 'bottom'])
-const clone = v => JSON.parse(JSON.stringify(v))
 /** האזורים שאפשר לערוך: של החיבור, או מה שמקביל לכותרת הרגילה @param {any} P */
 export const editableZones = P => clone(P.hfZones || zonesFromClassic(P))
 

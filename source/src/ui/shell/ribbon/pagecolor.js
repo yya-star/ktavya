@@ -9,7 +9,7 @@ import { menu } from '../../dom.js'
 import { swatches } from '../../swatches.js'
 
 /** בוחר צבע ומשאיר את הבחירה אם להדפיס אותו @param {string} c */
-export const paintPage = c => applyDecor('color', { c, print: !!decorOf(docState.meta).color?.print })
+const paintPage = c => applyDecor('color', { c, print: !!decorOf(docState.meta).color?.print })
 
 export function pageColorButton() {
   const button = el(

@@ -48,7 +48,7 @@ export class PageFinish {
   }
 
   // כותרת רצה: 'auto' – הפרק שבתוקף בראש העמוד (או הראשון בעמוד); 'book' – שם החיבור בעמוד ימני והפרק בעמוד שמאלי
-  // numbers – המספור של העמודים, כשהוא לא אחיד בכל החיבור (doc/pagenumbers.js)
+  // numbers – המספור של העמודים, כשהוא לא אחיד בכל החיבור (doc/pagenumbers.js); המספר של כל עמוד נשאר עליו (data-numbered)
   static runningHeads(pages, meta, numbers = null) {
     const P = meta.layout.page
     for (const p of pages) {
@@ -57,7 +57,7 @@ export class PageFinish {
       const k = +p.dataset.page
       for (const e of p.querySelectorAll('.pnum,.phnum'))
         e.textContent = numbers ? numbers.text(k) : pageNumText(meta, k)
-      if (numbers) p.dataset.numbered = '1'
+      if (numbers) p.dataset.numbered = numbers.label(k)
       else delete p.dataset.numbered
     }
     if (zonesOn(P)) return PageFinish.zones(pages, meta, numbers)

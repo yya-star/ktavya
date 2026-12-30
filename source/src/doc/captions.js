@@ -9,7 +9,7 @@ import { plainText } from './plaintext.js'
 /** @typedef {{ label: string, fmt: string, chap: boolean, n: string }} Numbered תווית, צורת המספר, עם מספר הפרק, המספר שמוצג */
 /** @typedef {Numbered & { above: boolean }} ImageCap */
 
-export const LABELS = ['איור', 'טבלה']
+const LABELS = ['איור', 'טבלה']
 /** צורות המספר לפי הסדר בחלון, והמתג המקביל בשדה SEQ של Word
  * @type {Array<[string, string]>} */
 export const CAPTION_FORMATS = [

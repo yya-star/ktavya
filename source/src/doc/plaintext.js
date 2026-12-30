@@ -14,7 +14,7 @@ export function fieldText(n) {
 }
 
 /** הפניה לעמוד: המילה שלפני המספר והמילה שאחריו. num ריק – המספר עוד לא ידוע
- * @param {{ show: string, word?: boolean, cache?: string }} a @param {string} num */
+ * @param {Record<string, any>} a מאפייני xref @param {string} num */
 export function pageWords(a, num) {
   if (a.show !== 'page') return ''
   return (a.word ? 'עמוד ' : '') + (num || '?') + (a.cache ? ' ' + a.cache : '')

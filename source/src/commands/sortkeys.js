@@ -25,7 +25,7 @@ const inOrder = (year, month, day) => year * YEAR_DAYS + month * MONTH_DAYS + da
 const fullYear = y => (y >= 100 ? y : y < 50 ? 2000 + y : 1900 + y)
 
 /** @param {string} text @returns {number} NaN – לא מספר */
-export const numberIn = text => Number(text.match(/^[+-]?(?:\d+\.?\d*|\.\d+)/)?.[0] ?? NaN)
+const numberIn = text => Number(text.match(/^[+-]?(?:\d+\.?\d*|\.\d+)/)?.[0] ?? NaN)
 
 /** @param {string} text @returns {number} מקום בסדר הזמנים; NaN – לא תאריך */
 export function dateIn(text) {

@@ -13,7 +13,7 @@ export function tabGap(meta) {
 /** @type {WeakMap<import('prosemirror-model').Node, boolean>} */
 const known = new WeakMap()
 /** יש בפסקה תו טאב? @param {import('prosemirror-model').Node} node */
-export function hasTab(node) {
+function hasTab(node) {
   let has = known.get(node)
   if (has === undefined) {
     has = false

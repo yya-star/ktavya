@@ -1,5 +1,6 @@
 // הסמלים של הסקירה, ההגהה, ההגנה והקבצים
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const BUBBLE = '<path d="M20 15a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>'
 const PAGE =
   '<path d="M13 2.5H6A1.5 1.5 0 0 0 4.5 4v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V9z"/><path d="M13 2.5V9h6.5"/>'

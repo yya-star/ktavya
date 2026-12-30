@@ -4,7 +4,7 @@ import { corrections, typingOn } from './prefs.js'
 
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u
 const LETTERS = /[A-Za-z\u00c0-\u024f]+$/
-export const ENDS_WORD = /[\s.,:;!?)\]}/־-]/
+const ENDS_WORD = /[\s.,:;!?)\]}/־-]/
 
 // גרשיים וגרש נכתבים בכמה צורות, וחלקם מתחלפים בזמן ההקלדה
 const plain = text => text.replace(/[״“”„]/g, '"').replace(/[׳‘’]/g, "'")

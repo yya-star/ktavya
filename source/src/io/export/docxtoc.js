@@ -9,6 +9,7 @@ import { cleanLevelLooks, leaderOf, MAX_LEVEL, usualIndent } from '../../doc/toc
 import { entriesFor, tocEntries } from '../../doc/tocentries.js'
 import { blockField, OWN_FIELD, ownInstr, seqName } from './docxfields.js'
 import { X } from './xmlesc.js'
+import { twips } from '../ooxml.js'
 
 export const BLOCK_MARK = '_ktblk'
 const LEADER = { dot: 'dot', dash: 'hyphen', line: 'underscore', none: 'none' }
@@ -67,7 +68,7 @@ export function wordBlocks(doc, meta, num, { bookmarkId, anchor }) {
   function styles() {
     if (!styled) return ''
     const pg = meta.layout.page,
-      width = Math.round(((pg.w - pg.inner - pg.outer - (pg.gutter || 0)) / 25.4) * 1440),
+      width = twips(pg.w - pg.inner - pg.outer - (pg.gutter || 0)),
       looks = cleanLevelLooks(styled.levels) || [],
       body = meta.styles.para.body?.size || 12
     return Array.from({ length: MAX_LEVEL }, (_, i) => {

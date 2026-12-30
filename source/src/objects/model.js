@@ -2,13 +2,13 @@
 // אובייקט מצויר בחיבור: צורה, תיבת טקסט, כתב מעוצב או תרשים. האובייקט נשמר במאפיין shape של צומת תמונה,
 // והתמונה (src) היא הציור שלו ב־SVG (objects/render.js). כאן ערכי ברירת המחדל ובדיקת הערכים.
 import { SHAPES } from './geometry.js'
-import { colorOf } from '../editor/picturefx.js'
+import { okColor } from '../doc/colors.js'
 
 export const KIND_NAMES = { shape: 'צורות', text: 'תיבת טקסט', art: 'כתב מעוצב', chart: 'תרשים' }
-export const DASHES = ['solid', 'dash', 'dot']
-export const ARTS = ['plain', 'outline', 'hollow', 'shadow', 'block', 'double']
-export const WARPS = ['none', 'up', 'down', 'wave']
-export const CHARTS = ['bar', 'line', 'pie']
+const DASHES = ['solid', 'dash', 'dot']
+const ARTS = ['plain', 'outline', 'hollow', 'shadow', 'block', 'double']
+const WARPS = ['none', 'up', 'down', 'wave']
+const CHARTS = ['bar', 'line', 'pie']
 export const MAX_SERIES = 6
 export const MAX_POINTS = 24
 
@@ -18,7 +18,7 @@ const num = (v, min, max, or) => {
 }
 const pick = (v, list, or) => (list.includes(v) ? v : or)
 const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, '').slice(0, max) : '')
-const paint = (v, or) => (v === '' ? '' : colorOf(v, or))
+const paint = (v, or) => (v === '' ? '' : okColor(v, or))
 
 /** אובייקט תקין מכל קלט (חיבור שנפתח, הדבקה, Word) @param {any} s @returns {Record<string, any>} */
 export function cleanObject(s) {
@@ -31,7 +31,7 @@ export function cleanObject(s) {
     h: num(s?.h, 2, 500, h),
     font: text(s?.font, 80).replace(/["\\;{}<>]/g, ''),
     size: num(s?.size, 4, 200, kind === 'art' ? 40 : kind === 'chart' ? 9 : 12),
-    color: colorOf(s?.color, '#000000')
+    color: okColor(s?.color, '#000000')
   }
   if (kind === 'chart') return { ...out, ...chartOf(s) }
   const box = {

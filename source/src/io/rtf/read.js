@@ -44,7 +44,7 @@ class RtfReader {
     /** @type {(string | null)[]} */
     this.colors = []
     this.info = {}
-    /** @type {{ para: any, runs: any[], kind?: string }[]} */
+    /** @type {{ para?: any, runs?: any[], rows?: any[], kind?: string }[]} */
     this.blocks = []
     this.runs = []
     this.table = null
@@ -57,7 +57,7 @@ class RtfReader {
 
   read(source) {
     let fresh = false // מיד אחרי פתיחת קבוצה: המילה הראשונה אומרת מה יש בה
-    for (const token of rtfTokens(source)) {
+    for (const token of /** @type {Iterable<any>} */ (rtfTokens(source))) {
       if (token.kind === 'open') {
         this.stack.push({ ...this.state, char: { ...this.state.char }, para: { ...this.state.para } })
         fresh = true

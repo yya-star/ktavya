@@ -4,9 +4,8 @@
 import { cleanPicture, turnedBox } from '../../editor/picturefx.js'
 import { textWidth } from '../../doc/picturesize.js'
 import { X } from './xmlesc.js'
+import { EMU_PER_MM, EMU_PER_PT } from '../ooxml.js'
 
-const PT = 12700 // EMU בנקודה
-const MM = 36000
 export const DIST = 114300 // המרחק הרגיל של Word בצדי תמונה (9 נקודות)
 /** גוון חום ("Sepia") כמו שהוא נכתב מהרשימה "צבע" של Word */
 export const SEPIA = 'D9C3A5'
@@ -31,7 +30,7 @@ function blipEffects(p) {
 function lineXml(p) {
   if (!p.line) return ''
   const dash = DASH[p.line] ? `<a:prstDash val="${DASH[p.line]}"/>` : ''
-  return `<a:ln w="${Math.round(p.lineW * PT)}"${p.line === 'double' ? ' cmpd="dbl"' : ''}><a:solidFill><a:srgbClr val="${p.lineC.slice(1).toUpperCase()}"/></a:solidFill>${dash}${p.round ? '<a:round/>' : '<a:miter lim="800000"/>'}</a:ln>`
+  return `<a:ln w="${Math.round(p.lineW * EMU_PER_PT)}"${p.line === 'double' ? ' cmpd="dbl"' : ''}><a:solidFill><a:srgbClr val="${p.lineC.slice(1).toUpperCase()}"/></a:solidFill>${dash}${p.round ? '<a:round/>' : '<a:miter lim="800000"/>'}</a:ln>`
 }
 
 function shadowXml(p) {
@@ -53,9 +52,9 @@ function shadowXml(p) {
  */
 export function pictureXml(a, ratio, page, run = {}) {
   const p = cleanPicture(a),
-    line = p.line ? Math.round(p.lineW * PT) : 0,
+    line = p.line ? Math.round(p.lineW * EMU_PER_PT) : 0,
     wide = a.anchor === 'top' || a.anchor === 'bottom',
-    room = textWidth(page, wide ? 1 : run.cols || 1, run.gap) * MM,
+    room = textWidth(page, wide ? 1 : run.cols || 1, run.gap) * EMU_PER_MM,
     share = Math.min(100, Math.max(5, a.width || 60)) / 100
   let cx = Math.round(room * share - line),
     cy = (cx * p.stretch) / ratio
@@ -74,7 +73,7 @@ export function pictureXml(a, ratio, page, run = {}) {
   const geometry = p.round
     ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(p.round * 1000)}"/></a:avLst></a:prstGeom>`
     : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
-  const dist = p.gap == null ? null : Math.round(p.gap * MM)
+  const dist = p.gap == null ? null : Math.round(p.gap * EMU_PER_MM)
   return {
     cx,
     cy,

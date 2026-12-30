@@ -116,6 +116,7 @@ function alpha(n) {
   return s
 }
 
+/** @type {[string, number][]} */
 const ROMAN = [
   ['m', 1000],
   ['cm', 900],

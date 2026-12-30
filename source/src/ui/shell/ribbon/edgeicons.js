@@ -1,10 +1,7 @@
 // @ts-check
 // האייקונים של עיצוב הטבלה: תא של ארבע משבצות בקו דק, והגבול שהפקודה קובעת מודגש בכחול
-const BLUE = 'var(--ic-blue, var(--om-ink, currentColor))'
-const icon = body =>
-  '<svg class="ki" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-  body +
-  '</svg>'
+import { BLUE, icon } from '../../svgicon.js'
+
 const BOX = 'M4 4h16v16H4z'
 const CROSS = 'M12 4v16M4 12h16'
 const thin = d => `<path stroke-width="1" stroke-dasharray="0.5 2.4" d="${d}"/>`

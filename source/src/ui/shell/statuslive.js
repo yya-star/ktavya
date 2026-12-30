@@ -11,7 +11,7 @@ import { runCommand } from '../../commands.js'
 import { commandMenuItem } from '../commandmenu.js'
 import { menu } from '../dom.js'
 import { caretLine } from '../view/lines.js'
-import { caretShown, livePagesText, pagesNow, printedLabel } from '../view/pagenow.js'
+import { currentIndex, livePagesText, pagesNow, printedLabel } from '../view/pagenow.js'
 import { sliderZoom, zoomSlider } from '../view/zoomscale.js'
 
 const SCROLL_WAIT = 120
@@ -20,10 +20,7 @@ const SCROLL_WAIT = 120
 export function livePages(byCaret = false) {
   const now = pagesNow()
   if (!now) return null
-  const page = Math.max(
-    0,
-    Math.min(now.count - 1, byCaret || (now.source === 'writing' && caretShown()) ? now.caret() : now.visible())
-  )
+  const page = currentIndex(now, byCaret)
   return {
     text: livePagesText(page, now.count),
     printed: 'מספר בדף: ' + printedLabel(page),

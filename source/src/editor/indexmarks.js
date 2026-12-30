@@ -6,7 +6,7 @@ import { schema } from '../doc/schema.js'
 const LETTER = /[\p{L}\p{M}\p{N}]/u
 /** ההופעה הראשונה של המילה בכל פסקה ובכל ביאור: המקום שאחריה. פסקה שהערך כבר מסומן בה – לא
  * @param {import('prosemirror-model').Node} doc @param {string} word @param {any} attrs */
-export function occurrences(doc, word, attrs) {
+function occurrences(doc, word, attrs) {
   const out = []
   doc.descendants((node, pos) => {
     if (!node.inlineContent) return true

@@ -40,7 +40,7 @@ export function coreXml(meta) {
   )
 }
 
-/** @param {any} read zipParts */
+/** @param {any} read zipParts @returns {Promise<Record<string, any>>} */
 export async function readCore(read) {
   /** @type {Record<string, string>} */
   const out = {}

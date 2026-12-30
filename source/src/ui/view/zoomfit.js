@@ -38,7 +38,7 @@ export function writingFit(ws, mode) {
 }
 
 /** בזום לרוחב הטקסט העמוד רחב מהחלון: הטקסט במרכז, והשוליים מחוץ למסך @param {Workspace} ws */
-export function centerText(ws) {
+function centerText(ws) {
   const pane = ws.editorPane.getBoundingClientRect(),
     text = docState.view.dom.getBoundingClientRect()
   ws.editorPane.scrollLeft += (text.left + text.right - pane.left - pane.right) / 2

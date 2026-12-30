@@ -102,7 +102,7 @@ export function targetText(t, show) {
 }
 /** מה שנשמר ב־cache של ההפניה; rel – תוספת "לעיל" או "להלן" לפי המקום. בהפניה לעמוד – רק התוספת
  * @param {any} attrs @param {Target | undefined} t @param {number} pos המקום של ההפניה */
-export function xrefText({ show, rel }, t, pos) {
+function xrefText({ show, rel }, t, pos) {
   if (!t) return show === 'page' ? '' : targetText(t, show)
   const where = t.pos < pos ? 'לעיל' : 'להלן'
   if (show === 'dir') return where

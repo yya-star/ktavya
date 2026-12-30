@@ -59,7 +59,7 @@ export function goPage(index) {
 const plain = text => text.replace(/["'״׳\s]/g, '')
 /** העמוד לפי מה שנכתב: קודם המספר שמודפס, ואחריו המקום בחיבור; -1 – אין כזה
  * @param {string} text @param {number} count */
-export function pageByText(text, count) {
+function pageByText(text, count) {
   const want = plain(text)
   if (!want) return -1
   for (const same of [label => label === want, label => label.replace(/[.:]$/, '') === want])

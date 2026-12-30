@@ -15,7 +15,7 @@ const SIZE = 5,
   H = 7
 
 /** תמונה של טבלה 5×5 בסגנון הזה @param {string} text המאפיין look @returns {string} */
-export function lookPicture(text) {
+function lookPicture(text) {
   const style = readLook(text)
   if (!style) return ''
   const fills = [],

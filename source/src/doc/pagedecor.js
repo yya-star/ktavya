@@ -4,6 +4,7 @@
 // הערכים מגיעים גם מקבצים, ומכאן הם יוצאים תמיד מנוקים: לתוך CSS ו־XML נכנס רק מה ש־decorOf החזיר
 
 import { hashString } from '../util.js'
+import { okColor } from './colors.js'
 
 /** @typedef {{ kind: 'text', text: string, font: string, size: number, color: string, soft: boolean, slant: boolean }} TextMark */
 /** @typedef {{ kind: 'pic', src: string, w: number, h: number, scale: number, wash: boolean }} PicMark */
@@ -73,13 +74,11 @@ export const borderWidths = style => (isOrnament(style) ? [6, 31] : [0.25, 6])
 /** @type {Lines} */
 export const LINES = { mode: 'cont', start: 1, by: 1, dist: 0 } // dist במ״מ; 0 – אוטומטי
 
-const HEX = /^#[0-9a-f]{6}$/i
 const FONT = /^[^<>{};"'\\()\n]{1,80}$/
 const PICTURE = /^data:image\/(png|jpe?g|gif);base64,[A-Za-z0-9+/=]+$/
 const within = (v, min, max, or) =>
   Number.isFinite(+v) && v !== null && v !== '' ? Math.min(max, Math.max(min, +v)) : or
 const oneOf = (v, list, or) => (list.includes(v) ? v : or)
-const hex = (v, or) => (HEX.test(v) ? v.toLowerCase() : or)
 
 /** @returns {TextMark | PicMark | null} */
 function cleanMark(m) {
@@ -98,7 +97,7 @@ function cleanMark(m) {
     text,
     font: FONT.test(m.font) ? m.font : TEXT_MARK.font,
     size: +m.size ? within(m.size, 8, 400, 0) : 0,
-    color: hex(m.color, TEXT_MARK.color),
+    color: okColor(m.color, TEXT_MARK.color),
     soft: m.soft !== false,
     slant: m.slant !== false
   }
@@ -120,7 +119,7 @@ function cleanBorder(b) {
   return {
     style,
     width: within(b.width, min, max, min),
-    color: hex(b.color, BORDER.color),
+    color: okColor(b.color, BORDER.color),
     sides,
     shadow: b.shadow === true && sides === 'trbl' && !ornate,
     from: oneOf(b.from, ['page', 'text'], 'page'),
@@ -145,7 +144,7 @@ function cleanLines(l) {
 export const cleanDecor = raw => ({
   mark: cleanMark(raw?.mark),
   border: cleanBorder(raw?.border),
-  color: HEX.test(raw?.color?.c) ? { c: raw.color.c.toLowerCase(), print: raw.color.print === true } : null,
+  color: okColor(raw?.color?.c) ? { c: okColor(raw.color.c), print: raw.color.print === true } : null,
   lines: cleanLines(raw?.lines)
 })
 

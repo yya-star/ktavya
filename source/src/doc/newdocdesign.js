@@ -6,7 +6,7 @@ import { cleanLook, setDocumentFont } from './defaultfont.js'
 import { cleanStyleRecord, cleanStyles } from './stylesafe.js'
 
 /** @typedef {{ styles?: any, page?: any, headers?: any, font?: import('./defaultfont.js').FontLook }} Design */
-export const PAGE_KEYS = [
+const PAGE_KEYS = [
   'size',
   'w',
   'h',

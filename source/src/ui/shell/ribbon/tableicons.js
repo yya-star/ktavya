@@ -1,9 +1,6 @@
 // האייקונים של פקודות הטבלה: רשת בצבע הטקסט, ומה שהפקודה בוחרת, מוסיפה או משנה – בכחול. ימין ושמאל לפי טבלה עברית.
-const BLUE = 'var(--ic-blue, var(--om-ink, currentColor))'
-const icon = body =>
-  '<svg class="ki" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-  body +
-  '</svg>'
+import { BLUE, icon } from '../../svgicon.js'
+
 const frame = '<rect x="3.5" y="4.5" width="17" height="15" rx="1"/>'
 const grid = frame + '<path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/>'
 const fill = (x, y, w, h) =>

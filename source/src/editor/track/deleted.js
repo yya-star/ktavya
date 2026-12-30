@@ -6,7 +6,7 @@ import { changeOf, isWhole, setChange } from './marks.js'
 import { mergeEnds, retouch } from './join.js'
 
 /** הוספה של המחבר עצמו, שלא נמחקה בידי אחר */
-export const isOwn = (node, stamp) => changeOf(node, 'ins')?.author === stamp.author && !changeOf(node, 'del')
+const isOwn = (node, stamp) => changeOf(node, 'ins')?.author === stamp.author && !changeOf(node, 'del')
 
 function deletedInline(node, stamp) {
   if (isOwn(node, stamp)) return null

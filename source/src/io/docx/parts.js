@@ -3,6 +3,7 @@
 import { HINTS_NS } from '../../doc/wordhints.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { PAGE_SIZES } from '../../doc/model.js'
+import { twipsToMm } from '../ooxml.js'
 
 // קריאת חלקי ה־XML של Word שהייבוא משתמש בהם בלבד.
 
@@ -14,6 +15,8 @@ const decoder = new TextDecoder()
 export const word = (node, name) => node?.localName === name && wordNamespaces.includes(node.namespaceURI)
 export const child = (node, name) => Array.from(node?.children || []).find(item => word(item, name))
 export const attr = (node, name) => node?.getAttributeNS(node.namespaceURI, name)
+/** מתג של Word (w:b, w:bidi, w:titlePg…) פועל גם בלי ערך */
+export const isOn = node => !!node && !['0', 'false', 'off', 'none'].includes(attr(node, 'val') || '')
 export const MATH_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
 const maxPartSize = 16 * 1024 * 1024
 
@@ -113,7 +116,7 @@ export function pageGeometry(sect, warnings, mirror) {
     margins = child(sect, 'pgMar')
   const mm = (node, name) => {
     const value = attr(node, name)
-    return value == null || value === '' ? null : Math.round(((Number(value) * 25.4) / 1440) * 10) / 10
+    return value == null || value === '' ? null : twipsToMm(value)
   }
   const w = mm(size, 'w'),
     h = mm(size, 'h')

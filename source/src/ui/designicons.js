@@ -1,5 +1,6 @@
 // הסמלים של ערכות הסגנון, הצבעים, הגופנים והריווח בלשונית "עיצוב", ושל הפקודות על סגנונות
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const PAGE = '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/>'
 
 export const DESIGN_ICONS = {

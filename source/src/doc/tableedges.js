@@ -8,7 +8,6 @@
 export const SIDES = ['top', 'start', 'bottom', 'end']
 export const EDGES = [...SIDES, 'down', 'up']
 export const LINE_STYLES = { single: 'solid', dashed: 'dashed', dotted: 'dotted', double: 'double' }
-export const LINE_WIDTHS = [0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6]
 /** הקו של טבלה רגילה */
 export const GRID_LINE = 'single 0.5 #888888'
 export const TURNS = ['down', 'up'] // כיוון הטקסט בתא: מלמעלה למטה, מלמטה למעלה

@@ -5,11 +5,11 @@ import { CAPTION_FORMATS, capBody, capHead, CHAPTER_MARK } from '../../doc/capti
 import { X } from './xmlesc.js'
 
 /** טקסט בתוך הוראה של שדה @param {any} s */
-export const quoted = s => String(s).replace(/"/g, "'")
+const quoted = s => String(s).replace(/"/g, "'")
 export const simpleField = (instr, runs, dirty = false) =>
   `<w:fldSimple w:instr="${X(instr)}"${dirty ? ' w:dirty="true"' : ''}>${runs}</w:fldSimple>`
-export const fieldChar = type => `<w:r><w:fldChar w:fldCharType="${type}"/></w:r>`
-export const instrRun = instr => `<w:r><w:instrText xml:space="preserve">${X(instr)}</w:instrText></w:r>`
+const fieldChar = type => `<w:r><w:fldChar w:fldCharType="${type}"/></w:r>`
+const instrRun = instr => `<w:r><w:instrText xml:space="preserve">${X(instr)}</w:instrText></w:r>`
 
 /** שדה על פני כמה פסקאות: ההתחלה בראשונה והסוף באחרונה
  * @param {string} instr @param {string[]} paras תוכן הפסקאות @param {(i: number) => string} pPr */

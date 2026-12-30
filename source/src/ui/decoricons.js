@@ -1,5 +1,6 @@
 // הסמלים של רקע העמוד, מספרי השורות וקווי הרשת
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const PAGE = '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/>'
 const CROSS = '<path d="M14.5 15.5l5 5M19.5 15.5l-5 5"/>'
 const ROWS = '<path d="M3 6h11M3 12h11M3 18h11"/>'

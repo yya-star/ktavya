@@ -11,6 +11,7 @@ import {
   decorOf,
   isOrnament
 } from '../../doc/pagedecor.js'
+import { LINE_WIDTHS } from '../../doc/paraborders.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { textColors } from '../textcolors.js'
@@ -18,7 +19,6 @@ import { stop } from './actionForm.js'
 import { chk, num, row, sel } from './controls.js'
 import { colorField, decorPreview, withPreview } from './decorpreview.js'
 
-const LINE_WIDTHS = [0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6]
 const ORNAMENT_WIDTHS = [8, 10, 12, 15, 18, 22, 26, 31]
 const SIDES = [
   ['t', 'עליון'],

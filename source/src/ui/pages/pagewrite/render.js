@@ -225,6 +225,7 @@ export class PWRender {
     const printLayout = printLayoutOn()
     this.paper.classList.toggle('pw-pl', printLayout)
     const numbers = printLayout ? writingNumbers(pages, docState.meta, view.state.doc) : null
+    this.numbers = numbers // גם לשורת המצב ולמעבר לעמוד (ui/view/pagenow.js)
     const heads = printLayout ? runningHeads(pages, docState.meta, view, numbers) : null
     if (printLayout) this.setHead(this.firstHeader, heads[0], 0)
     else {

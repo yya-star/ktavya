@@ -3,6 +3,7 @@
 // כאן הערכים המותרים, החישוב של המקום שהתמונה תופסת (גם מסובבת) וה־HTML שלה – משותף לעורך, לכל מנועי העימוד,
 // להדפסה ולייצוא. הכול בסגנון שבתוך התגית, כדי שהמראה יישמר גם בקובץ HTML ובהעתקה.
 import { late } from '../doc/lateattrs.js'
+import { okColor } from '../doc/colors.js'
 
 /** ערכי ברירת המחדל; ערך כזה לא נכתב לקובץ (doc/lateattrs.js) */
 export const PICTURE_DEFAULTS = {
@@ -28,16 +29,15 @@ export const PICTURE_ATTRS = late(
   Object.fromEntries(Object.entries(PICTURE_DEFAULTS).map(([k, v]) => [k, { default: v }]))
 )
 
-export const LINES = ['solid', 'dashed', 'dotted', 'double']
-export const SHADOWS = ['br', 'bl', 'all']
-export const TONES = ['gray', 'bw', 'sepia']
+const LINES = ['solid', 'dashed', 'dotted', 'double']
+const SHADOWS = ['br', 'bl', 'all']
+const TONES = ['gray', 'bw', 'sepia']
 
 const clamp = (v, min, max, or) => {
   const n = typeof v === 'number' ? v : parseFloat(v)
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : or
 }
 const tidy = n => Math.round(n * 1000) / 1000
-export const colorOf = (v, or) => (/^#[0-9a-f]{6}$/i.test(v || '') ? String(v).toLowerCase() : or)
 export const turn = deg => tidy(((deg % 360) + 360) % 360)
 
 /** מאפייני המראה של תמונה, אחרי בדיקה (הערכים נכנסים ל־CSS ול־XML)
@@ -51,7 +51,7 @@ export function cleanPicture(a) {
     stretch: clamp(a.stretch, 0.05, 20, 1),
     line: LINES.includes(a.line) ? a.line : '',
     lineW: clamp(a.lineW, 0.25, 30, 1),
-    lineC: colorOf(a.lineC, '#000000'),
+    lineC: okColor(a.lineC, '#000000'),
     round: clamp(a.round, 0, 50, 0),
     shadow: SHADOWS.includes(a.shadow) ? a.shadow : '',
     bright: clamp(a.bright, -100, 100, 0),
@@ -96,7 +96,7 @@ export function lumFilter(bright, contrast) {
 }
 
 /** @param {ReturnType<typeof cleanPicture>} p */
-export function toneFilter(p) {
+function toneFilter(p) {
   const lum = lumFilter(p.bright, p.contrast)
   const tone = { gray: 'grayscale(1)', sepia: 'sepia(1)', bw: 'grayscale(1)' }[p.tone] || ''
   return [tone, lum, p.tone === 'bw' ? 'contrast(1000)' : ''].filter(Boolean).join(' ')

@@ -27,7 +27,6 @@
   "ui/dialogs/settings/common.js",
   "ui/dialogs/settings/keys.js",
   "ui/dialogs/settings/layout.js",
-  "ui/dialogs/settings/look.js",
   "ui/dialogs/settings/noteSections.js",
   "ui/dialogs/settings/pageControls.js",
   "ui/dialogs/settings/productionProfiles.js",

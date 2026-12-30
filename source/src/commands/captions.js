@@ -50,7 +50,9 @@ export function currentCaption({ kind, node }) {
 
 /** איך כתובים הכיתובים האחרים באותה תווית, כדי שהבא יהיה כמותם @param {string} label @returns {CaptionValues | null} */
 export function usualCaption(label) {
-  const last = countCaptions(docState.view.state.doc, docState.meta).findLast(c => c.cap.label === label)
+  const last = countCaptions(docState.view.state.doc, docState.meta)
+    .filter(c => c.cap.label === label)
+    .at(-1)
   if (!last) return null
   const above = last.node.attrs.cap ? last.node.attrs.cap.above : !!last.host.attrs.keepNext
   return { label, body: '', above, fmt: last.cap.fmt, chap: last.cap.chap }

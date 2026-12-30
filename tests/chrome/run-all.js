@@ -401,6 +401,7 @@ const SUITE = [
   S('v392reviewprint', null, {}, { defaults: true }),
   S('v392reviewfiles', null, {}, { defaults: true }),
   S('v392reviewcompare', null, {}, { defaults: true }),
+  S('v393code', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

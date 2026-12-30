@@ -68,7 +68,7 @@ export function shortCite(s, page, style, n) {
 const byName = new Intl.Collator('he', { numeric: true })
 /** המקורות לפי הסדר שבו הם מופיעים ברשימה: לפי א״ב, ובציטוט לפי מספר – לפי ההופעה הראשונה בטקסט
  * @param {any} meta @param {string[]} cited המזהים לפי סדר הציטוטים @param {boolean} all גם מקורות שלא צוטטו */
-export function orderSources(meta, cited, all) {
+function orderSources(meta, cited, all) {
   const list = sourcesOf(meta),
     place = new Map([...new Set(cited)].map((id, i) => [id, i])),
     shown = list.filter(s => all || place.has(s.id)),

@@ -25,7 +25,7 @@ let shown = { doc: null, from: -1, index: -1 }
 const list = () => changesIn(docState.view.state.doc)
 
 /** השינוי שהסמן עליו @returns {Change | null} */
-export function currentChange() {
+function currentChange() {
   const { from, to } = selected()
   if (shown.doc === docState.view.state.doc && shown.from === from) return list()[shown.index]
   return changeAt(list(), from, to)

@@ -146,6 +146,7 @@ function alignUnits(old, now) {
 /** מעבר לקטע בחיבור הנוכחי @param {string} id */
 function showUnit(id) {
   const { view } = docState
+  /** @type {any} */
   let at = null
   view.state.doc.descendants((node, pos) => {
     if (node.attrs.id === id) at = { node, pos }

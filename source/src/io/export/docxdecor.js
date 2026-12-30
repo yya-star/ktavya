@@ -3,9 +3,8 @@
 // משותף לייצוא הרגיל ולשמירה של מסמך Word (word/wordmode/decorPatch.js)
 import { decorOf, isOrnament, markWidth, picMarkSize, textMarkSize } from '../../doc/pagedecor.js'
 import { X } from './xmlesc.js'
-
-const twips = mm => Math.round((mm * 1440) / 25.4)
-const color = hex => hex.slice(1).toUpperCase()
+import { twips } from '../ooxml.js'
+import { toWordColor } from '../../doc/colors.js'
 
 // ---------- גבולות ומספרי שורות (w:sectPr) ----------
 // "דק־עבה" ב־Word הוא דק מבפנים ועבה מבחוץ בצד העליון ובשמאלי, ולהפך בתחתון ובימני. לכן לכל סגנון שני שמות
@@ -37,7 +36,7 @@ export function bordersXml(b, first = true) {
   const sides = SIDES.filter(([, s]) => b.sides.includes(s))
     .map(
       ([tag, s, end]) =>
-        `<w:${tag} w:val="${names[end]}" w:sz="${size}" w:space="${Math.round(b.dist[s])}" w:color="${color(b.color)}"` +
+        `<w:${tag} w:val="${names[end]}" w:sz="${size}" w:space="${Math.round(b.dist[s])}" w:color="${toWordColor(b.color)}"` +
         `${b.shadow ? ' w:shadow="1"' : ''}/>`
     )
     .join('')
@@ -57,7 +56,7 @@ export function lineNumbersXml(l, first = true, joins = false) {
 /** רקע המסמך, לפני w:body @param {any} meta */
 export function backgroundXml(meta) {
   const { color: page } = decorOf(meta)
-  return page ? `<w:background w:color="${color(page.c)}"/>` : ''
+  return page ? `<w:background w:color="${toWordColor(page.c)}"/>` : ''
 }
 /** ב־settings.xml. display – לפני mirrorMargins; around – אחריו */
 export function decorSettings(meta) {
@@ -70,7 +69,7 @@ export function decorSettings(meta) {
 }
 
 // ---------- סימן מים ----------
-export const VML_NS =
+const VML_NS =
   'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w10="urn:schemas-microsoft-com:office:word"'
 // הצורות הקבועות של Word: WordArt (136) ותמונה (75)
 const TEXT_TYPE =

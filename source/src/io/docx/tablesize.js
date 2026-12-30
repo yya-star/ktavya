@@ -2,10 +2,9 @@
 // מידות של טבלת Word: התאמת הרוחב, רוחב העמודות, גובה השורות, מעבר עמוד בתוך שורה, ותאים ממוזגים לגובה
 import { cleanHeight } from '../../doc/tablesize.js'
 import { TWIPS_PER_PX } from '../../doc/tablewidths.js'
-import { attr, child, word } from './parts.js'
+import { attr, child, isOn, word } from './parts.js'
+import { TWIPS_PER_MM } from '../ooxml.js'
 
-const TWIPS_PER_MM = 1440 / 25.4
-const on = node => !!node && !['false', '0', 'off'].includes(attr(node, 'val') || '')
 const cellWidth = cell => child(child(cell, 'tcPr'), 'tcW')
 
 /** @param {Element} table @param {Element[][]} grid התאים בכל שורה @param {number} columns
@@ -37,7 +36,7 @@ export function readRowSize(row) {
   return {
     height,
     rule: height && attr(tall, 'hRule') === 'exact' ? 'exact' : null,
-    split: !on(child(props, 'cantSplit'))
+    split: !isOn(child(props, 'cantSplit'))
   }
 }
 

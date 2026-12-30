@@ -1,5 +1,7 @@
 // A page command in the editor is document-wide. Never silently apply it to
 // one of several sections, or to a draft whose source structure is unknown.
+import { twips } from '../../io/ooxml.js'
+
 export function pageSizeLimit(word) {
   if (!word || word.canResizePage) return ''
   return 'שינוי כיוון וגודל עמוד זמין במסמך Word בעל מקטע יחיד עם מידות עמוד מזוהות. למסמך זה אפשר ליצור עותק רושם.'
@@ -12,7 +14,6 @@ export function writePageSize(section, meta) {
   const sized = resizePage ? writeSize(section, meta) : section
   return movedMargins ? writeMargins(sized, meta.layout.page) : sized
 }
-const twips = mm => Math.round((mm * 1440) / 25.4)
 
 /** השוליים והמרחק של הכותרות מהקצה. שאר מה שיש בתג נשאר כמו במקור */
 function writeMargins(section, P) {

@@ -2,6 +2,7 @@
 // מסגרת, הצללה ואפקטים למילים בתוך השורה (Word: bdr, shd, outline, shadow): הסימנים בסכמה וההמרה ל־Word ובחזרה.
 // המראה לא משנה את רוחב הטקסט: הקו הוא outline ולא border, והצל והמתאר הם של האותיות עצמן – כך שכל מנועי העימוד
 // שוברים את השורות באותו מקום. doc/runfx.js מצרף את הקובץ הזה לשני כותבי ה־Word ולקורא.
+import { fromWordColor, okColor, toWordColor } from './colors.js'
 
 /** @type {Array<[string, string]>} */
 export const BORDER_KINDS = [
@@ -12,8 +13,6 @@ export const BORDER_KINDS = [
 ]
 export const BORDER_WIDTHS = [0.5, 0.75, 1, 1.5, 2.25, 3]
 export const DEFAULT_SHADE = '#e5e8ed'
-const HEX = /^#[0-9a-f]{6}$/i
-const okColor = c => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : null)
 const okKind = k => (BORDER_KINDS.some(([id]) => id === k) ? k : 'single')
 const okWidth = v => {
   const pt = +v
@@ -84,15 +83,14 @@ export const TEXTFX_MARKS = {
 }
 
 // ---- Word: כתיבה ----
-const wordColor = c => (okColor(c) ? c.slice(1).toUpperCase() : 'auto')
 /** ממלא את המפתחות outline, shadow, bdr ו־shd של ‎w:rPr
  * @param {readonly any[]} marks @param {Record<string, string>} r */
 export function textFxProps(marks, r) {
   for (const { type, attrs } of marks) {
     if (type.name === 'textborder')
-      r.bdr = `<w:bdr w:val="${okKind(attrs.kind)}" w:sz="${Math.round(okWidth(attrs.pt) * 8)}" w:space="0" w:color="${wordColor(attrs.color)}"/>`
+      r.bdr = `<w:bdr w:val="${okKind(attrs.kind)}" w:sz="${Math.round(okWidth(attrs.pt) * 8)}" w:space="0" w:color="${toWordColor(attrs.color) || 'auto'}"/>`
     else if (type.name === 'textshade')
-      r.shd ||= `<w:shd w:val="clear" w:color="auto" w:fill="${wordColor(attrs.color)}"/>`
+      r.shd ||= `<w:shd w:val="clear" w:color="auto" w:fill="${toWordColor(attrs.color) || 'auto'}"/>`
     else if (type.name === 'textoutline') r.outline = '<w:outline/>'
     else if (type.name === 'textshadow') r.shadow = '<w:shadow/>'
   }
@@ -111,16 +109,15 @@ const KIND_OF = {
   dotDash: 'dashed',
   dotDotDash: 'dashed'
 }
-const rgb = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16))
-const isHex = v => /^[0-9a-f]{6}$/i.test(v || '')
+const rgb = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
 
 /** צבע הרקע שמתקבל מ־w:shd, כולל הצללה באחוזים (pct15); ‎null כשאין צבע (או לבן, שלא רואים)
  * @param {any} el @param {(el: any, name: string) => string | null} attr */
 export function shadeColor(el, attr) {
   const val = attr(el, 'val') || 'clear'
   if (val === 'nil') return null
-  const fill = isHex(attr(el, 'fill')) ? rgb(attr(el, 'fill')) : [255, 255, 255],
-    ink = isHex(attr(el, 'color')) ? rgb(attr(el, 'color')) : [0, 0, 0]
+  const fill = rgb(fromWordColor(attr(el, 'fill'), '#ffffff')),
+    ink = rgb(fromWordColor(attr(el, 'color'), '#000000'))
   const part = val === 'solid' ? 1 : +(/^pct(\d+)$/.exec(val)?.[1] || 0) / 100
   const mixed = fill.map((v, i) => Math.round(v * (1 - part) + ink[i] * part))
   const color = '#' + mixed.map(v => v.toString(16).padStart(2, '0')).join('')
@@ -140,7 +137,7 @@ export function textFxFrom(props, child, attr, schema, on) {
       M.textborder.create({
         kind: KIND_OF[val] || 'single',
         pt: okWidth((+attr(bdr, 'sz') || 4) / 8),
-        color: isHex(color) ? '#' + color.toLowerCase() : null
+        color: fromWordColor(color)
       })
     )
   }

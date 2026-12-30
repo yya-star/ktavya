@@ -3,7 +3,8 @@
 // { fmt, text, start, suff, restart, ind: { start, hang }, jc, bold, size, color, legal }
 // fmt – צורת המספר (שמות של Word, ועוד hebg: א׳, י״א). text – התווית, ובה ‎%1 הוא המספר של הרמה הראשונה, ‎%2 של השנייה…
 // ind – ביחידות של Word (1/20 נקודה): start המקום של הטקסט, hang כמה לפניו עומד המספר. ערך חסר = ברירת המחדל.
-import { gematria, gematriaG } from '../util.js'
+import { gematria, gematriaG, roman } from '../util.js'
+import { okColor } from './colors.js'
 
 /** @typedef {{ start: number, hang: number, first?: number }} ListIndent */
 /** @typedef {{ fmt: string, text: string, start?: number, suff?: string, restart?: string | null, ind?: ListIndent,
@@ -16,32 +17,6 @@ export const STEP = 360 // ההזחה של כל רמה כשלא נקבעה אח�
 const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'
 /** האותיות חוזרות: a … z, aa, bb – כמו ב־Word @param {string} letters @param {number} n */
 const repeat = (letters, n) => letters[(n - 1) % letters.length].repeat(Math.floor((n - 1) / letters.length) + 1)
-/** @type {[number, string][]} */
-const ROMAN = [
-  [1000, 'M'],
-  [900, 'CM'],
-  [500, 'D'],
-  [400, 'CD'],
-  [100, 'C'],
-  [90, 'XC'],
-  [50, 'L'],
-  [40, 'XL'],
-  [10, 'X'],
-  [9, 'IX'],
-  [5, 'V'],
-  [4, 'IV'],
-  [1, 'I']
-]
-/** @param {number} n */
-function roman(n) {
-  let s = ''
-  for (const [v, r] of ROMAN)
-    while (n >= v) {
-      s += r
-      n -= v
-    }
-  return s
-}
 const LATIN = 'abcdefghijklmnopqrstuvwxyz'
 
 /** צורות המספר, לפי השמות של Word @type {Record<string, { name: string, f: (n: number) => string }>} */
@@ -52,13 +27,13 @@ export const NUMBER_FMTS = {
   hebrew2: { name: 'א, ב, ג … כל האותיות', f: n => repeat(LETTERS, n) },
   lowerLetter: { name: 'a, b, c', f: n => repeat(LATIN, n) },
   upperLetter: { name: 'A, B, C', f: n => repeat(LATIN, n).toUpperCase() },
-  lowerRoman: { name: 'i, ii, iii', f: n => roman(n).toLowerCase() },
-  upperRoman: { name: 'I, II, III', f: n => roman(n) },
+  lowerRoman: { name: 'i, ii, iii', f: n => roman(n) },
+  upperRoman: { name: 'I, II, III', f: n => roman(n).toUpperCase() },
   decimalZero: { name: '01, 02, 03', f: n => (n < 10 ? '0' + n : String(n)) },
   none: { name: 'ללא מספר', f: () => '' }
 }
 /** @param {string} fmt @param {number} n */
-export function formatOrdinal(fmt, n) {
+function formatOrdinal(fmt, n) {
   if (fmt === 'bullet') return ''
   if (n < 1 && !/^decimal/.test(fmt)) return fmt === 'none' ? '' : String(n)
   return (NUMBER_FMTS[fmt] || NUMBER_FMTS.decimal).f(n)
@@ -207,7 +182,7 @@ function cleanLevel(raw) {
   if (['center', 'end'].includes(raw?.jc)) out.jc = raw.jc
   if (typeof raw?.bold === 'boolean') out.bold = raw.bold
   if (raw?.size && size) out.size = size / 2
-  if (/^#[0-9a-f]{6}$/i.test(raw?.color)) out.color = raw.color.toLowerCase()
+  if (okColor(raw?.color)) out.color = okColor(raw.color)
   if (raw?.legal === true) out.legal = true
   return out
 }

@@ -9,7 +9,7 @@ import { PICTURE_DEFAULTS, turn } from '../editor/picturefx.js'
 import { PICTURE_STYLES, PICTURE_TONES, PLAIN_TONE, styleOf } from '../editor/picturestyles.js'
 import { def } from './registry.js'
 import { withImage } from './insert.js'
-import { icon } from '../ui/pictures/icons.js'
+import { pictureIcon } from '../ui/pictures/icons.js'
 
 const GROUP = 'תמונה'
 
@@ -53,22 +53,22 @@ const rotated = by => a => {
   return { rot, ...fitSize(sizeMm(a, ratio, room.w), { ...a, rot }, ratio, room) }
 }
 def('image_rotate_right', 'סיבוב התמונה 90° ימינה', GROUP, change(rotated(90)), {
-  icon: icon('rotateRight'),
+  icon: pictureIcon('rotateRight'),
   short: 'סיבוב ימינה'
 })
 def('image_rotate_left', 'סיבוב התמונה 90° שמאלה', GROUP, change(rotated(-90)), {
-  icon: icon('rotateLeft'),
+  icon: pictureIcon('rotateLeft'),
   short: 'סיבוב שמאלה'
 })
 // היפוך של תמונה מסובבת: הזווית מתהפכת איתה, כמו ב־Word
 const flipped = key => a => ({ [key]: !a[key], rot: turn(-(a.rot || 0)) })
 def('image_flip_h', 'היפוך אופקי של התמונה', GROUP, change(flipped('flipH')), {
-  icon: icon('flipH'),
+  icon: pictureIcon('flipH'),
   short: 'היפוך אופקי',
   active: when(a => a.flipH)
 })
 def('image_flip_v', 'היפוך אנכי של התמונה', GROUP, change(flipped('flipV')), {
-  icon: icon('flipV'),
+  icon: pictureIcon('flipV'),
   short: 'היפוך אנכי',
   active: when(a => a.flipV)
 })
@@ -85,7 +85,7 @@ for (const [side, name] of [
     GROUP,
     // תמונה שהטקסט עוטף עומדת תמיד בצד; יישור למרכז מבטל את העטיפה
     change(a => ({ align: side, ...(side === 'center' && a.wrap === 'around' ? { wrap: 'none' } : {}) })),
-    { icon: icon('align_' + side), short: 'יישור ' + name, active: when(a => a.align === side) }
+    { icon: pictureIcon('align_' + side), short: 'יישור ' + name, active: when(a => a.align === side) }
   )
 
 // ----- מראה -----
@@ -95,7 +95,7 @@ for (const { id, name, look } of PICTURE_STYLES)
     'סגנון תמונה: ' + name,
     GROUP,
     change(a => (picturesOnly(a) ? look : null)),
-    { icon: icon('look'), short: name, active: when(a => styleOf(a) === id) }
+    { icon: pictureIcon('look'), short: name, active: when(a => styleOf(a) === id) }
   )
 for (const [id, name, look] of PICTURE_TONES)
   def(
@@ -103,21 +103,21 @@ for (const [id, name, look] of PICTURE_TONES)
     'צבע התמונה: ' + name,
     GROUP,
     change(a => (picturesOnly(a) ? { ...PLAIN_TONE, ...look } : null)),
-    { icon: icon('tone'), short: name }
+    { icon: pictureIcon('tone'), short: name }
   )
-def('image_frame', 'מסגרת וצל לתמונה…', GROUP, openAt('frame'), { icon: icon('look'), short: 'מסגרת וצל' })
+def('image_frame', 'מסגרת וצל לתמונה…', GROUP, openAt('frame'), { icon: pictureIcon('look'), short: 'מסגרת וצל' })
 def('image_adjust', 'תיקוני צבע לתמונה…', GROUP, openAt('color'), {
-  icon: icon('tone'),
+  icon: pictureIcon('tone'),
   short: 'בהירות וצבע',
   desc: 'בהירות, ניגודיות, גווני אפור, ספיה ושקיפות'
 })
 def('image_size', 'גודל התמונה…', GROUP, openAt('size'), {
-  icon: icon('size'),
+  icon: pictureIcon('size'),
   short: 'גודל בס״מ',
   desc: 'גובה ורוחב בס״מ, אחוז מהמקור וזווית הסיבוב'
 })
 def('image_alt', 'טקסט חלופי לתמונה…', GROUP, openAt('text'), {
-  icon: icon('alt'),
+  icon: pictureIcon('alt'),
   short: 'טקסט חלופי',
   desc: 'תיאור שלא מודפס, למי שלא רואה את התמונה. נשמר גם ב־Word'
 })
@@ -131,7 +131,7 @@ def(
   GROUP,
   change(() => plain),
   {
-    icon: icon('reset'),
+    icon: pictureIcon('reset'),
     short: 'איפוס המראה',
     desc: 'הסרת הסיבוב, המסגרת, הצל והצבע. הגודל והחיתוך נשארים'
   }
@@ -153,7 +153,7 @@ def(
       ...fitSize(naturalMm(whole), whole, ratio, roomFor(docState.meta, a))
     }
   }),
-  { icon: icon('reset'), short: 'איפוס המראה והגודל', desc: 'חזרה לתמונה המקורית, בלי חיתוך ובגודל הטבעי' }
+  { icon: pictureIcon('reset'), short: 'איפוס המראה והגודל', desc: 'חזרה לתמונה המקורית, בלי חיתוך ובגודל הטבעי' }
 )
 def(
   'image_replace',
@@ -174,14 +174,14 @@ def(
       return services.toast('התמונה או החיבור השתנו. סמנו שוב את התמונה.')
     m.ImageView.setAttrs(view, s.pos, { ...image, stretch: 1, cropT: 0, cropR: 0, cropB: 0, cropL: 0 })
   }),
-  { icon: icon('replace'), short: 'החלפת תמונה', desc: 'תמונה אחרת באותו רוחב, מקום ומראה' }
+  { icon: pictureIcon('replace'), short: 'החלפת תמונה', desc: 'תמונה אחרת באותו רוחב, מקום ומראה' }
 )
 def(
   'image_compress',
   'דחיסת תמונות…',
   GROUP,
   () => import('../ui/pictures/compressdlg.js').then(m => m.compressDialog()),
-  { icon: icon('compress'), short: 'דחיסה', desc: 'הקטנת הקובץ לפי הרזולוציה הדרושה, לתמונה אחת או לכל החיבור' }
+  { icon: pictureIcon('compress'), short: 'דחיסה', desc: 'הקטנת הקובץ לפי הרזולוציה הדרושה, לתמונה אחת או לכל החיבור' }
 )
 def(
   'image_save',
@@ -192,5 +192,5 @@ def(
       if (!(await f.savePicture(s.node.attrs))) services.toast('התמונה הזו אינה שמורה בחיבור, ולכן אי אפשר לשמור אותה.')
     })
   ),
-  { icon: icon('save'), short: 'שמירה כתמונה' }
+  { icon: pictureIcon('save'), short: 'שמירה כתמונה' }
 )

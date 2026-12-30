@@ -5,7 +5,7 @@ import { hexColor } from '../doc/colors.js'
 import { attr, child } from './docx/parts.js'
 
 // הגוון שבו מוצג כל שם של Word, וחזרה: צבע זהה נכתב בשם
-export const HIGHLIGHTS = {
+const HIGHLIGHTS = {
   yellow: '#fff2a8',
   green: '#c8f0c0',
   cyan: '#c4eef5',

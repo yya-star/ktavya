@@ -6,7 +6,7 @@ import { runCommand } from '../../../commands.js'
 import { ImageView } from '../../../editor/imageview.js'
 import { cleanPicture } from '../../../editor/picturefx.js'
 import { styleOf } from '../../../editor/picturestyles.js'
-import { icon } from '../../pictures/icons.js'
+import { pictureIcon } from '../../pictures/icons.js'
 import { lookCards, markCard, styleChoices, toneChoices, toneOf } from '../../pictures/lookfields.js'
 import { shapeGrid } from '../../objects/gallery.js'
 import { closePanel, openPanel } from './panel.js'
@@ -44,7 +44,7 @@ const link = (label, id) =>
 const shapes = () =>
   panelButton(
     'objectshapes',
-    icon('shapes'),
+    pictureIcon('shapes'),
     'צורות',
     'קו, חץ, מלבן, כוכב ועוד. לחיצה כפולה על צורה בדף פותחת אותה לעריכה',
     () => [
@@ -75,11 +75,11 @@ function cards(choices, prefix, current, more) {
 export const PICTURE_TOOLS = {
   objectshapes: shapes,
   piccolor: () =>
-    panelButton('piccolor', icon('tone'), 'צבע', 'גווני אפור, שחור־לבן, ספיה, בהירות, ניגודיות ושקיפות', () =>
+    panelButton('piccolor', pictureIcon('tone'), 'צבע', 'גווני אפור, שחור־לבן, ספיה, בהירות, ניגודיות ושקיפות', () =>
       cards(toneChoices, 'image_tone_', toneOf, ['בהירות, ניגודיות ושקיפות…', 'image_adjust'])
     ),
   picstyles: () =>
-    panelButton('picstyles', icon('look'), 'סגנונות', 'מסגרת, פינות מעוגלות וצל לתמונה', () =>
+    panelButton('picstyles', pictureIcon('look'), 'סגנונות', 'מסגרת, פינות מעוגלות וצל לתמונה', () =>
       cards(styleChoices, 'image_look_', styleOf, ['מסגרת וצל…', 'image_frame'])
     )
 }

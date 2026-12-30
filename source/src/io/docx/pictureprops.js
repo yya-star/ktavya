@@ -4,18 +4,18 @@ import { PT_MM } from '../../doc/picturesize.js'
 import { DIST, SEPIA } from '../export/docxpicture.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { turn } from '../../editor/picturefx.js'
+import { EMU_PER_MM, EMU_PER_PT } from '../ooxml.js'
+import { fromWordColor } from '../../doc/colors.js'
 
 const first = (node, name) => node?.getElementsByTagNameNS('*', name)[0]
 const child = (node, name) => node && [...node.children].find(n => n.localName === name)
 const num = (node, name) => Number(node?.getAttribute(name) || 0)
-const PT = 12700
-const MM = 36000
 
 // צבעים עם שם שמופיעים בסגנונות התמונה של Word; ערכת נושא – שחור לטקסט, לבן לרקע
 const NAMED = { black: '000000', white: 'ffffff', tx1: '000000', bg1: 'ffffff', dk1: '000000', lt1: 'ffffff' }
 function colorOf(fill) {
   const rgb = first(fill, 'srgbClr')?.getAttribute('val')
-  if (/^[0-9a-f]{6}$/i.test(rgb || '')) return '#' + rgb.toLowerCase()
+  if (fromWordColor(rgb)) return fromWordColor(rgb)
   const name = (first(fill, 'prstClr') || first(fill, 'schemeClr'))?.getAttribute('val')
   return NAMED[name] ? '#' + NAMED[name] : null
 }
@@ -33,7 +33,7 @@ function lineLook(ln) {
         : 'dashed'
   return {
     line: kind,
-    lineW: Math.max(0.25, Math.min(30, Math.round((num(ln, 'w') || 9525) / (PT / 100)) / 100)),
+    lineW: Math.max(0.25, Math.min(30, Math.round((num(ln, 'w') || 9525) / (EMU_PER_PT / 100)) / 100)),
     lineC: colorOf(fill) || '#000000'
   }
 }
@@ -94,7 +94,7 @@ export function pictureLook(drawing, a, room) {
   const cx = num(ext, 'cx'),
     cy = num(ext, 'cy')
   if (cx > 0 && cy > 0) {
-    const line = out.line ? out.lineW * PT_MM * MM : 0
+    const line = out.line ? out.lineW * PT_MM * EMU_PER_MM : 0
     out.width = Math.max(5, Math.min(100, Math.round(((cx + line) / room) * 1000) / 10))
     const ratio = ImageFigure.ratio(a),
       stretch = ratio && ratio / (cx / cy)
@@ -104,7 +104,8 @@ export function pictureLook(drawing, a, room) {
   if (anchor && !anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) {
     const left = first(first(anchor, 'positionH'), 'align')?.textContent === 'left'
     const dist = num(anchor, left ? 'distR' : 'distL')
-    if (anchor.hasAttribute(left ? 'distR' : 'distL') && dist !== DIST) out.gap = Math.round((dist / MM) * 10) / 10
+    if (anchor.hasAttribute(left ? 'distR' : 'distL') && dist !== DIST)
+      out.gap = Math.round((dist / EMU_PER_MM) * 10) / 10
   }
   return out
 }

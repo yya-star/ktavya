@@ -4,8 +4,8 @@ import { hfEdges } from '../../doc/hfedges.js'
 import { PAGE_FORMATS } from '../../doc/pagenumbers.js'
 import { decorOf } from '../../doc/pagedecor.js'
 import { bordersXml, lineNumbersXml } from './docxdecor.js'
+import { twips } from '../ooxml.js'
 
-const twips = mm => Math.round((mm / 25.4) * 1440)
 /** @type {Record<string, string>} */
 const START = { odd: 'oddPage', even: 'evenPage', continuous: 'continuous' }
 /** @type {Record<string, string>} */

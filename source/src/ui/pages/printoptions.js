@@ -2,10 +2,10 @@
 // "אפשרויות הדפסה" (כמו חלון ההדפסה של Word): מה מדפיסים – הכול, העמוד הנוכחי, הבחירה או "1,3,5-8", זוגיים ואי־זוגיים, סדר
 // הפוך, עותקים, כמה עמודים על דף וגודל הנייר. משם – לחלון ההדפסה או לתצוגה מקדימה. החישוב – pagepick.js, הסידור – printarrange.js.
 import { docState } from '../../ctx/doc.js'
-import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { el } from '../../util.js'
 import { dialog, toast } from '../dom.js'
+import { currentIndex, pagesNow } from '../view/pagenow.js'
 import { chk, num, row, sel } from '../dialogs/controls.js'
 import { arrangePrint } from './printarrange.js'
 import { PER_SHEET, pickPages, sheetGrid, sheetsOf } from './pagepick.js'
@@ -20,6 +20,7 @@ const PAPER_NAMES = [
   ['letter', 'Letter (21.6 × 27.9 ס״מ)'],
   ['legal', 'Legal (21.6 × 35.6 ס״מ)']
 ]
+/** @returns {any} */
 const fresh = () => ({
   which: 'all',
   ranges: '',
@@ -39,12 +40,11 @@ function pageTotal() {
   const state = services.pv?.state
   return state?.result && !state.partial && !state.result.partial ? state.result.pages.length : 0
 }
-/** העמוד שרואים עכשיו, בחלון הכתיבה או בתצוגת העמודים */
+/** מספר העמוד הנוכחי, אותו עמוד שבשורת המצב */
 function pageNow(total) {
-  const pw = services.pageWrite,
-    writing = pw?.active && userPrefs.prefs.view !== 'pages'
-  const n = writing ? pw.currentPage() : services.pv?.currentPage() || 0
-  return Math.max(1, Math.min(total || 1, n + 1))
+  const now = pagesNow(),
+    index = now ? currentIndex(now) : services.pv?.currentPage() || 0
+  return Math.max(1, Math.min(total || 1, index + 1))
 }
 
 /** ציור הדף הראשון: איפה כל עמוד */
@@ -131,6 +131,7 @@ export function printOptions() {
     ...row('מהעמוד האחרון לראשון', chk(false, set('reverse'))),
     ...row('מסגרת סביב כל עמוד', chk(false, set('border')))
   )
+  /** @returns {any} */
   const valid = () => plan.which === 'selection' || (total ? pickPages(plan, total) : [1])
   function draw() {
     const alone = plan.which === 'selection'

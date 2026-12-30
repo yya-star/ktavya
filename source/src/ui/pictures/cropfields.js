@@ -2,7 +2,7 @@
 // חלון התמונה, "חיתוך": מסגרת עם קצוות נגררים על התמונה המלאה, או אחוזים מכל צד.
 import { el } from '../../util.js'
 
-export const SIDES = [
+const SIDES = [
   ['cropT', 'למעלה'],
   ['cropB', 'למטה'],
   ['cropR', 'מימין'],

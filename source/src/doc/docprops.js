@@ -13,7 +13,7 @@ export const PROP_FIELDS = [
 ]
 
 /** רק השדות המוכרים, כטקסט קצר @param {any} raw @returns {Record<string, any>} */
-export function cleanProps(raw) {
+function cleanProps(raw) {
   /** @type {Record<string, any>} */
   const out = {}
   for (const [key] of PROP_FIELDS) {

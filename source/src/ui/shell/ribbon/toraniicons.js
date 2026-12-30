@@ -1,9 +1,6 @@
 // האייקונים של הכלים התורניים: הציור מראה את התוצאה בדף. הקו בצבע הטקסט, ומה שהכלי מוסיף או משנה – בכחול.
-const BLUE = 'var(--ic-blue, var(--om-ink, currentColor))'
-const icon = body =>
-  '<svg class="ki" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-  body +
-  '</svg>'
+import { BLUE, icon } from '../../svgicon.js'
+
 // א' מצוירת, כדי שתיראה אותו דבר בכל מחשב
 const alef = (x, y, size, color, width) =>
   `<path stroke="${color}" stroke-width="${width}" d="M${x} ${y}l${size} ${size}M${x + size * 0.92} ${y}c.3 ${size * 0.35}-.2 ${size * 0.5}-${size * 0.3} ${size * 0.62}M${x + size * 0.3} ${y + size * 0.32}c-${size * 0.32} ${size * 0.2}-${size * 0.3} ${size * 0.4}-${size * 0.26} ${size * 0.68}"/>`

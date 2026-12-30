@@ -1,5 +1,6 @@
 // הסמלים של הגדרת העמוד, המעברים, הכותרות ומספר העמוד
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const PAGE = '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/>'
 const HALVES =
   '<path d="M5 2.5v5A1.5 1.5 0 0 0 6.5 9h11A1.5 1.5 0 0 0 19 7.5v-5M5 21.5v-5A1.5 1.5 0 0 1 6.5 15h11a1.5 1.5 0 0 1 1.5 1.5v5"/>'

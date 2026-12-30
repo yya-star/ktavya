@@ -1,3 +1,4 @@
+// מה אי אפשר לעשות במסמך Word פתוח, וההסבר שמוצג למשתמש
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
 

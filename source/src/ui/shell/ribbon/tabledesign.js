@@ -3,7 +3,7 @@
 import { CELL_PLACES } from '../../../commands/cellalign.js'
 import { pen } from '../../../commands/tableborders.js'
 import { commands, runCommand } from '../../../commands.js'
-import { LINE_WIDTHS } from '../../../doc/tableedges.js'
+import { LINE_WIDTHS } from '../../../doc/paraborders.js'
 import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { menu } from '../../dom.js'

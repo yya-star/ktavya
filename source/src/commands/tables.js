@@ -1,3 +1,4 @@
+// טבלה חדשה, הצללת תאים ושורות כותרת
 import { tableHeaderCount } from '../doc/tableheaders.js'
 import { docState } from '../ctx/doc.js'
 import { chooseTable, chooseCellColor } from '../ui/dialogs/table.js'

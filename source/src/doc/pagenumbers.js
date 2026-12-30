@@ -5,10 +5,8 @@
 import { gematria } from '../util.js'
 import { NUMBER_FMTS } from './listformat.js'
 
-// לאפס אין ספרה רומית ואין אות
-const roman = n => NUMBER_FMTS.upperRoman.f(Math.max(1, n))
-// כמו ב־Word: אחרי z באים aa, bb
-const letters = n => String.fromCharCode(97 + ((Math.max(1, n) - 1) % 26)).repeat(1 + Math.floor((n - 1) / 26) || 1)
+/** צורה מהרשימות (doc/listformat.js). לאפס אין ספרה רומית ואין אות @param {string} word השם שלה ב־Word */
+const shared = word => ({ ...NUMBER_FMTS[word], f: n => NUMBER_FMTS[word].f(Math.max(1, n)), word })
 
 /** הקוד ← השם ברשימות, המספר, והשם ב־Word (w:pgNumType). לדף הגמרא אין מקבילה ב־Word
  * @type {Record<string, { name: string, f: (n: number) => string, word: string }>} */
@@ -16,10 +14,10 @@ export const PAGE_FORMATS = {
   heb: { name: 'א, ב, ג', f: n => gematria(n), word: 'hebrew1' },
   num: { name: '1, 2, 3', f: String, word: 'decimal' },
   dash: { name: '- 1 -, - 2 -, - 3 -', f: n => `- ${n} -`, word: 'numberInDash' },
-  roman: { name: 'i, ii, iii', f: n => roman(n).toLowerCase(), word: 'lowerRoman' },
-  ROMAN: { name: 'I, II, III', f: roman, word: 'upperRoman' },
-  abc: { name: 'a, b, c', f: letters, word: 'lowerLetter' },
-  ABC: { name: 'A, B, C', f: n => letters(n).toUpperCase(), word: 'upperLetter' },
+  roman: shared('lowerRoman'),
+  ROMAN: shared('upperRoman'),
+  abc: shared('lowerLetter'),
+  ABC: shared('upperLetter'),
   daf: { name: 'ב. ב: ג. (דף ועמוד)', f: () => '', word: 'hebrew1' }
 }
 /** הקוד של שם ב־Word, או null @param {string | null | undefined} word */
@@ -27,7 +25,7 @@ export const formatOfWord = word =>
   word === 'hebrew2' ? 'heb' : Object.keys(PAGE_FORMATS).find(k => k !== 'daf' && PAGE_FORMATS[k].word === word) || null
 
 /** קישוט למספר העמוד (רק במספר שבעמוד עצמו, לא בתוכן העניינים) @type {Record<string, [string, string]>} */
-export const PAGE_NUM_ORN = {
+const PAGE_NUM_ORN = {
   '': ['', ''],
   dash: ['– ', ' –'],
   dots: ['• ', ' •'],

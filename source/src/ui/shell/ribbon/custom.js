@@ -42,14 +42,14 @@ export function defaultMenus() {
   defMenus = new Map()
   for (const t of menusOf)
     for (const g of t.groups)
-      for (const it of g.items)
+      for (const it of /** @type {any[]} */ (g.items))
         if (typeof it === 'object')
           defMenus.set(menuIdOf(g, it), {
             name: it.menu,
             icon: it.icon,
             big: it.big,
             named: it.named,
-            notes: 'notes' in it && !!it.notes, // הסבר מתחת לכל פריט
+            notes: !!it.notes, // הסבר מתחת לכל פריט
             short: it.short, // בלי השם ברצועה: הסמל לבדו מוכר
             items: it.items,
             group: g.id

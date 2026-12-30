@@ -6,9 +6,7 @@ import { schema } from '../../doc/schema.js'
 import { ownPage } from '../../doc/sections.js'
 import { newId } from '../../util.js'
 import { attr, child, word } from './parts.js'
-
-const twips = mm => Math.round((mm / 25.4) * 1440)
-const twMM = v => Math.round((+v / 1440) * 25.4 * 10) / 10
+import { twips, twipsToMm } from '../ooxml.js'
 
 /** @param {any} main @param {any} counts @param {{ saved?: any, mirror?: boolean }} [doc] saved – layout.page שרושם שמר */
 export function sectionReader(main, counts, { saved = null, mirror = false } = {}) {
@@ -47,13 +45,13 @@ export function sectionReader(main, counts, { saved = null, mirror = false } = {
     }
     const n = +attr(c, 'num') || 1
     a.cols = Math.min(6, n)
-    if (attr(c, 'space')) a.colGap = twMM(attr(c, 'space'))
+    if (attr(c, 'space')) a.colGap = twipsToMm(attr(c, 'space'))
     if (n > 1 && /^(1|true|on)$/.test(attr(c, 'sep') || '')) a.colRule = true // קו בין הטורים
-    for (const [k, w] of sides) if (differs(k, attr(m, w))) a[k] = twMM(attr(m, w))
+    for (const [k, w] of sides) if (differs(k, attr(m, w))) a[k] = twipsToMm(attr(m, w))
     const w = attr(size, 'w'),
       h = attr(size, 'h')
     if (w && h && (differs('w', w) || differs('h', h)) && +w > 2200 && +h > 2200)
-      Object.assign(a, { w: twMM(w), h: twMM(h) })
+      Object.assign(a, { w: twipsToMm(w), h: twipsToMm(h) })
     return a
   }
   // סימניות נסתרות של רושם בפסקה שבה ה־sectPr: _ktcols = סוף מקטע של סגנון עם טורים, _ktcolb = סוף קטע של הגוף לפני סגנון או איזון בסוף

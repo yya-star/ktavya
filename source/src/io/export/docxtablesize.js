@@ -3,8 +3,8 @@
 import { columnWidths, allWidths, TWIPS_PER_PX } from '../../doc/tablewidths.js'
 import { contentWidths } from '../../doc/tablesize.js'
 import { property } from './docxprops.js'
+import { TWIPS_PER_MM } from '../ooxml.js'
 
-const TWIPS_PER_MM = 1440 / 25.4
 const EMPTY_GRID = 9000 // רוחב הרשת כשאין רוחב לעמודות, ב־twips
 const add = list => list.reduce((a, b) => a + b, 0)
 

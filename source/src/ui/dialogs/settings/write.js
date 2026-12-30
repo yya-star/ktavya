@@ -2,7 +2,6 @@
 // (הוצא מתוך חלון ההגדרות; ctx = { meta, changed, setTab } מהחלון)
 import { el } from '../../../util.js'
 import { settingsPage } from './pages.js'
-import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { services } from '../../../ctx/services.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from '../../shell/docview.js'

@@ -4,7 +4,7 @@ import { el } from '../../util.js'
 import { SHAPES, SHAPE_ORDER } from '../../objects/geometry.js'
 
 /** ציור קטן של צורה, בצבע הטקסט @param {string} id @param {number} [size] */
-export function shapeFigure(id, size = 24) {
+function shapeFigure(id, size = 24) {
   const shape = SHAPES[id],
     k = (size - 5) / Math.max(...shape.size),
     w = shape.size[0] * k,

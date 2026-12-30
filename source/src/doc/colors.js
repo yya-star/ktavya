@@ -25,6 +25,16 @@ function fromBrowser(value) {
   return got === '#000001' ? '' : fromText(got) || ''
 }
 
+/** צבע שכבר שמור במסמך: רק #rrggbb עובר, באותיות קטנות, וכל ערך אחר מוחלף ב־or
+ * @template T @param {unknown} value @param {T} [or] @returns {string | T} */
+export const okColor = (value, or = /** @type {any} */ (null)) =>
+  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : or
+/** ‎RRGGBB לקובץ Word, או null @param {unknown} value */
+export const toWordColor = value => okColor(value)?.slice(1).toUpperCase() || null
+/** ‎RRGGBB מקובץ Word → ‎#rrggbb. ‎auto או ערך אחר – ‎or
+ * @template T @param {unknown} value @param {T} [or] @returns {string | T} */
+export const fromWordColor = (value, or) => okColor('#' + value, or)
+
 /** הצבע כ־#rrggbb באותיות קטנות; '' – לא צבע, או שקוף לגמרי
  * @param {unknown} value @returns {string} */
 export function hexColor(value) {

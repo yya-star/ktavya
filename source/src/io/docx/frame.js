@@ -1,6 +1,7 @@
 // @ts-check
 // קריאת מסגרת הפסקה מ־Word – w:ind end, w:pBdr, w:shd, w:tabs → indentEnd / border / borderColor / shade / tabs (doc/paraframe.js)
 import { attr, child } from './parts.js'
+import { twipsToMm } from '../ooxml.js'
 import { readEdges } from '../../doc/paraborders.js'
 import { formatTabs } from '../../doc/paraframe.js'
 
@@ -16,9 +17,6 @@ const ALIGN = {
 }
 // left/right הם צדדים פיזיים – בפסקה מימין לשמאל left = סוף השורה (כמו w:ind left למעלה)
 const ALIGN_RTL = { ...ALIGN, left: 'end', right: 'start' }
-
-/** @param {any} tw @returns {number} מ״מ, בדיוק של עשירית */
-export const twipsToMm = tw => Math.round((+tw / 1440) * 25.4 * 10) / 10 || 0
 
 export function readFrame(props, bidi, twPerEm = 240, exact = false) {
   const out = {}

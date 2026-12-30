@@ -6,7 +6,7 @@ import { turnedBox } from '../editor/picturefx.js'
 
 export const PT_MM = 25.4 / 72
 export const PX_MM = 25.4 / 96
-export const MIN_WIDTH = 5
+const MIN_WIDTH = 5
 
 /** רוחב הטקסט (או הטור) במ״מ
  * @param {any} page @param {number} [cols] @param {number | null} [gap] */

@@ -20,7 +20,7 @@ function codeAtEnd(text) {
 }
 
 /** @param {string} text הטקסט שלפני הסמן, או המסומן @returns {{ size: number, text: string } | null} */
-export function toggleCode(text) {
+function toggleCode(text) {
   const code = codeAtEnd(text)
   if (code) return code
   const last = [...text].at(-1)

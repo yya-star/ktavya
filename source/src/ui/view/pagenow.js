@@ -3,7 +3,7 @@
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
-import { pageLabel } from '../../layout/engine/pages.js'
+import { pageLabel } from '../../doc/pagenumbers.js'
 import { printLayoutOn } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
 
@@ -25,7 +25,7 @@ export function pageOfPos(breaks, pos) {
   return a
 }
 /** הסמן נראה עכשיו בחלון הכתיבה */
-export function caretShown() {
+function caretShown() {
   const pane = services.pageWrite?.ws.editorPane.getBoundingClientRect(),
     { view } = docState
   if (!pane || !view.dom.getClientRects().length) return false
@@ -35,7 +35,7 @@ export function caretShown() {
 export const writingBreaks = () => (services.pageWrite?.pages || []).filter(p => p.brk).map(p => p.brk.pos)
 
 /** הביאור שעורכים עכשיו @returns {string | null} */
-export const noteAtCaret = () => docState.activeInner?.node?.attrs.id || null
+const noteAtCaret = () => docState.activeInner?.node?.attrs.id || null
 
 function writingCaret() {
   const pw = services.pageWrite,
@@ -100,8 +100,21 @@ export function pagesNow() {
   }
 }
 
-/** המספר שמודפס על העמוד (למשל כ״ג) @param {number} index */
-export const printedLabel = index => pageLabel(docState.meta, index)
+/** העמוד הנוכחי (מ־0), לשורת המצב ולהדפסה: של הסמן כשהוא על המסך (או תמיד, עם byCaret), ואחרת מה שבראש המסך
+ * @param {NonNullable<ReturnType<typeof pagesNow>>} now @param {boolean} [byCaret] */
+export const currentIndex = (now, byCaret = false) =>
+  Math.max(
+    0,
+    Math.min(now.count - 1, byCaret || (now.source === 'writing' && caretShown()) ? now.caret() : now.visible())
+  )
+
+/** המספר שמודפס על העמוד (למשל כ״ג), גם כשמקטע או פרק ממוספר לעצמו @param {number} index @returns {string} */
+export function printedLabel(index) {
+  const own = onWritingPages()
+    ? services.pageWrite.numbers?.label(index)
+    : services.pv?.state.result?.els?.[index]?.dataset.numbered
+  return own || pageLabel(docState.meta, index)
+}
 /** @param {number} index @param {number} count */
 export const livePagesText = (index, count) =>
   `עמוד ${(index + 1).toLocaleString('he-IL')} מתוך ${count.toLocaleString('he-IL')}`

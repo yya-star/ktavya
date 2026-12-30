@@ -15,9 +15,8 @@ import { OWN_FIELD } from '../export/docxfields.js'
 import { BLOCK_MARK } from '../export/docxtoc.js'
 import { OWN_WORDS } from '../export/docxrefs.js'
 import { citeStyle } from '../../doc/sources.js'
+import { R_NS, W_NS } from '../ooxml.js'
 
-const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const { cite: CITE, bib: BIB } = OWN_FIELD
 const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', 'PAGE', 'NUMPAGES', CITE]),
   BLOCK = new Set(['TOC', 'INDEX', BIB])

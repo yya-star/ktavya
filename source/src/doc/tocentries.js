@@ -21,7 +21,7 @@ export function tocEntries(doc, meta, num) {
 }
 
 /** @param {import('prosemirror-model').Node} doc @param {{ heads: Map<string, string>, paras?: Map<string, string> }} num @returns {TocEntry[]} */
-export function headings(doc, num) {
+function headings(doc, num) {
   /** @type {TocEntry[]} */
   const out = []
   doc.forEach(n => {

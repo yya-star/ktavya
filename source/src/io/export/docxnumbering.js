@@ -9,7 +9,7 @@ import { LEVELS, STEP, bulletLevel, kindLevel, shiftLevel, toWord } from '../../
 // תבליטים שאינם בגופן של הטקסט: אלה שיש להם אות ב־Wingdings נכתבים בה, כמו ש־Word עצמו כותב
 /** @type {Record<string, number>} */
 const WINGDINGS = { '➢': 0xf0d8, '❖': 0xf076, '◆': 0xf075, '□': 0xf06f, '■': 0xf06e, '●': 0xf06c, '➔': 0xf0e8 }
-export const SYMBOL_FONT = 'Segoe UI Symbol'
+const SYMBOL_FONT = 'Segoe UI Symbol'
 /** @param {ListLevel} spec @returns {ListLevel} */
 function bulletGlyph(spec) {
   if (spec.fmt !== 'bullet' || spec.font) return spec
@@ -23,7 +23,7 @@ function bulletGlyph(spec) {
 const JC = { center: 'center', end: 'right' }
 /** רמה אחת של abstractNum. rtl – הרשימה מימין לשמאל (במסמך Word הכיוון נקבע בפסקה) @param {ListLevel} source @param {number} level
  * @param {boolean} rtl */
-export function levelXml(source, level, rtl) {
+function levelXml(source, level, rtl) {
   const spec = bulletGlyph(toWord(source)),
     ind = spec.ind || { start: STEP * (level + 1), hang: STEP },
     side = rtl ? 'start' : 'left',

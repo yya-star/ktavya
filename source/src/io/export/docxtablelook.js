@@ -4,8 +4,8 @@
 import { cleanPad, EDGES, GRID_LINE, readLine, same, SIDES } from '../../doc/tableedges.js'
 import { LOOKS, readLook } from '../../doc/tablelooks.js'
 import { property } from './docxprops.js'
+import { TWIPS_PER_MM } from '../ooxml.js'
 
-const TWIPS_PER_MM = 1440 / 25.4
 // שמות הצדדים ב־Word. left ו־right שם הם ההתחלה והסוף לפי כיוון הטבלה
 const NAMES = { top: 'top', start: 'left', bottom: 'bottom', end: 'right', down: 'tl2br', up: 'tr2bl' }
 const lineXml = (tag, value) => {
@@ -24,7 +24,7 @@ const BORDER_SIDES = {
   horiz: ['top', 'bottom', 'insideH'],
   none: []
 }
-export const tableBorders = kind =>
+const tableBorders = kind =>
   '<w:tblBorders>' +
   TABLE_SIDES.map(side => lineXml(side, (BORDER_SIDES[kind] || BORDER_SIDES.all).includes(side) && GRID_LINE)).join(
     ''

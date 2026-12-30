@@ -17,7 +17,7 @@ import { X } from './xmlesc.js' // עותק אחד שמסנן גם תווי בק
 const PART = { num: 'n', body: 'b' }
 /** סימניות סביב "עמוד" ו"לעיל" של הפניה */
 export const OWN_WORDS = { word: '_ktword', rel: '_ktrel' }
-export const partBookmark = (id, show) => refBookmark(id).replace('_Ref', '_Ref' + (PART[show] ? PART[show] + '_' : ''))
+const partBookmark = (id, show) => refBookmark(id).replace('_Ref', '_Ref' + (PART[show] ? PART[show] + '_' : ''))
 
 /** @param {import('prosemirror-model').Node} doc @param {any} meta
  * @param {{ firstId?: number, native?: boolean }} [opts] firstId – המספר הראשון לסימנייה; native – קובץ Word פתוח */

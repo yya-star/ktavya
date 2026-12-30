@@ -38,10 +38,10 @@ export function writePageRef(el, num) {
 export function writeRefPages(pages, meta, pageOfTarget, numbers = null, total = pages.length) {
   const label = i => (numbers ? numbers.label(i) : pageLabel(meta, i)),
     numberOf = id => (pageOfTarget.has(id) ? label(pageOfTarget.get(id)) : ''),
-    all = sel => pages.flatMap(p => [...p.querySelectorAll(sel)])
+    all = /** @returns {any[]} */ sel => pages.flatMap(p => [...p.querySelectorAll(sel)])
   for (const x of all('.tocp')) x.textContent = numberOf(x.dataset.target)
   for (const p of pages)
-    for (const x of p.querySelectorAll('.xref[data-show="page"]')) {
+    for (const x of /** @type {NodeListOf<HTMLElement>} */ (p.querySelectorAll('.xref[data-show="page"]'))) {
       const { to } = x.dataset
       writePageRef(
         x,

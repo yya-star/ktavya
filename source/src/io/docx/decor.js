@@ -3,13 +3,11 @@
 import { BORDER, MARK_SIDE, cleanDecor } from '../../doc/pagedecor.js'
 import { bordersXml, lineNumbersXml } from '../export/docxdecor.js'
 import { ImageFigure } from '../../editor/figure.js'
-import { attr, child, imageData, word } from './parts.js'
+import { attr, child, imageData, isOn, word } from './parts.js'
+import { R_NS, W_NS, twipsToMm } from '../ooxml.js'
+import { fromWordColor } from '../../doc/colors.js'
 
-const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const O_NS = 'urn:schemas-microsoft-com:office:office'
-const isOn = node => !!node && !['0', 'false', 'off'].includes(attr(node, 'val') || '')
-const mm = twips => Math.round((+twips / 1440) * 25.4 * 10) / 10
-const hexOf = (v, or) => (/^[0-9a-f]{6}$/i.test(v || '') ? '#' + v.toLowerCase() : or)
 
 // ---------- גבולות ----------
 /** @type {[RegExp, string][]} */
@@ -31,7 +29,7 @@ const SIDES = [
 ]
 /** @param {Element | undefined} node w:pgBorders @param {boolean} surround הגבול מקיף גם את הכותרות
  * @param {{ add: (text: string) => void }} warnings */
-export function readBorders(node, surround, warnings) {
+function readBorders(node, surround, warnings) {
   if (!node) return null
   const found = SIDES.flatMap(([tag, side]) => {
     const el = child(node, tag),
@@ -48,7 +46,7 @@ export function readBorders(node, surround, warnings) {
   return {
     style: style || 'double',
     width: style ? (+(attr(el, 'sz') || 0) || 4) / 8 : 0.75,
-    color: hexOf(attr(el, 'color'), BORDER.color),
+    color: fromWordColor(attr(el, 'color'), BORDER.color),
     sides: found.map(f => f.side).join(''),
     shadow: found.every(f => /^(1|true|on)$/.test(attr(f.el, 'shadow') || '')),
     from: attr(node, 'offsetFrom') === 'page' ? 'page' : 'text',
@@ -60,7 +58,7 @@ export function readBorders(node, surround, warnings) {
 
 // ---------- מספרי שורות ----------
 /** @param {Element | undefined} node w:lnNumType */
-export function readLineNumbers(node) {
+function readLineNumbers(node) {
   const by = +(attr(node, 'countBy') || 0)
   // בלי countBy מספרים לא מוצגים
   if (!node || !by) return null
@@ -68,7 +66,7 @@ export function readLineNumbers(node) {
     mode: { continuous: 'cont', newSection: 'section' }[attr(node, 'restart') || ''] || 'page',
     start: +(attr(node, 'start') || 0) + 1,
     by,
-    dist: mm(attr(node, 'distance') || 0)
+    dist: twipsToMm(attr(node, 'distance') || 0)
   }
 }
 
@@ -198,7 +196,9 @@ export async function readDecor(read, main, settings, warnings) {
     ),
     // ברושם ההגדרה היא של כל החיבור: לפי המקטע הראשון שיש בו
     first = name => sects.map(s => child(s, name)).find(Boolean),
-    page = isOn(child(settings, 'displayBackgroundShape')) ? hexOf(attr(child(main, 'background'), 'color'), '') : ''
+    page = isOn(child(settings, 'displayBackgroundShape'))
+      ? fromWordColor(attr(child(main, 'background'), 'color'), '')
+      : ''
   return cleanDecor({
     mark: await readWatermark(read, sects).catch(() => null),
     border: readBorders(first('pgBorders'), !isOn(child(settings, 'bordersDoNotSurroundHeader')), warnings),
@@ -208,7 +208,6 @@ export async function readDecor(read, main, settings, warnings) {
 }
 
 // ---------- קובץ שיצא מרושם וחזר מ־Word ----------
-const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const parsed = xml =>
   xml
     ? new DOMParser().parseFromString(

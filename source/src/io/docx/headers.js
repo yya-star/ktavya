@@ -3,10 +3,9 @@
 import { zoneKey } from '../../doc/headers.js'
 import { formatOfWord } from '../../doc/pagenumbers.js'
 import { readZones } from './headzones.js'
-import { attr, child, word } from './parts.js'
+import { attr, child, isOn, word } from './parts.js'
+import { R_NS } from '../ooxml.js'
 
-const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-const isOn = node => !!node && !['0', 'false', 'off'].includes(attr(node, 'val') || '')
 /** @type {[string, 'odd' | 'even' | 'first'][]} */
 const TYPES = [
   ['default', 'odd'],

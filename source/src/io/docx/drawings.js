@@ -5,6 +5,7 @@ import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { boxLayers } from '../../word/wordobjects.js'
 import { closest } from '../../word/tableobject.js'
+import { EMU_PER_MM } from '../ooxml.js'
 import { child, imageSizes, word } from './parts.js'
 import { pictureLook } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
@@ -48,8 +49,8 @@ export function wordObjectInline(node, c) {
         key,
         label,
         src: box ? '' : src,
-        w: Number(extent?.getAttribute('cx') || 0) / 36000,
-        h: Number(extent?.getAttribute('cy') || 0) / 36000
+        w: Number(extent?.getAttribute('cx') || 0) / EMU_PER_MM,
+        h: Number(extent?.getAttribute('cy') || 0) / EMU_PER_MM
       })
     ]
   }

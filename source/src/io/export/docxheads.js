@@ -5,9 +5,9 @@ import { placeNumber } from '../../doc/headerlooks.js'
 import { sectionPage } from '../../doc/pagenumbers.js'
 import { emptyHeader, imageRel, withWatermark } from './docxdecor.js'
 import { wordHeadersFooters } from './docxhf.js'
+import { clone } from '../../util.js'
 
 const emptyPart = kind => (kind === 'header' ? emptyHeader() : emptyHeader().replace(/w:hdr/g, 'w:ftr'))
-const clone = v => JSON.parse(JSON.stringify(v))
 
 /** @typedef {{ hf: any, hide: boolean, w: number | null, inner: number | null, outer: number | null }} HeadSet */
 /** הסדרה של כל מקטע, לפי הסדר שבו נקראים המקטעים: next(attrs) מחזיר מספר סדרה. מקטע ברוחב אחר מקבל סדרה משלו, כי

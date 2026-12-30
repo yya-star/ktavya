@@ -1,3 +1,4 @@
+// רשימת איורים ורשימת מקורות כטקסט רגיל, שנכתבות פעם אחת. הרשימות שמתעדכנות לבד – captions.js ו־citations.js
 import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { el } from '../util.js'

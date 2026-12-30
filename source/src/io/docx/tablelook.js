@@ -6,12 +6,10 @@ import { cleanIndent } from '../../doc/tableattrs.js'
 import { kindLines, SHAPE_KINDS } from '../../doc/tableface.js'
 import { lookText, readLook } from '../../doc/tablelooks.js'
 import { lookOfStyle } from '../export/docxtablelook.js'
-import { attr, child } from './parts.js'
+import { attr, child, isOn } from './parts.js'
 import { readParts, regions } from './tableregions.js'
-
-const MM_PER_TWIP = 25.4 / 1440
-const on = node => !!node && !['false', '0', 'off'].includes(attr(node, 'val') || '')
-const hex = value => (/^[0-9a-f]{6}$/i.test(value || '') ? '#' + value.toLowerCase() : null)
+import { TWIPS_PER_MM } from '../ooxml.js'
+import { fromWordColor } from '../../doc/colors.js'
 
 // ---------- קווים ----------
 const STYLES = { dashSmallGap: 'dashed', dotDash: 'dashed', dotDotDash: 'dashed', dashDotStroked: 'dashed' }
@@ -23,7 +21,7 @@ function readLineNode(node) {
   const style =
     kind in LINE_STYLES ? kind : STYLES[kind] || (/double|triple|thin|thick./i.test(kind) ? 'double' : 'single')
   const width = Math.min(6, Math.max(0.25, (Number(attr(node, 'sz')) || 4) / 8))
-  return lineOf(style, width, hex(attr(node, 'color')) || '#000000')
+  return lineOf(style, width, fromWordColor(attr(node, 'color')) || '#000000')
 }
 const either = (node, ...names) => names.map(name => child(node, name)).find(n => n)
 const sidesOf = node => ({
@@ -82,7 +80,7 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
     styleId = attr(child(props, 'tblStyle'), 'val') || null,
     list = chain(styles, styleId),
     parts = readParts(child(props, 'tblLook')),
-    ltr = !on(child(props, 'bidiVisual')),
+    ltr = !isOn(child(props, 'bidiVisual')),
     height = grid.length
   // הקווים של כל הטבלה: מהסגנון, ואחריו מה שנכתב בטבלה עצמה
   const whole = /** @type {Lines} */ ({})
@@ -131,7 +129,7 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
       align: jc === 'center' ? 'center' : left ? 'end' : null,
       dir: ltr ? 'ltr' : null,
       look: look || null,
-      indent: ltr ? null : cleanIndent(Number(attr(child(props, 'tblInd'), 'w')) * MM_PER_TWIP),
+      indent: ltr ? null : cleanIndent(Number(attr(child(props, 'tblInd'), 'w')) / TWIPS_PER_MM),
       pad: tablePad(pad)
     },
     declared: direct ? SHAPE_KINDS.find(kind => sameShape(whole, kind)) || null : null,
@@ -168,15 +166,15 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
     }
   }
 }
-const readFill = tcPr => hex(attr(child(tcPr, 'shd'), 'fill'))
+const readFill = tcPr => fromWordColor(attr(child(tcPr, 'shd'), 'fill'))
 function readArea(node) {
   const text = child(node, 'rPr'),
     bold = child(text, 'b')
   return {
     borders: sidesOf(child(child(node, 'tcPr'), 'tcBorders')),
     fill: readFill(child(node, 'tcPr')),
-    ink: hex(attr(child(text, 'color'), 'val')),
-    bold: bold ? on(bold) : undefined
+    ink: fromWordColor(attr(child(text, 'color'), 'val')),
+    bold: bold ? isOn(bold) : undefined
   }
 }
 const sameShape = (whole, kind) => {
@@ -193,7 +191,7 @@ const sameShape = (whole, kind) => {
 
 // השוליים הרגילים של Word (0.19 ס״מ בצדדים) הם השוליים הרגילים גם ברושם
 const USUAL_PAD = [0, 108, 0, 108]
-const toMm = pad => cleanPad(pad.map(v => Math.max(0, v) * MM_PER_TWIP))
+const toMm = pad => cleanPad(pad.map(v => Math.max(0, v) / TWIPS_PER_MM))
 const full = (pad, base) => pad.map((v, i) => v ?? base?.[i] ?? USUAL_PAD[i])
 const tablePad = pad => (pad && !same(full(pad, null), USUAL_PAD) ? toMm(full(pad, null)) : null)
 const cellPad = (pad, base) =>

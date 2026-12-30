@@ -2,18 +2,16 @@
 // חלק header או footer של Word → שלושת האזורים של רושם (doc/headerzones.js): מה שלפני הטאב הראשון, בין הטאבים ואחריהם.
 // פסקה בלי טאבים – לפי היישור שלה; שורה של טבלה – תא לכל אזור. שדות מוכרים חוזרים להיות שדות, והשאר – הטקסט שלהם
 import { ZONE_LINES, zoneToken } from '../../doc/headers.js'
-import { attr, child, imageData, word } from './parts.js'
-
-const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-const EMU = 36000
-const on = node => !!node && !['0', 'false', 'off', 'none'].includes(attr(node, 'val') || '')
+import { attr, child, imageData, isOn, word } from './parts.js'
+import { EMU_PER_MM, R_NS } from '../ooxml.js'
+import { fromWordColor } from '../../doc/colors.js'
 
 /** @typedef {{ text: string, look: any, pics: { rid: string, w: number, h: number }[] }} Cell */
 /** @returns {Cell} */
 const cell = () => ({ text: '', look: null, pics: [] })
 
 /** השדה של רושם להוראה של Word, או '' @param {string} instr */
-export function fieldToken(instr) {
+function fieldToken(instr) {
   const [name = '', arg = ''] = instr.trim().split(/\s+/),
     type = name.toUpperCase()
   if (type === 'STYLEREF') {
@@ -39,7 +37,7 @@ function picturesOf(run) {
       extent = [...e.children].find(k => k.localName === 'extent'),
       name = [...e.children].find(k => k.localName === 'docPr')?.getAttribute('name') || ''
     if (!rid || /watermark|סימן מים/i.test(name)) return []
-    const [w, h] = ['cx', 'cy'].map(k => Math.round((+(extent?.getAttribute(k) || 0) / EMU) * 10) / 10)
+    const [w, h] = ['cx', 'cy'].map(k => Math.round((+(extent?.getAttribute(k) || 0) / EMU_PER_MM) * 10) / 10)
     return w && h ? [{ rid, w, h }] : []
   })
 }
@@ -48,10 +46,10 @@ function lookOf(props) {
   const size = +(attr(child(props, 'szCs'), 'val') || attr(child(props, 'sz'), 'val') || 0) / 2,
     color = attr(child(props, 'color'), 'val') || ''
   return {
-    ...(on(child(props, 'bCs')) || on(child(props, 'b')) ? { b: true } : {}),
-    ...(on(child(props, 'iCs')) || on(child(props, 'i')) ? { i: true } : {}),
+    ...(isOn(child(props, 'bCs')) || isOn(child(props, 'b')) ? { b: true } : {}),
+    ...(isOn(child(props, 'iCs')) || isOn(child(props, 'i')) ? { i: true } : {}),
     ...(size ? { size } : {}),
-    ...(/^[0-9a-f]{6}$/i.test(color) ? { color: '#' + color.toLowerCase() } : {})
+    ...(fromWordColor(color) ? { color: fromWordColor(color) } : {})
   }
 }
 
@@ -106,7 +104,7 @@ function segments(p) {
 /** @param {Element} p @returns {{ cells: Cell[], rule: boolean }} */
 function paragraphZones(p) {
   const props = child(p, 'pPr'),
-    bidi = on(child(props, 'bidi')),
+    bidi = isOn(child(props, 'bidi')),
     jc = attr(child(props, 'jc'), 'val') || 'start',
     parts = segments(p),
     cells = [cell(), cell(), cell()],
@@ -121,7 +119,7 @@ function paragraphZones(p) {
     to.look ||= part.look
     to.pics.push(...part.pics)
   })
-  return { cells, rule: !!child(child(props, 'pBdr'), 'bottom') && on(child(child(props, 'pBdr'), 'bottom')) }
+  return { cells, rule: !!child(child(props, 'pBdr'), 'bottom') && isOn(child(child(props, 'pBdr'), 'bottom')) }
 }
 
 /** @param {Element} row w:tr, הסדר לפי כיוון הטבלה @param {boolean} rtl */
@@ -152,7 +150,7 @@ export async function readZones(root, bytes) {
     for (const c of node.children) {
       if (word(c, 'p')) lines.push(paragraphZones(c))
       else if (word(c, 'tbl')) {
-        const rtl = on(child(child(c, 'tblPr'), 'bidiVisual'))
+        const rtl = isOn(child(child(c, 'tblPr'), 'bidiVisual'))
         for (const row of [...c.children].filter(r => word(r, 'tr'))) lines.push(rowZones(row, rtl))
       } else if (word(c, 'sdt') || word(c, 'sdtContent')) walk(c)
     }

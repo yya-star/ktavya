@@ -5,6 +5,7 @@
 import { documentFields } from '../../doc/headerfields.js'
 import { threeOf, zoneKey, zoneLook, zoneParts, zonePic } from '../../doc/headers.js'
 import { X } from './xmlesc.js'
+import { EMU_PER_MM, twips } from '../ooxml.js'
 
 /** @typedef {import('../../doc/headerzones.js').Part} Part @typedef {import('../../doc/headerzones.js').Kind} Kind */
 /** ההוראה של כל שדה. ‎\h בתאריך – לוח השנה העברי. MERGEFORMAT מבדיל בין הכותרת הנוכחית לבין "כותרת 1"
@@ -22,15 +23,12 @@ const FIELDS = {
   hdate: 'DATE \\@ "d בMMMM yyyy" \\h',
   time: 'TIME \\@ "HH:mm"'
 }
-const EMU = 36000 // למ״מ
-/** @param {number} mm */
-const twips = mm => Math.round((mm / 25.4) * 1440)
 const TAB = '<w:r><w:rPr><w:rtl/></w:rPr><w:tab/></w:r>'
 export const RULE = '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="817965"/></w:pBdr>'
 
 /** @param {import('../../doc/headerzones.js').ZonePic} pic @param {string} rid @param {number} id */
 const drawing = (pic, rid, id) => {
-  const size = `cx="${Math.round(pic.w * EMU)}" cy="${Math.round(pic.h * EMU)}"`
+  const size = `cx="${Math.round(pic.w * EMU_PER_MM)}" cy="${Math.round(pic.h * EMU_PER_MM)}"`
   return (
     '<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">' +
     `<wp:extent ${size}/><wp:docPr id="${id}" name="תמונה בכותרת ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="header"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`

@@ -11,7 +11,7 @@ import { field } from './sizefields.js'
 const keep = e => e.preventDefault()
 
 /** תמונה קטנה במראה נתון, לכרטיס בגלריה @param {any} a @param {any} look */
-export function lookThumb(a, look) {
+function lookThumb(a, look) {
   const small = {
     ...a,
     ...look,
@@ -114,7 +114,7 @@ export function frameFields(d) {
 }
 
 /** מחוון עם מספר לידו @param {string} label @param {number} min @param {number} max @param {(v: number) => void} on */
-export function slider(label, min, max, on) {
+function slider(label, min, max, on) {
   const range = el('input', { type: 'range', min, max, step: 1, 'aria-label': label })
   const n = field(label, '%', { min, max, step: 1 }, v => {
     range.value = String(v)

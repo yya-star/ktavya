@@ -6,6 +6,7 @@
 // מסגרת, הצללה, מתאר וצל – doc/textfx.js.
 import { textFxFrom, textFxProps } from './textfx.js'
 import { langFrom, langProps } from './textlang.js'
+import { okColor, toWordColor } from './colors.js'
 
 export const UNDERLINES = [
   ['', 'יחיד'],
@@ -16,7 +17,6 @@ export const UNDERLINES = [
   ['wavy', 'גלי']
 ]
 const U_CSS = { double: 'double', dotted: 'dotted', dashed: 'dashed', wavy: 'wavy' }
-const okColor = c => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null)
 const num = (v, lo, hi) => {
   const n = +v
   return Number.isFinite(n) && n !== 0 ? Math.max(lo, Math.min(hi, Math.round(n * 10) / 10)) : null
@@ -104,7 +104,7 @@ export function fxRunProps(marks, r) {
     const t = m.type.name,
       a = m.attrs
     if (t === 'underline')
-      r.u = `<w:u w:val="${U_W[a.kind] || 'single'}"${okColor(a.color) ? ` w:color="${a.color.slice(1).toUpperCase()}"` : ''}/>`
+      r.u = `<w:u w:val="${U_W[a.kind] || 'single'}"${okColor(a.color) ? ` w:color="${toWordColor(a.color)}"` : ''}/>`
     else if (t === 'strike') {
       if (a.double) {
         r.dstrike = '<w:dstrike/>'

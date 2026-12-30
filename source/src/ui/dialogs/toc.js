@@ -36,7 +36,7 @@ export function tocSample(a) {
   const box = tocDOM(a, rows)
   box
     .querySelectorAll('.tocp')
-    .forEach((p, i) => (p.textContent = a.of ? String(i * 4 + 5) : SAMPLE[i % SAMPLE.length][2]))
+    .forEach((p, i) => (p.textContent = a.of ? String(i * 4 + 5) : String(SAMPLE[i % SAMPLE.length][2])))
   return el('div', { class: 'toc-sample ky-doc', dir: 'rtl', 'aria-hidden': 'true' }, box)
 }
 

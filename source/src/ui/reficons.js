@@ -1,5 +1,6 @@
 // הסמלים של לשונית "הפניות": כיתובים, רשימות, תוכן עניינים, ציטוטים והערות. הסימנים מימין לשמאל
-const icon = body => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`
+import { icon } from './svgicon.js'
+
 const PICTURE = '<rect x="3.5" y="3" width="17" height="11" rx="1.2"/><path d="M4 12l4.5-4.5 3.5 3.2 2.5-2.2 5.5 4.5"/>'
 const ROWS = '<path d="M20.5 7H9M20.5 12H9M20.5 17H9"/><path d="M4 7h1.6M4 12h1.6M4 17h1.6" stroke-width="2"/>'
 

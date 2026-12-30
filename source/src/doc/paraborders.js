@@ -3,6 +3,7 @@
 // נשמר במאפיין edges כמחרוזת "side=style,width,color,space|…" (עובי ומרחק בנקודות), או 'none' – בלי גבול גם כשיש בסגנון.
 // style הוא השם של Word (single, double, dotted…), כך שגם קו שאין לו מקבילה בדפדפן חוזר לקובץ כמו שהיה.
 // הערכים הישנים (border: box/top/bottom/topbottom – doc/paraframe.js) ממשיכים להיקרא ולהיראות כמו קודם.
+import { okColor, toWordColor } from './colors.js'
 
 /** @typedef {{ style: string, width: number, color: string, space: number }} Edge */
 /** @typedef {Record<string, Edge>} Edges */
@@ -17,6 +18,7 @@ export const LINE_STYLES = [
   ['dashed', 'מקווקו'],
   ['wave', 'גלי']
 ]
+/** עובי קו בנקודות, כמו ברשימה של Word – לפסקה, לטבלה ולעמוד */
 export const LINE_WIDTHS = [0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6]
 const OLD_SIDES = { box: BOX, top: ['top'], bottom: ['bottom'], topbottom: ['top', 'bottom'] }
 const OLD_COLOR = '#444444'
@@ -26,7 +28,7 @@ const within = (v, min, max, usual) => (Number.isFinite(+v) ? Math.min(max, Math
 export const cleanEdge = e => ({
   style: /^[a-z]{1,30}$/i.test(e.style || '') ? String(e.style) : 'single',
   width: within(e.width, 0.25, 12, 0.5),
-  color: /^#[0-9a-f]{6}$/i.test(e.color || '') ? String(e.color).toLowerCase() : AUTO,
+  color: okColor(e.color, AUTO),
   space: within(e.space, 0, 31, 1)
 })
 /** הקו הרגיל של Word בצד הזה: חצי נקודה, במרחק נקודה מלמעלה ומלמטה וארבע מהצדדים @param {string} side @param {Partial<Edge>} [line] */
@@ -126,11 +128,11 @@ export function edgesXml(value) {
   const sides = SIDES.filter(s => (none ? s !== 'between' : edges[s])).map(s => {
     if (none) return `<w:${s} w:val="nil"/>`
     const { style, width, color, space } = edges[s]
-    return `<w:${s} w:val="${style}" w:sz="${Math.round(width * 8)}" w:space="${Math.round(space)}" w:color="${color === AUTO ? AUTO : color.slice(1).toUpperCase()}"/>`
+    return `<w:${s} w:val="${style}" w:sz="${Math.round(width * 8)}" w:space="${Math.round(space)}" w:color="${toWordColor(color) || AUTO}"/>`
   })
   return sides.length ? `<w:pBdr>${sides.join('')}</w:pBdr>` : ''
 }
-/** קריאת w:pBdr: הקווים שרושם כתב עד היום חוזרים לערך הישן, וכל השאר – ל־edges
+/** קריאת w:pBdr: קווים שהערך border מתאר בשלמות חוזרים אליו, וכל השאר – ל־edges
  * @param {Element} box @param {(e: any, name: string) => any} child @param {(e: any, name: string) => any} attr */
 export function readEdges(box, child, attr) {
   /** @type {Edges} */

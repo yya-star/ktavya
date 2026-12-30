@@ -1,18 +1,16 @@
 // @ts-check
 // החיבור של הרישום לעורכים: האם רושמים במסמך הזה, בשם מי, ומה קורה לכל עסקה לפני שהיא חלה.
 import { docState } from '../../ctx/doc.js'
-import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { SETTLED, record, settle } from './record.js'
 import { display, setDisplay } from './display.js'
 import { closeComposition, isComposing } from './compose.js'
+import { authorName } from '../../doc/author.js'
 
 /** במסמך Word השינויים שבקובץ נשמרים כמו שהם ולא נערכים כאן, ובעלון אין רישום @param {any} [meta] */
 export const canTrack = (meta = docState.meta) => !!meta && !meta.word && !meta.leaflet
 export const recording = (meta = docState.meta) => canTrack(meta) && meta.settings?.track === true
 
-/** שם המחבר בשינויים, אותו שם כמו בהערות המגיה */
-export const authorName = () => userPrefs.prefs?.authorName || ''
 /** @param {string} author */
 export const authorLabel = author => author || 'מגיה'
 
