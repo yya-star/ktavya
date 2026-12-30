@@ -59,7 +59,7 @@ export function wordHeads(meta, textRun, sets, titled) {
   const out = built.map((b, i) => {
     const mine = b.headParts.slice()
     for (const [file, [kind, type]] of all)
-      if (type !== 'even' && (type !== 'first' || b.firstDiff) && !mine.some(p => p[0] === file))
+      if ((type !== 'even' || b.even) && (type !== 'first' || b.firstDiff) && !mine.some(p => p[0] === file))
         mine.push([file, kind, emptyPart(kind), type])
     if (even && !b.even)
       for (const [file, kind, xml, type] of mine.slice())

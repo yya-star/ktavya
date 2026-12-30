@@ -12,6 +12,7 @@ import { ls } from '../../io/disk.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { textStyleOf } from '../../doc/textstyles.js'
 import { PasteFilters } from '../paste.js'
+import { insertSlice } from '../pastecells.js'
 
 const KEY = 'ktav-studio-autotext'
 export const LIMITS = { name: 60, one: 400000, all: 2000000 }
@@ -113,7 +114,7 @@ export function insertBlockText(view, block, range) {
   const slice = PasteFilters.regenIds(knownStyles(found, meta), null, meta.systems, styleIds, block.systems || [])
   const tr = view.state.tr
   if (range) tr.setSelection(TextSelection.create(tr.doc, range.from, range.to))
-  if (!replaceParagraph(tr, slice.content)) tr.replaceSelection(slice)
+  if (!replaceParagraph(tr, slice.content)) insertSlice(tr, slice)
   view.dispatch(tr.scrollIntoView())
   return true
 }

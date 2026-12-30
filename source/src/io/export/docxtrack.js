@@ -14,6 +14,8 @@ const erased = xml =>
     .replace(/<(\/?)w:instrText/g, '<$1w:delInstrText')
 
 let last = 0
+/** תחילת קובץ חדש: אותו חיבור נכתב תמיד עם אותם מזהים */
+export const startChanges = () => (last = 0)
 const attrs = ({ author, date }) =>
   `w:id="${++last + 700000}" w:author="${X(author || NO_NAME)}"` + (date ? ` w:date="${X(date)}"` : '')
 

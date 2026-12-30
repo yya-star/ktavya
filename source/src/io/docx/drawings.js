@@ -6,7 +6,8 @@ import { newId } from '../../util.js'
 import { boxLayers } from '../../word/wordobjects.js'
 import { closest } from '../../word/tableobject.js'
 import { EMU_PER_MM } from '../ooxml.js'
-import { child, imageSizes, word } from './parts.js'
+import { attr, child, imageSizes, word } from './parts.js'
+import { alignOf } from '../../word/wordimport.js'
 import { pictureLook } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
 import { cleanCap, isNumbered } from '../../doc/captions.js'
@@ -57,6 +58,15 @@ export function wordObjectInline(node, c) {
   return null
 }
 
+/** היישור שנקבע בפסקה של תמונה בשורה @param {Element} node */
+function lineAlign(node) {
+  const props = child(closest(node, 'p'), 'pPr'),
+    jc = attr(child(props, 'jc'), 'val'),
+    bidi = child(props, 'bidi'),
+    align = jc && alignOf(jc, !!bidi && !['0', 'false', 'off'].includes(attr(bidi, 'val') || ''))
+  return align === 'left' || align === 'right' ? { align } : {}
+}
+
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
   const { images, counts, warnings, textW, roomAt, objects, caps, own, inline, line, text } = c
@@ -72,7 +82,8 @@ export function drawingInline(node, marks, inNote, c) {
     const width = cx ? Math.max(10, Math.min(100, Math.round((cx / textW) * 100))) : 60
     counts.images = (counts.images || 0) + 1
     // חיתוך, עטיפה, עיגון לראש/תחתית העמוד, כיתוב, ומראה התמונה (pictureprops.js)
-    const a = { id: newId(), src, width }
+    const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+    const a = { id: newId(), src, width, ...(anchor ? {} : lineAlign(node)) }
     const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
     if (rect)
       for (const [k, n] of [
@@ -84,7 +95,6 @@ export function drawingInline(node, marks, inNote, c) {
         const v = +(rect.getAttribute(n) || 0) / 1000
         if (v > 0 && v < 90) a[k] = Math.round(v * 10) / 10
       }
-    const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
     if (anchor) {
       const vAl = anchor
         .getElementsByTagNameNS('*', 'positionV')[0]

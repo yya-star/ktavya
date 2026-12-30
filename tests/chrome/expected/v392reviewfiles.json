@@ -75,7 +75,7 @@
   "ordered_list[list_item[paragraph(justify)[פריט]|bullet_list[list_item[paragraph(justify)[פ",
   "table[table_row[table_cell[paragraph(justify)[א]]|table_cell[paragraph(justify)[ב]]|table_",
   "page_break[]",
-  "paragraph(ltr)[English text 123]"
+  "paragraph(left,ltr)[English text 123]"
  ],
  "inNote": "note(s4)[הערה קיימתשורה|hard_break[]|שורה שנייה]",
  "types": [

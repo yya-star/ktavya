@@ -71,6 +71,7 @@ function paragraphProps(st, p) {
       /^#[0-9a-f]{6}$/i.test(st.bg || '') &&
         `<w:shd w:val="clear" w:color="auto" w:fill="${st.bg.slice(1).toUpperCase()}"/>`
     )
+  if (st.wordNew && st.outline != null) put('outlineLvl', `<w:outlineLvl w:val="${st.outline}"/>`)
   if (st.tabs) put('tabs', frameXml({ tabs: st.tabs }, null))
 }
 

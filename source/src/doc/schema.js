@@ -447,7 +447,14 @@ export const schema = new Schema({
         ...late('image', { cap: { default: null } }) // מספור הכיתוב (doc/captions.js)
       },
       parseDOM: [
-        { tag: 'figure.img', getAttrs: d => ImageFigure.parse(d) },
+        {
+          tag: 'figure.img',
+          // המזהה – כדי שהפניה לתמונה שנגזרה והודבקה תמצא אותה
+          getAttrs: d => {
+            const a = ImageFigure.parse(d)
+            return a && { ...a, id: d.getAttribute('data-bid') || null }
+          }
+        },
         { tag: 'img[src]', getAttrs: d => ImageFigure.parse(d) }
       ],
       toDOM(node) {

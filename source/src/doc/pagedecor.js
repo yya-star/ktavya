@@ -95,7 +95,7 @@ function cleanMark(m) {
   return {
     kind: 'text',
     text,
-    font: FONT.test(m.font) ? m.font : TEXT_MARK.font,
+    font: FONT.test(m.font || '') ? m.font : TEXT_MARK.font,
     size: +m.size ? within(m.size, 8, 400, 0) : 0,
     color: okColor(m.color, TEXT_MARK.color),
     soft: m.soft !== false,

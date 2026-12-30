@@ -15,6 +15,16 @@ function push(list, from, to) {
   else list.push([from, to])
 }
 
+/** מוריד סימון מהטקסט ומהביאורים, כל אחד לעצמו: ביטול של הורדה מטווח שלם היה מסמן גם את הטקסט שבתוך הביאור
+ * @param {any} tr @param {number} from @param {number} to @param {any} type */
+function unmark(tr, from, to, type) {
+  tr.doc.nodesBetween(from, to, (node, pos) => {
+    const mark = type.isInSet(node.marks)
+    if (mark && node.isText) tr.removeMark(Math.max(from, pos), Math.min(to, pos + node.nodeSize), mark)
+    else if (mark && pos >= from && pos + node.nodeSize <= to) tr.removeNodeMark(pos, mark)
+  })
+}
+
 /** הקבלה מוחקת את מה שסומן כמחוק ומשאירה את מה שנוסף; הדחייה להפך
  * @param {any} tr @param {Span[]} spans לפי הסדר במסמך, בלי חפיפה @param {boolean} accept */
 export function applyChanges(tr, spans, accept) {
@@ -43,7 +53,7 @@ export function applyChanges(tr, spans, accept) {
       else ends.push(pos)
       return !(drop && isWhole(node))
     })
-    for (const kind of kinds) if ((kind === 'ins') === accept) tr.removeMark(from, to, marks[kind])
+    for (const kind of kinds) if ((kind === 'ins') === accept) unmark(tr, from, to, marks[kind])
     for (const pos of kept) {
       let { tc } = tr.doc.nodeAt(pos).attrs
       for (const kind of kinds) tc = setChange(tc, kind, null)

@@ -3,6 +3,7 @@
 import { Slice } from 'prosemirror-model'
 import { ReplaceStep } from 'prosemirror-transform'
 import { isWhole } from './marks.js'
+import { mendSpans } from './rows.js'
 
 /** אותו צומת עם שינוי אחר @param {any} node @param {import('./marks.js').BlockChange | null} tc */
 export const retouch = (node, tc) => node.type.create({ ...node.attrs, tc }, node.content, node.marks)
@@ -51,6 +52,8 @@ const cut = (tr, from, to) => !tr.maybeStep(new ReplaceStep(from, to, Slice.empt
 /** מוחק בלוק, יחד עם הפריט, הרשימה או דף השער שהיו נשארים ריקים @param {any} tr @param {number} pos */
 export function removeBlock(tr, pos) {
   let $pos = tr.doc.resolve(pos)
+  if ($pos.nodeAfter.type.name === 'table_row' && $pos.parent.childCount > 1) mendSpans(tr, pos)
+  $pos = tr.doc.resolve(pos)
   while ($pos.depth && $pos.parent.childCount === 1 && !/^table_|^note$/.test($pos.parent.type.name))
     $pos = tr.doc.resolve($pos.before())
   return cut(tr, $pos.pos, $pos.pos + $pos.nodeAfter.nodeSize)

@@ -6,9 +6,10 @@ import { services } from '../../ctx/services.js'
 import { labelText } from '../../doc/listformat.js'
 import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
-import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
+import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
+import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
 import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
@@ -32,6 +33,13 @@ export const WORD_OFF = new Set([
   'write_flow',
   'layout_settings',
   'layout_trial',
+  ...['regular', 'mb', 'sa', 'gemara', 'parallel'].map(id => 'tpl_' + id),
+  ...Object.keys(BOOK_SPACING).map(id => 'book_spacing_' + id),
+  ...RULE_STYLES.map(([id]) => 'pw_sep_' + id),
+  ...SIDE_PLACES.map(([id]) => 'side_place_' + id),
+  'side_style',
+  'rule_style',
+  'query',
   'systems_settings',
   'notes_form',
   'chapter_tpl',
@@ -40,6 +48,10 @@ export const WORD_OFF = new Set([
   'proof_review',
   'fill_page',
   'title_page',
+  'title_page_plain',
+  'title_page_frame',
+  'title_page_gate',
+  'title_page_full',
   'toc',
   'toc_options',
   'toc_update',
@@ -71,6 +83,17 @@ export const WORD_OFF = new Set([
   'lead_more',
   'lead_less',
   'lead_until',
+  'lead_first',
+  'lead_off',
+  'auto_dibur',
+  'cols_1',
+  'cols_2',
+  'cols_3',
+  'cols_inherit',
+  'dir_auto',
+  'letter_big',
+  'letter_small',
+  'letter_hang',
   'dropcap',
   'dropcap_2',
   'dropcap_3',

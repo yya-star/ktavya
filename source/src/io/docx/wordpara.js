@@ -6,7 +6,7 @@ import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { readFrame } from './frame.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
-import { styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
+import { alignOf, styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
 import { closest, tableParts } from '../../word/tableobject.js'
 import { attr, child } from './parts.js'
 
@@ -79,8 +79,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const attrs = {
       id: newId(),
       style: key,
-      align: d.jc ? WM.alignOf(d.jc, bidi) : null,
-      dir: !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null,
+      align: d.jc ? alignOf(d.jc, bidi) : null,
+      // כיוון שנקבע בפסקה עצמה חל גם על עברית
+      dir: !bidi && (d.bidi === false || (/[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt))) ? 'ltr' : null,
       ...readFrame(props, bidi, 240, true),
       indentEnd: d.ind_end != null ? em(d.ind_end) : null,
       indent: d.ind_start != null ? em(d.ind_start) : null,

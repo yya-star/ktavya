@@ -24,3 +24,13 @@ export function wordParaExtras(props, child, attr, directOutline) {
   if (/^[0-8]$/.test(directOutline || '')) out.outline = Math.min(4, +directOutline + 1)
   return out
 }
+
+/** ריווח השורות של פסקה בקובץ שיצא מרושם. הוא נכתב תמיד, ולכן רק מה ששונה מהסגנון (usual) הוא של הפסקה עצמה
+ * @param {any} spacing w:spacing @param {(el: any, name: string) => string | null} attr @param {number} usual */
+export function ownLine(spacing, attr, usual) {
+  const line = Number(attr(spacing, 'line')) || 0,
+    rule = attr(spacing, 'lineRule') || 'auto'
+  if (line && rule === 'exact') return { lineExact: line / 20 }
+  const lh = line / 200
+  return line && rule === 'auto' && Math.abs(lh - usual) > 0.005 ? { lineHeight: lh } : {}
+}

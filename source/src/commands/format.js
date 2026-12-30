@@ -22,6 +22,8 @@ import { spansOf } from './textrange.js'
 import { selectStyle, styleKeyOf } from '../editor/styleselect.js'
 import { fixedFormatOn, toggleFixedFormat } from '../editor/fixedformat.js'
 import { remember } from './repeat.js'
+import { editDocument } from './metaedit.js'
+import { duplicateStyle } from '../doc/stylebook.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -648,9 +650,20 @@ export function setStyle(styleId) {
   remember(() => setStyle(styleId))
   const v = docState.view
   const { state } = v
-  const tr = state.tr
-  eachTextblock(state, (node, pos) => styleBlock(tr, node, pos, styleId))
-  v.dispatch(tr)
+  const apply = tr => eachTextblock(state, (node, pos) => styleBlock(tr, node, pos, styleId))
+  const level = /^h[1-4]$/.test(styleId) && +styleId[1]
+  // כותרת שאין לה סגנון בקובץ Word: הסגנון נוסף לקובץ, כמו ש־Word עצמו עושה
+  if (docState.meta?.word && level && !wordHeadingStyle(level))
+    editDocument((meta, tr) => {
+      const id = duplicateStyle(meta, styleId, 'heading ' + level)
+      meta.styles.para[id].outline = level - 1
+      apply(tr)
+    })
+  else {
+    const { tr } = state
+    apply(tr)
+    v.dispatch(tr)
+  }
   v.focus()
   return true
 }

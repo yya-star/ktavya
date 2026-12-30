@@ -6,12 +6,15 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { canWrite, commit } from '../commands/transaction.js'
 import { V } from '../commands/registry.js'
+import { editorHooks } from '../ctx/editor.js'
 import { PasteFilters } from '../editor/paste.js'
+import { carryOver } from '../editor/pastecarry.js'
+import { forCell, insertSlice } from '../editor/pastecells.js'
 import { READABLE, readContent } from '../io/fileops/foreign.js'
 import { pickFileInput } from '../io/storage.js'
 
-/** @param {any} view @param {{ doc: any, systems: any[] | null, textStyles: any }} content */
-export function insertContent(view, { doc, systems, textStyles }) {
+/** @param {any} view @param {{ doc: any, systems: any[] | null, textStyles: any, sources?: any[] }} content */
+export function insertContent(view, { doc, systems, textStyles, sources }) {
   const { meta } = docState
   // מעבר מקטע שייך לעימוד של הקובץ השני
   const blocks = doc.children.filter(n => n.type.name !== 'section_break')
@@ -24,8 +27,9 @@ export function insertContent(view, { doc, systems, textStyles }) {
   const own = PasteFilters.textStyleMap(slice, meta, textStyles)
   // בלי doc: מזהים חדשים לכל בלוק והערה, והערות המגיה של הקובץ השני לא עוברות
   slice = PasteFilters.regenIds(slice, null, meta.systems, own, systems)
+  if (carryOver(slice.content, meta, { sources })) queueMicrotask(() => editorHooks.metaChanged?.())
   const { tr } = view.state
-  if (slice.openStart || view.state.doc.inlineContent) tr.replaceSelection(slice)
+  if (slice.openStart || view.state.doc.inlineContent || forCell(tr, slice)) insertSlice(tr, slice)
   else {
     const at =
       $from.depth && !$from.parent.content.size ? [$from.before(), $from.after()] : [$from.pos, view.state.selection.to]

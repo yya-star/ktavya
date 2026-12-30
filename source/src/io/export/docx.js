@@ -26,7 +26,7 @@ import { headerSets, wordHeads } from './docxheads.js'
 import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
-import { trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
+import { startChanges, trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
@@ -48,6 +48,7 @@ export { KTAVYA_NS }
 export function exportDOCX(doc, meta, opts = {}) {
   const mode = opts.modes || {} // sysId -> end | footnote | inline | omit
   doc = trackedForWord(exportTree(doc, mode))
+  startChanges()
   const { num, byId, groups } = notesBySystem(doc, meta)
   const modeOf = sid => {
     if (mode[sid]) return mode[sid]
@@ -180,7 +181,9 @@ export function exportDOCX(doc, meta, opts = {}) {
         `<w:ind${!opts2.num || a.indent != null ? ` w:start="${Math.round(ind * (hang ? 240 : twPerEm)) + hang}"` : ''}${indEnd || a.indentEnd != null ? ` w:end="${Math.round(indEnd * twPerEm)}"` : ''}${hang ? ` w:hanging="${hang}"` : fi > 0 ? ` w:firstLine="${Math.round(fi * 240)}"` : fi < 0 ? ` w:hanging="${Math.round(-fi * 240)}"` : ''}/>`
       )
     r.push(afterIndXml(a.ctxSpace == null && (st?.ctxSpace || st?.ctx) ? { ...a, ctxSpace: true } : a))
-    r.push(`<w:jc w:val="${jc === 'right' ? 'start' : jc === 'left' ? 'end' : jc}"/>`)
+    r.push(
+      `<w:jc w:val="${jc === 'right' || jc === 'left' ? ((jc === 'left') === (a.dir === 'ltr') ? 'start' : 'end') : jc}"/>`
+    )
     r.push(outlineXml(a))
     const font = a.font || (st && st.font)
     const size = a.size || st?.size || meta.styles.heading?.[a.level]?.size

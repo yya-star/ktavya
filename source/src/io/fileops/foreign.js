@@ -102,14 +102,20 @@ export async function fromTemplate(file) {
 }
 
 /** התוכן של קובץ, עם מה שצריך כדי להכניס אותו לחיבור אחר. ‎null – המשתמש ויתר, או שהוצג הסבר
- * @param {File} file @returns {Promise<{ doc: any, title: string, systems: any[] | null, textStyles: any } | null>} */
+ * @param {File} file @returns {Promise<{ doc: any, title: string, systems: any[] | null, textStyles: any, sources?: any[] } | null>} */
 export async function readContent(file) {
   const kind = await kindOf(file)
   if (foreignAdvice(kind, file.name)) return null
   const name = file.name.replace(/\.\w+$/, '')
   if (kind === 'docx') {
     const r = await readDocx(await file.arrayBuffer())
-    return { doc: r.doc, title: r.title || name, systems: r.systems || null, textStyles: r.textStyles || null }
+    return {
+      doc: r.doc,
+      title: r.title || name,
+      systems: r.systems || null,
+      textStyles: r.textStyles || null,
+      sources: r.ktMeta?.settings?.sources
+    }
   }
   if (kind === 'rtf') {
     const r = readRtf(await file.arrayBuffer())
@@ -125,5 +131,11 @@ export async function readContent(file) {
   const opened = await unlockFile(await file.text(), file.name)
   if (!opened) return null
   const { doc, meta } = parseFile(opened.text)
-  return { doc, title: meta.title, systems: meta.systems, textStyles: meta.styles.wchars || null }
+  return {
+    doc,
+    title: meta.title,
+    systems: meta.systems,
+    textStyles: meta.styles.wchars || null,
+    sources: meta.settings.sources
+  }
 }

@@ -5,6 +5,7 @@ import { Fragment, Slice } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { changeOf, isWhole } from './marks.js'
 import { joinParagraph, mergeEnds, retouch } from './join.js'
+import { withoutRows } from './rows.js'
 
 /** @typedef {import('prosemirror-model').Node} Node */
 
@@ -36,7 +37,7 @@ function clean(node, drop) {
     ? node
     : node.type.create(
         node.attrs.tc ? { ...node.attrs, tc: joins ? { [drop]: node.attrs.tc[drop] } : null } : node.attrs,
-        cleanAll(node.content, drop),
+        cleanAll((node.type.name === 'table' ? withoutRows(node, drop) : node).content, drop),
         node.marks
       )
   if (node.isInline) out = out.mark(node.marks.filter(m => m.type.name !== 'ins' && m.type.name !== 'del'))

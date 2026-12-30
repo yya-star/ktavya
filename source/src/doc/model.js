@@ -556,7 +556,8 @@ export function newDocMeta(title = 'חיבור חדש') {
     styles: defaultStyles(),
     layout,
     layouts: {}, // פריסות שמורות לכל תבנית
-    settings: newSettings(),
+    // editStd – צורת העריכה של כל סוג הערות כבר נבחרה כאן, והפתיחה לא מחזירה אותה לרגילה (io/storage.js)
+    settings: { ...newSettings(), editStd: 1 },
     profiles: [{ id: 'full', name: 'ספר מלא', hide: [] }],
     profile: 'full'
   }

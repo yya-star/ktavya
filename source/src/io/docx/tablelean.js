@@ -29,8 +29,9 @@ function baseOf(table, grid, declared, differs) {
   return tried.reduce((best, next) => (next.count < best.count ? next : best))
 }
 
-/** @param {any} table לכל תא יש edges עם קו לכל צד @param {string | null} declared צורת הגבולות שכתובה בטבלה עצמה */
-export function lean(table, declared) {
+/** @param {any} table לכל תא יש edges עם קו לכל צד @param {string | null} declared צורת הגבולות שכתובה בטבלה עצמה
+ * @param {boolean} asIs הטקסט נשאר כמו בקובץ (מסמך תאימות: פסקה שלא נערכה נכתבת חזרה כמו במקור) */
+export function lean(table, declared, asIs) {
   const grid = new TableGrid(table)
   const differs = (i, face) => SIDES.filter(side => grid.cells[i].node.attrs.edges[side] !== face.lines[side])
   const { borders, faces } = baseOf(table, grid, declared, differs)
@@ -48,7 +49,7 @@ export function lean(table, declared) {
         node,
         node.type.create(
           attrs,
-          node.content.content.map(p => unInked(p, face))
+          node.content.content.map(p => (asIs ? p : unInked(p, face)))
         )
       ]
     })

@@ -17,6 +17,20 @@ const on = n => !!n && !['0', 'false', 'off', 'none'].includes(at(n, 'val'))
 // מפתח סגנון ברושם (ואותיות בטוחות ל־CSS)
 export const styleKey = id => 'w' + String(id).replace(/[^A-Za-z0-9_-]/g, c => '_' + c.charCodeAt(0).toString(16))
 
+/** היישור על המסך של w:jc @param {string | null | undefined} jc @param {boolean} bidi */
+export function alignOf(jc, bidi) {
+  if (!jc) return 'justify'
+  if (jc === 'both' || jc === 'distribute' || /^(low|medium|high)Kashida$/.test(jc) || jc === 'thaiDistribute')
+    return 'justify'
+  if (jc === 'center') return 'center'
+  if (jc === 'start') return bidi ? 'right' : 'left'
+  if (jc === 'end') return bidi ? 'left' : 'right'
+  // בפסקה מימין לשמאל Word מחליף ימין ושמאל
+  if (jc === 'left') return bidi ? 'right' : 'left'
+  if (jc === 'right') return bidi ? 'left' : 'right'
+  return 'justify'
+}
+
 export async function wordContext(read, styles, numbering) {
   // גופני ערכת הנושא
   const theme = { major: {}, minor: {} }
@@ -252,18 +266,6 @@ export async function wordContext(read, styles, numbering) {
     if (p.outline != null && p.outline < 9) st.outline = p.outline
     return Object.assign(st, extra)
   }
-  function alignOf(jc, bidi) {
-    if (!jc) return 'justify'
-    if (jc === 'both' || jc === 'distribute' || /^(low|medium|high)Kashida$/.test(jc) || jc === 'thaiDistribute')
-      return 'justify'
-    if (jc === 'center') return 'center'
-    if (jc === 'start') return bidi ? 'right' : 'left'
-    if (jc === 'end') return bidi ? 'left' : 'right'
-    // בפסקה מימין לשמאל Word מחליף ימין ושמאל
-    if (jc === 'left') return bidi ? 'right' : 'left'
-    if (jc === 'right') return bidi ? 'left' : 'right'
-    return 'justify'
-  }
   function charStyle(id) {
     const c = chain(id)
     const r = {}
@@ -334,7 +336,6 @@ export async function wordContext(read, styles, numbering) {
     charStyle,
     rProps,
     pProps,
-    alignOf,
     nameOf,
     defaultParaId,
     byName,

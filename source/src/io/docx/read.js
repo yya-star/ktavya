@@ -4,10 +4,11 @@ import { runFonts } from './runFonts.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
 import { dropStyleLang } from '../../doc/textlang.js'
-import { wordParaExtras } from './paraextras.js'
+import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
-import { wordContext, nodeSig } from '../../word/wordimport.js'
+import { alignOf, wordContext, nodeSig } from '../../word/wordimport.js'
+import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
@@ -118,7 +119,11 @@ export async function readDocx(buffer, opts = {}) {
     : 1
   const pgW = +attr(child(sect, 'pgSz'), 'w') || 11906,
     mar = child(sect, 'pgMar')
-  const textW = Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
+  const saved = WM ? null : ktMeta?.layout?.page || null
+  // בקובץ שיצא מרושם התמונות נמדדו לפי הדף של החיבור, גם כשלמקטע האחרון יש דף אחר
+  const textW = saved
+    ? textWidth(saved) * 36000 // מ״מ → EMU
+    : Math.max(2000, pgW - (+attr(mar, 'left') || 1440) - (+attr(mar, 'right') || 1440)) * 635 // twips → EMU
   // רוחב הטור במקום של תמונה; ב־w:cols של המקטע שבו היא נמצאת (במצב Word – לפי העמוד, כמו בשמירה)
   const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
   // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
@@ -147,7 +152,6 @@ export async function readDocx(buffer, opts = {}) {
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
-  const saved = WM ? null : ktMeta?.layout?.page || null
   const S = sectionReader(main, counts, { saved, mirror }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
@@ -161,6 +165,12 @@ export async function readDocx(buffer, opts = {}) {
   const captions = new Set()
   /** @type {Map<any, { name: string, font: string }>} */
   const wordStyles = new Map()
+  // ריווח השורות של הסגנון, כמו שהוא נכתב לקובץ (io/export/docx.js)
+  const usualLine = level => {
+    const { heading, para } = ktMeta.styles || {},
+      st = level ? heading?.[Math.min(level, 4)] : para?.[ktMeta.settings?.defaultStyle] || para?.body
+    return st?.lh || 1.3
+  }
   const line = () => schema.nodes.hard_break.create()
   const text = value => schema.text(value)
   function paragraphInfo(p) {
@@ -173,7 +183,7 @@ export async function readDocx(buffer, opts = {}) {
     const named = /^(?:heading|כותרת)[ _-]*([1-9])$/i.exec(attr(child(style, 'name'), 'val') || styleId || '')
     const level = /^[0-8]$/.test(outline || '') ? +outline + 1 : Number(named?.[1] || 0)
     const extras = wordParaExtras(props, child, attr, level ? null : direct) // לפחות, בלי רווח באותו סגנון, יתומה/אלמנה, מראה, רמת חלוקה
-    const align = { left: 'left', right: 'right', center: 'center', both: 'justify' }[attr(child(props, 'jc'), 'val')]
+    if (ktMeta) Object.assign(extras, ownLine(child(props, 'spacing'), attr, usualLine(level)))
     const numPr = child(props, 'numPr') || child(child(style, 'pPr'), 'numPr')
     let num = null
     if (numPr) {
@@ -187,7 +197,11 @@ export async function readDocx(buffer, opts = {}) {
     const bidiEl = child(props, 'bidi') || child(child(style, 'pPr'), 'bidi')
     const bidi = bidiEl && !['0', 'false', 'off'].includes(attr(bidiEl, 'val'))
     const txt = p.textContent
-    const dir = !bidi && /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt) ? 'ltr' : null
+    const foreign = /[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt)
+    // רושם כותב bidi=0 רק בפסקה שהכיוון שלה נקבע משמאל לימין
+    const dir = !bidi && (foreign || (ktMeta && child(props, 'bidi'))) ? 'ltr' : null
+    const jc = attr(child(props, 'jc'), 'val'),
+      align = jc ? alignOf(jc, !!bidi) : undefined
     const ind = child(props, 'ind'),
       first = +attr(ind, 'firstLine') || 0
     // הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
@@ -270,7 +284,7 @@ export async function readDocx(buffer, opts = {}) {
     )
       return []
     if (word(node, 't') || word(node, 'delText')) return node.textContent ? [schema.text(node.textContent, marks)] : []
-    if (word(node, 'tab')) return [text('\t')]
+    if (word(node, 'tab')) return [schema.text('\t', marks)]
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
     if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
     if (word(node, 'sym')) {
@@ -430,7 +444,7 @@ export async function readDocx(buffer, opts = {}) {
             Array.from(cell.getElementsByTagNameNS('*', tag)).some(item => tag !== 't' || item.textContent.length > 0)
           )
         if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
-        const inner = continuation && !hasContent ? [] : blocks(cell)
+        const inner = continuation && !hasContent && !WM ? [] : blocks(cell)
         // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
         const pics = inner.filter(n => n.type.name === 'image')
         if (pics.length) {
@@ -468,7 +482,7 @@ export async function readDocx(buffer, opts = {}) {
       )
     )
     counts.tables++
-    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared),
+    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared, !!WM),
       tableNode = WM ? read0 : wholeTableChange(read0),
       nodes = tableNode.content.content,
       { fit: _, look: __, ...original } = tableNode.attrs

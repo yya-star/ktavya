@@ -6,6 +6,7 @@ import { el, newId } from '../util.js'
 import { dialog } from '../ui/dom.js'
 import { schema } from '../doc/schema.js'
 import { adoptTextStyles, textStyleOf } from '../doc/textstyles.js'
+import { carryOver } from '../editor/pastecarry.js'
 import { readDocx } from './docx.js'
 import { makeTab, addTab, metaFromDocx } from './fileops.js'
 
@@ -224,6 +225,7 @@ export function joinDocs(parts, { heading = false, pageBreak = true } = {}) {
       )
     // בכל קובץ המזהים של סגנונות הטקסט מתחילים מחדש; סגנונות באותו שם מתאחדים
     const styleIds = i ? adoptTextStyles(meta, r.textStyles, Object.keys(r.textStyles || {})) : null
+    if (i) carryOver(r.doc, meta, { sources: r.ktMeta?.settings?.sources, comments: r.comments })
     // ביאורים ממערכת שאין בחיבור המאוחד עוברים למערכת הראשונה
     const fix = node => {
       if (node.isText && styleIds) {

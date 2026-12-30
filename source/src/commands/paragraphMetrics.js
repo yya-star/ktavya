@@ -4,7 +4,7 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { eachTextblock, effective } from './format.js'
 import { def } from './registry.js'
-import { selectedCells } from './tablelook.js'
+import { noFill, selectedCells } from './tablelook.js'
 import { canWrite } from './transaction.js'
 
 const lengths = new Set(['indent', 'indentEnd'])
@@ -82,8 +82,10 @@ export function shadeParagraph(fill) {
     tr = state.tr,
     cells = cellsAt(state)
   // בטבלה הצבע הוא של התאים, כמו ב־Word
-  for (const { node, pos } of cells)
-    if (node.attrs.background !== fill) tr.setNodeMarkup(pos, null, { ...node.attrs, background: fill })
+  for (const { node, pos } of cells) {
+    const background = fill || noFill(state.doc.resolve(pos).node(-1))
+    if (node.attrs.background !== background) tr.setNodeMarkup(pos, null, { ...node.attrs, background })
+  }
   if (!cells.length)
     eachTextblock(state, (n, pos) => {
       if ('shade' in n.attrs && n.attrs.shade !== fill) tr.setNodeMarkup(pos, null, { ...n.attrs, shade: fill })
