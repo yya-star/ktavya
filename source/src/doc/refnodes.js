@@ -1,7 +1,7 @@
 // @ts-check
 // הצמתים שהתוכנה ממלאת: הפניה צולבת, מספר של כיתוב, ציטוט ממקור, ערך במפתח, מפתח העניינים, תוכן העניינים (וגם רשימת
 // איורים) ורשימת המקורות. מה שמוצג נשמר ב־cache (doc/autofields.js) או נבנה בעימוד (layout/engine/serialize.js).
-import { isField } from './fieldids.js'
+import { isDocField, isField } from './fieldids.js'
 import { late } from './lateattrs.js'
 import { cleanNumbered } from './captions.js'
 import { cleanLevelLooks, tocShell } from './toclook.js'
@@ -47,7 +47,11 @@ export const REF_NODES = {
         }
       }
     ],
-    toDOM: n => ['span', { ...xrefData(n.attrs), title: isField(n.attrs.to) ? 'שדה: מספר עמוד' : 'הפניה צולבת' }, pageWords(n.attrs, '') || n.attrs.cache || '?']
+    toDOM: n => [
+      'span',
+      { ...xrefData(n.attrs), title: fieldTitle(n.attrs.to) },
+      pageWords(n.attrs, '') || n.attrs.cache || '?'
+    ]
   },
   // המספר בכיתוב של טבלה (doc/captions.js)
   seq: {
@@ -248,6 +252,9 @@ export const REF_NODES = {
 
 /** מפתח שנוצר עם האפשרויות החדשות – בגופן של הטקסט; מפתח קיים נשאר כמו שהיה @param {any} a */
 export const ixClass = a => 'ixblock' + (a.letters || a.runin || a.ranges ? ' doc-font' : '')
+
+/** @param {string | null} to */
+const fieldTitle = to => (isDocField(to) ? 'שדה שמתעדכן לבד' : isField(to) ? 'שדה: מספר עמוד' : 'הפניה צולבת')
 
 /** המאפיינים של ההפניה בדף; pre ו־post – מה שסביב מספר העמוד (layout/refpages.js) @param {any} a */
 export const xrefData = a => ({

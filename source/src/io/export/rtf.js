@@ -7,6 +7,7 @@ import { markText } from '../../doc/flatlist.js'
 import { styleFor } from '../../doc/paraframe.js'
 import { propsOf } from '../../doc/docprops.js'
 import { textStyleOf } from '../../doc/textstyles.js'
+import { TO_RTF } from '../../doc/underline.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { notesBySystem } from './text.js'
 import { rtfColors, rtfPicture, rtfText } from './rtfparts.js'
@@ -78,9 +79,8 @@ class RtfWriter {
     const other = `\\af${f}\\afs${half}${a.bold ? '\\ab' : ''}${a.italic ? '\\ai' : ''}`,
       own = `\\f${f}\\fs${half}${a.bold ? '\\b' : ''}${a.italic ? '\\i' : ''}`
     const rtl = HEB.test(text) || !/[A-Za-z]/.test(text)
-    const LINES = { single: 'ul', double: 'uldb', thick: 'ulth', dotted: 'uld', dashed: 'uldash', wavy: 'ulwave' }
     const rest =
-      (a.line ? '\\' + (LINES[a.line] || 'ul') : '') +
+      (a.line ? '\\' + (TO_RTF[a.line] || 'ul') : '') +
       (a.strike ? '\\' + a.strike : '') +
       (a.color ? this.colors.ref('cf', a.color) : '') +
       (a.back ? this.colors.ref('chcbpat', a.back) : '') +

@@ -151,7 +151,7 @@ class RtfReader {
     if (name === 'ansicpg') this.page = value
     const flag = { b: 'b', i: 'i', ul: 'ul', strike: 'strike', striked: 'strike', v: 'v' }[name]
     if (flag) char[flag] = on
-    else if (/^ul(db|th|d|dash|wave|w)$/.test(name)) char.ul = on
+    else if (/^ul(db|th|d|dash|dashd|wave|uldbwave|w)$/.test(name)) char.ul = on
     else if (name === 'ulnone') char.ul = false
     else if (name === 'super' || name === 'sub')
       Object.assign(char, { sup: name === 'super' && on, sub: name === 'sub' && on })

@@ -3,6 +3,8 @@
 import { runFonts } from './runFonts.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
+import { markedText } from '../../doc/underline.js'
+import { isDocField } from '../../doc/fieldids.js'
 import { dropStyleLang } from '../../doc/textlang.js'
 import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
@@ -66,7 +68,7 @@ export async function readDocx(buffer, opts = {}) {
     : null
   const serializer = WM ? new XMLSerializer() : null
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
-  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta)
+  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta, { title, author: props.author })
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
   // הערות מגיה (comments.xml). במצב Word הן לקריאה בלבד, וה־XML שלהן נשאר כמו שהוא
   const CR = await readComments(read, WM ? null : ktMeta)
@@ -289,8 +291,8 @@ export async function readDocx(buffer, opts = {}) {
       (WM && word(node, 'delText'))
     )
       return []
-    if (word(node, 't') || word(node, 'delText')) return node.textContent ? [schema.text(node.textContent, marks)] : []
-    if (word(node, 'tab')) return [schema.text('\t', marks)]
+    if (word(node, 't') || word(node, 'delText')) return markedText(schema, node.textContent || '', marks)
+    if (word(node, 'tab')) return markedText(schema, '\t', marks)
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
     if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
     if (word(node, 'sym')) {
@@ -327,7 +329,9 @@ export async function readDocx(buffer, opts = {}) {
       warnings.add('הקישורים נשמרים בקובץ, אבל אי אפשר ללחוץ עליהם או לשנות את הכתובת שלהם כאן.')
     if (word(node, 'fldSimple') && RR) {
       const f = RR.inlineField(node)
-      if (f) return [f]
+      // העיצוב של פרט מהמסמך – כמו של הטקסט שהשדה הציג
+      const shown = f && isDocField(f.attrs.to) && Array.from(node.children).flatMap(c => inline(c, [], inNote))[0]
+      if (f) return [shown ? f.mark(shown.marks) : f]
     }
     if (word(node, 'r')) {
       const props = child(node, 'rPr')

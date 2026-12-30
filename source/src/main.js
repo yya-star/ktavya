@@ -378,6 +378,7 @@ class KtavYadApp {
       downloadDraft: F.downloadDraft,
       openText: F.openText,
       closeTab: F.closeTab,
+      switchTab: F.switchTab,
       exitApp: F.exitApp
     }
   }

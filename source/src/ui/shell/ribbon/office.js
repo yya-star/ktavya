@@ -2,7 +2,7 @@
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { schema } from '../../../doc/schema.js'
-import { UNDERLINES } from '../../../doc/runfx.js'
+import { UNDERLINES } from '../../../doc/underline.js'
 import { commands, lockPainter, setMarkAttr, removeMarkType, runCommand } from '../../../commands.js'
 import { splitButton } from './splitbutton.js'
 import { tocButton } from './tocgallery.js'

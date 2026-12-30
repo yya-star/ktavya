@@ -61,6 +61,7 @@ export const widgetCommands = {
     ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
     'doc_spacing_reset'
   ],
+  highlight: ['highlight_pen'],
   textfx: ['mark_textoutline', 'mark_textshadow', 'text_border', 'text_shade'],
   symbols: [
     'symbol',

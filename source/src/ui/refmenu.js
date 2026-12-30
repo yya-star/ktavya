@@ -1,6 +1,7 @@
 // @ts-check
 // לחיצה ימנית על מה שהתוכנה ממלאת: תוכן עניינים, רשימת איורים, מפתח, רשימת מקורות, הפניה, ציטוט ומספר של כיתוב.
 import { schema } from '../doc/schema.js'
+import { isDocField, isField } from '../doc/fieldids.js'
 import { fieldText } from '../doc/plaintext.js'
 import { goTarget, openField } from '../editor/xref.js'
 import { removeBlock, updateRefs } from '../commands/toc.js'
@@ -54,12 +55,18 @@ export function refMenu(view, target) {
     const text = fieldText(node)
     view.dispatch(view.state.tr.replaceWith(pos, pos + 1, text ? schema.text(text, node.marks) : []))
   })
+  const isPlace = type === 'xref' && !isField(node.attrs.to) && !isDocField(node.attrs.to)
   return [
     {
-      label: { xref: 'עריכת ההפניה…', cite: 'עריכת הציטוט…', seq: 'עריכת הכיתוב…', index_entry: 'עריכת הערך…' }[type],
+      label: {
+        xref: isPlace ? 'עריכת ההפניה…' : 'עריכת השדה…',
+        cite: 'עריכת הציטוט…',
+        seq: 'עריכת הכיתוב…',
+        index_entry: 'עריכת הערך…'
+      }[type],
       run: still(() => openField(view, node, pos))
     },
-    type === 'xref' && node.attrs.to ? { label: 'מעבר ליעד', run: () => goTarget(node.attrs.to) } : null,
+    isPlace && node.attrs.to ? { label: 'מעבר ליעד', run: () => goTarget(node.attrs.to) } : null,
     type === 'cite' ? { label: 'ניהול מקורות…', run: sources } : null,
     '-',
     type === 'index_entry'

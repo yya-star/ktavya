@@ -25,7 +25,9 @@ HTMLAnchorElement.prototype.click = function () {
 }
 // doc_final נועלת את המסמך, וכל הפקודות שאחריה לא היו משנות דבר (v392reviewinfo בודקת אותה)
 // גזירה עוברת דרך execCommand, שהדפדפן מתיר רק זמן קצר אחרי פעולת משתמש – התוצאה תלויה בתזמון
-const skip = new Set((window.SKIPC || '').split(',').concat(['close_tab', 'print', 'press', 'cut', 'doc_final']))
+const skip = new Set(
+  (window.SKIPC || '').split(',').concat(['close_tab', 'print', 'press', 'cut', 'doc_final', 'doc_next', 'doc_prev'])
+)
 const errs = []
 window.addEventListener('error', e => errs.push(String(e.message)))
 window.addEventListener('unhandledrejection', e =>

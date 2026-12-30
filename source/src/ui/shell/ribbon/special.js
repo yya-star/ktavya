@@ -26,6 +26,7 @@ import { selectedFont } from '../../fontselection.js'
 import { sizeBox } from './sizebox.js'
 import { headingNumberDialog } from '../../styles/headingnumber.js'
 import { paintButton } from './paint.js'
+import { highlighter } from '../../../commands/highlightpen.js'
 import { textFxButton } from './textfx.js'
 import { blocksButton, symbolsButton } from './typingtools.js'
 import { headingButton } from './headingtools.js'
@@ -477,6 +478,8 @@ export function updateActive() {
       } catch (e) {}
     }
   })
+  for (const b of document.querySelectorAll('[data-paint=highlight]'))
+    b.setAttribute('aria-pressed', String(!!highlighter.on))
   markShapes()
   updateChecks()
   showTableSize()

@@ -18,6 +18,7 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { refreshNoteLabels } from '../plugins.js'
+import { wordUnderlinePlugin } from '../wordunderline.js'
 import { sentencePlugin } from '../sentenceselect.js'
 import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
@@ -353,6 +354,7 @@ export class NoteView {
           new Plugin({ props: { handleKeyDown: (v, e) => services.handleKey(v, e) || keys(v, e) || base(v, e) } }),
           noteLinePlugin,
           fixedFormatPlugin,
+          wordUnderlinePlugin,
           bracketLivePlugin,
           sentencePlugin,
           trackComposePlugin

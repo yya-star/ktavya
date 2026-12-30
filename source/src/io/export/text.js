@@ -98,6 +98,7 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc section.notes{border-top:1px solid #999;margin-top:2em;font-size:.88em}
 .ky-doc section.notes h2{font-size:1.1em}
 .ky-doc section.notes p{margin:.3em 0}
+.ky-doc u[data-u=dotdash] mark{mix-blend-mode:multiply}
 .ky-doc a.back{font-weight:700;text-decoration:none;color:#7a4b12}
 .ky-doc .lst{margin:0 0 .4em}.ky-doc li{position:relative;list-style:none}.ky-doc li::before{content:attr(data-label);position:absolute}
 .ky-doc .lead,.ky-doc .cs-dibur{font-weight:700}.ky-doc .cs-spaced{letter-spacing:.2em}

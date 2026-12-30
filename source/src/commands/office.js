@@ -34,6 +34,8 @@ export * from './paragraphMetrics.js'
 export * from './paraborders.js'
 export * from './tablelook.js'
 export * from './typing.js'
+export * from './highlightpen.js'
+export * from './docfields.js'
 export * from './textfx.js'
 
 // מראה הטבלה: גבולות לתאים, סגנונות, מיקום הטקסט בתא

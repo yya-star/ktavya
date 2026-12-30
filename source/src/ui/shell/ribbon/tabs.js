@@ -360,7 +360,14 @@ export const RIBBON = [
         name: 'דפים',
         items: [
           {
-            ...M('דף שער', '📖', ['title_page_plain', 'title_page_frame', 'title_page_gate', 'title_page_full']),
+            ...M('דף שער', '📖', [
+              'title_page_plain',
+              'title_page_frame',
+              'title_page_gate',
+              'title_page_full',
+              '-',
+              'cover_remove'
+            ]),
             mid: 'i_obj/דף שער'
           },
           'title_page_blank:lbl',
@@ -405,6 +412,12 @@ export const RIBBON = [
         name: 'טקסט',
         items: [
           'insert_datetime:lbl',
+          M(
+            'שדה',
+            'cmd:field_title',
+            ['field_title', 'field_author', 'field_file', '-', 'field_date', 'field_hdate'],
+            false
+          ),
           'insert_file:lbl',
           'hard_break:lbl',
           'tab:lbl',
@@ -915,7 +928,9 @@ export const RIBBON = [
                 'spread',
                 'sync_page',
                 '-',
-                'next_pane'
+                'next_pane',
+                'doc_next',
+                'doc_prev'
               ],
               false
             ),

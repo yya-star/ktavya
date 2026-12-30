@@ -6,8 +6,8 @@ import { editorHooks } from '../../ctx/editor.js'
 import { services } from '../../ctx/services.js'
 import { eachTextblock } from '../../commands/format.js'
 import { stillSelected } from '../../commands/transaction.js'
-import { LEADERS, TAB_ALIGNS, formatTabs, parseTabs, styleFor, tabsOf } from '../../doc/paraframe.js'
-import { TAB_GAP, tabGap } from '../../doc/tabplan.js'
+import { LEADERS, TAB_ALIGNS, formatTabs, parseTabs, tabsOf } from '../../doc/paraframe.js'
+import { TAB_GAP, tabGap, tabsAttr } from '../../doc/tabplan.js'
 import { lineEndOf } from '../../layout/tabfit.js'
 import { dialog } from '../dom.js'
 
@@ -28,7 +28,8 @@ function choices(title, options, value, on) {
   return { box, set }
 }
 
-export function tabsDialog() {
+/** @param {number} [select] המיקום (מ״מ) של תחנה שנבחרת מיד */
+export function tabsDialog(select) {
   const view = docState.view,
     state = view.state,
     meta = docState.meta
@@ -84,13 +85,14 @@ export function tabsDialog() {
     )
     stops.value = select == null ? '' : String(select)
   }
-  stops.addEventListener('change', () => {
+  const showPicked = () => {
     const t = picked()
     if (!t) return
     position.value = String(round(t.pos / 10))
     aligns.set((align = t.align))
     leaders.set((leader = t.leader))
-  })
+  }
+  stops.addEventListener('change', showPicked)
   /** מוסיף את התחנה שבשדות, או מעדכן את זו שבאותו מקום. false – הערך שבשדה לא תקין */
   function define() {
     if (position.value === '' || !position.reportValidity()) return false
@@ -120,7 +122,8 @@ export function tabsDialog() {
     position.value = String(round(lineEndOf(dom) / 10))
     aligns.set((align = 'end'))
   }
-  draw()
+  draw(select)
+  showPicked()
 
   dialog({
     title: 'טאבים',
@@ -167,9 +170,7 @@ export function tabsDialog() {
           const tabs = formatTabs(list)
           if (tabs !== before) {
             const tr = state.tr
-            eachTextblock(state, (n, pos) =>
-              tr.setNodeMarkup(pos, null, { ...n.attrs, tabs: tabs || (styleFor(n, meta)?.tabs ? 'none' : null) })
-            )
+            eachTextblock(state, (n, pos) => tr.setNodeMarkup(pos, null, { ...n.attrs, tabs: tabsAttr(list, n, meta) }))
             view.dispatch(tr)
           }
           const mm = Math.round(gap.valueAsNumber * 100) / 10

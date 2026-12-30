@@ -10,8 +10,9 @@ import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
 import { shiftPicked } from './headingtree.js'
 import { V, def } from './registry.js'
 import { insertBlock, insertBreak } from './breaks.js'
+import { findCover, isCover, pageAround } from './coverpage.js'
 import { currentSection } from './sectionscope.js'
-import { stillSelected } from './transaction.js'
+import { canWrite, stillSelected } from './transaction.js'
 import { switchNoteOpen, noteOpenPref } from '../ui/shell/docview.js'
 import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
 
@@ -228,15 +229,19 @@ export const TITLE_LOOKS = [
   ['blank', 'עמוד ריק', '▭']
 ]
 function titlePage(look) {
-  const v = docState.view,
-    $p = v.state.selection.$from
-  for (let d = $p.depth; d > 0; d--)
-    if ($p.node(d).type.name === 'title_page') {
-      v.dispatch(v.state.tr.setNodeMarkup($p.before(d), null, { ...$p.node(d).attrs, look }))
-      v.focus()
-      services.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)[1])
-      return true
-    }
+  const v = docState.view
+  if (!canWrite(v)) return false
+  const $p = v.state.selection.$from
+  // דף מאותו סוג שכבר נמצא מקבל את הצורה החדשה, והטקסט שלו נשאר
+  const around = pageAround($p),
+    inCover = !!around && isCover(around.node.attrs.look),
+    old = isCover(look) ? findCover(v.state.doc, $p) : inCover ? null : around
+  if (old) {
+    v.dispatch(v.state.tr.setNodeMarkup(old.pos, null, { ...old.node.attrs, look }).scrollIntoView())
+    v.focus()
+    services.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)[1])
+    return true
+  }
   const P = (text, size, extra = {}) =>
     schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
   const t = docState.meta?.title && docState.meta.title !== 'חיבור חדש' ? docState.meta.title : 'שם הספר'
@@ -300,7 +305,8 @@ function titlePage(look) {
     ]
   }[look]()
   const node = schema.nodes.title_page.create({ id: newId(), look }, content)
-  const pos = $p.depth === 0 ? $p.pos : $p.before(1)
+  // דף אחר, כשהסמן בשער – אחרי השער
+  const pos = isCover(look) ? 0 : around ? around.pos + around.node.nodeSize : $p.depth === 0 ? $p.pos : $p.before(1)
   const tr = v.state.tr.insert(pos, node)
   const first = { plain: 0, section: 0, blank: 0, dedication: 2, memorial: 2 }[look] ?? 1,
     at = pos + 1 + [...Array(first).keys()].reduce((a, i) => a + node.child(i).nodeSize, 0)
@@ -313,7 +319,9 @@ def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon:
 for (const [k, n, ic] of TITLE_LOOKS)
   def('title_page_' + k, n, 'הוספה', () => titlePage(k), {
     icon: ic,
-    desc: 'מוסיף דף שער בצורה זו. כשהסמן בתוך דף שער קיים – מחליף את צורתו בלי לגעת בטקסט'
+    desc: isCover(k)
+      ? 'מוסיף דף שער בראש החיבור. אם כבר יש שער – מחליף את צורתו בלי לגעת בטקסט'
+      : 'מוסיף דף כזה לפני הפסקה שבסמן. כשהסמן בתוך דף מיוחד אחר – מחליף את צורתו'
   })
 // ליטוש עמוד
 const PL = f => () => import('../ui/pages/polish.js').then(m => f(m.Polish))

@@ -59,6 +59,7 @@ import { clipboardProps } from './clipattrs.js'
 import { trackComposePlugin } from './track/compose.js'
 import { tracked } from './track/dispatch.js'
 import { paintDisplay, trackDisplayPlugin } from './track/display.js'
+import { wordUnderlinePlugin } from './wordunderline.js'
 
 exactMarkUndo()
 
@@ -94,6 +95,7 @@ export class DocumentEditor {
       autoListPlugin,
       bracketLivePlugin,
       fixedFormatPlugin,
+      wordUnderlinePlugin,
       navHistoryPlugin,
       refsPlugin,
       tabStopsPlugin,

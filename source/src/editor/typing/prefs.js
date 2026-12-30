@@ -36,6 +36,7 @@ export const BUILT_IN = {
 export const SWITCHES = {
   correct: true, // החלפה לפי הטבלה
   caps2: false, // THe → The
+  capsLock: false, // cAPS כש־Caps Lock דלוק → Caps
   sentence: false, // אות גדולה בתחילת משפט לועזי
   link: true, // כתובת אתר או דוא״ל → קישור
   rule: true, // --- ואחריו Enter → קו מפריד
@@ -47,24 +48,24 @@ export const SWITCHES = {
 export const MAX_KEY = 60
 export const MAX_VALUE = 2000
 
-const own = () => userPrefs.prefs?.typing || {}
+export const typingPrefs = () => userPrefs.prefs?.typing || {}
 /** @param {keyof typeof SWITCHES} key */
-export const typingOn = key => (typeof own()[key] === 'boolean' ? own()[key] : SWITCHES[key])
+export const typingOn = key => (typeof typingPrefs()[key] === 'boolean' ? typingPrefs()[key] : SWITCHES[key])
 
 /** @param {Record<string, any>} change */
 export function saveTyping(change) {
-  userPrefs.prefs.typing = { ...own(), ...change }
+  userPrefs.prefs.typing = { ...typingPrefs(), ...change }
   userPrefs.savePrefs()
   if ('insertKey' in change) events.emit('typing-mode')
 }
 
 const isEntry = ([key, value]) =>
   !!key.trim() && key.length <= MAX_KEY && typeof value === 'string' && value.length <= MAX_VALUE
-const addedOf = () => Object.fromEntries(Object.entries(own().added || {}).filter(isEntry))
+const addedOf = () => Object.fromEntries(Object.entries(typingPrefs().added || {}).filter(isEntry))
 
 /** הטבלה כפי שהיא עכשיו, לפי סדר האלף־בית @returns {Array<[string, string]>} */
 export function corrections() {
-  const removed = new Set(Array.isArray(own().removed) ? own().removed : [])
+  const removed = new Set(Array.isArray(typingPrefs().removed) ? typingPrefs().removed : [])
   const table = { ...Object.fromEntries(Object.entries(BUILT_IN).filter(([k]) => !removed.has(k))), ...addedOf() }
   return Object.entries(table).sort(([a], [b]) => a.localeCompare(b, 'he'))
 }

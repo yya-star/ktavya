@@ -36,6 +36,7 @@ const fluentOf = c => (c && officeLook() && FLUENT_CMD[iconId(c)]) || null
 // בסידור הקבוע של הסרגל השמות גלויים, ולכן לפקודות שונות באותה לשונית אין סמל משותף (fl: מ־Fluent, תגית: אות לדוגמה, השאר מ־Lucide)
 const PLACE_ICONS = {
   fixed_format: TORANI_ICONS.fixed,
+  highlight_pen: 'fl:' + FLUENT_UI.marker,
   paste_keep: 'fl:paint_brush',
   paste_match: 'fl:text_edit_style',
   paste_text: 'fl:text_font',

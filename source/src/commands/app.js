@@ -36,6 +36,19 @@ def('replace', 'החלפה', 'סקירה', () => services.ui.find(true), { key: 
 def('save', 'שמירה', 'קובץ', () => services.file.save(), { key: 'Mod-s', icon: '💾' })
 def('save_as', 'שמירה בשם', 'קובץ', () => services.file.saveAs(), { key: 'Mod-Shift-s', icon: '💾…' })
 def('close_tab', 'סגירת המסמך', 'קובץ', () => services.file.closeTab(docState.tab), { key: 'Mod-w', icon: '✕' })
+/** הלשונית הבאה או הקודמת, במעגל @param {number} step */
+const turnTab = step => () => {
+  const { tabs, tab } = docState
+  if (tabs.length < 2) {
+    services.toast('פתוח רק מסמך אחד')
+    return false
+  }
+  services.file.switchTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length])
+  docState.view.focus()
+  return true
+}
+def('doc_next', 'מעבר למסמך הבא', 'קובץ', turnTab(1), { key: 'Mod-F6', icon: '⇤' })
+def('doc_prev', 'מעבר למסמך הקודם', 'קובץ', turnTab(-1), { key: 'Mod-Shift-F6', icon: '⇥' })
 def('exit_app', 'יציאה מרושם', 'קובץ', () => services.file.exitApp(), { icon: '⏻' })
 def('open', 'פתיחת קובץ', 'קובץ', () => services.file.open(), { key: 'Mod-o', icon: '📂' })
 def('new', 'מסמך חדש…', 'קובץ', () => services.ui.newDoc(), {

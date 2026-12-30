@@ -39,6 +39,8 @@ export const OFFICE_KEYS = {
   move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
   close_tab: ['Mod-F4'], // Word: Ctrl+F4
+  doc_next: ['Mod-Tab'], // בדפדפן המקש הזה עובר בין לשוניות הדפדפן, והוא מגיע לכאן רק בחלון של היישום
+  doc_prev: ['Mod-Shift-Tab'],
   mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
   comment_add: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה חדשה
 }

@@ -7,6 +7,7 @@
 // שדה מורכב (fldChar begin … separate … end) מומר קודם ל־w:fldSimple, כדי שהקריאה תטפל בשני הסוגים יחד.
 import { schema } from '../../doc/schema.js'
 import { fieldNode } from '../../doc/pagefield.js'
+import { DOC_FIELD_TYPES, fieldFromInstr } from '../../doc/docfields.js'
 import { newId } from '../../util.js'
 import { listCaptions } from '../../doc/captions.js'
 import { attr, child, word } from './parts.js'
@@ -18,7 +19,7 @@ import { citeStyle } from '../../doc/sources.js'
 import { R_NS, W_NS } from '../ooxml.js'
 
 const { cite: CITE, bib: BIB } = OWN_FIELD
-const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', 'PAGE', 'NUMPAGES', CITE]),
+const INLINE = new Set(['REF', 'NOTEREF', 'PAGEREF', 'XE', 'SEQ', 'PAGE', 'NUMPAGES', ...DOC_FIELD_TYPES, CITE]),
   BLOCK = new Set(['TOC', 'INDEX', BIB])
 const fieldType = instr => {
   const [name = '', own] = String(instr).trim().split(/\s+/)
@@ -186,8 +187,10 @@ function captionShows(json, doc) {
 }
 
 export class RefReader {
-  /** @param {Map<string, Map<string, string>>} linkRels @param {any} ktMeta הגדרות רושם שבקובץ, אם יש */
-  constructor(linkRels, ktMeta) {
+  /** @param {Map<string, Map<string, string>>} linkRels @param {any} ktMeta הגדרות רושם שבקובץ, אם יש
+   * @param {{ title?: string, author?: string }} [props] המאפיינים שבקובץ */
+  constructor(linkRels, ktMeta, props = {}) {
+    this.known = { own: !!ktMeta, title: props.title, author: props.author }
     this.rels = linkRels || new Map()
     this.own = ktMeta?.refBlocks || {}
     this.settings = ktMeta?.settings || {}
@@ -258,6 +261,10 @@ export class RefReader {
       return src ? schema.nodes.cite.create({ src, page: page || '', cache: f.textContent }) : null
     }
     if (type === 'PAGE' || type === 'NUMPAGES') return fieldNode(type === 'PAGE' ? 'page' : 'pages')
+    if (DOC_FIELD_TYPES.includes(type)) {
+      const to = fieldFromInstr(instr, f.textContent, this.known)
+      return to ? schema.nodes.xref.create({ to, show: 'text', cache: f.textContent }) : null
+    }
     if (!/^(REF|NOTEREF|PAGEREF)$/.test(type)) return null
     const bm = (instr.trim().split(/\s+/)[1] || '').replace(/"/g, '')
     if (!bm) return null

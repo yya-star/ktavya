@@ -1379,3 +1379,7 @@ body.no-gridlines .ky-doc {
 .ky-doc tr[data-rule='exact'] > :is(td, th):not([style*='vertical-align']) > :last-child {
   margin-bottom: -10000px;
 }
+/* קו־נקודה הוא רקע (doc/underline.js), והמרקר שבתוכו היה מכסה אותו */
+.ky-doc u[data-u='dotdash'] mark {
+  mix-blend-mode: multiply;
+}

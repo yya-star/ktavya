@@ -11,6 +11,7 @@ import { editorAt } from '../editorat.js'
 import { officeRibbon } from '../shell/ribbon/places.js'
 import { closePanel } from '../shell/ribbon/panel.js'
 import { updateActive } from '../shell/ribbon/special.js'
+import { highlighter } from '../../commands/highlightpen.js'
 import { isReading } from '../view/readmode.js'
 import { barRows } from './parts.js'
 import { besideMenu, besideSelection, distance, selectionBox } from './place.js'
@@ -79,7 +80,7 @@ function offer(view, point) {
   const { selection, doc } = view.state
   const text = selection.$anchorCell || (selection.$cursor !== undefined && !selection.empty)
   if (!text || (!selection.$anchorCell && !doc.textBetween(selection.from, selection.to, ' ', ' ').trim())) return
-  if (docState.painterOn || document.querySelector(POPUPS + ', .dlg-back')) return
+  if (docState.painterOn || highlighter.on || document.querySelector(POPUPS + ', .dlg-back')) return
   const floor = ribbonEnd(),
     box = selectionBox(view, floor)
   if (box) show(view, kindOf(view), size => besideSelection(box, point, size, floor))
