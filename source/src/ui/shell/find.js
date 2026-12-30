@@ -83,19 +83,21 @@ export class FindBar {
     events.on('doc', this.refresh)
     events.on('tab', this.refresh)
     for (const name of ['view-changed', 'ribbon']) events.on(name, () => this.follow())
+    // Esc סוגר מכל מקום בחלון: גם מתיבת סימון, מרשימה או מכפתור. רשימה שנפתחה בתוכו סוגרת קודם את עצמה
+    this.box.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !e.defaultPrevented) this.close()
+    })
     this.q.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault()
         this.step(e.shiftKey ? -1 : 1)
       }
-      if (e.key === 'Escape') this.close()
     })
     this.r.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault()
         this.replaceOne()
       }
-      if (e.key === 'Escape') this.close()
     })
   }
 
@@ -671,13 +673,19 @@ export class FindBar {
     this.side.show('find')
   }
 
-  // החלון קבוע בפינת אזור העריכה, ולא נגלל עם הדפים (אזור העריכה נגלל, והחלון בתוכו)
+  // החלון קבוע בפינת אזור העריכה, ולא נגלל עם הדפים. הוא יושב על סביבת העבודה ולא בתוך אזור העריכה, כדי שייראה גם
+  // כשהאזור מוסתר (תצוגת העמודים); אז הוא עומד מתחת לסרגל של העמודים
   placeFloating() {
-    if (this.docked()) this.float.append(this.box)
+    const host = this.float.parentElement || this.float
+    if (this.box.parentElement !== host) host.append(this.box)
     this.box.classList.remove('docked')
-    const r = this.float.getBoundingClientRect()
-    this.box.style.top = Math.max(0, r.top) + 8 + 'px'
-    this.box.style.left = Math.max(0, r.left) + 16 + 'px'
+    const pane = this.float.getBoundingClientRect(),
+      r = pane.width ? pane : host.getBoundingClientRect(),
+      head = pane.width ? null : host.querySelector('.pages-head')?.getBoundingClientRect(),
+      // בחלון צר: לא מעבר לקצה המסך
+      most = innerWidth - this.box.offsetWidth - 8
+    this.box.style.top = Math.max(0, r.top, head?.bottom || 0) + 8 + 'px'
+    this.box.style.left = Math.max(8, Math.min(Math.max(0, r.left) + 16, most)) + 'px'
     if (!this.placed) {
       this.placed = true
       window.addEventListener('resize', () => this.box.classList.contains('open') && this.place())
@@ -693,7 +701,10 @@ export class FindBar {
       this.box.classList.add('open')
       this.place(true)
       this.doSearch()
-    } else if (!shown && open && this.docked()) this.end()
+    } else if (!shown && open) {
+      if (this.docked()) this.end()
+      else this.placeFloating()
+    }
   }
 
   end() {
