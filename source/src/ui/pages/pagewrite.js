@@ -258,6 +258,7 @@ export class PageWrite {
     s.setProperty('--pw-w', g.W + 'px')
     s.setProperty('--pw-top', g.top + 'px')
     s.setProperty('--pw-bottom', g.bottom + 'px')
+    s.setProperty('--pw-room', g.contentH + 'px')
     s.setProperty('--pw-in', g.inn + 'px')
     s.setProperty('--pw-out', g.out + 'px')
     this.placeMargin()

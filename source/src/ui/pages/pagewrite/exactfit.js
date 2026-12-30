@@ -83,7 +83,7 @@ export function exactOver(pw, ctx, from, page, aligned) {
       width: contentWidth(view.dom) + 'px'
     })
     const box = el('div', {}, flow)
-    for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-in', '--pw-out'])
+    for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
       box.style.setProperty(v, pw.paper.style.getPropertyValue(v))
     host.replaceChildren(box)
     ctx.exactFlow = flow

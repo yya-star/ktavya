@@ -67,7 +67,20 @@
   "textops.js",
   "paracarry.js",
   "pagerules.js",
-  "booklet.js"
+  "booklet.js",
+  "titlepage.js",
+  "titleview.js",
+  "titles.js",
+  "docxborderart.js",
+  "docxshapes.js",
+  "docxtitle.js",
+  "title.js",
+  "compose.js",
+  "format.js",
+  "path.js",
+  "registry.js",
+  "svg.js",
+  "titleart.js"
  ],
  "errors": 0,
  "list": []

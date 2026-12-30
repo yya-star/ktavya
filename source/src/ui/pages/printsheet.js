@@ -160,7 +160,7 @@ function planSheet(ctx, index, flowClass) {
     )
   }
   const sheet = el('article', { class: 'standard-sheet', style: { width: P.w + 'mm', height: P.h + 'mm' } })
-  for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-in', '--pw-out'])
+  for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
     sheet.style.setProperty(v, paper.style.getPropertyValue(v))
   // A CSS page may be rounded to whole printer points. Reserve the exact
   // canvas inside a slightly shorter flow box to avoid an empty trailing sheet.

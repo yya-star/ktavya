@@ -36,6 +36,7 @@ import { lean } from './tablelean.js'
 import { inked } from '../export/docxtablelook.js'
 import { readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
+import { titleReader } from './titles.js'
 import { listReader } from './lists.js'
 import { joinChapter, mergeCaptions } from './captions.js'
 import { readNoteProps } from '../export/docxnoteprops.js'
@@ -152,10 +153,11 @@ export async function readDocx(buffer, opts = {}) {
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
-  const S = sectionReader(main, counts, { saved, mirror }),
+  const titles = WM ? null : titleReader(main, ktMeta?.titles) // דפי שער של רושם
+  const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
-  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved)
+  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s))
   if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
@@ -522,127 +524,129 @@ export async function readDocx(buffer, opts = {}) {
       d = attr(fp, 'dropCap')
     return d && d !== 'none' ? Math.max(2, Math.min(4, +attr(fp, 'lines') || 3)) : 0
   }
-  function blocks(parent) {
-    return Array.from(parent.children).flatMap(node => {
-      if (word(node, 'p') && WM) return wordParagraph(node)
-      if (word(node, 'p') && RR) {
-        // כותרת של תוכן עניינים / מפתח, ופסקה שכולה שדה TOC / INDEX
-        const sname = sid => attr(child(styleMap.get(sid), 'name'), 'val') || sid
-        const title = RR.titleOf(node, sname(attr(child(child(node, 'pPr'), 'pStyle'), 'val')))
-        if (
-          title &&
-          node.nextElementSibling &&
-          word(node.nextElementSibling, 'p') &&
-          RR.blockField(node.nextElementSibling)
-        ) {
-          pendingTitle = title
-          return []
-        }
-        const bf = RR.blockField(node, pendingTitle)
-        pendingTitle = null
-        if (bf) {
-          const sp = child(child(node, 'pPr'), 'sectPr'),
-            nb = sp ? sectionAfter(sp, node) : null
-          return nb ? [bf, nb] : [bf]
-        }
+  const blocks = parent =>
+    Array.from(parent.children).flatMap(node =>
+      titles?.any && parent === body ? titles.block(node, () => blockOf(node)) : blockOf(node)
+    )
+  function blockOf(node) {
+    if (word(node, 'p') && WM) return wordParagraph(node)
+    if (word(node, 'p') && RR) {
+      // כותרת של תוכן עניינים / מפתח, ופסקה שכולה שדה TOC / INDEX
+      const sname = sid => attr(child(styleMap.get(sid), 'name'), 'val') || sid
+      const title = RR.titleOf(node, sname(attr(child(child(node, 'pPr'), 'pStyle'), 'val')))
+      if (
+        title &&
+        node.nextElementSibling &&
+        word(node.nextElementSibling, 'p') &&
+        RR.blockField(node.nextElementSibling)
+      ) {
+        pendingTitle = title
+        return []
       }
-      if (word(node, 'p') && !WM && dropOf(node)) {
-        const t = Array.from(node.getElementsByTagNameNS(node.namespaceURI, 't'))
-          .map(x => x.textContent)
-          .join('')
-        if (t.trim()) {
-          pendingDrop = { text: t, lines: dropOf(node) }
-          return []
-        }
+      const bf = RR.blockField(node, pendingTitle)
+      pendingTitle = null
+      if (bf) {
+        const sp = child(child(node, 'pPr'), 'sectPr'),
+          nb = sp ? sectionAfter(sp, node) : null
+        return nb ? [bf, nb] : [bf]
       }
-      if (word(node, 'p')) {
-        const {
-          level,
+    }
+    if (word(node, 'p') && !WM && dropOf(node)) {
+      const t = Array.from(node.getElementsByTagNameNS(node.namespaceURI, 't'))
+        .map(x => x.textContent)
+        .join('')
+      if (t.trim()) {
+        pendingDrop = { text: t, lines: dropOf(node) }
+        return []
+      }
+    }
+    if (word(node, 'p')) {
+      const {
+        level,
+        align,
+        num,
+        dir,
+        firstIndent,
+        indent,
+        pageBefore,
+        keepTogether,
+        keepNext,
+        caption,
+        frame,
+        extras,
+        wordStyle
+      } = paragraphInfo(node)
+      let ending = false // החלק האחרון, שבו סוף הפסקה
+      const make = content => {
+        /** @type {Record<string, any>} */
+        const attrs = {
+          id: newId(),
           align,
-          num,
           dir,
           firstIndent,
           indent,
-          pageBefore,
           keepTogether,
-          keepNext,
-          caption,
-          frame,
-          extras,
-          wordStyle
-        } = paragraphInfo(node)
-        let ending = false // החלק האחרון, שבו סוף הפסקה
-        const make = content => {
-          /** @type {Record<string, any>} */
-          const attrs = {
-            id: newId(),
-            align,
-            dir,
-            firstIndent,
-            indent,
-            keepTogether,
-            keepNext: level ? null : keepNext,
-            ...frame,
-            ...extras,
-            tc: ending ? paragraphChange(node) : null
-          }
-          if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
-          if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
-          if (pendingDrop) {
-            attrs.dropcap = pendingDrop.lines === 3 ? true : pendingDrop.lines
-            content = [schema.text(pendingDrop.text), ...content]
-            pendingDrop = null
-          }
-          const p = schema.nodes.paragraph.create(attrs, joinChapter(content))
-          if (wordStyle && !WM) wordStyles.set(attrs.id, wordStyle)
-          if (caption) captions.add(p)
-          if (num) numInfo.set(p, num)
-          return p
+          keepNext: level ? null : keepNext,
+          ...frame,
+          ...extras,
+          tc: ending ? paragraphChange(node) : null
         }
-        // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק ברושם)
-        const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
-        const before = out.length
-        let run = []
-        const flush = force => {
-          if (run.length || force) out.push(make(run))
-          run = []
+        if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
+        if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
+        if (pendingDrop) {
+          attrs.dropcap = pendingDrop.lines === 3 ? true : pendingDrop.lines
+          content = [schema.text(pendingDrop.text), ...content]
+          pendingDrop = null
         }
-        curHeading = !!level
-        const parts = inline(node)
-        curHeading = false
-        for (const x of parts) {
-          if (x && x.split) {
-            flush(false)
-            out.push(
-              x.split === 'page'
-                ? schema.nodes.page_break.create({ id: newId() })
-                : x.split === 'column'
-                  ? schema.nodes.column_break.create({ id: newId() })
-                  : x.node
-            )
-            if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
-          } else run.push(x)
-        }
-        ending = true
-        flush(out.length === before)
-        // סוף מקטע (w:sectPr בפסקה) – מעבר מקטע עם המאפיינים של המקטע הבא
-        const sp = child(child(node, 'pPr'), 'sectPr')
-        if (sp) {
-          const nb = sectionAfter(sp, node)
-          if (nb) out.push(nb)
-        }
-        if (RR) RR.noteBlock(node, out.find(n => n.isTextblock)?.attrs.id)
-        return out
+        const p = schema.nodes.paragraph.create(attrs, joinChapter(content))
+        if (wordStyle && !WM) wordStyles.set(attrs.id, wordStyle)
+        if (caption) captions.add(p)
+        if (num) numInfo.set(p, num)
+        return p
       }
-      if (word(node, 'tbl')) {
-        const table = WM && closest(node, 'tc') ? null : simpleTable(node)
-        if (table) return table
-        if (WM) return [WR.tableObject(node)]
-        warnings.add('טבלה מורכבת הומרה לפסקאות לפי סדר התאים. יש לבדוק את המבנה לאחר הייבוא.')
+      // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק ברושם)
+      const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
+      const before = out.length
+      let run = []
+      const flush = force => {
+        if (run.length || force) out.push(make(run))
+        run = []
       }
-      if (word(node, 'sectPr') || word(node, 'del')) return []
-      return blocks(node)
-    })
+      curHeading = !!level
+      const parts = inline(node)
+      curHeading = false
+      for (const x of parts) {
+        if (x && x.split) {
+          flush(false)
+          out.push(
+            x.split === 'page'
+              ? schema.nodes.page_break.create({ id: newId() })
+              : x.split === 'column'
+                ? schema.nodes.column_break.create({ id: newId() })
+                : x.node
+          )
+          if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
+        } else run.push(x)
+      }
+      ending = true
+      flush(out.length === before)
+      // סוף מקטע (w:sectPr בפסקה) – מעבר מקטע עם המאפיינים של המקטע הבא
+      const sp = child(child(node, 'pPr'), 'sectPr')
+      if (sp) {
+        const nb = sectionAfter(sp, node)
+        if (nb) out.push(nb)
+      }
+      if (RR) RR.noteBlock(node, out.find(n => n.isTextblock)?.attrs.id)
+      return out
+    }
+    if (word(node, 'tbl')) {
+      const table = WM && closest(node, 'tc') ? null : simpleTable(node)
+      if (table) return table
+      if (WM) return [WR.tableObject(node)]
+      warnings.add('טבלה מורכבת הומרה לפסקאות לפי סדר התאים. יש לבדוק את המבנה לאחר הייבוא.')
+    }
+    if (word(node, 'sectPr') || word(node, 'del')) return []
+    return blocks(node)
   }
   if (WM) WR.warnAbout(body, main, read)
   const content = WM

@@ -5,11 +5,13 @@
 import { schema } from '../../doc/schema.js'
 import { ownPage } from '../../doc/sections.js'
 import { newId } from '../../util.js'
+import { TITLE_EDGE } from '../export/docxtitle.js'
 import { attr, child, word } from './parts.js'
 import { twips, twipsToMm } from '../ooxml.js'
 
-/** @param {any} main @param {any} counts @param {{ saved?: any, mirror?: boolean }} [doc] saved – layout.page שרושם שמר */
-export function sectionReader(main, counts, { saved = null, mirror = false } = {}) {
+/** @param {any} main @param {any} counts @param {{ saved?: any, mirror?: boolean, titles?: any }} [doc] saved – layout.page
+ * שרושם שמר; titles – דפי השער (titles.js) */
+export function sectionReader(main, counts, { saved = null, mirror = false, titles = null } = {}) {
   /** @type {any[]} */
   const allSects = main
     ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'sectPr')).filter(
@@ -48,6 +50,9 @@ export function sectionReader(main, counts, { saved = null, mirror = false } = {
     if (attr(c, 'space')) a.colGap = twipsToMm(attr(c, 'space'))
     if (n > 1 && /^(1|true|on)$/.test(attr(c, 'sep') || '')) a.colRule = true // קו בין הטורים
     for (const [k, w] of sides) if (differs(k, attr(m, w))) a[k] = twipsToMm(attr(m, w))
+    // בשער השוליים הם גם של המסגרת, והטורים לא כתובים: מה שהיה במקטע שלו שמור בקובץ
+    const kept = titles?.sectOf(sp)
+    if (kept) Object.assign(a, { top: null, bottom: null, inner: null, outer: null, colRule: null }, kept)
     const w = attr(size, 'w'),
       h = attr(size, 'h')
     if (w && h && (differs('w', w) || differs('h', h)) && +w > 2200 && +h > 2200)
@@ -62,15 +67,19 @@ export function sectionReader(main, counts, { saved = null, mirror = false } = {
       ? Array.from(p.getElementsByTagNameNS(p.namespaceURI, 'bookmarkStart')).map(b => attr(b, 'name') || '')
       : []
   }
-  const isKt = sp => marks(sp).some(n => n.startsWith('_ktcol'))
+  const isKt = sp => marks(sp).some(n => n.startsWith('_ktcol') || n.startsWith(TITLE_EDGE))
+  // שער שהמקטע שלו נמשך אחריו
+  const isInside = sp => !!titles?.sectOf(sp) && marks(sp).some(n => n.startsWith(TITLE_EDGE))
   const isStyle = sp => marks(sp).some(n => n.startsWith('_ktcols'))
   // מאפייני המקטע שמתחיל אחרי allSects[i-1]: התחלה מ־allSects[i], והשאר מהקטע הראשון שאינו של סגנון
   function bodyAttrs(i) {
     let j = i
-    while (j < allSects.length - 1 && isStyle(allSects[j])) j++
+    while (j < allSects.length - 1 && (isStyle(allSects[j]) || isInside(allSects[j]))) j++
     const start = sectAttrs(allSects[i]).start,
       a = { ...sectAttrs(allSects[j]), start }
-    return start === 'continuous' ? { ...a, w: null, h: null } : { ...a, ...more[i] }
+    return start === 'continuous'
+      ? { ...a, w: null, h: null }
+      : { ...a, ...(j > i ? { hf: more[j]?.hf, pnHide: more[j]?.pnHide, pnFmt: more[j]?.pnFmt } : {}), ...more[i] }
   }
   function sectionAfter(sp, para) {
     const i = allSects.indexOf(sp)

@@ -15,6 +15,7 @@ import { documentFields } from '../../doc/headerfields.js'
 import { pageNumText, sectionPage } from '../../doc/pagenumbers.js'
 import { MM } from '../../util.js'
 import { zoneSpans } from '../hfzones.js'
+import { artOf, dressTitle } from '../decor/title.js'
 
 export class PageFinish {
   // הזחות מראה – בעמוד זוגי ההזחה מההתחלה ומהסוף מתחלפות. רוחב השורה לא משתנה, ולכן גם שבירת השורות והעימוד לא
@@ -43,6 +44,8 @@ export class PageFinish {
       if (frame) {
         const room = frame.getBoundingClientRect().bottom - sec.getBoundingClientRect().top - 1
         if (room > 0) sec.style.minHeight = px(room)
+        const art = artOf(sec)
+        if (art) dressTitle(sec, art, { w: sec.offsetWidth, h: Math.max(room, sec.offsetHeight) })
       }
     }
   }

@@ -1,5 +1,4 @@
 // הוספה (טבלה, תמונה, מפריד, דף שער...) והערות. רשימות – lists.js
-import { TextSelection } from 'prosemirror-state'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
@@ -215,106 +214,6 @@ for (const [k, n] of [
     withImage((m, s) => m.ImageView.setAttrs(docState.view, s.pos, { anchor: k })),
     { icon: k === 'para' ? '¶' : k === 'top' ? '⤒' : '⤓' }
   )
-// דף שער; תבניות שער: פשוט, מסגרת קלאסית, שער גמרא, שער מלא. כשהסמן בתוך שער – מחליפים את צורתו
-export const TITLE_LOOKS = [
-  ['plain', 'שער פשוט', '📖'],
-  ['frame', 'שער במסגרת קלאסית', '🖼'],
-  ['gate', 'שער גמרא (עמודים וקשת)', '⛩'],
-  ['full', 'שער מלא: מחבר, הסכמות ושנה', '📜'],
-  // דפים מיוחדים – עמוד שלם, בלי כותרת ובלי מספר
-  ['dedication', 'דף הקדשה', '✿'],
-  ['memorial', 'דף לעילוי נשמת', '🕯'],
-  ['section', 'שער פנימי (חלק / מדור)', '❦'],
-  ['blank', 'עמוד ריק', '▭']
-]
-function titlePage(look) {
-  const v = docState.view,
-    $p = v.state.selection.$from
-  for (let d = $p.depth; d > 0; d--)
-    if ($p.node(d).type.name === 'title_page') {
-      v.dispatch(v.state.tr.setNodeMarkup($p.before(d), null, { ...$p.node(d).attrs, look }))
-      v.focus()
-      services.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)[1])
-      return true
-    }
-  const P = (text, size, extra = {}) =>
-    schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
-  const t = docState.meta?.title && docState.meta.title !== 'חיבור חדש' ? docState.meta.title : 'שם הספר'
-  const content = {
-    plain: () => [
-      P(t, 36, { spaceAfter: 18 }),
-      P('על ענייני…', 16, { spaceAfter: 36 }),
-      P('חובר על ידי', 13),
-      P('שם המחבר', 18, { spaceAfter: 48 }),
-      P('מקום · שנת תשפ״ז', 13)
-    ],
-    frame: () => [
-      P('ספר', 15, { spaceAfter: 4 }),
-      P(t, 38, { spaceAfter: 14 }),
-      P('❦', 16, { spaceAfter: 14 }),
-      P('על ענייני…', 16, { spaceAfter: 30 }),
-      P('חוברו ונערכו בעזה״י', 13),
-      P('על ידי', 13),
-      P('שם המחבר', 18, { spaceAfter: 40 }),
-      P('מקום', 13),
-      P('שנת תשפ״ז לפ״ק', 13)
-    ],
-    gate: () => [
-      P('ספר', 16, { spaceAfter: 2 }),
-      P(t, 40, { spaceAfter: 12 }),
-      P('על ענייני…', 15, { spaceAfter: 10 }),
-      P('עם פירושים וחידושים', 13, { spaceAfter: 26 }),
-      P('חוברו על ידי', 12),
-      P('שם המחבר', 17, { spaceAfter: 30 }),
-      P('נדפס בשנת', 12),
-      P('תשפ״ז לפ״ק', 14)
-    ],
-    dedication: () => [
-      P('❦', 18, { spaceAfter: 20 }),
-      P('הספר מוקדש', 15, { spaceAfter: 12 }),
-      P('לכבוד הורי היקרים', 20, { spaceAfter: 10 }),
-      P('שיחיו לאורך ימים ושנים טובות', 14, { spaceAfter: 20 }),
-      P('❦', 18)
-    ],
-    memorial: () => [
-      P('לעילוי נשמת', 17, { spaceAfter: 16 }),
-      P('אבי מורי', 14),
-      P('ר׳ … ב״ר … ז״ל', 22, { spaceAfter: 10 }),
-      P('נלב״ע … לחודש … תשפ״…', 13, { spaceAfter: 18 }),
-      P('ת.נ.צ.ב.ה.', 15)
-    ],
-    section: () => [P('חלק ראשון', 30, { spaceAfter: 18 }), P('❦', 18, { spaceAfter: 18 }), P('שם החלק', 20)],
-    blank: () => [P('', 12)],
-    full: () => [
-      P('ספר', 15),
-      P(t, 38, { spaceAfter: 10 }),
-      P('והוא חיבור על…', 15, { spaceAfter: 6 }),
-      P('בו יבוארו…', 13, { spaceAfter: 18 }),
-      P('❦  ❦  ❦', 13, { spaceAfter: 18 }),
-      P('חוברו ונערכו בעזה״י על ידי', 13),
-      P('שם המחבר', 19, { spaceAfter: 6 }),
-      P('בן לאאמו״ר…', 12, { spaceAfter: 20 }),
-      P('ונלוו אליו הסכמות גדולי ישראל שליט״א', 13, { spaceAfter: 30 }),
-      P('יוצא לאור על ידי…', 12),
-      P('מקום · שנת תשפ״ז לפ״ק', 13)
-    ]
-  }[look]()
-  const node = schema.nodes.title_page.create({ id: newId(), look }, content)
-  const pos = $p.depth === 0 ? $p.pos : $p.before(1)
-  const tr = v.state.tr.insert(pos, node)
-  const first = { plain: 0, section: 0, blank: 0, dedication: 2, memorial: 2 }[look] ?? 1,
-    at = pos + 1 + [...Array(first).keys()].reduce((a, i) => a + node.child(i).nodeSize, 0)
-  tr.setSelection(TextSelection.create(tr.doc, at + 1, at + 1 + node.child(first).content.size))
-  v.dispatch(tr.scrollIntoView())
-  v.focus()
-  return true
-}
-def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon: '📖' })
-for (const [k, n, ic] of TITLE_LOOKS)
-  def('title_page_' + k, n, 'הוספה', () => titlePage(k), {
-    icon: ic,
-    desc: 'מוסיף דף שער בצורה זו. כשהסמן בתוך דף שער קיים – מחליף את צורתו בלי לגעת בטקסט'
-  })
 // ליטוש עמוד
 const PL = f => () => import('../ui/pages/polish.js').then(m => f(m.Polish))
 const plActive = k => st => !!st.selection.$from.parent.attrs[k]

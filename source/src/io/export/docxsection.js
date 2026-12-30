@@ -3,6 +3,7 @@
 import { hfEdges } from '../../doc/hfedges.js'
 import { PAGE_FORMATS } from '../../doc/pagenumbers.js'
 import { decorOf } from '../../doc/pagedecor.js'
+import { ornateBorder } from './docxborderart.js'
 import { bordersXml, lineNumbersXml } from './docxdecor.js'
 import { twips } from '../ooxml.js'
 
@@ -27,6 +28,7 @@ export const sectionPart = (a, P) => {
 export function sectionWriter(meta) {
   const P = meta.layout.page,
     decor = decorOf(meta),
+    border = ornateBorder(meta) ? null : decor.border, // מסגרת מעוטרת מצוירת בכותרת העליונה
     vAlign = VALIGN[meta.layout.body.vAlign],
     // בפריסת הדפסה, או כשנקבעו בחלון – המרחקים עצמם; בעימוד תורני – לפי הרווח מהטקסט
     edges = (meta.settings?.printLayout === true && !meta.word && !meta.leaflet) || P.edgesOwn ? hfEdges(P) : null
@@ -45,22 +47,24 @@ export function sectionWriter(meta) {
       foot = edges ? edges.foot : Math.max(4, P.footerGap ?? m.bottom / 2)
     return `<w:pgMar w:top="${twips(m.top)}" w:right="${twips(P.mirror ? m.outer : m.inner)}" w:bottom="${twips(m.bottom)}" w:left="${twips(P.mirror ? m.inner : m.outer)}" w:header="${twips(head)}" w:footer="${twips(foot)}" w:gutter="${twips(P.gutter || 0)}"/>`
   }
-  /** @param {any} r הרצף: start, cols, gap, rule, set, src ומה שנתן המקטע @param {{ notes?: string, titled?: boolean }} [more] */
-  return (r, { notes = '', titled = false } = {}) => {
+  /** @param {any} r הרצף: start, cols, gap, rule, set, src ומה שנתן המקטע; title – דף שער, עם vAlign משלו; follows – המשך
+   * המקטע אחרי שער שבתוכו @param {{ notes?: string }} [more] */
+  return (r, { notes = '' } = {}) => {
     const { w, h } = r.size || P,
+      align = r.title ? r.vAlign : vAlign,
       columns =
         r.cols > 1 ? `<w:cols w:num="${r.cols}" w:space="${twips(r.gap || 4)}"${r.rule ? ' w:sep="1"' : ''}/>` : '',
       xml =
         `<w:sectPr><!--KTHF${r.set}-->${notes}${START[r.start] ? `<w:type w:val="${START[r.start]}"/>` : ''}` +
         `<w:pgSz w:w="${twips(w)}" w:h="${twips(h)}"${w > h ? ' w:orient="landscape"' : ''}/>${margins(r)}` +
         // run.src – מקטע שנוצר רק בשביל טורים של סגנון או פסקה, ומספור השורות ממשיך בו
-        bordersXml(decor.border, first) +
-        lineNumbersXml(decor.lines, first, !!r.src) +
+        bordersXml(border, first) +
+        (r.title ? '' : lineNumbersXml(decor.lines, first, !!r.src || !!r.follows)) +
         numbers(r) +
         columns +
-        (vAlign ? `<w:vAlign w:val="${vAlign}"/>` : '') +
+        (align ? `<w:vAlign w:val="${align}"/>` : '') +
         // במקטע רציף "עמוד ראשון שונה" היה מעלים כותרת באמצע עמוד
-        (titled && first ? '<w:titlePg/>' : r.start === 'continuous' ? '' : `<!--KTTP${r.set}-->`) +
+        (r.start === 'continuous' || r.follows ? '' : `<!--KTTP${r.set}-->`) +
         '<w:bidi/></w:sectPr>'
     first = false
     return xml

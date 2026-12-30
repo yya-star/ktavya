@@ -29,7 +29,7 @@ const SIDES = [
 export function bordersXml(b, first = true) {
   if (!b || (b.on === 'first' && !first)) return ''
   const ornate = isOrnament(b.style),
-    // למסגרת מעוטרת אין מקבילה ב־Word: קו כפול
+    // מסגרת מעוטרת במסמך Word שנשמר במקומו (word/wordmode): קו כפול. בייצוא היא ציור (docxborderart.js)
     names = LINE[ornate ? 'double' : b.style],
     size = ornate ? 6 : Math.max(2, Math.round(b.width * 8)),
     display = b.on === 'first' ? 'firstPage' : b.on === 'notFirst' && first ? 'notFirstPage' : 'allPages'
@@ -142,35 +142,30 @@ export const relsXml = inner =>
 export const imageRel = (rid, name) =>
   `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`
 
-/** מוסיף את סימן המים לכותרות העליונות של הייצוא, ויוצר כותרת ריקה לכל סוג עמוד שאין לו
- * @param {any} headFoot מ־docxhf.js @param {any} meta @param {boolean} titlePage המסמך נפתח בדף שער ("עמוד ראשון שונה")
- * @param {number} [before] כמה כותרות עם סימן מים כבר נכתבו, במקטעים קודמים */
-export function withWatermark(headFoot, meta, titlePage, before = 0) {
-  if (!decorOf(meta).mark) return headFoot
-  const picture = watermarkPicture(meta),
-    rid = 'rIdMark',
-    parts = headFoot.headParts.slice(),
-    types = ['default', ...(headFoot.even ? ['even'] : []), ...(headFoot.firstDiff || titlePage ? ['first'] : [])]
+/** מוסיף ריצה לכל כותרת עליונה של סדרה, ויוצר כותרת ריקה לכל סוג עמוד שאין לו
+ * @param {any} headFoot מ־docxhf.js @param {(type: string, index: number) => string} run */
+export function intoHeaders(headFoot, run) {
+  const parts = headFoot.headParts.slice(),
+    types = ['default', ...(headFoot.even ? ['even'] : []), ...(headFoot.firstDiff ? ['first'] : [])]
   for (const [i, type] of ['default', 'even', 'first'].entries())
     if (types.includes(type) && !parts.some(p => p[1] === 'header' && p[3] === type))
       parts.push([`header${i + 1}.xml`, 'header', emptyHeader(), type])
-  let index = before
-  const headParts = parts.map(([file, kind, xml, type]) =>
-    kind === 'header' ? [file, kind, intoHeader(xml, watermarkRun(meta, ++index, rid)), type] : [file, kind, xml, type]
-  )
-  return {
-    ...headFoot,
-    headParts,
-    hfRefs: headParts
-      .map(([, kind, , type], i) => `<w:${kind}Reference w:type="${type}" r:id="rIdHF${i + 1}"/>`)
-      .join(''),
-    rels: picture
-      ? Object.fromEntries(
-          headParts.filter(p => p[1] === 'header').map(([file]) => [file, imageRel(rid, picture.name)])
-        )
-      : {},
-    picture
-  }
+  let index = 0
+  const headParts = parts.map(([file, kind, xml, type]) => {
+    const add = kind === 'header' ? run(type, index++) : ''
+    return [file, kind, add ? intoHeader(xml, add) : xml, type]
+  })
+  return { ...headFoot, headParts }
+}
+
+/** סימן המים בכל הכותרות @param {any} headFoot @param {any} meta @param {number} [before] כמה כותרות עם סימן מים כבר נכתבו */
+export function withWatermark(headFoot, meta, before = 0) {
+  if (!decorOf(meta).mark) return headFoot
+  const picture = watermarkPicture(meta),
+    rid = 'rIdMark',
+    out = intoHeaders(headFoot, (_, i) => watermarkRun(meta, before + i + 1, rid)),
+    files = out.headParts.filter(p => p[1] === 'header').map(([file]) => file)
+  return { ...out, rels: picture ? Object.fromEntries(files.map(f => [f, imageRel(rid, picture.name)])) : {}, picture }
 }
 export const emptyHeader = () =>
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:p/></w:hdr>'

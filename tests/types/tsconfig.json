@@ -95,6 +95,19 @@
     "../../source/src/editor/textops.js",
     "../../source/src/editor/paracarry.js",
     "../../source/src/doc/pagerules.js",
-    "../../source/src/ui/pages/booklet.js"
+    "../../source/src/ui/pages/booklet.js",
+    "../../source/src/commands/titlepage.js",
+    "../../source/src/editor/titleview.js",
+    "../../source/src/io/docx/titles.js",
+    "../../source/src/io/export/docxborderart.js",
+    "../../source/src/io/export/docxshapes.js",
+    "../../source/src/io/export/docxtitle.js",
+    "../../source/src/layout/decor/title.js",
+    "../../source/src/ornaments/compose.js",
+    "../../source/src/ornaments/format.js",
+    "../../source/src/ornaments/path.js",
+    "../../source/src/ornaments/registry.js",
+    "../../source/src/ornaments/svg.js",
+    "../../source/src/ornaments/titleart.js"
   ]
 }

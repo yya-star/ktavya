@@ -1,0 +1,78 @@
+{
+ "inserted": [
+  [
+   "frame",
+   {
+    "frame": "laurel",
+    "head": "head-crown",
+    "tail": "tail-spray"
+   }
+  ]
+ ],
+ "changed": {
+  "frame": "laurel",
+  "head": "head-crown",
+  "color": "#1d4e89",
+  "place": "spread"
+ },
+ "undoChange": {
+  "frame": "laurel",
+  "head": "head-crown",
+  "tail": "tail-spray"
+ },
+ "undoInsert": true,
+ "outside": false,
+ "oldLook": [
+  {
+   "id": 0,
+   "look": "gate",
+   "art": null
+  },
+  "titlepage tp-gate"
+ ],
+ "oldSaved": [
+  "id",
+  "look"
+ ],
+ "icon": false,
+ "html": true,
+ "evil": {
+  "frame": "vine"
+ },
+ "broken": null,
+ "write": {
+  "class": "titlepage tp-art tp-top",
+  "drawn": true,
+  "inside": true,
+  "padded": true,
+  "full": true,
+  "pages": 3
+ },
+ "numbers": [
+  "false,true",
+  "true,false",
+  "false,true"
+ ],
+ "print": [
+  [
+   true,
+   false
+  ]
+ ],
+ "lines": {
+  "class": "titlepage tp-art tp-top",
+  "drawn": true,
+  "inside": true,
+  "padded": true,
+  "bare": true,
+  "n": 3
+ },
+ "book": {
+  "class": "titlepage tp-art tp-top",
+  "drawn": true,
+  "inside": true,
+  "padded": true,
+  "bare": true,
+  "n": 3
+ }
+}

@@ -4,6 +4,7 @@
 // הערכים מגיעים גם מקבצים, ומכאן הם יוצאים תמיד מנוקים: לתוך CSS ו־XML נכנס רק מה ש־decorOf החזיר
 
 import { hashString } from '../util.js'
+import { borderFrames } from '../ornaments/registry.js'
 import { okColor } from './colors.js'
 
 /** @typedef {{ kind: 'text', text: string, font: string, size: number, color: string, soft: boolean, slant: boolean }} TextMark */
@@ -47,14 +48,8 @@ export const BORDER_STYLES = [
   ['dashed', 'מקווקו'],
   ['wave', 'גלי']
 ]
-/** מסגרות מעוטרות. ב־Word אין להן מקבילה, ושם נכתב קו כפול @type {[string, string][]} */
-export const BORDER_ORNAMENTS = [
-  ['corners', 'פינות מרובעות'],
-  ['flowers', 'פינות פרחוניות'],
-  ['diamonds', 'שרשרת מעוינים'],
-  ['meander', 'מאיינדר'],
-  ['vine', 'שרשרת עלים']
-]
+/** מסגרות מעוטרות, מספריית העיטורים (ornaments/data) @type {[string, string][]} */
+export const BORDER_ORNAMENTS = borderFrames().map(f => [f.id, f.name])
 export const isOrnament = style => BORDER_ORNAMENTS.some(([k]) => k === style)
 /** @type {Border} */
 export const BORDER = {

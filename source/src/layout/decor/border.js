@@ -1,6 +1,8 @@
 // @ts-check
-// גבולות העמוד כ־SVG אחד בגודל הדף. לכל צד קו או כמה קווים; מסגרת מעוטרת – ornaments.js
-import { ornamentPaths } from './ornaments.js'
+// גבולות העמוד כ־SVG אחד בגודל הדף. לכל צד קו או כמה קווים; מסגרת מעוטרת – מספריית העיטורים (ornaments)
+import { ornamentShapes } from '../../ornaments/compose.js'
+import { ornament } from '../../ornaments/registry.js'
+import { shapesMarkup } from '../../ornaments/svg.js'
 import { isOrnament } from '../../doc/pagedecor.js'
 
 const PT = 96 / 72
@@ -37,7 +39,7 @@ function borderDepth(b) {
 }
 
 /** הקצה החיצוני של הגבול בעמוד @param {import('../../doc/pagedecor.js').Border} b @param {import('./draw.js').PageBox} box */
-function borderRect(b, box) {
+export function borderRect(b, box) {
   const d = Object.fromEntries(Object.entries(b.dist).map(([k, v]) => [k, v * PT]))
   if (b.from === 'page') return { x: d.l, y: d.t, w: box.w - d.l - d.r, h: box.h - d.t - d.b }
   const deep = borderDepth(b),
@@ -74,8 +76,8 @@ export function borderSvg(b, box) {
   const add = (d, width, more = '') =>
     parts.push(`<path d="${d}" fill="none" stroke="${b.color}" stroke-width="${n(width)}"${more}/>`)
   if (isOrnament(b.style)) {
-    for (const p of ornamentPaths(b.style, r, t))
-      p.fill ? parts.push(`<path d="${p.d}" fill="${b.color}"/>`) : add(p.d, Math.max(0.5, p.w))
+    const frame = ornament(b.style)
+    if (frame) parts.push(shapesMarkup(ornamentShapes(frame, r, t), { color: b.color, min: 0.5 }))
   } else {
     const all = b.sides === 'trbl',
       has = s => b.sides.includes(s),

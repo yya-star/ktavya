@@ -1,0 +1,147 @@
+{
+ "looks": {
+  "ok": true,
+  "sections": [
+   "page center 1 ",
+   "page -  ",
+   "page center  ",
+   "page center  ",
+   "page center  ",
+   "page center  ",
+   "page center  ",
+   "page center  ",
+   "page -  "
+  ],
+  "drawings": 5,
+  "behind": 5,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "arts": {
+  "ok": true,
+  "sections": [
+   "page center 1 ",
+   "page -  ",
+   "page -  ",
+   "page both  ",
+   "page -  "
+  ],
+  "drawings": 3,
+  "behind": 3,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "breaks": {
+  "ok": true,
+  "sections": [
+   "page - 1 ",
+   "page - 7 ",
+   "page -  ",
+   "page -  ",
+   "page center  ",
+   "page -  "
+  ],
+  "drawings": 1,
+  "behind": 1,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "last": {
+  "ok": true,
+  "sections": [
+   "page - 1 ",
+   "page center  "
+  ],
+  "drawings": 1,
+  "behind": 1,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "only": {
+  "ok": true,
+  "sections": [
+   "page center 1 "
+  ],
+  "drawings": 1,
+  "behind": 1,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "heads": {
+  "ok": true,
+  "sections": [
+   "page center 1 ",
+   "page -  ",
+   "page center  ",
+   "page -  "
+  ],
+  "drawings": 1,
+  "behind": 1,
+  "same": true,
+  "warnings": [],
+  "stable": true,
+  "page": true
+ },
+ "edited": [
+  2,
+  {
+   "frame": "vine"
+  },
+  [
+   "ספר",
+   "שם הספר",
+   "שורה חדשה",
+   "המחבר"
+  ]
+ ],
+ "deleted": [
+  "paragraph"
+ ],
+ "foreign": "ספרשם הספרהמחבר…",
+ "border_all": {
+  "ok": true,
+  "lines": false,
+  "drawn": [
+   "default:true",
+   "default:true"
+  ],
+  "back": true
+ },
+ "border_text": {
+  "ok": true,
+  "lines": false,
+  "drawn": [
+   "default:true",
+   "default:true"
+  ],
+  "back": true
+ },
+ "border_notFirst": {
+  "ok": true,
+  "lines": false,
+  "drawn": [
+   "default:true first:false titlePg",
+   "default:true"
+  ],
+  "back": true
+ },
+ "border_first": {
+  "ok": true,
+  "lines": false,
+  "drawn": [
+   "default:false first:true titlePg",
+   "default:false"
+  ],
+  "back": true
+ }
+}

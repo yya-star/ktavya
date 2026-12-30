@@ -53,7 +53,7 @@
  },
  "picture": {
   "ok": true,
-  "borders": "allPages allPages",
+  "borders": "",
   "lines": "<w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/> <w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/>",
   "order": true,
   "background": "<w:bordersDoNotSurroundHeader/> <w:bordersDoNotSurroundFooter/>",
@@ -72,21 +72,7 @@
     "scale": 1071,
     "wash": true
    },
-   "border": {
-    "style": "double",
-    "width": 0.8,
-    "color": "#000000",
-    "sides": "trbl",
-    "shadow": false,
-    "from": "text",
-    "dist": {
-     "r": 4,
-     "b": 1,
-     "l": 4
-    },
-    "on": "all",
-    "hf": false
-   },
+   "border": null,
    "color": null,
    "lines": {
     "mode": "cont",
@@ -95,7 +81,7 @@
     "dist": 0
    }
   },
-  "risks": 1
+  "risks": 0
  },
  "flat": {
   "ok": true,

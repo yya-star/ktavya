@@ -17,7 +17,17 @@ import { tableRowDOM } from '../word/tableobject.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
+import { cleanArt } from '../ornaments/titleart.js'
 import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
+
+/** מאפיין שנשמר כ־JSON @param {HTMLElement} d @param {string} name */
+const jsonAttr = (d, name) => {
+  try {
+    return JSON.parse(d.getAttribute(name) || 'null')
+  } catch {
+    return null
+  }
+}
 
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
@@ -468,21 +478,30 @@ export const schema = new Schema({
       group: 'block',
       defining: true,
       isolating: true,
-      attrs: { id: { default: null }, look: { default: 'plain' } },
+      // art: עיטור מהספרייה (ornaments/titleart.js). כשיש עיטור הוא בא במקום הציור של look
+      attrs: { id: { default: null }, look: { default: 'plain' }, ...late('title_page', { art: { default: null } }) },
       parseDOM: [
         {
           tag: 'section.titlepage',
-          getAttrs: d => ({ id: d.getAttribute('data-bid'), look: d.getAttribute('data-look') || 'plain' })
+          getAttrs: d => ({
+            id: d.getAttribute('data-bid'),
+            look: d.getAttribute('data-look') || 'plain',
+            art: cleanArt(jsonAttr(d, 'data-art'))
+          })
         }
       ],
       toDOM(node) {
-        const lk = node.attrs.look || 'plain'
+        const lk = node.attrs.look || 'plain',
+          art = cleanArt(node.attrs.art)
         return [
           'section',
           {
-            class: 'titlepage' + (lk !== 'plain' ? ' tp-' + lk : ''),
+            class:
+              'titlepage' +
+              (art ? ' tp-art' + (art.place ? ' tp-' + art.place : '') : lk !== 'plain' ? ' tp-' + lk : ''),
             'data-bid': node.attrs.id,
-            ...(lk !== 'plain' ? { 'data-look': lk } : {})
+            ...(lk !== 'plain' ? { 'data-look': lk } : {}),
+            ...(art ? { 'data-art': JSON.stringify(art) } : {})
           },
           0
         ]

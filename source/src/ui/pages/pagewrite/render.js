@@ -11,7 +11,7 @@ import { decorateRule, ruleStyle } from '../../../doc/notelook.js'
 import { pwKey, headRows, ownRow, NOTE_COL_GAP } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { printLayoutOn, bottomOrder } from '../printlayout.js'
-import { runningHeads, bottomNumber, writingNumbers } from './heads.js'
+import { runningHeads, bottomNumber, titlePages, writingNumbers } from './heads.js'
 import { fillPlRefs } from './refs.js'
 import { mirrorIndents } from './mirror.js'
 import { drawSheets } from './sheets.js'
@@ -226,7 +226,8 @@ export class PWRender {
     this.paper.classList.toggle('pw-pl', printLayout)
     const numbers = printLayout ? writingNumbers(pages, docState.meta, view.state.doc) : null
     this.numbers = numbers // גם לשורת המצב ולמעבר לעמוד (ui/view/pagenow.js)
-    const heads = printLayout ? runningHeads(pages, docState.meta, view, numbers) : null
+    const heads = printLayout ? runningHeads(pages, docState.meta, view, numbers) : null,
+      bare = titlePages(pages, view.state.doc)
     if (printLayout) this.setHead(this.firstHeader, heads[0], 0)
     else {
       this.firstHeader.textContent = header
@@ -240,7 +241,7 @@ export class PWRender {
       if (printLayout) this.setHead(p.top, heads[k + 1], k + 1)
       else p.top.textContent = header
       const num = printLayout
-        ? pg.brk?.blank
+        ? pg.brk?.blank || bare.has(k)
           ? ''
           : bottomNumber(docState.meta, k, numbers, !k || !!pages[k - 1].brk?.forced)
         : settings.standardNumbers === false || docState.meta.word

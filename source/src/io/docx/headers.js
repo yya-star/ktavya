@@ -26,8 +26,9 @@ async function relations(read, path) {
 
 /** @param {any} read zipParts @param {Element} main @param {Element[]} sects @param {Element | null} settings
  * @param {any} saved layout.page שרושם שמר בקובץ, או null
+ * @param {(sect: Element) => boolean} bare דף שער: הכותרות הריקות שלו אינן של החיבור
  * @returns {Promise<{ page: any, sections: any[] }>} page – null כשאין מה לשנות; sections – מאפיינים לכל מקטע, לפי הסדר */
-export async function readHeads(read, main, sects, settings, saved) {
+export async function readHeads(read, main, sects, settings, saved, bare = () => false) {
   const rels = await relations(read, 'word/_rels/document.xml.rels'),
     diff = isOn(child(settings, 'evenAndOddHeaders')),
     /** @type {Map<string, any>} */
@@ -58,14 +59,16 @@ export async function readHeads(read, main, sects, settings, saved) {
   }
   /** @type {any[]} */
   const sections = sects.map((s, i) => numbering(child(s, 'pgNumType'), sects[0], saved, i))
-  if (!all.length) return { page: null, sections }
+  const opens = sects.findIndex(s => !bare(s)),
+    lead = all[opens]
+  if (!lead) return { page: null, sections }
   let page = null
-  if (!saved) page = { ...(all[0].any ? asPage(all[0]) : {}), ...wholeNumbering(sects[0], all[0].any) }
+  if (!saved) page = { ...(lead.any ? asPage(lead) : {}), ...wholeNumbering(sects[0], lead.any) }
   // קובץ של רושם: ההגדרות שמורות בו, אלא אם הכותרת שונתה ב־Word
-  else if (saved.hfZones && !sameText(all[0], saved)) page = asPage(all[0], saved)
-  for (let i = 1, base = all[0]; i < all.length; i++) {
+  else if (saved.hfZones && !sameText(lead, saved)) page = asPage(lead, saved)
+  for (let i = opens + 1, base = lead; i < all.length; i++) {
     const own = all[i]
-    if (JSON.stringify(own) === JSON.stringify(base)) continue
+    if (bare(sects[i]) || JSON.stringify(own) === JSON.stringify(base)) continue
     if (textOf(own) === textOf(base, NUMBER)) sections[i].pnHide = true
     else {
       sections[i].hf = asSection(own, saved?.hfSize)

@@ -1,6 +1,6 @@
 // @ts-check
 // קריאת רקע העמוד ממסמך Word: גבולות, מספרי שורות, צבע עמוד וסימן מים (טקסט או תמונה) – לצורה של meta.settings.decor
-import { BORDER, MARK_SIDE, cleanDecor } from '../../doc/pagedecor.js'
+import { BORDER, MARK_SIDE, cleanDecor, isOrnament } from '../../doc/pagedecor.js'
 import { bordersXml, lineNumbersXml } from '../export/docxdecor.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { attr, child, imageData, isOn, word } from './parts.js'
@@ -229,8 +229,10 @@ export function mergeDecor(saved, read) {
       border: readBorders(parsed(bordersXml(border)), surround, quiet),
       lines: readLineNumbers(parsed(lineNumbersXml(lines)))
     }),
+    // מסגרת מעוטרת היא ציור בכותרת, ואין גבול בקובץ; גרסאות קודמות כתבו במקומה קו כפול
+    ornate = !!border && isOrnament(border.style),
     keep = {
-      border: same(inWord.border, read.border),
+      border: same(inWord.border, read.border) || (ornate && !read.border),
       lines: same(inWord.lines, read.lines),
       color: color?.c === read.color?.c,
       mark:

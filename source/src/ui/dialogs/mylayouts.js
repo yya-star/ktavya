@@ -42,9 +42,9 @@ function coverNode() {
 export const coverOf = () => coverNode()?.node.attrs.look
 function setCover(look) {
   const cover = coverNode()
-  if (!cover || cover.node.attrs.look === look) return
+  if (!cover || (cover.node.attrs.look === look && !cover.node.attrs.art)) return
   const { view } = docState
-  view.dispatch(view.state.tr.setNodeMarkup(cover.pos, null, { ...cover.node.attrs, look }))
+  view.dispatch(view.state.tr.setNodeMarkup(cover.pos, null, { ...cover.node.attrs, look, art: null }))
 }
 
 /** כל התבניות לרשימות הבחירה: [מפתח, שם] – הקבועות ואחריהן האישיות */

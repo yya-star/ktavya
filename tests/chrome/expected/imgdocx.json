@@ -1,13 +1,8 @@
 {
  "out": [
   [
-   "paragraph",
+   "title_page",
    "שם הספר",
-   ""
-  ],
-  [
-   "page_break",
-   "",
    ""
   ],
   [
@@ -70,7 +65,6 @@
   "footnotes": 0,
   "endnotes": 0,
   "tables": 0,
-  "pageBreaks": 1,
   "images": 3
  },
  "warnings": []

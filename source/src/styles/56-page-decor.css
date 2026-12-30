@@ -106,3 +106,36 @@
     background-size: 5mm 5mm;
   }
 }
+/* דף שער מעוטר (layout/decor/title.js): הציור הוא תמונת הרקע של ה־section, והריווח שלו נכתב עליו עצמו */
+section.titlepage.tp-art,
+.ky-doc section.titlepage.tp-art,
+.page section.titlepage.tp-art {
+  border: 0;
+  border-radius: 0;
+  background: none no-repeat center / 100% 100%;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+section.titlepage.tp-art.tp-top {
+  justify-content: flex-start;
+}
+section.titlepage.tp-art.tp-spread {
+  justify-content: space-between;
+}
+/* בכתיבה רציפה אין עמוד, והשער ביחס של דף רגיל; בדפי הכתיבה הוא ממלא את העמוד */
+.ky-doc section.titlepage.tp-art {
+  aspect-ratio: 2/3;
+}
+.pw-on .ky-doc section.titlepage.tp-art,
+.standard-sheet .ky-doc section.titlepage.tp-art {
+  aspect-ratio: auto;
+  min-height: calc(var(--pw-room) - 1px);
+  margin: 0;
+}
+/* מקום להערות של השער עצמו */
+.pw-on .ky-doc section.titlepage.tp-art:has(.nref) {
+  min-height: calc(var(--pw-room) * 0.8);
+}
+.pw-on .ky-doc section.titlepage.tp-art::before {
+  display: none;
+}

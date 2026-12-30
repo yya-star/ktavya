@@ -94,8 +94,27 @@ function zoneHeads(pages, meta, view, numbers) {
   })
 }
 
+/** העמודים שהם דפי שער: בלי כותרות ובלי מספר, כמו בעימוד הספר (layout/flow/pagefinish.js)
+ * @param {any[]} pages @param {import('prosemirror-model').Node} doc @returns {Set<number>} */
+export function titlePages(pages, doc) {
+  const out = new Set()
+  if (doc.children.some(n => n.type.name === 'title_page'))
+    pages.forEach((_, k) => {
+      const at = k ? pages[k - 1].brk?.pos : 0
+      if (at != null && at < doc.content.size && doc.nodeAt(at)?.type.name === 'title_page') out.add(k)
+    })
+  return out
+}
+
 /** לכל עמוד k: { text, num, rule } או null (אין כותרת בעמוד) */
 export function runningHeads(pages, meta, view, numbers = null) {
+  const bare = titlePages(pages, view.state.doc),
+    heads = headsOf(pages, meta, view, numbers)
+  for (const k of bare)
+    heads[k] = heads[k]?.zones ? { ...heads[k], zones: { top: null, bottom: null }, kinds: {}, rule: false } : null
+  return heads
+}
+function headsOf(pages, meta, view, numbers) {
   const P = meta.layout.page,
     custom = customHeaders(P)
   if (zonesOn(P)) return zoneHeads(pages, meta, view, numbers)

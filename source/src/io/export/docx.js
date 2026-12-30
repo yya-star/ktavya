@@ -23,6 +23,8 @@ import { wordNumbering } from './docxnumbering.js'
 import { resolveLists } from '../../doc/listlabels.js'
 import { wordImages } from './docximages.js'
 import { headerSets, wordHeads } from './docxheads.js'
+import { ornateBorder } from './docxborderart.js'
+import { TITLE_EDGE, titleWriter } from './docxtitle.js'
 import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
@@ -294,6 +296,7 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return s
     }
+    if (t === 'title_page') return n.children.map(c => para(c)).join('') // שער בתוך ציטוט; שער רגיל – openTitle
     if (t === 'blockquote') {
       let s = ''
       n.forEach(c => {
@@ -313,23 +316,6 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'image') return trackObject(n, image(n, { cols: run.cols, gap: run.gap }))
-    // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
-    if (t === 'title_page') {
-      let out = '',
-        i = 0
-      n.forEach(c => {
-        let x = para(c)
-        if (i++ === 0)
-          x = x
-            .replace('<w:pPr>', `<w:pPr>${n === doc.firstChild ? '' : '<w:pageBreakBefore/>'}`)
-            .replace(
-              /<w:spacing w:before="\d+"/,
-              `<w:spacing w:before="${Math.round((pg.h - pg.top - pg.bottom) * 56.7 * 0.28)}"`
-            )
-        out += x
-      })
-      return out + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
-    }
     if (t === 'table') return writeTable(n, block, null, true)
     return ''
   }
@@ -341,21 +327,25 @@ export function exportDOCX(doc, meta, opts = {}) {
   const pg = meta.layout.page
   let body = ''
   // מקטעים כמו ב־Word. run = המקטע שנכתב עכשיו; בסופו w:sectPr בפסקה האחרונה שלו (doc/sections.js).
-  // סגנון עם טורים (st.cols) = מקטע רציף לפניו ואחריו, מסומן בסימנייה נסתרת _ktcols כדי שהקריאה לא תהפוך אותו למעבר מקטע.
+  // סגנון עם טורים (st.cols) = מקטע רציף לפניו ואחריו, מסומן בסימנייה נסתרת כדי שהקריאה לא תהפוך אותו למעבר מקטע.
   const regular = colsActive(meta),
     baseCols = bodyCols(meta),
     baseGap = meta.layout.body.colGap || null,
     baseRule = !!meta.layout.body.colRule
-  const heads = headerSets(),
+  const heads = headerSets(ornateBorder(meta)),
+    titles = titleWriter({ meta, para, bookmarkId: refs.bookmarkId, measure: measurePt }),
     writeSection = sectionWriter(meta)
   /** @type {Record<string, any>} */
   let sect0 = { cols: baseCols, gap: baseGap, rule: baseRule, set: 0, ...sectionPart({}, pg) },
     /** @type {Record<string, any>} */
     run = { start: 'page', ...sect0 },
-    bmId = 900000
+    bmId = 900000,
+    from = 0 // איפה הרצף מתחיל ב־body
   const noted = mode => meta.systems.find(s => modeOf(s.id) === mode),
     notes = notePropsXml(noted('footnote'), noted('endnote'))
-  const closeRun = styleMark => {
+  // edge – סימנייה לגבול שאינו מעבר מקטע של הכותב: _ktcols = נסגר מקטע של סגנון; _ktcolb = נסגר קטע של גוף החיבור (לפני
+  // סגנון או איזון בסוף) – כדי שהקריאה תדע מהם טורי הגוף; TITLE_EDGE – לפני דף שער ואחריו
+  const closeRun = (...edges) => {
     if (!body) return
     const xml = writeSection(run, { notes })
     const k = Math.max(body.lastIndexOf('<w:p>'), body.lastIndexOf('<w:p '))
@@ -364,19 +354,41 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (body.endsWith('</w:p>') && pe >= 0 && !/<w:p[ >]/.test(seg.slice(1)) && !seg.includes('<w:sectPr'))
       body = body.slice(0, k) + seg.slice(0, pe) + xml + seg.slice(pe)
     else body += `<w:p><w:pPr>${xml}</w:pPr></w:p>`
-    // _ktcols = נסגר מקטע של סגנון; _ktcolb = נסגר קטע של גוף החיבור (לפני סגנון או איזון בסוף) – כדי שהקריאה תדע מהם טורי הגוף
-    if (styleMark) {
-      const id = bmId++,
-        nm = run.cols !== sect0.cols ? '_ktcols' : '_ktcolb'
+    for (const edge of edges.filter(Boolean)) {
+      const id = bmId++
       body =
-        body.slice(0, -6) + `<w:bookmarkStart w:id="${id}" w:name="${nm}${id}"/><w:bookmarkEnd w:id="${id}"/></w:p>`
+        body.slice(0, -6) + `<w:bookmarkStart w:id="${id}" w:name="${edge}${id}"/><w:bookmarkEnd w:id="${id}"/></w:p>`
     }
+    from = body.length
+  }
+  const styleEdge = () => (run.cols !== sect0.cols ? '_ktcols' : '_ktcolb')
+  // דף שער הוא מקטע לעצמו, ומה שאחריו ממשיך את המקטע שהשער עמד בו
+  const openTitle = n => {
+    const fresh = body.length === from && !run.title // השער פותח את המקטע
+    if (!fresh) closeRun(TITLE_EDGE, run.src === 'style' && '_ktcols')
+    const { xml, run: own } = titles.title(n, sect0),
+      { start, pnStart = null } = fresh ? run : { start: 'page' }
+    if (start === 'continuous') titles.titles.at(-1).sect.start = start // שער תמיד פותח עמוד
+    run = {
+      ...sect0,
+      ...own,
+      start: start === 'continuous' ? 'page' : start,
+      pnStart,
+      set: heads.like(sect0.set, { bare: true })
+    }
+    sect0 = { ...sect0, set: heads.like(sect0.set, { opening: false }) }
+    body += xml
+  }
+  const afterTitle = () => {
+    if (!run.title) return
+    closeRun(TITLE_EDGE)
+    run = { ...sect0, start: 'page', follows: true }
   }
   doc.forEach(n => {
     const t = n.type.name
     if (t === 'section_break') {
       const a = n.attrs
-      closeRun(false)
+      closeRun()
       const flows = a.start === 'continuous',
         part = sectionPart(a, pg)
       sect0 = {
@@ -386,6 +398,8 @@ export function exportDOCX(doc, meta, opts = {}) {
       run = { ...sect0, start: body ? a.start || 'page' : 'page', pnStart: flows ? null : a.pnStart }
       return
     }
+    if (t === 'title_page') return openTitle(n)
+    afterTitle()
     const stCols = !regular
       ? null
       : t === 'paragraph'
@@ -399,7 +413,7 @@ export function exportDOCX(doc, meta, opts = {}) {
       src = pCols ? 'para' : stCols ? 'style' : 'body'
     if (want !== run.cols) {
       if (body) {
-        closeRun(run.src !== 'para' && src !== 'para')
+        closeRun(run.src !== 'para' && src !== 'para' ? styleEdge() : '')
         run = { ...sect0, start: 'continuous', cols: want, src }
       } else {
         run.cols = want
@@ -410,17 +424,19 @@ export function exportDOCX(doc, meta, opts = {}) {
   })
   {
     const fr = takeFloat()
+    if (fr) afterTitle()
     if (fr) body += `<w:p>${fr}</w:p>`
   }
   // אין מעבר מקטע לאיזון בלבד – מעברים רק היכן שמספר הטורים משתנה (גם בסוף: סגנון בטורים שאינם של הגוף)
   if (run.cols > 1 && body && run.cols !== sect0.cols) {
-    closeRun(run.src !== 'para')
+    closeRun(run.src !== 'para' ? styleEdge() : '')
     run = { ...sect0, start: 'continuous' }
   }
   // סדרות הערות בסוף
   for (const g of groups) {
     const ids = g.ids.filter(id => modeOf(g.sys.id) === 'end')
     if (!ids.length) continue
+    afterTitle()
     body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(g.sys.name, [], { bold: true })}</w:p>`
     for (const id of ids) {
       const b = refs.bookmarkId()
@@ -430,9 +446,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
   }
   // כותרת עליונה ומספרי עמודים כמו בעימוד
-  const titled = doc.firstChild?.type.name === 'title_page',
-    headFoot = wordHeads(meta, textRun, heads.sets, titled),
-    sect = fillSections(writeSection(run, { notes, titled }), headFoot.sets)
+  const headFoot = wordHeads(meta, textRun, heads.sets),
+    sect = fillSections(writeSection(run, { notes }), headFoot.sets)
   body = fillSections(body, headFoot.sets)
   // הערות שוליים בטורים: Word 2013 ואילך קורא את w15:footnoteColumns בסוף כל sectPr; גרסאות ישנות מדלגות (mc:Ignorable)
   const foot = meta.systems?.find(s => s.role === 'foot'),
@@ -482,7 +497,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     images,
     groups,
     modeOf,
-    hints
+    hints,
+    titles: titles.titles
   })
 }
 

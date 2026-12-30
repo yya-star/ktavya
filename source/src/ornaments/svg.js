@@ -1,0 +1,47 @@
+// @ts-check
+// צורות של עיטור (compose.js) כ־SVG
+import { okColor } from '../doc/colors.js'
+import { writePath } from './path.js'
+
+export const INK = '#6b4a22' // החום של דפי השער
+const n = v => String(Math.round(v * 100) / 100)
+
+/** הגוון הבהיר שנגזר מהצבע, כשלא נבחר אחד. צבע מלא ולא שקיפות, כדי שגם ב־Word ובדפוס הוא יהיה אותו צבע
+ * @param {string} color */
+export const lighter = color =>
+  '#' +
+  [1, 3, 5]
+    .map(i => parseInt(color.slice(i, i + 2), 16))
+    .map(v =>
+      Math.round(v + (255 - v) * 0.55)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+
+/** @param {{ color?: string | null, light?: string | null }} [look] @returns {{ main: string, light: string }} */
+export function inks({ color, light } = {}) {
+  const main = okColor(color, INK)
+  return { main, light: okColor(light) || lighter(main) }
+}
+
+/** @param {import('./compose.js').Shape[]} shapes @param {{ color?: string | null, light?: string | null, min?: number }} [look]
+ * min – העובי הקטן ביותר של קו, ביחידות של הצורות */
+export function shapesMarkup(shapes, { color, light, min = 0 } = {}) {
+  const ink = inks({ color, light })
+  return shapes
+    .map(({ path, fill, w, tone, round }) => {
+      const d = writePath(path)
+      if (fill) return `<path d="${d}" fill="${ink[tone]}" fill-rule="evenodd"/>`
+      const ends = round ? ' stroke-linecap="round" stroke-linejoin="round"' : ''
+      return `<path d="${d}" fill="none" stroke="${ink[tone]}" stroke-width="${n(Math.max(min, w))}"${ends}/>`
+    })
+    .join('')
+}
+
+/** @param {number} w @param {number} h @param {string} inner */
+export const svgOf = (w, h, inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}">${inner}</svg>`
+
+/** SVG כתמונת רקע ב־CSS @param {string} svg */
+export const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/%20/g, ' ')}")`
