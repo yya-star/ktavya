@@ -11,7 +11,9 @@ import { usesWritingPages } from '../pages/printmode.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
 import { overtypeOn, setOvertype } from '../../editor/typing/overtype.js'
 import { typingOn } from '../../editor/typing/prefs.js'
-import { countText, moreItems, statusShown, statusTidy } from './statusmore.js'
+import { runCommand } from '../../commands.js'
+import { LiveStatus, countAll, livePages, selectedWords } from './statuslive.js'
+import { countText, moreItems, shownItems, statusShown, statusTidy } from './statusmore.js'
 
 // שלוש תצוגות עיקריות בקבוצת כפתורים אחת; "על הדף" ו"ביאורים ברצף" בתפריט "עוד ▾" שליד
 const VIEWS = [
@@ -28,11 +30,17 @@ const MORE_VIEWS = [
 ]
 
 export class StatusBar {
-  // actions: { setView(v), zoom(d), toggleSide }
+  // actions: { setView(v), zoom(d), zoomTo(z), toggleSide }
   constructor(actions) {
-    this.words = el('span', { class: 'st-words' })
+    this.live = new LiveStatus(actions, () => this.syncPages())
+    this.words = el('button', {
+      type: 'button',
+      class: 'st-words',
+      title: 'ספירת מילים (Ctrl+Shift+G)',
+      onclick: () => runCommand('word_count')
+    })
     this.notes = el('span', { class: 'st-notes' })
-    this.pages = el('span', { class: 'st-pages' })
+    this.pages = el('button', { type: 'button', class: 'st-pages', onclick: () => runCommand('goto_page') })
     this.pos = el('span', { class: 'st-pos' })
     // הוספה או דריסה (מקש Insert) – מוצג רק למי שהפעיל את המקש, או כשהדריסה דלוקה
     this.typeMode = el('button', { type: 'button', class: 'st-typing', onclick: () => setOvertype(!overtypeOn()) })
@@ -60,7 +68,7 @@ export class StatusBar {
       },
       'עוד ▾'
     )
-    this.zoomV = el('button', { type: 'button', class: 'zoomv', onclick: () => actions.zoom(0) })
+    this.zoomV = el('button', { type: 'button', class: 'zoomv', onclick: () => runCommand('zoom_dialog') })
     // צורת חלון הכתיבה – רציפה או דפים
     this.layoutBtn = el(
       'button',
@@ -140,9 +148,12 @@ export class StatusBar {
       'div',
       { class: 'status-controls' },
       this.sideBtn,
+      this.pages,
+      this.live.printed,
+      this.live.place,
       this.words,
       this.notes,
-      this.pages,
+      this.live.lang,
       this.printSource,
       this.pos,
       this.typeMode,
@@ -155,11 +166,23 @@ export class StatusBar {
         'div',
         { class: 'zoom-grp', role: 'group', 'aria-label': 'גודל הכתיבה' },
         el('button', { onclick: () => actions.zoom(-1), title: 'הקטנה' }, '−'),
-        this.zoomV,
-        el('button', { onclick: () => actions.zoom(1), title: 'הגדלה' }, '+')
+        this.live.slider,
+        el('button', { onclick: () => actions.zoom(1), title: 'הגדלה' }, '+'),
+        this.zoomV
       )
     )
-    this.el = el('div', { class: 'status' }, this.controls)
+    // לחיצה ימנית, כמו ב־Word: מה מוצג בשורה
+    this.el = el(
+      'div',
+      {
+        class: 'status',
+        oncontextmenu: e => {
+          e.preventDefault()
+          menu({ x: e.clientX, y: e.clientY }, [{ label: 'מה מוצג בשורה', cls: 'mhead' }, ...shownItems()])
+        }
+      },
+      this.controls
+    )
     this.arrange()
     this.countedDoc = null
     this.syncTypeMode()
@@ -171,16 +194,11 @@ export class StatusBar {
     })
     events.on('layout', r => {
       this.bookPages = r.total || r.pages.length
-      this.pages.textContent = countText('pages', this.bookPages)
-    })
-    // בפריסת הדפסה מספר העמודים הוא מספר דפי הכתיבה
-    events.on('layout', r => {
-      if (printLayoutOn()) this.pages.textContent = this.pwPages ? countText('pages', this.pwPages) : ''
       this.syncPrintSource()
     })
+    // בפריסת הדפסה מספר העמודים הוא מספר דפי הכתיבה
     events.on('pagewrite', r => {
       this.pwPages = r.pages
-      if (printLayoutOn()) this.pages.textContent = countText('pages', r.pages)
       this.syncPrintSource()
     })
     events.on('pagewrite', r => {
@@ -210,7 +228,13 @@ export class StatusBar {
       style: this.pos,
       print: this.printSource,
       layout: this.layoutBtn,
-      noteOpen: this.noteSeg
+      noteOpen: this.noteSeg,
+      page: this.pages,
+      printed: this.live.printed,
+      place: this.live.place,
+      words: this.words,
+      lang: this.live.lang,
+      slider: this.live.slider
     }
     for (const [key, node] of Object.entries(parts)) node.classList.toggle('st-off', !statusShown(key))
     this.modeSeg.classList.toggle('st-off', !statusTidy())
@@ -265,13 +289,8 @@ export class StatusBar {
     const meta = docState.meta
     const enabled = userPrefs.prefs?.uxNavigation !== false
     this.printSource.hidden = !enabled || !meta || !!meta.word || !!meta.leaflet
-    if (this.printSource.hidden) {
-      this.pages.title = ''
-      if (!enabled && this.pages.textContent) {
-        this.pages.textContent = this.pages.textContent.replace(/דפי כתיבה|עמודי עימוד$/, 'עמודים')
-      }
-      return
-    }
+    this.syncPages()
+    if (this.printSource.hidden) return
     const writing = usesWritingPages()
     const bookName =
       meta.layout?.mine?.name ||
@@ -299,18 +318,23 @@ export class StatusBar {
       this.printSource.title = hint
       this.printSource.setAttribute('aria-label', hint)
     }
-    const countWriting = printLayoutOn() || writing
-    const count = countWriting ? this.pwPages : this.bookPages
-    const long = countWriting ? ' דפי כתיבה' : ' עמודי עימוד'
-    const text = count == null ? '' : statusTidy() ? countText('pages', count) : count + long
+  }
+
+  // העמוד הנוכחי מתוך כל העמודים; כשהחיבור לא מחולק עכשיו לעמודים – המספר האחרון הידוע
+  syncPages() {
+    const live = statusTidy() ? livePages(this.live.byCaret) : null,
+      writing = printLayoutOn() || !!docState.meta?.word || usesWritingPages(),
+      count = writing ? this.pwPages : this.bookPages,
+      long = userPrefs.prefs?.uxNavigation === false ? ' עמודים' : writing ? ' דפי כתיבה' : ' עמודי עימוד',
+      rest = count == null ? '' : statusTidy() ? countText('pages', count) : count + long,
+      text = live?.text || rest
     if (this.pages.textContent !== text) this.pages.textContent = text
-    this.pages.title = countWriting ? 'מספר דפי הכתיבה' : 'מספר עמודי העימוד'
+    this.pages.title = (live?.title || (writing ? 'מספר דפי הכתיבה' : 'מספר עמודי העימוד')) + '. לחיצה: מעבר אל עמוד'
+    this.live.printed.textContent = live?.printed || ''
   }
 
   // מצב הכפתורים לפי התצוגה הנוכחית
-  sync({ view, zoom, outline, writeLayout, printLayout }) {
-    // בפריסת הדפסה אין חלונית עימוד ואין עמודי עימוד תורני
-    if (printLayout && this.pwPages) this.pages.textContent = countText('pages', this.pwPages)
+  sync({ view, zoom, outline, writeLayout }) {
     this.writeLayout = writeLayout
     this.layoutBtn.classList.toggle('on', writeLayout === 'pages')
     this.layoutBtn.innerHTML = writeLayout === 'pages' ? svg('file') + ' דפים' : svg('align-justify') + ' רציף'
@@ -350,9 +374,8 @@ export class StatusBar {
   syncWritingZoom(zoom) {
     const label = Math.round(zoom * 100) + '%'
     if (this.zoomV.textContent !== label) this.zoomV.textContent = label
-    this.zoomV.title = ['split', 'pages', 'onpage'].includes(this.view)
-      ? 'התאמה לרוחב (Ctrl+0)'
-      : 'איפוס גודל הכתיבה (Ctrl+0)'
+    this.zoomV.title = 'גודל התצוגה: בחירת אחוז או התאמה לעמוד'
+    this.live.showZoom(zoom)
   }
 
   refresh() {
@@ -360,10 +383,15 @@ export class StatusBar {
     const doc = docState.view.state.doc
     if (this.countedDoc !== doc) {
       this.countedDoc = doc
-      const { words, notes } = StatusBar.count(doc)
-      this.words.textContent = countText('words', words)
+      const { words, notes } = countAll(doc)
+      this.wordCount = words
       this.notes.textContent = countText('notes', notes)
     }
+    const picked = selectedWords(),
+      words = countText('words', this.wordCount)
+    this.words.textContent = picked ? picked.toLocaleString('he-IL') + ' מתוך ' + words : words
+    this.syncPages()
+    this.live.refresh(statusShown)
     const $f = docState.view.state.selection.$from
     let blk = null
     for (let d = $f.depth; d >= 0; d--)
@@ -382,29 +410,5 @@ export class StatusBar {
     // בתוך ביאור השם מוצג תמיד – כדי שיהיה ברור איפה כותבים
     this.pos.classList.toggle('st-off', !docState.activeInner && !statusShown('style'))
     this.pos.title = this.pos.textContent // שם ארוך מקוצר בשורה; המלא בריחוף
-  }
-
-  // מילים (כולל תוך הביאורים) ומספר ביאורים
-  static count(doc) {
-    let words = 0,
-      notes = 0
-    const countText = node => {
-      let text = ''
-      node.forEach(child => {
-        if (child.isText) text += child.text
-        else if (child.type.name === 'note') {
-          notes++
-          text += ' '
-          countText(child)
-        } else text += ' '
-      })
-      words += (text.match(/\S+/g) || []).length
-    }
-    doc.descendants(node => {
-      if (!node.isTextblock) return true
-      countText(node)
-      return false
-    })
-    return { words, notes }
   }
 }

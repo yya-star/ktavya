@@ -20,6 +20,9 @@ const NEVER = new Set([
 
 /** @type {Array<() => any>} */
 let last = []
+/** @type {any} */
+let running = null // הפקודה שרצה עכשיו (לשמות של צעדי הביטול, editor/undolist.js)
+export const runningCommand = () => running
 let depth = 0 // בתוך פקודה: הדיווחים של הפונקציות שהיא קוראת להן מיותרים
 let open = false // הפעולות של אותו רגע מצטרפות לאותה קבוצה
 let turn = 0 // מתקדם בכל פעולה, כדי שפקודה שמסתיימת באיחור לא תחליף פעולה שבאה אחריה
@@ -51,10 +54,13 @@ export function tracked(command, run) {
   const before = snapshot(),
     mine = ++turn
   let result
+  const outer = running
+  running = outer || command
   depth++
   try {
     result = run()
   } finally {
+    running = outer
     depth--
   }
   const check = () => {

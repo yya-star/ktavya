@@ -105,6 +105,18 @@ export function tUI(c, redraw, ctx) {
         'כפתורים קומפקטיים'
       ),
       'me'
+    ),
+    ...row(
+      'רמזי מקשים',
+      chk(
+        p.keyTips !== false,
+        v => {
+          p.keyTips = v
+          userPrefs.savePrefs()
+        },
+        'לחיצה על Alt לבד מציגה אות ליד כל כפתור בסרגל'
+      ),
+      'me'
     )
   ]
   const side = [

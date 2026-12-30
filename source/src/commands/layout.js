@@ -138,7 +138,11 @@ def('focus_mode', 'הסתרת חלוניות (כתיבה ממוקדת)', 'תצו
   key: 'F11',
   icon: '⛶'
 })
-def('word_count', 'ספירת מילים ותווים', 'סקירה', () => services.ui.wordCount(), { icon: '#' })
+def('word_count', 'ספירת מילים ותווים', 'סקירה', () => services.ui.wordCount(), {
+  key: 'Mod-Shift-g',
+  icon: '#',
+  desc: 'עמודים, מילים, תווים, פסקאות ושורות, בקטע המסומן ובכל החיבור'
+})
 def('orphans', 'ביאורים שעוגנם נמחק', 'סקירה', () => services.ui.orphans(), { icon: '⚠ב' })
 def('page_prev', 'עמוד קודם', 'תצוגה', () => services.ui.pageStep(-1), { key: 'Alt-ArrowRight', icon: '→עמ' })
 def('page_next', 'עמוד הבא', 'תצוגה', () => services.ui.pageStep(1), { key: 'Alt-ArrowLeft', icon: 'עמ←' })
@@ -190,7 +194,12 @@ def(
     desc: 'חוזר למקום שבו היה הסמן לפני קפיצה (חיפוש, מבנה, ביאור, עמוד), ואם אין – למקום העריכה האחרון'
   }
 )
-def('goto_page', 'קפיצה לעמוד', 'תצוגה', () => services.ui.gotoPage(), { key: 'Mod-g', icon: 'עמ#' })
+def('goto_page', 'מעבר אל עמוד, כותרת, ביאור ועוד…', 'תצוגה', () => services.ui.gotoPage(), {
+  key: 'Mod-g',
+  icon: 'עמ#',
+  short: 'מעבר אל',
+  desc: 'לפי מספר עמוד (גם המספר שמודפס), מקטע, שורה, סימנייה, הערה, ביאור, כותרת, טבלה או תמונה'
+})
 def('heading_gallery', 'עיצוב כותרות', 'כותרות', () => services.ui.headingGallery(), { icon: '✦כ' })
 def('para_dialog', 'הגדרות פסקה', 'פסקה', () => services.ui.paraDialog(), { icon: '¶⚙' })
 def('body_notes', 'גוף וביאורים', 'סגנונות', () => services.ui.bodyNotes(), {

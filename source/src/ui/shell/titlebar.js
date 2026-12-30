@@ -9,6 +9,7 @@ import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { runCommand, commands } from '../../commands.js'
+import { undoMenu } from '../view/undomenu.js'
 import { makeSortable, moveItem } from '../sortable.js'
 import { store } from '../../io/storage.js'
 import { versionsDialog } from '../dialogs.js'
@@ -30,6 +31,24 @@ const QA_TITLES = {
   settings: 'הגדרות – עם חיפוש בכל האפשרויות'
 }
 const keyLabel = k => String(k).replace('Mod', 'Ctrl').replace(/-/g, '+')
+
+/** כמו ב־Word: ליד הביטול חץ שפותח את רשימת הפעולות האחרונות @param {HTMLElement} button */
+function withUndoList(button) {
+  const more = el(
+    'button',
+    {
+      type: 'button',
+      class: 'tb-btn qa-more',
+      title: 'ביטול כמה פעולות יחד',
+      'aria-label': 'ביטול כמה פעולות יחד',
+      'aria-haspopup': 'menu',
+      onmousedown: e => e.preventDefault(),
+      onclick: () => undoMenu(more)
+    },
+    '▾'
+  )
+  return el('span', { class: 'qa-split' }, button, more)
+}
 
 export class TitleBar {
   constructor() {
@@ -147,7 +166,7 @@ export class TitleBar {
             : cmdIcon(c) || (lab.name || c.name).slice(0, 2) // סמל אישי
         // HTML רק לסמל SVG שלנו; סמל או שם אישיים – תמיד כטקסט
         const isHtml = lab.icon ? isLibIcon(lab.icon) : !!cmdIcon(c) && /^</.test(ic)
-        return el(
+        const button = el(
           'button',
           {
             class: 'tb-btn qa-cmd',
@@ -173,6 +192,7 @@ export class TitleBar {
           },
           ...(isHtml ? [] : [ic])
         )
+        return known && id === 'undo' ? withUndoList(button) : button
       })
     )
   }

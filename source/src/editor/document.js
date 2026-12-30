@@ -17,6 +17,7 @@ import { schema } from '../doc/schema.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
 import { MetadataStep } from './metastep.js'
+import { undoNames } from './undolist.js'
 import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
 import { NoteView } from './notes.js'
@@ -62,6 +63,7 @@ export class DocumentEditor {
       keymap(editingKeys()),
       keymap(baseKeymap),
       history({ depth: 500, newGroupDelay: 600 }),
+      undoNames, // אחרי history: קורא ממנה כמה צעדים יש
       dropCursor({ color: '#b8862f' }),
       gapCursor(),
       tableEditing(),

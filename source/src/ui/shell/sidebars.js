@@ -20,6 +20,7 @@ const orphans = () => (docState.view && orphanKey.getState(docState.view.state)?
 const DOCUMENT_PANES = [
   ['find', 'חיפוש והחלפה', 'search'],
   ['struct', 'מבנה', 'text_bullet_list_rtl'],
+  ['thumbs', 'תמונות העמודים', 'document_multiple'],
   ['notes', 'ביאורים', 'note'],
   ['styles', 'סגנונות', 'paint_brush'],
   ['properties', 'מאפיינים', 'options'],

@@ -88,9 +88,7 @@ const env = {
     o.type = r.headers.get('content-type')
     o.isPdf = txt.startsWith('%PDF')
     o.pdfPages = (txt.match(/\/Type\s*\/Page[^s]/g) || []).length
-    o.bookPages = +([...document.querySelectorAll('.status span')]
-      .map(x => x.textContent.match(/^(\d+) (?:עמודים|עמודי עימוד|דפי כתיבה)$/))
-      .find(Boolean) || [])[1]
+    o.bookPages = +(document.querySelector('.status .st-pages').textContent.match(/(\d+)(?: עמודים)?$/) || [])[1]
     o.samePages = o.pdfPages > 0 && o.pdfPages === o.bookPages
     await w(1500)
     o.notBlocked = !blocked.some(d => /frame|object/.test(d))

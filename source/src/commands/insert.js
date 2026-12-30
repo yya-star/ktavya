@@ -7,6 +7,7 @@ import { editorHooks } from '../ctx/editor.js'
 import { gotoNote, closeNote } from '../editor/notes.js'
 import { newId } from '../util.js'
 import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
+import { shiftPicked } from './headingtree.js'
 import { V, def } from './registry.js'
 import { insertBlock, insertBreak } from './breaks.js'
 import { stillSelected } from './transaction.js'
@@ -484,12 +485,20 @@ const markerView = () => {
   const v = docState.activeView?.() || docState.view
   return markerAtCursor(v.state) == null && markerAtCursor(docState.view.state) != null ? docState.view : v
 }
-def('marker_fwd', 'הזזת הציון מילה קדימה (עם הביאור)', 'הערות', () => moveMarkerBy(markerView(), 1), {
+// בכותרת, כשהסמן לא על ציון, אותם מקשים משנים את רמת הכותרת, כמו ב־Word. החץ לכיוון תחילת השורה מעלה רמה
+const moveMarker = dir => {
+  const view = markerView(),
+    { $head } = view.state.selection,
+    ltr = $head.parent.attrs.dir === 'ltr'
+  if (markerAtCursor(view.state) == null && shiftPicked(dir > 0 === !ltr ? 1 : -1)) return true
+  return moveMarkerBy(view, dir)
+}
+def('marker_fwd', 'הזזת הציון מילה קדימה (עם הביאור)', 'הערות', () => moveMarker(1), {
   key: 'Alt-Shift-ArrowLeft',
   icon: '⇠¹',
   desc: 'הסמן צמוד לציון; תוכן הביאור עובר איתו. אפשר גם לגרור את הציון בעכבר'
 })
-def('marker_back', 'הזזת הציון מילה אחורה (עם הביאור)', 'הערות', () => moveMarkerBy(markerView(), -1), {
+def('marker_back', 'הזזת הציון מילה אחורה (עם הביאור)', 'הערות', () => moveMarker(-1), {
   key: 'Alt-Shift-ArrowRight',
   icon: '¹⇢'
 })

@@ -646,8 +646,6 @@ export const DIRECT_PARA_KEYS = [
 ]
 export function setStyle(styleId) {
   remember(() => setStyle(styleId))
-  // במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
-  if (docState.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
   const v = docState.view
   const { state } = v
   const tr = state.tr
@@ -658,20 +656,21 @@ export function setStyle(styleId) {
 }
 /** פסקה אחת מקבלת סגנון פסקה או כותרת */
 export function styleBlock(tr, node, pos, styleId) {
+  const { type, attrs } = styledBlock(node, styleId)
+  tr.setNodeMarkup(pos, type, attrs)
+}
+/** הפסקה או הכותרת אחרי החלת סגנון @param {import('prosemirror-model').Node} node @param {string} styleId */
+export function styledBlock(node, styleId) {
+  // במסמך Word, "כותרת N" = סגנון הכותרת של המסמך (כמו ב־Word), כדי שיישמר נכון בקובץ
+  if (docState.meta?.word && /^h[1-4]$/.test(styleId)) styleId = wordHeadingStyle(+styleId[1]) || styleId
   if (/^h[1-4]$/.test(styleId)) {
-    const level = +styleId[1]
-    tr.setNodeMarkup(pos, schema.nodes.heading, {
-      ...pickAttrs(node.attrs, schema.nodes.heading),
-      level,
-      style: null,
-      deco: null
-    })
-  } else {
-    // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
-    const a = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
-    if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in a) a[k] = null
-    tr.setNodeMarkup(pos, schema.nodes.paragraph, a)
+    const attrs = { ...pickAttrs(node.attrs, schema.nodes.heading), level: +styleId[1], style: null, deco: null }
+    return { type: schema.nodes.heading, attrs }
   }
+  // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
+  const attrs = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
+  if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in attrs) attrs[k] = null
+  return { type: schema.nodes.paragraph, attrs }
 }
 function pickAttrs(attrs, type) {
   const out = {}

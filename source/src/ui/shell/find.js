@@ -9,7 +9,9 @@ import { openNoteById, closeNote, openNoteViews } from '../../editor/notes.js'
 import { store, parseFile } from '../../io/storage.js'
 import { FIND_SPECIALS, REPLACE_SPECIALS, hasReplaceSpecial, replaceSpecial, selectHits } from './findspecial.js'
 import { sideBarsOn } from './visual-flags.js'
-import { emptyFormat, fmtActive, applyFormat, formatChoices } from './findformat.js'
+import { emptyFormat, fmtActive, applyFormat } from './findformat.js'
+import { formatRow } from './findformatrow.js'
+import { FIND_WILD, REPLACE_WILD, fillGroups } from './findwild.js'
 
 import { search } from './findMatches.js'
 export { search }
@@ -55,6 +57,13 @@ const RESULT_ROW = (h, extra = {}) =>
     h.post
   )
 
+const specialOptions = list => [
+  el('option', { value: '' }, 'מיוחד ▾'),
+  ...list.map(([group, items]) =>
+    el('optgroup', { label: group }, ...items.map(([k, v]) => el('option', { value: k }, v + ' ' + k)))
+  )
+]
+
 export class FindBar {
   /** @param {HTMLElement} pane אזור הכתיבה
    * @param {ReturnType<typeof import('./outline.js').createOutline>} [side] החלונית הימנית */
@@ -66,8 +75,9 @@ export class FindBar {
     // עיצוב לחיפוש ולהחלפה (שורת "עיצוב ▾"); o.fmt מצביע על עיצוב החיפוש
     this.fmt = emptyFormat()
     this.o.fmt = this.fmt.find
-    // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
+    // היקף החיפוש: החיבור הנוכחי, הקטע שסומן בו, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
     this.scope = 'doc'
+    this.range = null // הקטע שסומן: { tab, from, to } בחיבור
     this.hits = []
     this.cur = -1
     this.searchedDoc = null
@@ -80,7 +90,10 @@ export class FindBar {
       if (this.box.classList.contains('open')) this.ensureCurrent()
     }, 150)
     this.q.addEventListener('input', this.refresh)
-    events.on('doc', this.refresh)
+    events.on('doc', tr => {
+      this.mapRange(tr)
+      this.refresh()
+    })
     events.on('tab', this.refresh)
     for (const name of ['view-changed', 'ribbon']) events.on(name, () => this.follow())
     this.q.addEventListener('keydown', e => {
@@ -105,20 +118,18 @@ export class FindBar {
     const r = (this.r = el('input', { type: 'text', dir: 'auto', placeholder: 'החלפה ב…' }))
     this.count = el('span', { class: 'fcount', role: 'status' })
     this.res = el('div', { class: 'fres' })
-    const scopeSel = el(
+    const scopeSel = (this.scopeSel = el(
       'select',
       {
         class: 'rsel',
         title: 'היקף החיפוש',
-        onchange: e => {
-          this.scope = e.target.value
-          this.doSearch()
-        }
+        onchange: () => this.setScope(scopeSel.value)
       },
       el('option', { value: 'doc' }, 'בחיבור הנוכחי'),
+      el('option', { value: 'sel' }, 'בקטע המסומן'),
       el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'),
       el('option', { value: 'all' }, 'גם בטיוטות השמורות במחשב')
-    )
+    ))
     const opt = (k, label) =>
       el(
         'label',
@@ -128,6 +139,7 @@ export class FindBar {
           checked: o[k] || null,
           onchange: e => {
             o[k] = e.target.checked
+            if (k === 'regex') this.showSpecials()
             this.doSearch()
           }
         }),
@@ -138,10 +150,7 @@ export class FindBar {
       const s = el(
         'select',
         { class: 'rsel', title: 'סימנים מיוחדים', 'aria-label': 'סימנים מיוחדים' },
-        el('option', { value: '' }, 'מיוחד ▾'),
-        ...list.map(([group, items]) =>
-          el('optgroup', { label: group }, ...items.map(([k, v]) => el('option', { value: k }, v + ' ' + k)))
-        )
+        ...specialOptions(list)
       )
       s.onchange = () => {
         const k = s.value
@@ -168,7 +177,7 @@ export class FindBar {
       { class: 'fr frow' },
       el('label', { class: 'flab', for: rId }, 'החלפה ב:'),
       r,
-      specials(r, REPLACE_SPECIALS),
+      (this.specialR = specials(r, REPLACE_SPECIALS)),
       el(
         'span',
         { class: 'fbtns' },
@@ -236,7 +245,7 @@ export class FindBar {
           { class: 'fr frow' },
           el('label', { class: 'flab', for: qId }, 'חיפוש:'),
           q,
-          specials(q, FIND_SPECIALS),
+          (this.specialQ = specials(q, FIND_SPECIALS)),
           el(
             'span',
             { class: 'fbtns' },
@@ -294,6 +303,44 @@ export class FindBar {
     this.box.classList.toggle('with-options', show)
     this.moreBtn.setAttribute('aria-expanded', String(show))
     this.moreBtn.textContent = show ? 'אפשרויות ▴' : 'אפשרויות ▾'
+  }
+
+  // בביטוי רגולרי הרשימה "מיוחד" מציגה את הסימנים שלו
+  showSpecials() {
+    const wild = this.o.regex
+    this.specialQ.replaceChildren(...specialOptions(wild ? FIND_WILD : FIND_SPECIALS))
+    this.specialR.replaceChildren(...specialOptions(wild ? REPLACE_WILD : REPLACE_SPECIALS))
+  }
+
+  // ---------- חיפוש בקטע המסומן ----------
+  setScope(scope) {
+    if (scope === 'sel') {
+      this.range = this.selectedRange() || this.range
+      if (this.range?.tab !== docState.tab) {
+        services.toast('סמנו קודם את הקטע בחיבור, ואז בחרו "בקטע המסומן"')
+        scope = this.scopeSel.value = 'doc'
+      }
+    }
+    this.scope = scope
+    this.doSearch()
+  }
+  // הבחירה שבחיבור, גם כשהיא בתוך ביאור פתוח
+  selectedRange() {
+    const inner = docState.activeInner?.innerView?.state.selection,
+      sel = inner && !inner.empty ? inner : docState.view.state.selection
+    if (sel.empty) return null
+    const base = sel === inner ? FindBar.rootOffset(docState.activeInner) + 1 : 0
+    return { tab: docState.tab, from: base + sel.from, to: base + sel.to }
+  }
+  mapRange(tr) {
+    if (!this.range || this.range.tab !== docState.tab || !tr?.mapping) return
+    this.range.from = tr.mapping.map(this.range.from, -1)
+    this.range.to = tr.mapping.map(this.range.to, 1)
+  }
+  inRange(hits) {
+    if (this.scope !== 'sel') return hits
+    const { from, to } = this.range
+    return hits.filter(h => h.from >= from && h.to <= to)
   }
 
   ensureCurrent() {
@@ -371,10 +418,14 @@ export class FindBar {
   }
 
   // ---------- חיפוש בחיבור הנוכחי ----------
+  oneDoc() {
+    return this.scope === 'doc' || this.scope === 'sel'
+  }
   doSearch() {
     const q = this.q
     this.multiToken++
-    if (this.scope !== 'doc') {
+    if (this.scope === 'sel' && this.range?.tab !== docState.tab) this.scope = this.scopeSel.value = 'doc'
+    if (!this.oneDoc()) {
       this.remember()
       this.hits = []
       this.cur = -1
@@ -402,7 +453,7 @@ export class FindBar {
       }
     }
     q.setAttribute('aria-invalid', String(this.invalidPattern))
-    const hits = (this.hits = this.invalidPattern ? [] : search(this.searchedDoc, q.value, this.o))
+    const hits = (this.hits = this.invalidPattern ? [] : this.inRange(search(this.searchedDoc, q.value, this.o)))
     this.cur = hits.length
       ? Math.max(
           0,
@@ -485,7 +536,7 @@ export class FindBar {
   }
 
   step(d) {
-    if (this.scope !== 'doc') {
+    if (!this.oneDoc()) {
       const hits = (this.hits = search(docState.view.state.doc, this.q.value, this.o))
       if (!hits.length) return
       this.cur = (Math.max(this.cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length
@@ -539,6 +590,7 @@ export class FindBar {
   replaced(tr, h, rv) {
     const rf = fmtActive(this.fmt.repl) ? this.fmt.repl : null
     if (rf && !rv) return applyFormat(tr, h.from, h.to, rf)
+    if (h.groups) rv = fillGroups(rv, h.groups)
     const m0 = tr.mapping.maps.length
     if (hasReplaceSpecial(rv)) replaceSpecial(tr, h.from, h.to, rv)
     else if (rv) tr.insertText(rv, h.from, h.to)
@@ -550,63 +602,13 @@ export class FindBar {
     return tr
   }
 
-  // שורת "עיצוב ▾": מה לחפש ובמה להחליף. הרשימות נבנות מחדש בכל פתיחה (סגנונות החיבור הנוכחי)
+  // שורת "עיצוב ▾" (findformatrow.js)
   formatRow() {
-    const { paras, heads, chars } = formatChoices(docState.meta)
-    const pick = (side, key, label, opts) => {
-      const s = el(
-        'select',
-        { class: 'rsel', 'aria-label': label, title: label },
-        ...opts.map(([k, v]) => el('option', { value: k, selected: this.fmt[side][key] === k ? true : null }, v))
-      )
-      s.onchange = () => {
-        this.fmt[side][key] = s.value
-        this.markFormat()
-        if (side === 'find') this.doSearch()
-      }
-      return s
+    const changed = side => {
+      this.markFormat()
+      if (side === 'find') this.doSearch()
     }
-    const yesNo = (side, key, label, yes, no) =>
-      pick(side, key, label + (side === 'find' ? ' לחיפוש' : ' להחלפה'), [
-        ['', label + ': לא משנה'],
-        [side === 'find' ? 'yes' : 'add', yes],
-        [side === 'find' ? 'no' : 'remove', no]
-      ])
-    this.fmtRow.replaceChildren(
-      el(
-        'div',
-        { class: 'fr' },
-        el('span', { class: 'flab' }, 'חיפוש בעיצוב:'),
-        pick('find', 'para', 'סגנון פסקה לחיפוש', [['', 'כל סגנון פסקה'], ...paras, ...heads]),
-        pick('find', 'char', 'סגנון תו לחיפוש', [['', 'כל סגנון תו'], ['none', 'בלי סגנון תו'], ...chars]),
-        yesNo('find', 'bold', 'מודגש', 'מודגש', 'לא מודגש'),
-        yesNo('find', 'italic', 'נטוי', 'נטוי', 'לא נטוי')
-      ),
-      el(
-        'div',
-        { class: 'fr' },
-        el('span', { class: 'flab' }, 'החלפה בעיצוב:'),
-        pick('repl', 'para', 'סגנון פסקה להחלפה', [['', 'סגנון הפסקה – בלי שינוי'], ...paras]),
-        pick('repl', 'char', 'סגנון תו להחלפה', [['', 'סגנון התו – בלי שינוי'], ['none', 'הסרת סגנון התו'], ...chars]),
-        yesNo('repl', 'bold', 'מודגש', 'הוספת הדגשה', 'הסרת הדגשה'),
-        yesNo('repl', 'italic', 'נטוי', 'הוספת נטוי', 'הסרת נטוי'),
-        el(
-          'button',
-          {
-            class: 'btn sm',
-            onclick: () => {
-              Object.assign(this.fmt.find, emptyFormat().find)
-              Object.assign(this.fmt.repl, emptyFormat().repl)
-              this.formatRow()
-              this.markFormat()
-              this.doSearch()
-            }
-          },
-          'בלי עיצוב'
-        )
-      ),
-      el('div', { class: 'hint' }, 'בלי טקסט לחיפוש – נמצא כל הטקסט בעיצוב. שדה החלפה ריק עם עיצוב – רק העיצוב משתנה.')
-    )
+    this.fmtRow.replaceChildren(...formatRow(this.fmt, changed, () => this.formatRow()))
   }
 
   markFormat() {
@@ -616,7 +618,7 @@ export class FindBar {
 
   // בחירת כל התוצאות (או הפסקאות שלהן) – עיצוב שיבחר המשתמש חל על כולן
   selectAll(paragraphs) {
-    if (this.scope !== 'doc') {
+    if (!this.oneDoc()) {
       services.toast('בחירת התוצאות – רק בחיבור הנוכחי')
       return
     }

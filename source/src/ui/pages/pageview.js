@@ -347,7 +347,7 @@ export function createPageView(pane) {
   }
   // fit – הזום עוקב אחרי רוחב החלונית (גם כשמגדילים או מקטינים אותה); הגדלה או הקטנה ידנית מבטלות את המעקב
   function setZoom(z, fit = false) {
-    const next = Math.max(0.1, Math.min(2.5, Math.round(z * 100) / 100))
+    const next = Math.max(0.1, Math.min(5, Math.round(z * 100) / 100))
     if (next !== state.zoom) events.emit('preview-zoom', next)
     state.zoom = next
     zoomV.textContent = Math.round(state.zoom * 100) + '%'

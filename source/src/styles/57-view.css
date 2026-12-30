@@ -1,0 +1,396 @@
+/* תצוגה: שורת המצב החיה, חלונות הזום, "מעבר אל" וספירת המילים, ומצב קריאה (ui/view, ui/shell/statuslive.js) */
+.status .st-pages,
+.status .st-words,
+.status .st-lang {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.status :is(.st-pages, .st-words, .st-lang):hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.status :is(.st-pages, .st-words, .st-lang):empty {
+  display: none;
+}
+.status :is(.st-printed, .st-place) {
+  white-space: nowrap;
+}
+.status .st-slider {
+  width: 96px;
+  height: 14px;
+  margin: 0 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+@media (max-width: 1150px) {
+  .status .st-slider,
+  .status .st-lang {
+    display: none;
+  }
+}
+
+.zd-cols {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 14px;
+}
+.zd fieldset,
+.gt fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0;
+  padding: 6px 12px 10px;
+}
+.zd-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+}
+.zd-row select {
+  flex: 1;
+  min-width: 0;
+}
+.zd-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.zd-pct input {
+  width: 66px;
+}
+
+/* המסמך שמאחורי "מעבר אל" נשאר גלוי, והחלון בפינה */
+.dlg-back.gt-back {
+  background: none;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 190px 0 0 56px;
+}
+body .dlg.gt-dlg {
+  width: min(460px, 94vw);
+}
+.gt {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+}
+.gt-kinds {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--field, var(--paper));
+  color: inherit;
+  font: inherit;
+}
+.gt-kinds option {
+  padding: 3px 8px;
+}
+.gt-label {
+  display: block;
+  margin-bottom: 5px;
+}
+.gt-field {
+  display: grid;
+  gap: 6px;
+}
+.gt-field :is(input, select) {
+  width: 100%;
+}
+.gt-status {
+  font-weight: 600;
+}
+
+.wc-tbl {
+  width: 100%;
+}
+.wc-tbl td:not(:first-child),
+.wc-notes td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+}
+.wc-notes {
+  margin-top: 12px;
+}
+.wc-notes details {
+  margin-top: 8px;
+}
+.wc-notes summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+/* מצב קריאה */
+body.reading > :is(.titlebar, .ribbon-tabs, .ribbon, .docbar, .status, .note-strip),
+body.reading .main > :is(.outline, .side-bar, .side-handle, .side-resizer, .pane-resizer, .plugin-dock),
+body.reading :is(.pages-head, .proof-tools, .pages-foot, .page-num-tag, .ruler, .vruler, .pw-ghost) {
+  display: none !important;
+}
+body.reading .main > :is(.editor-pane, .pages-pane) {
+  overflow: hidden;
+  cursor: default;
+}
+body.reading .main > :is(.editor-pane, .pages-pane) * {
+  cursor: default;
+  user-select: none;
+}
+.read-bar {
+  position: fixed;
+  z-index: 50;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 96vw;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+.read-bar:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.read-title {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.read-page {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.reading .pages-wrap :is(.page, .pl-shell) {
+  scroll-margin-top: 12px;
+}
+body.reading .page.flash {
+  animation: none;
+  outline: none;
+  box-shadow: none;
+}
+
+/* חלונית המבנה: קיפול, גרירה ותמונות העמודים (ui/shell/outline) */
+.outline .ol-body {
+  position: relative;
+}
+.outline .ol-row {
+  position: relative;
+}
+.outline .ol-row > .ol-item {
+  padding-inline-start: 20px;
+}
+.outline .ol-row > .ol-item.l2 {
+  padding-inline-start: 34px;
+}
+.outline .ol-row > .ol-item.l3 {
+  padding-inline-start: 48px;
+}
+.outline .ol-row > .ol-item.l4 {
+  padding-inline-start: 62px;
+}
+.outline .ol-fold {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 2px;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.outline .ol-fold.l2 {
+  inset-inline-start: 14px;
+}
+.outline .ol-fold.l3 {
+  inset-inline-start: 28px;
+}
+.outline .ol-fold:hover {
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+.outline .ol-item.dragging {
+  opacity: 0.45;
+}
+.ol-drop {
+  position: absolute;
+  inset-inline: 6px;
+  height: 0;
+  border-top: 2px solid var(--acc);
+  pointer-events: none;
+}
+.outline .ol-tools .ol-search {
+  width: auto;
+  flex: 1 1 90px;
+}
+.outline .ol-levels {
+  flex: none;
+}
+.ol-pages {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.ol-pages-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 6px 24px;
+}
+.ol-pages-list .pl-shell {
+  position: relative;
+  margin-bottom: 16px;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+.ol-pages-list .pl-shell .standard-sheet {
+  pointer-events: none;
+}
+.ol-pages-list .pl-shell .page-num-tag {
+  inset: auto 0 -17px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ol-pages-list .pl-shell.cur {
+  outline: 2px solid var(--acc);
+}
+.ol-pages-list .pl-shell.cur .page-num-tag {
+  color: var(--acc);
+  font-weight: 700;
+}
+
+/* חיפוש לפי עיצוב (ui/shell/findformatrow.js) */
+.findbar .ffmt .ffsize {
+  width: 62px;
+}
+.findbar .ffcolor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ffswatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+/* רמזי מקשים (ui/view/keytips.js) */
+.keytips span {
+  position: fixed;
+  z-index: 60;
+  transform: translateX(-50%);
+  min-width: 18px;
+  padding: 1px 4px;
+  border: 1px solid #9a9a9a;
+  border-radius: 3px;
+  background: #fffbe6;
+  color: #222;
+  font: 700 12px/16px var(--ui-font);
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.keytips span[hidden] {
+  display: none;
+}
+
+/* רשימת הביטולים */
+.qa-split {
+  display: inline-flex;
+  align-items: center;
+}
+.titlebar .qa-split > .qa-more {
+  min-width: 14px;
+  width: 14px;
+  padding: 0;
+  font-size: 10px;
+}
+.menu:has(.undo-row) {
+  max-height: 60vh;
+  overflow: auto;
+}
+.menu .undo-row:has(~ .undo-row:hover),
+.menu .undo-row:has(~ .undo-row:focus) {
+  background: var(--acc-soft);
+}
+
+/* הסרגל האנכי (ui/pages/sideruler.js) */
+.vruler {
+  position: absolute;
+  z-index: 6;
+  width: 17px;
+  overflow: hidden;
+  background: var(--bg, #f1ece3);
+  border-inline-end: 1px solid var(--line, #d6cfc2);
+  user-select: none;
+}
+.vruler[hidden],
+.vruler-guide[hidden],
+.vruler-tip[hidden] {
+  display: none;
+}
+.vruler-page,
+.vruler-text {
+  position: absolute;
+  inset-inline: 3px;
+  background: #ddd6c9;
+}
+.vruler-text {
+  background: #fff;
+}
+.vruler-tick {
+  position: absolute;
+  right: 5px;
+  width: 6px;
+  height: 1px;
+  background: #8a8174;
+}
+.vruler-tick.half {
+  right: 7px;
+  width: 3px;
+}
+.vruler-tick:not(:empty) {
+  right: 0;
+  width: 100%;
+  height: 0;
+  color: #6d6457;
+  font: 9px/0 var(--ui-font);
+  text-align: center;
+}
+.vruler-h {
+  position: absolute;
+  inset-inline: 0;
+  height: 7px;
+  margin-top: -3px;
+  cursor: ns-resize;
+}
+.vruler-guide {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  border-top: 1px dotted #555;
+  pointer-events: none;
+}
+.vruler-tip {
+  z-index: 7;
+  transform: translate(-22px, -50%);
+}

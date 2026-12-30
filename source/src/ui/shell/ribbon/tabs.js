@@ -745,7 +745,14 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 1,
         name: 'מצב',
-        items: ['view_write:big', 'view_split:big', 'view_onpage:big', 'view_pages:big', 'view_notes:big']
+        items: [
+          'view_write:big',
+          'view_split:big',
+          'view_onpage:big',
+          'view_pages:big',
+          'read_mode:big',
+          'view_notes:big'
+        ]
       },
       {
         id: 'v_writelayout',
@@ -760,11 +767,12 @@ export const RIBBON = [
         name: 'חלוניות',
         items: [
           'outline:big',
-          'selection_properties:big',
-          'styles_pane:big',
-          'view_ruler:big',
-          'view_grid:big',
-          'focus_mode:big'
+          'selection_properties:lbl',
+          'styles_pane:lbl',
+          'view_ruler:lbl',
+          'view_grid:lbl',
+          'focus_mode:lbl',
+          'full_screen:lbl'
         ]
       },
       {
@@ -772,13 +780,21 @@ export const RIBBON = [
         displayOrder: 5,
         compactPriority: 3,
         name: 'זום',
-        items: ['zoom_out', 'zoom_in', 'zoom_fit']
+        items: [
+          'zoom_dialog:big',
+          'zoom_100:big',
+          'zoom_page:lbl',
+          'zoom_many:lbl',
+          'zoom_width:lbl',
+          M('עוד', '', ['zoom_text', 'zoom_fit', '-', 'zoom_in', 'zoom_out'], false)
+        ]
       },
       {
         id: 'v_navigation',
         displayOrder: 4,
         name: 'ניווט ופריסת תצוגה',
         items: [
+          'goto_page:lbl',
           {
             ...M(
               'עמודים',
@@ -786,18 +802,29 @@ export const RIBBON = [
               [
                 'page_prev',
                 'page_next',
-                'goto_page',
                 'nav_back',
                 '-',
                 'page_smaller',
                 'page_larger',
                 'fit_pages',
                 'spread',
-                'sync_page'
+                'sync_page',
+                '-',
+                'next_pane'
               ],
-              true
+              false
             ),
+            named: true,
             mid: 'v_zoom/עמודים'
+          },
+          {
+            ...M(
+              'סידור פרקים',
+              '',
+              ['heading_promote', 'heading_demote', '-', 'section_up', 'section_down', 'section_select'],
+              false
+            ),
+            named: true
           }
         ]
       },

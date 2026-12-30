@@ -27,6 +27,9 @@ import { FootnoteArea } from './ui/notes/footarea.js'
 import { PageWrite } from './ui/pages/pagewrite.js'
 import { watchAutoAlign } from './ui/pages/colalign.js'
 import { Ruler } from './ui/pages/ruler.js'
+import { gotoDialog, readyPages } from './ui/view/gotodlg.js'
+import { installKeyTips } from './ui/view/keytips.js'
+import { manyPages } from './ui/view/zoomfit.js'
 import { buildRibbon } from './ui/shell/ribbon.js'
 import { installFontPicker } from './ui/fontpicker.js'
 import { WordBar } from './ui/shell/wordbar.js'
@@ -54,7 +57,7 @@ import {
   wordCount,
   helpDialog
 } from './ui/dialogs.js'
-import { toast, promptDlg } from './ui/dom.js'
+import { toast } from './ui/dom.js'
 import { openExamples } from './doc/examples.js'
 import { backup, restore, compare } from './io/archive.js'
 import { moveNote, addQuery, queries } from './editor/workbench.js'
@@ -148,6 +151,7 @@ class KtavYadApp {
     step('linebox', () => installLineBox(app))
     step('typography', () => installTypography(app))
     step('marks', () => installMarks())
+    step('keytips', () => installKeyTips())
     step('narrow', () => narrowStart()) // חלון צר: ברירת מחדל לפתיחה (ui/shell/narrow.js)
     step('layout', () => this.ws.applyLayout())
     new Startup(prevRun)
@@ -173,6 +177,7 @@ class KtavYadApp {
     this.status = new StatusBar({
       setView: v => this.ws.setView(v),
       zoom: d => this.ws.zoom(d),
+      zoomTo: z => this.ws.zoomTo(z),
       toggleSide: () => this.ws.toggleOutline(),
       writeLayout: mode => this.ws.setWriteLayout(mode, { ask: true })
     })
@@ -228,12 +233,6 @@ class KtavYadApp {
     const { ws, pv, outline, find } = this
     const setView = v => ws.setView(v),
       applyLayout = () => ws.applyLayout()
-    const toSplit = () => {
-      if (app.prefs.view === 'write' && !printLayoutOn()) setView('split')
-    }
-    // בפריסת הדפסה מעבר לעמוד הוא בדפי הכתיבה
-    const goPage = i => (printLayoutOn() ? app.pageWrite?.gotoPage(i) : pv.gotoPage(i))
-    const curPage = () => (printLayoutOn() ? (app.pageWrite?.currentPage() ?? 0) : pv.currentPage())
     app.ui = {
       layoutTrial,
       bookmarks,
@@ -270,6 +269,9 @@ class KtavYadApp {
       onPage: on => ws.setOnPage(on),
       setView,
       zoom: d => ws.zoom(d),
+      zoomTo: z => ws.zoomTo(z),
+      zoomFit: mode => ws.zoomFit(mode),
+      manyPages: (cols, rows) => manyPages(ws, cols, rows),
       applyLayout,
       focusMode: () => document.body.classList.toggle('focus'),
       wordCount,
@@ -285,17 +287,11 @@ class KtavYadApp {
         applyLayout()
         outline.render()
       },
-      pageStep: d => {
-        toSplit()
-        goPage(Math.max(0, curPage() + d))
+      pageStep: async d => {
+        const now = await readyPages()
+        now?.goto(Math.max(0, Math.min(now.count - 1, (d > 0 ? now.last() : now.visible()) + d)))
       },
-      gotoPage: async () => {
-        const n = await promptDlg('קפיצה לעמוד', 'מספר עמוד (ספרות):', '')
-        if (n && +n > 0) {
-          toSplit()
-          setTimeout(() => goPage(+n - 1), 300)
-        }
-      },
+      gotoPage: gotoDialog,
       headingGallery: () => {
         app.prefs.ribbonTab = 'headings'
         app.savePrefs()

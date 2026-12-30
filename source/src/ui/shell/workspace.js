@@ -11,8 +11,8 @@ import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { SideBars } from './sidebars.js'
 import { PluginDock } from './plugindock.js'
 import { confirmHugePages, hasColumns, isHugeDoc } from '../../io/fileops/tabs.js'
-
-const clampZoom = z => Math.max(0.5, Math.min(2.5, z))
+import { clampZoom } from '../view/zoomscale.js'
+import { fitBook, fitWriting, followsWindow, writingFit } from '../view/zoomfit.js'
 
 export class Workspace {
   constructor() {
@@ -180,7 +180,8 @@ export class Workspace {
       const p = userPrefs.prefs
       let zoom = p.zoom || 1
       const width = this.editorPane.clientWidth
-      if (
+      if (p.zoomFit && docState.meta && docState.view && followsWindow()) zoom = writingFit(this, p.zoomFit) || zoom
+      else if (
         (this.el.classList.contains('split')
           ? p.fitWriting !== false
           : p.view === 'write' && p.fitSinglePage !== false && zoom === 1) &&
@@ -349,7 +350,6 @@ export class Workspace {
     const word = !!docState.meta?.word,
       leaf = !!docState.meta?.leaflet
     // חיבור בפריסת הדפסה – דפי הכתיבה הם העמודים. חלונית העימוד בכל זאת נפתחת (בחירת עימוד אחר)
-    const pl = printLayoutOn()
     const v = word || leaf ? 'write' : userPrefs.prefs.view
     // בעלון חלון העלון מחליף את חלון הכתיבה ואת חלונית העמודים
     this.editorPane.classList.toggle('hidden', leaf || v === 'pages' || v === 'notes')
@@ -375,8 +375,7 @@ export class Workspace {
       view: onpage ? 'onpage' : v,
       zoom: v === 'pages' ? this.pv.state.zoom : zoom,
       outline,
-      writeLayout: word ? 'pages' : userPrefs.prefs.writeLayout,
-      printLayout: pl
+      writeLayout: word ? 'pages' : userPrefs.prefs.writeLayout
     })
     if (v !== 'split' || !userPrefs.prefs.fitWriting) this.paper.style.zoom = zoom
     this.queueWritingFit()
@@ -475,9 +474,32 @@ export class Workspace {
     // הגדלה בתצוגת כתיבה לא מבטלת את ההתאמה בפיצול
     if (d === 0 || userPrefs.prefs.view === 'split') userPrefs.prefs.fitWriting = d === 0
     if (userPrefs.prefs.view === 'write') userPrefs.prefs.fitSinglePage = d === 0
-    userPrefs.prefs.zoom = d === 0 ? 1 : clampZoom(Math.round((current + d * 0.1) * 100) / 100)
+    userPrefs.prefs.zoomFit = ''
+    this.setWritingZoom(d === 0 ? 1 : clampZoom(current + d * 0.1))
+  }
+
+  /** @param {number} z */
+  setWritingZoom(z) {
+    userPrefs.prefs.zoom = z
     userPrefs.savePrefs()
     this.applyLayout()
+  }
+
+  /** זום מדויק (חלון הזום, המחוון, 100%), במה שעל המסך: עימוד הספר או חלון הכתיבה @param {number} z */
+  zoomTo(z) {
+    const p = userPrefs.prefs
+    if (docState.meta?.leaflet) return services.leaflet.setZoom(z)
+    if (p.view === 'pages') return this.pv.setZoom(z)
+    p.zoomFit = ''
+    p.fitWriting = p.fitSinglePage = false
+    this.setWritingZoom(clampZoom(z))
+  }
+
+  /** @param {'width' | 'text' | 'page'} mode */
+  zoomFit(mode) {
+    if (docState.meta?.leaflet) return services.leaflet.fitWidth()
+    if (userPrefs.prefs.view === 'pages') return fitBook(this, mode)
+    fitWriting(this, mode)
   }
 
   // צביטה בשתי אצבעות על משטח המגע (וגם Ctrl+גלגלת) מגדילה רק את המסמך שמתחת לסמן, לא את כל התוכנה.
@@ -497,9 +519,8 @@ export class Workspace {
         const current = Number(this.paper.style.zoom) || userPrefs.prefs.zoom
         if (userPrefs.prefs.view === 'split') userPrefs.prefs.fitWriting = false
         if (userPrefs.prefs.view === 'write') userPrefs.prefs.fitSinglePage = false
-        userPrefs.prefs.zoom = clampZoom(Math.round(current * factor * 100) / 100)
-        userPrefs.savePrefs()
-        this.applyLayout()
+        userPrefs.prefs.zoomFit = ''
+        this.setWritingZoom(clampZoom(current * factor))
       }
     })
   }

@@ -1,0 +1,116 @@
+{
+ "pages": true,
+ "first": true,
+ "last": true,
+ "scrolled": true,
+ "words": "7",
+ "count": [
+  [
+   "עמודים",
+   "1"
+  ],
+  [
+   "מילים",
+   "7"
+  ],
+  [
+   "תווים (בלי רווחים)",
+   "31"
+  ],
+  [
+   "תווים (עם רווחים)",
+   "36"
+  ],
+  [
+   "פסקאות",
+   "2"
+  ],
+  [
+   "שורות בגוף",
+   "1"
+  ]
+ ],
+ "countBody": [
+  [
+   "מילים",
+   "3"
+  ],
+  [
+   "תווים (בלי רווחים)",
+   "15"
+  ],
+  [
+   "תווים (עם רווחים)",
+   "17"
+  ],
+  [
+   "פסקאות",
+   "1"
+  ]
+ ],
+ "key": "word_count",
+ "lang": [
+  "עברית",
+  2
+ ],
+ "place": "פסקה 4, שורה 1, עמודה 6",
+ "hidden": [
+  0,
+  0
+ ],
+ "back": 1,
+ "width": true,
+ "wider": true,
+ "follows": true,
+ "page": true,
+ "full": [
+  1,
+  "",
+  "100%"
+ ],
+ "slider": 2,
+ "freeChosen": true,
+ "free": 1.3,
+ "reset": [
+  1,
+  true
+ ],
+ "many": [
+  "pages",
+  true,
+  true
+ ],
+ "bookPage": "עמוד 1 מתוך n",
+ "go3": true,
+ "stay": "write",
+ "goRel": true,
+ "goPrinted": "עמוד 3 מתוך 7 (מודפס: כג)",
+ "none": true,
+ "section": [
+  "מקטע 2 מתוך 2",
+  true
+ ],
+ "line": "שורה 2 מתוך 198",
+ "lineAt": "מילהביאור של",
+ "note": "הערה 1 מתוך 1",
+ "heading": [
+  "כותרת 3 מתוך 4",
+  "פרק 2"
+ ],
+ "previous": "פרק 1",
+ "next": "פרק 2",
+ "table": [
+  "טבלה 1 מתוך 1",
+  "table"
+ ],
+ "bookmark": [
+  "table",
+  "סימנייה 1 מתוך 1",
+  "מילהביאור של"
+ ],
+ "image": "אין תמונות בחיבור",
+ "unchanged": true,
+ "word_count": true,
+ "zoom_dialog": true,
+ "goto_page": true
+}

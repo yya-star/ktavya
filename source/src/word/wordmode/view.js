@@ -27,6 +27,7 @@ export const WORD_OFF = new Set([
   'view_split',
   'view_notes',
   'pages_panel',
+  'zoom_many',
   'write_flow',
   'layout_settings',
   'layout_trial',

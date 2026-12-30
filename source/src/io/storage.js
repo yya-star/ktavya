@@ -400,7 +400,8 @@ export const PREF_DEFAULTS = {
   bracketNotes: null, // הבחירה האחרונה בחלון "סוגריים ← הערות": { kind, type }
   visualOffice: true, // צבעי Word בערכה הבהירה (styles/47-visual-office.css)
   visualStatus: true,
-  statusShow: [],
+  statusShow: [], // פריטים שנוספו לשורת המצב, ופריטים שהוסתרו ממנה (ui/shell/statusmore.js)
+  statusHide: [],
   visualLayoutDialogs: true,
   visualNoteDialogs: true,
   visualFileDialogs: true,
@@ -424,6 +425,7 @@ export const PREF_DEFAULTS = {
   keptDrafts: [], // טיוטות שלא נשמרו לקובץ ועוד לא נפתחו מאז – מוצגות במסך הפתיחה
   autosaveMin: 5,
   spread: false,
+  zoomFit: '', // הזום של חלון הכתיבה עוקב אחרי החלון: 'width', 'text' או 'page'; ריק – אחוז קבוע (ui/view/zoomfit.js)
   outlineTab: 'struct',
   pluginLeft: true, // חלוניות התוספים בצד שמאל, במקום העימוד (false – לשוניות בחלונית הצד)
   leftTab: 'pages', // מה מוצג בצד שמאל: 'pages' או 'plugin:<מזהה>'
@@ -464,6 +466,7 @@ export const PREF_DEFAULTS = {
   soloNotes: 'cols', // עימוד הספר: מדור יחיד בעמוד – כותרת באמצע ושני טורים ('cols') או הקודם ('wide') – הגדרות › למפתחים
   colPages: 'part', // חישוב העמודים בטורים אחרי שינוי: מהמקום שהשתנה ('part') או כל החיבור בכל שינוי ('full') – הגדרות › למפתחים
   colEstimate: 'safe', // העמודים בטורים: ההערכה עם מרווח ביטחון ('safe') או ניסיוני – כל עמוד נבדק בבלוק טורים משלו ('exact') – הגדרות › למפתחים
+  keyTips: true, // רמזי מקשים בסרגל בלחיצה על Alt לבד (ui/view/keytips.js)
   ruler: false, // הסרגל מעל הדף (תצוגה › סרגל)
   tableGridlines: true, // קווי עזר על המסך בטבלה בלי גבולות (commands/tableborders.js)
   printVia: 'browser', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
@@ -479,6 +482,7 @@ const PREF_CHECKS = {
   writeDefaults: v => isObj(v) && Object.values(v).every(m => m === 'flow' || m === 'pages'),
   noteOpen: v => ['line', 'popup', 'inline', 'paragraph', 'panel'].includes(v), // איפה הביאורים נפתחים (ui/shell/docview.js)
   zoom: num(0.2, 5),
+  zoomFit: v => ['', 'width', 'text', 'page'].includes(v),
   fitSinglePage: v => typeof v === 'boolean',
   fitWriting: v => typeof v === 'boolean',
   pageZoom: num(0.05, 5),
@@ -523,6 +527,7 @@ const PREF_CHECKS = {
   visualOffice: v => typeof v === 'boolean',
   visualStatus: v => typeof v === 'boolean',
   statusShow: v => Array.isArray(v) && v.every(k => typeof k === 'string'),
+  statusHide: v => Array.isArray(v) && v.every(k => typeof k === 'string'),
   visualLayoutDialogs: v => typeof v === 'boolean',
   visualNoteDialogs: v => typeof v === 'boolean',
   visualFileDialogs: v => typeof v === 'boolean',

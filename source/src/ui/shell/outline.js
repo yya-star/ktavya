@@ -3,16 +3,13 @@ import { modernArrangement } from './ribbon/arrangement.js'
 import { NoteList } from './notelist.js'
 import { showProperties } from './properties.js'
 // חלונית מבנה: כותרות, ביאורים, הערות יתומות
-import { el, debounce, stripNikud } from '../../util.js'
+import { el, debounce } from '../../util.js'
 import { familiarUi, sideBarsOn } from './visual-flags.js'
 import { paneHead } from './sidebars.js'
-import { tocLevel } from '../../doc/outlinelevel.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs, acceptPref } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
-import { TextSelection } from 'prosemirror-state'
-import { closeNote } from '../../editor/notes.js'
 import { orphanKey } from '../../editor/plugins.js'
 import { StylesPane } from '../styles/stylespane.js'
 import { renderComments, openComments } from './commentspane.js'
@@ -22,6 +19,8 @@ import { renderObjectList } from './objectlist.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { showPluginPane, hidePluginPanes, pluginRoot } from '../../plugins/host.js'
 import { pluginsOnLeft } from './plugindock.js'
+import { headingList } from './outline/headings.js'
+import { pageList } from './outline/pages.js'
 
 export function createOutline(pane, dockBody) {
   const tabs = el('div', { class: 'ol-tabs' })
@@ -34,10 +33,13 @@ export function createOutline(pane, dockBody) {
   ;(pluginsOnLeft() ? dockBody : pluginBody).append(pluginRoot)
   // החיפוש וההחלפה (find.js) – גם הוא מחוץ ל־body, כדי שהשדות לא יימחקו בציור
   const findBody = el('div', { class: 'ol-find', hidden: true })
-  pane.append(tabs, tools, body, pluginBody, findBody)
+  // תמונות העמודים – מחוץ ל־body, כדי שהגיליונות שנבנו יישארו
+  const pagesBody = el('div', { class: 'ol-pages', hidden: true })
+  pane.append(tabs, tools, body, pluginBody, findBody, pagesBody)
   /** @type {[string,string][]} */
   const T = [
     ['struct', 'מבנה'],
+    ['thumbs', 'תמונות העמודים'],
     ['properties', 'מאפיינים'],
     ['notes', 'ביאורים'],
     ['styles', 'סגנונות'],
@@ -48,8 +50,9 @@ export function createOutline(pane, dockBody) {
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
-  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" ו"אובייקטים" – רק מפקודה
-  const FROM_COMMAND = ['clips', 'objects']
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" ו"אובייקטים" – רק
+  // מפקודה, ותמונות העמודים – רק מסרגל הצד
+  const FROM_COMMAND = ['clips', 'objects', 'thumbs']
   const allTabs = () => [
     ...T.filter(
       ([k]) =>
@@ -64,94 +67,9 @@ export function createOutline(pane, dockBody) {
   let tab = userPrefs.prefs.outlineTab || 'struct'
   const noteList = new NoteList()
 
-  const headingSearch = el('input', {
-    type: 'search',
-    class: 'ol-search',
-    placeholder: 'איתור כותרת…',
-    'aria-label': 'איתור כותרת במבנה החיבור'
-  })
-  let headingDoc,
-    headings = [],
-    currentHeading = null
-  headingSearch.oninput = drawHeadings
-  headingSearch.onkeydown = e => {
-    if (e.key === 'Enter' || e.key === 'ArrowDown') {
-      const item = body.querySelector('.ol-item')
-      if (item) {
-        e.preventDefault()
-        e.key === 'Enter' ? item.click() : item.focus()
-      }
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      headingSearch.value = ''
-      drawHeadings()
-      docState.view.focus()
-    }
-  }
-  function drawHeadings() {
-    const doc = docState.view.state.doc
-    if (doc !== headingDoc) {
-      headings = []
-      doc.forEach((node, pos) => {
-        if (tocLevel(node)) headings.push({ node, pos })
-      }) // גם פסקה עם רמת חלוקה
-      headingDoc = doc
-    }
-    const words = stripNikud(headingSearch.value).trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
-    const rows = document.createDocumentFragment()
-    for (const { node, pos } of headings) {
-      const pre = docState.labelsHeads?.get(node.attrs.id) || ''
-      const label = (pre ? pre + ' ' : '') + (node.textContent || '(כותרת ריקה)')
-      const normalized = stripNikud(label).toLocaleLowerCase()
-      if (!words.every(word => normalized.includes(word))) continue
-      const row = el(
-        'button',
-        {
-          type: 'button',
-          class: 'ol-item l' + tocLevel(node),
-          'data-pos': pos,
-          onclick: () => {
-            if (userPrefs.prefs.view !== 'write' && userPrefs.prefs.view !== 'split') services.ui.setView('write')
-            go(pos + 1)
-          }
-        },
-        label
-      )
-      rows.append(row)
-    }
-    if (!rows.childElementCount)
-      rows.append(
-        el(
-          'div',
-          { class: 'ol-empty', role: 'status' },
-          headings.length ? 'אין כותרת מתאימה' : 'אין עדיין כותרות. Alt+1 עד Alt+4 יוצרים כותרות.'
-        )
-      )
-    body.replaceChildren(rows)
-    currentHeading = null
-    highlightHeading()
-  }
-  function highlightHeading() {
-    if (tab !== 'struct' || pane.classList.contains('hidden')) return
-    const at = docState.view.state.selection.from
-    let lo = 0,
-      hi = headings.length
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1
-      if (headings[mid].pos <= at) lo = mid + 1
-      else hi = mid
-    }
-    const pos = headings[lo - 1]?.pos ?? -1
-    if (currentHeading === pos) return
-    const old = body.querySelector('.cur')
-    old?.classList.remove('cur')
-    old?.removeAttribute('aria-current')
-    const row = body.querySelector('[data-pos="' + pos + '"]')
-    row?.classList.add('cur')
-    row?.setAttribute('aria-current', 'location')
-    currentHeading = pos
-  }
+  const visible = () => !pane.classList.contains('hidden')
+  const headings = headingList(body, () => tab === 'struct' && visible())
+  const pages = pageList(pagesBody, () => tab === 'thumbs' && visible())
 
   function renderTabs() {
     tabs.innerHTML = ''
@@ -243,7 +161,8 @@ export function createOutline(pane, dockBody) {
     tools.innerHTML = ''
     body.innerHTML = ''
     const plugin = tab.startsWith('plugin:')
-    body.hidden = plugin || tab === 'find'
+    body.hidden = plugin || tab === 'find' || tab === 'thumbs'
+    pagesBody.hidden = tab !== 'thumbs'
     findBody.hidden = tab !== 'find'
     pluginBody.hidden = !plugin
     if (plugin) {
@@ -252,14 +171,15 @@ export function createOutline(pane, dockBody) {
       return
     }
     if (!pluginsOnLeft()) hidePluginPanes()
-    if (tab === 'find') {
+    if (tab === 'find' || tab === 'thumbs') {
       tools.style.display = 'none'
+      if (tab === 'thumbs') pages.draw()
       return
     }
     if (tab === 'struct') {
       tools.style.display = ''
-      tools.append(headingSearch)
-      drawHeadings()
+      tools.append(...headings.tools)
+      headings.draw()
     } else if (tab === 'properties') {
       tools.style.display = 'none'
       showProperties(body)
@@ -311,16 +231,6 @@ export function createOutline(pane, dockBody) {
     }
   }
 
-  function go(pos) {
-    const v = docState.view
-    if (docState.activeInner) closeNote(docState.activeInner)
-    v.dispatch(v.state.tr.setSelection(TextSelection.near(v.state.doc.resolve(pos))).scrollIntoView())
-    v.focus()
-    const dom = v.domAtPos(pos)
-    const node = dom.node.nodeType === 1 ? dom.node : dom.node.parentElement
-    if (node && node.scrollIntoView) node.scrollIntoView({ block: 'center' })
-  }
-
   const updateProperties = debounce(() => {
     if (tab === 'properties' && !pane.classList.contains('hidden') && !body.contains(document.activeElement))
       showProperties(body)
@@ -329,12 +239,12 @@ export function createOutline(pane, dockBody) {
   body.addEventListener('focusout', updateProperties)
   const schedule = debounce(() => {
     if (tab === 'struct' && !pane.classList.contains('hidden')) {
-      drawHeadings()
+      headings.draw()
       return
     }
     if (tab === 'properties') return updateProperties()
     if (tab === 'notes' && !pane.classList.contains('hidden') && noteList.system?.isConnected) return noteList.refresh()
-    if (['find', 'feedback', 'clips'].includes(tab) || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
+    if (['find', 'feedback', 'clips', 'thumbs'].includes(tab) || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
     if ((tab === 'styles' || tab === 'comments') && pane.contains(document.activeElement)) return
     render()
   }, 400)
@@ -346,13 +256,13 @@ export function createOutline(pane, dockBody) {
   events.on('orphans', schedule)
   events.on('meta', schedule) // הערות מגיה (נשמרות ב־meta)
   events.on('tab', () => {
-    headingSearch.value = ''
+    headings.clearSearch()
     render()
   })
   events.on(
     'selection',
     debounce(() => {
-      if (tab === 'struct') highlightHeading()
+      if (tab === 'struct') headings.highlight()
       else if (tab === 'styles' && !pane.contains(document.activeElement)) render()
       else if (tab === 'notes' && noteList.filters.here && !pane.classList.contains('hidden')) noteList.refresh()
     }, 700)
