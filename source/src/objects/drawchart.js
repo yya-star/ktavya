@@ -4,7 +4,7 @@ import { PT, round, ruler, textLine, wrapLines } from './typeset.js'
 
 const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 const GRAYS = ['#262626', '#9a9a9a', '#5c5c5c', '#c4c4c4', '#7a7a7a', '#404040', '#b0b0b0', '#dcdcdc']
-const DASHES = ['', '6 3', '2 3', '10 3', '8 3 2 3', '4 2']
+export const DASHES = ['', '6 3', '2 3', '10 3', '8 3 2 3', '4 2']
 const INK = '#1f1f1f'
 const SOFT = '#595959'
 const GRID = '#dedede'
@@ -12,7 +12,7 @@ const BAR = 24
 const GAP = 2
 
 const number = v => (Math.round(v * 100) / 100).toLocaleString('en-US')
-const colorsOf = s => (s.gray ? GRAYS : COLORS)
+export const colorsOf = s => (s.gray ? GRAYS : COLORS)
 
 /** שנתות עגולות שמכסות את הערכים, תמיד כולל אפס @param {number[]} values */
 export function ticks(values, wanted = 5) {

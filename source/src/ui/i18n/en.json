@@ -5512,5 +5512,6 @@
   "בלי צבע": "No color",
   "כלשהו": "Any",
   "עוד עיצוב: גופן, גודל, צבע, סימון ופסקה": "More formatting: font, size, color, highlight and paragraph",
-  "התבנית לא תקינה": "The pattern is not valid"
+  "התבנית לא תקינה": "The pattern is not valid",
+  "חלק מהצורות והתרשימים נשמרים ב־Word כתמונה, למשל תרשים מסובב או צורה הפוכה שיש בה טקסט. כשהקובץ חוזר לרושם אפשר לערוך אותם שוב.": "Some shapes and charts are saved in Word as a picture, for example a rotated chart or a flipped shape that contains text. When the file comes back to Roshem you can edit them again."
 }

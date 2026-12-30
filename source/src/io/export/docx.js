@@ -17,6 +17,7 @@ import { notePropsXml } from './docxnoteprops.js'
 import { wordComments } from './docxcomments.js'
 import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
+import { W14_NS } from '../shapes/art.js'
 import { noteColsOf } from '../../doc/model.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
@@ -335,8 +336,8 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return s
     }
-    if (t === 'page_break') return trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
-    if (t === 'column_break') return trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
+    if (t === 'page_break') return floatPara() + trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    if (t === 'column_break') return floatPara() + trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
     if (t === 'section_break') return '' // נכתב כ־w:sectPr בסוף המקטע הקודם (למטה)
     if (t === 'divider')
       return trackObject(
@@ -346,7 +347,10 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'toc') return refs.blocks.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
     if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
-    if (t === 'image') return trackObject(n, image(n, { cols: run.cols, gap: run.gap }))
+    if (t === 'image') {
+      const xml = image(n, { cols: run.cols, gap: run.gap }) // ריק – היא עצמה ממתינה לפסקה הבאה
+      return xml && floatPara() + trackObject(n, xml)
+    }
     // דף שער: עמוד משלו, התוכן כשליש מהעמוד למטה
     if (t === 'title_page') {
       let out = '',
@@ -364,14 +368,19 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return out + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
     }
-    if (t === 'table') return writeTable(n, block, null, true)
+    if (t === 'table') return floatPara() + writeTable(n, block, null, true)
     return ''
   }
   // תמונות: מוטמעות בקובץ (רק תמונות מקומיות מסוג data:)
   const captionOf = n => captionParagraph(n.attrs, t => textRun(t, [], { size: 10 }), refs.captionMarks(n.attrs.id))
-  const images = wordImages(meta.layout.page, (...a) => textRun(...a), null, captionOf),
+  const images = wordImages(meta.layout.page, (...a) => textRun(...a), null, captionOf, mf),
     image = images.image,
     takeFloat = images.takeFloat
+  // תמונה שהטקסט עוטף אותה, ואחריה טבלה, תמונה או מעבר: היא בפסקה משלה, כדי שלא תיכנס לתא הראשון ולא תעבור לעמוד הבא
+  const floatPara = () => {
+    const float = takeFloat()
+    return float && `<w:p><w:pPr><w:bidi/></w:pPr>${float}</w:p>`
+  }
   const pg = meta.layout.page
   let body = ''
   // מקטעים כמו ב־Word. run = המקטע שנכתב עכשיו; בסופו w:sectPr בפסקה האחרונה שלו (doc/sections.js).
@@ -410,6 +419,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const t = n.type.name
     if (t === 'section_break') {
       const a = n.attrs
+      body += floatPara()
       closeRun(false)
       const flows = a.start === 'continuous',
         part = sectionPart(a, pg)
@@ -442,10 +452,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
     body += block(n)
   })
-  {
-    const fr = takeFloat()
-    if (fr) body += `<w:p>${fr}</w:p>`
-  }
+  body += floatPara()
   // אין מעבר מקטע לאיזון בלבד – מעברים רק היכן שמספר הטורים משתנה (גם בסוף: סגנון בטורים שאינם של הגוף)
   if (run.cols > 1 && body && run.cols !== sect0.cols) {
     closeRun(run.src !== 'para')
@@ -479,11 +486,15 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   const NS =
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
-  const NS15 =
-    footCols > 1
-      ? ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w15"'
-      : ''
-  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS15}>${backgroundXml(meta)}<w:body>${body}${sectXml}</w:body></w:document>`
+  // הרחבות של Word 2010 (אפקטים של כתב מעוצב) ושל 2013. גרסאות ישנות מדלגות עליהן
+  const extra = [
+    ...(images.shapes.any() ? [['w14', W14_NS]] : []),
+    ...(footCols > 1 ? [['w15', 'http://schemas.microsoft.com/office/word/2012/wordml']] : [])
+  ]
+  const NS_MORE = extra.length
+    ? ` xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"${extra.map(([p, uri]) => ` xmlns:${p}="${uri}"`).join('')} mc:Ignorable="${extra.map(x => x[0]).join(' ')}"`
+    : ''
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS_MORE}>${backgroundXml(meta)}<w:body>${images.shapes.fill(body)}${sectXml}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`
   inNotes = true
   refs.setPart('footnotes')

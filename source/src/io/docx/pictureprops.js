@@ -100,12 +100,14 @@ export function pictureLook(drawing, a, room) {
       stretch = ratio && ratio / (cx / cy)
     if (stretch && Math.abs(stretch - 1) > 0.02) out.stretch = Math.round(stretch * 10000) / 10000
   }
+  return Object.assign(out, gapOf(drawing))
+}
+
+/** המרחק מהטקסט שמסביב, כשהוא לא המרחק הרגיל @param {Element} drawing @returns {{ gap?: number }} */
+export function gapOf(drawing) {
   const anchor = first(drawing, 'anchor')
-  if (anchor && !anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) {
-    const left = first(first(anchor, 'positionH'), 'align')?.textContent === 'left'
-    const dist = num(anchor, left ? 'distR' : 'distL')
-    if (anchor.hasAttribute(left ? 'distR' : 'distL') && dist !== DIST)
-      out.gap = Math.round((dist / EMU_PER_MM) * 10) / 10
-  }
-  return out
+  if (!anchor || anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) return {}
+  const side = first(first(anchor, 'positionH'), 'align')?.textContent === 'left' ? 'distR' : 'distL',
+    dist = num(anchor, side)
+  return anchor.hasAttribute(side) && dist !== DIST ? { gap: Math.round((dist / EMU_PER_MM) * 10) / 10 } : {}
 }

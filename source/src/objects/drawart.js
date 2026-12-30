@@ -82,7 +82,7 @@ function place(s) {
   return { body, box, size }
 }
 
-const darker = hex =>
+export const darker = hex =>
   '#' +
   [1, 3, 5]
     .map(i =>

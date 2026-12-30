@@ -11,6 +11,7 @@ const WARPS = ['none', 'up', 'down', 'wave']
 const CHARTS = ['bar', 'line', 'pie']
 export const MAX_SERIES = 6
 export const MAX_POINTS = 24
+export const MAX_TEXT = 5000
 
 const num = (v, min, max, or) => {
   const n = typeof v === 'number' ? v : parseFloat(v)
@@ -36,7 +37,7 @@ export function cleanObject(s) {
   if (kind === 'chart') return { ...out, ...chartOf(s) }
   const box = {
     ...out,
-    text: text(s?.text, 5000),
+    text: text(s?.text, MAX_TEXT),
     bold: s?.bold === true,
     italic: s?.italic === true,
     stroke: paint(s?.stroke, kind === 'art' ? '#1f4e79' : '#2f5597'),

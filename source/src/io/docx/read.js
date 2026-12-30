@@ -43,6 +43,7 @@ import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
+import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
@@ -128,6 +129,8 @@ export async function readDocx(buffer, opts = {}) {
   const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
   // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
   const objects = await readObjects(ktMeta)
+  // צורות, תיבות טקסט ותרשימים של Word עצמו. במצב Word הם נשמרים כמו שהם
+  const shapes = WM ? null : await readDrawings(read, { main, styles, numbering, ktMeta, textW, roomAt, sect })
   const { baseFont, baseSize, runFont, runSize } = runFonts(main)
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
@@ -307,6 +310,7 @@ export async function readDocx(buffer, opts = {}) {
         textW,
         roomAt,
         objects,
+        shapes,
         caps: ktMeta?.caps,
         own: !!ktMeta,
         xmlOf,
@@ -626,6 +630,7 @@ export async function readDocx(buffer, opts = {}) {
         // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק ברושם)
         const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
         const before = out.length
+        let ahead = 0 // צורות צפות, שעומדות לפני הפסקה שהן מעוגנות בה
         let run = []
         const flush = force => {
           if (run.length || force) out.push(make(run))
@@ -635,7 +640,8 @@ export async function readDocx(buffer, opts = {}) {
         const parts = inline(node)
         curHeading = false
         for (const x of parts) {
-          if (x && x.split) {
+          if (x?.ahead) out.splice(before + ahead++, 0, x.node)
+          else if (x && x.split) {
             flush(false)
             out.push(
               x.split === 'page'

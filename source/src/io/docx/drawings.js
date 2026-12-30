@@ -59,7 +59,7 @@ export function wordObjectInline(node, c) {
 }
 
 /** היישור שנקבע בפסקה של תמונה בשורה @param {Element} node */
-function lineAlign(node) {
+export function lineAlign(node) {
   const props = child(closest(node, 'p'), 'pPr'),
     jc = attr(child(props, 'jc'), 'val'),
     bidi = child(props, 'bidi'),
@@ -69,8 +69,13 @@ function lineAlign(node) {
 
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, textW, roomAt, objects, caps, own, inline, line, text } = c
+  const { images, counts, warnings, textW, roomAt, objects, shapes, caps, own, inline, line, text } = c
 
+  const drawn = shapes?.get(node)
+  if (drawn && !inNote) {
+    counts.images = (counts.images || 0) + 1
+    return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), ...drawn.attrs }), ahead: drawn.ahead }]
+  }
   const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
   const rid =
     blip &&

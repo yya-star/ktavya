@@ -3,6 +3,7 @@
 // רק דברים שבאמת לא עוברים כמו שהם; לא אזהרות כלליות.
 import { TEMPLATES } from '../../doc/model.js'
 import { HINT_KEYS } from '../../doc/wordhints.js'
+import { isNative } from '../shapes/write.js'
 import { decorOf, isOrnament } from '../../doc/pagedecor.js'
 
 /**
@@ -43,10 +44,17 @@ export function docxRisks(doc, meta, modes = {}) {
     out.push(
       `ב־Word אין מספור הערות שמתחיל מחדש בכל כותרת: ${perHeading.map(s => s.name).join(', ')} – ימוספרו ברצף. אפשר לבחור "בכל מקטע".`
     )
-  let floating = 0
+  let floating = 0,
+    flat = 0
   doc.descendants(n => {
-    if (n.type.name === 'image' && n.attrs.cap && n.attrs.wrap === 'around') floating++
+    if (n.type.name !== 'image') return
+    if (n.attrs.cap && n.attrs.wrap === 'around') floating++
+    if (n.attrs.shape && !isNative(n.attrs)) flat++
   })
+  if (flat)
+    out.push(
+      'חלק מהצורות והתרשימים נשמרים ב־Word כתמונה, למשל תרשים מסובב או צורה הפוכה שיש בה טקסט. כשהקובץ חוזר לרושם אפשר לערוך אותם שוב.'
+    )
   if (floating) out.push('כיתוב ממוספר של תמונה שהטקסט עוטף אותה נשמר ב־Word כטקסט חלופי, ולא יופיע ברשימת האיורים שם.')
   const H = meta.styles?.heading || {},
     cs = meta.layout?.chapterStart

@@ -5,6 +5,7 @@ import { docPr, pictureXml } from './docxpicture.js'
 import { describe } from '../../editor/picturefx.js'
 import { pngOf } from './pictureraster.js'
 import { trackBlockRuns } from './docxtrack.js'
+import { drawnObjects } from './docxshapes.js'
 
 function imgSize(bytes, type) {
   try {
@@ -32,13 +33,16 @@ function imgSize(bytes, type) {
   return [4, 3]
 }
 // pg = meta.layout.page; textRun – מ־docx.js (לכיתוב ולתמונה חסרה)
-/** @param {any} pg @param {any} textRun @param {any} existing @param {(n: any) => string} captionOf פסקת הכיתוב */
-export function wordImages(pg, textRun, existing, captionOf) {
+/** @param {any} pg @param {any} textRun @param {any} existing @param {(n: any) => string} captionOf פסקת הכיתוב
+ * @param {(font: string) => string} [fontOf] הגופן של טקסט בתוך צורה */
+export function wordImages(pg, textRun, existing, captionOf, fontOf = undefined) {
   const media = []
   /** @type {Record<string, any>} צורות, תרשימים ותיבות טקסט, לפי שם התמונה בקובץ – לעריכה חוזרת ברושם */
   const objects = {},
     /** @type {Record<string, any>} מספור הכיתוב של תמונה עטופה: ב־Word הכיתוב שלה הוא רק הטקסט החלופי */
-    caps = {}
+    caps = {},
+    shapes = drawnObjects(fontOf)
+  let count = 0
   // הטורים במקום שנכתב עכשיו (docx.js)
   let run = {}
   // תמונה בעטיפת טקסט נכנסת לתחילת הפסקה שאחריה
@@ -60,14 +64,16 @@ export function wordImages(pg, textRun, existing, captionOf) {
       bin = atob(m[2]),
       bytes = new Uint8Array(bin.length)
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    const index = media.length + 1
+    const index = ++count
     const ext = type === 'jpeg' ? 'jpg' : type
     const {
       id: k,
       name,
       rid
     } = existing?.allocate(bytes, type) ?? { id: index, name: 'image' + index + '.' + ext, rid: 'rIdImg' + index }
-    if (!existing) media.push({ name, bytes, rid, ext, type })
+    // צורה שיש לה מקבילה ב־Word נכתבת כאובייקט, והתמונה היא חלופה לתוכנות ישנות (לתרשים אין צורך בחלופה)
+    const own = existing ? null : shapes.write(a, pictureXml(a, a.natW / a.natH, pg, run))
+    if (!existing && !own?.alone) media.push({ name, bytes, rid, ext, type })
     let [pw, ph] = imgSize(bytes, type)
     // חיתוך: srcRect באלפיות אחוז, והיחס לפי החלק שנשאר
     const cl = +a.cropL || 0,
@@ -80,11 +86,15 @@ export function wordImages(pg, textRun, existing, captionOf) {
         : ''
     pw = ((pw || 4) * (100 - cl - cr)) / 100
     ph = ((ph || 3) * (100 - ct - cb)) / 100
-    const look = pictureXml(a, pw / ph, pg, run),
-      { cx, cy } = look
+    const look = pictureXml(a, pw / ph, pg, run)
     const pic = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${k}" name="${X(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"${look.blip ? `>${look.blip}</a:blip>` : '/>'}${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>${look.spPr}</pic:pic></a:graphicData></a:graphic>`
     const label = 'תמונה ' + k
-    if (a.shape && !existing) objects[label] = a.shape
+    if (a.shape && !existing) objects[label] = own ? { ...a.shape, at: own.at } : a.shape
+    /** @param {(size: { cx: number, cy: number, extent: string, spread: boolean }, graphic: string) => string} frame wp:inline או wp:anchor */
+    const drawing = frame => {
+      const picture = `<w:drawing>${frame(look, pic)}</w:drawing>`
+      return `<w:r>${own ? shapes.slot(`<w:drawing>${frame(own, own.graphic)}</w:drawing>`, own.alone ? '' : picture) : picture}</w:r>`
+    }
     const alt = a.alt || (a.shape ? describe(a) : '')
     const WP = 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
     const capP = a.caption ? captionOf(n) : '',
@@ -93,19 +103,26 @@ export function wordImages(pg, textRun, existing, captionOf) {
     if (a.anchor === 'top' || a.anchor === 'bottom') {
       const h = { right: 'right', left: 'left', center: 'center' }[a.align] || 'center'
       return withCaption(
-        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapTopAndBottom/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption) })}${pic}</wp:anchor></w:drawing></w:r></w:p>`
+        `<w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr>${drawing((z, graphic) => `<wp:anchor ${WP} distT="0" distB="114300" distL="0" distR="0" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>${a.anchor}</wp:align></wp:positionV><wp:extent cx="${z.cx}" cy="${z.cy}"/>${z.extent}<wp:wrapTopAndBottom/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption) })}${graphic}</wp:anchor>`)}</w:p>`
       )
     }
     if (a.wrap === 'around') {
       const h = a.align === 'left' ? 'left' : 'right'
-      const float = `<w:r><w:drawing><wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${look.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${pic}</wp:anchor></w:drawing></w:r>`
+      const float = drawing(
+        (z, graphic) =>
+          `<wp:anchor ${WP} distT="0" distB="${look.dist.bottom}" distL="${look.dist.side}" distR="${look.dist.side}" simplePos="0" relativeHeight="${k}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:align>${h}</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${z.cx}" cy="${z.cy}"/>${z.extent}<wp:wrapSquare wrapText="bothSides"/>${docPr(k, label, { alt: alt || (existing ? '' : a.caption), title: existing ? '' : a.caption })}${graphic}</wp:anchor>`
+      )
       floatRun += trackBlockRuns(n, float)
       if (existing) return withCaption('<w:p><w:pPr><w:bidi/></w:pPr>' + takeFloat() + '</w:p>')
       if (a.cap) caps[label] = a.cap
       return ''
     }
-    let s = `<w:p><w:pPr><w:keepNext/><w:bidi/><w:jc w:val="${jc}"/></w:pPr><w:r><w:drawing><wp:inline ${WP}><wp:extent cx="${cx}" cy="${cy}"/>${look.spread ? look.extent : ''}${docPr(k, label, { alt })}${pic}</wp:inline></w:drawing></w:r></w:p>`
+    // בפסקה מימין לשמאל LibreOffice מזיז את הטקסט שבתוך צורה, ולכן פסקה של צורה כתובה משמאל לימין
+    const line = own
+      ? `<w:bidi w:val="0"/><w:jc w:val="${{ start: 'end', end: 'start' }[jc] || jc}"/>`
+      : `<w:bidi/><w:jc w:val="${jc}"/>`
+    let s = `<w:p><w:pPr><w:keepNext/>${line}</w:pPr>${drawing((z, graphic) => `<wp:inline ${WP}><wp:extent cx="${z.cx}" cy="${z.cy}"/>${z.spread ? z.extent : ''}${docPr(k, label, { alt })}${graphic}</wp:inline>`)}</w:p>`
     return withCaption(s)
   }
-  return { image, takeFloat, media, objects, caps }
+  return { image, takeFloat, media, objects, caps, shapes }
 }
