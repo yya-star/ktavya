@@ -9,7 +9,18 @@ import { isFullScreen, setFullScreen } from './fullscreen.js'
 import { livePagesText, pagesNow } from './pagenow.js'
 
 /** ההעדפות שמצב הקריאה משנה, ומוחזרות ביציאה */
-const KEPT = ['view', 'writeLayout', 'zoom', 'zoomFit', 'fitWriting', 'fitSinglePage', 'spread', 'pageFit', 'pageZoom']
+const KEPT = [
+  'view',
+  'writeLayout',
+  'zoom',
+  'zoomFit',
+  'fitWriting',
+  'fillWriting',
+  'fitSinglePage',
+  'spread',
+  'pageFit',
+  'pageZoom'
+]
 const WHEEL_WAIT = 350
 
 /** @type {null | { saved: Record<string, any>, cols: number, page: number, stop: AbortController, bar: HTMLElement,
