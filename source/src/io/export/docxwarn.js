@@ -85,7 +85,7 @@ export function docxRisks(doc, meta, modes = {}) {
       if (look) return false
       if (n.type.name !== 'paragraph') return true
       const st = P[n.attrs.style || S.defaultStyle] || P.body || {}
-      look = HINT_KEYS.some(k => (n.attrs[k] ?? st[k]) != null && (n.attrs[k] ?? st[k]) !== false)
+      look = HINT_KEYS.some(k => k !== 'capLook' && (n.attrs[k] ?? st[k]) != null && (n.attrs[k] ?? st[k]) !== false)
       return false
     })
     if (look)

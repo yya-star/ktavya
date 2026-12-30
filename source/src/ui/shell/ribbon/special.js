@@ -29,6 +29,7 @@ import { paintButton } from './paint.js'
 import { textFxButton } from './textfx.js'
 import { blocksButton, symbolsButton } from './typingtools.js'
 import { headingButton } from './headingtools.js'
+import { headThumb } from '../../looks/thumbs.js'
 import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
@@ -239,7 +240,7 @@ export function special(kind, g) {
       const it = el(
         'div',
         { class: 'hgal-item ky-doc', title: 'עיצוב כותרת: ' + n + ' (לחיצה ימנית: קביעה כברירת מחדל לרמה)' },
-        el('div', { class: 'hd deco-' + d, style: { fontSize: '12.5px' } }, n.split(' ')[0])
+        headThumb(d, n.split(' ')[0], { size: 12.5 })
       )
       it.addEventListener('mousedown', e => e.preventDefault())
       it.addEventListener('click', () => setHeadingDeco(d))

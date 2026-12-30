@@ -7,22 +7,24 @@ export const INK = '#6b4a22' // החום של דפי השער
 const n = v => String(Math.round(v * 100) / 100)
 
 /** הגוון הבהיר שנגזר מהצבע, כשלא נבחר אחד. צבע מלא ולא שקיפות, כדי שגם ב־Word ובדפוס הוא יהיה אותו צבע
- * @param {string} color */
-export const lighter = color =>
+ * @param {string} color @param {number} [part] כמה מהדרך אל הלבן */
+export const lighter = (color, part = 0.55) =>
   '#' +
   [1, 3, 5]
     .map(i => parseInt(color.slice(i, i + 2), 16))
     .map(v =>
-      Math.round(v + (255 - v) * 0.55)
+      Math.round(v + (255 - v) * part)
         .toString(16)
         .padStart(2, '0')
     )
     .join('')
 
-/** @param {{ color?: string | null, light?: string | null }} [look] @returns {{ main: string, light: string }} */
+/** tint – רקע חיוור מאחורי טקסט (עיטורי כותרות ואותיות, flex.js)
+ * @param {{ color?: string | null, light?: string | null }} [look]
+ * @returns {{ main: string, light: string, tint: string }} */
 export function inks({ color, light } = {}) {
   const main = okColor(color, INK)
-  return { main, light: okColor(light) || lighter(main) }
+  return { main, light: okColor(light) || lighter(main), tint: lighter(main, 0.9) }
 }
 
 /** @param {import('./compose.js').Shape[]} shapes @param {{ color?: string | null, light?: string | null, min?: number }} [look]

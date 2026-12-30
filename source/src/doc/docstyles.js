@@ -1,6 +1,7 @@
 // @ts-check
 // יצירת CSS של החיבור מתוך הגדרות הסגנונות – משותף לעורך ולעימוד
 import { cssFont } from './schema.js'
+import { looksCSS } from '../ornaments/looks.js'
 import { listCSS } from './listlabels.js'
 import { wordCSS } from '../word/wordmode.js'
 import { ctxSpaceCSS } from './ctxspace.js'
@@ -37,7 +38,9 @@ export function styleLookCSS(st) {
   return r
 }
 
-export function docCSS(meta, scope = '.ky-doc') {
+/** looks – רק העיטורים שבשימוש, לקובץ שיוצא מהתוכנה (ornaments/looks.js); בלעדיו – כולם
+ * @param {any} meta @param {string} [scope] @param {{ heads: Set<string>, caps: Set<string> } | null} [looks] */
+export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const P = meta.styles.para
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
@@ -76,6 +79,7 @@ export function docCSS(meta, scope = '.ky-doc') {
     if (h.color && !h.word) r.push(`--hd-ink:${h.color}`) // העיטור בצבע הכותרת
     out.push(`${scope} h${lv}{${r.join(';')}}`)
   }
+  out.push(...looksCSS(meta, scope, looks)) // כותרות מעוטרות ומסגרות של אותיות פתיחה
   const C = meta.styles.chars
   const ch = (sel, c) => {
     const r = []

@@ -1,5 +1,6 @@
 // הגדרות העימוד של דף עם פירושים (גמרא ושולחן ערוך) שנקבעות לכל פירוש ולכל מדור לחוד: מה מותר בכל שדה, ומה
 // לומר על שדה שאין ברושם. שדה חסר – כמו בעימוד הרגיל של התבנית
+import { capLook } from '../ornaments/data/caps.js'
 import { cleanGroups } from './notegroups.js'
 import { TRACK, WORD_SPACE } from './spacing.js'
 
@@ -44,6 +45,7 @@ export const BODY_RULES = {
   crownAfter: num(0, 4), // בשורות של הפירוש
   crownGap: num(0, 30),
   opener: int(2, 4), // אות פתיחה בפסקה שאחרי כותרת סימן: גובה בשורות
+  openerLook: v => !!capLook(v), // והמסגרת שלה
   catchword: on
 }
 export const PAGE_RULES = { firstDaf: int(2, 400) }

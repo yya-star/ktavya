@@ -58,7 +58,8 @@ const TOOLS = {
     choices: [2, 3, 4].map(n => ({ value: String(n), label: 'בגובה ' + n + ' שורות' })),
     start: '3',
     read: b => (b.attrs.dropcap ? String(b.attrs.dropcap === true ? 3 : b.attrs.dropcap) : ''),
-    apply: v => setParaAttrs({ dropcap: v === '3' ? true : +v || false })
+    apply: v => setParaAttrs({ dropcap: v === '3' ? true : +v || false }),
+    more: ['dropcap_look']
   },
   indent: {
     cmd: 'first_indent',
@@ -137,8 +138,15 @@ export function checkTool(kind) {
       ...(tool.more
         ? [
             '-',
-            { label: 'גודל ועיצוב…', commandId: tool.more[0], run: () => runCommand(tool.more[0]) },
-            { label: 'לכל הפסקאות ולהערות…', commandId: tool.more[1], run: () => runCommand(tool.more[1]) }
+            {
+              label: kind === 'dropcap' ? 'מסגרת ועיצוב…' : 'גודל ועיצוב…',
+              commandId: tool.more[0],
+              run: () => runCommand(tool.more[0])
+            },
+            tool.more[1] && {
+              ...{ label: 'לכל הפסקאות ולהערות…', commandId: tool.more[1] },
+              run: () => runCommand(tool.more[1])
+            }
           ]
         : [])
     ]

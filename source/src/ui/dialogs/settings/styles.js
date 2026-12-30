@@ -2,7 +2,8 @@
 // (הוצא מתוך חלון ההגדרות; ctx = { meta, changed, setTab } מהחלון)
 import { el, clone, HEADING_FORMATS } from '../../../util.js'
 import { promptDlg } from '../../dom.js'
-import { HEADING_DECOS } from '../../../doc/model.js'
+import { headInk } from '../../../ornaments/looks.js'
+import { headLooks, lookField } from '../../looks/lookgrid.js'
 import { chk, fontOpts, fontOptsReq, linkCells, num, scope, sel, txt } from '../controls.js'
 import { specialIndentCtl } from '../paragraph.js'
 import { headingNumberDialog } from '../../styles/headingnumber.js'
@@ -242,10 +243,15 @@ export function tStyles(c, redraw, ctx) {
         el(
           'td',
           {},
-          sel(Object.entries(HEADING_DECOS), s.deco, v => {
-            s.deco = v
-            changed()
-          })
+          lookField(
+            () => headLooks(headInk(s)),
+            s.deco || 'plain',
+            v => {
+              s.deco = v
+              changed()
+            },
+            'עיצוב כותרת ' + lv
+          )
         ),
         el(
           'td',

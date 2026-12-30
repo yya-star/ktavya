@@ -29,7 +29,7 @@ function done(view, tr) {
 
 /** ההמשך של פסקה שנחלקה: אותו עיצוב, בלי מה ששייך לתחילת הפסקה */
 function restAttrs(node) {
-  const attrs = { ...node.attrs, id: newId(), dropcap: null, breakBefore: null, wl: null }
+  const attrs = { ...node.attrs, id: newId(), dropcap: null, capLook: null, breakBefore: null, wl: null }
   const none = { firstIndent: 0, lead: 0, indent2: false }
   for (const key of Object.keys(none)) if (effective(node, key)) attrs[key] = none[key]
   attrs.leadEnd = null

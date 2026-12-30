@@ -14,6 +14,8 @@ import { describe } from '../../editor/picturefx.js'
 import { tocDOM } from '../../doc/toclook.js'
 import { entriesFor } from '../../doc/tocentries.js'
 import { indexDOM } from '../../doc/indexdom.js'
+import { headLook } from '../../ornaments/data/heads.js'
+import { looksIn } from '../../ornaments/looks.js'
 import { linkRefs, REFS_CSS, textRefs } from './reftext.js'
 
 // ייצוא: HTML, טקסט, Markdown, Word (DOCX)
@@ -48,9 +50,16 @@ export function exportHTML(source, meta, opts = {}) {
         a.textContent = l ? l.mark || '*' : '*'
         return { dom: a }
       },
+      paragraph(node) {
+        const got = DOMSerializer.renderSpec(document, schema.nodes.paragraph.spec.toDOM(node))
+        if (got.dom.dataset.cap) got.dom.classList.add('dropcap')
+        return got
+      },
       heading(node) {
         const { dom, contentDOM } = DOMSerializer.renderSpec(document, schema.nodes.heading.spec.toDOM(node))
-        const pre = num.heads.get(node.attrs.id)
+        const pre = num.heads.get(node.attrs.id),
+          deco = node.attrs.deco || meta.styles.heading[node.attrs.level]?.deco
+        if (headLook(deco)) dom.classList.add('deco-' + deco)
         if (pre) contentDOM.append(pre + ' ')
         contentDOM.append(ser.serializeFragment(node.content))
         return { dom }
@@ -93,7 +102,7 @@ export function exportHTML(source, meta, opts = {}) {
     Object.assign(sec.style, { width: room.w + 'px', minHeight: room.h + 'px' })
   }
   const css =
-    docCSS(meta, '.ky-doc') +
+    docCSS(meta, '.ky-doc', looksIn(doc, meta)) +
     `
 body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#fff}
 .ky-doc figure.img{margin:.6em auto;position:relative;max-width:100%}.ky-doc figure.img.al-right{margin-right:0;margin-left:auto}.ky-doc figure.img.al-left{margin-left:0;margin-right:auto}

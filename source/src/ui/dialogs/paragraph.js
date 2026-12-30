@@ -26,6 +26,8 @@ import {
 import { innerTabs, mainAndTopics } from './innertabs.js'
 import { colsSettable } from '../../doc/sections.js'
 import { leadCountSel, leadCountName } from '../styles/styleparts.js'
+import { capInk } from '../../ornaments/looks.js'
+import { capLooks, lookField } from '../looks/lookgrid.js'
 
 // ===================== פסקה =====================
 export function paraDialog() {
@@ -235,6 +237,15 @@ export function paraDialog() {
           chk(!!a.dropcap, x => {
             f.dropcap = x || null
           })
+        ),
+        ...row(
+          'מסגרת לאות',
+          lookField(
+            () => capLooks({ color: capInk(docState.meta) }),
+            a.capLook || '',
+            x => (f.capLook = x || null),
+            'מסגרת לאות'
+          )
         )
       ]
       const units = gapUnits()

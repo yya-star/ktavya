@@ -8,6 +8,7 @@ import { openingDrops } from '../doc/pagerules.js'
 import { newId, formatNumber, headingNumber, PARA_NUM_FORMATS } from '../util.js'
 import { itemAttrs, listLabels } from '../doc/listlabels.js'
 import { docState } from '../ctx/doc.js'
+import { headLook } from '../ornaments/data/heads.js'
 import { events } from '../ctx/events.js'
 import { cssFont } from '../doc/schema.js'
 import { startOf } from '../doc/notenumbers.js'
@@ -266,6 +267,9 @@ function buildDecos(doc, meta, num) {
     if (node.type.name === 'heading') {
       const pre = num.heads.get(node.attrs.id),
         drop = num.drops.get(node.attrs.id)
+      // עיטור מצויר שבא מהסגנון נראה גם בכתיבה (הצורות הישנות – רק בעימוד, כמו תמיד)
+      const deco = !node.attrs.deco && meta.styles.heading[node.attrs.level]?.deco
+      if (headLook(deco)) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'deco-' + deco }))
       if (drop) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'opens-low', style: `--drop:${drop}mm` }))
       if (pre) {
         decos.push(

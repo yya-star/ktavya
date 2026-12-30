@@ -7,6 +7,7 @@ import { spansOf } from '../../commands/textrange.js'
 import { baseStyle, directAttrs, lookMarks } from '../../doc/textlook.js'
 import { describe, displayName } from '../styles/stylelist.js'
 import { HEADING_DECOS } from '../../doc/model.js'
+import { capLook } from '../../ornaments/data/caps.js'
 
 const ALIGN = { justify: 'לשני הצדדים', right: 'לימין', left: 'לשמאל', center: 'למרכז' }
 const DIR = { rtl: 'מימין לשמאל', ltr: 'משמאל לימין', auto: 'לפי הטקסט' }
@@ -32,6 +33,7 @@ const ATTRS = {
   lead: ['מילים ראשונות מודגשות', String],
   leadEnd: ['הדגשה עד', String],
   dropcap: ['אות פתיחה', v => (v === true ? 'כן' : v + ' שורות')],
+  capLook: ['מסגרת לאות', v => capLook(v)?.name || v],
   border: ['גבולות', () => ''],
   edges: ['גבולות', () => ''],
   borderColor: ['צבע הגבול', String],

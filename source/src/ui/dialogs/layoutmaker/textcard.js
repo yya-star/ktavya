@@ -1,7 +1,8 @@
 // כרטיסי הטקסט והכותרות ביוצר התבניות: אותן קבוצות ואותו סדר כמו בכרטיס של כל מפרש (settings/sectiongroups.js).
 // הערכים נכתבים לסגנונות של הטיוטה, ונשמרים בתבנית עם המראה שלה (doc/looks.js)
 import { el } from '../../../util.js'
-import { HEADING_DECOS } from '../../../doc/model.js'
+import { capInk, headInk } from '../../../ornaments/looks.js'
+import { capLooks, headLooks, lookField } from '../../looks/lookgrid.js'
 import { HEADING_LH } from '../../../doc/docstyles.js'
 import { TRACK, linePoints } from '../../../doc/spacing.js'
 import { chk, linkGrid, num, sel } from '../controls.js'
@@ -105,6 +106,16 @@ export function bodyCard(ctx) {
         else delete B.opener
         ctx.changed()
       }
+    ),
+    openerLook = lookField(
+      () => capLooks({ lines: B.opener || 3, color: capInk(ctx.meta) }),
+      B.openerLook || '',
+      v => {
+        if (v) B.openerLook = v
+        else delete B.openerLook
+        ctx.changed()
+      },
+      'מסגרת לאות הפתיחה'
     )
   opener.title = itemOff('opener', ctx.meta.layout)
   opener.disabled = !!opener.title
@@ -132,7 +143,8 @@ export function bodyCard(ctx) {
       grid([
         ['דיבור המתחיל', leadSel],
         ...(lead === 'until' ? [['עד אילו תווים', leadChars(leadSel, st.leadEnd, v => set('leadEnd', v))]] : []),
-        ['אות פתיחה בראש סימן', opener]
+        ['אות פתיחה בראש סימן', opener],
+        ...(opener.disabled ? [] : [['מסגרת לאות הפתיחה', openerLook]])
       ])
     )
   )
@@ -150,7 +162,6 @@ export function headingCards(ctx) {
         put(st, k, v)
         ctx.changed()
       }
-      const decos = Object.entries(HEADING_DECOS)
       return el(
         'details',
         { class: 'sec-extra', 'data-heading': level },
@@ -160,7 +171,15 @@ export function headingCards(ctx) {
           ['יישור', sel(ALIGN.slice(1), st.align || 'center', v => set('align', v))],
           ['ריווח שורות', num(st.lh || HEADING_LH, v => set('lh', limit(v, 0.8, 4)), 0.05, 0.8, 4)],
           ['רווח לפני ואחרי', gaps(st, set, HEADING_LH)],
-          ['צורת הכותרת', sel(decos, st.deco || 'plain', v => set('deco', v))]
+          [
+            'צורת הכותרת',
+            lookField(
+              () => headLooks(headInk(st)),
+              st.deco || 'plain',
+              v => set('deco', v),
+              'צורת הכותרת'
+            )
+          ]
         ])
       )
     })

@@ -1,6 +1,7 @@
 // השדות של עיצוב האותיות, המסגרת והמספור בחלון הסגנון. נכתבים לטיוטה (d), ולסגנון – רק ב"עדכון" (stylecard.js)
 import { el, HEADING_FORMATS, NUMBER_FORMS, PARA_NUM_FORMATS } from '../../util.js'
-import { HEADING_DECOS } from '../../doc/model.js'
+import { headInk } from '../../ornaments/looks.js'
+import { headLooks, lookField } from '../looks/lookgrid.js'
 import { commands } from '../../commands.js'
 import { keyName } from '../../editor/notes.js'
 import { checksLine, chk, num, recordKey, row, sel, txt } from '../dialogs/controls.js'
@@ -151,14 +152,17 @@ export function frameFields(d, paint, para) {
       return true
     }
   })
-  const decos = Object.entries(HEADING_DECOS)
-  if (!decos.some(([k]) => k === d.deco)) decos.push([d.deco, d.deco])
   return [
     ...(para
       ? []
       : row(
           'צורת הכותרת',
-          sel(decos, d.deco, v => (draft.deco = v))
+          lookField(
+            () => headLooks(headInk(d)),
+            d.deco,
+            v => (draft.deco = v),
+            'צורת הכותרת'
+          )
         )),
     ...frameSection(d, draft)
   ]
