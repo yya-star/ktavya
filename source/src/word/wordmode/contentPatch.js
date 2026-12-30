@@ -3,6 +3,7 @@
 // כך נשארים בו קישורים, הערות (Comments), שינויים במעקב, סימניות, שדות ונוסחאות שהעורך לא מכיר.
 import { nodeSig } from '../wordimport.js'
 import { hashString } from '../../util.js'
+import { slimJSON } from '../../doc/lateattrs.js'
 
 const MATH = /\/math$/
 const OBJECT_TEXT = '[תמונה או אובייקט]' // הציון של ציור שאין לו תצוגה (io/docx/drawings.js)
@@ -11,7 +12,7 @@ const LIMIT = 3e6 // גודל הטבלה בהשוואה; מעבר לזה כל מ
 const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ובצירוף
 
 // ---------- התוכן כרצף: תו לכל אות, ופריט אחד לכל הערה, מעבר שורה או אובייקט ----------
-const marksKey = marks => (marks.length ? hashString(JSON.stringify(marks.map(m => m.toJSON()))) : '')
+const marksKey = marks => (marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : '')
 const atomKey = node => node.type.name + ':' + nodeSig(node.mark([]))
 
 /** התוכן של הפסקה בפתיחה, להשוואה בשמירה: [טקסט, עיצוב] או ['', מפתח של פריט] */

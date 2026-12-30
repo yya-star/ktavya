@@ -3,6 +3,7 @@
 import { Node as PMNode } from 'prosemirror-model'
 import { acceptPref, persistentPrefs } from '../ctx/prefs.js'
 import { schema } from '../doc/schema.js'
+import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
 import { clone, hashString } from '../util.js'
 import { isTemplateRecord } from './templateRecord.js'
@@ -23,7 +24,7 @@ export function serializeTab(tab, state) {
     docId: tab.docId,
     saved: new Date().toISOString(),
     meta,
-    doc: st.doc.toJSON(),
+    doc: slimJSON(st.doc.toJSON()),
     orphans: (orphanKey.getState(st) || { bin: [] }).bin,
     // מסמך Word – החבילה המקורית (לשמירה נאמנה חזרה ל־‎.docx)
     ...(tab.wordPkg && tab.meta.word ? { wordPkg: tab.wordPkg, wordFile: tab.wordFile || null } : {})

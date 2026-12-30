@@ -1,6 +1,7 @@
 // Selective updates to paragraphs from a Word file. Formatting a selection
 // must not throw away bookmarks, field instructions, section breaks or tabs.
 import { hashString } from '../../util.js'
+import { slimAttrs, slimJSON } from '../../doc/lateattrs.js'
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum']
 const order =
@@ -13,13 +14,13 @@ const digest = value => {
 }
 
 export function paragraphSnapshot(node) {
-  const { id, wl, ...other } = node.attrs
+  const { id, wl, ...other } = slimAttrs(node.type.name, node.attrs)
   const direct = fields.map(name => {
     const value = other[name]
     delete other[name]
     return value
   })
-  return { direct, other: digest([node.type.name, other]), content: digest(node.content.toJSON()) }
+  return { direct, other: digest([node.type.name, other]), content: digest(slimJSON(node.content.toJSON())) }
 }
 const child = (element, name) => Array.from(element.children).find(e => e.namespaceURI === ns && e.localName === name)
 

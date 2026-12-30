@@ -1,5 +1,6 @@
 // @ts-check
 import { hashString } from '../util.js'
+import { slimAttrs, slimJSON } from '../doc/lateattrs.js'
 // מצב תאימות Word – פענוח הסגנונות, גופני ערכת הנושא והמספור של מסמך Word, כדי שהמסמך ייפתח במראה שלו.
 // כל הערכים מחושבים לכתב "מורכב" (עברית): w:cs, w:szCs, w:bCs, w:iCs – כמו ש־Word מציג טקסט עברי.
 const W_NS = [
@@ -418,5 +419,5 @@ export async function wordContext(read, styles, numbering) {
 const h = s => hashString(s) + ':' + s.length
 // grid ריק לא נכנס לחתימה, כדי שטיוטות שנשמרו לפני שהיה קיים יישארו זהות למקור
 export const nodeSig = n =>
-  h(JSON.stringify(n.toJSON(), (k, v) => (k === 'wl' || (k === 'grid' && v === null) ? undefined : v)))
-export const attrSig = n => h(JSON.stringify({ t: n.type.name, ...n.attrs, id: 0, wl: 0 }))
+  h(JSON.stringify(slimJSON(n.toJSON()), (k, v) => (k === 'wl' || (k === 'grid' && v === null) ? undefined : v)))
+export const attrSig = n => h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, n.attrs), id: 0, wl: 0 }))
