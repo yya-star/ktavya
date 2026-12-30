@@ -14,6 +14,8 @@ import { noteRecent } from './recent.js'
 
 import { sameTarget, reserveTarget } from './target.js'
 import { inspectFile, sha256, sameBytes, unchanged } from './content.js'
+import { lockText, lockedFile } from '../filelock.js'
+import { plainOf, restoreLock } from './filepassword.js'
 
 // הודעת כישלון שמירה ברורה. 423 = הקובץ נעול (פתוח ב־Word או בתוכנה אחרת, או מוגן מפני כתיבה) – windows-exe-go/server.go
 // התראת שמירה לכל לשונית (פס קבוע מעל המסמך), ונסגרת כשהשמירה מצליחה
@@ -105,7 +107,8 @@ function askOverwrite(target, reason) {
 
 async function payloadFor(tab, word) {
   if (!word) {
-    const text = JSON.stringify(serializeTab(tab), null, 1)
+    const plain = JSON.stringify(serializeTab(tab), null, 1)
+    const text = tab.locked ? await lockText(plain, tab.lock) : plain // קובץ מוגן בסיסמה (filepassword.js)
     return { text, blob: new Blob([text], { type: 'application/json' }), detail: '', hash: null, bytes: null }
   }
   const { bytes, report } = await writeWordDocx(tab.state.doc, tab.meta, tab.wordPkg)
@@ -141,6 +144,15 @@ async function saveDocument(tab, opts) {
     : tab.fileName || safeName(tab.meta.title) + '.ktav'
   let target = !opts.as && (!word || /\.docx$/i.test(source?.name || '')) ? source : null
   if (!target && opts.quiet) return null
+  // לשונית ששוחזרה: הסיסמה אינה בטיוטה, ובלעדיה הקובץ היה נשמר בלי ההצפנה שלו
+  if (tab.locked && !tab.lock) {
+    if (opts.quiet) {
+      const actions = [{ label: 'הזנת הסיסמה', run: () => saveCurrent(tab) }]
+      saveAlert(tab, 'הקובץ מוגן בסיסמה. לשמירה אליו צריך להזין אותה שוב. השינויים נשמרים בינתיים בטיוטה.', actions)
+      return null
+    }
+    if (!(await restoreLock(tab)) || !current()) return null
+  }
   if (tab === docState.tab) tab.state = docState.view.state
   let payload, release
   const stop = async message => {
@@ -218,15 +230,11 @@ async function saveDocument(tab, opts) {
         if (copy && source && same === null) return stop('לא ניתן לוודא שהעותק נפרד מהמקור.')
       }
       if (!word && before.text) {
-        if (picked && !same && parseFile(before.text).copyOnly)
+        if (picked && !same && !lockedFile(before.text) && parseFile(before.text).copyOnly)
           return stop('בקובץ היעד יש שדות שאינם נתמכים. בחרו שם אחר כדי לשמור על המקור.')
-        if (!opts.quiet)
-          await store.addVersion(
-            id,
-            picked ? 'לפני החלפה בשמירה בשם' : 'תוכן הקובץ לפני שמירה',
-            before.text,
-            'beforeSave'
-          )
+        const plain = opts.quiet ? null : await plainOf(before.text, tab.lock)
+        if (plain)
+          await store.addVersion(id, picked ? 'לפני החלפה בשמירה בשם' : 'תוכן הקובץ לפני שמירה', plain, 'beforeSave')
       }
       if (!current()) return null
       if (((target.disk || word) && !before.hash) || (word && !payload.hash))

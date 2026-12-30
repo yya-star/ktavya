@@ -13,6 +13,7 @@ import { noteOpenPref } from './shell/docview.js'
 const editModeNow = () => (userPrefs.prefs.writeLayout === 'pages' ? 'pages' : noteOpenPref())
 import { moveMarkerBy } from '../editor/markermove.js'
 import { menu } from '../ui/dom.js'
+import { spellOn, takeNextMenu } from '../editor/spellcheck.js'
 import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
 import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
 import { CELL_PLACES } from '../commands/cellalign.js'
@@ -168,6 +169,8 @@ function editorItems(view, target, point) {
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
   }
   const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
+  if (spellOn() && hit && !inside && initial.doc.resolve(hit.pos).parent.isTextblock)
+    base.push({ ...items('spell_suggest')[0], run: () => runCommand('spell_suggest'), key: 'Shift+לחיצה ימנית' }, '-')
   if (list) {
     const numbers = list.fmt === 'bullet' ? [] : ['list_from_one', 'list_continue', 'list_value']
     submenu('רשימה', ...numbers, 'list_sink', 'list_lift', 'list_levels', 'list_indents', 'list_none')
@@ -233,6 +236,10 @@ function editorItems(view, target, point) {
   if (!note && !table && !docState.meta.leaflet && editModeNow() === 'inline')
     submenu('תצוגת ביאורים', 'note_fold', 'note_open_all', 'note_close_all', 'note_fold_type')
   if (base.at(-1) !== '-') base.push('-')
+  const $hit = hit ? initial.doc.resolve(hit.pos) : selection.$from
+  if ([...$hit.marks(), ...($hit.nodeAfter?.marks || [])].some(m => m.type.name === 'comment'))
+    submenu('הערת מגיה', 'comment_add', '-', 'comment_reply', 'comment_done', 'comment_delete')
+  else base.push(...items('comment_add'))
   if (!modern && !note) base.push(...items('para_dialog'))
   // כלים תורניים נשארים בהישג יד, אחרי כלי העריכה השכיחים.
   if (!table) submenu('הדגשת מילים ראשונות', 'lead_first', 'lead_more', 'lead_until', 'lead_off', 'body_notes')
@@ -342,6 +349,7 @@ export function installContextMenus() {
     )
       return
     const target = event.target
+    if (target.closest('.ProseMirror') && !keyboard && takeNextMenu()) return
     const point = keyboard || (!event.clientX && !event.clientY) ? null : { x: event.clientX, y: event.clientY }
     const items = itemsAt(target, point).filter(Boolean)
     if (!items.length) return

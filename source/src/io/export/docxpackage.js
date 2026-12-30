@@ -2,10 +2,10 @@
 // אריזת קובץ ה־DOCX – Content_Types, קשרים, settings, core, customXml (הגדרות רושם), zip.
 import { zipSync, strToU8 } from 'fflate'
 import { X } from './xmlesc.js'
-import { authorOf } from '../../doc/headers.js'
 import { tabGapXml } from './docxframe.js'
 import { HINTS_NS } from '../../doc/wordhints.js'
 import { decorSettings, relsXml } from './docxdecor.js'
+import { coreXml, markFinal } from '../docxcore.js'
 
 export const KTAVYA_NS = 'urn:ktavya:meta'
 
@@ -46,7 +46,7 @@ export function packDocx(
     'word/footnotes.xml': fnXml,
     'word/endnotes.xml': enXml,
     'word/settings.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${backdrop.display}${pg.mirror ? '<w:mirrorMargins/>' : ''}${backdrop.around}${tabGapXml(meta)}${even ? '<w:evenAndOddHeaders/>' : ''}${refs.fields ? '<w:updateFields w:val="true"/>' : ''}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:themeFontLang w:bidi="he-IL"/></w:settings>`,
-    'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(meta.title)}</dc:title><dc:creator>${X(authorOf(meta) || 'רושם')}</dc:creator></cp:coreProperties>`
+    'docProps/core.xml': coreXml(meta)
   }
   files['customXml/item1.xml'] =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><ktavya xmlns="${KTAVYA_NS}" version="1">${X(ktMeta)}</ktavya>`
@@ -78,7 +78,7 @@ export function packDocx(
   for (const [f, , xml] of headParts) files['word/' + f] = xml
   for (const [f, xml] of Object.entries(rels)) files[`word/_rels/${f}.rels`] = relsXml(xml)
   if (numbering.any) files['word/numbering.xml'] = numbering.numberingXml()
-  if (comments.any) files['word/comments.xml'] = comments.xml()
+  if (comments.any) Object.assign(files, comments.parts())
   // קישורים חיצוניים בתוך הערות שוליים / סיום
   for (const part of ['footnotes', 'endnotes']) {
     const x = refs.relsXml(part)
@@ -86,6 +86,12 @@ export function packDocx(
       files[`word/_rels/${part}.xml.rels`] =
         `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${x}</Relationships>`
   }
+  if (meta.settings.final)
+    markFinal(
+      name => files[name] || null,
+      (name, xml) => (files[name] = xml),
+      true
+    )
   for (const [k, v] of Object.entries(files)) z[k] = strToU8(v)
   for (const m of media) z['word/media/' + m.name] = m.bytes
   for (const picture of pictures) z['word/media/' + picture.name] = picture.bytes

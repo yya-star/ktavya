@@ -1,0 +1,46 @@
+{
+ "mismatch": [
+  "הסיסמאות אינן זהות"
+ ],
+ "saved": "file",
+ "file": [
+  true,
+  false,
+  false
+ ],
+ "again": [
+  "file",
+  true
+ ],
+ "versions": [
+  "ktav-yad"
+ ],
+ "oldError": "הקובץ מוגן בסיסמה. פתחו אותו קודם ברושם.",
+ "draft": [
+  true,
+  false
+ ],
+ "wrong": true,
+ "opened": [
+  "עוד תוכן סודי",
+  true,
+  false
+ ],
+ "cancelled": 1,
+ "quiet": [
+  null,
+  true,
+  "הקובץ מוגן בסיסמה. לשמיר"
+ ],
+ "restored": [
+  "file",
+  true
+ ],
+ "content": "אחרי עוד תוכן סודי",
+ "broken": null,
+ "removed": [
+  "file",
+  false,
+  "אחרי עוד תוכן סודי"
+ ]
+}

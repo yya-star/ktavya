@@ -89,7 +89,7 @@ export async function standaloneHtml(root) {
 
 let busy = false
 /** הדפסת #print-root: במפעיל – PDF ותצוגה מקדימה; אחרת – חלון ההדפסה של הדפדפן */
-// שינוי חד־פעמי בעמודים לפני ההדפסה הבאה (הדפסת חוברת – ui/pages/booklet.js). נמחק אחרי דקה אם ההדפסה לא הגיעה לכאן
+// שינוי חד־פעמי בעמודים לפני ההדפסה הבאה (הדפסת חוברת – ui/pages/booklet.js, אפשרויות הדפסה – printoptions.js). נמחק אחרי דקה אם ההדפסה לא הגיעה לכאן
 let pending = null,
   pendingTimer = 0
 export function beforeNextPrint(fn) {
@@ -107,10 +107,10 @@ export async function printRoot() {
     pending = null
     clearTimeout(pendingTimer)
     try {
-      fn(root)
+      if (fn(root) === false) return window.dispatchEvent(new Event('afterprint')) // אין מה להדפיס: רק הניקוי
     } catch (e) {
       services.logError?.(e, 'print: before')
-      services.toast('הסידור לחוברת נכשל – מודפס כרגיל')
+      services.toast('סידור העמודים נכשל – מודפס כרגיל')
     }
   }
   const via = once || userPrefs.prefs.printVia

@@ -1,7 +1,8 @@
 // @ts-check
 // הערכים של השדות בכותרות שלא תלויים בעמוד: שם החיבור, המחבר, הקובץ והתאריך (doc/headerzones.js)
 import { docState } from '../ctx/doc.js'
-import { userPrefs } from '../ctx/prefs.js'
+import { authorName } from './author.js'
+import { propsOf } from './docprops.js'
 import { authorOf } from './headerzones.js'
 import { hebrewDate } from './hebrewdate.js'
 
@@ -30,7 +31,7 @@ export function documentFields(meta) {
   const now = new Date()
   return {
     title: meta.title || '',
-    author: authorOf(meta) || userPrefs.prefs?.authorName || '',
+    author: authorOf(meta) || (propsOf(meta).anonymous ? '' : authorName()),
     file: fileOf(meta),
     date: formatWhen('date', now),
     hdate: hebrewDate(now),

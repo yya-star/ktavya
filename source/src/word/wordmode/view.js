@@ -12,6 +12,7 @@ import { cleanXmlText } from '../../io/export/xmlesc.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
 import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
+import { takeProps } from '../../doc/docprops.js'
 
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
@@ -98,6 +99,18 @@ export const WORD_OFF = new Set([
   'mark_rashi',
   'mark_inline_note',
   'export_docx',
+  'comment_add',
+  'doc_password',
+  'lang_he',
+  'lang_yi',
+  'lang_en',
+  'lang_none',
+  'lang_clear',
+  'comment_reply',
+  'comment_done',
+  'comment_delete',
+  'comment_delete_done',
+  'comment_delete_all',
   'image_wrap',
   'table_delcells',
   'table_styles',
@@ -172,6 +185,9 @@ export function wordMeta(name, result) {
   meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor) }
   keepDecor(meta, result.decor)
   if (result.noteProps) applyNoteProps(meta.systems, result.noteProps)
+  if (result.comments?.length) meta.settings.comments = result.comments
+  takeProps(meta, result.props)
+  meta.word.props = result.props || {}
   return meta
 }
 

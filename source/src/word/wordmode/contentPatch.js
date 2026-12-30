@@ -14,7 +14,11 @@ const LIMIT = 3e6 // גודל הטבלה בהשוואה; מעבר לזה כל מ
 const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ובצירוף
 
 // ---------- התוכן כרצף: תו לכל אות, ופריט אחד לכל הערה, מעבר שורה או אובייקט ----------
-const marksKey = marks => (marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : '')
+// סימון של הערת מגיה אינו עיצוב: ההערות של Word נשארות ב־XML המקורי
+const marksKey = all => {
+  const marks = all.filter(m => m.type.name !== 'comment')
+  return marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : ''
+}
 const atomKey = node => node.type.name + ':' + nodeSig(node.mark([]))
 
 /** התוכן של הפסקה בפתיחה, להשוואה בשמירה: [טקסט, עיצוב] או ['', מפתח של פריט] */

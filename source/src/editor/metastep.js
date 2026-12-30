@@ -23,3 +23,10 @@ export class MetadataStep {
     return StepMap.empty
   }
 }
+
+/** מחליף את תוכן ההגדרות של החיבור באותו אובייקט @param {any} meta @param {string} json */
+export function adoptMeta(meta, json) {
+  const next = JSON.parse(json)
+  for (const key of Object.keys(meta)) if (!Object.hasOwn(next, key)) delete meta[key]
+  Object.assign(meta, next)
+}

@@ -22,6 +22,7 @@ import { curBlock, setParaAttrs } from './format.js'
 import { printLayoutOn, setPrintLayout } from '../ui/pages/printlayout.js'
 import { previewUsesWritingPages } from '../ui/pages/printmode.js'
 import { setParaCols, curParaCols } from './paracols.js'
+import { REVIEW_ICONS } from '../ui/reviewicons.js'
 
 // תצוגת דפים בכתיבה (ביאורים בתחתית כל עמוד) מול תצוגה רציפה; פתיחה וסגירה של חלונית העימוד
 def(
@@ -492,6 +493,17 @@ def('print_ways', 'דרכים להדפסה…', 'קובץ', () => import('../ui/
   icon: '🖨⋯',
   desc: 'כשההדפסה הרגילה לא עובדת: הדפדפן, PDF, תצוגה מקדימה או Word'
 })
+def(
+  'print_options',
+  'אפשרויות הדפסה…',
+  'קובץ',
+  () => import('../ui/pages/printoptions.js').then(m => m.printOptions()),
+  {
+    icon: REVIEW_ICONS.printPick,
+    short: 'אפשרויות הדפסה',
+    desc: 'עמודים מסוימים, הבחירה, זוגיים, עותקים, וכמה עמודים על כל דף'
+  }
+)
 def('print_booklet', 'הדפסת חוברת…', 'קובץ', () => import('../ui/pages/booklet.js').then(m => m.bookletDialog()), {
   icon: '📖',
   desc: 'שני עמודים על כל צד של דף לרוחב, בסדר לקיפול ולהידוק באמצע'

@@ -152,7 +152,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         'במסמך יש שינויים במעקב: הם מוצגים כאילו התקבלו, ונשמרים בקובץ כמו שהם. מה שתכתבו כאן לא נרשם במעקב.'
       )
     if (has('commentRangeStart') || has('commentReference'))
-      warnings.add('הערות (Comments) של Word אינן מוצגות, אבל נשמרות בקובץ.')
+      warnings.add('הערות (Comments) של Word מוצגות לקריאה ונשמרות בקובץ. הוספה, תשובה ומחיקה – אחרי המרה לחיבור רושם.')
     if (main.getElementsByTagNameNS('*', 'txbxContent').length)
       warnings.add(
         'תיבות טקסט בגוף הפסקה מוצגות בתצוגה מקורבת. מבנה התיבה נשמר גם כשעורכים טקסט סמוך באותה פסקה. לחיצה כפולה מאפשרת עריכת טקסט בתיבה בעלת פסקה אחת וריצת טקסט אחת. תיבות מעוצבות מורכבות ניתנות לעריכה ב־Word.'

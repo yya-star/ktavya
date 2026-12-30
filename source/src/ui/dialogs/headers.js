@@ -7,6 +7,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { documentFields } from '../../doc/headerfields.js'
 import { copyRow, editableZones } from '../../doc/headerlooks.js'
+import { propsOf, setProps } from '../../doc/docprops.js'
 import { ZONE_FIELDS, authorOf, clearZones, fillZone, hfFontStyle, setZones, threeOf } from '../../doc/headers.js'
 import { bookFoot, bookHead, hfEdges } from '../../doc/hfedges.js'
 import { sectionPage } from '../../doc/pagenumbers.js'
@@ -252,7 +253,7 @@ export function headersDialog(P = docState.meta.layout.page, changed = () => edi
     if (!live) return
     if (st.head !== edges.head || st.foot !== edges.foot)
       Object.assign(P, { headerEdge: st.head, footerEdge: st.foot, edgesOwn: true })
-    if (st.author.trim() !== authorOf(meta)) meta.settings.author = st.author.trim()
+    if (st.author.trim() !== authorOf(meta)) setProps(meta, { ...propsOf(meta), author: st.author })
   }
   const variants = () => ({ hdrDiffOddEven: st.diff, hdrFirst: st.first, headerRule: st.rule })
   function apply() {

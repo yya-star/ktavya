@@ -18,6 +18,7 @@ import { schema } from '../../doc/schema.js'
 import { NoteView, keyName } from '../../editor/notes.js'
 import { refreshNoteLabels } from '../../editor/plugins.js'
 import { clipboardProps } from '../../editor/clipattrs.js'
+import { isFinal, refusesEdit } from '../../editor/finaldoc.js'
 
 const CTX_WORDS = 14
 
@@ -128,6 +129,7 @@ class Card {
       }),
       dispatchTransaction: tr => this.dispatchInner(tr),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
+      editable: () => !isFinal(),
       attributes: {
         class: 'note-editor ky-doc',
         dir: 'rtl',
@@ -297,6 +299,7 @@ class Card {
 
   // עריכה בכרטיס עוברת כצעדים ממופים לעורך הראשי (אותו Undo)
   dispatchInner(tr) {
+    if (refusesEdit(tr)) return
     const { state, transactions } = this.innerView.state.applyTransaction(tr)
     this.innerView.updateState(state)
     const pos = this.getPos()

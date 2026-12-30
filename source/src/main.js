@@ -9,6 +9,7 @@ import { switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
 import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
+import { showCommentMarks } from './editor/comments.js'
 import { installLineBox } from './editor/linebox.js'
 import { installTypography } from './layout/typography.js'
 import { installMarks } from './editor/marksview.js'
@@ -35,6 +36,7 @@ import { buildRibbon } from './ui/shell/ribbon.js'
 import { installFontPicker } from './ui/fontpicker.js'
 import { WordBar } from './ui/shell/wordbar.js'
 import { AlertBar } from './ui/shell/alertbar.js'
+import { installFinalBar } from './ui/shell/finalbar.js'
 import { installErrorLog, errorReport } from './ui/shell/errreport.js'
 import { createPageView } from './ui/pages/pageview.js'
 import { createOutline } from './ui/shell/outline.js'
@@ -191,6 +193,7 @@ class KtavYadApp {
     this.alertBar = new AlertBar() // פס התראה קבוע
     app.alert = (key, msg, actions, opts) => this.alertBar.show(key, msg, actions, opts)
     app.clearAlert = key => this.alertBar.clear(key)
+    installFinalBar()
     document.body.append(
       this.titlebar.el,
       this.rtabs,
@@ -382,6 +385,7 @@ class KtavYadApp {
     syncWording(app.prefs.uiLang)
     document.body.classList.remove('theme-dark', 'theme-sepia')
     showGridlines()
+    showCommentMarks()
     if (app.prefs.theme === 'dark') document.body.classList.add('theme-dark')
     if (app.prefs.theme === 'sepia') document.body.classList.add('theme-sepia')
     document.body.classList.toggle('show-marks', !!app.prefs.showMarks)

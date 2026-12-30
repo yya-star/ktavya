@@ -6,6 +6,7 @@ import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { services } from '../../../ctx/services.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from '../../shell/docview.js'
+import { setSpellcheck } from '../../../editor/spellcheck.js'
 import { BIDI_MODES } from '../../../editor/bidi.js'
 import { chk, row, sel } from '../controls.js'
 import { PASTE_MODES } from '../../../editor/paste.js'
@@ -203,15 +204,7 @@ export function tWrite(c, redraw, ctx) {
         ),
         ...row(
           'בדיקת איות',
-          chk(
-            !!userPrefs.prefs.spellcheck,
-            v => {
-              userPrefs.prefs.spellcheck = v
-              userPrefs.savePrefs()
-              docState.view.dispatch(docState.view.state.tr)
-            },
-            'סימון שגיאות כתיב של הדפדפן (לפי מילון השפה במחשב)'
-          ),
+          chk(!!userPrefs.prefs.spellcheck, setSpellcheck, 'סימון שגיאות כתיב של הדפדפן (לפי מילון השפה במחשב)'),
           ux ? 'me' : null
         ),
         ...(ux ? [] : printing)

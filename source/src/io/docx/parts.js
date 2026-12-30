@@ -192,14 +192,3 @@ export async function readKtavyaHints(read) {
   }
   return null
 }
-
-// שם החיבור מתוך מאפייני הקובץ (docProps/core.xml)
-export async function readTitle(read) {
-  try {
-    const core = await read('docProps/core.xml')
-    const t = core && Array.from(core.children).find(n => n.localName === 'title')
-    return t?.textContent?.trim() || ''
-  } catch {
-    return ''
-  }
-}

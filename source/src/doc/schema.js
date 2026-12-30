@@ -12,6 +12,7 @@ import { PICTURE_ATTRS } from '../editor/picturefx.js'
 import { FX_MARKS } from './runfx.js'
 import { TEXTFX_MARKS } from './textfx.js'
 import { REF_NODES } from './refnodes.js'
+import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
@@ -558,6 +559,7 @@ export const schema = new Schema({
         return ['span', { 'data-wc': m.attrs.id, class: 'wc-' + m.attrs.id }, 0]
       }
     },
+    lang: LANG_MARK, // שפת ההגהה (doc/textlang.js)
     ...TEXTFX_MARKS, // מסגרת, הצללה, מתאר וצל – עוטפים את שאר העיצוב, כדי שהמסגרת תהיה אחת (doc/textfx.js)
     bold: {
       parseDOM: [

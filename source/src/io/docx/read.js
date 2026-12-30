@@ -3,6 +3,7 @@
 import { runFonts } from './runFonts.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
+import { dropStyleLang } from '../../doc/textlang.js'
 import { wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
@@ -10,6 +11,7 @@ import { wordContext, nodeSig } from '../../word/wordimport.js'
 import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
+import { readCore } from '../docxcore.js'
 import { readFrame, twipsToMm } from './frame.js'
 import { readHighlight } from '../highlight.js'
 import { TAB_GAP } from '../../doc/tabplan.js'
@@ -23,7 +25,6 @@ import {
   readImages,
   readKtavyaMeta,
   readKtavyaHints,
-  readTitle,
   word,
   zipParts
 } from './parts.js'
@@ -50,7 +51,7 @@ export async function readDocx(buffer, opts = {}) {
   )
   imageSizes.clear()
   const images = await readImages(read),
-    title = await readTitle(read)
+    { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
   const WM = opts.word ? await wordContext(read, styles, numbering) : null
@@ -63,8 +64,8 @@ export async function readDocx(buffer, opts = {}) {
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
   const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta)
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
-  // הערות מגיה (comments.xml)
-  const CR = WM ? null : await readComments(read, ktMeta)
+  // הערות מגיה (comments.xml). במצב Word הן לקריאה בלבד, וה־XML שלהן נשאר כמו שהוא
+  const CR = await readComments(read, WM ? null : ktMeta)
   if (CR) for (const part of [main, footnotes, endnotes]) CR.tag(part)
   const rootNs =
     WM && main
@@ -314,7 +315,7 @@ export async function readDocx(buffer, opts = {}) {
       ]
         .filter(([on]) => on)
         .map(([, kind]) => schema.marks[/** @type {string} */ (kind)].create())
-      marks.push(...fxFromRPr(props, child, attr, schema)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
+      marks.push(...fxFromRPr(props, child, attr, schema, !WM)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
       const named = TS?.markOf(props)
       if (named) marks.push(named)
       // צבע, הדגשת רקע, גופן וגודל שאינם הנפוצים במסמך
@@ -634,11 +635,12 @@ export async function readDocx(buffer, opts = {}) {
   const decor = await readDecor(read, main, settings, warnings)
   if (W) WR.finish()
   return {
-    doc,
+    doc: ktMeta ? dropStyleLang(doc, ktMeta) : doc,
     counts,
     bySys,
     warnings: [...warnings],
     title,
+    props,
     page,
     tabStop,
     footCols,

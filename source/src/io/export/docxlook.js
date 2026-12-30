@@ -1,15 +1,9 @@
 // @ts-check
 // העיצוב שבסגנון פסקה או כותרת (doc/docstyles.js styleLookCSS) – ב־Word: על הריצות ובסגנונות הכותרת
 import { HEADING_LH } from '../../doc/docstyles.js'
+import { langProps } from '../../doc/textlang.js'
 
 const hex = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.slice(1).toUpperCase() : null)
-
-/** @type {Record<string, string>} */
-const WORD_LANG = {
-  he: '<w:lang w:bidi="he-IL"/>',
-  yi: '<w:lang w:bidi="yi-Hebr"/>',
-  en: '<w:lang w:val="en-US" w:bidi="en-US"/>'
-}
 
 /** מאפייני הריצה של הסגנון, לפי מפתחות RPR_KEYS. em – גודל הגופן בנקודות @param {any} st @param {number} em */
 export function lookProps(st, em) {
@@ -21,9 +15,7 @@ export function lookProps(st, em) {
   if (st.underline) r.u = '<w:u w:val="single"/>'
   if (hex(st.color)) r.color = `<w:color w:val="${hex(st.color)}"/>`
   if (st.track) r.spacing = `<w:spacing w:val="${Math.round((st.track / 1000) * em * 20)}"/>`
-  if (st.lang === 'none') r.noProof = '<w:noProof/>'
-  else if (WORD_LANG[st.lang]) r.lang = WORD_LANG[st.lang]
-  return r
+  return langProps(st.lang, r)
 }
 
 /** אותם מאפיינים כטקסט, לסגנון כותרת; size – תגיות הגודל, שמקומן באמצע

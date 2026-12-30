@@ -4,6 +4,8 @@
 // הכותרות ואת מספר העמוד (שדה {עמוד} באחד האזורים); hdrDiffOddEven ו־hdrFirst חלים גם עליו. אזור הוא טקסט עם שדות,
 // ואפשר בו עד שלוש שורות; looks – העיצוב של אזור (מודגש, נטוי, גודל, צבע), pics – תמונה קטנה בתוכו, שניהם לפי zoneKey.
 // P.hfPrev – ההגדרות הרגילות שנשמרו, לחזרה. למקטע יכולות להיות כותרות משלו: hf במעבר המקטע (doc/pagenumbers.js)
+import { propsOf } from './docprops.js'
+
 export const ZONE_FIELDS = [
   ['{עמוד}', 'מספר העמוד'],
   ['{עמודים}', 'מספר העמודים'],
@@ -34,7 +36,7 @@ const ZONE_KIND = {
 const ZONE_RE = new RegExp(Object.keys(ZONE_KIND).join('|'), 'g')
 export const ZONE_LINES = 3
 /** שם המחבר שנקבע בחיבור @param {any} meta */
-export const authorOf = meta => meta.settings?.author || ''
+export const authorOf = meta => propsOf(meta).author || ''
 
 /** @typedef {'top' | 'bottom'} Part @typedef {'odd' | 'even' | 'first'} Kind */
 /** @typedef {{ b?: boolean, i?: boolean, size?: number, color?: string }} ZoneLook */

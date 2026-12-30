@@ -6,6 +6,7 @@ import { schema } from '../doc/schema.js'
 import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
 import { clone, hashString } from '../util.js'
+import { LOCKED_FORMAT } from './filelock.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { disk, ls, driveStore } from './disk.js'
@@ -69,6 +70,7 @@ export function parseFile(text) {
     throw new FileError('הקובץ אינו בפורמט JSON תקין – ייתכן שהוא פגום או קטוע.', e.message)
   }
   if (!data || typeof data !== 'object') throw new FileError('תוכן הקובץ אינו מוכר.')
+  if (data.format === LOCKED_FORMAT) throw new FileError('הקובץ מוגן בסיסמה. פתחו אותו קודם ברושם.')
   if (data.format !== 'ktav-yad') {
     // ניסיון ייבוא מפורמטים אחרים
     if (data.type === 'doc' && data.content) data = { format: 'ktav-yad', version: 1, doc: data, meta: {} }
@@ -439,6 +441,11 @@ export const PREF_DEFAULTS = {
   pasteMode: 'match', // הדבקה מבחוץ בחיבורים חדשים: 'match' | 'keep' | 'text'
   recentFiles: [],
   authorName: '',
+  pdfHint: true, // ההסבר על "שמירה כ־PDF" לפני חלון ההדפסה
+  readSpeed: 1, // הקראה בקול: מהירות, וקול (שם; ריק – הראשון בעברית)
+  readVoice: '',
+  authorInitials: '', // ריק – ראשי התיבות של השם (doc/author.js)
+  commentMarks: true, // הסימון הצהוב של הערות מגיה בטקסט
   userTemplates: [],
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
@@ -558,6 +565,11 @@ const PREF_CHECKS = {
   pasteMode: v => ['match', 'keep', 'text'].includes(v),
   recentFiles: v => Array.isArray(v) && v.every(f => f && typeof f.path === 'string' && typeof f.time === 'number'),
   authorName: v => typeof v === 'string' && v.length <= 80, // שם המגיה בהערות
+  pdfHint: v => typeof v === 'boolean',
+  readSpeed: num(0.3, 4),
+  readVoice: v => typeof v === 'string' && v.length <= 200,
+  authorInitials: v => typeof v === 'string' && v.length <= 9,
+  commentMarks: v => typeof v === 'boolean',
   userTemplates: v => Array.isArray(v) && v.every(isTemplateRecord),
   sideWidth: num(100, 3000),
   writeFrac: num(0.05, 0.95),

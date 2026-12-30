@@ -205,7 +205,7 @@ o.pages = pw.pages.length
 
 // ---------- השדות ----------
 const values = {
-  ...documentFields({ title: 'ש', settings: { author: 'מ' } }),
+  ...documentFields({ title: 'ש', settings: { props: { author: 'מ' } } }),
   page: '1',
   pages: '2',
   chapter: 'פ',

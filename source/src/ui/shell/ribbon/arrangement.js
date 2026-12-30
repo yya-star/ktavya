@@ -69,7 +69,7 @@ const priorities = {
   ],
   notes: ['n_add', 'n_nav', 'n_cfg', 'n_desk', 'n_move', 'n_edit'],
   references: ['ref_contents', 'ref_cross', 'ref_notes', 'ref_index', 'ref_sources'],
-  review: ['r_cmt', 'r_author', 'r_find', 'r_info']
+  review: ['r_proof', 'r_cmt', 'r_author', 'r_find', 'r_info']
 }
 
 // Default task order. An explicit studio layout keeps its own grouping.
@@ -114,7 +114,7 @@ const officeGroups = {
   insert: ['i_pages', 'i_obj', 'i_pics', 'i_refs', 'i_cmt', 'l_header', 'i_struct', 'i_sym', ...TABLE_ORDER, 'i_img'],
   page: ['l_orientation', 'l_sections', 'l_cols', 'l_spacing'],
   references: ['ref_contents', 'ref_notes', 'ref_sources', 'ref_fig', 'ref_index', 'ref_cross'],
-  review: ['r_cmt', 'r_author', 'r_find', 'r_info'],
+  review: ['r_proof', 'r_cmt', 'r_author', 'r_find', 'r_info'],
   view: ['v_mode', 'v_writelayout', 'v_ui', 'v_zoom', 'v_navigation', 'v_more']
 }
 const homePriority = ['h_font', 'h_para', 'h_torah', 'h_clip', 'h_edit', 'h_style']

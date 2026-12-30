@@ -17,7 +17,8 @@ import { schema } from '../doc/schema.js'
 import { isField } from '../doc/pagefield.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
-import { MetadataStep } from './metastep.js'
+import { MetadataStep, adoptMeta } from './metastep.js'
+import { isFinal, refusesEdit } from './finaldoc.js'
 import { undoNames } from './undolist.js'
 import { sameFlow } from '../doc/pagedecor.js'
 import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels } from './plugins.js'
@@ -49,6 +50,7 @@ import { pluginEventsPlugin } from '../plugins/host.js'
 import { pluginMarksPlugin } from '../plugins/marks.js'
 import { handleKey, editingKeys, invalidateKeys } from '../commands.js'
 import { docCSS } from '../doc/docstyles.js'
+import { doneCommentsCSS } from '../doc/comments.js'
 import * as F from '../io/fileops.js'
 import { clipboardProps } from './clipattrs.js'
 
@@ -107,6 +109,7 @@ export class DocumentEditor {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),
       nodeViews: DocumentEditor.nodeViews(),
+      editable: () => !isFinal(),
       attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false' }),
       handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
       transformPasted: editorHooks.transformPasted,
@@ -166,6 +169,7 @@ export class DocumentEditor {
   }
 
   dispatch(tr) {
+    if (refusesEdit(tr)) return
     const view = this.view
     const before = view.state
     const settings = tr.steps.filter(s => s instanceof MetadataStep),
@@ -174,11 +178,7 @@ export class DocumentEditor {
       backdrop = !!metadata && sameFlow(settings[0].before, metadata.after)
     if (metadata && docState.tab) {
       const meta = docState.tab.meta
-      if (JSON.stringify(meta) !== metadata.after) {
-        const next = JSON.parse(metadata.after)
-        for (const key of Object.keys(meta)) if (!Object.prototype.hasOwnProperty.call(next, key)) delete meta[key]
-        Object.assign(meta, next)
-      }
+      if (JSON.stringify(meta) !== metadata.after) adoptMeta(meta, metadata.after)
       docState.tab.metaSnapshot = metadata.after
       if (!backdrop) tr.setMeta('metaChanged', true)
     }
@@ -222,7 +222,7 @@ export class DocumentEditor {
     this.view.setProps({ nodeViews: DocumentEditor.nodeViews() })
   }
   applyDocCSS() {
-    this.styleEl.textContent = docCSS(docState.meta, '.ky-doc')
+    this.styleEl.textContent = docCSS(docState.meta, '.ky-doc') + doneCommentsCSS(docState.meta)
   }
 
   // שינוי בהגדרות החיבור נרשם כצעד עריכה (כדי שביטול יחזיר גם אותו). tr – שינוי בטקסט שהוא חלק מאותה פעולה

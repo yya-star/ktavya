@@ -18,6 +18,7 @@ import { wholeSelection } from './tablecells.js'
 import { carryEnter, carryInList } from '../editor/paracarry.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
+import { finalBlocks } from '../editor/finaldoc.js'
 import { tracked } from './repeat.js'
 
 // ----- קיצורים -----
@@ -37,7 +38,7 @@ export const OFFICE_KEYS = {
   move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
   mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
-  query: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה (אצלנו: סימון טעון בירור)
+  comment_add: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה חדשה
 }
 // Word: Ctrl+Alt+F – הערת שוליים, Ctrl+Alt+D – הערת סיום (המערכת לפי התפקיד שלה)
 export const OFFICE_NOTE_KEYS = { 'Mod-Alt-f': 'foot', 'Mod-Alt-d': 'end' }
@@ -130,7 +131,7 @@ export function runCommand(id) {
   }
   if (id.startsWith('style:')) return setStyle(id.slice(6))
   const c = commands.get(id)
-  if (!c) return false
+  if (!c || finalBlocks(c)) return false
   function failed(e) {
     services.logError?.(e, 'command ' + id)
     // עם סיבת התקלה, ודוח תקלות להעתקה

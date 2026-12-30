@@ -8,6 +8,11 @@ import { services } from '../ctx/services.js'
 import { newId, el } from '../util.js'
 import { store, serializeTab, parseFile, downloadText, pickFileInput } from './storage.js'
 import { makeTab, addTab } from './fileops.js'
+import { READABLE, kindOf, readContent } from './fileops/foreign.js'
+import { unlockFile } from './fileops/filepassword.js'
+import { TextSelection } from 'prosemirror-state'
+import { matchBlocks } from '../doc/matchblocks.js'
+import { openNoteById } from '../editor/notes.js'
 import { dialog, confirmDlg } from '../ui/dom.js'
 export async function backup() {
   try {
@@ -108,12 +113,49 @@ function comparisonUnits(doc) {
     const kind = node.type.name === 'note' ? 'ביאור' : node.type.name === 'heading' ? 'כותרת' : 'פסקה'
     units.set(node.attrs.id, {
       text,
+      note: node.type.name === 'note',
       label: [kind, heading].filter(Boolean).join(' · '),
       signature: JSON.stringify([node.type.name, node.attrs, children])
     })
     return true
   })
   return units
+}
+
+/** הקטעים של המסמך הקודם במזהים של הנוכחי. לשני קבצים שאין להם מזהים משותפים (Word, חיבור אחר) – התאמה לפי הטקסט,
+ * ואז רק הטקסט מושווה: עיצוב של קובץ אחר שונה תמיד @param {Map<string, any>} old @param {Map<string, any>} now */
+function alignUnits(old, now) {
+  const shared = [...old.keys()].filter(id => now.has(id)).length
+  if (shared * 2 >= Math.min(old.size, now.size)) return old
+  const [before, after] = [[...old.values()], [...now.entries()]]
+  const twin = new Map(
+    matchBlocks(
+      before,
+      after.map(([, unit]) => unit)
+    )
+  )
+  return new Map(
+    before.map((unit, i) => {
+      const match = twin.has(i) ? after[twin.get(i)] : null
+      if (!match) return ['old:' + i, unit]
+      return [match[0], unit.text === match[1].text ? { ...unit, signature: match[1].signature } : unit]
+    })
+  )
+}
+
+/** מעבר לקטע בחיבור הנוכחי @param {string} id */
+function showUnit(id) {
+  const { view } = docState
+  let at = null
+  view.state.doc.descendants((node, pos) => {
+    if (node.attrs.id === id) at = { node, pos }
+    return !at
+  })
+  if (!at) return
+  if (['pages', 'notes'].includes(userPrefs.prefs.view)) services.ui.setView('write')
+  if (at.node.type.name === 'note') return openNoteById(id)
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at.pos + 1)).scrollIntoView())
+  view.focus()
 }
 
 // מציאת רצפי מילים זהים באמצע שנערך. בפסקאות ארוכות מאוד גודל הטבלה מוגבל.
@@ -160,6 +202,13 @@ function markedLine(before, after, tag) {
   return line
 }
 
+/** הצד השני של ההשוואה: קובץ רושם – עם ההגדרות שלו; Word, RTF וטקסט – התוכן בלבד @param {File} file */
+async function readOther(file) {
+  if ((await kindOf(file)) !== 'ktav') return readContent(file).then(content => content && { doc: content.doc })
+  const opened = await unlockFile(await file.text(), file.name)
+  return opened && parseFile(opened.text)
+}
+
 export async function compare(selectedId) {
   const tab = docState.tab
   const current = docState.view.state.doc
@@ -174,7 +223,7 @@ export async function compare(selectedId) {
   }
   if (docState.tab !== tab) return
   const now = comparisonUnits(current)
-  dialog({
+  const d = dialog({
     title: 'השוואת גרסאות · ' + meta.title,
     body: host => {
       const select = el('select', { class: 'rsel', 'aria-label': 'נקודת שחזור להשוואה' })
@@ -185,12 +234,16 @@ export async function compare(selectedId) {
         {
           class: 'btn',
           disabled: true,
-          onclick: () =>
+          onclick: () => {
+            report.classList.add('as-text') // בלי הכפתורים
+            const text = report.innerText
+            report.classList.remove('as-text')
             downloadText(
               'השוואת גרסאות.txt',
-              meta.title + '\n' + sourceLabel + '\n' + summary.textContent + '\n\n' + report.innerText,
+              meta.title + '\n' + sourceLabel + '\n' + summary.textContent + '\n\n' + text,
               'text/plain'
             )
+          }
         },
         'הורדת דוח השוואה'
       )
@@ -198,7 +251,7 @@ export async function compare(selectedId) {
       function draw(parsed) {
         download.disabled = false
         report.replaceChildren()
-        const old = comparisonUnits(parsed.doc)
+        const old = alignUnits(comparisonUnits(parsed.doc), now)
         const oldOrder = [...old.keys()].filter(id => now.has(id))
         const newOrder = [...now.keys()].filter(id => old.has(id))
         const orderChanged = oldOrder.some((id, index) => newOrder[index] !== id)
@@ -210,6 +263,7 @@ export async function compare(selectedId) {
             b = now.get(id)
           if (a && b && a.signature === b.signature) continue
           const row = el('section', {}, el('strong', {}, (b || a).label))
+          if (b) row.append(el('button', { class: 'btn sm rev-go', onclick: () => (d.close(), showUnit(id)) }, 'מעבר'))
           if (!a) {
             added++
             row.append(el('p', {}, 'נוסף: ', el('ins', {}, b.text)))
@@ -242,7 +296,7 @@ export async function compare(selectedId) {
             )
           )
         }
-        const orphansChanged = JSON.stringify(parsed.orphans) !== currentOrphans
+        const orphansChanged = !!parsed.meta && JSON.stringify(parsed.orphans) !== currentOrphans
         if (orphansChanged) report.append(el('section', {}, el('strong', {}, 'רשימת הביאורים המנותקים השתנתה')))
         const fields = {
           title: 'שם החיבור',
@@ -256,7 +310,7 @@ export async function compare(selectedId) {
         }
         // editStd הוא סימון פנימי (המרה חד־פעמית של צורת העריכה) – לא שינוי הגדרות
         const cmp = (key, v) => JSON.stringify(key === 'settings' && v ? { ...v, editStd: undefined } : v)
-        const changes = Object.entries(fields)
+        const changes = Object.entries(parsed.meta ? fields : {})
           .filter(([key]) => cmp(key, parsed.meta[key]) !== cmp(key, meta[key]))
           .map(([, label]) => label)
         if (changes.length)
@@ -294,15 +348,15 @@ export async function compare(selectedId) {
         {
           class: 'btn',
           onclick: async () => {
-            const f = await pickFileInput('.ktav,.json')
+            const f = await pickFileInput(READABLE)
             if (!f) return
             const id = ++request
             download.disabled = true
             report.replaceChildren()
             summary.textContent = ''
             try {
-              const parsed = parseFile(await f.text())
-              if (request !== id || docState.tab !== tab) return
+              const parsed = await readOther(f)
+              if (!parsed || request !== id || docState.tab !== tab) return
               select.selectedIndex = -1
               sourceLabel = f.name
               draw(parsed)
@@ -313,12 +367,12 @@ export async function compare(selectedId) {
             }
           }
         },
-        'השוואה לקובץ חיבור…'
+        'השוואה לקובץ…'
       )
       if (versions.length) host.append(select)
       host.append(file, download, summary, report)
       if (versions.length) drawVersion()
-      else summary.textContent = 'בחרו קובץ קודם של החיבור כדי להשוות לעריכה הנוכחית.'
+      else summary.textContent = 'בחרו קובץ להשוואה: גרסה קודמת של החיבור, מסמך Word או טקסט.'
     },
     buttons: [{ label: 'סגירה' }]
   })

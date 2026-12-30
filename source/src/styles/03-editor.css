@@ -1274,7 +1274,8 @@ body.theme-sepia .editor-pane.pw-pane {
   background: #ffe48a;
 }
 .pv .ky-cmt,
-.standard-sheet .ky-cmt {
+.standard-sheet .ky-cmt,
+body.cmt-off .ProseMirror .ky-cmt {
   background: none;
   border: 0;
 }

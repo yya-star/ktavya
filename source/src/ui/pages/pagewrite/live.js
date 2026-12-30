@@ -18,6 +18,7 @@ import { refreshNoteLabels } from '../../../editor/plugins.js'
 import { bracketLivePlugin } from '../../../editor/bracketlive.js'
 import { topNotes } from './shared.js'
 import { clipboardProps } from '../../../editor/clipattrs.js'
+import { isFinal, refusesEdit } from '../../../editor/finaldoc.js'
 
 export class PWLive {
   // ---------- גלילה יציבה ----------
@@ -150,6 +151,7 @@ export class PWLive {
       }),
       dispatchTransaction: tr => this.dispatchInner(noteView, tr),
       nodeViews: { note: (n, v, gp) => new NoteView(n, v, gp) },
+      editable: () => !isFinal(),
       attributes: {
         class: 'pw-ed' + (s.smartIndent ? ' smart-indent' : ''),
         dir: 'rtl',
@@ -228,6 +230,7 @@ export class PWLive {
     events.emit('noteClose', nv)
   }
   dispatchInner(nv, tr) {
+    if (refusesEdit(tr)) return
     const { state, transactions } = nv.innerView.state.applyTransaction(tr)
     nv.innerView.updateState(state)
     if (!tr.getMeta('fromOutside')) {

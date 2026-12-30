@@ -5,6 +5,7 @@
 // טקסט מוסתר לא נכנס לעימוד ולהדפסה בכלל (display:none) – בעורך הוא נראה רק כשמוצגים סימני העיצוב (¶).
 // מסגרת, הצללה, מתאר וצל – doc/textfx.js.
 import { textFxFrom, textFxProps } from './textfx.js'
+import { langFrom, langProps } from './textlang.js'
 
 export const UNDERLINES = [
   ['', 'יחיד'],
@@ -109,7 +110,8 @@ export function fxRunProps(marks, r) {
         r.dstrike = '<w:dstrike/>'
         r.strike = ''
       } else r.strike = '<w:strike/>'
-    } else if (t === 'hidden') r.vanish = '<w:vanish/>'
+    } else if (t === 'lang') langProps(a.code, r)
+    else if (t === 'hidden') r.vanish = '<w:vanish/>'
     else if (t === 'raise') r.position = `<w:position w:val="${Math.round(a.pt * 2)}"/>`
     else if (t === 'letterspace') r.spacing = `<w:spacing w:val="${Math.round(a.pt * 20)}"/>`
     else if (t === 'caps') {
@@ -163,7 +165,8 @@ const W_U = {
   wavyDouble: 'wavy'
 }
 // props = ‎w:rPr; child/attr – הפונקציות של הקורא. מחזיר סימנים לפי המאפיינים (במקום underline/strike הפשוטים)
-export function fxFromRPr(props, child, attr, schema) {
+// langs – גם שפת ההגהה (במצב Word היא נשארת בקובץ כמו שהיא, ואינה מוצגת)
+export function fxFromRPr(props, child, attr, schema, langs = false) {
   const out = []
   if (!props) return out
   const on = name => {
@@ -187,5 +190,7 @@ export function fxFromRPr(props, child, attr, schema) {
   if (on('caps')) out.push(schema.marks.caps.create({ kind: 'all' }))
   else if (on('smallCaps')) out.push(schema.marks.caps.create({ kind: 'small' }))
   out.push(...textFxFrom(props, child, attr, schema, on))
+  const lang = langs && langFrom(name => child(props, name), attr, on)
+  if (lang) out.push(schema.marks.lang.create({ code: lang }))
   return out
 }

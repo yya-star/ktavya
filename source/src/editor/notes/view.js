@@ -21,6 +21,7 @@ import { refreshNoteLabels } from '../plugins.js'
 import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
 import { clipboardProps } from '../clipattrs.js'
+import { isFinal, refusesEdit } from '../finaldoc.js'
 
 export function closeNote(nv, opts = {}) {
   if (!nv) return
@@ -358,6 +359,7 @@ export class NoteView {
       }),
       dispatchTransaction: this.dispatchInner.bind(this),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
+      editable: () => !isFinal(),
       attributes: {
         class: 'note-editor ky-doc' + (s.smartIndent ? ' smart-indent' : ''),
         style: 'text-align-last:' + (s.lastCenter ? 'center' : 'auto'),
@@ -444,6 +446,7 @@ export class NoteView {
     events.emit('noteClose', this)
   }
   dispatchInner(tr) {
+    if (refusesEdit(tr)) return
     const { state, transactions } = this.innerView.state.applyTransaction(tr)
     this.innerView.updateState(state)
     if (!tr.getMeta('fromOutside')) {

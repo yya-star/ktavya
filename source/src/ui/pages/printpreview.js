@@ -7,6 +7,7 @@ import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { dialog } from '../dom.js'
 import { offerAlign } from './colalign.js'
+import { beforeNextPrint } from './pdfprint.js'
 import { standardPrint } from './standardprint.js'
 import { printCurrent, usesWritingPages, previewUsesWritingPages } from './printmode.js'
 
@@ -61,8 +62,9 @@ export async function printPreview(opts = {}) {
     el('label', {}, 'גודל: ', zoom),
     info
   )
-  if (pl) press.parentElement.hidden = marks.parentElement.hidden = true
+  if (pl || opts.arrange) press.parentElement.hidden = marks.parentElement.hidden = true
   host.append(stage)
+  const pageWord = opts.arrange ? 'דף ' : 'עמ׳ '
   let revision = 0
   async function build() {
     const version = ++revision
@@ -79,6 +81,13 @@ export async function printPreview(opts = {}) {
       info.textContent = 'לא ניתן להכין תצוגה'
       return
     }
+    // סידור לפי "אפשרויות הדפסה": העמודים שנבחרו, וכמה על דף
+    const arranged = opts.arrange?.(tmp, built)
+    if (arranged === false) {
+      info.textContent = 'אין עמודים מתאימים'
+      return
+    }
+    if (arranged) Object.assign(built, arranged, { from: 1 })
     const sheets = [...tmp.children].filter(n => !(n.tagName === 'STYLE' && !n.textContent.trim()))
     const styles = sheets.filter(n => n.tagName === 'STYLE'),
       pages = sheets.filter(n => n.tagName !== 'STYLE')
@@ -116,19 +125,21 @@ export async function printPreview(opts = {}) {
               'div',
               { class: 'pp-n' },
               i === 0
-                ? 'עמ׳ ' + built.from
-                : 'עמ׳ ' + (built.from + 2 * i - 1) + (ux && r.length === 1 ? '' : '–' + (built.from + 2 * i))
+                ? pageWord + built.from
+                : pageWord + (built.from + 2 * i - 1) + (ux && r.length === 1 ? '' : '–' + (built.from + 2 * i))
             )
           )
         )
       )
     } else
       pages.forEach((p, i) =>
-        stage.append(el('div', { class: 'pp-row' }, shell(p), el('div', { class: 'pp-n' }, 'עמ׳ ' + (built.from + i))))
+        stage.append(
+          el('div', { class: 'pp-row' }, shell(p), el('div', { class: 'pp-n' }, pageWord + (built.from + i)))
+        )
       )
     const P = docState.meta.layout.page
     const dim = (a, b) => '\u2066' + a + '×' + b + '\u2069'
-    info.textContent = `${built.count} עמודים · ${dim(P.w, P.h)} מ״מ${state.bleed ? ' · גיליון ' + dim(Math.round(built.W), Math.round(built.H)) + ' מ״מ' : ''}`
+    info.textContent = `${built.count} ${arranged ? 'דפים' : 'עמודים'} · ${arranged ? dim(Math.round(built.W), Math.round(built.H)) : dim(P.w, P.h)} מ״מ${state.bleed ? ' · גיליון ' + dim(Math.round(built.W), Math.round(built.H)) + ' מ״מ' : ''}`
     if (ux) {
       submit.disabled = false
       info.prepend(pl ? 'דפי הכתיבה · ' : 'עימוד הספר · ')
@@ -193,6 +204,7 @@ export async function printPreview(opts = {}) {
               services.toast('מקור ההדפסה השתנה. יש לפתוח שוב את התצוגה המקדימה.')
               return
             }
+            if (opts.arrange) beforeNextPrint(root => opts.arrange(root))
             if (pl) printCurrent()
             else services.pv.print(o)
           }, 50)

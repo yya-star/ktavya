@@ -9,7 +9,7 @@ import { toast } from '../ui/dom.js'
 import * as F from '../io/fileops.js'
 import { installDirectionKeys } from '../editor/bidi.js'
 
-const OPENABLE = /\.(ktav|json|txt|md|html?|docx)$/i
+const OPENABLE = /\.(ktav|json|txt|md|html?|docx?|dotx|docm|rtf|odt|pdf)$/i
 
 export class GlobalEvents {
   static install() {

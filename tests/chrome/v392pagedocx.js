@@ -65,7 +65,7 @@ const doc = N.doc.create(null, [
 const meta = PL.applyNewDocLayout(M.newDocMeta('שם "הספר"'))
 Object.assign(meta.layout.page, { pageNumFmt: 'roman', pageNumChap: 1, pageNumSep: '.', hdrFirst: true })
 meta.layout.body.vAlign = 'center'
-meta.settings.author = 'פלוני'
+meta.settings.props = { author: 'פלוני' }
 setZones(meta.layout.page, {
   top: { odd: ['{שם}', '', '{תאריך עברי}\n{פרק}'], first: ['', 'פתיחה', ''] },
   bottom: { odd: ['{מחבר}', 'עמוד {עמוד} מתוך {עמודים}', ''], first: ['', '', ''] },

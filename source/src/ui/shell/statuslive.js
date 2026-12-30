@@ -1,12 +1,14 @@
 // @ts-check
 // החלקים החיים של שורת המצב, כמו ב־Word: העמוד הנוכחי, המילים שבקטע המסומן, מקום הסמן, השפה ומחוון הזום
 import { docState } from '../../ctx/doc.js'
-import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
 import { el, debounce } from '../../util.js'
 import { STYLE_LANGS, langOf } from '../../doc/paraframe.js'
+import { schema } from '../../doc/schema.js'
+import { TEXT_LANGS } from '../../doc/textlang.js'
 import { countDoc, countSelection, total } from '../../doc/textcount.js'
 import { runCommand } from '../../commands.js'
+import { commandMenuItem } from '../commandmenu.js'
 import { menu } from '../dom.js'
 import { caretLine } from '../view/lines.js'
 import { caretShown, livePagesText, pagesNow, printedLabel } from '../view/pagenow.js'
@@ -51,10 +53,10 @@ function caretPlace() {
 }
 
 const LANG_NAMES = Object.fromEntries(STYLE_LANGS)
-/** השפה של הפסקה: של הסגנון שלה, ואם לא נקבעה – לפי האותיות שליד הסמן */
+/** השפה שנקבעה לטקסט או לסגנון הפסקה, ואם לא נקבעה – לפי האותיות שליד הסמן */
 function caretLanguage() {
   const { $head } = (docState.activeView() || docState.view).state.selection,
-    own = langOf($head.parent, docState.meta)
+    own = schema.marks.lang.isInSet($head.marks())?.attrs.code || langOf($head.parent, docState.meta)
   if (own) return own === 'none' ? 'בלי הגהה' : LANG_NAMES[own]
   const text = $head.parent.isTextblock ? $head.parent.textContent : '',
     at = $head.parentOffset,
@@ -64,11 +66,6 @@ function caretLanguage() {
         .match(/[A-Za-z\u05d0-\u05ea]/g)
         ?.at(-1) ?? text.match(/[A-Za-z\u05d0-\u05ea]/)?.[0]
   return near && /[A-Za-z]/.test(near) ? LANG_NAMES.en : LANG_NAMES.he
-}
-function toggleSpelling() {
-  userPrefs.prefs.spellcheck = !userPrefs.prefs.spellcheck
-  userPrefs.savePrefs()
-  docState.view.dispatch(docState.view.state.tr)
 }
 
 export class LiveStatus {
@@ -83,7 +80,12 @@ export class LiveStatus {
       'aria-haspopup': 'menu',
       onclick: () =>
         menu(this.lang, [
-          { label: 'בדיקת איות בזמן הכתיבה', checked: !!userPrefs.prefs.spellcheck, run: toggleSpelling },
+          commandMenuItem('spellcheck'),
+          '-',
+          { label: 'שפת הטקסט המסומן', cls: 'mhead' },
+          ...TEXT_LANGS.map(([code]) => commandMenuItem('lang_' + code)),
+          commandMenuItem('lang_clear'),
+          '-',
           { label: 'השפה בסגנון הפסקה…', run: () => runCommand('styles_pane') }
         ])
     })

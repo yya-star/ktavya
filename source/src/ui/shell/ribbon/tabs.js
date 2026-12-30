@@ -5,6 +5,7 @@ import { def } from '../../../commands/registry.js'
 import { DECOR_ICONS } from '../../decoricons.js'
 import { REF_ICONS } from '../../reficons.js'
 import { PAGE_ICONS } from '../../pageicons.js'
+import { REVIEW_ICONS } from '../../reviewicons.js'
 
 // אותו חלון ואותן פעולות, עם תחום ברירת מחדל מפורש.
 def(
@@ -75,8 +76,16 @@ export const RIBBON = [
           'recent_files:big',
           'save:big',
           'save_as:lbl',
+          'save_type:lbl',
           M('ניהול חיבור', '▤', ['close_tab', 'exit_app'], false)
         ]
+      },
+      {
+        id: 'f_info',
+        displayOrder: 3,
+        compactPriority: 4,
+        name: 'מידע והגנה',
+        items: ['doc_props:big', 'doc_inspect:lbl', 'doc_final:lbl', 'doc_password:lbl', 'user_name:lbl']
       },
       {
         id: 'f_library',
@@ -98,12 +107,13 @@ export const RIBBON = [
         name: 'הדפסה וייצוא',
         items: [
           'print:big',
+          'print_options:lbl',
           'print_ways:lbl',
           'print_preview:lbl',
           M('בחירת הדפסה', '🖨', ['print_write_pages', 'print_book_pages'], false),
           'print_booklet:lbl',
           'export_docx:big',
-          M('ייצוא', '⇪', ['export_html', 'export_md', 'export_txt'])
+          M('ייצוא', '⇪', ['export_pdf', '-', 'export_rtf', 'export_html', 'export_md', 'export_txt'])
         ]
       },
       {
@@ -395,6 +405,7 @@ export const RIBBON = [
         name: 'טקסט',
         items: [
           'insert_datetime:lbl',
+          'insert_file:lbl',
           'hard_break:lbl',
           'tab:lbl',
           M(
@@ -790,7 +801,30 @@ export const RIBBON = [
         id: 'r_cmt',
         compactPriority: 2,
         name: 'הערות מגיה',
-        items: ['comment_add:big', 'comment_list:big', 'comment_delete:lbl']
+        items: [
+          'comment_add:big',
+          'comment_list:big',
+          'comment_prev:lbl',
+          'comment_next:lbl',
+          'comment_done:lbl',
+          M('מחיקת הערות', '⌫', ['comment_delete', '-', 'comment_delete_done', 'comment_delete_all'], false),
+          'comment_marks:lbl'
+        ]
+      },
+      {
+        id: 'r_proof',
+        compactPriority: 4,
+        name: 'הגהה',
+        items: [
+          'spellcheck:lbl',
+          M(
+            'שפת הגהה',
+            REVIEW_ICONS.language,
+            ['lang_he', 'lang_yi', 'lang_en', 'lang_none', '-', 'lang_clear'],
+            false
+          ),
+          'read_aloud:lbl'
+        ]
       },
       { id: 'r_author', compactPriority: 3, name: 'בירורים', items: ['query:big', 'queries:big'] },
       {
