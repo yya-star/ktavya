@@ -5421,5 +5421,8 @@
   "פעולות עריכה": "Editing actions",
   "סגנון: {x}": "Style: {x}",
   "כל הביאורים ברצף": "all notes run-in",
-  "עמודות {n} × שורות {a}": "{n} columns × {a} rows"
+  "עמודות {n} × שורות {a}": "{n} columns × {a} rows",
+  "שבירת שורות בטורי הגוף": "Line breaking in text columns",
+  "רווחים שווים ככל האפשר בין המילים (חדש)": "Word spaces as even as possible (new)",
+  "בטורים השורות קצרות, ושורה שמתמלאת בלי להתחשב בבאה אחריה נשארת לפעמים עם רווחים גדולים מאוד. כאן מילה עוברת לשורה הבאה כשזה מקטין את הרווחים בשתיהן. פסקה יכולה להתארך בשורה; החיבור עצמו לא משתנה. בטור אחד, בעימוד הבסיסי ובפריסת הדפסה אין שינוי.": "Lines in columns are short, and a line filled without regard to the next one is sometimes left with very wide spaces. Here a word moves to the next line when that makes the spaces in both smaller. A paragraph may grow by a line; the document itself does not change. One column, the basic layout and print layout are unchanged."
 }

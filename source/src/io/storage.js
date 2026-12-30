@@ -387,6 +387,7 @@ export const PREF_DEFAULTS = {
   longBlocks: true,
   printedParity: true,
   uxReferences: true,
+  wordFind: true, // חיפוש והחלפה עם כל האפשרויות של Word (ui/shell/findwords.js) – הגדרות › למפתחים
   familiarUi: true, // הממשק המוכר: מסך פתיחה לפי צורת הדף וסוגי ההערות של חיבור חדש (doc/notetypes.js)
   visualSurfaces: true,
   visualWorkspace: true,
@@ -473,6 +474,7 @@ export const PREF_DEFAULTS = {
   uiLang: 'he',
   bookColAlign: true, // עימוד הספר: יישור טורי הגוף וקטע ברצף שנחתך מיושר לשני הצדדים (true) או כמו קודם – הגדרות › למפתחים
   colGrid: 'on', // מנוע השורות: השורות בטורי הגוף זו מול זו, והרווח בין פסקאות מתעגל לשורות ('on') או הקודם ('off') – הגדרות › למפתחים
+  colLines: 'on', // מנוע השורות, טורי הגוף: שבירת שורות שמשווה את הרווחים בין המילים בפסקה ('on') או כמה שנכנס בכל שורה, כמו קודם ('off') – הגדרות › למפתחים
   soloNotes: 'cols', // עימוד הספר: מדור יחיד בעמוד – כותרת באמצע ושני טורים ('cols') או הקודם ('wide') – הגדרות › למפתחים
   colPages: 'part', // חישוב העמודים בטורים אחרי שינוי: מהמקום שהשתנה ('part') או כל החיבור בכל שינוי ('full') – הגדרות › למפתחים
   colEstimate: 'safe', // העמודים בטורים: ההערכה עם מרווח ביטחון ('safe') או ניסיוני – כל עמוד נבדק בבלוק טורים משלו ('exact') – הגדרות › למפתחים
@@ -521,6 +523,7 @@ const PREF_CHECKS = {
   longBlocks: v => typeof v === 'boolean',
   printedParity: v => typeof v === 'boolean',
   uxReferences: v => typeof v === 'boolean',
+  wordFind: v => typeof v === 'boolean',
   familiarUi: v => typeof v === 'boolean',
   visualSurfaces: v => typeof v === 'boolean',
   visualWorkspace: v => typeof v === 'boolean',
@@ -605,6 +608,7 @@ const PREF_CHECKS = {
   uiLang: v => typeof v === 'string' && /^[a-z]{2}$/.test(v),
   bookColAlign: v => typeof v === 'boolean',
   colGrid: v => v === 'on' || v === 'off',
+  colLines: v => v === 'on' || v === 'off',
   soloNotes: v => v === 'cols' || v === 'wide',
   colEstimate: v => v === 'exact' || v === 'safe',
   colPages: v => v === 'part' || v === 'full',

@@ -42,7 +42,7 @@ document.fonts.addEventListener('loadingdone', () => fontTurn++)
 
 /** @param {import('prosemirror-model').Node} doc @param {any} meta @param {HTMLElement} root
  * @param {any} opts makeSerializer, loadImages, typeset, geometry, pageNumText, pageLabel, writeRefs, finishPage, runningHeads,
- *   part – קטע של החיבור שהדף שלו אחר, עמודים שלמים (parts.js); runIn, solo, alignCols, colGrid, fullPages, noteGaps, shrink, sides, sideTitles, stale, progress. reuse – מקום לשמור בו בין עימוד לעימוד; lazy – אילו עמודים לצייר מיד; range – רק כמה עמודים מתוך החיבור (window.js) */
+ *   part – קטע של החיבור שהדף שלו אחר, עמודים שלמים (parts.js); runIn, solo, alignCols, colGrid, evenLines, fullPages, noteGaps, shrink, sides, sideTitles, stale, progress. reuse – מקום לשמור בו בין עימוד לעימוד; lazy – אילו עמודים לצייר מיד; range – רק כמה עמודים מתוך החיבור (window.js) */
 export async function layoutLines(doc, meta, root, opts) {
   const start = performance.now(),
     L = meta.layout,
@@ -61,6 +61,7 @@ export async function layoutLines(doc, meta, root, opts) {
       opts.solo,
       opts.alignCols,
       opts.colGrid,
+      opts.evenLines,
       opts.fullPages,
       opts.noteGaps,
       opts.shrink,
@@ -281,6 +282,8 @@ async function measureAll(items, lanes, { ctx, kept, stage, opts, pause }) {
       at.m.tallRow = g.ch / 2
       if (opts.longBlocks) at.m.pageHeight = g.ch
       at.m.shrink = opts.shrink
+      // בטורים השורות קצרות, ושם שבירה של "כמה שנכנס" משאירה רווחים גדולים בין המילים
+      at.m.even = !!opts.evenLines && b.cols > 1
       at.m.tight = beside ? stage.around.outer[0] + stage.around.outer[1] : 0
       kept.measures.set(b, at)
     }

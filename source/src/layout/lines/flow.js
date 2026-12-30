@@ -6,16 +6,17 @@ import { fillArea } from './notes.js'
 import { fillPair, tilted } from './pair.js'
 import { Inner } from './inner.js'
 import { partLines } from './partline.js'
-import { balance, split, leftover, stretch, uneven } from './columns.js'
+import { balance, split, leftover, stretch, uneven, holes } from './columns.js'
 import { heightOf, snap } from './grid.js'
-import { justifyPage, stretchPage, rowRoom } from './fill.js'
+import { justifyPage, stretchPage, stretchRoom, rowRoom } from './fill.js'
 import { entry } from './resume.js'
 import { MM } from '../../util.js'
 
 const FIT = 0.05,
   FLOAT_GAP = 4 * MM, // .flow-floats
   LOOSE_FROM = 2.5, // רווח של יותר מכך שורות – מותרת שורה בודדת של פסקה בקצה העמוד
-  BELOW_PART = 0.45 // האזורים התחתונים לא לוקחים יותר מזה מהאזור שמעליהם
+  BELOW_PART = 0.45, // האזורים התחתונים לא לוקחים יותר מזה מהאזור שמעליהם
+  BELOW_MOST = 0.8 // ורק כשבלי זה השורה לא נכנסת לעמוד בכלל – עד כדי כך
 
 /** @param {any[]} items @param {any[]} lanes
  * @param {{ pairs: Map<number, any>, between: number, grouped: boolean, height: number, gap: number, widows: number, orphans: number, fill: boolean, full: boolean,
@@ -36,6 +37,7 @@ export class Flow {
     this.parity = null
     this.across = false
     this.share = false // האזור העליון משאיר מקום לאזורים שמתחתיו
+    this.low = BELOW_PART // כמה מהמקום האזורים התחתונים רשאים לקחת, כשהעליון משאיר להם מקום
     this.tilt = false // רוחב אחר לזוג, כשביאור לא נכנס בטור שלו
     this.inner = new Inner(lanes, C.full)
     if (C.grouped) this.inner.omit([...C.pairs.keys()].flatMap(i => [i, i + 1]))
@@ -224,10 +226,15 @@ export class Flow {
   // "שמור יחד" שומר פסקה בטור אחד. כשזה משאיר רווח גדול בעמוד – היא רשאית לעבור מטור לטור באותו עמוד
   fuller(cut) {
     const tall = this.lineHeight() * 2.5
-    if (!cut?.run || cut.stop || cut.free < tall || !cut.run.units.some(u => this.items[u.b].keep)) return cut
+    if (!cut?.run || cut.stop || !cut.run.units.some(u => this.items[u.b].keep)) return cut
+    // הרווח יכול להיות גם בתוך הטורים: פסקה שמורה ממלאת טור אחד, והאחרים נשארים קצרים ממנו בהרבה
+    const hole = c =>
+        c.run ? holes(c.run.units, split(c.run.units, c.run.n, c.run.cols, c.run.height)) : { most: 0, mean: 0 },
+      now = hole(cut)
+    if (cut.free < tall && now.most < tall) return cut
     this.across = true
     const other = this.choose()
-    if (other && other.free < cut.free - tall / 2) return other
+    if (other && other.free + hole(other).mean < cut.free + now.mean - tall / 2) return other
     this.across = false
     return cut
   }
@@ -249,6 +256,8 @@ export class Flow {
       enter: l ? it.enter : 0,
       leave: last ? 0 : it.padBottom,
       forced: !l && !!it.colStart,
+      // פסקה ראשונה אחרי כותרת: בלי שורה ריקה ביניהן (columns.js)
+      tied: !l && !!prev?.heading,
       open: l
         ? !whole &&
           l >= Math.max(prev?.keepLines || 0, prev?.heading && !it.rows ? 2 : 0, it.glue || 0, it.rows?.least || 0)
@@ -326,6 +335,8 @@ export class Flow {
       ]) {
         const bare = this.endsInHeading(got.pick)
         if (got.pick.free <= lineH * from && !bare) break
+        // שורה בודדת של פסקה רק כשאין ברירה: רווח שמתחלק בין השורות והפסקאות בלי שייראה עדיף עליה
+        if (loose && !bare && this.absorbed(got.pick)) continue
         const was = [this.share, this.loose, this.tilt]
         this.share ||= share
         this.loose ||= loose
@@ -347,6 +358,13 @@ export class Flow {
       }
     }
     return this.nudge(this.even(got.pick, got.pool), got.all)
+  }
+
+  // הרווח שנשאר מתחת לגוף כולו מתחלק בתוכו (stretched)
+  absorbed(cut) {
+    if (this.C.vertical || cut.text == null || cut.nudged) return false
+    const spare = this.spareIn(cut)
+    return spare <= 0 || spare <= stretchRoom(this.bodyRuns(cut), this.lineHeight())
   }
 
   // העמוד נגמר בכותרת, והטקסט שלה בעמוד הבא
@@ -396,8 +414,8 @@ export class Flow {
   even(pick, pool) {
     if (!this.C.align || !pick.run || pick.stop) return pick
     const { units, n, cols } = pick.run,
-      left = c => leftover(units, split(units, c.run.n, cols, c.run.height))
-    const pitch = this.pitch(this.items[units[0].b].band)
+      pitch = this.pitch(this.items[units[0].b].band),
+      left = c => leftover(units, split(units, c.run.n, cols, c.run.height), pitch)
     if (pitch && this.C.full) {
       // ברשת: טורים שווים בלי מתיחה, אם מה שנשאר בעמוד מתחלק בין השורות בלי שייראה
       const same = c => !uneven(units, split(units, c.run.n, cols, c.run.height))
@@ -501,7 +519,7 @@ export class Flow {
       // שורה שגבוהה מהעמוד (force) – בגובה שלה
       height = balance(units, units.length, cols, units[0].h, Math.max(this.C.height, units[0].h)),
       ends = split(units, units.length, cols, height),
-      extra = this.C.align ? stretch(units, ends) : []
+      extra = this.C.align ? stretch(units, ends, this.pitch(run.band)) : []
     const first = run.pieces[0],
       last = run.pieces.at(-1)
     run.top = first.from ? 0 : first.block.top - first.block.padTop
@@ -520,7 +538,7 @@ export class Flow {
             block: this.items[u.b],
             from: u.l,
             to: u.l + 1,
-            above: i === s ? 0 : u.before + (extra[c]?.para || 0),
+            above: i === s ? 0 : u.before + (extra[c]?.para || 0) + (extra[c]?.rows?.get(i) || 0),
             spread: extra[c]?.line || 0
           })
       }
@@ -617,17 +635,29 @@ export class Flow {
           rest.push(most => lanes[k].topAfter + (fillArea(due.lane, at.lanes[k], due.need, most)?.h || 0))
       }
     }
-    return rest.reduce((a, height) => a + between + height((room * BELOW_PART) / rest.length), 0)
+    return rest.reduce((a, height) => a + between + height((room * this.low) / rest.length), 0)
   }
   /** הביאורים עד need בכל אזור, בגובה room. strict – null אם ביאור חדש לא מתחיל כאן */
   place(need, room, strict) {
-    const got = this.placeAreas(need, room, strict) || (this.share ? this.placeAreas(need, room, strict, true) : null)
+    const got =
+      this.placeAreas(need, room, strict) ||
+      (this.share ? this.placeAreas(need, room, strict, true) || this.lower(need, room, strict) : null)
     if (got || !this.tilt || !strict) return got
     for (const pair of [...this.C.pairs.values()].flatMap(tilted)) {
       const other = this.placeAreas(need, room, strict, true, pair)
       if (other) return other
     }
     return null
+  }
+  // המשך של ביאור באזור תחתון, שחייב להיגמר בעמוד הזה, גדול מהחלק שהאזור העליון משאיר לו: בלי יותר מקום בשבילו
+  // השורה של הפנים לא נכנסת, ונשאר רווח ריק מעל הביאורים
+  lower(need, room, strict) {
+    this.low = BELOW_MOST
+    try {
+      return this.placeAreas(need, room, strict, true)
+    } finally {
+      this.low = BELOW_PART
+    }
   }
   // כמה שורות מעבר לשתיים רוצים מהביאור החדש שלפני need (startLines)
   wanting(i, need) {

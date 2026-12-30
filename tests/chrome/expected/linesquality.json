@@ -1,0 +1,28 @@
+{
+ "grid": {
+  "engine": "lines",
+  "facing": true,
+  "together": true,
+  "faults": 0
+ },
+ "keep": {
+  "holes": 0,
+  "faults": 0
+ },
+ "widows": {
+  "none": true,
+  "full": true,
+  "faults": 0
+ },
+ "lower": {
+  "gap": true,
+  "faults": 0
+ },
+ "even": {
+  "fewer": true,
+  "lone": true,
+  "text": true,
+  "faults": 0,
+  "oneColumn": true
+ }
+}

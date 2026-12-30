@@ -1,0 +1,38 @@
+{
+ "write": {
+  "inside": true,
+  "close": true,
+  "esc": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "pages": {
+  "inside": true,
+  "close": true,
+  "esc": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "split": {
+  "inside": true,
+  "close": true,
+  "esc": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "stays": true,
+ "narrow": true,
+ "closed": true
+}
