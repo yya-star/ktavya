@@ -1,6 +1,4 @@
-// רשימות, הוספה (טבלה, תמונה, מפריד, דף שער...) והערות
-import { wordToggleList, wordLevel, wordRestart } from '../word/wordlists.js'
-import { wrapInList, liftListItem, sinkListItem } from 'prosemirror-schema-list'
+// הוספה (טבלה, תמונה, מפריד, דף שער...) והערות. רשימות – lists.js
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
@@ -9,108 +7,11 @@ import { editorHooks } from '../ctx/editor.js'
 import { gotoNote, closeNote } from '../editor/notes.js'
 import { newId } from '../util.js'
 import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
-import { V, def, run } from './registry.js'
+import { V, def } from './registry.js'
 import { insertBlock, insertBreak } from './breaks.js'
 import { stillSelected } from './transaction.js'
 import { switchNoteOpen, noteOpenPref } from '../ui/shell/docview.js'
 import { toggleFold, foldAll, foldByType } from '../editor/notes/fold.js'
-
-// ----- רשימות -----
-export const inList = state => {
-  const $f = state.selection.$from
-  for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'list_item') return true
-  return false
-}
-def(
-  'list_bullet',
-  'רשימת תבליטים',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('bullet') : toggleList(schema.nodes.bullet_list, {})),
-  { key: 'Mod-Shift-8', icon: '•≡' }
-)
-def(
-  'list_heb',
-  'רשימה באותיות עבריות',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('heb') : toggleList(schema.nodes.ordered_list, { kind: 'heb' })),
-  { key: 'Mod-Shift-7', icon: 'א.≡' }
-)
-def(
-  'list_num',
-  'רשימה ממוספרת',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('decimal') : toggleList(schema.nodes.ordered_list, { kind: 'decimal' })),
-  { icon: '1.≡' }
-)
-def(
-  'list_hebg',
-  'רשימה א׳ ב׳ ג׳',
-  'רשימות',
-  () => (docState.meta?.word ? wordToggleList('hebg') : toggleList(schema.nodes.ordered_list, { kind: 'heb-g' })),
-  { icon: 'א׳≡' }
-)
-for (const [id, kind, title, icon] of [
-  ['list_alpha', 'alpha', 'מספור באותיות לטיניות', 'a.'],
-  ['list_heb_paren', 'heb-paren', 'מספור עברי עם סוגר', 'א)']
-]) {
-  def(
-    id,
-    title,
-    'רשימות',
-    () => (docState.meta?.word ? wordToggleList(kind) : toggleList(schema.nodes.ordered_list, { kind })),
-    { icon }
-  )
-}
-def(
-  'list_restart',
-  'התחלת מספור מחדש / המשך רשימה קודמת',
-  'רשימות',
-  () => {
-    if (docState.meta?.word) return wordRestart()
-    const v = docState.view
-    const $f = v.state.selection.$from
-    for (let d = $f.depth; d > 0; d--) {
-      const n = $f.node(d)
-      if (n.type.name === 'ordered_list') {
-        v.dispatch(v.state.tr.setNodeMarkup($f.before(d), null, { ...n.attrs, cont: !n.attrs.cont }))
-        services.toast(n.attrs.cont ? 'המספור מתחיל מחדש' : 'המספור ממשיך מהרשימה הקודמת')
-        return true
-      }
-    }
-    return false
-  },
-  { icon: '↻1' }
-)
-def(
-  'list_sink',
-  'הורדת רמה ברשימה',
-  'רשימות',
-  () => (docState.meta?.word ? wordLevel(1) : run(sinkListItem(schema.nodes.list_item))()),
-  { icon: '→•' }
-)
-def(
-  'list_lift',
-  'העלאת רמה ברשימה',
-  'רשימות',
-  () => (docState.meta?.word ? wordLevel(-1) : run(liftListItem(schema.nodes.list_item))()),
-  { icon: '•←' }
-)
-function toggleList(type, attrs) {
-  const v = docState.view
-  const $f = v.state.selection.$from
-  for (let d = $f.depth; d > 0; d--) {
-    const n = $f.node(d)
-    if (n.type === schema.nodes.ordered_list || n.type === schema.nodes.bullet_list) {
-      if (n.type === type && (!attrs.kind || n.attrs.kind === attrs.kind))
-        return liftListItem(schema.nodes.list_item)(v.state, v.dispatch)
-      v.dispatch(v.state.tr.setNodeMarkup($f.before(d), type, { ...n.attrs, ...attrs }))
-      return true
-    }
-  }
-  const r = wrapInList(type, attrs)(v.state, v.dispatch)
-  v.focus()
-  return r
-}
 
 // ----- הוספה -----
 export { insertBlock }

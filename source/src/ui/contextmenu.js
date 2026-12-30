@@ -4,7 +4,7 @@ import { shownSystems } from '../doc/notetypes.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { PASTE_MENU, commands, runCommand, shortcutMap } from '../commands.js'
+import { PASTE_MENU, commands, listAround, runCommand, shortcutMap } from '../commands.js'
 import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
 import { openNoteById, findNote, openNoteViews, canNest } from '../editor/notes.js'
@@ -121,6 +121,12 @@ function editorItems(view, target, point) {
     const styles = items('styles_pane').filter(Boolean)
     if (!note && !docState.meta.leaflet) styles.push(styleManager)
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
+  }
+  const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
+  if (list) {
+    const numbers = list.fmt === 'bullet' ? [] : ['list_from_one', 'list_continue', 'list_value']
+    submenu('רשימה', ...numbers, 'list_sink', 'list_lift', 'list_levels', 'list_indents', 'list_none')
+    base.push('-')
   }
   if (modern && !table) {
     styleTools()

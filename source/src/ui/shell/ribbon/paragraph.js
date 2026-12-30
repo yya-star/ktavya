@@ -4,7 +4,7 @@ import { swatches } from '../../swatches.js'
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
-import { commands, runCommand } from '../../../commands.js'
+import { commands, listAround, runCommand } from '../../../commands.js'
 import {
   measures,
   measureValues,
@@ -12,9 +12,9 @@ import {
   chooseShading,
   shadingColor
 } from '../../../commands/paragraphMetrics.js'
-import { effNum } from '../../../word/wordlists.js'
 import { menu } from '../../dom.js'
 import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
+import { bulletGallery, levelsGallery, numberGallery } from './listgallery.js'
 
 const keepSelection = e => e.preventDefault()
 const icon = body =>
@@ -60,31 +60,6 @@ const icons = {
 const hidden = id => userPrefs.prefs.ribbon?.hidden?.includes(id) || !commands.has(id)
 const command = (id, label, key) =>
   hidden(id) ? null : { label: label || commands.get(id).name, commandId: id, key, run: () => runCommand(id) }
-const bulletMenu = () => [
-  command('list_bullet', '•   תבליטים  ·  הפעלה או ביטול'),
-  '-',
-  command('list_sink', '◦   הורדת הפריט רמה'),
-  command('list_lift', '•   העלאת הפריט רמה')
-]
-const numberMenu = () => [
-  command('list_num', '1.  2.  3.     מספרים'),
-  command('list_heb', 'א.  ב.  ג.     אותיות עבריות'),
-  command('list_hebg', 'א׳  ב׳  ג׳     אותיות עם גרש'),
-  command('list_heb_paren', 'א)  ב)  ג)     אותיות עם סוגר'),
-  command('list_alpha', 'a.  b.  c.     אותיות לטיניות'),
-  '-',
-  command('list_restart')
-]
-const hierarchy = () => [
-  { label: 'בחירת סוג הרשימה', cls: 'mhead' },
-  command('list_num', '1.   רשימה ממוספרת'),
-  command('list_heb', 'א.   מספור עברי'),
-  command('list_bullet', '•   רשימת תבליטים'),
-  '-',
-  command('list_sink', 'הורדת רמה ברשימה', 'Tab'),
-  command('list_lift', 'העלאת רמה ברשימה', 'Shift+Tab'),
-  command('list_restart')
-]
 function shadeMenu(refresh) {
   const shade = color => {
     chooseShading(color)
@@ -99,15 +74,16 @@ function shadeMenu(refresh) {
   ]
 }
 
+/** כפתור המספור: ברשימה ממוספרת, בכל צורה, הלחיצה מבטלת אותה – כמו ב־Word */
+const press = cmd => runCommand(cmd === 'list_num' && listState().number ? 'list_none' : cmd)
+
 export function paragraphActions() {
   const group = el('div', { class: 'om-actions', role: 'group', 'aria-label': 'רשימות והצללה' })
-  function split(key, title, cmd, items, choice) {
+  // open – מה שהחץ פותח: חלונית של תבניות או תפריט. הוא מקבל את הכפתור שנלחץ
+  function split(key, title, cmd, open, choice) {
     if (cmd && hidden(cmd)) return
     const wrap = el('span', { class: 'om-split', 'data-action-kind': key })
-    const show = () => {
-      const choices = items(() => updateParagraphControls()).filter(Boolean)
-      if (choices.length) menu(wrap, choices)
-    }
+    const show = () => open(cmd ? more : primary)
     const primary = el('button', {
       type: 'button',
       title,
@@ -115,7 +91,7 @@ export function paragraphActions() {
       'data-cmd': cmd,
       html: icons[key],
       onmousedown: keepSelection,
-      onclick: cmd ? () => runCommand(cmd) : show,
+      onclick: cmd ? () => press(cmd) : show,
       onkeydown: e => {
         if (e.key === 'ArrowDown') {
           e.preventDefault()
@@ -130,7 +106,7 @@ export function paragraphActions() {
         class: 'om-more',
         title: choice,
         'aria-label': choice,
-        'aria-haspopup': 'menu',
+        'aria-haspopup': key === 'shade' ? 'menu' : 'true',
         onmousedown: keepSelection,
         onclick: show
       },
@@ -138,17 +114,23 @@ export function paragraphActions() {
     )
     if (cmd) wrap.append(primary, more)
     else {
-      primary.setAttribute('aria-haspopup', 'menu')
+      primary.setAttribute('aria-haspopup', 'true')
       primary.classList.add('om-hierarchy')
       primary.append(el('span', {}, '▾'))
       wrap.append(primary)
     }
     group.append(wrap)
   }
-  split('bullet', 'תבליטים', 'list_bullet', bulletMenu, 'רמות של תבליטים')
-  split('number', 'מספור', 'list_num', numberMenu, 'בחירת סוג המספור')
-  split('levels', 'רשימה מדורגת', null, hierarchy)
-  split('shade', 'הצללה', 'para_shade', shadeMenu, 'בחירת צבע להצללה')
+  split('bullet', 'תבליטים', 'list_bullet', bulletGallery, 'רמות של תבליטים')
+  split('number', 'מספור', 'list_num', numberGallery, 'בחירת סוג המספור')
+  split('levels', 'רשימה מרובת רמות', null, levelsGallery)
+  split(
+    'shade',
+    'הצללה',
+    'para_shade',
+    more => menu(more.parentElement, shadeMenu(updateParagraphControls)),
+    'בחירת צבע להצללה'
+  )
   return group
 }
 function measurement(key, index, unit) {
@@ -257,33 +239,14 @@ function refreshInput(input, value, force = false) {
   input.placeholder = value === null ? '—' : ''
 }
 function listState() {
-  const f = docState.view.state.selection.$from
-  let number = false,
-    bullet = false,
-    level = 0,
-    shade = null
-  for (let d = f.depth; d > 0; d--) {
-    const n = f.node(d)
-    if (n.isTextblock) {
-      shade = n.attrs.shade
-      if (docState.meta.word) {
-        const list = effNum(n)
-        if (list) {
-          level = list.ilvl + 1
-          bullet = list.lv[list.ilvl]?.fmt === 'bullet'
-          number = !bullet
-        }
-      }
-    }
-    if (['bullet_list', 'ordered_list'].includes(n.type.name)) {
-      if (!level) {
-        bullet = n.type.name === 'bullet_list'
-        number = !bullet
-      }
-      level++
-    }
+  const $f = docState.view.state.selection.$from,
+    { fmt, level } = listAround($f) || {}
+  return {
+    bullet: fmt === 'bullet',
+    number: !!fmt && fmt !== 'bullet',
+    levels: level > 0,
+    shade: $f.parent.isTextblock ? $f.parent.attrs.shade : null
   }
-  return { bullet, number, levels: level > 1, shade }
 }
 export function updateParagraphControls() {
   if (!docState.view || !docState.meta) return

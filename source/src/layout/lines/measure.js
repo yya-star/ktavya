@@ -4,7 +4,7 @@ import { lengthInDoc } from '../../doc/spacing.js'
 import { make } from './content.js'
 import { Style } from './widths.js'
 import { notSupported } from './support.js'
-import { wrapped, readRows } from './blocks.js'
+import { wrapped, readRows, hasLabel, labelLook, labelIndent } from './blocks.js'
 import { fitTabs } from '../tabfit.js'
 import { shapedLines, figureBox, capBox } from './shape.js'
 
@@ -83,6 +83,8 @@ export class Measure {
     for (const b of flowing) this.scan(b)
     this.readStyles()
     for (const b of flowing) {
+      const { label } = b.style
+      if (label) b.style = { ...b.style, indent: b.style.indent + labelIndent(label, b.wrap) }
       if (b.shape?.figure) figureBox(this, b)
       if (b.shape?.cap) capBox(this, b)
       this.segment(b)
@@ -130,7 +132,12 @@ export class Measure {
   // ---- סריקת התוכן: טקסט הפסקה ברצף, ומאיזה צומת וסגנון כל קטע ----
   scan(b) {
     const look = e => e.tagName + '|' + e.className + '|' + e.style.cssText + '|' + (e.dir || ''),
-      base = look(b.el) + '|' + b.note + b.runIn + (b.wrap || []).map(w => '<' + look(w.el)).join('')
+      base =
+        look(b.el) +
+        '|' +
+        b.note +
+        b.runIn +
+        (b.wrap || []).map(w => '<' + look(w.el) + (hasLabel(w) ? '#' : '')).join('')
     b.style = this.blockStyles.get(base)
     if (!b.style) {
       // עותק: האלמנט של הפסקה עצמה עוד משתנה, והסגנון משמש גם פסקאות אחרות. האות הפותחת נמדדת לחוד (shape.js)
@@ -260,6 +267,7 @@ export class Measure {
           [cs, ...outer].reduce((a, s) => a + px(s['marginInline' + k]) + px(s['paddingInline' + k]), 0)
         ),
         indent: x.runIn ? 0 : px(cs.textIndent),
+        label: labelLook(x.wrap, x.probe),
         space: x.runIn ? new Style(cs, false).width(' ') : 0,
         word: px(cs.wordSpacing),
         align: cs.textAlign,

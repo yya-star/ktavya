@@ -5,7 +5,8 @@ import { ReplaceStep } from 'prosemirror-transform'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { isHistoryTransaction } from 'prosemirror-history'
 import { openingDrops } from '../doc/pagerules.js'
-import { newId, formatNumber, headingNumber, LIST_FORMATS, BULLETS, PARA_NUM_FORMATS } from '../util.js'
+import { newId, formatNumber, headingNumber, PARA_NUM_FORMATS } from '../util.js'
+import { itemAttrs, listLabels } from '../doc/listlabels.js'
 import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
 import { cssFont } from '../doc/schema.js'
@@ -133,46 +134,6 @@ export function computeNumbering(doc, meta) {
   return { labels, heads, order, paras, drops: openingDrops(doc, meta) }
 }
 
-// תוויות לרשימות (לפי מיקום)
-export function listLabels(doc) {
-  const out = []
-  const lastByKind = {}
-  function walkList(node, pos, depth) {
-    if (node.type.name === 'ordered_list') {
-      let n =
-        node.attrs.cont && lastByKind[node.attrs.kind + depth]
-          ? lastByKind[node.attrs.kind + depth] + 1
-          : node.attrs.order || 1
-      const f = LIST_FORMATS[node.attrs.kind] || LIST_FORMATS.decimal
-      node.forEach((item, off) => {
-        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: f(n) })
-        lastByKind[node.attrs.kind + depth] = n
-        n++
-        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
-      })
-      return
-    }
-    if (node.type.name === 'bullet_list') {
-      node.forEach((item, off) => {
-        out.push({ pos: pos + 1 + off, size: item.nodeSize, label: BULLETS[depth % BULLETS.length] })
-        item.forEach((c, o2) => walkList(c, pos + 1 + off + 1 + o2, depth + 1))
-      })
-      return
-    }
-    if (
-      node.type.name === 'blockquote' ||
-      node.type.name === 'table' ||
-      node.type.name === 'table_row' ||
-      node.type.name === 'table_cell' ||
-      node.type.name === 'table_header'
-    ) {
-      node.forEach((c, off) => walkList(c, pos + 1 + off, depth))
-    }
-  }
-  doc.forEach((c, off) => walkList(c, off, 0))
-  return out
-}
-
 // טווח המילים הפותחות של פסקה (בתוך התוכן)
 export function leadRange(node, n, until) {
   if (!n && !until) return null
@@ -290,8 +251,7 @@ export function simpleTextChange(tr) {
 
 function buildDecos(doc, meta, num) {
   const decos = []
-  const lists = listLabels(doc)
-  for (const l of lists) decos.push(Decoration.node(l.pos, l.pos + l.size, { 'data-label': l.label }))
+  for (const item of listLabels(doc)) decos.push(Decoration.node(item.pos, item.pos + item.size, itemAttrs(item)))
   doc.descendants((node, pos) => {
     if (node.type.name === 'heading') {
       const pre = num.heads.get(node.attrs.id),

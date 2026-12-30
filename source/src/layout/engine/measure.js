@@ -1,5 +1,6 @@
 // מבנה הפריסה (geometry) ובניית הזרמים ומדידתם
-import { computeNumbering, listLabels, leadRange } from '../../editor/plugins.js'
+import { computeNumbering, leadRange } from '../../editor/plugins.js'
+import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { MM } from '../../util.js'
 import { measureCSS } from '../pagecss.js'
 import { decorateRule, ruleStyle } from '../../doc/notelook.js'
@@ -101,10 +102,7 @@ export async function measure(doc, meta, measureRoot) {
   root.append(body)
   // תוויות רשימות
   const labels = listLabels(doc)
-  const lis = body.querySelectorAll('li')
-  lis.forEach((li, i) => {
-    if (labels[i]) li.dataset.label = labels[i].label
-  })
+  body.querySelectorAll('li').forEach((li, i) => dressItem(li, labels[i]))
   fitTabsIn(body)
 
   function renderNote(id, sec, tag) {

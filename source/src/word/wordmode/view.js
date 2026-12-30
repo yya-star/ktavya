@@ -3,7 +3,7 @@
 import { Plugin, EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { gematria } from '../../util.js'
+import { labelText } from '../../doc/listformat.js'
 import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
 import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
@@ -139,59 +139,13 @@ export function wordPackage(bytes, W) {
 }
 
 // ---------- מספור Word ----------
-const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'
-function fmtNum(fmt, n) {
-  switch (fmt) {
-    case 'hebrew1':
-      return gematria(n)
-    case 'hebrew2':
-      return LETTERS[(n - 1) % 22].repeat(Math.floor((n - 1) / 22) + 1)
-    case 'lowerLetter':
-      return String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.floor((n - 1) / 26) + 1)
-    case 'upperLetter':
-      return String.fromCharCode(65 + ((n - 1) % 26)).repeat(Math.floor((n - 1) / 26) + 1)
-    case 'lowerRoman':
-      return roman(n).toLowerCase()
-    case 'upperRoman':
-      return roman(n)
-    case 'decimalZero':
-      return n < 10 ? '0' + n : String(n)
-    case 'bullet':
-    case 'none':
-      return ''
-    default:
-      return String(n)
-  }
-}
-/** @param {number} n */
-function roman(n) {
-  let s = ''
-  for (const [v, r] of /** @type {[number, string][]} */ ([
-    [1000, 'M'],
-    [900, 'CM'],
-    [500, 'D'],
-    [400, 'CD'],
-    [100, 'C'],
-    [90, 'XC'],
-    [50, 'L'],
-    [40, 'XL'],
-    [10, 'X'],
-    [9, 'IX'],
-    [5, 'V'],
-    [4, 'IV'],
-    [1, 'I']
-  ]))
-    while (n >= v) {
-      s += r
-      n -= v
-    }
-  return s
-}
-export function computeLabels(doc, meta) {
+/** see – מקבל את המספרים של כל פסקה ממוספרת @param {any} doc @param {any} meta @param {(pos: number, counts: number[]) => void} [see] */
+export function computeLabels(doc, meta, see) {
   const wn = meta.wnum
   const out = []
   if (!wn) return out
   const counters = {},
+    latest = {},
     seen = new Set()
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
@@ -205,19 +159,15 @@ export function computeLabels(doc, meta) {
       const lvl = lv?.[ilvl]
       if (lvl) {
         const key = num.starts && Object.keys(num.starts).length ? 'n' + numId : 'a' + num.abs
-        const cnt = counters[key] || (counters[key] = [])
+        // מופע שמתחיל ממספר משלו לוקח את המספרים של הרמות שמעליו מהמקום שבו הרשימה עומדת
+        const cnt = counters[key] || (counters[key] = key[0] === 'n' ? (latest[num.abs] || []).slice(0, ilvl) : [])
+        latest[num.abs] = cnt
         if (num.starts?.[ilvl] != null && !seen.has(numId + ':' + ilvl)) cnt[ilvl] = num.starts[ilvl] - 1
         seen.add(numId + ':' + ilvl)
         cnt[ilvl] = (cnt[ilvl] ?? (lvl.start ?? 1) - 1) + 1
         for (let d = ilvl + 1; d < 9; d++) if (lv[d] && lv[d].restart !== '0') cnt[d] = undefined
-        const label =
-          lvl.fmt === 'bullet'
-            ? lvl.text
-            : lvl.text.replace(/%(\d)/g, (m, d) => {
-                const k = +d - 1,
-                  L = lv[k] || lvl
-                return fmtNum(lvl.legal && k < ilvl ? 'decimal' : L.fmt, cnt[k] ?? L.start ?? 1)
-              })
+        see?.(pos, cnt)
+        const label = labelText(lv, ilvl, cnt)
         wl = numId + ':' + ilvl + '|' + label.replace(/\|/g, '/') + '|' + (label ? lvl.suff || 'tab' : 'nothing')
       }
     }
@@ -319,6 +269,7 @@ export function wordCSS(meta, scope) {
         if (L.bold != null) b.push(`font-weight:${L.bold ? 700 : 400}`)
         if (L.font) b.push(`font-family:${cssFont(L.font)}, "Noto Serif Hebrew", serif`)
         if (L.size) b.push(`font-size:${L.size}pt`)
+        if (L.color) b.push(`color:${L.color}`)
         out.push(`${sel}[data-wl]::before{${b.join(';')}}`)
       }
     }

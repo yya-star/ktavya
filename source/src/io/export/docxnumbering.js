@@ -1,50 +1,138 @@
 // @ts-check
-// רשימות ממוספרות ב־Word – numbering.xml (abstractNum לכל סוג, num לכל רשימה).
+// רשימות ממוספרות ב־Word – numbering.xml: abstractNum לכל תבנית, num לכל רשימה. במסמך Word – גם word/wordlists.js.
 import { X } from './xmlesc.js'
+import { LEVELS, STEP, bulletLevel, kindLevel, shiftLevel, toWord } from '../../doc/listformat.js'
+
+/** @typedef {import('../../doc/listformat.js').ListLevel} ListLevel */
+/** @typedef {import('../../doc/listlabels.js').ListInfo} ListInfo */
+
+// תבליטים שאינם בגופן של הטקסט: אלה שיש להם אות ב־Wingdings נכתבים בה, כמו ש־Word עצמו כותב
+/** @type {Record<string, number>} */
+const WINGDINGS = { '➢': 0xf0d8, '❖': 0xf076, '◆': 0xf075, '□': 0xf06f, '■': 0xf06e, '●': 0xf06c, '➔': 0xf0e8 }
+export const SYMBOL_FONT = 'Segoe UI Symbol'
+/** @param {ListLevel} spec @returns {ListLevel} */
+function bulletGlyph(spec) {
+  if (spec.fmt !== 'bullet' || spec.font) return spec
+  const code = WINGDINGS[spec.text]
+  if (code) return { ...spec, text: String.fromCharCode(code), font: 'Wingdings' }
+  return /[\u2190-\u21ff\u25a0-\u27ff\u2b00-\u2bff]/.test(spec.text) && !/[◦▪○]/.test(spec.text)
+    ? { ...spec, font: SYMBOL_FONT }
+    : spec
+}
+
+const JC = { center: 'center', end: 'right' }
+/** רמה אחת של abstractNum. rtl – הרשימה מימין לשמאל (במסמך Word הכיוון נקבע בפסקה) @param {ListLevel} source @param {number} level
+ * @param {boolean} rtl */
+export function levelXml(source, level, rtl) {
+  const spec = bulletGlyph(toWord(source)),
+    ind = spec.ind || { start: STEP * (level + 1), hang: STEP },
+    side = rtl ? 'start' : 'left',
+    font = spec.font ? X(spec.font) : '',
+    look =
+      (font
+        ? `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}" w:hint="default"/>`
+        : !rtl && spec.fmt === 'bullet'
+          ? '<w:rFonts w:hint="default"/>'
+          : '') +
+      (spec.bold == null ? '' : `<w:b w:val="${+spec.bold}"/><w:bCs w:val="${+spec.bold}"/>`) +
+      (spec.color ? `<w:color w:val="${X(spec.color.slice(1).toUpperCase())}"/>` : '') +
+      (spec.size ? `<w:sz w:val="${Math.round(spec.size * 2)}"/><w:szCs w:val="${Math.round(spec.size * 2)}"/>` : '') +
+      (rtl ? '<w:rtl/>' : '')
+  return (
+    `<w:lvl w:ilvl="${level}"><w:start w:val="${spec.start ?? 1}"/><w:numFmt w:val="${X(spec.fmt)}"/>` +
+    (spec.restart != null ? `<w:lvlRestart w:val="${X(spec.restart)}"/>` : '') +
+    (spec.legal ? '<w:isLgl/>' : '') +
+    (spec.suff && spec.suff !== 'tab' ? `<w:suff w:val="${X(spec.suff)}"/>` : '') +
+    `<w:lvlText w:val="${X(spec.text)}"/><w:lvlJc w:val="${JC[/** @type {'center' | 'end'} */ (spec.jc)] || 'left'}"/>` +
+    `<w:pPr>${rtl ? '<w:bidi/>' : ''}<w:ind w:${side}="${ind.start}" ` +
+    (ind.hang < 0 || (!ind.hang && ind.first) ? `w:firstLine="${ind.first || -ind.hang}"` : `w:hanging="${ind.hang}"`) +
+    `/></w:pPr>${look ? `<w:rPr>${look}</w:rPr>` : ''}</w:lvl>`
+  )
+}
+/** @param {string | number} id @param {ListLevel[]} levels @param {boolean} rtl @param {boolean} multi */
+export const abstractXml = (id, levels, rtl, multi) =>
+  `<w:abstractNum w:abstractNumId="${X(id)}"><w:multiLevelType w:val="${multi ? 'multilevel' : 'hybridMultilevel'}"/>` +
+  levels.map((spec, l) => levelXml(spec, l, rtl)).join('') +
+  '</w:abstractNum>'
 
 export function wordNumbering() {
-  const LISTFMT = {
-    decimal: ['decimal', '%L.'],
-    heb: ['hebrew1', '%L.'],
-    'heb-paren': ['hebrew1', '%L)'],
-    'heb-g': ['hebrew1', '%L׳'],
-    alpha: ['lowerLetter', '%L.'],
-    bullet: ['bullet', '•']
-  }
-  const absIds = new Map(),
-    nums = [],
-    lastNum = new Map()
-  function listNum(kind, start, cont, depth) {
-    if (!LISTFMT[kind]) kind = 'decimal'
-    if (!absIds.has(kind)) absIds.set(kind, absIds.size + 1)
-    const key = kind + ':' + depth
-    if (cont && lastNum.has(key)) return lastNum.get(key)
-    const id = nums.length + 1
-    nums.push({ id, abs: absIds.get(kind), start, depth })
-    lastNum.set(key, id)
-    return id
-  }
-  function numberingXml() {
-    const bullets = ['•', '◦', '▪', '–']
-    let x = ''
-    for (const [kind, abs] of absIds) {
-      const [fmt, text] = LISTFMT[kind]
-      x += `<w:abstractNum w:abstractNumId="${abs}"><w:multiLevelType w:val="hybridMultilevel"/>`
-      for (let l = 0; l < 9; l++) {
-        const t2 = fmt === 'bullet' ? bullets[l % 4] : text.replace('%L', '%' + (l + 1))
-        x += `<w:lvl w:ilvl="${l}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${X(t2)}"/><w:lvlJc w:val="left"/><w:pPr><w:bidi/><w:ind w:start="${360 * (l + 1)}" w:hanging="360"/></w:pPr><w:rPr><w:rtl/></w:rPr></w:lvl>`
+  /** @type {Map<string, { id: number, xml: string }>} */
+  const abstracts = new Map()
+  /** @type {{ id: number, abs: number, start: number, level: number }[]} */
+  const nums = []
+  /** @type {Map<any, number>} */
+  const last = new Map() // תבנית ורמה → הרשימה האחרונה שלה, לרשימה שממשיכה את קודמתה; או הרשימה שקובעת את הרמות
+  /** @param {string} key @param {(level: number) => ListLevel} make @param {boolean} multi */
+  function abstract(key, make, multi) {
+    let got = abstracts.get(key)
+    if (!got) {
+      const id = abstracts.size + 1
+      got = {
+        id,
+        xml: abstractXml(
+          id,
+          Array.from({ length: LEVELS }, (_, l) => make(l)),
+          true,
+          multi
+        )
       }
-      x += '</w:abstractNum>'
+      abstracts.set(key, got)
     }
-    for (const n of nums)
-      x += `<w:num w:numId="${n.id}"><w:abstractNumId w:val="${n.abs}"/><w:lvlOverride w:ilvl="${Math.min(n.depth, 8)}"><w:startOverride w:val="${n.start}"/></w:lvlOverride></w:num>`
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${x}</w:numbering>`
+    return got.id
+  }
+  const add = (abs, start, level) => {
+    nums.push({ id: nums.length + 1, abs, start, level })
+    return nums.length
+  }
+  /** המופע והרמה של כל פריטי הרשימה @param {ListInfo} list @returns {{ numId: number, ilvl: number }} */
+  function numberOf(list) {
+    const { node, spec, governor, governed, depth, level } = list
+    // רשימה רגילה שההזחה שלה באה מרשימה עם הזחה אחרת שמעליה נכתבת עם המידות שלה
+    if (governed && governor) return ruled(list, governor.levels, governor.from, governor)
+    if (list.at !== STEP * (depth + 1))
+      return ruled(list, [{ ...spec, ind: { start: list.at, hang: list.hang } }], depth, {})
+    const kind = spec.fmt === 'bullet' ? 'bullet' : node.attrs.kind,
+      key = kind + ':' + level + ':' + depth,
+      abs = abstract(kind, l => (kind === 'bullet' ? bulletLevel(l) : kindLevel(kind, l)), false)
+    let numId = node.attrs.cont ? last.get(key) : undefined
+    if (!numId) last.set(key, (numId = add(abs, list.first, Math.min(depth, 8))))
+    return { numId, ilvl: Math.min(depth, 8) }
+  }
+  /** @param {ListInfo} list @param {ListLevel[]} levels @param {number} from העומק של הרמה הראשונה @param {any} owner */
+  function ruled(list, levels, from, owner) {
+    // הרמה ב־Word היא העומק ברשימה כולה, ולכן רשימה פנימית עם תבנית משלה מתחילה שם ברמה גבוהה יותר
+    const by = Math.max(0, from),
+      ilvl = Math.min(LEVELS - 1, (list.governed ? list.level : 0) + by),
+      key = JSON.stringify([levels, by]),
+      make = l => (levels[l - by] ? shiftLevel(levels[l - by], by) : kindLevel('decimal', l)),
+      abs = abstract(key, make, levels.length > 1),
+      open = last.get(owner) ?? (list.continues ? last.get(key) : undefined),
+      natural = last.has(owner) && !list.again && list.first === (list.spec.start ?? 1)
+    if (open && (list.continues || natural)) {
+      last.set(owner, open)
+      return { numId: open, ilvl }
+    }
+    const numId = add(abs, list.first, ilvl)
+    if (!last.has(owner)) {
+      last.set(owner, numId)
+      last.set(key, numId)
+    }
+    return { numId, ilvl }
   }
   return {
-    listNum,
-    numberingXml,
+    numberOf,
+    numberingXml: () =>
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      [...abstracts.values()].map(a => a.xml).join('') +
+      nums
+        .map(
+          n =>
+            `<w:num w:numId="${n.id}"><w:abstractNumId w:val="${n.abs}"/><w:lvlOverride w:ilvl="${n.level}"><w:startOverride w:val="${n.start}"/></w:lvlOverride></w:num>`
+        )
+        .join('') +
+      '</w:numbering>',
     get any() {
-      return absIds.size > 0
+      return abstracts.size > 0
     }
   }
 }

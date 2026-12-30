@@ -21,6 +21,30 @@ function copyForPrint(node) {
   return copy
 }
 
+// חלק שכולו בתוך פסקה אחת של רשימה או ציטוט מועתק עם העוטפים שלו
+function piecesOf(range, source) {
+  let out = range.cloneContents()
+  for (let e = range.commonAncestorContainer; e !== source; e = e.parentElement) {
+    if (e.nodeType !== 1) continue
+    const box = e.cloneNode(false)
+    box.append(out)
+    out = box
+  }
+  return out
+}
+// פריט שהתחיל בעמוד הקודם ממשיך בלי התווית שלו ובלי הזחת השורה הראשונה. גבול שלפני תחילת הפסקה לא חותך אותה
+function continueItem(source, copy, marker) {
+  const block = marker.closest('p'),
+    before = document.createRange()
+  if (!block || !source.contains(block)) return
+  before.selectNodeContents(block)
+  before.setEndBefore(marker)
+  if (!before.toString().trim()) return
+  const first = copy.querySelector('p')
+  first.style.textIndent = '0'
+  for (let e = first.parentElement; e && e !== copy; e = e.parentElement) e.removeAttribute('data-label')
+}
+
 // Inline page boundaries in long paragraphs allocate the rest of the previous
 // sheet. Copy only the range for this sheet so a printer cannot paginate those
 // spacers again. Match the first glyph to its measured editing coordinate.
@@ -56,10 +80,11 @@ function fragmentOnSheet(source, copy, top) {
       break
     }
   }
-  copy.replaceChildren(range.cloneContents())
+  copy.replaceChildren(piecesOf(range, source))
   if (continuation) copy.style.textIndent = '0'
   // השורה האחרונה בגיליון של פסקה שממשיכה אינה השורה האחרונה של הפסקה – מיושרת לשני הצדדים כמו בדף הכתיבה
   if (cut && getComputedStyle(source).textAlign === 'justify') copy.style.textAlignLast = 'justify'
+  if (continuation && source.matches('ol,ul,blockquote')) continueItem(source, copy, after)
   // הזחת שורה שנייה בהמשך פסקה: אם הגבול נפל אחרי השורה הראשונה, השורה הראשונה בגיליון היא השורה השנייה
   // של הפסקה – ההזחה חלה עליה (‎--ky-s=0.5lh). אחרת אין בגיליון הזה שורה מוזחת.
   if (continuation && copy.classList.contains('smart-indent')) {

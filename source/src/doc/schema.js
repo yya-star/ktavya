@@ -4,6 +4,7 @@ import { sectionLabel } from './sections.js'
 import { hexColor } from './colors.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
 import { cleanWordSpace, spacingCss } from './spacing.js'
+import { LIST_ATTRS, listData, parseList } from './listattrs.js'
 import { Schema } from 'prosemirror-model'
 import { tableNodes } from 'prosemirror-tables'
 import { ImageFigure, IMAGE_DEFAULTS } from '../editor/figure.js'
@@ -234,13 +235,21 @@ export const schema = new Schema({
     ordered_list: {
       content: 'list_item+',
       group: 'block',
-      attrs: { id: { default: null }, order: { default: 1 }, kind: { default: 'heb' }, cont: { default: false } },
+      attrs: {
+        id: { default: null },
+        order: { default: 1 },
+        kind: { default: 'heb' },
+        cont: { default: false },
+        ...LIST_ATTRS
+      },
       parseDOM: [
         {
           tag: 'ol',
           getAttrs: d => ({
             order: d.hasAttribute('start') ? +d.getAttribute('start') : 1,
-            kind: d.getAttribute('data-kind') || 'decimal'
+            kind: d.getAttribute('data-kind') || 'decimal',
+            cont: d.dataset.cont === '1',
+            ...parseList(d)
           })
         }
       ],
@@ -251,7 +260,8 @@ export const schema = new Schema({
             'data-bid': node.attrs.id,
             'data-kind': node.attrs.kind,
             start: node.attrs.order === 1 ? null : node.attrs.order,
-            class: 'lst'
+            class: 'lst',
+            ...listData(node.attrs)
           },
           0
         ]
@@ -260,10 +270,10 @@ export const schema = new Schema({
     bullet_list: {
       content: 'list_item+',
       group: 'block',
-      attrs: { id: { default: null } },
-      parseDOM: [{ tag: 'ul' }],
+      attrs: { id: { default: null }, ...LIST_ATTRS },
+      parseDOM: [{ tag: 'ul', getAttrs: parseList }],
       toDOM(node) {
-        return ['ul', { 'data-bid': node.attrs.id, class: 'lst' }, 0]
+        return ['ul', { 'data-bid': node.attrs.id, class: 'lst', ...listData(node.attrs) }, 0]
       }
     },
     list_item: {

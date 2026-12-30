@@ -1,6 +1,7 @@
 // הפיכת המסמך לקבוצות של רשומות זרימה: גוף כל פסקה וביאוריה לפי נתיב (ימין, שמאל, תחתון, שוליים, סוף)
 import { bookColsFor } from '../../doc/sections.js'
-import { listLabels, leadRange } from '../../editor/plugins.js'
+import { leadRange } from '../../editor/plugins.js'
+import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { elem, boundaries, isNested } from './stream.js'
 import { Bidi } from '../../editor/bidi.js'
 import { sideConf, noteSide, styleSide, decorateRule, ruleStyle } from '../../doc/notelook.js'
@@ -35,7 +36,7 @@ export class FlowRecords {
         s => s.separator || s.ruleWidth || s.ruleColor || s.ruleThickness || s.ruleSpace || s.sepLabel
       )
     this.expected = new Map() // מפתח יחידה → סוף הטווח שלה (לבדיקת הכיסוי בסוף)
-    this.listInfo = new Map(listLabels(ctx.doc).map(l => [l.pos, l.label]))
+    this.listInfo = new Map(listLabels(ctx.doc).map(l => [l.pos, l]))
     this.seq = 0
     this.ctxSpace = ctxSpaceMap(ctx.doc, ctx.meta) // בלי רווח בין פסקאות באותו סגנון
   }
@@ -168,13 +169,13 @@ export class FlowRecords {
     }
     if (from) el.querySelector(':scope > .hnum')?.remove()
     if (n.type.name.includes('list')) {
-      const labels = []
+      const items = []
       n.descendants((child, pos) => {
         // פריט שהתחיל בעמוד הקודם ממשיך בלי התווית
         if (child.type.name !== 'list_item' || pos >= to || pos + child.nodeSize <= from) return
-        labels.push(pos < from ? '' : this.listInfo.get(absolute + 1 + pos))
+        items.push({ info: this.listInfo.get(absolute + 1 + pos), opens: pos >= from })
       })
-      el.querySelectorAll('li').forEach((li, i) => (li.dataset.label = labels[i] || ''))
+      el.querySelectorAll('li').forEach((li, i) => items[i] && dressItem(li, items[i].info, items[i].opens))
     }
     return el
   }

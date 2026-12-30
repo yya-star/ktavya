@@ -1,6 +1,7 @@
 // @ts-check
 // יצירת CSS של החיבור מתוך הגדרות הסגנונות – משותף לעורך ולעימוד
 import { cssFont } from './schema.js'
+import { listCSS } from './listlabels.js'
 import { wordCSS } from '../word/wordmode.js'
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
@@ -40,12 +41,11 @@ export function docCSS(meta, scope = '.ky-doc') {
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
   const center = centerLast(meta, scope)
+  const letters = st =>
+    `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif;font-size:${st.size}pt;` +
+    lineCss(st.size, st.lh, meta)
   const para = (sel, st) => {
-    const r = [
-      `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
-      `font-size:${st.size}pt`,
-      lineCss(st.size, st.lh, meta)
-    ]
+    const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
     r.push(
       `text-align-last:${st.lastCenter || (center && st !== P.note && st.align === 'justify') ? 'center' : 'auto'}`
@@ -109,6 +109,7 @@ export function docCSS(meta, scope = '.ky-doc') {
       `${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`
     )
   }
+  out.push(...listCSS(scope, letters(def)))
   // כיווניות
   const bidi = meta.settings.bidi || 'smart'
   out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)

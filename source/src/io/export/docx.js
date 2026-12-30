@@ -16,6 +16,7 @@ import { X } from './xmlesc.js'
 import { noteColsOf } from '../../doc/model.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
+import { resolveLists } from '../../doc/listlabels.js'
 import { wordImages } from './docximages.js'
 import { wordHeadersFooters } from './docxhf.js'
 import { wordStyles } from './docxstyles.js'
@@ -63,7 +64,6 @@ export function exportDOCX(doc, meta, opts = {}) {
         ? 'EndnoteReference'
         : 'FootnoteReference'
   const P = meta.styles.para
-  let liIdx = 0
 
   const FMAP = opts.mapFonts ? WORD_FONTS : {}
   const mf = f => (f && FMAP[f]) || f
@@ -169,7 +169,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   // רשימות: abstractNum אחד לכל סוג, ומופע num לכל רשימה (התחלה מחדש) או המשך של הקודמת
   const numbering = wordNumbering(),
-    listNum = numbering.listNum
+    lists = resolveLists(doc).lists // לפי הסדר שבו הן נכתבות
   /** @type {[string, any][]} */
   const hints = []
   function para(node, extraInd = 0, prefix = '', num = null) {
@@ -262,21 +262,11 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
     if (t === 'ordered_list' || t === 'bullet_list') {
       // מספור אוטומטי אמיתי של Word (numbering.xml): הרשימה נשארת ממוספרת גם כשעורכים אותה ב־Word
-      const kind = t === 'bullet_list' ? 'bullet' : n.attrs.kind || 'decimal'
-      const numId = listNum(
-        kind,
-        t === 'ordered_list' ? n.attrs.order || 1 : 1,
-        t === 'ordered_list' && n.attrs.cont,
-        depth
-      )
+      const place = numbering.numberOf(/** @type {any} */ (lists.shift()))
       let s = ''
       n.forEach(item => {
-        liIdx++
         item.forEach((c, o, i) => {
-          s +=
-            i === 0 && c.type.name === 'paragraph'
-              ? para(c, 0, '', { numId, ilvl: Math.min(depth, 8) })
-              : block(c, depth + 1)
+          s += i === 0 && c.type.name === 'paragraph' ? para(c, 0, '', place) : block(c, depth + 1)
         })
       })
       return s

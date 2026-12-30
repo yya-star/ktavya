@@ -3,7 +3,8 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { dividerText } from '../../doc/dividers.js'
-import { computeNumbering, listLabels } from '../../editor/plugins.js'
+import { computeNumbering } from '../../editor/plugins.js'
+import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { escapeHtml } from '../../util.js'
 
@@ -51,9 +52,7 @@ export function exportHTML(doc, meta, opts = {}) {
   body.className = 'ky-doc'
   body.append(ser.serializeFragment(doc.content))
   const ll = listLabels(doc)
-  body.querySelectorAll('li').forEach((li, i) => {
-    if (ll[i]) li.dataset.label = ll[i].label
-  })
+  body.querySelectorAll('li').forEach((li, i) => dressItem(li, ll[i]))
   for (const g of groups) {
     if (!g.ids.length) continue
     const sec = document.createElement('section')
@@ -86,7 +85,7 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc section.notes h2{font-size:1.1em}
 .ky-doc section.notes p{margin:.3em 0}
 .ky-doc a.back{font-weight:700;text-decoration:none;color:#7a4b12}
-.ky-doc li{position:relative;list-style:none}.ky-doc li::before{content:attr(data-label);position:absolute;right:-1.7em}
+.ky-doc .lst{margin:0 0 .4em}.ky-doc li{position:relative;list-style:none}.ky-doc li::before{content:attr(data-label);position:absolute}
 .ky-doc .lead,.ky-doc .cs-dibur{font-weight:700}.ky-doc .cs-spaced{letter-spacing:.2em}
 .ky-doc .deco-frame{border:3px double #444;padding:.2em 1em;width:fit-content;margin-inline:auto}
 .ky-doc .pagebreak{break-after:page}`
@@ -140,12 +139,13 @@ export function exportText(doc, meta, md = false) {
       out.push('')
     } else if (t === 'ordered_list' || t === 'bullet_list') {
       n.forEach(item => {
-        const lab = ll[li++] ? ll[li - 1].label : '•'
+        const info = ll[li++],
+          lab = info?.label ?? '•'
         item.forEach((c, o, i) => {
           if (i === 0 && c.type.name === 'paragraph')
             out.push(
               '  '.repeat(depth) +
-                (md ? (t === 'bullet_list' ? '- ' : '1. ') : lab + ' ') +
+                (md ? (info?.list.spec.fmt === 'bullet' ? '- ' : '1. ') : lab + ' ') +
                 (md ? mdInline(c, num) : inlineText(c, num, {}))
             )
           else block(c, depth + 1)

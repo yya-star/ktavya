@@ -186,15 +186,6 @@ export function headingNumber(st, n, path) {
   return before + space + (NUMBER_FORMS[st.numForm] || NUMBER_FORMS['heb-g']).f(n) + (st.numAfter || '')
 }
 
-export const LIST_FORMATS = {
-  decimal: n => n + '.',
-  heb: n => gematria(n) + '.',
-  'heb-paren': n => gematria(n) + ')',
-  'heb-g': n => gematriaG(n),
-  alpha: n => alpha(n) + '.'
-}
-export const BULLETS = ['•', '◦', '▪', '–']
-
 // ניקוד וטעמים
 export const NIKUD_RE = /[֑-ׇֽֿׁׂׅׄ]/g
 export function isNikud(ch) {

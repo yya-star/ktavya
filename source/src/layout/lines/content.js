@@ -1,6 +1,7 @@
 // מהחיבור לרשימת הבלוקים של העימוד: כל פסקה וביאור כאלמנט DOM במראה הסופי שלו, עם מה שהחלוקה לעמודים צריכה לדעת
 import { MM } from '../../util.js'
-import { leadRange, listLabels } from '../../editor/plugins.js'
+import { leadRange } from '../../editor/plugins.js'
+import { itemAttrs, listLabels } from '../../doc/listlabels.js'
 import { Bidi } from '../../editor/bidi.js'
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
 import { applyJoin } from '../../doc/borderjoin.js'
@@ -228,10 +229,10 @@ export async function collect(ctx, kept, pause) {
       end = pos + block.nodeSize
     while (labels[label]?.pos < pos) label++
     while (labels[label]?.pos < end) own.push(labels[label++])
-    const tag = own.map(l => l.label).join('|')
+    const tag = own.map(l => Object.values(itemAttrs(l)).join()).join('|')
     let got = kept.lists.get(block)
     if (got?.tag !== tag) {
-      got = { tag, list: leaves(ctx.ser, new Map(own.map(l => [l.pos, l.label])), block, pos) }
+      got = { tag, list: leaves(ctx.ser, new Map(own.map(l => [l.pos, l])), block, pos) }
       kept.lists.set(block, got)
     }
     return got.list
