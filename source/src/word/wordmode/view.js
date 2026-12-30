@@ -9,6 +9,8 @@ import { lineCss } from '../../doc/spacing.js'
 import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { cleanXmlText } from '../../io/export/xmlesc.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
+import { STYLE_SETS } from '../../doc/stylesets.js'
+import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
 
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
@@ -94,7 +96,16 @@ export const WORD_OFF = new Set([
   'table_opt_rows',
   'table_opt_first',
   'table_opt_last',
-  'table_opt_cols'
+  'table_opt_cols',
+  // הסגנונות והכותרות במסמך Word הם של הקובץ
+  ...STYLE_SETS.map(s => 'style_set_' + s.id),
+  'style_set_save',
+  'style_set_reset',
+  ...PALETTES.map(p => 'theme_color_' + p.id),
+  'theme_fonts',
+  ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
+  'doc_spacing_reset',
+  'design_default'
 ])
 export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word

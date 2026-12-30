@@ -157,8 +157,11 @@ function editorItems(view, target, point) {
     base.push(...items('font_dialog'))
     if (!note) base.push(...items('para_dialog'))
     submenu('עיצוב טקסט', 'mark_bold', 'mark_italic', 'mark_underline', 'clear_format')
-    const styles = items('styles_pane').filter(Boolean)
-    if (!note && !docState.meta.leaflet) styles.push(styleManager)
+    const own = !note && !docState.meta.leaflet
+    const styles = items(...(own ? ['style_update', 'style_new', '-'] : []), 'format_reveal', 'styles_pane').filter(
+      Boolean
+    )
+    if (own) styles.push(styleManager)
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
   }
   const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
@@ -231,7 +234,7 @@ function editorItems(view, target, point) {
   // כלים תורניים נשארים בהישג יד, אחרי כלי העריכה השכיחים.
   if (!table) submenu('הדגשת מילים ראשונות', 'lead_first', 'lead_more', 'lead_until', 'lead_off', 'body_notes')
   if (modern) {
-    submenu('פעולות עריכה', 'undo', 'redo', 'select_all')
+    submenu('פעולות עריכה', 'undo', 'redo', 'select_all', 'select_style', 'select_similar')
   } else {
     submenu('עיצוב טקסט', 'mark_bold', 'mark_italic', 'mark_underline', 'font_dialog')
     base.push(...items('styles_pane'))

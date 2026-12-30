@@ -1,15 +1,11 @@
 // רשימת הסגנונות לבחירה – פשוטה וברורה:
 // קודם הסגנונות שבשימוש במסמך, אחריהם השאר; שמות מוכרים של Word בעברית; תיאור קצר לכל סגנון (גופן, גודל, יישור, הזחה);
-// ו"סגנון חדש מהפסקה" – כמו "צור סגנון" ב־Word: שם, והסגנון לוקח את העיצוב של הפסקה שבה הסמן.
+// "סגנון חדש מהפסקה" – stylenew.js
 import { shownChars } from '../../doc/leadto.js'
-import { el, newId } from '../../util.js'
+import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
-import { services } from '../../ctx/services.js'
-import { editorHooks } from '../../ctx/editor.js'
-import { events } from '../../ctx/events.js'
 import { cssFont } from '../../doc/schema.js'
-import { lineToStyle } from '../../doc/spacing.js'
-import { promptDlg } from '../dom.js'
+import { styleKeyOf } from '../../editor/styleselect.js'
 
 const WORD_NAMES = {
   normal: 'רגיל',
@@ -46,11 +42,10 @@ export function displayName(st, id) {
 }
 
 export function usedStyles(doc = docState.view?.state.doc) {
-  const used = new Set(),
-    def = docState.meta?.settings.defaultStyle || 'body'
+  const used = new Set()
   doc?.descendants(n => {
-    if (n.type.name === 'paragraph') used.add(n.attrs.style || def)
-    else if (n.type.name === 'heading') used.add('h' + n.attrs.level)
+    const key = styleKeyOf(n)
+    if (key) used.add(key)
     return n.isBlock && !n.isTextblock
   })
   return used
@@ -93,6 +88,9 @@ export function describe(st) {
   else if (st.lh) a.push('ריווח ' + st.lh)
   if (st.spaceBefore) a.push(st.spaceBefore + ' נק׳ לפני')
   if (st.spaceAfter) a.push(st.spaceAfter + ' נק׳ אחרי')
+  if (st.border || st.edges) a.push('גבולות')
+  if (st.shade || st.bg) a.push('הצללה')
+  if (st.tabs) a.push('תחנות טאב')
   return a.join(' · ')
 }
 
@@ -148,104 +146,6 @@ export function fillStyleSelect(select, cur) {
   }
   select.append(el('option', { value: '__new' }, '＋ סגנון חדש מהפסקה…'))
   if (cur != null) select.value = cur
-}
-
-// סגנון חדש מהפסקה הנוכחית
-export async function newStyleFromPara() {
-  const v = docState.view,
-    $f = v.state.selection.$from
-  let node = null,
-    pos = 0
-  for (let d = $f.depth; d > 0; d--)
-    if ($f.node(d).isTextblock) {
-      node = $f.node(d)
-      pos = $f.before(d)
-      break
-    }
-  if (!node) {
-    services.toast('יש להציב את הסמן בפסקה')
-    return false
-  }
-  const S = docState.meta.styles
-  let a = node.attrs
-  const baseId = node.type.name === 'paragraph' ? a.style || docState.meta.settings.defaultStyle || 'body' : null
-  const base = baseId
-    ? S.para[baseId]
-    : {
-        ...S.para[docState.meta.settings.defaultStyle || 'body'],
-        ...(S.heading[a.level] || {}),
-        bold: S.heading[a.level]?.bold !== false
-      }
-  const name = (await promptDlg('סגנון חדש', 'שם הסגנון (העיצוב נלקח מהפסקה שבה הסמן)', ''))?.trim()
-  if (!name) return false
-  node = v.state.doc.nodeAt(pos)
-  if (!node?.isTextblock) return false
-  if (Object.values(S.para).some(s => displayName(s).trim() === name)) {
-    services.toast('כבר יש סגנון בשם הזה')
-    return false
-  }
-  a = node.attrs
-  const st = JSON.parse(JSON.stringify(base || {}))
-  delete st.word
-  delete st.wordDirty
-  st.name = name
-  const map = {
-    align: 'align',
-    lastCenter: 'lastCenter',
-    indent2: 'indent2',
-    lead: 'lead',
-    indent: 'indent',
-    firstIndent: 'firstIndent',
-    spaceBefore: 'spaceBefore',
-    spaceAfter: 'spaceAfter',
-    font: 'font',
-    size: 'size'
-  }
-  for (const [k, sk] of Object.entries(map)) if (a[k] != null) st[sk] = a[k]
-  lineToStyle(st, a, docState.meta)
-  // גופן וגודל שהוחלו על כל הטקסט בפסקה (סימני font/size) עוברים לסגנון
-  const marks = []
-  node.forEach(t => {
-    if (t.isText) marks.push(t.marks)
-  })
-  const common = type => {
-    const v0 = marks[0]?.find(m => m.type.name === type)
-    return v0 &&
-      marks.every(ms => ms.some(m => m.type.name === type && JSON.stringify(m.attrs) === JSON.stringify(v0.attrs)))
-      ? v0.attrs
-      : null
-  }
-  const fm = common('font'),
-    sm = common('size')
-  if (fm?.family) st.font = fm.family
-  if (sm?.pt) st.size = sm.pt
-  if (common('bold')) st.bold = true
-  const id = 'u' + newId().slice(-6)
-  st.next = id
-  if (docState.meta.word) {
-    st.word = 'Ktavya' + id
-    st.wordNew = true
-    st.basedOn = base?.word || null
-  }
-  S.para[id] = st
-  // הפסקה מקבלת את הסגנון החדש בלי החריגות המקומיות
-  const na = { ...a }
-  for (const k of [...Object.keys(map), 'lineHeight', 'lineExact', 'lineMin']) if (k in na) na[k] = null
-  const tr = v.state.tr
-  if (node.type.name === 'paragraph') tr.setNodeMarkup(pos, null, { ...na, style: id })
-  else tr.setNodeMarkup(pos, v.state.schema.nodes.paragraph, { id: a.id, style: id })
-  if (fm || sm) {
-    const from = pos + 1,
-      to = pos + 1 + node.content.size
-    if (fm) tr.removeMark(from, to, v.state.schema.marks.font)
-    if (sm) tr.removeMark(from, to, v.state.schema.marks.size)
-  }
-  v.dispatch(tr)
-  editorHooks.metaChanged()
-  events.emit('ribbon')
-  services.toast('נוצר הסגנון "' + name + '" והוחל על הפסקה' + (docState.meta.word ? ' (יישמר גם בקובץ ה־Word)' : ''))
-  v.focus()
-  return true
 }
 
 // במסמך Word: סגנון הכותרת של המסמך (heading N), אם יש

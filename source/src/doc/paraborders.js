@@ -58,6 +58,7 @@ export const formatEdges = edges =>
  * @param {any} attrs @param {any} [st] @returns {Edges} */
 export function edgesOf(attrs, st) {
   if (attrs.edges) return parseEdges(attrs.edges)
+  if (!attrs.border && !st?.word && st?.edges) return parseEdges(st.edges)
   const kind = attrs.border || (st && !st.word && st.border)
   if (typeof kind === 'string' && OLD_SIDES[kind]) {
     const color = attrs.borderColor || st?.borderColor || OLD_COLOR,

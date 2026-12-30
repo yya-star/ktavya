@@ -12,7 +12,9 @@ import { GROUPS, styleCatalog, matchesSearch } from './stylecatalog.js'
 import { styleListNavigation } from './stylelistnav.js'
 import { editTextStyle } from './textstyle.js'
 import { textStyles } from '../../doc/textstyles.js'
-import { selectStyle } from '../../editor/styleselect.js'
+import { selectStyle, styleKeyOf } from '../../editor/styleselect.js'
+import { isHeadingKey } from '../../doc/stylebook.js'
+import { openStyleMenu } from './stylemenu.js'
 import { editSystemStyle } from './notestyles.js'
 
 const CHAR_IDS = ['dibur', 'source', 'quote', 'spaced', 'rashi', 'inline_note']
@@ -41,9 +43,8 @@ export class StylesPane {
     for (let d = $f.depth; d >= 0; d--) {
       const n = $f.node(d)
       if (!n.isTextblock) continue
-      return n.type.name === 'heading'
-        ? 'h:' + n.attrs.level
-        : 'p:' + (n.attrs.style || docState.meta.settings.defaultStyle || 'body')
+      const key = styleKeyOf(n) || ''
+      return isHeadingKey(key) ? 'h:' + key[1] : 'p:' + key
     }
     return null
   }
@@ -147,6 +148,7 @@ export class StylesPane {
       // כפתור "בחירת כל הטקסט בסגנון" בכל שורה
       const mkSel = e => {
         const r = mk(e)
+        r.addEventListener('contextmenu', ev => openStyleMenu(e, ev))
         r.insertBefore(
           el(
             'button',

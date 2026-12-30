@@ -32,6 +32,7 @@ import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
 import { pageColorButton } from './pagecolor.js'
+import { DESIGN_TOOLS } from './designtools.js'
 import { showTableSize, tableSizeBox } from './tablesize.js'
 import { showTableDesign, TABLE_TOOLS } from './tabledesign.js'
 import { markShapes, shapeGallery } from './shapetools.js'
@@ -46,6 +47,7 @@ export function special(kind, g) {
   if (PICTURE_TOOLS[kind]) return PICTURE_TOOLS[kind]()
   if (kind === 'tablesize') return tableSizeBox()
   if (TABLE_TOOLS[kind]) return TABLE_TOOLS[kind]()
+  if (DESIGN_TOOLS[kind]) return DESIGN_TOOLS[kind]()
   if (kind === 'paragraphActions') return paragraphActions()
   if (kind === 'measureGroup') return measureGroup()
   if (kind === 'hnum_button' || kind === 'hgallery_button')

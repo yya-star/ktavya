@@ -28,6 +28,7 @@ export function styleLookCSS(st) {
     ...frameCss({
       indentEnd: st.indentEnd || null,
       border: st.border,
+      edges: st.edges,
       borderColor: st.borderColor,
       shade: st.shade,
       tabs: st.tabs
@@ -72,6 +73,7 @@ export function docCSS(meta, scope = '.ky-doc') {
     if (h.spaceAfter != null) r.push(`margin-bottom:${h.spaceAfter}pt`)
     if (h.indent) r.push(`margin-inline-start:${h.indent}em`)
     r.push(...styleLookCSS(h))
+    if (h.color && !h.word) r.push(`--hd-ink:${h.color}`) // העיטור בצבע הכותרת
     out.push(`${scope} h${lv}{${r.join(';')}}`)
   }
   const C = meta.styles.chars

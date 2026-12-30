@@ -6,6 +6,7 @@ import { commands, runCommand } from '../../commands.js'
 import { wordCommandLimit } from '../../commands/availability.js'
 import { tableHeaderCount } from '../../doc/tableheaders.js'
 import { measureGroup, refreshMeasures } from './ribbon/paragraph.js'
+import { formatOrigin } from './formatorigin.js'
 
 function action(id, label, active) {
   const cmd = commands.get(id)
@@ -126,6 +127,7 @@ function paragraphDetails(node, selection, marks) {
       display,
       el('small', {}, [multi ? 'תחילת הבחירה' : '', font, size + ' נק׳'].filter(Boolean).join(' · '))
     ),
+    ...formatOrigin(docState.view),
     section('עיצוב', action('font_dialog', 'גופן'), action('styles_pane', 'סגנונות'), action('para_dialog', 'פסקה')),
     section(
       'יישור',
@@ -158,6 +160,7 @@ export function showProperties(body) {
     kind = 'note'
     items = [
       heading('עריכת ביאור', 'פעולות בתוך הביאור'),
+      ...formatOrigin(docState.activeView()),
       section('ניווט', action('back_to_anchor', 'חזרה לציון'), action('note_nested', 'ביאור פנימי'))
     ]
   } else if (selection.node?.type.name === 'image') {

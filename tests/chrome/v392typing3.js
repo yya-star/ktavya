@@ -253,7 +253,7 @@ out.setDefault = {
   closed: !document.querySelector('.dlg'),
   doc: look(app.meta),
   rendered: getComputedStyle(v.dom.querySelector('p')).fontFamily.split(',')[0],
-  pref: userPrefs.prefs.newDocFont
+  pref: userPrefs.prefs.newDocDesign?.font ?? null
 }
 runCommand('undo')
 out.setDefault.undo = look(app.meta)[0]
@@ -271,11 +271,11 @@ out.setDefault.newDoc = look(app.meta)
 await app.file.newDoc('gemara')
 await w(400)
 out.setDefault.torani = look(app.meta)[0]
-userPrefs.prefs.newDocFont = { font: 'א";}body{', size: 900, color: 'red' }
+userPrefs.prefs.newDocDesign = { font: { font: 'א";}body{', size: 900, color: 'red' } }
 await app.file.newDoc('plain')
 await w(400)
 out.setDefault.badPref = look(app.meta)[0]
-userPrefs.prefs.newDocFont = null
+userPrefs.prefs.newDocDesign = null
 
 // ----- מסמך Word: מה שהיה בקובץ מוצג, אפשר להסיר אותו, ומה שלא מוצג נשמר -----
 const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'

@@ -246,11 +246,24 @@ function arrange(prefs) {
       id: 'design',
       name: 'עיצוב',
       groups: [
+        {
+          id: 'd_sets',
+          name: 'עיצוב המסמך',
+          items: ['@stylesets', '@designtheme', 'design_default:big']
+        },
         { id: 'd_gallery', name: 'סגנונות המסמך', items: ['@styles'] },
         {
           id: 'd_styles',
           name: 'ניהול סגנונות',
-          items: ['style_manager:big', 'styles_pane:lbl', 'style_by_word:lbl', 'format_by_type:lbl']
+          items: [
+            'style_manager:big',
+            'style_update:lbl',
+            'format_reveal:lbl',
+            'styles_organizer:lbl',
+            'styles_pane:lbl',
+            'style_by_word:lbl',
+            'format_by_type:lbl'
+          ]
         },
         {
           id: 'd_text',

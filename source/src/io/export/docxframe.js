@@ -19,9 +19,10 @@ export function frameXml(a, st) {
   const border = a.border ?? st?.border,
     shade = a.shade ?? st?.shade,
     col = hex(a.borderColor ?? st?.borderColor) || '444444',
-    tabs = a.tabs ?? st?.tabs
+    tabs = a.tabs ?? st?.tabs,
+    edges = a.edges || (!a.border && !st?.word && st?.edges)
   let x = ''
-  if (a.edges) x += edgesXml(a.edges)
+  if (edges) x += edgesXml(edges)
   else if (border) {
     const side = n => `<w:${n} w:val="single" w:sz="6" w:space="${border === 'box' ? 4 : 1}" w:color="${col}"/>`
     const sides =

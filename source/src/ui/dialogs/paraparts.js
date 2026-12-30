@@ -5,7 +5,8 @@ import { cmToEm, emToCm } from '../../commands/paragraphMetrics.js'
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { services } from '../../ctx/services.js'
-import { lhToWord, lineToStyle } from '../../doc/spacing.js'
+import { lhToWord } from '../../doc/spacing.js'
+import { takeLook, takenAttrs } from '../../doc/styletake.js'
 import { el } from '../../util.js'
 import { confirmDlg } from '../dom.js'
 import { chk, num, row, sel } from './controls.js'
@@ -145,10 +146,6 @@ export const directionRow = (a, f) =>
   )
 
 // ---- עדכון סגנון לפי הפסקה (כמו "עדכן סגנון כך שיתאים לבחירה" ו"קביעה כברירת מחדל" ב־Word) ----
-const SAME_NAME = [
-  ...['align', 'lastCenter', 'indent2', 'lead', 'indent', 'indentEnd', 'firstIndent'],
-  ...['spaceBefore', 'spaceAfter', 'wordSpace', 'ctxSpace', 'font', 'size']
-]
 const styleIdOf = attrs => attrs.style || docState.meta.settings.defaultStyle || 'body'
 
 /** @param {any} node @param {Record<string, any>} f @param {string} [id] הסגנון שיתעדכן; בלי – הסגנון של הפסקה */
@@ -158,16 +155,14 @@ export function updateStyleFromPara(node, f, id = styleIdOf({ ...node.attrs, ...
     a = { ...node.attrs, ...f },
     st = meta.styles.para[id]
   if (!st) return
-  for (const k of SAME_NAME) if (a[k] != null) st[k] = a[k]
-  lineToStyle(st, a, meta)
-  if (meta.word && st.word) st.wordDirty = true // נשמר גם בקובץ ה־Word
+  takeLook(st, a, [], meta, false) // בסגנון של Word – נשמר גם בקובץ
   // הפסקאות שבבחירה מאבדות את החריגה המקומית (הערכים עברו לסגנון). פסקה בסגנון אחר מקבלת את השינויים עצמם
   const tr = view.state.tr
   eachTextblock(view.state, (n, pos) => {
     const attrs = { ...n.attrs }
     for (const [k, v] of Object.entries(f)) if (k in attrs) attrs[k] = v
     if (n.type.name === 'paragraph' && styleIdOf(attrs) === id)
-      for (const k of [...SAME_NAME, ...Object.keys(LINE_ATTRS)]) if (k in attrs) attrs[k] = null
+      for (const k of takenAttrs(false)) if (k in attrs) attrs[k] = null
     tr.setNodeMarkup(pos, null, attrs)
   })
   view.dispatch(tr)

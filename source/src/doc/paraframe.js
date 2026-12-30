@@ -65,11 +65,13 @@ export function endTab(s) {
 
 /** הסגנון של פסקה או כותרת @param {any} node @param {any} meta */
 export const styleFor = (node, meta) =>
-  node.type.name === 'heading'
+  // כותרת במסמך Word היא פסקה בסגנון של הקובץ
+  (meta?.word && meta.styles.para[node.attrs.style]) ||
+  (node.type.name === 'heading'
     ? meta?.styles.heading[node.attrs.level]
     : node.type.name === 'paragraph'
       ? meta?.styles.para[node.attrs.style || meta.settings.defaultStyle || 'body'] || meta?.styles.para.body
-      : null
+      : null)
 /** תחנות הטאב של פסקה: שלה, ואם אין – של הסגנון @param {any} node @param {any} meta @returns {string | null} */
 export const tabsOf = (node, meta) => node.attrs.tabs ?? styleFor(node, meta)?.tabs ?? null
 /** השפה שבסגנון הפסקה @param {any} node @param {any} meta @returns {string} */

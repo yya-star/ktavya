@@ -136,7 +136,13 @@ export const GROUPS = {
     items: [
       'find:lbl',
       'replace:lbl',
-      { menu: 'בחירה', icon: 'fl:cursor', items: ['select_all', 'select_style'], big: false, named: true }
+      {
+        menu: 'בחירה',
+        icon: 'fl:cursor',
+        items: ['select_all', 'select_style', 'select_similar', '-', 'select_objects'],
+        big: false,
+        named: true
+      }
     ]
   },
   v_more: { items: ['@density', '@theme'] },
@@ -299,6 +305,7 @@ export const GROUP_ORDER = {
 }
 // מי נשארת פתוחה אחרונה כשהחלון צר
 export const KEEP_OPEN = {
+  design: ['d_sets', 'd_styles', 'd_page', 'd_gallery', 'd_para', 'd_text', 'd_frame'],
   torah: ['t_para', 't_chars', 't_letters', 't_br', 'hd_lv'],
   layout: ['l_tpl', 'l_more', 'p_flow', 'l_page', 'l_press'],
   notes: ['n_add', 'n_nav', 'n_cfg', 'n_br', 'n_desk', 'n_edit'],

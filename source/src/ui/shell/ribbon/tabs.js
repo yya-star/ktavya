@@ -218,7 +218,14 @@ export const RIBBON = [
       {
         id: 'h_edit',
         name: 'עריכה',
-        items: ['find:lbl', 'replace:lbl', { ...M('בחירה', '', ['select_all', 'select_style'], false), named: true }]
+        items: [
+          'find:lbl',
+          'replace:lbl',
+          {
+            ...M('בחירה', '', ['select_all', 'select_style', 'select_similar', '-', 'select_objects'], false),
+            named: true
+          }
+        ]
       },
       { id: 'h_notes', compactPriority: 3, name: 'ביאורים', items: ['@notes'] }
     ]

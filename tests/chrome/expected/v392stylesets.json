@@ -1,0 +1,259 @@
+{
+ "fresh": [
+  "classic",
+  true
+ ],
+ "sets": [
+  "classic",
+  "office",
+  "elegant",
+  "lines",
+  "shaded",
+  "torani",
+  "compact",
+  "large"
+ ],
+ "different": true,
+ "gallery": [
+  8,
+  [
+   "classic"
+  ]
+ ],
+ "shaded": [
+  {
+   "h1": [
+    "David Libre",
+    "25.3333px",
+    "rgb(255, 255, 255)",
+    "rgb(31, 78, 121)",
+    "center"
+   ],
+   "h2": [
+    "20px",
+    "rgb(31, 78, 121)",
+    "rgb(222, 235, 247)",
+    "right"
+   ],
+   "body": [
+    "David Libre",
+    "16.6667px",
+    "8px"
+   ],
+   "source": [
+    "David Libre",
+    "16px"
+   ],
+   "mine": [
+    "David Libre",
+    "16.6667px",
+    "8px",
+    "center"
+   ]
+  },
+  [
+   "shaded"
+  ],
+  "siman"
+ ],
+ "undo": [
+  [
+   "Frank Ruhl Libre",
+   "29.3333px",
+   "rgb(26, 26, 26)",
+   "rgba(0, 0, 0, 0)",
+   "center"
+  ],
+  "classic"
+ ],
+ "saved": [
+  false,
+  "shaded"
+ ],
+ "docx": [
+  "1F4E79",
+  "FFFFFF",
+  "38"
+ ],
+ "lines": [
+  "Noto Serif Hebrew",
+  "26.6667px",
+  "solid",
+  "right"
+ ],
+ "book": [
+  "Noto Serif Hebrew",
+  "26.6667px",
+  "solid",
+  "right"
+ ],
+ "colors": [
+  [
+   "rgb(123, 32, 54)",
+   "rgb(123, 32, 54)"
+  ],
+  [
+   "rgb(26, 26, 26)"
+  ],
+  [
+   "band-wine header rows",
+   "soft-gray header",
+   "grid header"
+  ],
+  true
+ ],
+ "colorsUndo": [
+  [
+   "rgb(26, 26, 26)"
+  ],
+  [
+   "band-blue header rows",
+   "soft-gold header",
+   "grid header"
+  ]
+ ],
+ "white": [
+  "#ffffff",
+  "#385723",
+  "#e2f0d9"
+ ],
+ "black": [
+  "#000000",
+  null
+ ],
+ "fontMenu": [
+  "פרנק־רוהל|true",
+  "דוד|false",
+  "נוטו סריף|false",
+  "טעמי פרנק (לניקוד)|false",
+  "כותרות דוד, טקסט פרנק|false",
+  "כותרות פרנק, טקסט דוד|false",
+  "כותרות נוטו, טקסט דוד|false",
+  "כותרות בכתב רש״י, טקסט פרנק|false",
+  "גופני ערכה מותאמים…|"
+ ],
+ "fonts": [
+  [
+   "David Libre"
+  ],
+  [
+   "Frank Ruhl Libre"
+  ],
+  [
+   "Noto Rashi Hebrew"
+  ]
+ ],
+ "fontSample": [
+  "Noto Serif Hebrew"
+ ],
+ "customFonts": [
+  [
+   "Noto Serif Hebrew"
+  ],
+  [
+   "David Libre"
+  ],
+  "David Libre"
+ ],
+ "spacing": [
+  "1.2,0,1.2,true",
+  "1.2,4,1.2,true",
+  "1.38,6,1.38,true",
+  "1.38,10,1.38,true",
+  "1.8,6,1.8,true",
+  "2.4,8,2.4,true"
+ ],
+ "spacingSeen": [
+  "41.6px",
+  "17.3333px",
+  "10.6667px"
+ ],
+ "spacingReset": [
+  "1.4,2",
+  "1.35,2",
+  "1.4,4",
+  "1.32,2"
+ ],
+ "mine": [
+  [
+   "הספר שלי",
+   true
+  ]
+ ],
+ "panel": [
+  "הספר שלי",
+  "רושם"
+ ],
+ "mineApplied": [
+  [
+   "rgb(107, 74, 33)",
+   "double"
+  ],
+  true
+ ],
+ "mineDeleted": 0,
+ "badSets": [
+  {
+   "id": "bad",
+   "name": "x",
+   "look": {
+    "heading.1.edges": "top=single,9,auto,1"
+   }
+  }
+ ],
+ "dialog": [
+  "הסגנונות",
+  "גודל הדף והשוליים",
+  "כותרת עליונה, תחתונה ומספר עמוד"
+ ],
+ "newDoc": [
+  "office",
+  148,
+  210,
+  15,
+  16,
+  17,
+  18,
+  true,
+  "ראש העמוד",
+  "top-outer",
+  true
+ ],
+ "torani": [
+  "classic",
+  210
+ ],
+ "withFont": [
+  "Noto Serif Hebrew",
+  14,
+  "#1f4e79",
+  148
+ ],
+ "badDefault": [
+  {
+   "size": 12,
+   "font": "Frank Ruhl Libre"
+  },
+  {
+   "font": "David Libre",
+   "size": 20
+  },
+  210
+ ],
+ "restored": [
+  null,
+  [
+   "classic",
+   210,
+   297,
+   20,
+   20,
+   22,
+   18,
+   false,
+   "auto",
+   "bottom-center",
+   false
+  ]
+ ]
+}

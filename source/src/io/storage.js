@@ -431,7 +431,8 @@ export const PREF_DEFAULTS = {
   noteInNote: 'on', // בתוך ביאור, הקיצור של סוג אחר פותח בו ביאור מהסוג הזה ('on') או חוזר למקום הכתיבה ('off')
   autoList: true,
   typing: {}, // תיקון אוטומטי ועיצוב בזמן ההקלדה: רק מה ששונה מברירת המחדל (editor/typing/prefs.js)
-  newDocFont: null, // גופן, גודל וצבע שנקבעו כברירת מחדל לכל מסמך חדש (doc/defaultfont.js)
+  newDocDesign: null, // הסגנונות, העמוד, הכותרות והגופן של כל מסמך חדש (doc/newdocdesign.js)
+  styleSets: [], // ערכות סגנון ששמר המשתמש (doc/stylesets.js)
   pasteMenu: true,
   pasteMode: 'match', // הדבקה מבחוץ בחיבורים חדשים: 'match' | 'keep' | 'text'
   recentFiles: [],
@@ -546,7 +547,8 @@ const PREF_CHECKS = {
   modules: v => isObj(v) && Object.values(v).every(x => typeof x === 'boolean'),
   autoList: v => typeof v === 'boolean',
   typing: isObj, // תיקון ועיצוב בזמן ההקלדה (editor/typing/prefs.js)
-  newDocFont: v => v === null || (isObj(v) && Object.values(v).every(x => ['string', 'number'].includes(typeof x))),
+  newDocDesign: v => v === null || (isObj(v) && Object.values(v).every(isObj)),
+  styleSets: v => Array.isArray(v) && v.every(isObj),
   pasteMenu: v => typeof v === 'boolean',
   pasteMode: v => ['match', 'keep', 'text'].includes(v),
   recentFiles: v => Array.isArray(v) && v.every(f => f && typeof f.path === 'string' && typeof f.time === 'number'),

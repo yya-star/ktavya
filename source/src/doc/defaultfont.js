@@ -1,10 +1,9 @@
 // @ts-check
-// "קביעה כברירת מחדל" בחלון הגופן: הגופן, הגודל והצבע של הסגנון הרגיל – בחיבור אחד, או בכל מסמך חדש (prefs.newDocFont).
+// "קביעה כברירת מחדל" בחלון הגופן: הגופן, הגודל והצבע של הסגנון הרגיל – בחיבור אחד, או בכל מסמך חדש (doc/newdocdesign.js).
 // סגנונות פסקה שנראו כמו הסגנון הרגיל ממשיכים להיראות כמוהו, כמו סגנונות שמבוססים על "רגיל" ב־Word.
-import { userPrefs } from '../ctx/prefs.js'
+import { setBodyLook } from './bodylook.js'
 
 /** @typedef {{ font?: string, size?: number, color?: string }} FontLook */
-const KEYS = /** @type {const} */ (['font', 'size', 'color'])
 
 /** רק ערכים תקינים, כי הם נכנסים ל־CSS @param {any} look @returns {FontLook} */
 export function cleanLook(look) {
@@ -18,17 +17,6 @@ export function cleanLook(look) {
 
 /** @param {any} meta @param {FontLook} look */
 export function setDocumentFont(meta, look) {
-  const styles = meta.styles.para,
-    base = styles[meta.settings.defaultStyle || 'body'] || styles.body,
-    before = { ...base },
-    next = cleanLook(look)
-  for (const key of KEYS) {
-    if (next[key] === undefined) continue
-    for (const st of Object.values(styles)) if ((st[key] || '') === (before[key] || '')) st[key] = next[key] || null
-  }
+  setBodyLook(meta, cleanLook(look))
   return meta
 }
-
-/** הגופן שנבחר לכל מסמך חדש, כשנבחר @param {any} meta */
-export const applyNewDocFont = meta =>
-  userPrefs.prefs?.newDocFont ? setDocumentFont(meta, userPrefs.prefs.newDocFont) : meta

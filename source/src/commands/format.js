@@ -6,7 +6,7 @@ export * from './fontsteps.js'
 export * from './painter.js'
 export * from './charkeys.js'
 export * from './changecase.js'
-import { newStyleFromPara, wordHeadingStyle } from '../ui/styles/stylelist.js'
+import { wordHeadingStyle } from '../ui/styles/stylelist.js'
 import { toggleMark } from 'prosemirror-commands'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
@@ -651,25 +651,27 @@ export function setStyle(styleId) {
   const v = docState.view
   const { state } = v
   const tr = state.tr
-  eachTextblock(state, (node, pos) => {
-    if (/^h[1-4]$/.test(styleId)) {
-      const level = +styleId[1]
-      tr.setNodeMarkup(pos, schema.nodes.heading, {
-        ...pickAttrs(node.attrs, schema.nodes.heading),
-        level,
-        style: null,
-        deco: null
-      })
-    } else {
-      // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
-      const a = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
-      if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in a) a[k] = null
-      tr.setNodeMarkup(pos, schema.nodes.paragraph, a)
-    }
-  })
+  eachTextblock(state, (node, pos) => styleBlock(tr, node, pos, styleId))
   v.dispatch(tr)
   v.focus()
   return true
+}
+/** פסקה אחת מקבלת סגנון פסקה או כותרת */
+export function styleBlock(tr, node, pos, styleId) {
+  if (/^h[1-4]$/.test(styleId)) {
+    const level = +styleId[1]
+    tr.setNodeMarkup(pos, schema.nodes.heading, {
+      ...pickAttrs(node.attrs, schema.nodes.heading),
+      level,
+      style: null,
+      deco: null
+    })
+  } else {
+    // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
+    const a = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
+    if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in a) a[k] = null
+    tr.setNodeMarkup(pos, schema.nodes.paragraph, a)
+  }
 }
 function pickAttrs(attrs, type) {
   const out = {}
@@ -686,7 +688,7 @@ def(
   'סגנון חדש מהפסקה (שם, והעיצוב נלקח מהפסקה)',
   'סגנונות',
   () => {
-    newStyleFromPara()
+    import('../ui/styles/stylenew.js').then(m => m.newStyleFromPara())
     return true
   },
   { icon: '＋ס', short: 'סגנון חדש' }

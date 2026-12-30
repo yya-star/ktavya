@@ -1,4 +1,6 @@
 import { PASTE_MENU } from '../../../commands/clipboard.js'
+import { STYLE_SETS } from '../../../doc/stylesets.js'
+import { PALETTES, PARA_SPACINGS } from '../../../doc/theme.js'
 import { PICTURE_STYLES, PICTURE_TONES } from '../../../editor/picturestyles.js'
 
 // A widget can expose multiple existing commands and non-command controls.
@@ -51,6 +53,13 @@ export const widgetCommands = {
     'style_source',
     'style_summary',
     'styles_pane'
+  ],
+  stylesets: [...STYLE_SETS.map(s => 'style_set_' + s.id), 'style_set_save', 'style_set_reset'],
+  designtheme: [
+    ...PALETTES.map(p => 'theme_color_' + p.id),
+    'theme_fonts',
+    ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
+    'doc_spacing_reset'
   ],
   textfx: ['mark_textoutline', 'mark_textshadow', 'text_border', 'text_shade'],
   symbols: [
@@ -155,6 +164,13 @@ const phrases = {
   page_color: ['רקע לדף', 'רקע צבעוני'],
   watermark_custom: ['חותמת על הדף', 'כיתוב ברקע', 'תמונה ברקע הדף'],
   line_numbers_cont: ['מספור שורות'],
+  style_update: ['עדכן סגנון כך שיתאים לבחירה', 'שינוי סגנון לפי הפסקה'],
+  format_reveal: ['בודק הסגנונות', 'גלה עיצוב', 'מאיפה העיצוב'],
+  styles_organizer: ['מארגן', 'ייבוא סגנונות', 'סגנונות ממסמך אחר'],
+  select_similar: ['טקסט עם עיצוב דומה', 'בחירה לפי עיצוב'],
+  select_objects: ['חלונית בחירה', 'בחירת אובייקטים', 'כל התמונות'],
+  design_default: ['ברירת מחדל למסמכים חדשים', 'גופן ברירת מחדל'],
+  theme_fonts: ['ערכת גופנים'],
   cols_2: ['2 טורים', 'שתי עמודות'],
   cols_3: ['3 טורים', 'שלוש עמודות']
 }

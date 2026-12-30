@@ -7,13 +7,15 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { cssFont } from '../../doc/schema.js'
 import { setStyle } from '../../commands.js'
-import { selectStyle } from '../../editor/styleselect.js'
+import { selectStyle, styleKeyOf } from '../../editor/styleselect.js'
 import { dialog, confirmDlg } from '../dom.js'
 import { chk, num, row, sel, scope } from '../dialogs/controls.js'
 import { createStyleEditor, validateStyleFields } from './stylecard.js'
 import { createSystemStyleEditor } from './notestyles.js'
 import { createTextStyleEditor } from './textstyle.js'
-import { newStyleFromPara } from './stylelist.js'
+import { newStyleFromPara } from './stylenew.js'
+import { copyStyle, deleteStyle } from './stylemenu.js'
+import { isHeadingKey, isOwnStyle } from '../../doc/stylebook.js'
 import { GROUPS, styleCatalog, matchesSearch } from './stylecatalog.js'
 import { styleListNavigation } from './stylelistnav.js'
 import { officeRibbon } from '../shell/ribbon/places.js'
@@ -21,9 +23,8 @@ import { officeRibbon } from '../shell/ribbon/places.js'
 function currentKey() {
   const $f = docState.view.state.selection.$from
   for (let d = $f.depth; d >= 0; d--) {
-    const n = $f.node(d)
-    if (n.type.name === 'heading') return 'heading:h' + n.attrs.level
-    if (n.type.name === 'paragraph') return 'para:' + (n.attrs.style || docState.meta.settings.defaultStyle || 'body')
+    const key = styleKeyOf($f.node(d))
+    if (key) return (isHeadingKey(key) ? 'heading:' : 'para:') + key
   }
   return ''
 }
@@ -226,6 +227,36 @@ export function openStyleManager(initialKey) {
     },
     'בחירת כל המופעים'
   )
+  // שכפול ומחיקה: הרשימה נבנית מחדש, והעורך עובר לעותק (או לסגנון הראשון)
+  const afterChange = key => {
+    dirty = false
+    all = styleCatalog()
+    active = all.find(e => e.key === key) || all[0]
+    drawList()
+    drawEditor()
+  }
+  const copy = el(
+    'button',
+    {
+      class: 'btn sm',
+      type: 'button',
+      onclick: async () => {
+        if (await confirmDiscard()) afterChange('para:' + copyStyle(active))
+      }
+    },
+    'שכפול'
+  )
+  const remove = el(
+    'button',
+    {
+      class: 'btn sm',
+      type: 'button',
+      onclick: async () => {
+        if (await deleteStyle(active)) afterChange()
+      }
+    },
+    'מחיקה…'
+  )
   const update = message => {
     applyBtn.disabled = revert.disabled = !dirty
     status.textContent = message || (dirty ? 'שינויים שלא הוחלו' : 'אין שינויים ממתינים')
@@ -309,7 +340,8 @@ export function openStyleManager(initialKey) {
     title.textContent = active.name
     context.textContent =
       GROUPS.find(g => g[0] === active.group)?.[1] + ' · ' + (active.used ? 'בשימוש בחיבור' : 'לא זוהה שימוש בחיבור')
-    applyStyle.hidden = select.hidden = !['para', 'heading'].includes(active.group)
+    applyStyle.hidden = select.hidden = copy.hidden = !['para', 'heading'].includes(active.group)
+    remove.hidden = active.group !== 'para' || !isOwnStyle(docState.meta, active.id)
   }
   let previewOpen = false
   function drawEditor() {
@@ -436,7 +468,7 @@ export function openStyleManager(initialKey) {
           'div',
           { class: 'sm-head' },
           el('div', {}, context, title),
-          el('div', { class: 'sm-actions' }, applyStyle, select),
+          el('div', { class: 'sm-actions' }, applyStyle, select, copy, remove),
           alert
         ),
         holder,

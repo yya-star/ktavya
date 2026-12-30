@@ -8,6 +8,7 @@ import { HEADING_LH } from '../../doc/docstyles.js'
 import { renderParagraphPreview } from './stylepreview.js'
 import { dialog } from '../dom.js'
 import { START_ON } from '../../doc/pagerules.js'
+import { styleKeyOf } from '../../editor/styleselect.js'
 import { specialIndentCtl } from '../dialogs/paragraph.js'
 import { checkRow, chk, num, row, sel, txt } from '../dialogs/controls.js'
 import { mainAndTopics, innerTabs } from '../dialogs/innertabs.js'
@@ -95,12 +96,8 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
   // כמה פסקאות משתמשות בסגנון, ובכמה מהן יש הגדרה מקומית שגוברת עליו
   let count = 0,
     overrides = 0
-  const matched = entry.kind === 'heading' ? 'heading' : 'paragraph'
   docState.view.state.doc.descendants(node => {
-    if (node.type.name !== matched) return
-    const id =
-      matched === 'heading' ? 'h' + node.attrs.level : node.attrs.style || docState.meta.settings.defaultStyle || 'body'
-    if (id !== entry.id) return
+    if (styleKeyOf(node) !== entry.id) return
     count++
     if (
       [

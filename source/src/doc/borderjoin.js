@@ -11,7 +11,7 @@ import { ctxSpaceMap } from './ctxspace.js'
 
 /** יש בחיבור גבולות שיכולים להצטרף? @param {Node} doc @param {any} meta */
 function joinable(doc, meta) {
-  if (Object.values(meta.styles?.para || {}).some(st => st.word && st.border)) return true
+  if (Object.values(meta.styles?.para || {}).some(st => (st.word && st.border) || st.edges)) return true
   let found = false
   doc.descendants(n => {
     if (n.attrs.edges && n.attrs.edges !== 'none') found = true
@@ -30,7 +30,7 @@ export function borderJoins(doc, meta) {
     if (!node.isTextblock) return null
     const { attrs } = node,
       st = styleFor(node, meta)
-    if (!attrs.edges && (attrs.border || !st?.word)) return null
+    if (!attrs.edges && (attrs.border || !(st?.word || st?.edges))) return null
     const edges = edgesOf(attrs, st),
       text = formatEdges(edges)
     if (!text) return null

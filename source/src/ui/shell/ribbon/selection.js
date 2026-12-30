@@ -1,4 +1,5 @@
 import { docState } from '../../../ctx/doc.js'
+import { styleKeyOf } from '../../../editor/styleselect.js'
 import { TABLE_ORDER } from './tablegroups.js'
 
 // קבוצות שמוצגות רק כשהבחירה מתאימה – כמו לשוניות ההקשר ב־Word
@@ -44,10 +45,7 @@ export function currentBlock() {
 }
 
 export function currentStyle(block = currentBlock()) {
-  if (!block) return null
-  return block.type.name === 'heading'
-    ? 'h' + block.attrs.level
-    : block.attrs.style || docState.meta?.settings.defaultStyle || 'body'
+  return block && styleKeyOf(block)
 }
 
 // A hidden group may still be useful as a search result. The same predicate

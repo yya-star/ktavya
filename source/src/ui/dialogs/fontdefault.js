@@ -2,9 +2,9 @@
 // "קביעה כברירת מחדל" מתוך חלון הגופן: בחיבור הזה, או גם בכל מסמך חדש.
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
-import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { cleanLook, setDocumentFont } from '../../doc/defaultfont.js'
+import { clearNewDocDesign, newDocDesign, saveNewDocFont } from '../../doc/newdocdesign.js'
 import { dialog, toast } from '../dom.js'
 import { hint } from './actionForm.js'
 
@@ -46,10 +46,7 @@ export function fontDefaultDialog(chosen, done) {
         cls: 'pri',
         click: () => {
           const all = /** @type {HTMLInputElement | null} */ (choices.querySelector('input:checked'))?.value === 'all'
-          if (all) {
-            userPrefs.prefs.newDocFont = look
-            userPrefs.savePrefs()
-          }
+          if (all) saveNewDocFont(look)
           if (here) {
             setDocumentFont(docState.meta, look)
             editorHooks.metaChanged()
@@ -58,12 +55,11 @@ export function fontDefaultDialog(chosen, done) {
           toast(all ? 'זה הגופן הרגיל מעכשיו, גם במסמכים חדשים' : 'זה הגופן הרגיל בחיבור הזה (Ctrl+Z מבטל)')
         }
       },
-      userPrefs.prefs.newDocFont && {
-        label: 'חזרה לגופן המקורי במסמכים חדשים',
+      Object.keys(newDocDesign()).length > 0 && {
+        label: 'חזרה לעיצוב המקורי במסמכים חדשים',
         click: () => {
-          userPrefs.prefs.newDocFont = null
-          userPrefs.savePrefs()
-          toast('מסמכים חדשים ייפתחו שוב בגופן המקורי של רושם')
+          clearNewDocDesign()
+          toast('מסמכים חדשים ייפתחו שוב בעיצוב המקורי של רושם')
         }
       },
       { label: 'ביטול' }

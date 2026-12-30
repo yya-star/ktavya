@@ -18,6 +18,7 @@ import { StylesPane } from '../styles/stylespane.js'
 import { renderComments, openComments } from './commentspane.js'
 import { renderFeedback, FEEDBACK_PANE } from './feedbackpane.js'
 import { renderClips } from './clippane.js'
+import { renderObjectList } from './objectlist.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { showPluginPane, hidePluginPanes, pluginRoot } from '../../plugins/host.js'
 import { pluginsOnLeft } from './plugindock.js'
@@ -42,14 +43,18 @@ export function createOutline(pane, dockBody) {
     ['styles', 'סגנונות'],
     ['comments', familiarUi() ? 'הערות מגיה' : 'הערות'],
     ['orphans', 'יתומות'],
-    ['clips', 'היסטוריית העתקות']
+    ['clips', 'היסטוריית העתקות'],
+    ['objects', 'אובייקטים']
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
-  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" – רק מפקודה
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "העתקות" ו"אובייקטים" – רק מפקודה
+  const FROM_COMMAND = ['clips', 'objects']
   const allTabs = () => [
     ...T.filter(
-      ([k]) => tab === k || (k !== 'clips' && (!['comments', 'feedback'].includes(k) || userPrefs.prefs.paneExtras))
+      ([k]) =>
+        tab === k ||
+        (!FROM_COMMAND.includes(k) && (!['comments', 'feedback'].includes(k) || userPrefs.prefs.paneExtras))
     ),
     ...installedPlugins()
       .filter(p => p.enabled && p.manifest.pane && !pluginsOnLeft())
@@ -266,6 +271,8 @@ export function createOutline(pane, dockBody) {
       renderComments(tools, body)
     } else if (tab === 'clips') {
       renderClips(tools, body)
+    } else if (tab === 'objects') {
+      renderObjectList(tools, body)
     } else if (tab === 'feedback') {
       renderFeedback(tools, body)
     } else {
