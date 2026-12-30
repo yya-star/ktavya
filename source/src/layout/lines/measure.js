@@ -14,6 +14,11 @@ const SHRINK = 0.2
 export const SHRINK_SPARE = 0.02
 /** כמה אפשר לחסוך בשורה שיש בה count רווחים, והצר שבהם least */
 export const shrinkRoom = (count, least) => (count ? count * (least * SHRINK - SHRINK_SPARE) : 0)
+// שבירה שמשווה את הרווחים (evenBreaks): המחיר של שורה הוא ריבוע המתיחה שלה – בכמה גדל הרווח לעומת הרגיל (1 = כפול)
+const EVEN_LINE = 0.5, // ועוד מחיר קבוע לשורה, כדי שפסקה לא תתארך בשביל שיפור קטן
+  EVEN_JOINED = 4, // שבירה בלי רווח, אחרי מקף: כמו שורה שהרווחים בה גדלו פי שלושה
+  // שורה בלי רווחים שאינה האחרונה (מילה אחת, או מילים שמחוברות במקף) לא יכולה להתיישר: רק כשאין שבירה אחרת
+  EVEN_LONE = 1e6
 const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
 const SPACE = /[ \t\n\r]/
 /** הרווח שבין שני קטעים כשהרווחים שונו (scale). בקטע עם מרווחים משלו הרווח נשאר כמו שהוא */
@@ -55,6 +60,7 @@ export class Measure {
     this.pageHeight = Infinity
     this.tallRow = Infinity // שורת טבלה גבוהה מזה נחלקת
     this.shrink = false // כיווץ רווחים בשורות מיושרות
+    this.even = false // שבירה שמשווה את הרווחים בין השורות של הפסקה (evenBreaks); לטורים צרים
     this.least = 40 // פיקסלים: שורה צרה מזה לא נבנית כאן
     this.tight = 0 // כמה הטורים שלצד הגוף יכולים להצר שורה (around.js)
     this.breaks = new Intl.v8BreakIterator('he', { type: 'line' })
@@ -516,12 +522,51 @@ export class Measure {
 
   // ---- שורות ----
   breakLines(b) {
+    const ends = this.evenBreaks(b)
     b.lines = []
-    for (let i = 0; i < b.seg.length; i = b.lines.at(-1).next) b.lines.push(this.lineFrom(b, i, this.width))
+    for (let i = 0; i < b.seg.length; i = b.lines.at(-1).next)
+      b.lines.push(this.lineFrom(b, i, this.width, 0, 0, 1, ends?.[b.lines.length]))
+  }
+  /** סוף כל שורה (הקטע שאחריה) כשהרווחים בשורות המיושרות של הפסקה קרובים זה לזה ככל האפשר. שבירה של "כמה שנכנס"
+   * ממלאת כל שורה בלי להתחשב בבאה אחריה, ובטור צר זה משאיר שורות עם רווחים גדולים מאוד; כאן מילה עוברת לשורה הבאה
+   * כשזה מקטין את הרווחים בשתיהן. אותם כללים כמו ב־lineFrom: מה נכנס בשורה, מעבר שורה ידני ומילה שנחתכה.
+   * @returns {number[] | null} null – שבירה רגילה */
+  evenBreaks(b) {
+    const S = b.seg,
+      N = S.length
+    if (!this.even || this.shrink || N < 3 || b.style.align !== 'justify') return null
+    /** @type {({ cost: number, from: number } | undefined)[]} */
+    const best = new Array(N + 1)
+    best[0] = { cost: 0, from: -1 }
+    for (let i = 0; i < N; i++) {
+      const start = best[i]
+      if (!start) continue
+      const room = this.width - b.style.sides - (i ? 0 : b.style.indent) + EPS
+      let x = 0,
+        gap = 0,
+        spaces = 0
+      for (let k = i; k < N; k++) {
+        const s = S[k]
+        if (k > i && (s.fresh || x + gap + s.w > room)) break
+        spaces += gap
+        x += gap + s.w
+        gap = x ? spaceAfter(s, S[k + 1], 1) : 0
+        // שורה אחרונה, או לפני מעבר שורה ידני, לא נמתחת; שורה של מילה אחת לא יכולה להתיישר
+        const last = k + 1 === N || s.hard,
+          loose = last ? 0 : spaces ? ((room - x) / spaces) ** 2 : EVEN_LONE,
+          // שורה שנגמרת באמצע צירוף (אחרי מקף) – רק כשזה משפר הרבה
+          cost = start.cost + loose + EVEN_LINE + (last || s.sp ? 0 : EVEN_JOINED)
+        if (!best[k + 1] || cost < best[k + 1].cost) best[k + 1] = { cost, from: i }
+        if (s.hard) break
+      }
+    }
+    const ends = []
+    for (let e = N; e > 0; e = best[e].from) ends.unshift(e)
+    return ends
   }
   /** השורה שמתחילה בקטע i, ברוחב נתון; next – הקטע שאחריה. start ו־end – כמה השורה צרה מכל צד;
-   * scale – הרווחים בין המילים לעומת הרגיל (notes.js) */
-  lineFrom(b, i, width, start = 0, end = 0, scale = 1) {
+   * scale – הרווחים בין המילים לעומת הרגיל (notes.js); upto – השורה נגמרת לכל המאוחר לפני הקטע הזה (evenBreaks) */
+  lineFrom(b, i, width, start = 0, end = 0, scale = 1, upto = b.seg.length) {
     const S = b.seg,
       room = width - b.style.sides - (i ? 0 : b.style.indent) - start - end + EPS,
       notes = [],
@@ -533,7 +578,7 @@ export class Measure {
       fixed = false,
       space = 0,
       k = i
-    while (k < S.length) {
+    while (k < upto) {
       const s = S[k]
       fixed ||= s.fixed
       const over = x + gap + s.w - room
