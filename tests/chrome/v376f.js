@@ -85,7 +85,9 @@ const box = dlg().querySelector('.dlg-body').getBoundingClientRect()
 o.font = {
   colorHidden,
   colorShown: !!label('צבע הקו').getClientRects().length,
-  inside: all('select').every(s => s.getBoundingClientRect().left >= box.left + 8)
+  inside: all('select')
+    .filter(s => s.getClientRects().length)
+    .every(s => s.getBoundingClientRect().left >= box.left + 8)
 }
 await close()
 
