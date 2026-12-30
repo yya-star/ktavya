@@ -2,9 +2,12 @@
 import { docState } from '../../ctx/doc.js'
 import { hasFindSpecial, specialSearch } from './findspecial.js'
 import { fmtActive, matchesFormat, formatRuns } from './findformat.js'
+import { needsWords, wordSearch, edgesOk } from './findwords.js'
+import { matchesLook, lookRuns } from './findlook.js'
 
 const NIK = /[֑-ׇֽֿׁׂׅׄ]/
 const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+const CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
 const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
 
 function normalize(str, o) {
@@ -14,6 +17,7 @@ function normalize(str, o) {
     let c = str[i]
     if (o.nikud && NIK.test(c)) continue
     if (o.punct && PUNCT.test(c)) continue
+    if (o.controls === false && CONTROLS.test(c)) continue
     if (!o.cs) c = c.toLowerCase()
     if (o.finals) c = FINALS[c] || c
     out += c
@@ -95,7 +99,12 @@ export function search(doc, q, o, meta = docState.meta) {
   // חיפוש לפי עיצוב (findformat.js): בלי טקסט – קטעי הטקסט שבעיצוב; עם טקסט – רק תוצאות שכולן בעיצוב
   const fmt = fmtActive(o.fmt) ? o.fmt : null
   if (!q && !fmt) return []
-  if (!q) return withSections(doc, formatRuns(doc, fmt, meta, o.notes))
+  const inFormat = hits =>
+    !fmt
+      ? hits
+      : hits.filter(h => (o.full ? matchesLook(doc, h, fmt, meta) : matchesFormat(doc, h.from, h.to, fmt, meta)))
+  if (!q) return withSections(doc, (o.full ? lookRuns : formatRuns)(doc, fmt, meta, o.notes))
+  if (needsWords(q, o)) return withSections(doc, inFormat(wordSearch(doc, q, o, normalize, NIK)))
   // סימנים מיוחדים (^p וכו') – חיפוש על טקסט רציף של פסקאות סמוכות (findspecial.js)
   const special = !o.regex && hasFindSpecial(q)
   const hits = special ? specialSearch(doc, q, o, normalize, NIK) : []
@@ -103,7 +112,7 @@ export function search(doc, q, o, meta = docState.meta) {
   let re = null
   if (o.regex) {
     try {
-      re = new RegExp(q, 'g' + (o.cs ? '' : 'i'))
+      re = new RegExp(q, (o.full ? 'dg' : 'g') + (o.cs ? '' : 'i'))
     } catch (e) {
       return []
     }
@@ -125,7 +134,7 @@ export function search(doc, q, o, meta = docState.meta) {
           pattern.lastIndex++
           continue
         }
-        found.push([m.index, m.index + m[0].length])
+        found.push([m.index, m.index + m[0].length, m.indices?.slice(1)])
       }
     } else {
       let i = H.indexOf(nq)
@@ -134,7 +143,8 @@ export function search(doc, q, o, meta = docState.meta) {
         i = H.indexOf(nq, i + nq.length)
       }
     }
-    for (const [a, b] of found) {
+    for (const [a, b, groups] of found) {
+      if ((o.prefix || o.suffix) && !edgesOk(H, a, b, o)) continue
       if (o.word) {
         const before = H[a - 1],
           after = H[b]
@@ -153,13 +163,16 @@ export function search(doc, q, o, meta = docState.meta) {
         from,
         to,
         nid: s.nid,
+        ...(groups && {
+          groups: groups.map(g => (g && g[1] > g[0] ? [s.posMap[g[0]], s.posMap[g[1] - 1] + 1] : null))
+        }),
         pre: s.text.slice(ctxA, fromI).replace(/￼/g, ''),
         match: s.text.slice(fromI, endI),
         post: s.text.slice(endI, ctxB).replace(/￼/g, '')
       })
     }
   }
-  return withSections(doc, fmt ? hits.filter(h => matchesFormat(doc, h.from, h.to, fmt, meta)) : hits)
+  return withSections(doc, inFormat(hits))
 }
 
 function withSections(doc, hits) {
