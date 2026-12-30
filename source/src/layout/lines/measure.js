@@ -16,6 +16,7 @@ export const SHRINK_SPARE = 0.02
 export const shrinkRoom = (count, least) => (count ? count * (least * SHRINK - SHRINK_SPARE) : 0)
 // שבירה שמשווה את הרווחים (evenBreaks): המחיר של שורה הוא ריבוע המתיחה שלה – בכמה גדל הרווח לעומת הרגיל (1 = כפול)
 const EVEN_LINE = 0.5, // ועוד מחיר קבוע לשורה, כדי שפסקה לא תתארך בשביל שיפור קטן
+  EVEN_JOINED = 4, // שבירה בלי רווח, אחרי מקף: כמו שורה שהרווחים בה גדלו פי שלושה
   // שורה בלי רווחים שאינה האחרונה (מילה אחת, או מילים שמחוברות במקף) לא יכולה להתיישר: רק כשאין שבירה אחרת
   EVEN_LONE = 1e6
 const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
@@ -553,7 +554,8 @@ export class Measure {
         // שורה אחרונה, או לפני מעבר שורה ידני, לא נמתחת; שורה של מילה אחת לא יכולה להתיישר
         const last = k + 1 === N || s.hard,
           loose = last ? 0 : spaces ? ((room - x) / spaces) ** 2 : EVEN_LONE,
-          cost = start.cost + loose + EVEN_LINE
+          // שורה שנגמרת באמצע צירוף (אחרי מקף) – רק כשזה משפר הרבה
+          cost = start.cost + loose + EVEN_LINE + (last || s.sp ? 0 : EVEN_JOINED)
         if (!best[k + 1] || cost < best[k + 1].cost) best[k + 1] = { cost, from: i }
         if (s.hard) break
       }
