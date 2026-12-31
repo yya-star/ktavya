@@ -5,6 +5,7 @@ import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
+import { patchLayoutRecord } from './layoutPart.js'
 import { patchProps } from './corePatch.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
@@ -364,6 +365,7 @@ export async function writeWordDocx(doc, meta, P) {
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
+  patchLayoutRecord({ files, text, meta })
   const out = zipSync(files, { level: 6 })
   return { bytes: out, report }
 }

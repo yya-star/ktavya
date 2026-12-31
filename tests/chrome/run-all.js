@@ -448,6 +448,7 @@ const SUITE = [
   S('v402wordcopy', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v403wordview', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404wordrecord', null, {}, { defaults: true, fixw: true, shared: true, fallback: true }),
+  S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

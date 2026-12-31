@@ -26,6 +26,30 @@
   visibility: hidden;
   pointer-events: none;
 }
+.wl-choices {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12.5px;
+}
+.wl-choices[hidden],
+.wl-choices.hidden {
+  display: none;
+}
+.wl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.wl-row strong {
+  flex: 1 1 90px;
+  min-width: 90px;
+}
+.wl-row input[type='number'] {
+  width: 4.5em;
+}
 @media print {
   .wl-pane {
     display: none;

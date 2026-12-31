@@ -10,16 +10,20 @@ import { templateList } from '../../doc/model.js'
 import { closeNote, openNoteById } from '../../editor/notes.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { MM, el } from '../../util.js'
-import { LayoutCopy, missing } from '../../word/wordlayout/copy.js'
+import { LayoutCopy, missing, recordOf } from '../../word/wordlayout/copy.js'
 import { wordFacts } from '../../word/wordlayout/notestyles.js'
 import { placeInSource } from '../../word/wordlayout/place.js'
-import { parseRecord, templateIn } from '../../word/wordlayout/record.js'
+import { parseRecord, recordable, templateIn } from '../../word/wordlayout/record.js'
 import { menu } from '../dom.js'
+import { ChoicesPanel } from './wordlayoutpanel.js'
 import { drawNear, mountPages, nearScreen } from './linepages.js'
 
 // אחרי הפסקה בכתיבה: קצרה במסמך קטן, וארוכה ככל שהעימוד עצמו ארוך
 const SHORT = 300,
   LONG = 4000
+
+const UNTOUCHED = 'תצוגת עימוד. קובץ ה־Word לא משתנה',
+  RECORDED = 'תצוגת עימוד. בשמירה נרשמות בקובץ ה־Word הבחירות של "מקום ומראה" בלבד'
 
 /** מה שבסימון הזה בעמוד אינו מהטקסט של הפסקה */
 const NOT_TEXT = '.nmark,.hnum,.sl,.fl-mark'
@@ -40,10 +44,25 @@ class WordLayoutView {
     }
     this.info = el('span', { class: 'info', role: 'status' })
     this.gaps = el('button', { class: 'btn sm wl-gaps', hidden: true, onclick: () => this.showGaps() })
+    this.panel = new ChoicesPanel(() =>
+      this.shown ? { copy: this.shown, template: this.select.value, record: recordOf(this.tab.meta, this.facts) } : null
+    )
+    this.choices = el(
+      'button',
+      {
+        class: 'btn sm wl-choose',
+        title: 'איפה כל סגנון הערה עומד בעמוד, ואיך הוא נראה',
+        'aria-pressed': 'false',
+        onclick: () => this.choices.setAttribute('aria-pressed', String(this.panel.toggle()))
+      },
+      'מקום ומראה'
+    )
+    this.note = el('p', { class: 'wl-note' }, UNTOUCHED)
     this.head = el(
       'div',
       { class: 'pages-head' },
       this.select,
+      this.choices,
       this.gaps,
       this.info,
       el('button', { class: 'tb-btn', title: 'הקטנה', onclick: () => this.setZoom(this.zoom - 0.1) }, '−'),
@@ -56,7 +75,8 @@ class WordLayoutView {
       'section',
       { class: 'pages-pane wl-pane', 'aria-label': 'תצוגת עימוד', tabindex: '-1' },
       this.head,
-      el('p', { class: 'wl-note' }, 'תצוגת עימוד. קובץ ה־Word לא משתנה'),
+      this.note,
+      this.panel.el,
       this.wrap
     )
     this.root = el('div', { class: 'wl-measure', 'aria-hidden': 'true' })
@@ -77,17 +97,19 @@ class WordLayoutView {
     /** @type {any} */
     this.reuse = {}
     this.result = null
-    this.copy = null
+    this.shown = null
     this.wrap.replaceChildren()
     if (!this.pane.isConnected) {
       document.querySelector('.main > .pages-pane')?.after(this.pane)
       document.body.append(this.root)
       this.sizes.observe(this.pane)
     }
+    const facts = await wordFacts(tab.wordPkg)
+    if (this.tab !== tab) return
+    this.facts = facts
     if (!chosen.has(tab)) {
-      const { styles, record } = await wordFacts(tab.wordPkg)
-      if (this.tab !== tab) return
-      chosen.set(tab, templateIn(parseRecord(record)) || (styles.size ? 'mb' : 'regular'))
+      const record = recordOf(tab.meta, facts)
+      chosen.set(tab, templateIn(parseRecord(record)) || (facts.styles.size ? 'mb' : 'regular'))
     }
     this.select.value = chosen.get(tab) || 'regular'
     await this.run()
@@ -134,10 +156,10 @@ class WordLayoutView {
       })
       if (stale()) return this.redo()
       this.result = r
-      this.copy = copy.doc
+      this.shown = copy
       this.show(r, output)
       this.took = performance.now() - start
-      const { pageSizes, heads } = await wordFacts(tab.wordPkg)
+      const { pageSizes, heads } = this.facts
       this.lacks = [
         ...lackLines(missing(doc), pageSizes, heads),
         ...copy.left.map(name => 'הגדרה שבקובץ ולא הוחלה: ' + name),
@@ -147,6 +169,10 @@ class WordLayoutView {
       this.gaps.textContent = 'לא מוצג במלואו: ' + this.lacks.length
       this.info.textContent = r.pages.length + ' עמ׳'
       this.info.title = Math.round(this.took) + ' מ״ש'
+      this.choices.disabled = !recordable(template)
+      this.panel.el.classList.toggle('hidden', !recordable(template))
+      this.panel.render()
+      this.note.textContent = tab.meta.word.layoutRecord == null ? UNTOUCHED : RECORDED
       events.emit('word-layout-ready', r)
     } catch (e) {
       if (stale()) return this.redo()
@@ -216,7 +242,7 @@ class WordLayoutView {
   toSource(e) {
     const target = /** @type {Element} */ (e.target),
       mark = target.closest('.nmark[data-nid]')
-    if (!this.copy || docState.tab !== this.tab) return
+    if (!this.shown || docState.tab !== this.tab) return
     if (mark instanceof HTMLElement) return void openNoteById(mark.dataset.nid)
     const piece = target.closest('.flow-piece[data-flow-id]'),
       block = target.closest('[data-bid]') || piece
@@ -226,7 +252,7 @@ class WordLayoutView {
       start = piece instanceof HTMLElement && piece.dataset.flowId === id ? +(piece.dataset.from || 0) : 0,
       range = document.caretRangeFromPoint(e.clientX, e.clientY),
       chars = range && block.contains(range.startContainer) ? textBefore(block, range) : 0
-    const place = placeInSource(this.copy, docState.view.state.doc, id, chars, start)
+    const place = placeInSource(this.shown.doc, docState.view.state.doc, id, chars, start)
     if (place) go(place)
   }
 }
