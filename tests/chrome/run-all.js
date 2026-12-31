@@ -419,6 +419,7 @@ const SUITE = [
   S('v394piecesart', null, {}, { defaults: true, fallback: true }),
   S('v394piecesdocx', null, {}, { defaults: true }),
   S('v394piecesdlg', null, {}, { defaults: true }),
+  S('v394pages', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

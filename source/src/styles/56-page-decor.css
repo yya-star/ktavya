@@ -122,6 +122,14 @@ section.titlepage.tp-art.tp-top {
 section.titlepage.tp-art.tp-spread {
   justify-content: space-between;
 }
+/* שורות ש"נשארות עם הבאה" הן קבוצה אחת, והמקום הפנוי מתחלק רק בין הקבוצות */
+section.titlepage.tp-art.tp-spread:has(> p[data-keepnext]) > p:not([data-keepnext]) + p {
+  margin-top: auto !important;
+}
+/* ריווח האותיות הוא חלק מהעיצוב של השער, ולא ליטוש של עמוד שמסמנים אותו */
+body:not(.show-marks) .ProseMirror section.titlepage [data-track]::after {
+  display: none;
+}
 /* בכתיבה רציפה אין עמוד, והשער ביחס של דף רגיל; בדפי הכתיבה הוא ממלא את העמוד */
 .ky-doc section.titlepage.tp-art {
   aspect-ratio: 2/3;

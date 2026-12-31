@@ -44,6 +44,7 @@ export const WORD_OFF = new Set([
   'print_press',
   'proof_review',
   'fill_page',
+  'title_gallery',
   'title_page',
   'title_page_plain',
   'title_page_frame',

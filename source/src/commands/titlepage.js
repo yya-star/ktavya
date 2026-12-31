@@ -4,9 +4,14 @@
 import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
+import { authorName } from '../doc/author.js'
+import { propsOf } from '../doc/docprops.js'
+import { hebrewYear } from '../doc/hebrewdate.js'
 import { schema } from '../doc/schema.js'
+import { NO_TITLE } from '../doc/titletext.js'
 import { cleanArt } from '../ornaments/titleart.js'
 import { newId } from '../util.js'
+import { DECOR_ICONS } from '../ui/decoricons.js'
 import { def } from './registry.js'
 
 /** @type {[string, string, string][]} */
@@ -24,22 +29,35 @@ export const TITLE_LOOKS = [
 
 /** שורה בדף שער @param {string} text @param {number} size @param {any} [extra] */
 export const titleLine = (text, size, extra = {}) =>
-  schema.nodes.paragraph.create({ id: newId(), align: 'center', size, ...extra }, text ? schema.text(text) : null)
+  schema.nodes.paragraph.create(
+    { id: newId(), align: 'center', size, lineMin: Math.round(size * 1.25), ...extra },
+    text ? schema.text(text) : null
+  )
 /** שם הספר, או מקום לכתוב אותו */
-export const bookTitle = () =>
-  docState.meta?.title && docState.meta.title !== 'חיבור חדש' ? docState.meta.title : 'שם הספר'
+export const bookTitle = () => bookNames().title || NO_TITLE
+/** מה שידוע על הספר, לשורות של השער; מה שחסר – ריק @returns {import('../doc/titletext.js').BookNames} */
+export function bookNames() {
+  const { meta } = docState,
+    props = propsOf(meta)
+  return {
+    title: meta?.title && meta.title !== 'חיבור חדש' ? meta.title : '',
+    author: props.author || (props.anonymous ? '' : authorName()),
+    year: hebrewYear()
+  }
+}
 
 /** התוכן ההתחלתי של כל צורה @param {string} look */
 function titleText(look) {
   const P = titleLine,
-    t = bookTitle()
+    t = bookTitle(),
+    year = hebrewYear()
   return {
     plain: () => [
       P(t, 36, { spaceAfter: 18 }),
       P('על ענייני…', 16, { spaceAfter: 36 }),
       P('חובר על ידי', 13),
       P('שם המחבר', 18, { spaceAfter: 48 }),
-      P('מקום · שנת תשפ״ז', 13)
+      P(`מקום · שנת ${year}`, 13)
     ],
     frame: () => [
       P('ספר', 15, { spaceAfter: 4 }),
@@ -50,7 +68,7 @@ function titleText(look) {
       P('על ידי', 13),
       P('שם המחבר', 18, { spaceAfter: 40 }),
       P('מקום', 13),
-      P('שנת תשפ״ז לפ״ק', 13)
+      P(`שנת ${year} לפ״ק`, 13)
     ],
     gate: () => [
       P('ספר', 16, { spaceAfter: 2 }),
@@ -60,7 +78,7 @@ function titleText(look) {
       P('חוברו על ידי', 12),
       P('שם המחבר', 17, { spaceAfter: 30 }),
       P('נדפס בשנת', 12),
-      P('תשפ״ז לפ״ק', 14)
+      P(`${year} לפ״ק`, 14)
     ],
     dedication: () => [
       P('❦', 18, { spaceAfter: 20 }),
@@ -89,7 +107,7 @@ function titleText(look) {
       P('בן לאאמו״ר…', 12, { spaceAfter: 20 }),
       P('ונלוו אליו הסכמות גדולי ישראל שליט״א', 13, { spaceAfter: 30 }),
       P('יוצא לאור על ידי…', 12),
-      P('מקום · שנת תשפ״ז לפ״ק', 13)
+      P(`מקום · שנת ${year} לפ״ק`, 13)
     ]
   }[look]()
 }
@@ -108,17 +126,17 @@ export function currentTitle() {
 }
 
 /** מוסיף דף שער לפני הפסקה שבה הסמן, בצעד אחד
- * @param {{ look?: string, art?: any, lines?: import('prosemirror-model').Node[], pick?: number }} title
- * lines – פסקאות (titleLine); pick – השורה שתיבחר */
-export function insertTitle({ look = 'plain', art = null, lines = titleText(look), pick = FIRST[look] ?? 1 }) {
+ * @param {{ look?: string, art?: any, lines?: import('prosemirror-model').Node[], pick?: number, at?: number }} title
+ * lines – פסקאות (titleLine); pick – השורה שתיבחר; at – מקום אחר בחיבור, בין שני בלוקים */
+export function insertTitle({ look = 'plain', art = null, lines = titleText(look), pick = FIRST[look] ?? 1, at }) {
   const v = docState.view,
     $p = v.state.selection.$from,
     node = schema.nodes.title_page.create({ id: newId(), look, art: cleanArt(art) }, lines),
-    at = Math.min(pick, node.childCount - 1),
-    pos = $p.depth === 0 ? $p.pos : $p.before(1),
+    line = Math.min(pick, node.childCount - 1),
+    pos = at ?? ($p.depth === 0 ? $p.pos : $p.before(1)),
     tr = ownStep(v.state.tr).insert(pos, node),
-    start = pos + 2 + node.children.slice(0, at).reduce((sum, n) => sum + n.nodeSize, 0)
-  tr.setSelection(TextSelection.create(tr.doc, start, start + node.child(at).content.size))
+    start = pos + 2 + node.children.slice(0, line).reduce((sum, n) => sum + n.nodeSize, 0)
+  tr.setSelection(TextSelection.create(tr.doc, start, start + node.child(line).content.size))
   v.dispatch(tr.scrollIntoView())
   v.focus()
   return true
@@ -145,6 +163,16 @@ function titlePage(look) {
   services.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)?.[1])
   return true
 }
+/** חלון התבניות: דף חדש, או עיצוב אחר לדף שבו הסמן */
+function titleGallery() {
+  if (docState.meta?.leaflet) return services.toast('בעלון אין דפי שער.')
+  import('../ui/titles/gallery.js').then(m => m.titleGallery())
+}
+def('title_gallery', 'דפי שער ודפים מיוחדים…', 'הוספה', titleGallery, {
+  short: 'דף שער',
+  icon: DECOR_ICONS.title,
+  desc: 'בחירת דף שער, הקדשה, הסכמות ועוד מתוך תצוגה עם שם הספר שלכם. כשהסמן בדף כזה – גם החלפת העיצוב שלו'
+})
 def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon: '📖' })
 for (const [k, n, ic] of TITLE_LOOKS)
   def('title_page_' + k, n, 'הוספה', () => titlePage(k), {

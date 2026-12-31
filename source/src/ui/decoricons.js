@@ -14,6 +14,8 @@ export const DECOR_ICONS = {
     PAGE +
       '<path d="M4 13h16v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20z" fill="currentColor" opacity=".35" stroke="none"/><path d="M4 13h16"/>'
   ),
+  // דף שער: כתר, ותחתיו שם הספר והמחבר
+  title: icon(PAGE + '<path d="M8.6 10l-.8-4.3 2.5 1.8L12 5l1.7 2.5 2.5-1.8-.8 4.3zM7.5 14h9M9.8 17.8h4.4"/>'),
   border: icon(PAGE + '<rect x="7.2" y="5.7" width="9.6" height="12.6"/>'),
   lines: icon(
     ROWS +

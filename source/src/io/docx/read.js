@@ -130,9 +130,11 @@ export async function readDocx(buffer, opts = {}) {
   const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
   // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
   const objects = await readObjects(ktMeta)
-  const { baseFont, baseSize, runFont, runSize } = runFonts(main)
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
+  const readDivider = WM ? null : dividerReader(main, ktMeta?.dividers) // לפני שהציורים של רושם נמחקים
+  const titles = WM ? null : titleReader(main, ktMeta?.titles) // דפי שער של רושם
+  const { baseFont, baseSize, runFont, runSize } = runFonts(main, titles?.holds)
   const styleMap = new Map(
     Array.from(styles?.children || [])
       .filter(n => word(n, 'style'))
@@ -154,8 +156,6 @@ export async function readDocx(buffer, opts = {}) {
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
-  const readDivider = WM ? null : dividerReader(main, ktMeta?.dividers) // לפני שהציורים של רושם נמחקים
-  const titles = WM ? null : titleReader(main, ktMeta?.titles) // דפי שער של רושם
   const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם

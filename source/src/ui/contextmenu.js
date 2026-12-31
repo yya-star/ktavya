@@ -238,6 +238,8 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
             }
       )
     })
+  if (target.closest('section.titlepage'))
+    base.push('-', ...items('title_gallery').map(it => it && { ...it, label: 'עיצוב דף השער…' }))
   if (!note && !table && !docState.meta.leaflet && editModeNow() === 'inline')
     submenu('תצוגת ביאורים', 'note_fold', 'note_open_all', 'note_close_all', 'note_fold_type')
   if (base.at(-1) !== '-') base.push('-')

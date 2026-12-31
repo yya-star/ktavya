@@ -80,7 +80,10 @@ function matchesSnapshot(group) {
     group.items.every((token, i) => token === group.base[i])
   )
 }
-export function groupTokens(gid) {
+export const groupTokens = gid => allTokens(gid).filter(tok => !tok.startsWith('m:') || menuKnown(tok.slice(2)))
+/** תפריט שהיה בסרגל בגרסה קודמת, ונשאר רק בקבוצה שהותאמה אז, לא מוצג ריק */
+const menuKnown = mid => defaultMenus().has(mid) || !!custom().menus[mid]?.items
+function allTokens(gid) {
   const c = custom(),
     cg = c.groups[gid],
     dg = defaultGroups().get(gid)
