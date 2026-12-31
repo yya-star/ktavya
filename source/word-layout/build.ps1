@@ -22,8 +22,12 @@ Invoke-Csc (@('-target:library', '-platform:anycpu', '-optimize+', '-codepage:65
 # The pages of the pane when the engine of Roshem is chosen.
 $engine = Join-Path $out 'engine'
 if (Test-Path $engine) { Remove-Item $engine -Recurse -Force }
-python (Join-Path $PSScriptRoot '..\word-engine-lab\build.py') $engine (Join-Path $PSScriptRoot 'engine') | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Engine pages failed' }
+# Their builder is not in this repository yet. Without it the add-in is built without them, and says so when the engine is chosen.
+$lab = Join-Path $PSScriptRoot '..\word-engine-lab\build.py'
+if (Test-Path $lab) {
+    python $lab $engine (Join-Path $PSScriptRoot 'engine') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Engine pages failed' }
+} else { Write-Warning 'word-engine-lab is missing: the pages of the Roshem engine are not built' }
 
 # The checks run in a separate process, so the DLL is not left loaded here.
 $runner = Join-Path $out 'checks.exe'
