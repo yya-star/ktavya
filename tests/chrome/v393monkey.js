@@ -48,7 +48,7 @@ HTMLAnchorElement.prototype.click = function () {}
 const SKIP = new RegExp(
   '^(' +
     'close_tab|doc_(next|prev)$|exit_app|print|press$|export_|open$|new$|new_|sample|library|recent_files|restore|backup|versions|merge_docx|' +
-    'import_codes|insert_file|compare|save|doc_(password|final|inspect)|template_save|layout_(import_mine|save_mine|maker)|' +
+    'import_codes|insert_file|compare|combine_docs|save|doc_(password|final|inspect)|template_save|layout_(import_mine|save_mine|maker)|' +
     'full_screen|error_report|plugins|extensions|settings$|tour|whats_new|help|guide_|preflight|snapshot|read_aloud|undo$|' +
     'redo$|palette|style_manager|image_save|autocorrect|user_name|design_default|paste_default|style_set_save)'
 )
@@ -188,8 +188,12 @@ async function select() {
 
 const setField = field => {
   if (field.type === 'checkbox' || field.type === 'radio') return press.call(field)
-  if (field.tagName === 'SELECT') field.value = pick([...field.options].filter(x => !x.disabled)).value
-  else if (field.type === 'number' || field.type === 'range') {
+  if (field.tagName === 'SELECT') {
+    // רשימה ריקה, כמו התחנות בחלון "טאבים" לפני שנקבעה אחת: אין מה לבחור
+    const options = [...field.options].filter(x => !x.disabled)
+    if (!options.length) return
+    field.value = pick(options).value
+  } else if (field.type === 'number' || field.type === 'range') {
     const min = Math.ceil(+field.min || 0),
       max = field.max === '' ? min + 20 : Math.min(+field.max, min + 60)
     field.value = min + rnd(Math.max(1, Math.floor(max - min) + 1))
