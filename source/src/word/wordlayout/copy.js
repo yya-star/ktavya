@@ -3,14 +3,18 @@
 // לא חוזר ממנו למסמך. המזהים של הפסקאות וההערות נשארים, ולפיהם עוברים מהעמוד למסמך
 import { Fragment } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
-import { defaultSystems, newDocMeta, switchTemplate } from '../../doc/model.js'
+import { defaultSystems, namedTitles, newDocMeta, readyLayout, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
 import { wordFacts } from './notestyles.js'
+import { applyRecord, parseRecord, recordable } from './record.js'
 
 /** @typedef {import('prosemirror-model').Node} Node */
 
+// הערות השוליים והערות הסיום הרגילות. בעותק יש להן מזהה אחר: העיצוב של העמודים כולל כללים לפי מזהה, והם היו חלים גם על
+// הציונים שבעורך
 const FOOT = 's4',
   END = 's5',
+  PLAIN = { [FOOT]: 'wf', [END]: 'we' },
   ROLES = ['main', 'ext', 'source'],
   // הציונים של מה שמעבר לשלוש הראשונות, כדי שלא יתערבבו זה בזה
   MARKS = ['paren-num', 'signs', 'alpha', 'bracket-num', 'roman']
@@ -22,6 +26,10 @@ export const sourceId = id => id.split(PART)[0]
 const clone = v => JSON.parse(JSON.stringify(v))
 
 const OBJECT = '[תמונה או אובייקט]' // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
+
+/** רשומת העימוד: מה שנבחר ברושם ועוד לא נשמר, ואם לא נבחר דבר – מה שבקובץ
+ * @param {any} meta @param {import('./notestyles.js').WordFacts} facts @returns {string} */
+export const recordOf = (meta, facts) => meta.word?.layoutRecord ?? facts.record
 
 /** מה שאינו מוצג בעימוד כמו במסמך: ציור שבמקומו כתוב ציון; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
  * @param {Node} doc @returns {{ drawings: number, boxes: number, rows: number }} */
@@ -35,31 +43,40 @@ export function missing(doc) {
   return out
 }
 
-/** המערכות של המסמך: כל סגנון לפי סדר ההופעה, ואחריהם הערות השוליים הרגילות והערות הסיום
- * @param {Node} doc @param {any} meta @param {Map<string, string>} styles */
-function systemsOf(doc, meta, styles) {
+/** המערכות של המסמך: הסגנונות "רושם – …" לפי הסדר בקובץ, סגנונות אחרים לפי סדר ההופעה, ואחריהם הערות השוליים הרגילות
+ * והערות הסיום. order – המקום ברשימה שכוללת גם סגנון בלי הערות: כך רשומת העימוד מונה אותן
+ * @param {Node} doc @param {any} meta @param {import('./notestyles.js').WordFacts} facts */
+function systemsOf(doc, meta, { styles, known, own }) {
   const names = new Set()
   doc.descendants(n => {
     if (n.type.name === 'note' && n.attrs.sys !== END) names.add(styles.get(n.attrs.id) || '')
   })
   names.delete('')
-  const base = defaultSystems()
+  const base = defaultSystems(),
+    all = [...new Set([...own, ...names])]
   /** @type {any[]} */
-  const list = [...names].map((name, i) => {
-    const more = i - ROLES.length,
-      markFmt = MARKS[more % MARKS.length]
-    return {
-      ...base[Math.min(i, ROLES.length - 1)],
-      ...(more >= 0 && { markFmt, labelFmt: markFmt }),
-      id: 'w' + (i + 1),
-      name,
-      nameSet: true, // השם של הסגנון קודם לשם שבתבנית
-      role: ROLES[i] || 'other',
-      key: ''
-    }
-  })
-  const ids = new Map(list.map(s => [s.name, s.id]))
-  return { list: [...list, ...clone(meta.systems.filter(s => s.id === FOOT || s.id === END))], ids }
+  const list = all
+    .filter(name => names.has(name))
+    .map((name, i) => {
+      const { name: styleName, color } = known.get(name) || { name, color: '' },
+        more = i - ROLES.length,
+        markFmt = MARKS[more % MARKS.length]
+      return {
+        ...base[Math.min(i, ROLES.length - 1)],
+        ...(more >= 0 && { markFmt, labelFmt: markFmt }),
+        id: 'w' + (i + 1),
+        name,
+        styleName,
+        order: all.indexOf(name),
+        ...(color && { color }),
+        nameSet: true, // השם של הסגנון קודם לשם שבתבנית
+        role: ROLES[i] || 'other',
+        key: ''
+      }
+    })
+  const ids = new Map(list.map(s => [s.name, s.id])),
+    plain = Object.entries(PLAIN).map(([id, own]) => ({ ...clone(meta.systems.find(s => s.id === id)), id: own }))
+  return { list: [...list, ...plain], ids }
 }
 
 /** לכל מערכת מדור משלה: התבנית מצרפת להערות השוליים את מה שמעבר לשלוש הראשונות @param {any} meta */
@@ -93,16 +110,22 @@ export class LayoutCopy {
   #blocks = new WeakMap()
   #key = ''
 
-  /** @param {{ doc: Node, meta: any, wordPkg: any, template?: string }} source @returns {Promise<{ doc: Node, meta: any }>} */
+  /** left – מה שברשומת העימוד ולא הוחל
+   * @param {{ doc: Node, meta: any, wordPkg: any, template?: string }} source
+   * @returns {Promise<{ doc: Node, meta: any, left: string[] }>} */
   async make({ doc, meta: from, wordPkg, template = 'regular' }) {
-    const [{ styles }] = await Promise.all([wordFacts(wordPkg), loadPictures(doc)]),
-      { list, ids } = systemsOf(doc, from, styles),
-      meta = copyMeta(from, list, template)
+    const [facts] = await Promise.all([wordFacts(wordPkg), loadPictures(doc)]),
+      { styles } = facts,
+      { list, ids } = systemsOf(doc, from, facts),
+      record = recordable(template) ? parseRecord(recordOf(from, facts)) : null,
+      meta = copyMeta(from, list, template, !!record && !record.print),
+      left = record ? applyRecord(meta, record, template) : []
     // מה שקובע איך פסקה מומרת, חוץ מהפסקה עצמה
     const key = JSON.stringify([[...ids], from.wnum, from.styles, from.settings.defaultStyle])
     if (key !== this.#key) this.#blocks = new WeakMap()
     this.#key = key
-    const sysOf = note => (note.attrs.sys === END ? END : ids.get(styles.get(note.attrs.id) || '') || FOOT)
+    const sysOf = note =>
+      note.attrs.sys === END ? PLAIN[END] : ids.get(styles.get(note.attrs.id) || '') || PLAIN[FOOT]
     /** @type {Node[]} */
     const blocks = []
     doc.forEach(block => {
@@ -110,7 +133,7 @@ export class LayoutCopy {
       if (!made) this.#blocks.set(block, (made = this.#convert(block, from, wordPkg, sysOf)))
       blocks.push(...made)
     })
-    return { doc: schema.nodes.doc.create(doc.attrs, blocks), meta }
+    return { doc: schema.nodes.doc.create(doc.attrs, blocks), meta, left }
   }
 
   /** @param {Node} block @param {any} meta @param {any} pkg @param {(note: Node) => string} sysOf */
@@ -137,8 +160,10 @@ export class LayoutCopy {
   }
 }
 
-/** ההגדרות של העותק: הסגנונות והדף מהמסמך, והעימוד מהתבנית @param {any} from @param {any[]} systems @param {string} template */
-function copyMeta(from, systems, template) {
+/** ההגדרות של העותק: הסגנונות והדף מהמסמך, והעימוד מהתבנית
+ * @param {any} from @param {any[]} systems @param {string} template
+ * @param {boolean} plain משנה ברורה בלי המראה של ספר מודפס, כשרשומת העימוד מבקשת כך */
+function copyMeta(from, systems, template, plain) {
   const meta = newDocMeta(from.title)
   meta.created = '' // המנוע מודד הכול מחדש כשההגדרות משתנות
   meta.systems = systems
@@ -152,7 +177,15 @@ function copyMeta(from, systems, template) {
   Object.assign(meta.layout.page, page)
   meta.layout.template = '' // כדי שהפריסה תיבנה למערכות של המסמך, ולא תילקח מזו של חיבור חדש
   switchTemplate(meta, template)
+  if (plain && template === 'mb') {
+    meta.layout = readyLayout(template, systems)
+    namedTitles(meta)
+  }
   Object.assign(meta.layout.page, page)
+  // הטורים של המסמך, בתבניות שבהן הגוף יכול להיות בטורים
+  const { columns, colGap, colRule } = from.layout.body
+  if (columns > 1 && (template === 'regular' || template === 'classic'))
+    Object.assign(meta.layout.body, { columns, ...(colGap != null && { colGap }), colRule: !!colRule })
   meta.layouts = {}
   ownSections(meta)
   return meta
