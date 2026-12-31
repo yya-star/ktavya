@@ -1,0 +1,79 @@
+name: Pull request tests
+
+# Build, type check and browser tests on Windows for every pull request into next.
+# Read only: nothing is published, and the expected results are never rewritten.
+on:
+  pull_request:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  CHROME: C:\Program Files\Google\Chrome\Application\chrome.exe
+
+jobs:
+  # The gate: the book layout must be identical (exh, exhg).
+  gate:
+    name: Build, types and book layout
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          foreach ($dir in 'source', 'tests/types', 'tests/chrome') {
+            npm ci --prefix $dir --no-audit --no-fund
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Build
+        run: python source/build.py "$env:RUNNER_TEMP\KtavYad.html"
+      - name: Types and book layout
+        working-directory: tests/chrome
+        run: node run-all.js "$env:RUNNER_TEMP\KtavYad.html" --only=types,exh,exhg,exh-now --jobs=2 --hosted
+
+  tests:
+    name: Browser tests ${{ matrix.part }}/4
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          foreach ($dir in 'source', 'tests/types', 'tests/chrome') {
+            npm ci --prefix $dir --no-audit --no-fund
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Build
+        run: python source/build.py "$env:RUNNER_TEMP\KtavYad.html"
+      - name: Tests
+        working-directory: tests/chrome
+        run: node run-all.js "$env:RUNNER_TEMP\KtavYad.html" --shard=${{ matrix.part }}/4 --jobs=2 --hosted
