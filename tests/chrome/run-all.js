@@ -37,6 +37,8 @@ const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, 
 const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
+  // הרישיונות שבמתקינים (Node ו־Python)
+  S('thirdparty', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
