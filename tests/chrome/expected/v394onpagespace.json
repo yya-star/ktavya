@@ -1,0 +1,15 @@
+{
+ "sp1": {
+  "space": true,
+  "second": true,
+  "letter": true,
+  "jump": true
+ },
+ "sp2": {
+  "space": true,
+  "second": true,
+  "letter": true,
+  "jump": true
+ },
+ "pageSame": true
+}
