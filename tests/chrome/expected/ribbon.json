@@ -1,5 +1,5 @@
 {
- "n": 582,
+ "n": 583,
  "missing": [],
  "cmds": [
   "align_center",
@@ -908,6 +908,7 @@
   "insert/i_pages/title_gallery",
   "insert/i_pages/title_page_blank",
   "insert/i_pages/page_break",
+  "insert/i_pages/cover_remove",
   "insert/i_obj/table_choose",
   "insert/i_pics/image",
   "insert/i_pics/@objectshapes",
@@ -1302,8 +1303,7 @@
   "leaflet/ly_view/ly_zoom_out",
   "leaflet/ly_view/ly_zoom_fit",
   "leaflet/ly_view/preflight",
-  "leaflet/ly_view/print",
-  "insert/i_pages▾דף שער/cover_remove"
+  "leaflet/ly_view/print"
  ],
  "shown": {
   "קובץ": 0,
