@@ -7,8 +7,8 @@ import { X } from './xmlesc.js'
 
 /** @typedef {{ shapes: import('../../ornaments/compose.js').Shape[], w: number, h: number, id: number, name: string,
  *   color?: string | null, light?: string | null }} Art */
-/** מיקום ביחס לקצה הדף או לשוליים של הטקסט
- * @typedef {{ x: number, y: number, fromH?: 'page' | 'margin', fromV?: 'page' | 'margin' }} At */
+/** מיקום ביחס לקצה הדף, לשוליים של הטקסט, או לטור ולפסקה שבהם העוגן
+ * @typedef {{ x: number, y: number, fromH?: 'page' | 'margin' | 'column', fromV?: 'page' | 'margin' | 'paragraph' }} At */
 
 /** תחילת השם של כל ציור שרושם מצייר בעצמו: בקריאה חזרה הוא לא נכנס לטקסט (io/docx/titles.js) */
 export const ART_NAME = 'עיטור רושם'
@@ -42,20 +42,27 @@ const pathXml = segs =>
 /** @param {Art} art */
 function groupXml({ shapes, w, h, id, color, light }) {
   const ink = inks({ color, light }),
-    /** @type {Map<string, import('../../ornaments/compose.js').Shape>} */
+    /** @type {Map<string, import('../../ornaments/compose.js').Shape & { paths: import('../../ornaments/path.js').Seg[][] }>} */
     layers = new Map()
   for (const s of shapes) {
     const key = [s.fill, s.fill || Math.max(THIN, s.w).toFixed(3), s.tone, s.round].join('|'),
       got = layers.get(key)
-    if (got) got.path = [...got.path, ...s.path]
-    else layers.set(key, { ...s })
+    // כל צורה היא נתיב לעצמו: בנתיב אחד, מקום ששתי צורות חופפות בו היה נהפך לחור
+    if (got) got.paths.push(s.path)
+    else layers.set(key, { ...s, paths: [s.path] })
   }
   const size = `<a:off x="0" y="0"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/>`,
     solid = tone => `<a:solidFill><a:srgbClr val="${ink[tone].slice(1).toUpperCase()}"/></a:solidFill>`
   const one = (s, i) =>
     `<wps:wsp><wps:cNvPr id="${id + i + 1}" name="${ART_NAME} ${id + i + 1}"/><wps:cNvSpPr/><wps:spPr><a:xfrm>${size}</a:xfrm>` +
     `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst>` +
-    `<a:path w="${Math.round(w * UNIT)}" h="${Math.round(h * UNIT)}"${s.fill ? '' : ' fill="none"'}>${pathXml(s.path)}</a:path></a:pathLst></a:custGeom>` +
+    s.paths
+      .map(
+        path =>
+          `<a:path w="${Math.round(w * UNIT)}" h="${Math.round(h * UNIT)}"${s.fill ? '' : ' fill="none"'}>${pathXml(path)}</a:path>`
+      )
+      .join('') +
+    '</a:pathLst></a:custGeom>' +
     (s.fill
       ? solid(s.tone) + '<a:ln><a:noFill/></a:ln>'
       : `<a:noFill/><a:ln w="${emu(Math.max(THIN, s.w))}" cap="${s.round ? 'rnd' : 'flat'}">${solid(s.tone)}${s.round ? '<a:round/>' : '<a:miter lim="800000"/>'}</a:ln>`) +

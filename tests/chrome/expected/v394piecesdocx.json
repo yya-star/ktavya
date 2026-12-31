@@ -1,0 +1,114 @@
+{
+ "ornament": [
+  "0 ציורים, ❦",
+  "2 ציורים, ❦ סוף ❦"
+ ],
+ "stars": [
+  "0 ציורים, ✻   ✻   ✻",
+  "2 ציורים, ✻ סוף ✻"
+ ],
+ "line": [
+  "קו, 0 ציורים",
+  "2 ציורים, סוף"
+ ],
+ "double": [
+  "קו, 0 ציורים",
+  "2 ציורים, סוף"
+ ],
+ "diamond": [
+  "2 ציורים, ◆",
+  "2 ציורים, ◆ סוף ◆"
+ ],
+ "leaves": [
+  "2 ציורים, ☙ ❦ ❧",
+  "2 ציורים, ❧ סוף ☙"
+ ],
+ "pearls": [
+  "2 ציורים, ●",
+  "2 ציורים, סוף"
+ ],
+ "label": [
+  "0 ציורים, מאחור, ✦",
+  "0 ציורים, מאחור, סוף"
+ ],
+ "bars": [
+  "2 ציורים, ✧",
+  "2 ציורים, סוף"
+ ],
+ "divider-leaf": [
+  "1 ציורים",
+  "2 ציורים, סוף"
+ ],
+ "divider-running-wave": [
+  "1 ציורים",
+  "2 ציורים, סוף"
+ ],
+ "tail-spray": [
+  "1 ציורים",
+  "1 ציורים, סוף"
+ ],
+ "head-crown": [
+  "1 ציורים",
+  "1 ציורים, סוף"
+ ],
+ "medallion-pearls": [
+  "1 ציורים",
+  "0 ציורים, מאחור, סוף"
+ ],
+ "medallion-cartouche": [
+  "1 ציורים",
+  "0 ציורים, מאחור, סוף"
+ ],
+ "valid": true,
+ "broken": false,
+ "sameIds": 0,
+ "count": true,
+ "changed": [],
+ "blocks": true,
+ "again": true,
+ "renamed": [
+  "paragraph א",
+  "divider divider-leaf סימן שני",
+  "divider leaves סימן שני",
+  "divider medallion-pearls סימן שני",
+  "divider divider-olive",
+  "paragraph סוף"
+ ],
+ "copied": [
+  "paragraph א",
+  "divider divider-leaf סימן ראשון",
+  "divider divider-leaf סימן ראשון",
+  "divider leaves סימן ראשון",
+  "divider medallion-pearls סימן ראשון",
+  "divider divider-olive",
+  "paragraph סוף"
+ ],
+ "undrawn": [
+  "paragraph א",
+  "divider divider-leaf סימן ראשון",
+  "divider leaves סימן ראשון",
+  "divider medallion-pearls סימן ראשון",
+  "paragraph",
+  "paragraph סוף"
+ ],
+ "typed": [
+  "paragraph א",
+  "divider divider-leaf סימן ראשון",
+  "divider leaves סימן ראשון",
+  "divider medallion-pearls סימן ראשון",
+  "divider divider-olive נוסף",
+  "paragraph סוף"
+ ],
+ "foreign": "א | סימן ראשון | ❧ סימן ראשון ☙ |   סימן ראשון |  | סוף",
+ "metaFound": true,
+ "wrongKind": [
+  "{\"id\":0,\"kind\":\"laurel\",\"caption\":\"א\",\"color\":null,\"width\":null,\"scale\":1,\"under\":false,\"tc\":null}"
+ ],
+ "word": {
+  "valid": true,
+  "inline": 3,
+  "line": true,
+  "caption": true,
+  "twice": 0
+ }
+}

@@ -25,19 +25,31 @@ export function inks({ color, light } = {}) {
   return { main, light: okColor(light) || lighter(main) }
 }
 
-/** @param {import('./compose.js').Shape[]} shapes @param {{ color?: string | null, light?: string | null, min?: number }} [look]
+/** @typedef {{ color?: string | null, light?: string | null, min?: number }} Look
  * min – העובי הקטן ביותר של קו, ביחידות של הצורות */
-export function shapesMarkup(shapes, { color, light, min = 0 } = {}) {
+/** המאפיינים של אלמנט path לכל צורה @param {import('./compose.js').Shape[]} shapes @param {Look} [look]
+ * @returns {Record<string, string>[]} */
+export function shapeAttrs(shapes, { color, light, min = 0 } = {}) {
   const ink = inks({ color, light })
-  return shapes
-    .map(({ path, fill, w, tone, round }) => {
-      const d = writePath(path)
-      if (fill) return `<path d="${d}" fill="${ink[tone]}" fill-rule="evenodd"/>`
-      const ends = round ? ' stroke-linecap="round" stroke-linejoin="round"' : ''
-      return `<path d="${d}" fill="none" stroke="${ink[tone]}" stroke-width="${n(Math.max(min, w))}"${ends}/>`
-    })
-    .join('')
+  return shapes.map(({ path, fill, w, tone, round }) => {
+    const d = writePath(path)
+    if (fill) return { d, fill: ink[tone], 'fill-rule': 'evenodd' }
+    return {
+      ...{ d, fill: 'none', stroke: ink[tone], 'stroke-width': n(Math.max(min, w)) },
+      ...(round ? { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } : {})
+    }
+  })
 }
+/** @param {import('./compose.js').Shape[]} shapes @param {Look} [look] */
+export const shapesMarkup = (shapes, look) =>
+  shapeAttrs(shapes, look)
+    .map(
+      attrs =>
+        `<path ${Object.entries(attrs)
+          .map(([k, v]) => `${k}="${v}"`)
+          .join(' ')}/>`
+    )
+    .join('')
 
 /** @param {number} w @param {number} h @param {string} inner */
 export const svgOf = (w, h, inner) =>

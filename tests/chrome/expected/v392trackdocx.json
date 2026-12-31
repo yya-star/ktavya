@@ -1,13 +1,13 @@
 {
  "xml": {
-  "ins": 9,
+  "ins": 8,
   "del": 7,
   "delText": [
    "נמחק",
    "שניהם"
   ],
   "wrong": 0,
-  "ids": 18,
+  "ids": 17,
   "author": "Dan <x> & co 2026-03-02THH:MMZ",
   "mark": "w:ins",
   "row": [
@@ -30,10 +30,7 @@
   "same",
   "same",
   "same",
-  [
-   "<divider¶+ראובן> ",
-   "+ראובן[❦]¶+ראובן | "
-  ],
+  "same",
   "same",
   "same",
   "same",
@@ -47,9 +44,7 @@
   true,
   true
  ],
- "check": [
-  "טקסט הגוף: 10 פסקאות שונות (מתוך 15). הראשונה – פסקה 7: \"א\" ← \"❦\""
- ],
+ "check": [],
  "foreign": [
   "Before +Ann[added]-Ann[ gone] after | ",
   "-Ann[whole paragraph]¶-Ann | ",

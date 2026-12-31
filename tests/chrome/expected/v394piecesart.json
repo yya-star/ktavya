@@ -1,0 +1,76 @@
+{
+ "enough": [
+  "divider: true",
+  "headpiece: true",
+  "tailpiece: true",
+  "medallion: true"
+ ],
+ "classic": [
+  "<hr data-bid=ID\" data-kind=\"ornament\" class=\"dv dv-ornament\">",
+  "<div data-bid=ID\" data-kind=\"ornament\" data-caption=\"סימן א\" class=\"dvc dvc-ornament dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">❦ סימן א ❦</span><span class=\"dvc-side\"></span></div>",
+  "<hr data-bid=ID\" data-kind=\"stars\" class=\"dv dv-stars\">",
+  "<div data-bid=ID\" data-kind=\"stars\" data-caption=\"סימן א\" class=\"dvc dvc-stars dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">✻ סימן א ✻</span><span class=\"dvc-side\"></span></div>",
+  "<hr data-bid=ID\" data-kind=\"line\" class=\"dv dv-line\">",
+  "<div data-bid=ID\" data-kind=\"line\" data-caption=\"סימן א\" class=\"dvc dvc-line dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">סימן א</span><span class=\"dvc-side\"></span></div>",
+  "<hr data-bid=ID\" data-kind=\"double\" class=\"dv dv-double\">",
+  "<div data-bid=ID\" data-kind=\"double\" data-caption=\"סימן א\" class=\"dvc dvc-double dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">סימן א</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"diamond\" data-caption=\"\" class=\"dvc dvc-diamond\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">◆</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"diamond\" data-caption=\"סימן א\" class=\"dvc dvc-diamond dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">◆ סימן א ◆</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"leaves\" data-caption=\"\" class=\"dvc dvc-leaves\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">☙ ❦ ❧</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"leaves\" data-caption=\"סימן א\" class=\"dvc dvc-leaves dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">❧ סימן א ☙</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"pearls\" data-caption=\"\" class=\"dvc dvc-pearls\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">●</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"pearls\" data-caption=\"סימן א\" class=\"dvc dvc-pearls dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">סימן א</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"label\" data-caption=\"\" class=\"dvc dvc-label\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">✦</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"label\" data-caption=\"סימן א\" class=\"dvc dvc-label dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">סימן א</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"bars\" data-caption=\"\" class=\"dvc dvc-bars\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">✧</span><span class=\"dvc-side\"></span></div>",
+  "<div data-bid=ID\" data-kind=\"bars\" data-caption=\"סימן א\" class=\"dvc dvc-bars dvc-has\" contenteditable=\"false\"><span class=\"dvc-side\"></span><span class=\"dvc-mid\">סימן א</span><span class=\"dvc-side\"></span></div>"
+ ],
+ "slim": [
+  [
+   "id",
+   "kind",
+   "caption"
+  ],
+  [
+   "id",
+   "kind",
+   "caption",
+   "color",
+   "width",
+   "scale",
+   "under"
+  ]
+ ],
+ "lost": [],
+ "evil": {
+  "id": 0,
+  "kind": "divider-olive",
+  "caption": "<img src=x>",
+  "color": null,
+  "width": 100,
+  "scale": 1,
+  "under": false,
+  "tc": null
+ },
+ "evilDrawn": [
+  false,
+  false
+ ],
+ "future": [
+  "divider-from-the-future",
+  "dvc dvc-diamond"
+ ],
+ "editor": [
+  true,
+  []
+ ],
+ "lines": [
+  true,
+  []
+ ],
+ "book": [
+  true,
+  []
+ ],
+ "file": true
+}

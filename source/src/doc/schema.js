@@ -1,5 +1,5 @@
 // סכמת המסמך של ״רושם״
-import { dividerDOM } from './dividers.js'
+import { dividerAttrs, dividerDOM } from './dividers.js'
 import { sectionLabel } from './sections.js'
 import { hexColor } from './colors.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
@@ -298,26 +298,24 @@ export const schema = new Schema({
       }
     },
     divider: {
-      // caption = כיתוב במרכז המפריד (נשמר גם מקבצים ישנים)
+      // caption = כיתוב במרכז המפריד (נשמר גם מקבצים ישנים); width – אחוז מהשורה, scale – גודל, under – הכיתוב מתחת
       group: 'block',
       atom: true,
       selectable: true,
-      attrs: { id: { default: null }, kind: { default: 'ornament' }, caption: { default: '' } },
+      attrs: {
+        id: { default: null },
+        kind: { default: 'ornament' },
+        caption: { default: '' },
+        ...late('divider', {
+          color: { default: null },
+          width: { default: null },
+          scale: { default: 1 },
+          under: { default: false }
+        })
+      },
       parseDOM: [
-        {
-          tag: 'hr',
-          getAttrs: d => ({
-            kind: d.getAttribute('data-kind') || 'line',
-            caption: d.getAttribute('data-caption') || ''
-          })
-        },
-        {
-          tag: 'div.dvc',
-          getAttrs: d => ({
-            kind: d.getAttribute('data-kind') || 'diamond',
-            caption: d.getAttribute('data-caption') || ''
-          })
-        }
+        { tag: 'hr', getAttrs: d => dividerAttrs(d, 'line') },
+        { tag: 'div.dvc', getAttrs: d => dividerAttrs(d, 'diamond') }
       ],
       toDOM(node) {
         return dividerDOM(node)

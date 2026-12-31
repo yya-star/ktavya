@@ -4,7 +4,7 @@ import { wordKind } from '../../doc/notenumbers.js'
 import { writeTable } from './docxtable.js'
 import { lookStyles } from './docxtablelook.js'
 // ייצוא DOCX (exportDOCX ומאפייני ריצה): גוף המסמך – ריצות, פסקאות, בלוקים, מקטעים, הערות שוליים/סיום.
-import { dividerText, NEW_LOOKS } from '../../doc/dividers.js'
+import { columnRoom, dividerWriter } from './docxdivider.js'
 import { leadOf, leadRange, leadLook, styleOf } from '../../editor/plugins.js'
 import { markPlacement } from '../../doc/docstyles.js'
 import { exportTree } from './notePlan.js'
@@ -35,7 +35,7 @@ import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
 
 // רוחב טקסט בנקודות (לקירוב של הזחת שורה שנייה). בלי DOM – הערכה לפי מספר האותיות
 let measureCtx = null
-function measurePt(text, font, size) {
+export function measurePt(text, font, size) {
   const pt = size || 12
   if (typeof document === 'undefined') return text.length * pt * 0.5
   measureCtx ||= document.createElement('canvas').getContext('2d')
@@ -307,11 +307,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'page_break') return trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
     if (t === 'column_break') return trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
     if (t === 'section_break') return '' // נכתב כ־w:sectPr בסוף המקטע הקודם (למטה)
-    if (t === 'divider')
-      return trackObject(
-        n,
-        `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr>${textRun(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : n.attrs.kind === 'stars' ? '✻   ✻   ✻' : '❦', [], {})}</w:p>`
-      )
+    if (t === 'divider') return trackObject(n, rules.divider(n, columnRoom(run, pg)))
     if (t === 'toc') return refs.blocks.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
     if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
@@ -334,7 +330,9 @@ export function exportDOCX(doc, meta, opts = {}) {
     baseRule = !!meta.layout.body.colRule
   const heads = headerSets(ornateBorder(meta)),
     titles = titleWriter({ meta, para, bookmarkId: refs.bookmarkId, measure: measurePt }),
-    writeSection = sectionWriter(meta)
+    writeSection = sectionWriter(meta),
+    { font, size } = P[meta.settings.defaultStyle] || P.body,
+    rules = dividerWriter({ font, size, textRun, measure: measurePt, bookmarkId: refs.bookmarkId })
   /** @type {Record<string, any>} */
   let sect0 = { cols: baseCols, gap: baseGap, rule: baseRule, set: 0, ...sectionPart({}, pg) },
     /** @type {Record<string, any>} */
@@ -498,7 +496,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     groups,
     modeOf,
     hints,
-    titles: titles.titles
+    titles: titles.titles,
+    dividers: rules.dividers
   })
 }
 

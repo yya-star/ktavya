@@ -95,17 +95,17 @@ for (const [k, n, ic] of [
 }
 def(
   'divider_caption',
-  'מפריד עם כיתוב…',
+  'גלריית מפרידים ועיטורים…',
   'הוספה',
   () => {
     import('../ui/dividerdlg.js').then(m => m.dividerDialog(null))
     return true
   },
-  { icon: '─א─' }
+  { icon: '❧', desc: 'קווים, ענפים, כתרים ומדליונים, עם כיתוב או בלעדיו' }
 )
 def(
   'divider_edit',
-  'עריכת המפריד (כיתוב ומראה)',
+  'עריכת המפריד (כיתוב, צורה וצבע)',
   'הוספה',
   () => {
     const v = V(),
