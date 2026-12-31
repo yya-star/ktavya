@@ -1,0 +1,210 @@
+{
+ "word": true,
+ "before": {
+  "valid": true,
+  "notes": [
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "אלף בית ",
+     "ForeignIn|גימל",
+     "David| דלת"
+    ],
+    [
+     "ForeignMore",
+     "הא ",
+     "‹br›",
+     "ואו"
+    ]
+   ],
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " זין חית"
+    ]
+   ]
+  ],
+  "refs": [
+   "ForeignMark",
+   "ForeignMark"
+  ]
+ },
+ "typed": {
+  "valid": true,
+  "notes": [
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "אלף חדש בית ",
+     "ForeignIn|גימל",
+     "David| דלת"
+    ],
+    [
+     "ForeignMore",
+     "הא ",
+     "‹br›",
+     "ואו"
+    ]
+   ],
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "זין חית טית"
+    ]
+   ]
+  ],
+  "refs": [
+   "ForeignMark",
+   "ForeignMark"
+  ]
+ },
+ "inner": {
+  "valid": true,
+  "notes": [
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "אלף חדש בית ",
+     "ForeignIn|גימםל",
+     "David| דלת"
+    ],
+    [
+     "ForeignMore",
+     "הא ",
+     "‹br›",
+     "ואו יוד"
+    ]
+   ],
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "זין חית טית"
+    ]
+   ]
+  ],
+  "refs": [
+   "ForeignMark",
+   "ForeignMark"
+  ]
+ },
+ "line": {
+  "valid": true,
+  "notes": [
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "אלף חדש בית ",
+     "ForeignIn|גימםל",
+     "David| דלת"
+    ],
+    [
+     "ForeignMore",
+     "הא ",
+     "‹br›",
+     "ואו יוד"
+    ]
+   ],
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "זין חית",
+     " טית"
+    ],
+    [
+     "ForeignNote",
+     "כף"
+    ]
+   ]
+  ],
+  "refs": [
+   "ForeignMark",
+   "ForeignMark"
+  ]
+ },
+ "bold": [
+  [
+   "ForeignNote",
+   "ForeignMark|‹footnoteRef›",
+   " ",
+   "אלף חדש בית ",
+   "ForeignIn|b|bCs|גימם",
+   "ForeignIn|ל",
+   "David| דלת"
+  ],
+  [
+   "ForeignMore",
+   "הא ",
+   "‹br›",
+   "ואו יוד"
+  ]
+ ],
+ "reopened": [
+  "אלף חדש בית גימםל דלת↵הא ↵ואו יוד",
+  "זין חית טית↵כף"
+ ],
+ "same": true,
+ "joined": [
+  [
+   "ForeignNote",
+   "ForeignMark|‹footnoteRef›",
+   " ",
+   "אלף חדש בית ",
+   "ForeignIn|b|bCs|גימם",
+   "ForeignIn|ל",
+   "David| דלת",
+   "הא ",
+   "‹br›",
+   "ואו יוד"
+  ]
+ ],
+ "oldDraft": {
+  "valid": true,
+  "notes": [
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "אלף חדש בית ",
+     "b|bCs|גימם",
+     "ל דלתהא "
+    ],
+    [
+     "ForeignNote",
+     "ואו יוד"
+    ]
+   ],
+   [
+    [
+     "ForeignNote",
+     "ForeignMark|‹footnoteRef›",
+     " ",
+     "זין חית טית"
+    ],
+    [
+     "ForeignNote",
+     "כף"
+    ]
+   ]
+  ],
+  "refs": [
+   "ForeignMark",
+   "ForeignMark"
+  ]
+ }
+}
