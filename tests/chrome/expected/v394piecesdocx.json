@@ -99,7 +99,7 @@
   "divider divider-olive נוסף",
   "paragraph סוף"
  ],
- "foreign": "אסימן ראשון❧ סימן ראשון ☙סימן ראשוןסוף",
+ "foreign": "א | סימן ראשון | ❧ סימן ראשון ☙ |   סימן ראשון |  | סוף",
  "metaFound": true,
  "wrongKind": [
   "{\"id\":0,\"kind\":\"laurel\",\"caption\":\"א\",\"color\":null,\"width\":null,\"scale\":1,\"under\":false,\"tc\":null}"

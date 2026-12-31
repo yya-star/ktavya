@@ -96,7 +96,8 @@ const all = [
   o.typed = list(await edit(x => x.replace(one[3], one[3].replace('</w:p>', '<w:r><w:t>נוסף</w:t></w:r></w:p>'))))
   // תוכנה אחרת מחקה את ההגדרות של רושם: הטקסט נשאר
   const bare = Object.fromEntries(Object.entries(parts).filter(([k]) => !k.startsWith('customXml/')))
-  o.foreign = (await readDocx(pack(bare))).doc.textContent
+  const plain = (await readDocx(pack(bare))).doc
+  o.foreign = plain.textBetween(0, plain.content.size, ' | ', ' ')
 }
 
 // ---------- הגדרות פגומות ----------
