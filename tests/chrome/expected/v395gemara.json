@@ -15,7 +15,6 @@
  "catches": [
   2,
   2,
-  2,
   0
  ],
  "folio": [
@@ -67,6 +66,10 @@
   false
  ],
  "gap": 1,
+ "centered": [
+  true,
+  true
+ ],
  "shape": "gemara",
  "back": [
   true,

@@ -18,7 +18,7 @@ const RASHI = 'Noto Rashi Hebrew',
 
 // בגמרא הגוף רציף ובלי הזחת שורה שנייה, והפירושים נפתחים בדיבור המתחיל בלי ציון – לא בגוף ולא בפירוש
 const GEMARA_LOOK = {
-  ...body(10, 1.03),
+  ...body(10.2, 1.03),
   ...Object.fromEntries(['body', 'dibur', 'seif'].map(id => [`para.${id}.indent2`, false])),
   ...Object.fromEntries(
     ['main-0', 'ext-0'].flatMap(id => ['markFmt', 'labelFmt'].map(key => [`mark.${id}.${key}`, 'none']))
@@ -33,12 +33,12 @@ export const PRINTED_PAGES = {
     base: 'gemara',
     look: GEMARA_LOOK,
     layout(L) {
-      const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.25, lh: 1.255 },
+      const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.4, lh: 1.255 },
         margin = {
           position: 'margin',
           showTitle: true,
           sep: 'torah',
-          fontSize: 6.75,
+          fontSize: 6.9,
           lh: 1.25,
           runIn: true,
           lastCenter: 'run',
@@ -47,7 +47,8 @@ export const PRINTED_PAGES = {
       put(
         L,
         {
-          ...{ size: '210×280 מ״מ', w: 210, h: 280, top: 20, bottom: 18, inner: 38, outer: 39, mirror: true },
+          // הטקסט במרכז הדף: שול פנימי שונה (לכריכה) קובע מי שרוצה
+          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 37, outer: 37, mirror: true },
           ...{ headerRule: false, pageNumFmt: 'daf', firstDaf: 2, hfSize: 14, hdrDiffOddEven: true }
         },
         {

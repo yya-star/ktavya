@@ -225,8 +225,8 @@ try {
       ['second', ext]
     ]) {
       // הציון בראש העמוד, כדי שהפירוש יתחיל בו
-      const note = S.nodes.note.create({ id: 'n0', sys: s.systems[0] }, S.text(words(700, 'A'))),
-        text = S.nodes.paragraph.create({ id: 'p0' }, [S.text('פתיחה '), note, S.text(' ' + words(320, 'z'))]),
+      const note = S.nodes.note.create({ id: 'n0', sys: s.systems[0] }, S.text(words(1000, 'A'))),
+        text = S.nodes.paragraph.create({ id: 'p0' }, [S.text('פתיחה '), note, S.text(' ' + words(460, 'z'))]),
         r = await layoutDocument(S.nodes.doc.create(null, [text]), meta, measure, out, {}),
         page = r.pages[0],
         used = [...page.querySelectorAll('.flow-side')],

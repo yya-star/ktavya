@@ -53,6 +53,12 @@ try {
   const top = pages[0].querySelector('.flow-wrap > .flow-piece .ln').getBoundingClientRect(),
     crown = [...pages[0].querySelectorAll('.flow-crown .ln')].map(e => e.getBoundingClientRect().bottom)
   o.gap = Math.round(((top.top - Math.max(...crown)) / top.height) * 10) / 10
+  // הטקסט במרכז הדף, בעמוד ימין ובעמוד שמאל
+  o.centered = pages.slice(0, 2).map(p => {
+    const page = p.getBoundingClientRect(),
+      text = p.querySelector('.flow-wrap').getBoundingClientRect()
+    return Math.abs(text.left - page.left - (page.right - text.right)) < 1
+  })
   o.shape = currentShape(meta)
   model.switchTemplate(meta, 'regular')
   o.back = [marks().join() === before.join(), meta.styles.para.seif.indent2]
