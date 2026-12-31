@@ -1,5 +1,6 @@
 // הגדרות חיבור: מערכות הערות, סגנונות, עימוד ותבניות
 import { clone } from '../util.js'
+import { HEAD_LOOKS } from '../ornaments/data/heads.js'
 import { FOOT_NEW } from './hfedges.js'
 import { PAGE_SIZES } from './papersizes.js'
 import { TAB_GAP } from './tabplan.js'
@@ -322,7 +323,7 @@ export function applyBookSpacing(meta, id) {
   for (const L of [meta.layout, ...Object.values(meta.layouts || {})]) for (const s of L.sections || []) s.lh = v.sec
 }
 
-// עיצובי כותרות תורניים
+// עיצובי כותרות תורניים. הראשונים מצוירים ב־CSS, והאחרים הם ציורים (ornaments/data/heads.js)
 export const HEADING_DECOS = {
   plain: 'פשוטה',
   frame: 'מסגרת כפולה',
@@ -337,7 +338,8 @@ export const HEADING_DECOS = {
   scroll: 'מגילה',
   side: 'פס צד',
   stars: 'כוכבים ✦',
-  arch: 'קשת'
+  arch: 'קשת',
+  ...Object.fromEntries(HEAD_LOOKS.map(l => [l.id, l.name]))
 }
 
 // הגדרת מדור בעימוד

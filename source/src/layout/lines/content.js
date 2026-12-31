@@ -118,7 +118,7 @@ export async function collect(ctx, kept, pause) {
       near = spaces.get(node.attrs.id),
       style = type === 'paragraph' ? meta.styles.para[attrs.style || meta.settings.defaultStyle] || {} : {}
     const first = opener && opens && type === 'paragraph' && !attrs.dropcap
-    if (first) attrs.dropcap = opener
+    if (first) Object.assign(attrs, { dropcap: opener, capLook: meta.layout.body.openerLook || null })
     if (near?.top) attrs.spaceBefore = 0
     if (near?.bottom) attrs.spaceAfter = 0
     const source = node.inlineContent && near ? node.type.create(attrs, node.content, node.marks) : node,
@@ -138,7 +138,7 @@ export async function collect(ctx, kept, pause) {
         : shapeOf({
             cap: attrs.dropcap,
             // פסקה קצרה מהאות: הבאה מתחילה מתחת לאות. באות פתיחה שנקבעה בפסקה עצמה – כמו שהיה
-            hold: first,
+            hold: first || !!attrs.capLook,
             second: !attrs.dropcap && (attrs.indent2 ?? style.indent2),
             goblet: attrs.ending === 'goblet',
             figure: pic
@@ -146,6 +146,7 @@ export async function collect(ctx, kept, pause) {
     if (source !== node) applyJoin(el, ctx.joins.get(node))
     if (first) {
       el.dataset.dropcap = String(opener)
+      if (attrs.capLook) el.dataset.cap = attrs.capLook
       // האות עומדת בתחילת הטור, גם בפסקה שהשורה הראשונה שלה מוזחת
       el.style.textIndent = '0'
     }

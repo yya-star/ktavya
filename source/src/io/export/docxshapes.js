@@ -45,7 +45,7 @@ function groupXml({ shapes, w, h, id, color, light }) {
     /** @type {Map<string, import('../../ornaments/compose.js').Shape & { paths: import('../../ornaments/path.js').Seg[][] }>} */
     layers = new Map()
   for (const s of shapes) {
-    const key = [s.fill, s.fill || Math.max(THIN, s.w).toFixed(3), s.tone, s.round].join('|'),
+    const key = [s.fill, s.fill || Math.max(THIN, s.w).toFixed(3), s.tone, s.round, s.own].join('|'),
       got = layers.get(key)
     // כל צורה היא נתיב לעצמו: בנתיב אחד, מקום ששתי צורות חופפות בו היה נהפך לחור
     if (got) got.paths.push(s.path)
@@ -88,6 +88,31 @@ export function artBehind(art, { x, y, fromH = 'page', fromV = 'page' }) {
       `<wp:extent cx="${emu(art.w)}" cy="${emu(art.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>${about(art)}<wp:cNvGraphicFramePr/>${groupXml(art)}</wp:anchor>`
   )
 }
+/** מקום ריק לרוחב הטור, שהטקסט עומד מתחתיו. רווח שלפני פסקה נעלם כשהיא עולה לראש עמוד, והמקום הזה נשאר
+ * @param {{ w: number, h: number, id: number, name: string }} box @param {number} y מראש הפסקה */
+export const artSpace = ({ w, h, id, name }, y) =>
+  run(
+    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">` +
+      `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset></wp:positionH>` +
+      `<wp:positionV relativeFrom="paragraph"><wp:posOffset>${emu(y)}</wp:posOffset></wp:positionV>` +
+      `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/>${about({ id, name })}<wp:cNvGraphicFramePr/>` +
+      groupXml({
+        ...{ id, name, w, h },
+        shapes: [
+          {
+            path: [
+              ['M', 0, 0],
+              ['L', w, h]
+            ],
+            fill: true,
+            w: 0,
+            tone: 'main',
+            round: false
+          }
+        ]
+      }) +
+      '</wp:anchor>'
+  )
 /** ציור בתוך השורה (מפריד, אות פתיחה) @param {Art} art */
 export const artInline = art =>
   art.shapes.length

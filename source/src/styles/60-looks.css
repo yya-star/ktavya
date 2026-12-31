@@ -1,0 +1,126 @@
+/* בחירת צורה מתוך תמונות: עיצוב כותרת ומסגרת לאות פתיחה (ui/looks) */
+.look-thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #1a1a1a;
+  pointer-events: none;
+}
+.look-thumb .hd {
+  margin-block: 0;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-align: center;
+}
+.look-thumb.cap {
+  place-items: start stretch;
+  height: 62px;
+}
+.look-thumb.cap p {
+  margin: 0;
+  font:
+    12px / 1.4 'Frank Ruhl Libre',
+    serif;
+  color: #777;
+  text-align: start;
+}
+.look-thumb.cap p::first-letter {
+  color: #1a1a1a;
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 128px);
+  gap: 6px;
+}
+.look-cell {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 4px;
+  min-height: 78px;
+  padding: 8px 6px 5px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  cursor: pointer;
+}
+.look-cell:hover {
+  border-color: var(--acc);
+}
+.look-cell[aria-checked='true'] {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.look-cell:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.look-name {
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.look-wrap {
+  display: inline-block;
+}
+.look-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.look-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* בשדה עצמו – רק מבט קטן, והשם לידו */
+.look-now .look-thumb {
+  background: #fff;
+  border-radius: 3px;
+  zoom: 0.62;
+  padding: 2px 4px;
+}
+.look-now .look-thumb.cap {
+  width: 96px;
+}
+.look-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  max-width: calc(100vw - 12px);
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel, #fff);
+  color: var(--ink, #222);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.2);
+}
+.cap-height {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hgal-item .look-thumb {
+  overflow: visible;
+  min-width: 60px;
+}
+.ribbon-panel:has(.look-grid) {
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 170px);
+}
+@media (max-width: 620px) {
+  .look-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.cap-dialog .look-grid {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}

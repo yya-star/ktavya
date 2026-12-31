@@ -29,6 +29,7 @@ const jsonAttr = (d, name) => {
   }
 }
 
+const CAP_ID = /^[a-z]{2,16}$/
 // מאפייני פסקה משותפים. ערך null פירושו ״לפי הסגנון״
 const blockAttrs = {
   id: { default: null },
@@ -95,6 +96,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.indent2 != null) attrs['data-indent2'] = a.indent2 ? '1' : '0'
   if (a.lead != null) attrs['data-lead'] = String(a.lead)
   if (a.dropcap) attrs['data-dropcap'] = a.dropcap === true ? '1' : String(a.dropcap)
+  if (a.dropcap && CAP_ID.test(a.capLook || '')) attrs['data-cap'] = a.capLook
   if (a.ending) attrs['data-ending'] = a.ending
   if (a.keepNext) attrs['data-keepnext'] = '1'
   if (a.ctxSpace != null) attrs['data-ctx'] = a.ctxSpace ? '1' : '0'
@@ -145,6 +147,8 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-dropcap')) {
     const d = dom.getAttribute('data-dropcap')
     out.dropcap = d === '1' ? true : +d || true
+    const cap = dom.getAttribute('data-cap') || ''
+    if (dom.localName === 'p' && CAP_ID.test(cap)) out.capLook = cap
   }
   if (dom.getAttribute('data-ending')) out.ending = dom.getAttribute('data-ending')
   if (['rtl', 'ltr', 'auto'].includes(dom.getAttribute('dir'))) out.dir = dom.getAttribute('dir')
@@ -191,7 +195,7 @@ export const schema = new Schema({
     paragraph: {
       content: 'inline*',
       group: 'block',
-      attrs: blockAttrs,
+      attrs: { ...blockAttrs, ...late('paragraph', { capLook: { default: null } }) }, // מסגרת לאות הפתיחה (ornaments/data/caps.js)
       parseDOM: [
         { tag: 'p', getAttrs: parseBlockAttrs },
         { tag: 'div.blk', getAttrs: parseBlockAttrs }

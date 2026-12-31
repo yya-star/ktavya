@@ -4,6 +4,7 @@ import { cssFont, schema } from '../../doc/schema.js'
 import { leadRange } from '../../editor/plugins.js'
 import { frameCss } from '../../doc/paraframe.js'
 import { spacingCss } from '../../doc/spacing.js'
+import { headInk, headLookCss } from '../../ornaments/looks.js'
 
 const TEXT =
   'ועיקר הדברים. ככל שהלימוד מסודר והדברים כתובים בלשון בהירה, אפשר לעיין בהם בנחת ולשוב אליהם בעת הצורך. כך מתברר הקשר בין הפרטים ובין הכלל.'
@@ -47,6 +48,8 @@ export function renderParagraphPreview(sample, d, extra = {}) {
   if (extra.heading) {
     const num = headingNumber(d, 1, [1])
     p.dataset.headingDeco = extra.headingDeco || 'plain'
+    // הגודל בתצוגה מוקטן, והעיטור לפיו
+    p.style.cssText += ';' + headLookCss(extra.headingDeco, parseFloat(sample.style.fontSize) || 14, headInk(d))
     p.textContent = [num, 'כותרת לדוגמה'].filter(Boolean).join(' · ')
   } else {
     const text = extra.text || TEXT

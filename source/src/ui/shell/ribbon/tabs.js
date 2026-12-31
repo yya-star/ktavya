@@ -279,7 +279,7 @@ export const RIBBON = [
           'indent2:big',
           'last_center:big',
           'ending_goblet:big',
-          M('אות פתיחה', 'א̲', ['dropcap', '-', 'dropcap_2', 'dropcap_3', 'dropcap_4'])
+          M('אות פתיחה', 'א̲', ['dropcap', '-', 'dropcap_2', 'dropcap_3', 'dropcap_4', '-', 'dropcap_look'])
         ]
       },
       { id: 't_seif', displayOrder: 3, name: 'מספור סעיפים', items: ['seif_numbering:big', 'seif_skip:lbl'] },

@@ -406,6 +406,16 @@ for (const n of [2, 3, 4])
       return !!(b && b.attrs.dropcap && (b.attrs.dropcap === true ? 3 : b.attrs.dropcap) === n)
     }
   })
+def(
+  'dropcap_look',
+  'עיצוב אות הפתיחה…',
+  'פסקה',
+  () => {
+    import('../ui/looks/capdialog.js').then(m => m.capDialog())
+    return true
+  },
+  { icon: '🄰', desc: 'הגובה של אות הפתיחה ומסגרת מעוטרת סביבה' }
+)
 const SN = () => import('../editor/seifnum.js')
 def(
   'seif_numbering',

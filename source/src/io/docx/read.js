@@ -38,6 +38,7 @@ import { readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
 import { dividerReader } from './dividers.js'
 import { titleReader } from './titles.js'
+import { headingLook } from './headinglook.js'
 import { listReader } from './lists.js'
 import { joinChapter, mergeCaptions } from './captions.js'
 import { readNoteProps } from '../export/docxnoteprops.js'
@@ -47,7 +48,7 @@ import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
 import { sectionRoom } from './columns.js'
 import { changeKind, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
-import { hintsByParagraph, applyHint } from '../../doc/wordhints.js'
+import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
   const read = zipParts(buffer)
@@ -523,7 +524,11 @@ export async function readDocx(buffer, opts = {}) {
   let pendingDrop = null
   const dropOf = node => {
     const fp = child(child(node, 'pPr'), 'framePr'),
-      d = attr(fp, 'dropCap')
+      d = attr(fp, 'dropCap'),
+      own = [...node.getElementsByTagNameNS('*', 'bookmarkStart')]
+        .map(b => attr(b, 'name') || '')
+        .find(name => name.startsWith(CAP_MARK))
+    if (own) return Math.max(2, Math.min(4, parseInt(own.slice(CAP_MARK.length)) || 3))
     return d && d !== 'none' ? Math.max(2, Math.min(4, +attr(fp, 'lines') || 3)) : 0
   }
   const blocks = parent =>
@@ -599,6 +604,8 @@ export async function readDocx(buffer, opts = {}) {
           ...extras,
           tc: ending ? paragraphChange(node) : null
         }
+        const decorated = level && hintOf.get(node)?.h
+        if (decorated) content = headingLook(attrs, content, decorated)
         if (level) return schema.nodes.heading.create({ ...attrs, level, numbered: !!num }, content)
         if (hintOf.has(node)) applyHint(attrs, hintOf.get(node))
         if (pendingDrop) {

@@ -78,7 +78,7 @@ export const widgetCommands = {
   leadword: ['lead_first', 'lead_more', 'lead_less', 'lead_until', 'lead_off', 'lead_design', 'body_notes'],
   applyall: ['body_notes'],
   checklead: ['lead_first', 'lead_until', 'lead_off', 'lead_design', 'body_notes'],
-  checkdrop: ['dropcap', 'dropcap_2', 'dropcap_3', 'dropcap_4'],
+  checkdrop: ['dropcap', 'dropcap_2', 'dropcap_3', 'dropcap_4', 'dropcap_look'],
   checkindent: ['first_indent', 'indent2', 'hanging_indent'],
   checklast: ['last_center'],
   checkgoblet: ['ending_goblet'],

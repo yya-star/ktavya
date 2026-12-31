@@ -96,6 +96,7 @@ export const WORD_OFF = new Set([
   'dropcap_2',
   'dropcap_3',
   'dropcap_4',
+  'dropcap_look',
   'ending_goblet',
   'seif_numbering',
   'seif_skip',

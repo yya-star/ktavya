@@ -69,7 +69,7 @@
  "uniqueIds": true,
  "docx": [
   "paragraph[לפני אחרי|note(s4)[הערה קיימת]]",
-  "heading(center,2)[סימן א׳ כותרת]",
+  "heading(2)[סימן א׳ כותרת]",
   "paragraph(justify)[רגיל |מודגש<bold>| ונטוי<italic>| {סוגריים} \\ |צבע<color:#cc0000,size:2",
   "paragraph(center)[באמצע<underline>]",
   "ordered_list[list_item[paragraph(justify)[פריט]|bullet_list[list_item[paragraph(justify)[פ",

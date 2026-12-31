@@ -97,7 +97,7 @@ export function dialog({ title, body, buttons = [], size = '', onClose, focus, b
     }
     if (back !== [...document.querySelectorAll('.dlg-back')].at(-1)) return
     // תפריט צף שמעל הדיאלוג סוגר את עצמו ומחזיר את המיקוד לפני טיפול בדיאלוג.
-    if (e.target?.closest?.('.fp-office, .menu')) return
+    if (e.target?.closest?.('.fp-office, .menu, .look-panel')) return
     if (e.key === 'Tab') {
       const items = [...box.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(
         n => !n.disabled && n.tabIndex >= 0 && n.getClientRects().length

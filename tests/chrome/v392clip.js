@@ -53,6 +53,7 @@ const para = {
   lead: 2,
   leadEnd: '.',
   dropcap: 2,
+  capLook: 'box',
   ending: 'goblet',
   numbered: false,
   indent: 1.5,

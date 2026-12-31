@@ -9,8 +9,10 @@ import { formatTabs, parseTabs } from './paraframe.js'
 
 export const HINTS_NS = 'urn:ktavya:hints'
 export const HINT_MARK = '_kth'
+/** סימנייה בפסקה של אות פתיחה במסגרת מעוטרת; אחריה מספר השורות */
+export const CAP_MARK = '_ktcap'
 // מאפייני פסקה בלי מקבילה ב־Word
-export const HINT_KEYS = ['indent2', 'lastCenter', 'ending', 'nudge', 'track', 'wordSpace']
+export const HINT_KEYS = ['indent2', 'lastCenter', 'ending', 'nudge', 'track', 'wordSpace', 'capLook']
 
 /**
  * המאפיינים שנקבעו ישירות בפסקה (לא מהסגנון) ונשמרים כרמז

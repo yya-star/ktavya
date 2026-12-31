@@ -144,6 +144,8 @@ export class Measure {
         '|' +
         b.note +
         b.runIn +
+        // המסגרת של אות פתיחה והגובה שלה נמדדים מהסגנון השמור
+        (b.el.dataset.cap ? `[${b.el.dataset.cap} ${b.el.dataset.dropcap}]` : '') +
         (b.wrap || []).map(w => '<' + look(w.el) + (hasLabel(w) ? '#' : '')).join('')
     b.style = this.blockStyles.get(base)
     if (!b.style) {

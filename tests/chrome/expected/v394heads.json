@@ -1,0 +1,78 @@
+{
+ "counts": [
+  14,
+  8,
+  28
+ ],
+ "ids": true,
+ "badPaths": [],
+ "badSvg": 0,
+ "outside": [],
+ "evilColor": false,
+ "saved": [
+  true,
+  "leaves"
+ ],
+ "html": [
+  "leaves",
+  null,
+  null
+ ],
+ "opener": {
+  "opener": 3
+ },
+ "editor": [
+  true,
+  true
+ ],
+ "byStyle": true,
+ "lines": {
+  "heads": 14,
+  "bad": 0,
+  "caps": true
+ },
+ "book": {
+  "heads": 14,
+  "bad": 0,
+  "caps": null
+ },
+ "narrow": {
+  "heads": 14,
+  "bad": 0,
+  "caps": true
+ },
+ "narrowBook": {
+  "heads": 14,
+  "bad": 0,
+  "caps": null
+ },
+ "panel": [
+  28,
+  "ribbon"
+ ],
+ "chosen": [
+  "crown",
+  1
+ ],
+ "undo": true,
+ "field": [
+  true,
+  "plain",
+  "frame",
+  true,
+  "sprigs",
+  "sprigs",
+  true
+ ],
+ "capDialog": [
+  2,
+  "vine"
+ ],
+ "capUndo": "box",
+ "file": [
+  true,
+  false,
+  true
+ ],
+ "css": 3
+}

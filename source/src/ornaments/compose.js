@@ -4,7 +4,8 @@
 import { mapPath, movePath, readPath } from './path.js'
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
-/** @typedef {{ path: import('./path.js').Seg[], fill: boolean, w: number, tone: 'main' | 'light', round: boolean }} Shape */
+/** @typedef {{ path: import('./path.js').Seg[], fill: boolean, w: number, tone: 'main' | 'light' | 'tint', round: boolean,
+ *   own?: number }} Shape own – הצורה לא מתאחדת ב־Word עם אחרות מאותו צבע */
 /** @typedef {import('./format.js').Stroke} Stroke */
 /** @typedef {import('./path.js').Matrix} Matrix */
 

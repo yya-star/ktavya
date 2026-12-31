@@ -25,21 +25,22 @@ import { wordImages } from './docximages.js'
 import { headerSets, wordHeads } from './docxheads.js'
 import { ornateBorder } from './docxborderart.js'
 import { TITLE_EDGE, titleWriter } from './docxtitle.js'
+import { lookWriter } from './docxheading.js'
 import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
 import { startChanges, trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
-import { hintAttrs, indent2Hanging, HINT_MARK } from '../../doc/wordhints.js'
+import { hintAttrs, indent2Hanging, HINT_MARK, CAP_MARK } from '../../doc/wordhints.js'
 
 // רוחב טקסט בנקודות (לקירוב של הזחת שורה שנייה). בלי DOM – הערכה לפי מספר האותיות
 let measureCtx = null
-export function measurePt(text, font, size) {
+export function measurePt(text, font, size, bold = false) {
   const pt = size || 12
   if (typeof document === 'undefined') return text.length * pt * 0.5
   measureCtx ||= document.createElement('canvas').getContext('2d')
-  measureCtx.font = `${pt}pt "${font || 'Frank Ruhl Libre'}", serif`
+  measureCtx.font = `${bold ? 'bold ' : ''}${pt}pt "${font || 'Frank Ruhl Libre'}", serif`
   return measureCtx.measureText(text).width * 0.75
 }
 
@@ -164,7 +165,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const sa = a.spaceAfter ?? (st ? st.spaceAfter : (own?.spaceAfter ?? 6))
     const lh = a.lineHeight || own?.lh || 1.3
     const drop = num.drops.get(a.id),
-      sb = drop ? (drop * 72) / 25.4 : (a.spaceBefore ?? own?.spaceBefore ?? 0)
+      sb = opts2.before ?? (drop ? (drop * 72) / 25.4 : (a.spaceBefore ?? own?.spaceBefore ?? 0))
     // ריווח מדויק (lineExact) ← w:lineRule="exact"; הזחה תלויה ← w:hanging
     const line = a.lineExact
       ? `w:line="${Math.round(a.lineExact * 20)}" w:lineRule="exact"`
@@ -197,6 +198,32 @@ export function exportDOCX(doc, meta, opts = {}) {
     lists = resolveLists(doc).lists // לפי הסדר שבו הן נכתבות
   /** @type {[string, any][]} */
   const hints = []
+  /** סימנייה נסתרת שמחברת פסקה לרמז שלה @param {any} hint @returns {[string, string]} */
+  const hinted = hint => {
+    const k = String(hints.length + 1),
+      id = refs.bookmarkId()
+    hints.push([k, hint])
+    return [`<w:bookmarkStart w:id="${id}" w:name="${HINT_MARK}${k}"/>`, `<w:bookmarkEnd w:id="${id}"/>`]
+  }
+  /** אות פתיחה במסגרת מעוטרת, ומספר השורות שלה @param {number} lines */
+  const capMark = lines => {
+    const id = refs.bookmarkId()
+    return `<w:bookmarkStart w:id="${id}" w:name="${CAP_MARK}${lines}_${id}"/><w:bookmarkEnd w:id="${id}"/>`
+  }
+  const looks = lookWriter({ meta, measure: measurePt })
+  // רוחב הטור במקום שנכתב עכשיו, במ״מ
+  const columnRoom = () => {
+    const part = {
+        ...pg,
+        ...run.size,
+        ...Object.fromEntries(Object.entries(run.m || {}).filter(([, v]) => v != null))
+      },
+      cols = run.cols || 1,
+      gap = cols > 1 ? run.gap || 8 : 0
+    return (part.w - part.inner - part.outer - (pg.gutter || 0) - gap * (cols - 1)) / cols
+  }
+  // פסקה שעומדת ישר בגוף החיבור: רק שם רוחב הטור ידוע, ורק שם נכתב ציור של כותרת
+  let inBody = false
   function para(node, extraInd = 0, prefix = '', num = null) {
     const st = P[node.attrs.style || meta.settings.defaultStyle] || P.body
     const { n: lead, until } = leadOf(meta, node)
@@ -230,8 +257,14 @@ export function exportDOCX(doc, meta, opts = {}) {
       if (m) {
         const lines = node.attrs.dropcap === true ? 3 : Math.max(2, Math.min(4, +node.attrs.dropcap || 3))
         const pt = size || 12,
-          big = Math.round(pt * lines * 1.18 * 2)
-        drop = `<w:p><w:pPr><w:framePr w:dropCap="drop" w:lines="${lines}" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="${Math.round(pt * lines * 1.18 * 20)}" w:lineRule="exact"/></w:pPr>${textRun(m[0].trim(), node.firstChild.marks, { font, size: big / 2 })}</w:p>`
+          big = Math.round(pt * lines * 1.18 * 2),
+          // מסגרת מעוטרת: האות באמצע תיבה עם גבול והצללה (docxheading.js)
+          cap = looks.cap(m[0].trim(), {
+            ...{ look: node.attrs.capLook, lines, size: pt, font: font || P.body.font },
+            ...{ lh: node.attrs.lineHeight || st.lh || 1.3, ltr: node.attrs.dir === 'ltr' }
+          }),
+          plain = `<w:framePr w:dropCap="drop" w:lines="${lines}" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="${Math.round(pt * lines * 1.18 * 20)}" w:lineRule="exact"/>`
+        drop = `<w:p><w:pPr>${cap?.props || plain}</w:pPr>${textRun(m[0].trim(), node.firstChild.marks, { font, size: cap?.size || big / 2, color: cap?.color, bold: !!cap })}${cap ? capMark(lines) : ''}</w:p>`
         node = node.cut(m[0].length)
         if (leadTo) leadTo = Math.max(0, leadTo - m[0].length)
       }
@@ -248,13 +281,9 @@ export function exportDOCX(doc, meta, opts = {}) {
     let open = '',
       close = ''
     if (ha || hang) {
-      const k = String(hints.length + 1),
-        id = refs.bookmarkId()
       // at – ההזחה מההתחלה שנכתבה עם הקירוב; בקריאה בודקים שגם היא לא השתנתה ב־Word
       const at = Math.round((a.indent ?? st.indent ?? 0) * 240) + hang
-      hints.push([k, { ...(ha ? { a: ha } : {}), ...(hang ? { hang, at, i: a.indent ?? null } : {}) }])
-      open = `<w:bookmarkStart w:id="${id}" w:name="${HINT_MARK}${k}"/>`
-      close = `<w:bookmarkEnd w:id="${id}"/>`
+      ;[open, close] = hinted({ ...(ha ? { a: ha } : {}), ...(hang ? { hang, at, i: a.indent ?? null } : {}) })
     }
     // הדיבור המתחיל: סגנון התו "מילה פותחת" ועיצוב הסגנון של הפסקה (editor/plugins.js leadLook)
     const look = leadLook(meta, node)
@@ -278,10 +307,18 @@ export function exportDOCX(doc, meta, opts = {}) {
     if (t === 'heading') {
       const h = meta.styles.heading[n.attrs.level] || {}
       const pre = num.heads.get(n.attrs.id),
-        look = { font: h.font, size: h.size, bold: h.bold !== false, look: h }
-      const fl = takeFloat()
+        drop = num.drops.get(n.attrs.id),
+        art = inBody
+          ? looks.heading(n, {
+              ...{ pre: pre ? pre + ' ' : '', room: columnRoom(), drop: drop ? (drop * 72) / 25.4 : 0 }
+            })
+          : null,
+        look = { font: h.font, size: h.size, bold: h.bold !== false, look: art?.look || h }
+      const fl = takeFloat(),
+        [open, close] = art ? hinted({ h: art.hint }) : ['', ''],
+        big = art?.first ? { ...look, size: art.first } : null
       return refs.wrapPara(
-        `<w:p>${pPr(n, { style: 'Heading' + n.attrs.level })}${fl}${refs.numberMark(n.attrs.id, pre ? textRun(pre + ' ', [], look) : '')}${inline(n, look)}</w:p>`,
+        `<w:p>${pPr(art?.node || n, { style: 'Heading' + n.attrs.level, before: art?.before })}${open}${art?.art || ''}${fl}${refs.numberMark(n.attrs.id, pre ? textRun(pre + ' ', [], look) : '')}${inline(n, look, big ? 1 : 0, big)}${close}</w:p>`,
         n.attrs.id
       )
     }
@@ -418,7 +455,9 @@ export function exportDOCX(doc, meta, opts = {}) {
         run.src = src
       }
     }
+    inBody = t === 'paragraph' || t === 'heading'
     body += block(n)
+    inBody = false
   })
   {
     const fr = takeFloat()

@@ -88,7 +88,12 @@ const GROUPS = {
       'indent_more:lbl',
       'indent_less:lbl',
       'ending_goblet:lbl',
-      M('אות פתיחה', 'א̲', ['dropcap', '-', 'dropcap_2', 'dropcap_3', 'dropcap_4'], 't_para/אות פתיחה')
+      M(
+        'אות פתיחה',
+        'א̲',
+        ['dropcap', '-', 'dropcap_2', 'dropcap_3', 'dropcap_4', '-', 'dropcap_look'],
+        't_para/אות פתיחה'
+      )
     ]
   },
   t_lead: {

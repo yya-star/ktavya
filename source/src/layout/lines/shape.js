@@ -69,7 +69,8 @@ export function capBox(m, b) {
       top: px(look.marginTop) * scale + 'px',
       fontSize: px(look.fontSize) + 'px',
       lineHeight: String(px(look.lineHeight) / px(look.fontSize)),
-      fontWeight: look.fontWeight
+      fontWeight: look.fontWeight,
+      ...frameOf(look)
     },
     normal: first.style
   }
@@ -77,6 +78,15 @@ export function capBox(m, b) {
   b.el.classList.remove('dropcap')
   b.shape.inset = Math.max(b.shape.inset || 0, b.cap.w)
 }
+
+/** מסגרת של אות פתיחה (ornaments/looks.js): נראית אותו דבר סביב האות שהוצאה מהשורה */
+const frameOf = look =>
+  look.backgroundImage === 'none'
+    ? {}
+    : {
+        ...{ background: `${look.backgroundImage} center / 100% 100% no-repeat`, color: look.color },
+        ...{ paddingInline: look.paddingLeft, printColorAdjust: 'exact' }
+      }
 
 /** שורות הפסקה, עם הגובה שלהן */
 export function shapedLines(m, b) {
@@ -112,6 +122,11 @@ export function shapedLines(m, b) {
   let got = build()
   if (shape.goblet) got = goblet(b, got, build)
   if (cap && shape.hold && got.y < cap.h) got.lines.at(-1).h += cap.h - got.y
+  if (cap?.style.background) {
+    // אות במסגרת לא נשארת בתחתית העמוד בלי השורות שלידה
+    let y = 0
+    b.glue = got.lines.filter(l => (y += l.h) - l.h < cap.h - FIT).length
+  }
   if (fig) {
     // הפסקה גבוהה לפחות כמו התמונה, ולא נחתכת לידה
     let y = 0

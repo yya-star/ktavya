@@ -43,7 +43,7 @@ export const LAYOUT_ITEMS = {
   chapterDrop: { topic: 'text', keys: ['chapterStart.drop'], classic: true },
   vAlign: { topic: 'text', only: ['regular', 'mb'], keys: ['body.vAlign', 'body.vLines', 'body.vParas'] },
   bottomGroups: { own: true, topic: 'notes', only: ['regular', 'mb', 'sa', 'gemara'], keys: ['groups.pairs'] },
-  opener: { own: true, topic: 'text', keys: ['body.opener'] },
+  opener: { own: true, topic: 'text', keys: ['body.opener', 'body.openerLook'] },
   widows: { topic: 'text', keys: ['widows', 'orphans'], classic: true },
   notesGap: { topic: 'notes', make: 'gaps', keys: ['notesGap'], classic: true },
   notesShort: { topic: 'notes', make: 'gaps', keys: ['notesShort'] },
