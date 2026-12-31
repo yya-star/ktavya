@@ -59,6 +59,18 @@ try {
       text = p.querySelector('.flow-wrap').getBoundingClientRect()
     return Math.abs(text.left - page.left - (page.right - text.right)) < 1
   })
+  // ב־Word: בלי כותרת 1 ראש העמוד הוא שם החיבור (STYLEREF היה מציג שם שגיאה), ובחזרה לרושם – {פרק} כמו שהיה
+  const { exportDOCX } = await import('ky/src/io/export.js'),
+    { readDocx } = await import('ky/src/io/docx.js'),
+    { metaFromDocx } = await import('ky/src/io/fileops/open.js'),
+    { wordHeads, hasChapter } = await import('ky/src/io/export/docxheads.js'),
+    headed = S.nodes.doc.create(null, [S.nodes.heading.create({ id: 'h', level: 1 }, S.text('פרק')), doc.child(0)]),
+    header = d =>
+      wordHeads(meta, t => '<w:r><w:t>' + t + '</w:t></w:r>', [{}], hasChapter(d)).headParts[0][2].match(
+        /STYLEREF|TITLE/g
+      ),
+    back = await readDocx(await exportDOCX(doc, meta, {}).blob.arrayBuffer())
+  o.word = [header(doc), header(headed), metaFromDocx('חזרה', back).layout.page.hfZones.top.odd]
   o.shape = currentShape(meta)
   model.switchTemplate(meta, 'regular')
   o.back = [marks().join() === before.join(), meta.styles.para.seif.indent2]

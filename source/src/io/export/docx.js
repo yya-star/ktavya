@@ -27,7 +27,7 @@ import { resolveRows } from '../../doc/flatrows.js'
 import { markText } from '../../doc/flatlist.js'
 import { hasItems, itemSign, lineEnd, noteParagraphs } from './docxnotelist.js'
 import { wordImages } from './docximages.js'
-import { headerSets, wordHeads } from './docxheads.js'
+import { hasChapter, headerSets, wordHeads } from './docxheads.js'
 import { ornateBorder } from './docxborderart.js'
 import { TITLE_EDGE, titleWriter } from './docxtitle.js'
 import { lookWriter } from './docxheading.js'
@@ -512,7 +512,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     }
   }
   // כותרת עליונה ומספרי עמודים כמו בעימוד
-  const headFoot = wordHeads(meta, textRun, heads.sets),
+  const headFoot = wordHeads(meta, textRun, heads.sets, hasChapter(doc)),
     sect = fillSections(writeSection(run, { notes }), headFoot.sets)
   body = fillSections(body, headFoot.sets)
   // הערות שוליים בטורים: Word 2013 ואילך קורא את w15:footnoteColumns בסוף כל sectPr; גרסאות ישנות מדלגות (mc:Ignorable)

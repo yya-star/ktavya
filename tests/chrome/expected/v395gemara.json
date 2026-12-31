@@ -70,6 +70,19 @@
   true,
   true
  ],
+ "word": [
+  [
+   "TITLE"
+  ],
+  [
+   "STYLEREF"
+  ],
+  [
+   "",
+   "{פרק}",
+   "{עמוד}"
+  ]
+ ],
  "shape": "gemara",
  "back": [
   true,

@@ -26,6 +26,10 @@ const FIELDS = {
 const TAB = '<w:r><w:rPr><w:rtl/></w:rPr><w:tab/></w:r>'
 export const RULE = '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="817965"/></w:pBdr>'
 
+/** בלי כותרת 1 במסמך Word מציג במקום STYLEREF הודעת שגיאה, ולכן השדה הוא שם החיבור – כמו בעימוד
+ * @param {string} kind @param {boolean} chapters יש במסמך כותרת 1 */
+const fieldOf = (kind, chapters) => (kind === 'chapter' && !chapters ? 'title' : kind)
+
 /** @param {import('../../doc/headerzones.js').ZonePic} pic @param {string} rid @param {number} id */
 const drawing = (pic, rid, id) => {
   const size = `cx="${Math.round(pic.w * EMU_PER_MM)}" cy="${Math.round(pic.h * EMU_PER_MM)}"`
@@ -38,8 +42,8 @@ const drawing = (pic, rid, id) => {
 /** הפסקאות של שורת אזורים אחת
  * @param {any} P הגדרות העמוד של החיבור או של המקטע @param {Part} part @param {Kind} kind
  * @param {{ meta: any, textRun: (text: string, marks: any[], extra: any) => string, picture: (src: string) => { rid: string, id: number } | null,
- *   rule: boolean }} ctx picture – שומר תמונה בקובץ */
-export function zoneParagraphs(P, part, kind, { meta, textRun, picture, rule }) {
+ *   rule: boolean, chapters: boolean }} ctx picture – שומר תמונה בקובץ; chapters – יש במסמך כותרת 1 */
+export function zoneParagraphs(P, part, kind, { meta, textRun, picture, rule, chapters }) {
   const Z = P.hfZones,
     // בדיוק כמו בדף ובשוליים שנכתבים (docxsection.js): טאב שעובר את השוליים אפילו במעט שובר את השורה
     width = twips(P.w) - twips(P.inner) - twips(P.outer) - twips(P.gutter || 0),
@@ -53,6 +57,7 @@ export function zoneParagraphs(P, part, kind, { meta, textRun, picture, rule }) 
     const image = pic && picture(pic.src),
       lines = text.split('\n').map(line =>
         zoneParts(line)
+          .map(x => ({ ...x, kind: fieldOf(x.kind, chapters) }))
           .map(x =>
             x.kind === 'text'
               ? run(x.text || '')

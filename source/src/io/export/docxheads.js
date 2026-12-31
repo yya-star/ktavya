@@ -52,8 +52,18 @@ const strip = page => {
   Object.assign(page, { header: false, pageNum: 'none' })
 }
 
-/** @param {any} meta @param {any} textRun @param {HeadSet[]} sets */
-export function wordHeads(meta, textRun, sets) {
+/** יש במסמך כותרת 1 שאפשר להביא לכותרת העמוד @param {any} doc */
+export function hasChapter(doc) {
+  let found = false
+  doc.descendants(n => {
+    if (n.type.name === 'heading' && n.attrs.level === 1 && n.textContent.trim()) found = true
+    return !found
+  })
+  return found
+}
+
+/** @param {any} meta @param {any} textRun @param {HeadSet[]} sets @param {boolean} chapters יש במסמך כותרת 1 */
+export function wordHeads(meta, textRun, sets, chapters) {
   const store = pictureStore()
   /** @type {any[][]} */
   const headParts = [],
@@ -72,7 +82,11 @@ export function wordHeads(meta, textRun, sets) {
   const built = pages.map((page, i) => {
     const one = { ...meta, layout: { ...meta.layout, page } }
     store.begin()
-    const got = withWatermark(withBorderArt(wordHeadersFooters(one, textRun, store.add), one, sets[i], i), meta, marks)
+    const got = withWatermark(
+      withBorderArt(wordHeadersFooters(one, textRun, store.add, chapters), one, sets[i], i),
+      meta,
+      marks
+    )
     marks += got.headParts.filter(p => p[1] === 'header').length
     return { ...got, own: store.rels() }
   })
