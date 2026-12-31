@@ -24,7 +24,8 @@ export const credits = () =>
     'p',
     { class: 'hint', style: { marginTop: '12px' } },
     'אייקונים: Fluent System Icons ‏© Microsoft Corporation (רישיון MIT), Lucide ‏(רישיון ISC). ',
-    'גופנים: Frank Ruhl Libre, David Libre, Noto Hebrew (רישיון SIL OFL). פירוט ורישיונות – בקובץ vendor/NOTICES.md שבקוד המקור.'
+    'גופנים: Frank Ruhl Libre, David Libre, Noto Hebrew, Mekorot (רישיון SIL OFL), Taamey Frank CLM ‏(רישיון GPL 2 עם חריג לגופנים). ',
+    'הנוסחים המלאים – בקובץ THIRD-PARTY.txt שבתיקיית ההתקנה, ובתיקייה vendor שבקוד המקור.'
   )
 
 export function helpDialog() {

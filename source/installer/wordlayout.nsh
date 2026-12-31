@@ -77,6 +77,8 @@ Section "רושם ל־Word (תוסף)" SecWord
   !ifdef WORDENGINE
     SetOutPath "$INSTDIR\Word\engine"
     File /r "${WORDENGINE}\*.*"
+    ; רישיונות הגופנים והספריות שבדפים האלה
+    File "..\windows-wails\THIRD-PARTY.txt"
   !endif
   SetOutPath "$INSTDIR\Word"
   ${WordReplace} "$INSTDIR\Word\RoshemWord.dll" "\" "/" "+" $1

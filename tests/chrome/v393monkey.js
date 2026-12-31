@@ -47,7 +47,7 @@ HTMLInputElement.prototype.click = function () {
 HTMLAnchorElement.prototype.click = function () {}
 const SKIP = new RegExp(
   '^(' +
-    'close_tab|exit_app|print|press$|export_|open$|new$|new_|sample|library|recent_files|restore|backup|versions|merge_docx|' +
+    'close_tab|doc_(next|prev)$|exit_app|print|press$|export_|open$|new$|new_|sample|library|recent_files|restore|backup|versions|merge_docx|' +
     'import_codes|insert_file|compare|save|doc_(password|final|inspect)|template_save|layout_(import_mine|save_mine|maker)|' +
     'full_screen|error_report|plugins|extensions|settings$|tour|whats_new|help|guide_|preflight|snapshot|read_aloud|undo$|' +
     'redo$|palette|style_manager|image_save|autocorrect|user_name|design_default|paste_default|style_set_save)'
