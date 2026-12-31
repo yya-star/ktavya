@@ -49,11 +49,6 @@ jobs:
           if ($LASTEXITCODE) { throw "makensis failed: $LASTEXITCODE" }
           Remove-Item "$out\Roshem-$v.exe"
           Get-ChildItem $out | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: roshem-setup
-          path: ${{ runner.temp }}/out/*.exe
-          compression-level: 0
       - name: Draft release with the setup file
         env:
           GH_TOKEN: ${{ github.token }}

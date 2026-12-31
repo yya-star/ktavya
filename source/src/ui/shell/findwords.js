@@ -1,6 +1,17 @@
 // @ts-check
 // חיפוש כמו ב־Word על הטקסט הרציף: תווים כלליים, כל הקודים, קידומת וסיומת, התעלמות מרווחים וצורות מילה.
-import { hasCode, plainPattern, wildPattern, wildNeeds, PatternError, NOTE, FIELD, GRAPHIC } from './findcodes.js'
+import {
+  hasCode,
+  codeMatches,
+  plainPattern,
+  wildItems,
+  wildNeeds,
+  PatternError,
+  NOTE,
+  FIELD,
+  GRAPHIC
+} from './findcodes.js'
+import { wildMatcher } from './findwild.js'
 import { wordFinder } from './findforms.js'
 import { inlineChange } from '../../editor/track/marks.js'
 
@@ -120,7 +131,7 @@ function noteAt(doc, pos) {
 export function patternProblem(q, o) {
   if (!o.full || !o.wild || o.regex || !q) return ''
   try {
-    new RegExp(wildPattern(q), 'gu')
+    wildMatcher(wildItems(q))
     return ''
   } catch (e) {
     return e instanceof PatternError ? e.message : 'התבנית לא תקינה'
@@ -133,13 +144,22 @@ export function wordSearch(doc, q, opts, normalize, NIK) {
   if (q === '^a') return commentHits(doc)
   if (patternProblem(q, opts)) return []
   // בתבנית כל תו נחשב, כמו ב־Word. ניקוד בטקסט לא מפריע, אלא אם הוא כתוב בתבנית
-  const o = opts.wild ? { nikud: opts.nikud && !NIK.test(q), cs: true, controls: opts.controls } : opts
+  const o = opts.wild ? { nikud: opts.nikud && !NIK.test(q), cs: true, controls: opts.controls } : { ...opts }
+  // קוד של סימן ניקוד או של רווח מחפש את הסימן עצמו, ולכן אי אפשר להתעלם ממנו
+  if (codeMatches(q, NIK)) o.nikud = false
+  if (/\^[wst]/.test(q)) o.space = false
   const words = !opts.wild && (opts.forms || opts.sounds) ? wordFinder(q, opts) : null
-  let re = null
-  if (!words) {
-    const src = opts.wild ? wildPattern(q) : plainPattern(q, s => normalize(s, o).out)
+  /** @type {(text: string, from: number) => any} */
+  let next = () => null
+  if (opts.wild) next = wildMatcher(wildItems(q))
+  else if (!words) {
+    const src = plainPattern(q, s => normalize(s, o).out)
     if (!src) return []
-    re = new RegExp(src, 'gud' + (o.cs ? '' : 'i'))
+    const re = new RegExp(src, 'gud' + (o.cs ? '' : 'i'))
+    next = (text, from) => {
+      re.lastIndex = from
+      return re.exec(text)?.indices || null
+    }
   }
   const needs = opts.wild ? wildNeeds(q) : []
   const hits = []
@@ -174,20 +194,22 @@ export function wordSearch(doc, q, opts, normalize, NIK) {
       continue
     }
     if (needs.some(c => !n.out.includes(c))) continue
-    re.lastIndex = 0
-    let m
-    while ((m = re.exec(n.out))) {
-      if (!m[0].length) {
-        re.lastIndex++
+    let m,
+      from = 0
+    while (from <= n.out.length && (m = next(n.out, from))) {
+      const [a, b] = m[0]
+      if (a === b) {
+        // תו מחוץ לטווח הבסיסי (סמל) תופס שני מקומות, וחיפוש מאמצע שלו חוזר לתחילתו
+        from = a + ((n.out.codePointAt(a) || 0) > 0xffff ? 2 : 1)
         continue
       }
-      const a = m.index,
-        b = a + m[0].length
-      if (!opts.wild && !edgesOk(n.out, a, b, opts)) continue
+      from = b
+      // כשמתעלמים מרווחים, גבולות המילה נבדקים בטקסט המקורי
+      if (!opts.wild && !(o.space ? edgesOk(s.text, at(a), at(b - 1) + 1, opts) : edgesOk(n.out, a, b, opts))) continue
       add(
         a,
         b,
-        m.indices.slice(1).map(g => {
+        m.slice(1).map(g => {
           if (!g) return null
           const r = range(g[0], g[1])
           return [r.from, r.to]

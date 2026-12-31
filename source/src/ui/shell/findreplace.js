@@ -29,15 +29,35 @@ export async function clipboardSlice() {
   return null
 }
 
-// הטקסט החדש מקבל את העיצוב של תחילת מה שנמצא, בלי סימונים ששייכים למילים עצמן
+// הטקסט החדש מקבל את העיצוב של תחילת מה שנמצא. קישור, הערת מגיה ועוגן נשארים רק כשהם על כל מה שנמצא
 function marksAt(doc, from, to) {
   let marks = null
+  const texts = []
   doc.nodesBetween(from, to, node => {
-    if (marks) return false
-    if (node.isText) marks = node.marks
+    if (node.isText) {
+      marks ??= node.marks
+      texts.push(node)
+    }
     return true
   })
-  return (marks || doc.resolve(from).marks()).filter(m => !LOCAL_MARKS.includes(m.type.name))
+  return (marks || doc.resolve(from).marks()).filter(
+    m => !LOCAL_MARKS.includes(m.type.name) || texts.every(t => m.isInSet(t.marks))
+  )
+}
+
+// ביאור מכיל שורה אחת של תוכן: פסקאות מהלוח נכנסות אליו עם שבירת שורה ביניהן
+function oneLine(slice) {
+  const out = []
+  const add = content =>
+    content.forEach(node => {
+      if (node.isInline) out.push(node)
+      else if (!node.isLeaf) {
+        if (node.isTextblock && node.content.size && out.length) out.push(schema.nodes.hard_break.create())
+        add(node.content)
+      }
+    })
+  add(slice.content)
+  return new Slice(Fragment.from(out), 0, 0)
 }
 
 /** מחליף תוצאה אחת ומחזיר את הטווח החדש
@@ -57,6 +77,12 @@ export function replaceHit(tr, h, rv, o = {}) {
     return { from, to: to + tr.doc.content.size - before }
   }
   const marks = marksAt(old, from, to)
+  // הפסקה שבה ההתאמה נגמרת שומרת את הסוג והסגנון שלה, כשההחלפה משאירה מעבר לפניה
+  const $to = old.resolve(to)
+  const tail =
+    $to.parent.isTextblock && !$to.sameParent(old.resolve(from))
+      ? { type: $to.parent.type, attrs: $to.parent.attrs }
+      : null
   const pieces = parts.map(p => {
     if (!('group' in p)) return p
     const g = p.group ? h.groups?.[p.group - 1] : [from, to]
@@ -69,24 +95,29 @@ export function replaceHit(tr, h, rv, o = {}) {
     change()
     pos += tr.doc.content.size - size
   }
-  if (!tr.doc.resolve(pos).parent.inlineContent && pieces.some(p => !('code' in p) || !BREAK_NODES[p.code])) {
-    tr.insert(pos, schema.nodes.paragraph.create())
+  // מחוץ לפסקה (ההתאמה התחילה במעבר עמוד): הטקסט החדש נכנס לפסקה שההתאמה נגמרה בה, או לפסקה חדשה
+  const enter = () => {
+    if (tr.doc.resolve(pos).parent.inlineContent) return
+    if (!(tail && tr.doc.nodeAt(pos)?.isTextblock)) tr.insert(pos, schema.nodes.paragraph.create())
     pos++
   }
+  const lastBreak = pieces.findLastIndex(p => 'code' in p && p.code !== 'c' && p.code !== 'l')
   pieces.forEach((p, i) => {
+    if (!('code' in p) || !BREAK_NODES[p.code]) enter()
     if ('text' in p) grow(() => tr.insert(pos, schema.text(p.text, marks)))
     else if ('slice' in p) {
       if (p.slice.size) grow(() => tr.replace(pos, pos, p.slice))
     } else if (p.code === 'c') {
-      if (o.clip?.size) grow(() => tr.replace(pos, pos, o.clip))
+      const clip = o.clip && tr.doc.resolve(pos).parent.type === schema.nodes.note ? oneLine(o.clip) : o.clip
+      if (clip?.size) grow(() => tr.replace(pos, pos, clip))
     } else if (p.code === 'l') grow(() => tr.insert(pos, schema.nodes.hard_break.create()))
-    else pos = breakAt(tr, pos, p.code, i === pieces.length - 1)
+    else pos = breakAt(tr, pos, p.code, i === pieces.length - 1, i === lastBreak ? tail : null)
   })
   return { from, to: pos }
 }
 
 // מעבר פסקה, עמוד, טור או מקטע. בביאור, שהוא שורה אחת של תוכן, נכנסת שבירת שורה
-function breakAt(tr, pos, code, last) {
+function breakAt(tr, pos, code, last, tail) {
   const $p = tr.doc.resolve(pos)
   const type = schema.nodes[BREAK_NODES[code]]
   if (!$p.parent.inlineContent) {
@@ -104,10 +135,10 @@ function breakAt(tr, pos, code, last) {
       tr.insert($p.after(), type.create())
       return pos
     }
-    tr.split(pos)
+    tr.split(pos, 1, tail && [tail])
     tr.insert(pos + 1, type.create())
     return pos + 3
   }
-  tr.split(pos)
+  tr.split(pos, 1, tail && [tail])
   return pos + 2
 }

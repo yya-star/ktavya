@@ -101,6 +101,17 @@ export function hasCode(q) {
   return false
 }
 
+/** האם יש בשאילתה קוד של תו מסוים (‎^u1464‏), לפי ביטוי שבודק את התו @param {string} q @param {RegExp} re */
+export function codeMatches(q, re) {
+  for (let i = 0; i < q.length; i++) {
+    const c = readCode(q, i)
+    if (!c) continue
+    if (c.char && re.test(c.char)) return true
+    i += c.len - 1
+  }
+  return false
+}
+
 // שאילתה רגילה עם קודים. literal – הנרמול של הטקסט הרגיל (ניקוד, פיסוק, סופיות)
 export function plainPattern(q, literal) {
   let src = '',
@@ -122,10 +133,6 @@ export function plainPattern(q, literal) {
   flush()
   return src
 }
-
-const LETTER = '[\\p{L}\\p{M}\\p{N}]'
-// כוכבית חוצה פסקאות כמו ב־Word, אבל לא עוברת על חיבור שלם כשהסוף שלה לא נמצא
-const STAR = '[\\s\\S]{0,2000}?'
 
 export class PatternError extends Error {}
 
@@ -167,42 +174,50 @@ function readSet(q, start) {
   return { src: `[${not ? '^' : ''}${out}]`, next: i + 1 }
 }
 
-/** תבנית של תווים כלליים ← ביטוי. זורק PatternError עם הסבר למשתמש. @param {string} q */
-export function wildPattern(q) {
-  let src = '',
-    canRepeat = false,
-    afterGroup = false,
-    open = 0,
+const cls = set => ({ cls: `[${set}]` })
+const STAR = '[\\s\\S]'
+
+/** תבנית של תווים כלליים ← עץ של פריטים, שאותו מתאים findwild.js: מחלקת תווים, קבוצה, חזרה על קבוצה (\1) או גבול מילה, ולכל אחד
+ * כמה פעמים הוא חוזר (min, max) ואם הוא נעצר מוקדם ככל האפשר (lazy). זורק PatternError עם הסבר למשתמש. @param {string} q */
+export function wildItems(q) {
+  /** @type {any[]} */
+  const top = []
+  const stack = [top]
+  let canRepeat = false,
     groups = 0
-  const add = (s, group = false) => {
-    src += s
-    canRepeat = true
-    afterGroup = group
+  const add = (item, repeat = true) => {
+    stack[stack.length - 1].push(item)
+    canRepeat = repeat
+  }
+  const repeat = o => {
+    Object.assign(stack[stack.length - 1].at(-1), o)
+    canRepeat = false
   }
   for (let i = 0; i < q.length;) {
-    const ch = q[i]
+    const ch = String.fromCodePoint(q.codePointAt(i))
     if (ch === '\\') {
       if (i + 1 >= q.length) throw new PatternError('אחרי \\ צריך לבוא תו')
-      const d = q[i + 1]
+      const d = String.fromCodePoint(q.codePointAt(i + 1))
       if (/[1-9]/.test(d)) {
         if (+d > groups) throw new PatternError(`אין קבוצה \\${d}`)
-        add(`(?:\\${d})`)
-      } else add(escapeRe(d))
-      i += 2
+        add({ ref: +d })
+      } else add(cls(escapeSet(d)))
+      i += 1 + d.length
       continue
     }
     const c = readCode(q, i)
     if (c) {
       const one = codeSet(c)
-      if (one) add(`[${one}]`)
-      else if (Object.hasOwn(ANY, c.key)) add(`(?:${ANY[c.key]})`)
+      if (one) add(cls(one))
+      else if (c.key === '?') add({ cls: ANY['?'] })
+      else if (c.key === 'w') add({ items: [{ ...cls(' \\t\\u00a0'), max: Infinity }] })
       else throw new PatternError(`הקוד ^${c.key} לא מוכר`)
       i += c.len
       continue
     }
     if (ch === '[') {
       const s = readSet(q, i)
-      add(s.src)
+      add({ cls: s.src })
       i = s.next
       continue
     }
@@ -210,41 +225,30 @@ export function wildPattern(q) {
       const m = /^\{(\d+)(?:([,;])(\d*))?\}/.exec(q.slice(i))
       if (!m || !canRepeat) throw new PatternError('אחרי תו כותבים {3}, {2,} או {2,5}')
       if (m[3] && +m[3] < +m[1]) throw new PatternError('המספר השני קטן מהראשון')
-      src += m[2] ? `{${m[1]},${m[3]}}` : `{${m[1]}}`
-      canRepeat = false
+      repeat({ min: +m[1], max: !m[2] ? +m[1] : m[3] ? +m[3] : Infinity })
       i += m[0].length
       continue
     }
-    i++
+    i += ch.length
     if (ch === '@') {
       if (!canRepeat) throw new PatternError('לפני @ צריך לבוא תו או קבוצה')
       // ב־Word תו עם @ נעצר מוקדם ככל האפשר, וקבוצה עם @ נמשכת עד סופה
-      src += afterGroup ? '+' : '+?'
-      canRepeat = false
-    } else if (ch === '?') add('[\\s\\S]')
-    else if (ch === '*') {
-      // כמה כוכביות רצופות הן כוכבית אחת; כפולות היו מכפילות את זמן החיפוש
-      if (!src.endsWith(STAR)) src += STAR
-      canRepeat = false
-    } else if (ch === '<') {
-      src += `(?<!${LETTER})(?=${LETTER})`
-      canRepeat = false
-    } else if (ch === '>') {
-      src += `(?<=${LETTER})(?!${LETTER})`
-      canRepeat = false
-    } else if (ch === '(') {
-      src += '('
-      open++
-      groups++
-      canRepeat = false
+      repeat({ max: Infinity, lazy: !stack[stack.length - 1].at(-1).group })
+    } else if (ch === '?') add({ cls: STAR })
+    else if (ch === '*') add({ cls: STAR, min: 0, max: Infinity, lazy: true }, false)
+    else if (ch === '<' || ch === '>') add({ edge: ch }, false)
+    else if (ch === '(') {
+      const group = { group: ++groups, items: [] }
+      add(group, false)
+      stack.push(group.items)
     } else if (ch === ')') {
-      if (!open) throw new PatternError('יש ) בלי ( לפניו')
-      open--
-      add(')', true)
-    } else add(escapeRe(ch))
+      if (stack.length === 1) throw new PatternError('יש ) בלי ( לפניו')
+      stack.pop()
+      canRepeat = true
+    } else add(cls(escapeSet(ch)))
   }
-  if (open) throw new PatternError('חסר ) בסוף')
-  return src
+  if (stack.length > 1) throw new PatternError('חסר ) בסוף')
+  return top
 }
 
 /** הרצפים שחייבים להופיע בכל התאמה. כשאחד מהם לא נמצא בטקסט אין מה לחפש בו, גם כשהתבנית מתחילה בכוכבית
