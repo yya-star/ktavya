@@ -313,6 +313,11 @@ export const NEW_GROUPS = {
       id: 'r_changes',
       name: 'שינויים',
       items: ['change_accept:big', 'change_reject:big', 'change_prev:lbl', 'change_next:lbl']
+    },
+    {
+      id: 'r_compare',
+      name: 'השוואה',
+      items: [{ ...M('השוואה', TRACK_ICONS.compare, ['compare_docs', 'combine_docs', '-', 'compare']), big: true }]
     }
   ],
   notes: [
@@ -340,7 +345,7 @@ export const KEEP_OPEN = {
   help: ['he_start', 'he_pro', 'he_keys', 'he_app'],
   home: ['h_torah', 'h_font', 'h_para', 'h_clip', 'h_style', 'h_edit'],
   insert: ['i_img', 'i_tbl', 'i_tlay', 'i_pics', 'i_obj', 'i_pages', 'i_refs', 'i_struct', 'l_header'],
-  review: ['r_changes', 'r_track', 'r_cmt', 'r_author', 'r_info']
+  review: ['r_changes', 'r_track', 'r_compare', 'r_cmt', 'r_author', 'r_info']
 }
 
 // השורה הראשונה בקבוצות "גופן" ו"פסקה"; השאר בשנייה

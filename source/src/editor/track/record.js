@@ -21,6 +21,10 @@ function setEnd(tr, pos, tc, like) {
   const $pos = tr.doc.resolve(pos),
     node = paragraphAt($pos)
   if (!node) return
+  // כותרת שההמשך שלה נכנס לפריט ברשימה או לתא: אין שם כותרות
+  const depth = $pos.depth - 1,
+    index = $pos.index(depth)
+  if (like && !$pos.node(depth).canReplaceWith(index, index + 1, like.type)) like = null
   if (like && !node.hasMarkup(like.type, { ...like.attrs, tc: node.attrs.tc }))
     tr.setNodeMarkup($pos.before(), like.type, { ...like.attrs, tc })
   else if (JSON.stringify(node.attrs.tc) !== JSON.stringify(tc)) tr.setNodeAttribute($pos.before(), 'tc', tc)

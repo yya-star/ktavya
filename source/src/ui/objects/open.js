@@ -6,6 +6,7 @@ import { docState } from '../../ctx/doc.js'
 import { canWrite } from '../../commands/transaction.js'
 import { dialog, toast } from '../dom.js'
 import { ImageView } from '../../editor/imageview.js'
+import { pictureAttrs } from '../../editor/pictureplace.js'
 import { KIND_NAMES, newObject } from '../../objects/model.js'
 import { insertObject, objectAttrs, objectOf } from '../../objects/node.js'
 import { renderObject } from '../../objects/render.js'
@@ -92,7 +93,7 @@ export function editObject(view, pos) {
   const node = view.state.doc.nodeAt(pos),
     tab = docState.tab
   if (!node?.attrs.shape || !canWrite(view)) return false
-  objectDialog(objectOf(node.attrs, docState.meta), 'אישור', attrs => {
+  objectDialog(objectOf(pictureAttrs(view.state.doc, pos, docState.meta), docState.meta), 'אישור', attrs => {
     if (docState.tab !== tab || view.isDestroyed || view.state.doc.nodeAt(pos) !== node)
       return void toast('הצורה או החיבור השתנו. פתחו אותה שוב לעריכה.')
     ImageView.setAttrs(view, pos, attrs)

@@ -3,31 +3,15 @@
 // ריווח אותיות לקטע טקסט, אותיות קטנות/גדולות (לטקסט לועזי). כאן: הגדרות הסימנים בסכמה, וההמרה ל־Word ובחזרה
 // (משותף ל־io/export/docx.js, word/wordmode/write.js ו־io/docx/read.js).
 // טקסט מוסתר לא נכנס לעימוד ולהדפסה בכלל (display:none) – בעורך הוא נראה רק כשמוצגים סימני העיצוב (¶).
-// מסגרת, הצללה, מתאר וצל – doc/textfx.js.
+// סוגי הקו התחתון – doc/underline.js. מסגרת, הצללה, מתאר וצל – doc/textfx.js.
 import { textFxFrom, textFxProps } from './textfx.js'
 import { langFrom, langProps } from './textlang.js'
 import { okColor, toWordColor } from './colors.js'
+import { FROM_WORD, TO_WORD, underlineDom } from './underline.js'
 
-export const UNDERLINES = [
-  ['', 'יחיד'],
-  ['double', 'כפול'],
-  ['thick', 'עבה'],
-  ['dotted', 'מנוקד'],
-  ['dashed', 'מקווקו'],
-  ['wavy', 'גלי']
-]
-const U_CSS = { double: 'double', dotted: 'dotted', dashed: 'dashed', wavy: 'wavy' }
 const num = (v, lo, hi) => {
   const n = +v
   return Number.isFinite(n) && n !== 0 ? Math.max(lo, Math.min(hi, Math.round(n * 10) / 10)) : null
-}
-
-function decoStyle(kind, color) {
-  const s = []
-  if (U_CSS[kind]) s.push('text-decoration-style:' + U_CSS[kind])
-  if (kind === 'thick') s.push('text-decoration-thickness:.12em')
-  if (color) s.push('text-decoration-color:' + color)
-  return s.join(';')
 }
 
 export const FX_MARKS = {
@@ -40,12 +24,7 @@ export const FX_MARKS = {
       },
       { style: 'text-decoration=underline' }
     ],
-    toDOM(m) {
-      const { kind, color } = m.attrs
-      return kind || color
-        ? ['u', { 'data-u': kind || null, 'data-uc': color || null, style: decoStyle(kind, color) }, 0]
-        : ['u', 0]
-    }
+    toDOM: m => underlineDom(/** @type {any} */ (m.attrs))
   },
   strike: {
     attrs: { double: { default: null } },
@@ -97,14 +76,13 @@ export const FX_MARKS = {
 }
 
 // ---- Word: כתיבה ----
-const U_W = { double: 'double', thick: 'thick', dotted: 'dotted', dashed: 'dash', wavy: 'wave' }
 // ממלא את המפתחות של ‎w:rPr לפי הסימנים (u, strike/dstrike, vanish, position, spacing, caps/smallCaps)
 export function fxRunProps(marks, r) {
   for (const m of marks) {
     const t = m.type.name,
       a = m.attrs
     if (t === 'underline')
-      r.u = `<w:u w:val="${U_W[a.kind] || 'single'}"${okColor(a.color) ? ` w:color="${toWordColor(a.color)}"` : ''}/>`
+      r.u = `<w:u w:val="${TO_WORD[a.kind] || 'single'}"${okColor(a.color) ? ` w:color="${toWordColor(a.color)}"` : ''}/>`
     else if (t === 'strike') {
       if (a.double) {
         r.dstrike = '<w:dstrike/>'
@@ -149,21 +127,6 @@ export const RPR_KEYS = [
 ]
 
 // ---- Word: קריאה ----
-const W_U = {
-  double: 'double',
-  thick: 'thick',
-  dotted: 'dotted',
-  dottedHeavy: 'dotted',
-  dash: 'dashed',
-  dashedHeavy: 'dashed',
-  dashLong: 'dashed',
-  dashLongHeavy: 'dashed',
-  dotDash: 'dashed',
-  dotDotDash: 'dashed',
-  wave: 'wavy',
-  wavyHeavy: 'wavy',
-  wavyDouble: 'wavy'
-}
 // props = ‎w:rPr; child/attr – הפונקציות של הקורא. מחזיר סימנים לפי המאפיינים (במקום underline/strike הפשוטים)
 // langs – גם שפת ההגהה (במצב Word היא נשארת בקובץ כמו שהיא, ואינה מוצגת)
 export function fxFromRPr(props, child, attr, schema, langs = false) {
@@ -178,7 +141,7 @@ export function fxFromRPr(props, child, attr, schema, langs = false) {
   if (u && uv !== 'none' && uv !== '0') {
     const c = attr(u, 'color'),
       color = c && /^[0-9a-f]{6}$/i.test(c) && !/^0{6}$/.test(c) ? '#' + c.toLowerCase() : null
-    out.push(schema.marks.underline.create({ kind: W_U[uv] || null, color }))
+    out.push(schema.marks.underline.create({ kind: FROM_WORD[uv] || null, color }))
   }
   if (on('dstrike')) out.push(schema.marks.strike.create({ double: true }))
   else if (on('strike')) out.push(schema.marks.strike.create())

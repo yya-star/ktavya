@@ -47,7 +47,8 @@ export function fitSize(size, a, ratio, room) {
       (room.w - line) / (size.w * turned.wide),
       (room.h - line) / (size.h * turned.tall)
     )
-  const width = Math.max(MIN_WIDTH, Math.min(100, ((size.w * k + line) / room.w) * 100)),
+  // בתוך השורה אפשר גם תמונה קטנטנה, כמו סמל
+  const width = Math.max(a.wrap === 'inline' ? 0.5 : MIN_WIDTH, Math.min(100, ((size.w * k + line) / room.w) * 100)),
     stretch = ratio / own
   return {
     width: Math.round(width * 1000) / 1000,

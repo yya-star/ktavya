@@ -1,10 +1,12 @@
 // תפריטי לחיצה ימנית (בעורך, בעמוד ובביאור)
 import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { shownSystems } from '../doc/notetypes.js'
+import { isPicture } from '../doc/inlinepicture.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
-import { PASTE_MENU, commands, listAround, runCommand, shortcutMap } from '../commands.js'
+import { isCover } from '../commands/coverpage.js'
+import { PASTE_MENU, commands, listAround, listNow, runCommand, shortcutMap } from '../commands.js'
 import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
 import { openNoteById, findNote, canNest } from '../editor/notes.js'
@@ -73,7 +75,7 @@ const TABLE_MENU = [
 
 /** מה נלחץ בעורך, והבחירה שהפקודות יפעלו עליה: מה שהיה מסומן, או המקום שנלחץ */
 function aimAt(view, target, point) {
-  const image = target.closest('figure.img-ed')
+  const image = target.closest('.img-ed')
   const tab = docState.tab
   const initial = view.state
   const hit = point && view.posAtCoords({ left: point.x, top: point.y })
@@ -88,7 +90,7 @@ function aimAt(view, target, point) {
     if (image) {
       let pos
       initial.doc.descendants((n, p) => {
-        if (n.type.name === 'image' && view.nodeDOM(p) === image) pos = p
+        if (isPicture(n) && view.nodeDOM(p) === image) pos = p
       })
       if (pos == null) return false
       sel = NodeSelection.create(initial.doc, pos)
@@ -173,7 +175,8 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
     if (own) styles.push(styleManager)
     if (styles.length) base.push({ label: 'סגנונות', sub: styles })
   }
-  const list = !note && !docState.meta.leaflet && listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from)
+  const list =
+    !docState.meta.leaflet && (note ? listNow() : listAround(hit ? initial.doc.resolve(hit.pos) : selection.$from))
   if (spellOn() && hit && !inside && initial.doc.resolve(hit.pos).parent.isTextblock)
     base.push({ ...items('spell_suggest')[0], run: () => runCommand('spell_suggest'), key: 'Shift+לחיצה ימנית' }, '-')
   if (list) {
@@ -238,8 +241,11 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
             }
       )
     })
-  if (target.closest('section.titlepage'))
+  const titlePage = /** @type {HTMLElement | null} */ (target.closest('section.titlepage'))
+  if (titlePage) {
     base.push('-', ...items('title_gallery').map(it => it && { ...it, label: 'עיצוב דף השער…' }))
+    if (isCover(titlePage.dataset.look || 'plain')) base.push(...items('cover_remove'))
+  }
   if (!note && !table && !docState.meta.leaflet && editModeNow() === 'inline')
     submenu('תצוגת ביאורים', 'note_fold', 'note_open_all', 'note_close_all', 'note_fold_type')
   if (base.at(-1) !== '-') base.push('-')

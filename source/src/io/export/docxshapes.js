@@ -1,122 +1,92 @@
 // @ts-check
-// צורות של עיטור (ornaments/compose.js) כציור של Word: DrawingML וקטורי, שאפשר לשנות בו צבע וגודל גם ב־Word.
-// כל המידות במ״מ. לכל צבע ועובי קו – צורה אחת (custGeom) בגודל הציור כולו, וכולן בקבוצה אחת
-import { inks } from '../../ornaments/svg.js'
-import { EMU_PER_MM } from '../ooxml.js'
-import { X } from './xmlesc.js'
+// צורות, תיבות טקסט, כתב מעוצב ותרשימים של רושם כאובייקטים של Word בגוף המסמך (io/shapes/*), עם תמונה לתוכנות ישנות.
+// הטקסט שבתוך צורה הוא פסקאות של Word בתוך פסקה. כדי שהכותבים האחרים (מעקב, מקטעים, סימניות) לא יתבלבלו מהן,
+// בגוף נכתב סימן קצר, והאובייקט עצמו נכנס במקומו כשהגוף גמור.
+import { cleanObject } from '../../objects/model.js'
+import { chartXml, C_NS } from '../shapes/chart.js'
+import { chartWorkbook } from '../shapes/workbook.js'
+import { A_NS, isNative, scaleOf, shapeXml, WPS_NS } from '../shapes/write.js'
+import { R_NS } from '../ooxml.js'
 
-/** @typedef {{ shapes: import('../../ornaments/compose.js').Shape[], w: number, h: number, id: number, name: string,
- *   color?: string | null, light?: string | null }} Art */
-/** מיקום ביחס לקצה הדף, לשוליים של הטקסט, או לטור ולפסקה שבהם העוגן
- * @typedef {{ x: number, y: number, fromH?: 'page' | 'margin' | 'column', fromV?: 'page' | 'margin' | 'paragraph' }} At */
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const graphic = (uri, xml) =>
+  `<a:graphic xmlns:a="${A_NS}"><a:graphicData uri="${uri}">${xml}</a:graphicData></a:graphic>`
 
-/** תחילת השם של כל ציור שרושם מצייר בעצמו: בקריאה חזרה הוא לא נכנס לטקסט (io/docx/titles.js) */
-export const ART_NAME = 'עיטור רושם'
-
-const NS =
-  'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" ' +
-  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
-  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-// עיטור: קוראי מסך מדלגים עליו
-const DECORATIVE =
-  '<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}"><adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst>'
-const emu = mm => Math.round(mm * EMU_PER_MM)
-const UNIT = 100 // נקודות הנתיב: מאיות מ״מ
-const THIN = 0.09 // קו דק יותר נעלם בהדפסה
-
-const pt = (x, y) => `<a:pt x="${Math.round(x * UNIT)}" y="${Math.round(y * UNIT)}"/>`
-/** @param {import('../../ornaments/path.js').Seg[]} segs */
-const pathXml = segs =>
-  segs
-    .map(([cmd, a, b, c, d, e, f]) =>
-      cmd === 'M'
-        ? `<a:moveTo>${pt(a, b)}</a:moveTo>`
-        : cmd === 'L'
-          ? `<a:lnTo>${pt(a, b)}</a:lnTo>`
-          : cmd === 'C'
-            ? `<a:cubicBezTo>${pt(a, b)}${pt(c, d)}${pt(e, f)}</a:cubicBezTo>`
-            : '<a:close/>'
-    )
-    .join('')
-
-/** @param {Art} art */
-function groupXml({ shapes, w, h, id, color, light }) {
-  const ink = inks({ color, light }),
-    /** @type {Map<string, import('../../ornaments/compose.js').Shape & { paths: import('../../ornaments/path.js').Seg[][] }>} */
-    layers = new Map()
-  for (const s of shapes) {
-    const key = [s.fill, s.fill || Math.max(THIN, s.w).toFixed(3), s.tone, s.round, s.own].join('|'),
-      got = layers.get(key)
-    // כל צורה היא נתיב לעצמו: בנתיב אחד, מקום ששתי צורות חופפות בו היה נהפך לחור
-    if (got) got.paths.push(s.path)
-    else layers.set(key, { ...s, paths: [s.path] })
+/** @param {(font: string) => string} [fontOf] הגופן כפי שהוא נכתב לקובץ */
+export function drawnObjects(fontOf) {
+  /** @type {string[]} */
+  const slots = []
+  /** @type {{ xml: string, book: Uint8Array }[]} */
+  const charts = []
+  return {
+    /**
+     * @param {any} a מאפייני התמונה
+     * @param {{ cx: number, cy: number }} size המידות של הציור כולו, ב־EMU
+     * @returns {{ graphic: string, cx: number, cy: number, extent: string, spread: boolean, at: any, alone: boolean } | null}
+     * at – לקריאה חזרה (io/docx/shapes.js); alone – בלי תמונה לתוכנות ישנות
+     */
+    write(a, { cx, cy }) {
+      if (!isNative(a)) return null
+      const s = cleanObject(a.shape),
+        k = scaleOf(cx, s),
+        turn = { rot: a.rot || 0, flipH: !!a.flipH, flipV: !!a.flipV },
+        at = { k, cx, cy, width: a.width, ...(a.w ? { w: a.w } : {}), ...turn } // w – בתוך שורה או תא, במ״מ
+      if (s.kind === 'chart') {
+        const n = charts.push({ xml: chartXml(s, k, 'rId1'), book: chartWorkbook(s) }),
+          xml = `<c:chart xmlns:c="${C_NS}" xmlns:r="${R_NS}" r:id="rIdChart${n}"/>`
+        return { graphic: graphic(C_NS, xml), cx, cy, extent: '', spread: false, at, alone: true }
+      }
+      const made = shapeXml(s, at, fontOf),
+        { l, t, r, b } = made
+      return {
+        graphic: graphic(WPS_NS, made.xml),
+        cx: made.cx,
+        cy: made.cy,
+        extent: `<wp:effectExtent l="${l}" t="${t}" r="${r}" b="${b}"/>`,
+        spread: true,
+        at,
+        alone: false
+      }
+    },
+    /** @param {string} drawing w:drawing של האובייקט @param {string} picture התמונה שלו, או '' */
+    slot(drawing, picture) {
+      // Word מחפש את מרחב השמות שב־Requires במקום של mc:Choice, ולכן הוא מוצהר מחוץ לציור
+      slots.push(
+        picture
+          ? `<mc:AlternateContent xmlns:wps="${WPS_NS}"><mc:Choice Requires="wps">${drawing}</mc:Choice><mc:Fallback>${picture}</mc:Fallback></mc:AlternateContent>`
+          : drawing
+      )
+      return `<w:drawing w:slot="${slots.length - 1}"/>`
+    },
+    /** @param {string} xml */
+    fill: xml => xml.replace(/<w:drawing w:slot="(\d+)"\/>/g, (_, i) => slots[+i]),
+    any: () => slots.length > 0,
+    /** התרשימים בחבילה: הקבצים, הסוגים והקשרים שלהם */
+    parts() {
+      /** @type {Record<string, string | Uint8Array>} */
+      const files = {}
+      charts.forEach(({ xml, book }, i) => {
+        files[`word/charts/chart${i + 1}.xml`] = xml
+        files[`word/embeddings/Microsoft_Excel_Sheet${i + 1}.xlsx`] = book
+        files[`word/charts/_rels/chart${i + 1}.xml.rels`] =
+          `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/package" Target="../embeddings/Microsoft_Excel_Sheet${i + 1}.xlsx"/></Relationships>`
+      })
+      return {
+        files,
+        types:
+          (charts.length
+            ? '<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>'
+            : '') +
+          charts
+            .map(
+              (_, i) =>
+                `<Override PartName="/word/charts/chart${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`
+            )
+            .join(''),
+        rels: charts
+          .map((_, i) => `<Relationship Id="rIdChart${i + 1}" Type="${REL}/chart" Target="charts/chart${i + 1}.xml"/>`)
+          .join('')
+      }
+    }
   }
-  const size = `<a:off x="0" y="0"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/>`,
-    solid = tone => `<a:solidFill><a:srgbClr val="${ink[tone].slice(1).toUpperCase()}"/></a:solidFill>`
-  const one = (s, i) =>
-    `<wps:wsp><wps:cNvPr id="${id + i + 1}" name="${ART_NAME} ${id + i + 1}"/><wps:cNvSpPr/><wps:spPr><a:xfrm>${size}</a:xfrm>` +
-    `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst>` +
-    s.paths
-      .map(
-        path =>
-          `<a:path w="${Math.round(w * UNIT)}" h="${Math.round(h * UNIT)}"${s.fill ? '' : ' fill="none"'}>${pathXml(path)}</a:path>`
-      )
-      .join('') +
-    '</a:pathLst></a:custGeom>' +
-    (s.fill
-      ? solid(s.tone) + '<a:ln><a:noFill/></a:ln>'
-      : `<a:noFill/><a:ln w="${emu(Math.max(THIN, s.w))}" cap="${s.round ? 'rnd' : 'flat'}">${solid(s.tone)}${s.round ? '<a:round/>' : '<a:miter lim="800000"/>'}</a:ln>`) +
-    '</wps:spPr><wps:bodyPr/></wps:wsp>'
-  return (
-    '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"><wpg:wgp><wpg:cNvGrpSpPr/>' +
-    `<wpg:grpSpPr><a:xfrm>${size}<a:chOff x="0" y="0"/><a:chExt cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm></wpg:grpSpPr>` +
-    `${[...layers.values()].map(one).join('')}</wpg:wgp></a:graphicData></a:graphic>`
-  )
 }
-const run = drawing =>
-  `<w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent ${NS}><mc:Choice Requires="wpg"><w:drawing>${drawing}</w:drawing></mc:Choice><mc:Fallback/></mc:AlternateContent></w:r>`
-const about = ({ id, name }) => `<wp:docPr id="${id}" name="${X(`${ART_NAME} ${name}`)}">${DECORATIVE}</wp:docPr>`
-
-/** ציור מאחורי הטקסט, במקום קבוע בעמוד: ריצה לתוך פסקה בגוף או בכותרת. id – מספר שאחריו עוד 20 פנויים
- * @param {Art} art @param {At} at */
-export function artBehind(art, { x, y, fromH = 'page', fromV = 'page' }) {
-  if (!art.shapes.length) return ''
-  return run(
-    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${art.id}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">` +
-      `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="${fromH}"><wp:posOffset>${emu(x)}</wp:posOffset></wp:positionH>` +
-      `<wp:positionV relativeFrom="${fromV}"><wp:posOffset>${emu(y)}</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${emu(art.w)}" cy="${emu(art.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>${about(art)}<wp:cNvGraphicFramePr/>${groupXml(art)}</wp:anchor>`
-  )
-}
-/** מקום ריק לרוחב הטור, שהטקסט עומד מתחתיו. רווח שלפני פסקה נעלם כשהיא עולה לראש עמוד, והמקום הזה נשאר
- * @param {{ w: number, h: number, id: number, name: string }} box @param {number} y מראש הפסקה */
-export const artSpace = ({ w, h, id, name }, y) =>
-  run(
-    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">` +
-      `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset></wp:positionH>` +
-      `<wp:positionV relativeFrom="paragraph"><wp:posOffset>${emu(y)}</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/>${about({ id, name })}<wp:cNvGraphicFramePr/>` +
-      groupXml({
-        ...{ id, name, w, h },
-        shapes: [
-          {
-            path: [
-              ['M', 0, 0],
-              ['L', w, h]
-            ],
-            fill: true,
-            w: 0,
-            tone: 'main',
-            round: false
-          }
-        ]
-      }) +
-      '</wp:anchor>'
-  )
-/** ציור בתוך השורה (מפריד, אות פתיחה) @param {Art} art */
-export const artInline = art =>
-  art.shapes.length
-    ? run(
-        `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${emu(art.w)}" cy="${emu(art.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${about(art)}<wp:cNvGraphicFramePr/>${groupXml(art)}</wp:inline>`
-      )
-    : ''

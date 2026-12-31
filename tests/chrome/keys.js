@@ -111,7 +111,7 @@ const puppeteer = require('puppeteer-core')
     }
     for (const m of mods.reverse()) await p.keyboard.up(m)
   }
-  const skip = new Set(['close_tab', 'new'])
+  const skip = new Set(['close_tab', 'new', 'doc_next', 'doc_prev'])
   const res = {},
     bad = []
   for (const [k, id] of Object.entries(info.map)) {

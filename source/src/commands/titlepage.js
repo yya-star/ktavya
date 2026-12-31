@@ -12,7 +12,9 @@ import { NO_TITLE } from '../doc/titletext.js'
 import { cleanArt } from '../ornaments/titleart.js'
 import { newId } from '../util.js'
 import { DECOR_ICONS } from '../ui/decoricons.js'
+import { findCover, isCover, pageAround } from './coverpage.js'
 import { def } from './registry.js'
+import { canWrite, commit } from './transaction.js'
 
 /** @type {[string, string, string][]} */
 export const TITLE_LOOKS = [
@@ -117,49 +119,52 @@ const FIRST = { plain: 0, section: 0, blank: 0, dedication: 2, memorial: 2 }
 /** צעד ביטול לעצמו, גם כשמנסים כמה עיטורים מהר @param {import('prosemirror-state').Transaction} tr */
 const ownStep = tr => tr.setMeta('closeHistory$', true)
 
-/** דף השער שבו הסמן @returns {{ node: import('prosemirror-model').Node, pos: number } | null} */
-export function currentTitle() {
-  const $p = docState.view?.state.selection.$from
-  for (let d = $p?.depth || 0; d > 0; d--)
-    if ($p.node(d).type.name === 'title_page') return { node: $p.node(d), pos: $p.before(d) }
-  return null
+/** הדף שבו הסמן: שער, הקדשה או עמוד ריק */
+export const currentTitle = () => docState.view && pageAround(docState.view.state.selection.$from)
+/** השער של החיבור (coverpage.js) */
+export const bookCover = () => docState.view && findCover(docState.view.state.doc, docState.view.state.selection.$from)
+
+/** מקום לדף חדש: שער – בראש החיבור; דף אחר – אחרי הדף שבו הסמן, או לפני הפסקה שלו @param {string} look */
+function placeFor(look) {
+  const { $from } = docState.view.state.selection,
+    around = pageAround($from)
+  if (isCover(look)) return 0
+  return around ? around.pos + around.node.nodeSize : $from.depth === 0 ? $from.pos : $from.before(1)
 }
 
-/** מוסיף דף שער לפני הפסקה שבה הסמן, בצעד אחד
+/** מוסיף דף שער או דף מיוחד, בצעד אחד
  * @param {{ look?: string, art?: any, lines?: import('prosemirror-model').Node[], pick?: number, at?: number }} title
  * lines – פסקאות (titleLine); pick – השורה שתיבחר; at – מקום אחר בחיבור, בין שני בלוקים */
 export function insertTitle({ look = 'plain', art = null, lines = titleText(look), pick = FIRST[look] ?? 1, at }) {
-  const v = docState.view,
-    $p = v.state.selection.$from,
-    node = schema.nodes.title_page.create({ id: newId(), look, art: cleanArt(art) }, lines),
+  const v = docState.view
+  if (!canWrite(v)) return false
+  const node = schema.nodes.title_page.create({ id: newId(), look, art: cleanArt(art) }, lines),
     line = Math.min(pick, node.childCount - 1),
-    pos = at ?? ($p.depth === 0 ? $p.pos : $p.before(1)),
+    pos = at ?? placeFor(look),
     tr = ownStep(v.state.tr).insert(pos, node),
     start = pos + 2 + node.children.slice(0, line).reduce((sum, n) => sum + n.nodeSize, 0)
   tr.setSelection(TextSelection.create(tr.doc, start, start + node.child(line).content.size))
-  v.dispatch(tr.scrollIntoView())
-  v.focus()
-  return true
+  return commit(v, tr)
 }
 
-/** משנה את דף השער שבו הסמן, בצעד אחד ובלי לגעת בטקסט. כשהסמן לא בשער – false
- * @param {{ look?: string, art?: any }} attrs */
-export function changeTitle(attrs) {
-  const at = currentTitle(),
-    v = docState.view
-  if (!at) return false
-  v.dispatch(ownStep(v.state.tr).setNodeMarkup(at.pos, null, { ...at.node.attrs, ...attrs }))
-  v.focus()
-  return true
+/** משנה את הדף שבו הסמן (או דף אחר, page), בצעד אחד ובלי לגעת בטקסט. כשאין דף כזה – false
+ * @param {{ look?: string, art?: any }} attrs @param {import('./coverpage.js').Page | null} [page] */
+export function changeTitle(attrs, page = currentTitle()) {
+  const v = docState.view
+  if (!page || !canWrite(v)) return false
+  return commit(v, ownStep(v.state.tr).setNodeMarkup(page.pos, null, { ...page.node.attrs, ...attrs }))
 }
 /** מוסיף או משנה פרטים בעיטור של השער שבו הסמן. ערך null מסיר את הפרט, ו־setTitleArt(null) – את כל העיטור
  * @param {Partial<Record<keyof import('../ornaments/titleart.js').TitleArt, any>> | null} patch */
 export const setTitleArt = patch =>
   changeTitle({ art: patch && cleanArt({ ...cleanArt(currentTitle()?.node.attrs.art), ...patch }) })
 
-/** @param {string} look */
+/** דף מאותו סוג שכבר נמצא מקבל את הצורה החדשה, והטקסט שלו נשאר @param {string} look */
 function titlePage(look) {
-  if (!changeTitle({ look, art: null })) return insertTitle({ look })
+  if (!canWrite(docState.view)) return false
+  const around = currentTitle(),
+    page = isCover(look) ? bookCover() : around && !isCover(around.node.attrs.look) ? around : null
+  if (!changeTitle({ look, art: null }, page)) return insertTitle({ look })
   services.toast('צורת השער: ' + TITLE_LOOKS.find(x => x[0] === look)?.[1])
   return true
 }
@@ -177,5 +182,7 @@ def('title_page', 'דף שער', 'הוספה', () => titlePage('plain'), { icon:
 for (const [k, n, ic] of TITLE_LOOKS)
   def('title_page_' + k, n, 'הוספה', () => titlePage(k), {
     icon: ic,
-    desc: 'מוסיף דף שער בצורה זו. כשהסמן בתוך דף שער קיים – מחליף את צורתו בלי לגעת בטקסט'
+    desc: isCover(k)
+      ? 'מוסיף דף שער בראש החיבור. אם כבר יש שער – מחליף את צורתו בלי לגעת בטקסט'
+      : 'מוסיף דף כזה לפני הפסקה שבסמן. כשהסמן בתוך דף מיוחד אחר – מחליף את צורתו'
   })

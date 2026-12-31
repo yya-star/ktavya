@@ -5,7 +5,7 @@ import { parseEdges } from '../../doc/paraborders.js'
 import { schema } from '../../doc/schema.js'
 import { cleanArt } from '../../ornaments/titleart.js'
 import { newId } from '../../util.js'
-import { ART_NAME } from '../export/docxshapes.js'
+import { ART_NAME } from '../export/docxart.js'
 import { SPACER_MARK, TITLE_MARK } from '../export/docxtitle.js'
 import { attr, word } from './parts.js'
 

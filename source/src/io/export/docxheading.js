@@ -13,7 +13,7 @@ import { readPath } from '../../ornaments/path.js'
 import { flexShapes } from '../../ornaments/flex.js'
 import { inks } from '../../ornaments/svg.js'
 import { frameXml } from './docxframe.js'
-import { artBehind, artSpace } from './docxshapes.js'
+import { artBehind, artSpace } from './docxart.js'
 
 const MM = 25.4 / 72 // מ״מ בנקודה
 const SLACK = 1.03 // הטקסט ב־Word יכול לצאת רחב במעט מהמדידה כאן

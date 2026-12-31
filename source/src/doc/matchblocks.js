@@ -1,14 +1,15 @@
 // @ts-check
 // התאמת קטעים בין שני מסמכים שאין להם מזהים משותפים (קובץ Word, או חיבור שנכתב מחדש): קודם קטעים זהים, ובמה שנשאר
-// ביניהם – לפי המילים המשותפות, בלי לשנות את הסדר. לדוח ההשוואה (io/archive.js).
+// ביניהם – לפי המילים המשותפות, בלי לשנות את הסדר. לדוח ההשוואה (io/archive.js) ולהשוואה במסמך (editor/compare).
 
-/** @typedef {{ text: string, note: boolean }} Unit */
+/** kind – רק קטעים מאותו סוג מתאימים זה לזה @typedef {{ text: string, note?: boolean, kind?: string }} Unit */
 
 const LIKE = 0.5 // חלק המילים המשותפות שממנו שני קטעים הם אותו קטע שנערך
 const LIMIT = 60000 // כמה זוגות נבדקים בין שני קטעים זהים; מעבר לזה – רק בסביבה הקרובה
 const NEAR = 6
 
-const words = text => text.match(/[\p{L}\p{N}]+/gu) || []
+const kindOf = unit => unit.kind ?? (unit.note ? 'n' : 'b')
+const words = text => text.replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || []
 /** @param {Set<string>} a @param {Set<string>} b */
 function likeness(a, b) {
   if (!a.size || !b.size) return 0
@@ -17,13 +18,16 @@ function likeness(a, b) {
   return (2 * same) / (a.size + b.size)
 }
 
-/** קטעים זהים שמופיעים פעם אחת בכל צד, בסדר עולה בשני הצדדים @returns {[number, number][]} */
-function anchors(a, b) {
+/** החלק של המילים המשותפות, מ־0 עד 1 @param {string} a @param {string} b */
+export const similarity = (a, b) => likeness(new Set(words(a)), new Set(words(b)))
+
+/** איברים שמופיעים פעם אחת בכל צד, בסדר עולה בשני הצדדים. null – איבר שלא נחשב
+ * @param {(string | null)[]} a @param {(string | null)[]} b @returns {[number, number][]} */
+export function uniquePairs(a, b) {
   const seen = list => {
     const at = new Map()
-    list.forEach((u, i) => {
-      const key = (u.note ? 'n' : 'b') + u.text
-      if (u.text.trim()) at.set(key, at.has(key) ? -1 : i)
+    list.forEach((key, i) => {
+      if (key != null) at.set(key, at.has(key) ? -1 : i)
     })
     return at
   }
@@ -45,8 +49,8 @@ function anchors(a, b) {
     tails[lo] = k
   })
   const out = []
-  for (let k = tails.at(-1) ?? -1; k >= 0; k = back[k]) out.unshift(pairs[k])
-  return /** @type {[number, number][]} */ (out)
+  for (let k = tails.at(-1) ?? -1; k >= 0; k = back[k]) out.push(pairs[k])
+  return /** @type {[number, number][]} */ (out.reverse())
 }
 
 /** @param {Unit[]} a @param {Unit[]} b @returns {[number, number][]} זוגות של מקומות, בסדר עולה */
@@ -54,7 +58,7 @@ export function matchBlocks(a, b) {
   const sets = list => list.map(u => new Set(words(u.text)))
   const A = sets(a),
     B = sets(b)
-  const like = (i, j) => (a[i].note !== b[j].note ? 0 : a[i].text === b[j].text ? 1 : likeness(A[i], B[j]))
+  const like = (i, j) => (kindOf(a[i]) !== kindOf(b[j]) ? 0 : a[i].text === b[j].text ? 1 : likeness(A[i], B[j]))
   const out = []
   /** בין שני קטעים זהים: ההתאמה שבה סכום הדמיון הגדול ביותר */
   const between = (a0, a1, b0, b1) => {
@@ -81,9 +85,10 @@ export function matchBlocks(a, b) {
       else j++
     }
   }
+  const keys = list => list.map(u => (u.text.trim() ? kindOf(u) + '\n' + u.text : null))
   let i = 0,
     j = 0
-  for (const [x, y] of [...anchors(a, b), [a.length, b.length]]) {
+  for (const [x, y] of [...uniquePairs(keys(a), keys(b)), [a.length, b.length]]) {
     between(i, x, j, y)
     if (x < a.length) out.push([x, y])
     i = x + 1

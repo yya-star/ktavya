@@ -6,6 +6,7 @@ import { newId } from '../../util.js'
 import { STEP, bulletLevel, cleanLevels, fromWord, kindOf, sameFormat, shiftLevel } from '../../doc/listformat.js'
 import { bulletChar } from '../../word/bulletchars.js'
 import { attr, child, word } from './parts.js'
+import { flatReader } from './flatitems.js'
 
 /** @typedef {import('../../doc/listformat.js').ListLevel} ListLevel */
 /** @typedef {{ abs: string, levels: Map<number, ListLevel>, starts: Map<number, number>, multi: boolean }} NumDef */
@@ -203,5 +204,12 @@ export function listReader(numbering, counts) {
     }
     return lists
   }
-  return { numDefs, numInfo, groupLists }
+  return {
+    numDefs,
+    numInfo,
+    groupLists,
+    // בגוף ובהערות Word סופר לחוד
+    cellItems: flatReader(numDefs, plain),
+    noteItems: flatReader(numDefs, plain)
+  }
 }

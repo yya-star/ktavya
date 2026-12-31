@@ -29,6 +29,15 @@ export function trackRuns(node, xml) {
   return xml.replace(RUNS, runs => around('ins', changeOf(node, 'ins'), around('del', changeOf(node, 'del'), runs)))
 }
 
+/** השינוי של מעבר שורה בהערה שכל שורה שלה היא פסקה, על סוף הפסקה (docxnotelist.js) @param {any} node */
+export const lineSigns = node =>
+  KINDS.map(kind => (changeOf(node, kind) ? `<w:${kind} ${attrs(changeOf(node, kind))}/>` : '')).join('')
+/** המספר האוטומטי שנכתב בתחילת כותרת: נוסף או נמחק איתה, כשכולה נוספה או נמחקה @param {any} node @param {string} runs */
+export function trackNumber(node, runs) {
+  const stamp = kind => (node.children.every(child => changeOf(child, kind)) ? blockChange(node, kind) : null)
+  return around('ins', stamp('ins'), around('del', stamp('del'), runs))
+}
+
 const signs = node =>
   KINDS.map(kind => (blockChange(node, kind) ? `<w:${kind} ${attrs(blockChange(node, kind))}/>` : '')).join('')
 

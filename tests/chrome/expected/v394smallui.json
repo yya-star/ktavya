@@ -1,0 +1,128 @@
+{
+ "penOn": [
+  true,
+  "true"
+ ],
+ "painted": [
+  "ראשונה #ffe94d",
+  "שנייה #ffe94d"
+ ],
+ "collapsed": true,
+ "oneStep": [
+  "ראשונה #ffe94d"
+ ],
+ "afterEsc": [
+  1,
+  false
+ ],
+ "direct": [
+  2,
+  false
+ ],
+ "secondPress": false,
+ "erased": [
+  0,
+  true
+ ],
+ "painterInstead": [
+  0,
+  false
+ ],
+ "escInNote": [
+  true,
+  false
+ ],
+ "coverFromNote": [
+  false,
+  "title_page"
+ ],
+ "added": [
+  "30:start:none:x",
+  "30:start:none:x;100:end:dot:x",
+  null
+ ],
+ "kind": true,
+ "addedCenter": [
+  "30:start:none:x;60:center:none:x",
+  "30:start:none:x;60:center:none:x;100:end:dot:x",
+  null
+ ],
+ "shown": [
+  [
+   30,
+   "start"
+  ],
+  [
+   60,
+   "center"
+  ]
+ ],
+ "moveTip": "4 ס״מ",
+ "moved": [
+  "40:start:none:x;60:center:none:x",
+  "40:start:none:x;60:center:none:x;100:end:dot:x",
+  null
+ ],
+ "removeTip": "הסרת הטאב",
+ "removed": [
+  "60:center:none:x",
+  "60:center:none:x;100:end:dot:x",
+  null
+ ],
+ "undone": [
+  "40:start:none:x;60:center:none:x",
+  "40:start:none:x;60:center:none:x;100:end:dot:x",
+  null
+ ],
+ "dialog": [
+  "טאבים",
+  "60"
+ ],
+ "ltr": "40:end:none:x",
+ "duplicate": [
+  [
+   "ב",
+   "א"
+  ],
+  "כבר יש סימנייה בשם ״א״. בחרו שם אחר."
+ ],
+ "byPlace": [
+  "ב",
+  "א"
+ ],
+ "byName": [
+  "א",
+  "ב"
+ ],
+ "renameTaken": [
+  "ב",
+  "א"
+ ],
+ "renamed": [
+  "ב",
+  "גמר"
+ ],
+ "renameUndo": [
+  "ב",
+  "א"
+ ],
+ "single": false,
+ "tabs": [
+  3,
+  2
+ ],
+ "next": 0,
+ "next2": 1,
+ "prev": 0,
+ "leaflet": [
+  true,
+  [
+   false,
+   false,
+   false,
+   false
+  ],
+  true,
+  false
+ ]
+}

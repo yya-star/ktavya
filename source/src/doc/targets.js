@@ -7,6 +7,8 @@ import { listCaptions } from './captions.js'
 import { tocLevel } from './outlinelevel.js'
 import { resolveLists } from './listlabels.js'
 import { plainText } from './plaintext.js'
+import { docFieldText } from './docfields.js'
+import { isDocField } from './fieldids.js'
 
 const short = (t, n = 60) => {
   t = (t || '').replace(/\s+/g, ' ').trim()
@@ -121,10 +123,17 @@ export function xrefUpdates(doc, meta) {
   if (!refs.length) return []
   /** @type {Map<string, Target>} */
   const byId = new Map()
-  for (const t of listTargets(doc, meta)) if (!byId.has(t.id) || t.kind !== 'bookmark') byId.set(t.id, t)
+  if (refs.some(({ n }) => !isDocField(n.attrs.to)))
+    for (const t of listTargets(doc, meta)) if (!byId.has(t.id) || t.kind !== 'bookmark') byId.set(t.id, t)
   return refs
     .filter(({ n }) => n.attrs.show !== 'page' || n.attrs.rel || n.attrs.cache)
-    .map(({ n, pos }) => ({ pos, old: n.attrs.cache, attrs: { cache: xrefText(n.attrs, byId.get(n.attrs.to), pos) } }))
+    .map(({ n: { attrs }, pos }) => ({
+      pos,
+      old: attrs.cache,
+      attrs: {
+        cache: isDocField(attrs.to) ? docFieldText(attrs.to, meta) : xrefText(attrs, byId.get(attrs.to), pos)
+      }
+    }))
     .filter(u => u.old !== u.attrs.cache)
     .map(({ pos, attrs }) => ({ pos, attrs }))
 }

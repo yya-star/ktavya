@@ -24,7 +24,7 @@ import {
 } from '../../ornaments/dividerart.js'
 import { movePath } from '../../ornaments/path.js'
 import { twips } from '../ooxml.js'
-import { ART_NAME, artBehind, artInline } from './docxshapes.js'
+import { ART_NAME, artBehind, artInline } from './docxart.js'
 
 export const DIVIDER_MARK = '_ktdv' // ואחריו מספר המפריד
 /** השם של ציור של מפריד: גם פסקה שהועתקה ב־Word, בלי הסימנייה, חוזרת להיות מפריד */

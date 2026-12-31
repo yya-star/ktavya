@@ -62,6 +62,17 @@
   null,
   true
  ],
+ "second": {
+  "mode": "new",
+  "covers": 0,
+  "change": 2,
+  "kinds": [
+   "frame,",
+   null,
+   "dedication,gate-arch",
+   null
+  ]
+ },
  "gaps": [
   false,
   false,
@@ -79,6 +90,7 @@
  "oldRibbon": [
   "title_gallery:big",
   "title_page_blank:lbl",
-  "page_break:lbl"
+  "page_break:lbl",
+  "cover_remove:lbl"
  ]
 }

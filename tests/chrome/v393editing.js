@@ -264,6 +264,54 @@ v.dispatch(
   out.atEnd = [v.state.selection.toJSON().type, errors, toast()]
 }
 
+// ----- רשימות: Enter על רשימה שלמה שאחריה מפריד, ומחיקה במעקב של פריט שרשימה בתוכו -----
+const key = name => {
+  const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })
+  return v.someProp('handleKeyDown', f => f(v, event))
+}
+const outline = node => (node.isText ? node.text : node.type.name + '(' + node.children.map(outline).join() + ')')
+const divider = () => n.divider.create({ kind: 'line' })
+setDoc(divider(), n.bullet_list.create(null, [li('ראשון'), li('אחרון')]), divider())
+select('ראשון', 'אחרון')
+key('Enter')
+out.lists = { enter: outline(v.state.doc) }
+
+app.meta.settings.track = true
+app.metaChanged()
+const mine = { ins: { author: app.prefs.authorName || '', date: '2026-03-01T10:00:00Z' } }
+const inner = n.ordered_list.create(null, [li('פנימי')])
+v.dispatch(
+  v.state.tr
+    .replaceWith(0, v.state.doc.content.size, [
+      p('לפני'),
+      n.bullet_list.create(null, [n.list_item.create(null, [n.paragraph.create({ tc: mine }), inner])]),
+      p('אחרי')
+    ])
+    .setMeta('trackSettled', true)
+)
+select('לפני', 'אחרי')
+key('Backspace') || v.dispatch(v.state.tr.deleteSelection())
+v.state.doc.check()
+out.lists.tracked = outline(v.state.doc)
+{
+  const { services } = await import('ky/src/ctx/services.js')
+  const { logError } = services,
+    errors = []
+  services.logError = e => errors.push(e.message)
+  v.dispatch(
+    v.state.tr
+      .replaceWith(0, v.state.doc.content.size, [n.heading.create({ level: 1 }, S.text('כותרת')), divider()])
+      .setMeta('trackSettled', true)
+  )
+  v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, 1)))
+  v.pasteHTML('<p>פסקה</p><ul><li>פריט</li></ul>')
+  v.state.doc.check()
+  out.lists.pasted = [outline(v.state.doc), errors]
+  services.logError = logError
+}
+delete app.meta.settings.track
+app.metaChanged()
+
 // ----- מסמך סופי: הודעה מיד, בלי לפתוח חלון שאי אפשר לאשר -----
 setDoc(p('מסמך שהסתיים'))
 setFinal(true)

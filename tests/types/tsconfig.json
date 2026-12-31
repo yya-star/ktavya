@@ -100,7 +100,7 @@
     "../../source/src/editor/titleview.js",
     "../../source/src/io/docx/titles.js",
     "../../source/src/io/export/docxborderart.js",
-    "../../source/src/io/export/docxshapes.js",
+    "../../source/src/io/export/docxart.js",
     "../../source/src/io/export/docxtitle.js",
     "../../source/src/layout/decor/title.js",
     "../../source/src/ornaments/compose.js",

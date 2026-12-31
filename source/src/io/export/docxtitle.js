@@ -5,7 +5,7 @@
 import { formatEdges, parseEdges } from '../../doc/paraborders.js'
 import { titlePlan } from '../../ornaments/titleart.js'
 import { twips } from '../ooxml.js'
-import { artBehind } from './docxshapes.js'
+import { artBehind } from './docxart.js'
 
 export const TITLE_MARK = '_kttp' // ואחריו מספר השער: בפסקה שבה העוגן של הציור
 export const SPACER_MARK = '_ktspc' // שורה ריקה שנוספה בייצוא

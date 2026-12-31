@@ -96,12 +96,12 @@ export function settleHere(accept) {
   showChange(rest.find(c => c.to > one.from) || rest[0])
 }
 
-/** @param {boolean} accept */
-export function settleAll(accept) {
-  const count = list().length
+/** @param {boolean} accept @param {string} [author] רק השינויים שלו */
+export function settleAll(accept, author) {
+  const count = list().filter(change => author == null || change.author === author).length
   if (!count) return nothing()
   if (docState.activeInner) closeNote(docState.activeInner)
-  commit(applyAll(docState.view.state.tr, accept))
+  commit(applyAll(docState.view.state.tr, accept, author))
   const what = accept ? ['התקבל שינוי אחד', 'התקבלו '] : ['נדחה שינוי אחד', 'נדחו ']
   services.toast((count === 1 ? what[0] : what[1] + count.toLocaleString('he-IL') + ' שינויים') + '. Ctrl+Z מבטל')
 }

@@ -4,10 +4,12 @@ import { NodeSelection } from 'prosemirror-state'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
 import { newId } from '../util.js'
-import { isNumbered } from '../doc/captions.js'
+import { services } from '../ctx/services.js'
 import { ImageFigure } from './figure.js'
 import { turn, turnedBox } from './picturefx.js'
+import { changePicture, insertInline, isEditablePicture, lineShare, pictureAttrs } from './pictureplace.js'
 
+const inCell = $p => Array.from({ length: $p.depth }, (_, i) => $p.node(i + 1).type.spec.tableRole).includes('row')
 const HANDLES = ['ne', 'nw', 'se', 'sw', 'e', 'w']
 
 export class ImageView {
@@ -81,7 +83,8 @@ export class ImageView {
     const { node, view } = this
     if (!node.attrs.shape) return ImageView.setAttrs(view, this.getPos(), { width })
     const { resizeObject } = await import('../objects/node.js')
-    const drawn = await resizeObject({ ...node.attrs, width }, docState.meta)
+    const attrs = pictureAttrs(view.state.doc, this.getPos(), docState.meta),
+      drawn = await resizeObject({ ...attrs, width }, docState.meta)
     if (this.node === node && view.state.doc.nodeAt(this.getPos()) === node)
       ImageView.setAttrs(view, this.getPos(), { ...drawn, width })
   }
@@ -122,18 +125,7 @@ export class ImageView {
       bar.append(b)
       return b
     }
-    btn('⇥', 'לימין', a.align === 'right', () => set({ align: 'right' }))
-    btn('↔', 'במרכז', a.align === 'center', () => set({ align: 'center' }))
-    btn('⇤', 'לשמאל', a.align === 'left', () => set({ align: 'left' }))
-    btn('עטיפה', 'עטיפת טקסט סביב התמונה (הפסקה שאחריה זורמת לצידה)', a.wrap === 'around', () =>
-      set({
-        wrap: a.wrap === 'around' ? 'none' : 'around',
-        align: a.wrap !== 'around' && a.align === 'center' ? 'right' : a.align
-      })
-    )
-    btn('עיגון', 'עם הפסקה, בראש העמוד או בתחתית העמוד', a.anchor !== 'para', () =>
-      set({ anchor: { para: 'top', top: 'bottom', bottom: 'para' }[a.anchor] || 'para' })
-    )
+    this.placeButtons(btn, set)
     const open = part => () => import('../ui/imagedlg.js').then(m => m.ImageDialog.open(this.view, this.getPos(), part))
     if (a.shape) btn('עריכה', 'עריכת הצורה, הטקסט או הנתונים (לחיצה כפולה)', false, () => this.edit())
     else btn('חיתוך', 'חיתוך התמונה', ImageFigure.hasCrop(a), open('crop'))
@@ -147,6 +139,23 @@ export class ImageView {
       this.view.focus()
     })
     return bar
+  }
+  // יישור, עטיפה ועיגון (בתמונה שבתוך השורה – inlineimageview.js)
+  placeButtons(btn, set) {
+    const a = this.node.attrs
+    btn('⇥', 'לימין', a.align === 'right', () => set({ align: 'right' }))
+    btn('↔', 'במרכז', a.align === 'center', () => set({ align: 'center' }))
+    btn('⇤', 'לשמאל', a.align === 'left', () => set({ align: 'left' }))
+    btn('עטיפה', 'עטיפת טקסט סביב התמונה (הפסקה שאחריה זורמת לצידה)', a.wrap === 'around', () =>
+      set({
+        wrap: a.wrap === 'around' ? 'none' : 'around',
+        align: a.wrap !== 'around' && a.align === 'center' ? 'right' : a.align
+      })
+    )
+    btn('בשורה', 'התמונה נכנסת לתוך הטקסט, כמו אות', false, () => set({ wrap: 'inline' }))
+    btn('עיגון', 'עם הפסקה, בראש העמוד או בתחתית העמוד', a.anchor !== 'para', () =>
+      set({ anchor: { para: 'top', top: 'bottom', bottom: 'para' }[a.anchor] || 'para' })
+    )
   }
   // לחיצה כפולה: תמונה – המאפיינים שלה; צורה, תיבת טקסט ותרשים – העורך שלהם
   edit() {
@@ -169,27 +178,32 @@ export class ImageView {
 
   // ---- פעולות על תמונה ----
   static setAttrs(view, pos, attrs) {
-    const node = view.state.doc.nodeAt(pos)
-    if (!node || node.type !== schema.nodes.image) return false
-    const next = { ...node.attrs, ...attrs }
-    if (next.cap && !isNumbered(next)) next.cap = null // המספר נמחק מהכיתוב, והוא טקסט חופשי
-    const tr = view.state.tr.setNodeMarkup(pos, null, next)
-    tr.setMeta('closeHistory$', true) // כל פעולה על תמונה היא ביטול אחד, גם כשהן צמודות
-    tr.setSelection(NodeSelection.create(tr.doc, pos))
-    view.dispatch(tr)
+    if (!isEditablePicture(view.state.doc.nodeAt(pos))) return false
+    const { meta } = docState,
+      was = pictureAttrs(view.state.doc, pos, meta)
+    // תמונה בתוך שורה גדלה עד רוחב השורה או התא
+    if (was.wrap === 'inline' && attrs.width > was.width)
+      attrs = { ...attrs, width: Math.max(was.width, Math.min(attrs.width, lineShare(view, pos, was, meta))) }
+    const tr = changePicture(view.state, pos, attrs, meta)
+    if (!tr) {
+      services.toast('בתא של טבלה ובדף שער התמונה עומדת תמיד בשורה עם הטקסט.')
+      return false
+    }
+    view.dispatch(tr.setMeta('closeHistory$', true)) // כל פעולה על תמונה היא ביטול אחד, גם כשהן צמודות
     view.focus()
     return true
   }
-  // התמונה המסומנת (או זו שהסמן ממש לידה)
+  // התמונה המסומנת (או זו שהסמן ממש לידה), ומאפייניה כמו של תמונה בשורה משלה (pictureplace.js)
   static selected(view = docState.view) {
     const s = view.state.selection
-    if (s instanceof NodeSelection && s.node.type === schema.nodes.image) return { pos: s.from, node: s.node }
+    const found = (pos, node) => ({ pos, node, attrs: pictureAttrs(view.state.doc, pos, docState.meta) })
+    if (s instanceof NodeSelection && isEditablePicture(s.node)) return found(s.from, s.node)
     const $f = s.$from
     for (const [n, p] of [
       [$f.nodeBefore, $f.pos - ($f.nodeBefore?.nodeSize || 0)],
       [$f.nodeAfter, $f.pos]
     ])
-      if (n && n.type === schema.nodes.image) return { pos: p, node: n }
+      if (isEditablePicture(n)) return found(p, n)
     return null
   }
   static async caption(view, pos) {
@@ -213,9 +227,15 @@ export class ImageView {
     ImageView.insertNodes(view, nodes, at)
     return true
   }
-  static insertNodes(view, nodes, at = null) {
+  // inline – במקום הסמן, בתוך הטקסט; כך תמיד בתוך תא של טבלה
+  static insertNodes(view, nodes, at = null, inline = false) {
     const { state } = view
     const $p = at != null ? state.doc.resolve(at) : state.selection.$to
+    if (inline || inCell($p)) {
+      view.dispatch(insertInline(view, nodes, $p.pos, docState.meta).scrollIntoView())
+      view.focus()
+      return
+    }
     // מיקום בין בלוקים בראש החיבור (אחרי הבלוק הנוכחי, או לפניו אם הסמן בתחילתו)
     let pos
     if ($p.depth === 0) pos = $p.pos

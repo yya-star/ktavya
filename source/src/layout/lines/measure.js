@@ -4,7 +4,7 @@ import { lengthInDoc } from '../../doc/spacing.js'
 import { textLines } from '../decor/linecount.js'
 import { make } from './content.js'
 import { Style } from './widths.js'
-import { notSupported } from './support.js'
+import { notSupported, OBJECTS } from './support.js'
 import { wrapped, readRows, hasLabel, labelLook, labelIndent } from './blocks.js'
 import { fitTabs } from '../tabfit.js'
 import { shapedLines, figureBox, capBox } from './shape.js'
@@ -21,7 +21,18 @@ const EVEN_LINE = 0.5, // ועוד מחיר קבוע לשורה, כדי שפסק
   EVEN_JOINED = 4, // שבירה בלי רווח, אחרי מקף: כמו שורה שהרווחים בה גדלו פי שלושה
   // שורה בלי רווחים שאינה האחרונה (מילה אחת, או מילים שמחוברות במקף) לא יכולה להתיישר: רק כשאין שבירה אחרת
   EVEN_LONE = 1e6
-const INLINE_ATOMS = ['nmark', 'nhid', 'xref', 'capno', 'cite', 'ixe', 'inl-note', 'pw-nested-text', 'word-object']
+const INLINE_ATOMS = [
+  'nmark',
+  'nhid',
+  'xref',
+  'capno',
+  'fl-mark',
+  'cite',
+  'ixe',
+  'inl-note',
+  'pw-nested-text',
+  'word-object'
+]
 const SPACE = /[ \t\n\r]/
 /** מקף אופציונלי: לא נראה באמצע השורה, ובסופה מצויר מקף. הרוחב של המקף הזה הוא hyphen של הקטע */
 export const SOFT_HYPHEN = '\u00ad'
@@ -182,7 +193,7 @@ export class Measure {
           }
           // תמונה, תיבה או טאב שכבר נמדד בתוך השורה: תו אחד, ברוחב שלו
           const tab = n.classList.contains('tabch')
-          if (!atom && (tab || n.classList.contains('word-object'))) {
+          if (!atom && (tab || n.matches(OBJECTS))) {
             const style = this.styleOf(b, parent, key + '#' + this.styles.size)
             style.obj = n
             runs.push({ n, start: text.length, len: 1, style, pos, atom: true })

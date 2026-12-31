@@ -19,11 +19,12 @@ for (const k of ['plain', 'frame', 'gate', 'full']) {
   runCommand('title_page_' + k)
   await wait(50)
 }
-const looks = []
-v.state.doc.forEach(n => {
-  if (n.type.name === 'title_page') looks.push(n.attrs.look)
-})
-out.inserted = looks
+const shown = () => v.state.doc.children.filter(n => n.type.name === 'title_page').map(n => n.attrs.look)
+out.one = shown() // שער אחד לחיבור: כל צורה מחליפה את הקודמת
+// חיבור מגרסה קודמת, שיש בו כמה שערים
+const T = look => schema.nodes.title_page.create({ id: newId(), look }, [P('שער'), P('ישן')])
+v.dispatch(v.state.tr.insert(0, ['plain', 'frame', 'gate'].map(T)))
+out.inserted = shown()
 // החלפת צורה: הסמן בתוך השער הראשון
 let first = null
 v.state.doc.forEach((n, p) => {

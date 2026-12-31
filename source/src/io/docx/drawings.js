@@ -6,9 +6,12 @@ import { newId } from '../../util.js'
 import { boxLayers } from '../../word/wordobjects.js'
 import { closest } from '../../word/tableobject.js'
 import { EMU_PER_MM } from '../ooxml.js'
+import { INLINE_NAME } from '../export/docximages.js'
+import { inlinePictureAttrs } from '../../doc/inlinepicture.js'
+import { PT_MM } from '../../doc/picturesize.js'
 import { attr, child, imageSizes, word } from './parts.js'
 import { alignOf } from '../../word/wordimport.js'
-import { pictureLook } from './pictureprops.js'
+import { pictureLook, readCrop } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
 import { cleanCap, isNumbered } from '../../doc/captions.js'
 
@@ -21,12 +24,8 @@ export function wordObjectInline(node, c) {
   const pic = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
   const rns = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
   const src = pic && images.get(pic.getAttributeNS(rns, 'embed') || pic.getAttributeNS(rns, 'id'))
-  let owner = node.parentNode
-  while (owner && !word(owner, 'p')) owner = owner.parentNode
-  const mixed =
-    owner && [...owner.getElementsByTagNameNS('*', 't')].some(t => !node.contains(t) && t.textContent.trim())
   // תא בטבלה מכיל רק פסקאות, ולכן תמונה בתוכו נשארת אובייקט בשורה
-  if (box || (src && (mixed || closest(node, 'tc')))) {
+  if (box || (src && (aroundText(node) || closest(node, 'tc')))) {
     const key = newId('obj'),
       extent = node.getElementsByTagNameNS('*', 'extent')[0]
     const paras = box
@@ -58,8 +57,15 @@ export function wordObjectInline(node, c) {
   return null
 }
 
+const drawingName = node => node.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('name') || ''
+/** האם יש טקסט באותה פסקה, מלבד מה שבתוך הציור עצמו @param {Element} node */
+function aroundText(node) {
+  const p = closest(node, 'p')
+  return !!p && [...p.getElementsByTagNameNS('*', 't')].some(t => !node.contains(t) && t.textContent.trim())
+}
+
 /** היישור שנקבע בפסקה של תמונה בשורה @param {Element} node */
-function lineAlign(node) {
+export function lineAlign(node) {
   const props = child(closest(node, 'p'), 'pPr'),
     jc = attr(child(props, 'jc'), 'val'),
     bidi = child(props, 'bidi'),
@@ -69,8 +75,14 @@ function lineAlign(node) {
 
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, textW, roomAt, objects, caps, own, inline, line, text } = c
+  const { images, counts, warnings, textW, roomAt, objects, shapes, caps, own, inline, line, text } = c
 
+  const drawn = shapes?.get(node)
+  if (drawn && !inNote) {
+    counts.images = (counts.images || 0) + 1
+    if (drawn.w) return [schema.nodes.inline_image.create(inlinePictureAttrs({ ...drawn.attrs, w: drawn.w }))]
+    return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), ...drawn.attrs }), ahead: drawn.ahead }]
+  }
   const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
   const rid =
     blip &&
@@ -83,19 +95,12 @@ export function drawingInline(node, marks, inNote, c) {
     counts.images = (counts.images || 0) + 1
     // חיתוך, עטיפה, עיגון לראש/תחתית העמוד, כיתוב, ומראה התמונה (pictureprops.js)
     const anchor = node.getElementsByTagNameNS('*', 'anchor')[0]
+    // בתא אין מקום לתמונה בשורה משלה, ובתוך משפט היא נשארת במקומה
+    const inside =
+      !!closest(node, 'tc') || (!anchor && (aroundText(node) || drawingName(node).startsWith(INLINE_NAME + ' ')))
     /** @type {Record<string, any>} */
     const a = { id: newId(), src, width, ...(anchor ? {} : lineAlign(node)) }
-    const rect = node.getElementsByTagNameNS('*', 'srcRect')[0]
-    if (rect)
-      for (const [k, n] of [
-        ['cropL', 'l'],
-        ['cropT', 't'],
-        ['cropR', 'r'],
-        ['cropB', 'b']
-      ]) {
-        const v = +(rect.getAttribute(n) || 0) / 1000
-        if (v > 0 && v < 90) a[k] = Math.round(v * 10) / 10
-      }
+    Object.assign(a, readCrop(node))
     if (anchor) {
       const vAl = anchor
         .getElementsByTagNameNS('*', 'positionV')[0]
@@ -137,6 +142,14 @@ export function drawingInline(node, marks, inNote, c) {
         Object.assign(a, object)
         if (a.alt === describe({ shape: object.shape })) delete a.alt
       }
+    }
+    if (inside) {
+      const line = a.line ? a.lineW * PT_MM : 0
+      return [
+        schema.nodes.inline_image.create(
+          inlinePictureAttrs({ ...a, w: cx ? Math.round((cx / EMU_PER_MM + line) * 1000) / 1000 : 40 })
+        )
+      ]
     }
     return [{ split: 'image', node: schema.nodes.image.create(a) }]
   }

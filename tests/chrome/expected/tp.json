@@ -1,4 +1,7 @@
 {
+ "one": [
+  "full"
+ ],
  "inserted": [
   "plain",
   "frame",
@@ -7,9 +10,8 @@
  ],
  "changed": "gate",
  "editorClass": "titlepage tp-gate",
- "pages": 6,
+ "pages": 5,
  "pageLooks": [
-  "-",
   "titlepage tp-gate",
   "titlepage tp-frame",
   "titlepage tp-gate",

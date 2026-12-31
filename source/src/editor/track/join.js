@@ -69,13 +69,22 @@ export function joinParagraph(tr, pos) {
     next = nextParagraph(doc, end),
     after = next == null ? null : doc.nodeAt(next),
     $pos = doc.resolve(pos),
-    empty = !node.content.size && (!after || after.content.size || after.type === node.type)
+    // הפסקה כולה ירדה, ולא רק הסוף שלה: אין מה לחבר
+    alone = !!(node.attrs.tc?.del?.block || node.attrs.tc?.ins?.block),
+    empty = !node.content.size && (alone || !after || after.content.size || after.type === node.type)
   // בין פריטים של אותה רשימה מתחברים גם הפריטים; פסקה ריקה במקום אחר פשוט יורדת
-  const items = after && next !== end && isList($pos.node($pos.sharedDepth(next)))
+  const items = !alone && after && next !== end && isList($pos.node($pos.sharedDepth(next)))
   if (empty && !items && removeBlock(tr, pos)) return
+  // פסקה שירדה כולה, ומחבר אחר הוסיף בה טקסט: הטקסט שלו נשאר פסקה לעצמו
+  if (alone && !empty) return tr.setNodeAttribute(pos, 'tc', null)
   if (after) {
     const kept = empty ? after : node
-    if (cut(tr, end - 1, next + 1)) return tr.setNodeMarkup(pos, kept.type, { ...kept.attrs, tc: after.attrs.tc })
+    if (cut(tr, end - 1, next + 1)) {
+      // פריט ברשימה מתחיל תמיד בפסקה, גם כשמה שנשאר בו הוא כותרת
+      const $at = tr.doc.resolve(pos),
+        fits = $at.parent.canReplaceWith($at.index(), $at.index() + 1, kept.type)
+      return tr.setNodeMarkup(pos, fits ? kept.type : node.type, { ...kept.attrs, tc: after.attrs.tc })
+    }
     // הפסקה הבאה ברשימה אחרת או מחוץ לה: התוכן שלה עובר לכאן
     if (removeBlock(tr, next)) {
       tr.insert(end - 1, after.content)

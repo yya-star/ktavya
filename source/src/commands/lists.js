@@ -1,5 +1,5 @@
-// רשימות: הפקודות, והחזית שממנה הגלריות והחלונות פועלים – אותו ממשק לחיבור רושם (editor/listedit.js) ולמסמך Word
-// (word/wordlistedit.js). תבניות: doc/listformat.js
+// רשימות: הפקודות, והחזית שממנה הגלריות והחלונות פועלים – אותו ממשק לחיבור רושם (editor/listedit.js), לתא של טבלה
+// ולביאור (editor/flatedit.js) ולמסמך Word (word/wordlistedit.js). תבניות: doc/listformat.js
 import { liftListItem, sinkListItem } from 'prosemirror-schema-list'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
@@ -8,6 +8,9 @@ import { listAt } from '../doc/listlabels.js'
 import { LEVELS, MULTILEVEL, fromWord, kindLevel, shiftLevel } from '../doc/listformat.js'
 import { AUTO_BULLET, applyList, unlist } from '../editor/listedit.js'
 import { continueList, currentItem, setIndent, setValue } from '../editor/listvalue.js'
+import { applied, flatLines } from '../editor/flatedit.js'
+import { applyRows, continueRows, currentRow, indentRows, levelRows, unlistRows, valueRows } from '../doc/flatrows.js'
+import { cleanItem, isBullet, specAt } from '../doc/flatlist.js'
 import {
   wordApplyList,
   wordContinueList,
@@ -17,7 +20,7 @@ import {
   wordUnlist
 } from '../word/wordlistedit.js'
 import { effNum, wordLevel, wordRestart, wordToggleList } from '../word/wordlists.js'
-import { def, run } from './registry.js'
+import { V, def, run } from './registry.js'
 import { canWrite, commit } from './transaction.js'
 
 const inWord = () => !!docState.meta?.word
@@ -29,16 +32,24 @@ export function listAround($pos) {
     const e = $pos.parent.isTextblock ? effNum($pos.parent) : null
     return e && { fmt: e.lv[e.ilvl]?.fmt, level: e.ilvl }
   }
+  const flat = cleanItem($pos.parent.attrs.li)
+  if (flat) return { fmt: specAt(flat).fmt, level: flat.level }
   const at = listAt($pos)
   return at && { fmt: at.spec.fmt, level: at.depth }
 }
-/** האם אפשר לעבוד כאן עם רשימות. בביאור אין רשימות, ולכן מוצגת הודעה */
+/** התבליט או המספור במקום הכתיבה, גם כשהוא בתוך ביאור */
+export function listNow() {
+  if (!docState.activeInner) return listAround(docState.view.state.selection.$from)
+  const li = flatHere()?.find(line => line.on)?.li
+  return li ? { fmt: specAt(li).fmt, level: li.level } : null
+}
+/** האם אפשר לעבוד כאן עם רשימות. בהערה של מסמך Word אין רשימות, ולכן מוצגת הודעה */
 export function listsHere() {
-  if (docState.activeInner) {
+  if (docState.activeInner && inWord()) {
     services.toast('בתוך ביאור אין רשימות. אפשר להקליד את המספר או את התבליט בתחילת השורה.')
     return false
   }
-  return canWrite(docState.view)
+  return canWrite(V())
 }
 /** טרנזקציה, הודעה על מה שלא התאפשר, או תוצאה של פעולת Word */
 function finish(result) {
@@ -47,26 +58,53 @@ function finish(result) {
     return false
   }
   if (!result || result === true) return !!result
-  return commit(docState.view, result)
+  return commit(V(), result)
+}
+/** השורות שהבחירה בהן, כשהיא בתא של טבלה או בביאור; null – במקום אחר */
+const flatHere = () => (inWord() || !docState.view ? null : flatLines(V().state))
+const caret = () => V().state.selection.empty
+/** פעולה אחת, לפי המקום: מסמך Word, תא או ביאור (הפריטים החדשים של השורות), או גוף החיבור
+ * @param {{ word: () => any, flat: (lines: any[]) => any, body: (state: any) => any }} ways */
+function act({ word, flat, body }) {
+  if (!listsHere()) return false
+  if (inWord()) return finish(word())
+  const lines = flatHere(),
+    { state } = V()
+  return finish(lines ? applied(state.tr, lines, flat(lines)) : body(state))
 }
 
 // ---------- מה שהגלריות והחלונות מפעילים ----------
 /** @param {import('../editor/listedit.js').ListFormat} format @param {{ toggle?: boolean }} [opts] */
 export const applyFormat = (format, opts) =>
-  listsHere() && finish(inWord() ? wordApplyList(format, opts) : applyList(docState.view.state, format, opts))
-export const removeList = () => listsHere() && finish(inWord() ? wordUnlist() : unlist(docState.view.state))
-export const setListValue = n => listsHere() && finish(inWord() ? wordSetValue(n) : setValue(docState.view.state, n))
-export const continueNumbering = () =>
-  listsHere() && finish(inWord() ? wordContinueList() : continueList(docState.view.state))
+  act({
+    word: () => wordApplyList(format, opts),
+    flat: lines => applyRows(lines, format, { ...opts, caret: caret() }),
+    body: state => applyList(state, format, opts)
+  })
+export const removeList = () => act({ word: wordUnlist, flat: lines => unlistRows(lines), body: unlist })
+export const setListValue = n =>
+  act({ word: () => wordSetValue(n), flat: lines => valueRows(lines, n), body: state => setValue(state, n) })
+export const continueNumbering = () => act({ word: wordContinueList, flat: continueRows, body: continueList })
 export const setListIndent = change =>
-  listsHere() && finish(inWord() ? wordSetIndent(change) : setIndent(docState.view.state, change))
+  act({
+    word: () => wordSetIndent(change),
+    flat: lines => indentRows(lines, change, caret()),
+    body: state => setIndent(state, change)
+  })
+const changeLevel = (by, body) => () => {
+  if (inWord()) return wordLevel(by)
+  const lines = flatHere()
+  return lines ? canWrite(V()) && finish(applied(V().state.tr, lines, levelRows(lines, by))) : run(body)()
+}
 
 /** הרשימה שהסמן בה: הרמה, התבנית שלה (spec) וכל הרמות (levels); null – מחוץ לרשימה.
  * @returns {{ level: number, spec: any, levels: any[], label: string, value: number,
  *   counts: number[], ind: { start: number, hang: number },
  *   ruled: boolean } | null} ruled – יש לרשימה תבנית לכל רמה */
 export function currentList() {
-  if (docState.activeInner || !docState.view) return null
+  if (!docState.view || (docState.activeInner && inWord())) return null
+  const flat = flatHere()
+  if (flat) return currentFlat(currentRow(flat))
   if (inWord()) {
     const e = wordCurrent()
     if (!e) return null
@@ -80,8 +118,9 @@ export function currentList() {
   const { list, governor, governed, level, spec } = at,
     ruled = governed && governor.levels.length > 1,
     root = ruled && docState.view.state.doc.nodeAt(governor.root),
-    // רשימה פשוטה: הרמה הראשונה שלה, ואחריה רמות מוכנות
-    levels = MULTILEVEL[1].levels.map((l, i) => (ruled ? governor.levels[i] || l : i ? l : shiftLevel(spec, -level)))
+    levels = ruled
+      ? MULTILEVEL[1].levels.map((l, i) => governor.levels[i] || l)
+      : simpleLevels(shiftLevel(spec, -level))
   if (root && !root.attrs.base) levels[0] = { ...levels[0], start: root.attrs.order ?? 1 }
   return {
     level: ruled ? level : 0,
@@ -93,6 +132,18 @@ export function currentList() {
     ind: { start: list.at, hang: list.hang },
     ruled
   }
+}
+/** הרמות של רשימה פשוטה: הרמה הראשונה שלה, ואחריה רמות מוכנות */
+const simpleLevels = spec => MULTILEVEL[1].levels.map((l, i) => (i ? l : spec))
+/** @param {ReturnType<typeof currentRow>} now */
+function currentFlat(now) {
+  if (!now) return null
+  const { li, ruled, n, counts, label, ind } = now,
+    level = ruled ? li.level : 0,
+    levels = ruled
+      ? Array.from({ length: LEVELS }, (_, l) => specAt(li, l))
+      : simpleLevels(shiftLevel(now.spec, -li.level))
+  return { level, spec: levels[level], levels, label, value: n, counts: ruled ? counts : [n], ind, ruled }
 }
 /** התבנית שהסמן בה, כתובה לרמה הראשונה – להשוואה מול הגלריה */
 export function currentSpec() {
@@ -113,11 +164,15 @@ def(
     if (!listsHere()) return false
     if (inWord()) return wordToggleList('bullet')
     // כל תבליט, גם מהגלריה: לחיצה נוספת מבטלת את הרשימה
-    return allBullets(docState.view.state) ? removeList() : applyFormat({ spec: AUTO_BULLET })
+    return allBullets() ? removeList() : applyFormat({ spec: AUTO_BULLET })
   },
   { key: 'Mod-Shift-8', icon: '•≡' }
 )
-function allBullets({ doc, selection: { from, to } }) {
+function allBullets() {
+  const lines = flatHere()
+  if (lines) return lines.every(l => !l.on || (l.li && isBullet(l.li)))
+  const { doc, selection } = docState.view.state,
+    { from, to } = selection
   let all = true
   doc.nodesBetween(from, to, (node, pos) => {
     if (node.isTextblock) all &&= listAround(doc.resolve(pos + 1))?.fmt === 'bullet'
@@ -141,10 +196,12 @@ def(
   () => {
     if (!listsHere()) return false
     if (inWord()) return wordRestart()
-    const at = currentItem(docState.view.state)
-    if (!at) return finish(setValue(docState.view.state, 1))
     // בפריט הראשון הפקודה מחליפה בין השניים; באמצע הרשימה – התחלה מחדש מכאן
-    const again = !!at.index || at.node.attrs.cont
+    const flat = flatHere(),
+      row = flat && currentRow(flat),
+      at = flat ? null : currentItem(docState.view.state)
+    if (!row && !at) return setListValue(1)
+    const again = row ? !row.opens : !!at.index || at.node.attrs.cont
     if (!(again ? setListValue(1) : continueNumbering())) return false
     services.toast(again ? 'המספור מתחיל מחדש' : 'המספור ממשיך מהרשימה הקודמת')
     return true
@@ -159,24 +216,12 @@ def('list_continue', 'המשך המספור הקודם', 'רשימות', continu
   icon: '…2',
   desc: 'הרשימה ממשיכה את המספרים של הרשימה שלפניה'
 })
-def(
-  'list_sink',
-  'הורדת רמה ברשימה',
-  'רשימות',
-  () => (inWord() ? wordLevel(1) : run(sinkListItem(schema.nodes.list_item))()),
-  {
-    icon: '→•'
-  }
-)
-def(
-  'list_lift',
-  'העלאת רמה ברשימה',
-  'רשימות',
-  () => (inWord() ? wordLevel(-1) : run(liftListItem(schema.nodes.list_item))()),
-  {
-    icon: '•←'
-  }
-)
+def('list_sink', 'הורדת רמה ברשימה', 'רשימות', changeLevel(1, sinkListItem(schema.nodes.list_item)), {
+  icon: '→•'
+})
+def('list_lift', 'העלאת רמה ברשימה', 'רשימות', changeLevel(-1, liftListItem(schema.nodes.list_item)), {
+  icon: '•←'
+})
 
 // החלונות נטענים כשפותחים אותם
 const dialogCommand = open => async () => listsHere() && open(await import('../ui/dialogs/lists.js'))

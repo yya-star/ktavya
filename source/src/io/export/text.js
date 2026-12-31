@@ -5,12 +5,14 @@ import { schema } from '../../doc/schema.js'
 import { dividerText } from '../../doc/dividers.js'
 import { computeNumbering } from '../../editor/plugins.js'
 import { dressItem, listLabels } from '../../doc/listlabels.js'
+import { markText } from '../../doc/flatlist.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { artOf, dressTitle, titleRoom } from '../../layout/decor/title.js'
 import { tableDOM } from '../../doc/tablesize.js'
 import { escapeHtml } from '../../util.js'
 import { resolvedDoc } from '../../editor/track/resolve.js'
 import { describe } from '../../editor/picturefx.js'
+import { isInlinePicture } from '../../doc/inlinepicture.js'
 import { tocDOM } from '../../doc/toclook.js'
 import { entriesFor } from '../../doc/tocentries.js'
 import { indexDOM } from '../../doc/indexdom.js'
@@ -117,6 +119,7 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc section.notes{border-top:1px solid #999;margin-top:2em;font-size:.88em}
 .ky-doc section.notes h2{font-size:1.1em}
 .ky-doc section.notes p{margin:.3em 0}
+.ky-doc u[data-u=dotdash] mark{mix-blend-mode:multiply}
 .ky-doc a.back{font-weight:700;text-decoration:none;color:#7a4b12}
 .ky-doc .lst{margin:0 0 .4em}.ky-doc li{position:relative;list-style:none}.ky-doc li::before{content:attr(data-label);position:absolute}
 .ky-doc .lead,.ky-doc .cs-dibur{font-weight:700}.ky-doc .cs-spaced{letter-spacing:.2em}
@@ -131,6 +134,10 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 }
 
 // ---------- טקסט ----------
+function pictureText(node) {
+  const about = describe(node.attrs)
+  return about ? '[תמונה: ' + about + ']' : '[תמונה]'
+}
 function inlineText(node, num, refs) {
   let s = ''
   node.forEach(c => {
@@ -139,6 +146,7 @@ function inlineText(node, num, refs) {
       const l = num.labels.get(c.attrs.id)
       s += l && l.mark ? l.mark : ''
     } else if (c.type.name === 'hard_break') s += '\n'
+    else if (isInlinePicture(c)) s += pictureText(c)
     else s += refs.inline(c) ?? ''
   })
   return s
@@ -153,6 +161,7 @@ function mdInline(node, num, refs) {
       s += t
     } else if (c.type.name === 'note') s += `[^${encodeURIComponent(c.attrs.id)}]`
     else if (c.type.name === 'hard_break') s += '  \n'
+    else if (isInlinePicture(c)) s += pictureText(c)
     else s += refs.inline(c) ?? ''
   })
   return s
@@ -198,7 +207,7 @@ export function exportText(source, meta, md = false) {
           const parts = []
           cell.descendants(child => {
             if (!child.isTextblock) return true
-            parts.push(lineOf(child))
+            parts.push((child.attrs.li ? markText(child.attrs.li) : '') + lineOf(child))
             return false
           })
           const text = parts.join(md ? '<br>' : ' ')
@@ -209,10 +218,8 @@ export function exportText(source, meta, md = false) {
       })
       out.push('')
     } else if (t === 'blockquote' || t === 'title_page') n.forEach(c => block(c, depth))
-    else if (t === 'image') {
-      const about = describe(n.attrs)
-      out.push(about ? '[תמונה: ' + about + ']' : '[תמונה]')
-    } else {
+    else if (t === 'image') out.push(pictureText(n))
+    else {
       const auto = refs.block(n)
       if (!auto) return
       if (auto.title) out.push((md ? '## ' : '') + auto.title, '')

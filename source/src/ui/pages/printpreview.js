@@ -9,6 +9,7 @@ import { dialog } from '../dom.js'
 import { offerAlign } from './colalign.js'
 import { beforeNextPrint } from './pdfprint.js'
 import { standardPrint } from './standardprint.js'
+import { refreshXrefs } from '../../editor/xref.js'
 import { printCurrent, usesWritingPages, previewUsesWritingPages } from './printmode.js'
 
 export async function printPreview(opts = {}) {
@@ -16,6 +17,7 @@ export async function printPreview(opts = {}) {
     services.toast('תצוגה מקדימה זמינה בעימוד ספר')
     return
   }
+  refreshXrefs()
   // פריסת הדפסה – הגיליונות של דפי הכתיבה (אותו בונה כמו ההדפסה), בלי גלישה וסימני חיתוך
   const ux = userPrefs.prefs.uxPrint !== false
   const pl = previewUsesWritingPages()

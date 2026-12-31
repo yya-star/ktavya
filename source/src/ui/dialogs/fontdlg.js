@@ -10,7 +10,8 @@ import { dialog } from '../dom.js'
 import { fontSelect, canQueryLocal, queryLocal, systemFonts } from '../../doc/fonts.js'
 import { firstMarks, setMarkAttr, removeMarkType } from '../../commands.js'
 import { schema } from '../../doc/schema.js'
-import { UNDERLINES } from '../../doc/runfx.js'
+import { UNDERLINES } from '../../doc/underline.js'
+import { drawUnderline } from './underlinesample.js'
 import { textColors } from '../textcolors.js'
 import { rememberFont } from '../fontpicker.js'
 import { innerTabs } from './innertabs.js'
@@ -258,17 +259,10 @@ export function fontDialog() {
     }
     s.fontFamily = fam.value ? `"${fam.value}"` : ''
     if (!office) prev.style.fontSize = (size.value || 16) + 'pt'
-    const k = uKind.value,
-      deco = []
-    if (k !== 'none') deco.push('underline')
-    if (strike.value !== 'none') deco.push('line-through')
-    s.textDecorationLine = deco.join(' ') || 'none'
-    s.textDecorationStyle =
-      strike.value === 'double' && k === 'none'
-        ? 'double'
-        : { double: 'double', dotted: 'dotted', dashed: 'dashed', wavy: 'wavy' }[k] || 'solid'
-    s.textDecorationThickness = k === 'thick' ? '.12em' : ''
-    s.textDecorationColor = k !== 'none' && !uAuto.checked ? uColor.value : ''
+    const k = uKind.value
+    drawUnderline(sample, k, uAuto.checked ? null : uColor.value)
+    s.textDecorationLine = strike.value !== 'none' ? 'line-through' : 'none'
+    s.textDecorationStyle = strike.value === 'double' ? 'double' : 'solid'
     s.opacity = hidden.checked ? '.45' : ''
     s.verticalAlign = posKind.value === 'normal' ? '' : (posKind.value === 'up' ? '' : '-') + (+posPt.value || 3) + 'pt'
     s.letterSpacing = spacing.value ? spacing.value + 'pt' : ''

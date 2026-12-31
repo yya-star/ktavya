@@ -1,5 +1,7 @@
 // @ts-check
 // תיקון אוטומטי: מה להחליף במה שהוקלד לפני הסמן. כאן רק הזיהוי; הביצוע וצעדי הביטול ב־input.js.
+import { capsLockOn } from './capslock.js'
+import { afterAbbreviation, keepsCaps } from './exceptions.js'
 import { corrections, typingOn } from './prefs.js'
 
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u
@@ -45,9 +47,18 @@ function latinCase(text) {
   if (!word) return null
   const before = text.slice(0, -word.length)
   if (/[\p{L}\p{N}@/._'’-]$/u.test(before)) return null
+  if (keepsCaps(word)) return null
   let fixed = word
-  if (typingOn('caps2') && /^\p{Lu}{2}\p{Ll}+$/u.test(word)) fixed = word[0] + word[1].toLowerCase() + word.slice(2)
-  if (typingOn('sentence') && /^\p{Ll}/u.test(word) && /(^|[.!?]["”’)]?\s+)["“(]?$/.test(before))
+  if (typingOn('capsLock') && capsLockOn() && /^\p{Ll}\p{Lu}+$/u.test(word))
+    fixed = word[0].toUpperCase() + word.slice(1).toLowerCase()
+  else if (typingOn('caps2') && /^\p{Lu}{2}\p{Ll}+$/u.test(word))
+    fixed = word[0] + word[1].toLowerCase() + word.slice(2)
+  else if (
+    typingOn('sentence') &&
+    /^\p{Ll}/u.test(word) &&
+    /(^|[.!?]["”’)]?\s+)["“(]?$/.test(before) &&
+    !afterAbbreviation(before.replace(/["“(]$/, ''))
+  )
     fixed = word[0].toUpperCase() + word.slice(1)
   return fixed === word ? null : { size: word.length, text: fixed }
 }

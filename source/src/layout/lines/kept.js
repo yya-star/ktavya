@@ -1,3 +1,4 @@
+import { isPicture } from '../../doc/inlinepicture.js'
 // מה שנשמר בחלונית בין עימוד לעימוד: כל פסקה וביאור שנמדדו, שטח המדידה, והעמודים של העימוד האחרון.
 // פסקה נשארת כל עוד הצומת שלה בחיבור לא התחלף, וגם מה שמגיע אליה מבחוץ (מספור, הפניות, רשימה) אותו דבר
 export class Kept {
@@ -29,7 +30,7 @@ export class Kept {
         const type = n.type.name
         if (type === 'note') f.notes.push(n.attrs.id)
         else if (type === 'xref' && n.attrs.show === 'page') f.refs.push(n.attrs.to || '')
-        else if (type === 'image') f.images.push(n.attrs.src)
+        else if (isPicture(n)) f.images.push(n.attrs.src)
       }
       look(node)
       node.descendants(look)

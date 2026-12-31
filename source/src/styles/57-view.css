@@ -278,22 +278,6 @@ body.reading .page.flash {
   font-weight: 700;
 }
 
-/* חיפוש לפי עיצוב (ui/shell/findformatrow.js) */
-.findbar .ffmt .ffsize {
-  width: 62px;
-}
-.findbar .ffcolor {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.ffswatch {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-}
-
 /* רמזי מקשים (ui/view/keytips.js) */
 .keytips span {
   position: fixed;

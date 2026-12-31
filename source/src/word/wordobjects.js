@@ -1,4 +1,5 @@
 // @ts-check
+import { NodeSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { el } from '../util.js'
@@ -122,11 +123,25 @@ export function installWordObjects() {
     })
     fields.flat()[0]?.focus()
   }
+  // תמונה בשורה: המאפיינים שלה, כמו בלחיצה כפולה על כל תמונה
+  function openPicture(dom) {
+    const view = docState.view,
+      at = view.posAtDOM(dom, 0),
+      pos = [at, at - 1].find(p => p >= 0 && view.state.doc.nodeAt(p)?.type.name === 'word_object')
+    if (pos == null) return
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+    import('../ui/imagedlg.js').then(m => m.ImageDialog.open(view, pos))
+  }
   docState.view.dom.addEventListener('dblclick', e => {
     const o = e.target.closest('.wo-box')
     if (o) {
       e.preventDefault()
       edit(o)
+    }
+    const picture = e.target.closest('.wo-image')
+    if (picture) {
+      e.preventDefault()
+      openPicture(picture)
     }
   })
   docState.view.dom.addEventListener(

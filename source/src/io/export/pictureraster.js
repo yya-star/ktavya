@@ -1,6 +1,7 @@
 // @ts-check
 // תמונות ש־Word לא מקבל (צורות ותרשימים ב־SVG, וגם WebP) הופכות ל־PNG לפני הייצוא.
 // ההמרה אסינכרונית והכתיבה לא, ולכן מכינים את כל התמונות של החיבור מראש.
+import { isPicture } from '../../doc/inlinepicture.js'
 import { PX_MM } from '../../doc/picturesize.js'
 
 const WORD_TYPES = /^data:image\/(png|jpe?g|gif);base64,/i
@@ -32,7 +33,7 @@ export async function prepareImages(doc) {
   const next = new Map(),
     wanted = new Map()
   doc.descendants(n => {
-    const src = n.type.name === 'image' && n.attrs.src
+    const src = isPicture(n) && n.attrs.src
     if (src && !WORD_TYPES.test(src)) wanted.set(src, /^data:image\/svg/i.test(src) ? DPI * (PX_MM / 25.4) : 1)
   })
   for (const [src, scale] of wanted)

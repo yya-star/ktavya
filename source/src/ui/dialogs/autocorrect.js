@@ -14,6 +14,7 @@ import {
 } from '../../editor/typing/prefs.js'
 import { confirmDlg, dialog, toast } from '../dom.js'
 import { innerTabs } from './innertabs.js'
+import { exceptionLists } from './typingexceptions.js'
 
 /** מתג עם הסבר @param {any} key @param {string} label @param {string} [hint] */
 const toggle = (key, label, hint = '') => switchLine(label, hint, typingOn(key), on => saveTyping({ [key]: on }), key)
@@ -33,7 +34,8 @@ export function autoCorrectDialog() {
     body: innerTabs(
       [
         ['החלפת טקסט', [correctionTable()]],
-        ['עיצוב בזמן ההקלדה', [formatSwitches()]]
+        ['עיצוב בזמן ההקלדה', [formatSwitches()]],
+        ['חריגים', [exceptionLists()]]
       ],
       'autocorrect'
     ),
@@ -184,7 +186,8 @@ function formatSwitches() {
     ),
     el('h4', { class: 'frm-sec' }, 'אותיות לועזיות'),
     toggle('caps2', 'תיקון שתי אותיות גדולות בתחילת מילה', 'במקום THe נכנס The'),
-    toggle('sentence', 'אות גדולה בתחילת משפט'),
+    toggle('capsLock', 'תיקון מילה שהוקלדה כש־Caps Lock דלוק', 'במקום hELLO נכנס Hello'),
+    toggle('sentence', 'אות גדולה בתחילת משפט', 'חוץ ממה שברשימת החריגים'),
     el('h4', { class: 'frm-sec' }, 'מקש Insert'),
     toggle('insertKey', 'המקש Insert מחליף בין הוספה לדריסה', 'המצב מוצג בשורה שבתחתית החלון')
   )

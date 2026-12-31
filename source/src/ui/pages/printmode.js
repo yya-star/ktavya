@@ -3,6 +3,7 @@ import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
+import { refreshXrefs } from '../../editor/xref.js'
 import { standardPrint } from '../../ui/pages/standardprint.js'
 import { plPrintPages, printLayoutOn } from './printlayout.js'
 
@@ -25,6 +26,7 @@ export function previewUsesWritingPages() {
 
 export function printCurrent() {
   if (docState.meta?.leaflet) return services.leaflet.print()
+  refreshXrefs() // שדה תאריך בחיבור שנשאר פתוח מאתמול
   if (userPrefs.prefs.uxPrint !== false) return usesWritingPages() ? printWriting() : services.ui.printBook()
   if (docState.meta?.word) return services.ui.printBook()
   if (printLayoutOn()) return plPrintPages() ? printWriting() : services.ui.printBook()

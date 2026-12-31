@@ -8,7 +8,8 @@ import { ImageView } from '../editor/imageview.js'
 import { cleanObject } from './model.js'
 import { renderObject } from './render.js'
 
-const share = (mm, meta, a) => Math.max(5, Math.min(100, Math.round((mm / roomFor(meta, a).w) * 100000) / 1000))
+const share = (mm, meta, a) =>
+  Math.max(a.wrap === 'inline' ? 0.5 : 5, Math.min(100, Math.round((mm / roomFor(meta, a).w) * 100000) / 1000))
 
 /** האובייקט של תמונה, במידות שבהן היא עומדת עכשיו בחיבור @param {any} a @param {any} meta */
 export function objectOf(a, meta) {

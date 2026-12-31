@@ -1,6 +1,8 @@
 // @ts-check
 // חלון התמונה, "חיתוך": מסגרת עם קצוות נגררים על התמונה המלאה, או אחוזים מכל צד.
 import { el } from '../../util.js'
+import { CROP_RATIOS, cropToRatio, holdRatio, ratioName, ratioOf } from '../../doc/cropratio.js'
+import { row, sel } from '../dialogs/controls.js'
 
 const SIDES = [
   ['cropT', 'למעלה'],
@@ -20,8 +22,26 @@ export function cropFields(d) {
   const inputs = {}
   const set = (key, value) => {
     a[key] = Math.min(90 - a[PAIR[key]], Math.max(0, value))
+    if (ratio) Object.assign(a, holdRatio(a, ratioOf(ratio), key === 'cropL' || key === 'cropR'))
     d.changed()
   }
+  let ratio = ratioName(a)
+  const ratios = sel([['', 'חופשי'], ...CROP_RATIOS], ratio, value => {
+    ratio = value
+    if (value) Object.assign(a, cropToRatio(a, ratioOf(value)))
+    d.changed()
+  })
+  const shape = sel(
+    [
+      ['', 'מלבן'],
+      ['ellipse', 'אליפסה (ביחס 1:1 – עיגול)']
+    ],
+    a.cut,
+    value => {
+      a.cut = value
+      d.changed()
+    }
+  )
   const line = el('div', { class: 'imgd-cropn' })
   for (const [key, name] of SIDES) {
     const input = el('input', { type: 'number', class: 'inp', min: 0, max: 90, step: 0.5, style: { width: '64px' } })
@@ -57,6 +77,7 @@ export function cropFields(d) {
       type: 'button',
       class: 'btn',
       onclick: () => {
+        ratio = ratios.value = shape.value = a.cut = ''
         Object.assign(a, NO_CROP)
         d.changed()
       }
@@ -65,6 +86,8 @@ export function cropFields(d) {
   )
   return {
     rows: [
+      ...row('יחס קבוע', ratios),
+      ...row('חיתוך לצורה', shape),
       el(
         'div',
         { class: 'pic-wide' },

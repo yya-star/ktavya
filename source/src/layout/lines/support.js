@@ -18,7 +18,19 @@ const BLOCKS = new Set([
   'section_break',
   'column_break'
 ])
-const INLINE = new Set(['text', 'hard_break', 'xref', 'seq', 'cite', 'index_entry', 'word_object'])
+const INLINE = new Set([
+  'text',
+  'hard_break',
+  'xref',
+  'seq',
+  'cite',
+  'index_entry',
+  'word_object',
+  'list_mark',
+  'inline_image'
+])
+/** תמונות ותיבות שעומדות בתוך השורה: כל אחת היא תו אחד, ברוחב שלה */
+export const OBJECTS = '.word-object, .inpic'
 const PLACES = new Set(['bottom', 'margin', 'end', 'inline'])
 
 // תבניות שבהן שני פירושים עומדים בצדי הגוף (around.js)

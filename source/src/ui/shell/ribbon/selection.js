@@ -1,4 +1,5 @@
 import { docState } from '../../../ctx/doc.js'
+import { isEditablePicture } from '../../../editor/pictureplace.js'
 import { styleKeyOf } from '../../../editor/styleselect.js'
 import { TABLE_ORDER } from './tablegroups.js'
 
@@ -22,7 +23,7 @@ export function selectionKind() {
   const table =
     sel?.$from && Array.from({ length: sel.$from.depth }, (_, i) => sel.$from.node(i + 1).type.name).includes('table')
   if (docState.activeInner) return 'note'
-  if (sel?.node?.type.name === 'image') return 'image'
+  if (isEditablePicture(sel?.node)) return 'image'
   return table || sel?.node?.type.name === 'table' ? 'table' : ''
 }
 

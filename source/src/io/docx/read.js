@@ -3,6 +3,8 @@
 import { runFonts } from './runFonts.js'
 import { schema } from '../../doc/schema.js'
 import { fxFromRPr } from '../../doc/runfx.js'
+import { markedText } from '../../doc/underline.js'
+import { isDocField } from '../../doc/fieldids.js'
 import { dropStyleLang } from '../../doc/textlang.js'
 import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
@@ -46,8 +48,9 @@ import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
+import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
-import { changeKind, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
+import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
 export async function readDocx(buffer, opts = {}) {
@@ -68,7 +71,7 @@ export async function readDocx(buffer, opts = {}) {
     : null
   const serializer = WM ? new XMLSerializer() : null
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
-  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta)
+  const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta, { title, author: props.author })
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
   // הערות מגיה (comments.xml). במצב Word הן לקריאה בלבד, וה־XML שלהן נשאר כמו שהוא
   const CR = await readComments(read, WM ? null : ktMeta)
@@ -131,6 +134,8 @@ export async function readDocx(buffer, opts = {}) {
   const roomAt = node => (WM ? textW : sectionRoom(main, node, textW))
   // צורות, תרשימים ותיבות טקסט של רושם חוזרים להיות ניתנים לעריכה
   const objects = await readObjects(ktMeta)
+  // צורות, תיבות טקסט ותרשימים של Word עצמו. במצב Word הם נשמרים כמו שהם
+  const shapes = WM ? null : await readDrawings(read, { main, styles, numbering, ktMeta, textW, roomAt, sect })
   const body = child(main, 'body')
   if (!word(main, 'document') || !body) throw new Error('לא נמצא גוף מסמך Word תקין.')
   const readDivider = WM ? null : dividerReader(main, ktMeta?.dividers) // לפני שהציורים של רושם נמחקים
@@ -194,7 +199,7 @@ export async function readDocx(buffer, opts = {}) {
     if (numPr) {
       const numId = attr(child(numPr, 'numId'), 'val'),
         ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
-      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8) }
+      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8), ind: null }
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
     if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (ברושם יש ארבע רמות כותרת).')
@@ -212,6 +217,9 @@ export async function readDocx(buffer, opts = {}) {
     // הזחה תלויה והזחה מההתחלה (בפסקה שאינה ברשימה)
     const hang = +attr(ind, 'hanging') || 0,
       start = +(attr(ind, 'start') || attr(ind, bidi ? 'right' : 'left')) || 0
+    // הזחה של הפסקה עצמה גוברת על זו של הרשימה
+    const from = +(attr(ind, 'start') || attr(ind, 'left')) || 0
+    if (num && from && !ktMeta) num.ind = { start: from, hang: hang || -first }
     const firstIndent =
       first > 60 ? Math.round((first / 240) * 10) / 10 : hang > 60 ? -Math.round((hang / 240) * 10) / 10 : null
     const runProps = child(props, 'rPr')
@@ -288,8 +296,8 @@ export async function readDocx(buffer, opts = {}) {
       (WM && word(node, 'delText'))
     )
       return []
-    if (word(node, 't') || word(node, 'delText')) return node.textContent ? [schema.text(node.textContent, marks)] : []
-    if (word(node, 'tab')) return [schema.text('\t', marks)]
+    if (word(node, 't') || word(node, 'delText')) return markedText(schema, node.textContent || '', marks)
+    if (word(node, 'tab')) return markedText(schema, '\t', marks)
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
     if (word(node, 'softHyphen')) return [schema.text('\u00ad', marks)]
     if (word(node, 'sym')) {
@@ -309,6 +317,7 @@ export async function readDocx(buffer, opts = {}) {
         textW,
         roomAt,
         objects,
+        shapes,
         caps: ktMeta?.caps,
         own: !!ktMeta,
         xmlOf,
@@ -325,7 +334,9 @@ export async function readDocx(buffer, opts = {}) {
       warnings.add('הקישורים נשמרים בקובץ, אבל אי אפשר ללחוץ עליהם או לשנות את הכתובת שלהם כאן.')
     if (word(node, 'fldSimple') && RR) {
       const f = RR.inlineField(node)
-      if (f) return [f]
+      // העיצוב של פרט מהמסמך – כמו של הטקסט שהשדה הציג
+      const shown = f && isDocField(f.attrs.to) && Array.from(node.children).flatMap(c => inline(c, [], inNote))[0]
+      if (f) return [shown ? f.mark(shown.marks) : f]
     }
     if (word(node, 'r')) {
       const props = child(node, 'rPr')
@@ -369,13 +380,16 @@ export async function readDocx(buffer, opts = {}) {
         return [text('[הערה חסרה]')]
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
-      const content = paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, [], true)])
+      const content = paras.flatMap((p, i) => {
+        const marks = i && !WM ? lineMarks(paras[i - 1]) : []
+        return [...(i ? [line().mark(marks)] : []), ...noteItem(p, !i, marks), ...inline(p, [], true)]
+      })
       const mark = WM ? null : ownMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
-      while (content.length && content[0].isText && /^\s/.test(content[0].text)) {
-        const rest = content[0].text.replace(/^\s+/, '')
-        if (rest) content[0] = schema.text(rest, content[0].marks)
-        else content.shift()
+      const from = content[0]?.type.name === 'list_mark' ? 1 : 0
+      while (content[from]?.isText && /^\s/.test(content[from].text)) {
+        const rest = content[from].text.replace(/^\s+/, '')
+        content.splice(from, 1, ...(rest ? [schema.text(rest, content[from].marks)] : []))
       }
       const foot = kind === 'footnoteReference'
       counts[foot ? 'footnotes' : 'endnotes']++
@@ -389,6 +403,14 @@ export async function readDocx(buffer, opts = {}) {
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
+  }
+  /** הסימן של פסקה ממוספרת בהערה @param {any} p @param {boolean} opens הפסקה הראשונה של ההערה
+   * @param {readonly any[]} marks הסימנים של מעבר השורה שלפניה: פריט שנוסף במעקב נוסף עם המספר שלו */
+  function noteItem(p, opens, marks) {
+    const { num } = WM ? { num: null } : paragraphInfo(p)
+    if (opens || !num) LR.noteItems.gap()
+    const added = marks.filter(m => m.type.name === 'ins')
+    return num ? [schema.nodes.list_mark.create({ li: LR.noteItems.read(num) }, null, added)] : []
   }
   // הערה עם סימן משלה: הסימן כתוב אחרי הציון, ושוב בתחילת ההערה
   function ownMark(node, content) {
@@ -406,6 +428,12 @@ export async function readDocx(buffer, opts = {}) {
       content.splice(0, 1, ...(rest ? [schema.text(rest, first.marks)] : []))
     }
     return mark || null
+  }
+  /** פסקה ממוספרת בתא: הפריט, וההזחה שלו במקום ההזחה של הפסקה @param {any} n */
+  function itemOf(n) {
+    const num = WM ? null : numInfo.get(n)
+    if (!num) LR.cellItems.gap()
+    return num ? { li: LR.cellItems.read(num, num.ind), ...(num.ind ? { indent: null, firstIndent: null } : {}) } : {}
   }
   function simpleTable(table) {
     const rows = Array.from(table.children).filter(n => word(n, 'tr'))
@@ -431,7 +459,7 @@ export async function readDocx(buffer, opts = {}) {
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
     if (!grid[0].length || grid.some(cells => widthOf(cells) !== widthOf(grid[0]))) return null
-    const after = []
+    if (!WM) LR.cellItems.newTable()
     const { fit, widths } = readTableWidth(table, grid, widthOf(grid[0]))
     const look = readTableLook(table, grid, widthOf(grid[0]), { styles: styleMap, plain: !!WM })
     const made = grid.map((cells, index) => {
@@ -450,20 +478,10 @@ export async function readDocx(buffer, opts = {}) {
           )
         if (hasContent) warnings.add('נמצא תוכן בתא המשך של מיזוג אנכי. הוא מוצג בתא נפרד כדי לשמור על הטקסט.')
         const inner = continuation && !hasContent && !WM ? [] : blocks(cell)
-        // תמונה בתוך תא (תא ברושם מכיל רק פסקאות) – עוברת אל מתחת לטבלה, ובתא נשאר ציון.
-        const pics = inner.filter(n => n.type.name === 'image')
-        if (pics.length) {
-          after.push(...pics)
-          warnings.add('תמונות מתוך תאי טבלה הועברו אל מתחת לטבלה.')
-        }
-        const paragraphs = inner.filter(n => n.isTextblock).map(n => schema.nodes.paragraph.create(n.attrs, n.content))
-        if (pics.length)
-          paragraphs.push(
-            schema.nodes.paragraph.create(
-              { id: newId() },
-              schema.text(pics.length > 1 ? '[' + pics.length + ' תמונות מתחת לטבלה]' : '[תמונה מתחת לטבלה]')
-            )
-          )
+        LR.cellItems.gap()
+        const paragraphs = inner
+          .filter(n => n.isTextblock)
+          .map(n => schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content))
         const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
         const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
         const colwidth = widths && widths.slice(column, column + span(cell))
@@ -491,7 +509,7 @@ export async function readDocx(buffer, opts = {}) {
       tableNode = WM ? read0 : wholeTableChange(read0),
       nodes = tableNode.content.content,
       { fit: _, look: __, ...original } = tableNode.attrs
-    if (W && !after.length) {
+    if (W) {
       const first = tableNode.firstChild?.firstChild?.firstChild
       if (first?.attrs.id)
         W.tables[first.attrs.id] = {
@@ -517,7 +535,7 @@ export async function readDocx(buffer, opts = {}) {
           }))
         }
     }
-    return [tableNode, ...after]
+    return [tableNode]
   }
   let pendingTitle = null
   // אות פתיחה של Word – פסקה עם w:framePr w:dropCap, שבה רק האות; היא מצטרפת לפסקה שאחריה (dropcap = מספר השורות)
@@ -622,6 +640,7 @@ export async function readDocx(buffer, opts = {}) {
       // מעבר עמוד ותמונה מפצלים את הפסקה (הם צמתי בלוק ברושם)
       const out = pageBefore ? [schema.nodes.page_break.create({ id: newId() })] : []
       const before = out.length
+      let ahead = 0 // צורות צפות, שעומדות לפני הפסקה שהן מעוגנות בה
       let run = []
       const flush = force => {
         if (run.length || force) out.push(make(run))
@@ -631,7 +650,8 @@ export async function readDocx(buffer, opts = {}) {
       const parts = inline(node)
       curHeading = false
       for (const x of parts) {
-        if (x && x.split) {
+        if (x?.ahead) out.splice(before + ahead++, 0, x.node)
+        else if (x && x.split) {
           flush(false)
           out.push(
             x.split === 'page'

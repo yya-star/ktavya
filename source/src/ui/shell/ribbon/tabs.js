@@ -358,7 +358,7 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 4,
         name: 'דפים',
-        items: ['title_gallery:big', 'title_page_blank:lbl', 'page_break:lbl']
+        items: ['title_gallery:big', 'title_page_blank:lbl', 'page_break:lbl', 'cover_remove:lbl']
       },
       { id: 'i_obj', displayOrder: 2, compactPriority: 1, name: 'טבלאות', items: ['table_choose:big'] },
       {
@@ -388,6 +388,12 @@ export const RIBBON = [
         name: 'טקסט',
         items: [
           'insert_datetime:lbl',
+          M(
+            'שדה',
+            'cmd:field_title',
+            ['field_title', 'field_author', 'field_file', '-', 'field_date', 'field_hdate'],
+            false
+          ),
           'insert_file:lbl',
           'hard_break:lbl',
           'tab:lbl',
@@ -898,7 +904,9 @@ export const RIBBON = [
                 'spread',
                 'sync_page',
                 '-',
-                'next_pane'
+                'next_pane',
+                'doc_next',
+                'doc_prev'
               ],
               false
             ),

@@ -1,28 +1,40 @@
 import { textColors } from '../../textcolors.js'
 // צבע הטקסט והמרקר. במראה אופיס האייקון צובע בצבע שבפס שמתחתיו, והחץ פותח את רשימת הצבעים.
 import { el } from '../../../util.js'
-import { removeMarkType, setMarkAttr } from '../../../commands.js'
+import { removeMarkType, runCommand, setMarkAttr } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { menu } from '../../dom.js'
 import { MORE_COLORS, pickColor } from '../../dialogs/pickcolor.js'
 import { uiIcon } from '../../icons.js'
+import { highlighter, usePen } from '../../../commands/highlightpen.js'
 import { splitButton } from './splitbutton.js'
 
 const KINDS = {
   color: {
-    mark: schema.marks.color,
     name: 'צבע טקסט',
     choice: 'בחירת צבע לטקסט',
     clear: 'ללא צבע',
     now: '#8a1c1c',
+    apply(color) {
+      this.now = color
+      setMarkAttr(schema.marks.color, { color })
+    },
+    erase: () => removeMarkType(schema.marks.color),
+    press() {
+      this.apply(this.now)
+    },
     colors: textColors
   },
   highlight: {
-    mark: schema.marks.highlight,
     name: 'צבע רקע (מרקר)',
     choice: 'בחירת צבע למרקר',
     clear: 'ללא מרקר',
-    now: '#ffe94d',
+    get now() {
+      return highlighter.last
+    },
+    apply: usePen,
+    erase: () => usePen('none'),
+    press: () => runCommand('highlight_pen'),
     colors: [
       ['#ffe94d', 'צהוב'],
       ['#fff2a8', 'צהוב בהיר'],
@@ -62,28 +74,26 @@ export function paintButton(kind) {
       label,
       swatch: true,
       run: () => {
-        spec.now = color
+        spec.apply(color)
         show()
-        setMarkAttr(spec.mark, { color })
       }
     })),
     '-',
-    { label: spec.clear, run: () => removeMarkType(spec.mark) },
+    { label: spec.clear, run: () => spec.erase() },
     ...(document.body.classList.contains('office-active')
       ? [
           {
             label: MORE_COLORS,
             run: () =>
               pickColor(MORE_COLORS, spec.now, color => {
-                spec.now = color
+                spec.apply(color)
                 show()
-                setMarkAttr(spec.mark, { color })
               })
           }
         ]
       : [])
   ]
   show()
-  main.onclick = office ? () => setMarkAttr(spec.mark, { color: spec.now }) : () => menu(main, items())
+  main.onclick = office ? () => spec.press() : () => menu(main, items())
   return office ? splitButton(main, spec.choice, items) : main
 }

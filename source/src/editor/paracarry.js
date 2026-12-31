@@ -5,7 +5,7 @@
 //    לא עוברים: מה ששייך לפסקה אחת בלבד (אות פתיחה, סיום בצורת כוס, מעבר עמוד, ליטוש עמוד, רמת חלוקה, מספור של Word).
 // 2. "שורה אחרונה במרכז" לא מזיזה את השורה בזמן ההקלדה: בפסקה שמקלידים בה השורה האחרונה נשארת במקומה,
 //    וממורכזת כשהסמן יוצא מהפסקה (Enter, לחיצה במקום אחר) או כשמחילים את הפקודה. רק על המסך – לא משנה שבירת שורות ולא הדפסה.
-import { Plugin, PluginKey } from 'prosemirror-state'
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { ReplaceStep } from 'prosemirror-transform'
 import { newId } from '../util.js'
@@ -22,11 +22,12 @@ const NOT_CARRIED = new Set([
   'keepNext',
   'outline',
   'wnum',
-  'wl'
+  'wl',
+  'li'
 ])
 
 /** @param {import('prosemirror-model').Node} par */
-function carriedAttrs(par) {
+export function carriedAttrs(par) {
   const attrs = {}
   for (const [k, v] of Object.entries(par.attrs)) if (!NOT_CARRIED.has(k)) attrs[k] = v
   attrs.id = newId()
@@ -39,6 +40,19 @@ export function carryEnter(state, dispatch) {
   const par = $from.parent
   if (!empty || par.type.name !== 'paragraph' || $from.parentOffset < par.content.size) return false
   if (dispatch) dispatch(state.tr.split($from.pos, 1, [{ type: par.type, attrs: carriedAttrs(par) }]).scrollIntoView())
+  return true
+}
+
+/** Enter על בחירה שאחרי מחיקתה לא נשארת פסקה לסמן (רשימה שלמה שאחריה תמונה או מפריד): פסקה ריקה באה במקומה.
+ * @type {import('prosemirror-state').Command} */
+export function enterOverBlocks(state, dispatch) {
+  const { selection } = state
+  if (selection.empty || !(selection instanceof TextSelection)) return false
+  const tr = state.tr.deleteSelection(),
+    at = tr.mapping.map(selection.from)
+  if (tr.doc.resolve(at).parent.inlineContent) return false
+  tr.replaceRangeWith(at, at, state.schema.nodes.paragraph.create({ id: newId() }))
+  if (dispatch) dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(at))).scrollIntoView())
   return true
 }
 

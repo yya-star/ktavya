@@ -66,8 +66,7 @@ const inTable = () => {
   for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.spec.tableRole) return true
   return typeof selection.forEachCell === 'function'
 }
-const cellCommand = kind =>
-  allowed() && inTable() ? commands.get('table_edge_' + CELL_COMMANDS[kind]) : null
+const cellCommand = kind => (allowed() && inTable() ? commands.get('table_edge_' + CELL_COMMANDS[kind]) : null)
 
 const icon = sides => {
   const at = { top: 'M2 2.5h12', bottom: 'M2 13.5h12', left: 'M2.5 2v12', right: 'M13.5 2v12', between: 'M2 8h12' }

@@ -166,6 +166,9 @@ export async function writeWordDocx(doc, meta, P) {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
         s += writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement)
+      } else if (c.type.name === 'inline_image') {
+        report.images++
+        s += images.inline(c)
       } else if (c.type.name === 'note') s += noteRun(c)
     })
     return caption.end(s)

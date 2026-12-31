@@ -106,7 +106,7 @@ function comparisonUnits(doc) {
     const children = []
     node.forEach(child => {
       if (child.isText) text += child.text
-      else text += child.type.name === 'hard_break' ? '\n' : '⁕'
+      else if (child.type.name !== 'list_mark') text += child.type.name === 'hard_break' ? '\n' : '⁕'
       children.push(child.type.name === 'note' ? { anchor: child.attrs.id } : child.toJSON())
     })
     if (node.type.name === 'heading') heading = text
@@ -115,7 +115,10 @@ function comparisonUnits(doc) {
       text,
       note: node.type.name === 'note',
       label: [kind, heading].filter(Boolean).join(' · '),
-      signature: JSON.stringify([node.type.name, node.attrs, children])
+      // פריט שרק המספר שלו זז, כי נוסף אחד לפניו, לא השתנה
+      signature: JSON.stringify([node.type.name, node.attrs, children], (key, value) =>
+        key === 'li' && value ? { ...value, label: undefined } : value
+      )
     })
     return true
   })

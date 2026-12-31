@@ -3,6 +3,7 @@
 import { cssFont } from './schema.js'
 import { looksCSS } from '../ornaments/looks.js'
 import { listCSS } from './listlabels.js'
+import { flatCSS } from './flatlist.js'
 import { wordCSS } from '../word/wordmode.js'
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
@@ -115,7 +116,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
       `${scope} .nmark[data-sys="${s.id}"]{vertical-align:${m.va};padding-inline-start:${m.pgap};font-weight:${m.weight}${s.markFont ? ';font-family:' + cssFont(s.markFont) : ''}${s.markColor === 'system' ? ';color:' + s.color : ''}}`
     )
   }
-  out.push(...listCSS(scope, letters(def)))
+  out.push(...listCSS(scope, letters(def)), ...flatCSS(scope))
   // תוכן עניינים, כיתוב ורשימות שהתוכנה בונה (doc/toclook.js, doc/refnodes.js): בגופן של הטקסט, ובחלק מהגודל שלו
   out.push(
     `${scope} .doc-font.doc-font{font-family:${cssFont(def.font)}, "Noto Serif Hebrew", serif;font-size:calc(var(--doc-part,1)*${def.size}pt);line-height:1.45}`

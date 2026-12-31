@@ -15,7 +15,8 @@ import { commands } from './registry.js'
 import { setStyle } from './format.js'
 import { inList } from './lists.js'
 import { wholeSelection } from './tablecells.js'
-import { carryEnter, carryInList } from '../editor/paracarry.js'
+import { carryEnter, carryInList, enterOverBlocks } from '../editor/paracarry.js'
+import { flatBackspace, flatEnter } from '../editor/flatedit.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
 import { finalBlocks } from '../editor/finaldoc.js'
@@ -38,6 +39,8 @@ export const OFFICE_KEYS = {
   move_down: ['Alt-Shift-ArrowDown'], // Word: Alt+Shift+חץ – העברת פסקה, פריט או שורה
   save_as: ['F12'], // Word: F12
   close_tab: ['Mod-F4'], // Word: Ctrl+F4
+  doc_next: ['Mod-Tab'], // בדפדפן המקש הזה עובר בין לשוניות הדפדפן, והוא מגיע לכאן רק בחלון של היישום
+  doc_prev: ['Mod-Shift-Tab'],
   mark_hidden: ['Mod-Shift-h'], // Word: Ctrl+Shift+H – טקסט מוסתר
   comment_add: ['Mod-Alt-m'] // Word: Ctrl+Alt+M – הערה חדשה
 }
@@ -183,10 +186,12 @@ export function editingKeys() {
   const li = schema.nodes.list_item
   return {
     Enter: (state, dispatch) =>
+      flatEnter(state, dispatch) ||
       carryInList(splitListItem(li))(state, dispatch) ||
       wordListKey('Enter', state, dispatch) ||
       wordEnter(state, dispatch) ||
-      carryEnter(state, dispatch),
+      carryEnter(state, dispatch) ||
+      enterOverBlocks(state, dispatch),
     Tab: (state, dispatch) => {
       if (isInTable(state)) return false
       if (
@@ -216,6 +221,7 @@ export function editingKeys() {
       tableBackspace(state) ||
       emptyHeadingBackspace(state, dispatch) ||
       wordListKey('Backspace', state, dispatch) ||
+      flatBackspace(state, dispatch) ||
       noteBackspace(state, dispatch, view),
     Delete: (state, dispatch) => noteDelete(state, dispatch) || graphemeDelete(state, dispatch)
   }

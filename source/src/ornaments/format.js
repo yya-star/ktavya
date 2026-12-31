@@ -1,6 +1,6 @@
 // @ts-check
 // הצורה של רשומת עיטור, והבדיקה שלה. עיטור חדש = רשומה אחת באחד הקבצים שבתיקייה data; ההסבר המלא על כל שדה – כאן.
-// הרשומות הן נתונים בלבד: איך מניחים אותן בעמוד – compose.js, ואיך כותבים אותן – svg.js ו־io/export/docxshapes.js
+// הרשומות הן נתונים בלבד: איך מניחים אותן בעמוד – compose.js, ואיך כותבים אותן – svg.js ו־io/export/docxart.js
 
 import { PATH, pathBounds, readPath } from './path.js'
 

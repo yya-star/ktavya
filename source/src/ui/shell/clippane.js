@@ -3,6 +3,7 @@
 // הקטעים עצמם – editor/cliphistory.js
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 import { events } from '../../ctx/events.js'
 import { CLIP_LIMIT, clearClips, clipHistory, removeClip } from '../../editor/cliphistory.js'
 import { PasteFilters } from '../../editor/paste.js'
@@ -15,7 +16,7 @@ function describe(clip) {
   let images = 0,
     tables = 0
   clip.slice.content.descendants(node => {
-    if (node.type.name === 'image') images++
+    if (isPicture(node)) images++
     if (node.type.name === 'table') tables++
   })
   const text = clip.text.replace(/\s+/g, ' ').trim()

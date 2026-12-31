@@ -141,7 +141,7 @@ await wait(500)
 const savedPics = await save(tab)
 const tables = x => x.body.filter(n => n.table)
 out.pictures = same(tables(savedPics), tables(pics)) || savedPics.body
-// בהמרה התמונה יוצאת אל מתחת לטבלה (תא ברושם מכיל רק פסקאות), והטבלה נשארת שלמה
+// גם בהמרה התמונה נשארת בתא, והטבלה נשארת שלמה
 await F.convertWord(tab)
 await wait(400)
 out.picturesConverted = []

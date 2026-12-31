@@ -4,7 +4,7 @@ import { swatches } from '../../swatches.js'
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
-import { commands, listAround, runCommand } from '../../../commands.js'
+import { commands, listNow, runCommand } from '../../../commands.js'
 import {
   measures,
   measureValues,
@@ -239,9 +239,10 @@ function refreshInput(input, value, force = false) {
   input.value = value == null ? '' : String(value)
   input.placeholder = value === null ? '—' : ''
 }
+const LIST_BUTTONS = new Set(['bullet', 'number', 'levels'])
 function listState() {
   const $f = docState.view.state.selection.$from,
-    { fmt, level } = listAround($f) || {}
+    { fmt, level } = listNow() || {}
   return {
     bullet: fmt === 'bullet',
     number: !!fmt && fmt !== 'bullet',
@@ -256,14 +257,17 @@ export function updateParagraphControls() {
   const actions = document.querySelectorAll(':is(.ribbon, .minibar) .om-actions span.om-split')
   if (!actions.length) return
   const state = listState()
-  const disabled = !!docState.activeInner || !docState.view.editable || !!docState.meta.leaflet
+  const locked = !docState.view.editable || !!docState.meta.leaflet,
+    note = !!docState.activeInner
   for (const wrap of actions) {
     if (!(wrap instanceof HTMLElement)) continue
     const name = wrap.dataset.actionKind
     const button = wrap.firstElementChild
     button.setAttribute('aria-pressed', String(!!state[name]))
     if (name === 'shade') wrap.style.setProperty('--om-fill', shadingColor())
-    for (const b of wrap.querySelectorAll('button')) b.disabled = disabled
+    // בביאור פועלים רק כפתורי הרשימות, ובהערה של מסמך Word גם הם לא
+    const off = locked || (note && (!LIST_BUTTONS.has(name) || !!docState.meta.word))
+    for (const b of wrap.querySelectorAll('button')) b.disabled = off
   }
 }
 

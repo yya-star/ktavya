@@ -7,6 +7,7 @@ import { exportDOCX } from './docx.js'
 import { prepareImages } from './pictureraster.js'
 import { readDocx } from '../docx/read.js'
 import { hintAttrs } from '../../doc/wordhints.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 
 const norm = t => t.replace(/[‎‏­]/g, '').replace(/\s+/g, ' ').trim()
 
@@ -41,14 +42,14 @@ export function docSummary(doc, modes = {}) {
       }
       if (n.isText) t += n.text
       else if (n.type.name === 'hard_break') t += ' '
-      else if (n.type.name === 'image') images++
+      else if (isPicture(n)) images++
       return true
     })
     return norm(t)
   }
   doc.descendants(n => {
     if (n.type.name === 'table') tables++
-    if (n.type.name === 'image') images++
+    if (isPicture(n)) images++
     if (n.isTextblock) {
       if (n.type.name === 'heading') headings++
       const t = textOf(n)

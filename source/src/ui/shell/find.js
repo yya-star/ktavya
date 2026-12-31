@@ -9,22 +9,30 @@ import { openNoteById, closeNote, openNoteViews } from '../../editor/notes.js'
 import { store, parseFile } from '../../io/storage.js'
 import { FIND_SPECIALS, REPLACE_SPECIALS, hasReplaceSpecial, replaceSpecial, selectHits } from './findspecial.js'
 import { sideBarsOn } from './visual-flags.js'
-import { emptyFormat, fmtActive, applyFormat } from './findformat.js'
-import { formatRow } from './findformatrow.js'
-import { FIND_WILD, REPLACE_WILD, fillGroups } from './findwild.js'
+import { emptyFormat, fmtActive, applyFormat, formatChoices } from './findformat.js'
 
 import { search } from './findMatches.js'
+import { userPrefs } from '../../ctx/prefs.js'
+import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES } from './findcodes.js'
+import { patternProblem } from './findwords.js'
+import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
+import { emptyLook, applyLook } from './findlook.js'
+import { lookForm } from './findlookform.js'
 export { search }
 
+const fullFind = () => userPrefs.prefs?.wordFind !== false
 export const findKey = new PluginKey('find')
 export const findPlugin = new Plugin({
   key: findKey,
   state: {
     init() {
-      return { hits: [], cur: -1, decos: DecorationSet.empty }
+      return { hits: [], cur: -1, decos: DecorationSet.empty, range: null }
     },
     apply(tr, v) {
       const m = tr.getMeta(findKey)
+      // הקטע המסומן לחיפוש ("בקטע המסומן") זז עם השינויים בחיבור
+      let range = m && 'range' in m ? m.range : v.range
+      if (range && tr.docChanged) range = [tr.mapping.map(range[0], -1), tr.mapping.map(range[1], 1)]
       if (m) {
         const decos = DecorationSet.create(
           tr.doc,
@@ -32,9 +40,9 @@ export const findPlugin = new Plugin({
             h.nid ? [] : [Decoration.inline(h.from, h.to, { class: i === m.cur ? 'find-cur' : 'find-hit' })]
           )
         )
-        return { hits: m.hits, cur: m.cur, decos }
+        return { hits: m.hits, cur: m.cur, decos, range }
       }
-      if (tr.docChanged) return { hits: [], cur: -1, decos: v.decos.map(tr.mapping, tr.doc) }
+      if (tr.docChanged) return { hits: [], cur: -1, decos: v.decos.map(tr.mapping, tr.doc), range }
       return v
     }
   },
@@ -57,13 +65,6 @@ const RESULT_ROW = (h, extra = {}) =>
     h.post
   )
 
-const specialOptions = list => [
-  el('option', { value: '' }, 'מיוחד'),
-  ...list.map(([group, items]) =>
-    el('optgroup', { label: group }, ...items.map(([k, v]) => el('option', { value: k }, v + ' ' + k)))
-  )
-]
-
 export class FindBar {
   /** @param {HTMLElement} pane אזור הכתיבה
    * @param {ReturnType<typeof import('./outline.js').createOutline>} [side] החלונית הימנית */
@@ -71,13 +72,7 @@ export class FindBar {
     this.float = pane
     this.side = side
     this.before = null // מה שהיה פתוח בחלונית לפני החיפוש, כדי לחזור אליו בסגירה
-    this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
-    // עיצוב לחיפוש ולהחלפה (שורת "עיצוב ▾"); o.fmt מצביע על עיצוב החיפוש
-    this.fmt = emptyFormat()
-    this.o.fmt = this.fmt.find
-    // היקף החיפוש: החיבור הנוכחי, הקטע שסומן בו, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
-    this.scope = 'doc'
-    this.range = null // הקטע שסומן: { tab, from, to } בחיבור
+    // היקף החיפוש: החיבור הנוכחי, כל החיבורים הפתוחים, או גם כל הטיוטות השמורות בדפדפן
     this.hits = []
     this.cur = -1
     this.searchedDoc = null
@@ -85,17 +80,28 @@ export class FindBar {
     this.invalidPattern = false
     this.multi = null
     this.multiToken = 0
-    this.build(pane)
     this.refresh = debounce(() => {
       if (this.box.classList.contains('open')) this.ensureCurrent()
     }, 150)
-    this.q.addEventListener('input', this.refresh)
-    events.on('doc', tr => {
-      this.mapRange(tr)
-      this.refresh()
-    })
+    this.setup(pane)
+    events.on('doc', this.refresh)
     events.on('tab', this.refresh)
     for (const name of ['view-changed', 'ribbon']) events.on(name, () => this.follow())
+  }
+
+  // נבנה מחדש כשמתג "חיפוש והחלפה מלאים" משתנה
+  setup(pane) {
+    this.box?.remove()
+    this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
+    if (fullFind()) Object.assign(this.o, { full: true, controls: false })
+    this.dir = 'all' // כיוון החיפוש: הכול, מהסמן והלאה, או מהסמן ואחורה
+    // עיצוב לחיפוש ולהחלפה (שורת "עיצוב ▾"); o.fmt מצביע על עיצוב החיפוש
+    this.fmt = this.o.full ? emptyLook() : emptyFormat()
+    this.o.fmt = this.fmt.find
+    this.scope = 'doc'
+    this.build(pane)
+    this.box.classList.toggle('full', !!this.o.full)
+    this.q.addEventListener('input', this.refresh)
     // Esc סוגר מכל מקום בחלון: גם מתיבת סימון, מרשימה או מכפתור. רשימה שנפתחה בתוכו סוגרת קודם את עצמה
     this.box.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !e.defaultPrevented) this.close()
@@ -120,39 +126,48 @@ export class FindBar {
     const r = (this.r = el('input', { type: 'text', dir: 'auto', placeholder: 'החלפה ב…' }))
     this.count = el('span', { class: 'fcount', role: 'status' })
     this.res = el('div', { class: 'fres' })
-    const scopeSel = (this.scopeSel = el(
+    const scopeSel = el(
       'select',
       {
         class: 'rsel',
         title: 'היקף החיפוש',
-        onchange: () => this.setScope(scopeSel.value)
+        onchange: e => {
+          this.scope = e.target.value
+          if (this.scope === 'sel') this.keepSelection()
+          this.doSearch()
+        }
       },
       el('option', { value: 'doc' }, 'בחיבור הנוכחי'),
-      el('option', { value: 'sel' }, 'בקטע המסומן'),
+      o.full && el('option', { value: 'sel' }, 'בקטע המסומן'),
+      o.full && el('option', { value: 'notes' }, 'רק בביאורים'),
       el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'),
       el('option', { value: 'all' }, 'גם בטיוטות השמורות במחשב')
-    ))
-    const opt = (k, label) =>
-      el(
-        'label',
-        {},
-        el('input', {
-          type: 'checkbox',
-          checked: o[k] || null,
-          onchange: e => {
-            o[k] = e.target.checked
-            if (k === 'regex') this.showSpecials()
-            this.doSearch()
-          }
-        }),
-        ' ' + label
-      )
-    // "מיוחד ▾": הוספת סימן מיוחד במקום הסמן בשדה
+    )
+    this.checks = {}
+    const opt = (k, label, title) => {
+      const input = el('input', {
+        type: 'checkbox',
+        checked: o[k] || null,
+        onchange: e => {
+          o[k] = e.target.checked
+          if (o[k] && (k === 'wild' || k === 'regex')) o[k === 'wild' ? 'regex' : 'wild'] = false
+          this.syncChecks()
+          this.doSearch()
+        }
+      })
+      this.checks[k] = input
+      return el('label', title ? { title } : {}, input, ' ' + label)
+    }
+    // "מיוחד ▾": הוספת סימן מיוחד במקום הסמן בשדה. בתבנית, בחירה של תו כללי מפעילה את האפשרות
+    const wildKeys = new Set(o.full ? WILD_CODES.flatMap(([, items]) => items.map(([k]) => k)) : [])
     const specials = (input, list) => {
       const s = el(
         'select',
         { class: 'rsel', title: 'סימנים מיוחדים', 'aria-label': 'סימנים מיוחדים' },
-        ...specialOptions(list)
+        el('option', { value: '' }, 'מיוחד ▾'),
+        ...list.map(([group, items]) =>
+          el('optgroup', { label: group }, ...items.map(([k, v]) => el('option', { value: k }, v + ' ' + k)))
+        )
       )
       s.onchange = () => {
         const k = s.value
@@ -163,6 +178,10 @@ export class FindBar {
         input.value = input.value.slice(0, a) + k + input.value.slice(b)
         input.focus()
         input.setSelectionRange(a + k.length, a + k.length)
+        if (wildKeys.has(k)) {
+          Object.assign(o, { wild: true, regex: false })
+          this.syncChecks()
+        }
         input.dispatchEvent(new Event('input'))
       }
       return s
@@ -179,7 +198,7 @@ export class FindBar {
       { class: 'fr frow' },
       el('label', { class: 'flab', for: rId }, 'החלפה ב:'),
       r,
-      (this.specialR = specials(r, REPLACE_SPECIALS)),
+      specials(r, o.full ? FULL_REPLACE_CODES : REPLACE_SPECIALS),
       el(
         'span',
         { class: 'fbtns' },
@@ -247,7 +266,7 @@ export class FindBar {
           { class: 'fr frow' },
           el('label', { class: 'flab', for: qId }, 'חיפוש:'),
           q,
-          (this.specialQ = specials(q, FIND_SPECIALS)),
+          specials(q, o.full ? [...FULL_FIND_CODES, ...WILD_CODES] : FIND_SPECIALS),
           el(
             'span',
             { class: 'fbtns' },
@@ -268,9 +287,23 @@ export class FindBar {
           opt('finals', 'אותיות סופיות כרגילות'),
           opt('word', 'מילה שלמה'),
           opt('cs', 'רישיות (באנגלית)'),
+          o.full && opt('prefix', 'תחילת מילה'),
+          o.full && opt('suffix', 'סוף מילה'),
+          o.full && opt('space', 'התעלם מרווחים'),
+          o.full && opt('forms', 'כל צורות המילה', 'עם אותיות השימוש והסיומות, לפי כללים: תורה – התורה, תורתו, תורות'),
+          o.full &&
+            opt('sounds', 'נשמע דומה', 'אותיות שנשמעות אותו דבר: א–ע, ט–ת, כ–ק, ס–ש. במילים באנגלית – לפי הצליל'),
+          o.full && opt('wild', 'תווים כלליים', 'תבנית כמו ב־Word: ? * [א-ת] {2,} @ < > ( )'),
+          o.full && opt('controls', 'התאם תווי כיווניות', 'כשלא מסומן, סימני כיוון נסתרים בטקסט לא מפריעים לחיפוש'),
           opt('regex', 'ביטוי רגולרי')
         ),
-        group('איפה לחפש', el('label', { class: 'fscope' }, scopeSel), opt('notes', 'גם בביאורים'), this.fmtBtn)
+        group(
+          'איפה לחפש',
+          el('label', { class: 'fscope' }, scopeSel),
+          o.full && el('label', { class: 'fscope' }, this.directionSelect()),
+          opt('notes', 'גם בביאורים'),
+          this.fmtBtn
+        )
       ),
       this.fmtRow,
       el(
@@ -294,6 +327,55 @@ export class FindBar {
     pane.append(this.box)
   }
 
+  directionSelect() {
+    const s = el(
+      'select',
+      { class: 'rsel', title: 'כיוון החיפוש', 'aria-label': 'כיוון החיפוש' },
+      el('option', { value: 'all' }, 'כל הכיוונים'),
+      el('option', { value: 'down' }, 'מהסמן והלאה'),
+      el('option', { value: 'up' }, 'מהסמן ואחורה')
+    )
+    s.onchange = () => {
+      this.dir = s.value
+      this.doSearch()
+    }
+    return s
+  }
+
+  // בתבנית של תווים כלליים כל תו נחשב, ולכן אפשרויות ההתאמה האחרות לא חלות (כמו ב־Word)
+  syncChecks() {
+    const { o, checks } = this
+    if (!o.full) return
+    for (const k of ['wild', 'regex']) checks[k].checked = !!o[k]
+    // סימני התבנית מתהפכים בשדה מימין לשמאל, וקשה לקרוא את הסדר שלהם
+    for (const input of [this.q, this.r]) input.dir = this.wildReplace() ? 'ltr' : 'auto'
+    for (const k of ['punct', 'finals', 'word', 'cs', 'prefix', 'suffix', 'space', 'forms', 'sounds'])
+      checks[k].disabled = !!o.wild
+    for (const k of ['forms', 'sounds', 'space']) checks[k].disabled ||= !!o.regex
+  }
+
+  keepSelection() {
+    const { from, to, empty } = docState.view.state.selection
+    docState.view.dispatch(
+      docState.view.state.tr.setMeta(findKey, { hits: [], cur: -1, range: empty ? null : [from, to] })
+    )
+    if (empty) services.toast('סמנו קודם קטע בחיבור, ואז בחרו "בקטע המסומן"')
+  }
+
+  inMany() {
+    return this.scope === 'tabs' || this.scope === 'all'
+  }
+
+  // החיפוש בחיבור הנוכחי, לפי ההיקף שנבחר
+  findHere(doc = docState.view.state.doc) {
+    const o = this.scope === 'notes' ? { ...this.o, notes: true } : this.o
+    const hits = search(doc, this.q.value, o)
+    if (this.scope === 'notes') return hits.filter(h => h.nid)
+    if (this.scope !== 'sel') return hits
+    const r = findKey.getState(docState.view.state)?.range
+    return r ? hits.filter(h => h.from >= r[0] && h.to <= r[1]) : []
+  }
+
   showReplacement(show) {
     this.rowR.style.display = show ? '' : 'none'
     this.toggle.setAttribute('aria-expanded', String(show))
@@ -305,44 +387,6 @@ export class FindBar {
     this.box.classList.toggle('with-options', show)
     this.moreBtn.setAttribute('aria-expanded', String(show))
     this.moreBtn.textContent = show ? 'אפשרויות ▴' : 'אפשרויות ▾'
-  }
-
-  // בביטוי רגולרי הרשימה "מיוחד" מציגה את הסימנים שלו
-  showSpecials() {
-    const wild = this.o.regex
-    this.specialQ.replaceChildren(...specialOptions(wild ? FIND_WILD : FIND_SPECIALS))
-    this.specialR.replaceChildren(...specialOptions(wild ? REPLACE_WILD : REPLACE_SPECIALS))
-  }
-
-  // ---------- חיפוש בקטע המסומן ----------
-  setScope(scope) {
-    if (scope === 'sel') {
-      this.range = this.selectedRange() || this.range
-      if (this.range?.tab !== docState.tab) {
-        services.toast('סמנו קודם את הקטע בחיבור, ואז בחרו "בקטע המסומן"')
-        scope = this.scopeSel.value = 'doc'
-      }
-    }
-    this.scope = scope
-    this.doSearch()
-  }
-  // הבחירה שבחיבור, גם כשהיא בתוך ביאור פתוח
-  selectedRange() {
-    const inner = docState.activeInner?.innerView?.state.selection,
-      sel = inner && !inner.empty ? inner : docState.view.state.selection
-    if (sel.empty) return null
-    const base = sel === inner ? FindBar.rootOffset(docState.activeInner) + 1 : 0
-    return { tab: docState.tab, from: base + sel.from, to: base + sel.to }
-  }
-  mapRange(tr) {
-    if (!this.range || this.range.tab !== docState.tab || !tr?.mapping) return
-    this.range.from = tr.mapping.map(this.range.from, -1)
-    this.range.to = tr.mapping.map(this.range.to, 1)
-  }
-  inRange(hits) {
-    if (this.scope !== 'sel') return hits
-    const { from, to } = this.range
-    return hits.filter(h => h.from >= from && h.to <= to)
   }
 
   ensureCurrent() {
@@ -411,7 +455,7 @@ export class FindBar {
     if (tab !== docState.tab) await services.file.openDraft(g.docId)
     if (docState.tab.docId !== g.docId || !this.box.classList.contains('open')) return
     {
-      this.hits = search(docState.view.state.doc, this.q.value, this.o)
+      this.hits = this.findHere()
       this.remember()
       this.cur = Math.min(idx, this.hits.length - 1)
       this.mark(this.hits, this.cur)
@@ -420,17 +464,20 @@ export class FindBar {
   }
 
   // ---------- חיפוש בחיבור הנוכחי ----------
-  oneDoc() {
-    return this.scope === 'doc' || this.scope === 'sel'
-  }
   doSearch() {
     const q = this.q
     this.multiToken++
-    if (this.scope === 'sel' && this.range?.tab !== docState.tab) this.scope = this.scopeSel.value = 'doc'
-    if (!this.oneDoc()) {
+    if (this.inMany()) {
       this.remember()
       this.hits = []
       this.cur = -1
+      const problem = patternProblem(q.value, this.o)
+      if (problem) {
+        this.res.replaceChildren()
+        this.mark([], -1)
+        this.count.textContent = problem
+        return
+      }
       if (this.o.regex) {
         try {
           new RegExp(q.value)
@@ -454,8 +501,10 @@ export class FindBar {
         this.invalidPattern = true
       }
     }
+    this.problem = patternProblem(q.value, this.o)
+    if (this.problem) this.invalidPattern = true
     q.setAttribute('aria-invalid', String(this.invalidPattern))
-    const hits = (this.hits = this.invalidPattern ? [] : this.inRange(search(this.searchedDoc, q.value, this.o)))
+    const hits = (this.hits = this.invalidPattern ? [] : this.findHere(this.searchedDoc))
     this.cur = hits.length
       ? Math.max(
           0,
@@ -468,7 +517,7 @@ export class FindBar {
   paint() {
     const { hits, cur } = this
     this.count.textContent = this.invalidPattern
-      ? 'ביטוי רגולרי לא תקין'
+      ? this.problem || 'ביטוי רגולרי לא תקין'
       : hits.length
         ? `${cur + 1} מתוך ${hits.length}`
         : this.q.value
@@ -538,8 +587,8 @@ export class FindBar {
   }
 
   step(d) {
-    if (!this.oneDoc()) {
-      const hits = (this.hits = search(docState.view.state.doc, this.q.value, this.o))
+    if (this.inMany()) {
+      const hits = (this.hits = this.findHere())
       if (!hits.length) return
       this.cur = (Math.max(this.cur, d > 0 ? -1 : 0) + d + hits.length) % hits.length
       this.mark(hits, this.cur)
@@ -549,13 +598,20 @@ export class FindBar {
     this.ensureCurrent()
     if (!this.hits.length) this.doSearch()
     if (!this.hits.length) return
-    this.cur = (this.cur + d + this.hits.length) % this.hits.length
+    const next = this.cur + (this.dir === 'up' ? -d : d)
+    if (this.dir !== 'all' && (next < 0 || next >= this.hits.length)) {
+      services.toast(next < 0 ? 'הגעתם לתחילת החיבור' : 'הגעתם לסוף החיבור')
+      return
+    }
+    this.cur = (next + this.hits.length) % this.hits.length
     this.paint()
     this.reveal()
   }
 
   // ---------- החלפה ----------
   replaceOne() {
+    if (this.looseMatch()) return
+    if (this.needsClipboard()) return this.withClipboard(() => this.replaceOne())
     this.ensureCurrent()
     if (this.cur < 0 || !this.hits[this.cur]) {
       this.step(1)
@@ -564,6 +620,7 @@ export class FindBar {
     const h = this.hits[this.cur],
       v = docState.view,
       rv = this.r.value
+    if (this.findOnly([h])) return
     if (docState.activeInner) closeNote(docState.activeInner)
     v.dispatch(this.replaced(v.state.tr, h, rv))
     const keep = this.cur
@@ -573,16 +630,84 @@ export class FindBar {
     if (this.cur >= 0) this.reveal()
   }
 
+  // הערת מגיה היא סימון על הטקסט: אפשר למצוא אותה ולעצב את הטקסט שלה, אבל לא להחליף אותה
+  findOnly(hits) {
+    if (!hits.some(h => h.mark) || (!this.r.value && fmtActive(this.fmt.repl))) return false
+    services.toast('להערות מגיה יש חיפוש בלבד, בלי החלפה')
+    return true
+  }
+
+  // "כל צורות המילה" ו"נשמע דומה" מוצאות גם "והתורה", "תורתו" ומילים דומות. החלפה הייתה מוחקת את אותיות השימוש והסיומות,
+  // ומשנה גם מילים אחרות, ולכן הן לחיפוש ולעיצוב בלבד
+  looseMatch() {
+    const { forms, sounds, wild, regex } = this.o
+    if (!(forms || sounds) || wild || regex || (!this.r.value && fmtActive(this.fmt.repl))) return false
+    services.toast(
+      `אי אפשר להחליף כש"${forms ? 'כל צורות המילה' : 'נשמע דומה'}" מסומן: ההחלפה הייתה מוחקת אותיות שימוש וסיומות. בטלו את הסימון, והחליפו כל צורה לבדה`
+    )
+    return true
+  }
+
+  needsClipboard() {
+    return this.o.full && !this.clip && usesClipboard(this.r.value, this.wildReplace())
+  }
+
+  // ‎^c: קריאת הלוח דורשת המתנה, ולכן ההחלפה מתחילה אחריה
+  async withClipboard(run) {
+    try {
+      this.clip = await clipboardSlice()
+    } catch (e) {
+      services.toast('הדפדפן לא אישר לקרוא את הלוח, ולכן ‎^c לא הוחלף')
+      return
+    }
+    if (!this.clip) {
+      services.toast('הלוח ריק')
+      return
+    }
+    try {
+      run()
+    } finally {
+      this.clip = null
+    }
+  }
+
+  wildReplace() {
+    return !!(this.o.wild || this.o.regex)
+  }
+
+  // "מהסמן והלאה" ו"מהסמן ואחורה" חלים גם על החלפת הכול
+  inDirection(hits) {
+    const { from, to } = docState.view.state.selection
+    if (this.dir === 'down') return hits.filter(h => h.from >= from)
+    if (this.dir === 'up') return hits.filter(h => h.to <= to)
+    return hits
+  }
+
   replaceAll() {
+    if (this.looseMatch()) return
+    if (this.needsClipboard()) return this.withClipboard(() => this.replaceAll())
     this.ensureCurrent()
     if (!this.hits.length) this.doSearch()
     if (!this.hits.length) return
     const v = docState.view,
       rv = this.r.value
     if (docState.activeInner) closeNote(docState.activeInner)
-    let tr = v.state.tr
-    for (const h of [...this.hits].sort((a, b) => b.from - a.from)) tr = this.replaced(tr, h, rv)
-    const n = this.hits.length
+    const hits = this.inDirection(this.hits)
+    if (this.findOnly(hits)) return
+    let tr = v.state.tr,
+      changedFrom = Infinity
+    for (const h of [...hits].sort((a, b) => b.from - a.from)) {
+      // תוצאה בגוף שיש בתוכה ביאור שכבר הוחלף בו משהו: הסוף שלה זז
+      const at = p => tr.mapping.map(p, -1)
+      const moved = changedFrom < h.to
+      tr = this.replaced(
+        tr,
+        moved ? { ...h, from: at(h.from), to: at(h.to), groups: h.groups?.map(g => g && g.map(at)) } : h,
+        rv
+      )
+      changedFrom = h.from
+    }
+    const n = hits.length
     v.dispatch(tr)
     services.toast(`הוחלפו ${n} מופעים (אפשר לבטל ב-Ctrl+Z)`)
     this.doSearch()
@@ -591,8 +716,12 @@ export class FindBar {
   // החלפה: טקסט (עם סימנים מיוחדים) ו/או עיצוב. שדה ריק עם עיצוב להחלפה – רק העיצוב משתנה
   replaced(tr, h, rv) {
     const rf = fmtActive(this.fmt.repl) ? this.fmt.repl : null
+    if (this.o.full) {
+      if (rf && !rv) return applyLook(tr, h.from, h.to, rf, h.nid)
+      const done = replaceHit(tr, h, rv, { wild: this.wildReplace(), clip: this.clip })
+      return rf ? applyLook(tr, done.from, done.to, rf, h.nid) : tr
+    }
     if (rf && !rv) return applyFormat(tr, h.from, h.to, rf)
-    if (h.groups) rv = fillGroups(rv, h.groups)
     const m0 = tr.mapping.maps.length
     if (hasReplaceSpecial(rv)) replaceSpecial(tr, h.from, h.to, rv)
     else if (rv) tr.insertText(rv, h.from, h.to)
@@ -604,13 +733,81 @@ export class FindBar {
     return tr
   }
 
-  // שורת "עיצוב ▾" (findformatrow.js)
+  // שורת "עיצוב ▾": מה לחפש ובמה להחליף. הרשימות נבנות מחדש בכל פתיחה (סגנונות החיבור הנוכחי)
   formatRow() {
-    const changed = side => {
-      this.markFormat()
-      if (side === 'find') this.doSearch()
+    const { paras, heads, chars } = formatChoices(docState.meta)
+    const pick = (side, key, label, opts) => {
+      const s = el(
+        'select',
+        { class: 'rsel', 'aria-label': label, title: label },
+        ...opts.map(([k, v]) => el('option', { value: k, selected: this.fmt[side][key] === k ? true : null }, v))
+      )
+      s.onchange = () => {
+        this.fmt[side][key] = s.value
+        this.markFormat()
+        if (side === 'find') this.doSearch()
+      }
+      return s
     }
-    this.fmtRow.replaceChildren(...formatRow(this.fmt, changed, () => this.formatRow()))
+    const yesNo = (side, key, label, yes, no) =>
+      pick(side, key, label + (side === 'find' ? ' לחיפוש' : ' להחלפה'), [
+        ['', label + ': לא משנה'],
+        [side === 'find' ? 'yes' : 'add', yes],
+        [side === 'find' ? 'no' : 'remove', no]
+      ])
+    this.fmtRow.replaceChildren(
+      el(
+        'div',
+        { class: 'fr' },
+        el('span', { class: 'flab' }, 'חיפוש בעיצוב:'),
+        pick('find', 'para', 'סגנון פסקה לחיפוש', [['', 'כל סגנון פסקה'], ...paras, ...heads]),
+        pick('find', 'char', 'סגנון תו לחיפוש', [['', 'כל סגנון תו'], ['none', 'בלי סגנון תו'], ...chars]),
+        yesNo('find', 'bold', 'מודגש', 'מודגש', 'לא מודגש'),
+        yesNo('find', 'italic', 'נטוי', 'נטוי', 'לא נטוי')
+      ),
+      el(
+        'div',
+        { class: 'fr' },
+        el('span', { class: 'flab' }, 'החלפה בעיצוב:'),
+        pick('repl', 'para', 'סגנון פסקה להחלפה', [
+          ['', 'סגנון הפסקה – בלי שינוי'],
+          ...paras,
+          ...(this.o.full ? heads : [])
+        ]),
+        pick('repl', 'char', 'סגנון תו להחלפה', [['', 'סגנון התו – בלי שינוי'], ['none', 'הסרת סגנון התו'], ...chars]),
+        yesNo('repl', 'bold', 'מודגש', 'הוספת הדגשה', 'הסרת הדגשה'),
+        yesNo('repl', 'italic', 'נטוי', 'הוספת נטוי', 'הסרת נטוי'),
+        el(
+          'button',
+          {
+            class: 'btn sm',
+            onclick: () => {
+              const none = this.o.full ? emptyLook() : emptyFormat()
+              Object.assign(this.fmt.find, none.find)
+              Object.assign(this.fmt.repl, none.repl)
+              this.formatRow()
+              this.markFormat()
+              this.doSearch()
+            }
+          },
+          'בלי עיצוב'
+        )
+      ),
+      ...(this.o.full
+        ? [
+            lookForm(
+              this.fmt,
+              side => {
+                this.markFormat()
+                if (side === 'find') this.doSearch()
+              },
+              !!this.looksOpen,
+              open => (this.looksOpen = open)
+            )
+          ]
+        : []),
+      el('div', { class: 'hint' }, 'בלי טקסט לחיפוש – נמצא כל הטקסט בעיצוב. שדה החלפה ריק עם עיצוב – רק העיצוב משתנה.')
+    )
   }
 
   markFormat() {
@@ -620,7 +817,7 @@ export class FindBar {
 
   // בחירת כל התוצאות (או הפסקאות שלהן) – עיצוב שיבחר המשתמש חל על כולן
   selectAll(paragraphs) {
-    if (!this.oneDoc()) {
+    if (this.inMany()) {
       services.toast('בחירת התוצאות – רק בחיבור הנוכחי')
       return
     }
@@ -638,6 +835,12 @@ export class FindBar {
   // Ctrl+F פותח את השורה; אם היא כבר פתוחה עם החלפה – ההחלפה נשארת. Ctrl+H חושף את שורת ההחלפה
   // ושומר את השאילתה (כשיש כבר מה לחפש, הסמן עובר לשדה ההחלפה).
   open(withReplace) {
+    if (!!this.o.full !== fullFind()) {
+      const text = this.q.value
+      this.end()
+      this.setup(this.float)
+      this.q.value = text
+    }
     const wasOpen = this.box.classList.contains('open')
     this.box.classList.add('open')
     this.place(this.canDock())
@@ -668,7 +871,7 @@ export class FindBar {
     if (!inSide) return this.placeFloating()
     if (!this.docked()) this.side.findBody.append(this.box)
     this.box.classList.add('docked')
-    this.box.style.top = this.box.style.left = ''
+    this.box.style.top = this.box.style.left = this.box.style.maxHeight = ''
     const open = this.side.visible()
     if (open === 'find') return
     this.before = open
@@ -686,8 +889,11 @@ export class FindBar {
       head = pane.width ? null : host.querySelector('.pages-head')?.getBoundingClientRect(),
       // בחלון צר: לא מעבר לקצה המסך
       most = innerWidth - this.box.offsetWidth - 8
-    this.box.style.top = Math.max(0, r.top, head?.bottom || 0) + 8 + 'px'
+    const top = Math.max(0, r.top, head?.bottom || 0) + 8
+    this.box.style.top = top + 'px'
     this.box.style.left = Math.max(8, Math.min(Math.max(0, r.left) + 16, most)) + 'px'
+    // עם כל האפשרויות החלון יכול להיות גבוה מהמסך: הוא נגלל, והתוצאות נשארות בהישג יד
+    if (this.o.full) this.box.style.maxHeight = `calc(100vh - ${top + 12}px)`
     if (!this.placed) {
       this.placed = true
       window.addEventListener('resize', () => this.box.classList.contains('open') && this.place())

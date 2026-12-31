@@ -1,9 +1,10 @@
 // @ts-check
 // לחיצה ימנית על תמונה: הסדר כמו ב־Word. בצורה, תיבת טקסט ותרשים – בלי מה ששייך רק לצילום.
+import { splitCommands } from '../shell/ribbon/catalog.js'
 
-const ARRANGE = ['right', 'center', 'left']
-  .map(side => 'image_align_' + side)
-  .concat('-', 'image_wrap', '-', 'image_anchor_para', 'image_anchor_top', 'image_anchor_bottom')
+const ARRANGE = ['image_inline', 'image_block', 'image_wrap', '-']
+  .concat(['right', 'center', 'left'].map(side => 'image_align_' + side))
+  .concat('-', 'image_anchor_para', 'image_anchor_top', 'image_anchor_bottom')
 
 /** @param {boolean} shaped @param {(...ids: string[]) => any[]} items פריטי הפקודות, עם הבחירה של התמונה */
 export function pictureMenu(shaped, items) {
@@ -20,7 +21,9 @@ export function pictureMenu(shaped, items) {
     '-',
     sub('סיבוב והיפוך', 'image_rotate_right', 'image_rotate_left', 'image_flip_h', 'image_flip_v'),
     sub('סידור התמונה', ...ARRANGE),
-    ...(shaped ? [] : items('image_crop', 'image_frame', 'image_adjust')),
+    ...(shaped
+      ? []
+      : [sub('חיתוך', 'image_crop', '-', ...splitCommands.image_crop), ...items('image_frame', 'image_adjust')]),
     '-',
     ...(shaped ? items('image_reset') : [sub('דחיסה ואיפוס', 'image_compress', 'image_reset', 'image_reset_size')]),
     ...items('image_props')

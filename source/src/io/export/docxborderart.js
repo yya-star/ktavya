@@ -6,7 +6,7 @@ import { decorOf, isOrnament } from '../../doc/pagedecor.js'
 import { borderRect, ornateShapes } from '../../layout/decor/border.js'
 import { MM } from '../../util.js'
 import { intoHeaders } from './docxdecor.js'
-import { artBehind } from './docxshapes.js'
+import { artBehind } from './docxart.js'
 
 /** המסגרת המעוטרת של החיבור, או null @param {any} meta */
 export const ornateBorder = meta => {

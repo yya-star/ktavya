@@ -1,0 +1,283 @@
+{
+ "words": [
+  "words:שתי",
+  " ",
+  "words:מילים",
+  " ",
+  "words:כאן",
+  "קו נקודה",
+  "גלי כפול"
+ ],
+ "wordsUndo": [
+  "שתי מילים כאן",
+  "קו נקודה",
+  "גלי כפול"
+ ],
+ "typed": [
+  "words:שתי",
+  " ",
+  "words:מילים",
+  " ",
+  "words:כאן",
+  " ",
+  "words:חדשה"
+ ],
+ "kinds": [
+  "words:שתי",
+  " ",
+  "words:מילים",
+  " ",
+  "words:כאן",
+  " ",
+  "words:חדשה",
+  "dotdash:קו נקודה",
+  "wavydouble#8a1c1c:גלי כפול"
+ ],
+ "saved": true,
+ "editorLook": [
+  [
+   "words",
+   "solid",
+   false,
+   0
+  ],
+  [
+   "words",
+   "solid",
+   false,
+   0
+  ],
+  [
+   "words",
+   "solid",
+   false,
+   0
+  ],
+  [
+   "words",
+   "solid",
+   false,
+   0
+  ],
+  [
+   "dotdash",
+   "solid",
+   true,
+   0
+  ],
+  [
+   "wavydouble",
+   "wavy",
+   false,
+   1
+  ]
+ ],
+ "look_lines": true,
+ "look_book": true,
+ "wordValues": [
+  "words",
+  "dotDash",
+  "wavyDouble"
+ ],
+ "wordBack": true,
+ "fields": [
+  [
+   "@title",
+   "ספר הבדיקות",
+   "bold"
+  ],
+  [
+   "@author",
+   "פלוני אלמוני",
+   "bold"
+  ],
+  [
+   "@file",
+   "ספר הבדיקות",
+   "bold"
+  ],
+  [
+   "@date:d בMMMM yyyy",
+   true,
+   "bold"
+  ],
+  [
+   "@hdate",
+   true,
+   "bold"
+  ]
+ ],
+ "fieldRenamed": "שם אחר",
+ "fieldShown": "שם אחר",
+ "fieldsSaved": true,
+ "instr": [
+  "TITLE \\* MERGEFORMAT",
+  "AUTHOR \\* MERGEFORMAT",
+  "FILENAME \\* MERGEFORMAT",
+  "DATE \\@ &quot;d בMMMM yyyy&quot;",
+  "DATE \\@ &quot;d בMMMM yyyy&quot; \\h"
+ ],
+ "fieldsBack": [
+  [
+   "@title",
+   "שם אחר",
+   "bold"
+  ],
+  [
+   "@author",
+   "פלוני אלמוני",
+   "bold"
+  ],
+  [
+   "@file",
+   "שם אחר",
+   "bold"
+  ],
+  [
+   "@date:d בMMMM yyyy",
+   true,
+   "bold"
+  ],
+  [
+   "@hdate",
+   true,
+   "bold"
+  ]
+ ],
+ "fieldPages": [
+  true,
+  true
+ ],
+ "foreign": [
+  "@title",
+  null,
+  null,
+  "@date-en:MMMM d, yyyy",
+  null,
+  null,
+  "@date:dddd"
+ ],
+ "pictures": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "pictureEn": "Thursday, February 5, 26 at 9:07 AM",
+ "pictureCapitals": "05/02/2026",
+ "liveDate": "@date:d בMMMM yyyy",
+ "dateDialog": [
+  true,
+  "2"
+ ],
+ "fieldKept": [
+  [
+   "@date:d בMMMM yyyy",
+   "italic"
+  ]
+ ],
+ "fieldMenu": [
+  "עריכת השדה…",
+  "הפיכה לטקסט רגיל"
+ ],
+ "printedDate": true,
+ "cover": [
+  "plain",
+  "פתיחה",
+  "אמצע",
+  "סיום"
+ ],
+ "coverAgain": [
+  "frame",
+  "פתיחה",
+  "אמצע",
+  "סיום"
+ ],
+ "dedication": [
+  "frame",
+  "פתיחה",
+  "אמצע",
+  "dedication",
+  "סיום"
+ ],
+ "coverGone": [
+  "פתיחה",
+  "אמצע",
+  "dedication",
+  "סיום"
+ ],
+ "coverUndo": "frame",
+ "noCover": false,
+ "coverBesideDedication": [
+  "gate",
+  "פתיחה",
+  "dedication",
+  "סיום"
+ ],
+ "pageAfterCover": [
+  "gate",
+  "memorial",
+  "פתיחה",
+  "dedication",
+  "סיום"
+ ],
+ "pageSwapped": [
+  "gate",
+  "blank",
+  "פתיחה",
+  "dedication",
+  "סיום"
+ ],
+ "onlyCoverGone": [
+  "blank",
+  "פתיחה",
+  "dedication",
+  "סיום"
+ ],
+ "wordOff": [
+  true,
+  true,
+  true
+ ],
+ "capsOff": "hELLO ",
+ "caps": [
+  "Hello ",
+  "iOS "
+ ],
+ "capsNotLocked": "An mRNA ",
+ "exceptions": [
+  "IDs ",
+  "The ",
+  "See etc. more ",
+  "End. More "
+ ],
+ "edited": [
+  "THe ",
+  "See etc. More "
+ ],
+ "inRibbon": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "wordMode": [
+  "words:שתי",
+  " ",
+  "words:מילים",
+  "dotdash:קו נקודה",
+  "wavydouble:גלי כפול",
+  "רגילה כאן"
+ ],
+ "wordUntouched": true,
+ "wordKinds": [
+  "words",
+  "words",
+  "dotDash",
+  "wavyDouble",
+  "words",
+  "words"
+ ],
+ "wordAgain": true
+}

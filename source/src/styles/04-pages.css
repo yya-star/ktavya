@@ -279,6 +279,23 @@ button:focus-visible,
   flex: 1;
   min-width: 8em;
 }
+.bookmark-note:empty {
+  display: none;
+}
+.bookmark-sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 10px 4px;
+}
+.bookmark-sort[hidden] {
+  display: none;
+}
+.bookmark-sort label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .flow-bodybox,
 .flow-notesbox {
   display: flow-root;

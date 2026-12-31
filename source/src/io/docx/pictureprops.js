@@ -38,6 +38,17 @@ function lineLook(ln) {
   }
 }
 
+/** מה שנחתך מכל צד, באחוזים @param {Element} drawing @returns {Record<string, number>} */
+export function readCrop(drawing) {
+  const rect = first(drawing, 'srcRect'),
+    sides = { cropL: 'l', cropT: 't', cropR: 'r', cropB: 'b' }
+  return Object.fromEntries(
+    Object.entries(sides)
+      .map(([key, name]) => /** @type {[string, number]} */ ([key, Math.round(num(rect, name) / 10) / 100]))
+      .filter(([, v]) => v > 0 && v < 90)
+  )
+}
+
 function shadowLook(sh) {
   if (!sh) return ''
   if (!num(sh, 'dist')) return 'all'
@@ -85,6 +96,7 @@ export function pictureLook(drawing, a, room) {
   const ln = child(spPr, 'ln')
   if (ln) Object.assign(out, lineLook(ln))
   const geometry = child(spPr, 'prstGeom')
+  if (geometry?.getAttribute('prst') === 'ellipse') out.cut = 'ellipse'
   if (/^round/.test(geometry?.getAttribute('prst') || '')) {
     const adj = /val (\d+)/.exec(first(geometry, 'gd')?.getAttribute('fmla') || '')
     out.round = Math.min(50, (adj ? Number(adj[1]) : 16667) / 1000)
@@ -100,12 +112,14 @@ export function pictureLook(drawing, a, room) {
       stretch = ratio && ratio / (cx / cy)
     if (stretch && Math.abs(stretch - 1) > 0.02) out.stretch = Math.round(stretch * 10000) / 10000
   }
+  return Object.assign(out, gapOf(drawing))
+}
+
+/** המרחק מהטקסט שמסביב, כשהוא לא המרחק הרגיל @param {Element} drawing @returns {{ gap?: number }} */
+export function gapOf(drawing) {
   const anchor = first(drawing, 'anchor')
-  if (anchor && !anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) {
-    const left = first(first(anchor, 'positionH'), 'align')?.textContent === 'left'
-    const dist = num(anchor, left ? 'distR' : 'distL')
-    if (anchor.hasAttribute(left ? 'distR' : 'distL') && dist !== DIST)
-      out.gap = Math.round((dist / EMU_PER_MM) * 10) / 10
-  }
-  return out
+  if (!anchor || anchor.getElementsByTagNameNS('*', 'wrapTopAndBottom')[0]) return {}
+  const side = first(first(anchor, 'positionH'), 'align')?.textContent === 'left' ? 'distR' : 'distL',
+    dist = num(anchor, side)
+  return anchor.hasAttribute(side) && dist !== DIST ? { gap: Math.round((dist / EMU_PER_MM) * 10) / 10 } : {}
 }

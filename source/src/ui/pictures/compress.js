@@ -2,7 +2,8 @@
 // דחיסת תמונות: כל תמונה מצוירת מחדש ברזולוציה שדרושה לגודל שלה בעמוד. החלק שנחתך יכול לצאת מהקובץ.
 import { roomFor, sizeMm } from '../../doc/picturesize.js'
 import { ImageFigure } from '../../editor/figure.js'
-import { schema } from '../../doc/schema.js'
+import { isPicture } from '../../doc/inlinepicture.js'
+import { pictureAttrs } from '../../editor/pictureplace.js'
 import { docState } from '../../ctx/doc.js'
 
 const RASTER = /^data:image\/(png|jpe?g|webp);base64,/i
@@ -12,7 +13,7 @@ const NO_CROP = { cropT: 0, cropR: 0, cropB: 0, cropL: 0 }
 export function rasterImages(doc) {
   const out = []
   doc.descendants((node, pos) => {
-    if (node.type === schema.nodes.image && !node.attrs.shape && RASTER.test(node.attrs.src)) out.push({ node, pos })
+    if (isPicture(node) && !node.attrs.shape && RASTER.test(node.attrs.src)) out.push({ node, pos })
   })
   return out
 }
@@ -65,7 +66,7 @@ export async function compressImages(view, list, { dpi, dropCrop }) {
     sum = { changed: 0, before: 0, after: 0 }
   for (const { node, pos } of list) {
     const before = bytesOf(node.attrs.src),
-      next = await shrink(node.attrs, meta, dpi, dropCrop).catch(() => null)
+      next = await shrink(pictureAttrs(doc, pos, meta), meta, dpi, dropCrop).catch(() => null)
     sum.before += before
     sum.after += next ? bytesOf(next.src) : before
     if (next) done.push([pos, { ...node.attrs, ...next }])

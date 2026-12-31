@@ -44,7 +44,12 @@ const status = node => {
   return out
 }
 // שינוי בתמונה, בציון של הפניה או בסוג של פסקה הוא עיצוב, ולכן אינו חלק מהזהות
-const IDENTITY = { xref: ['to', 'show'], index_entry: ['term', 'sub', 'see'], word_object: ['key'] }
+const IDENTITY = {
+  xref: ['to', 'show'],
+  index_entry: ['term', 'sub', 'see'],
+  word_object: ['key'],
+  inline_image: ['src']
+}
 function nameOf(node) {
   if (node.isTextblock) return '¶'
   const own = IDENTITY[node.type.name] || ['id']

@@ -2,6 +2,7 @@
 // רשימות ממוספרות ב־Word – numbering.xml: abstractNum לכל תבנית, num לכל רשימה. במסמך Word – גם word/wordlists.js.
 import { X } from './xmlesc.js'
 import { LEVELS, STEP, bulletLevel, kindLevel, shiftLevel, toWord } from '../../doc/listformat.js'
+import { specAt } from '../../doc/flatlist.js'
 
 /** @typedef {import('../../doc/listformat.js').ListLevel} ListLevel */
 /** @typedef {import('../../doc/listlabels.js').ListInfo} ListInfo */
@@ -119,8 +120,24 @@ export function wordNumbering() {
     }
     return { numId, ilvl }
   }
+  /** לכל תבנית של פריטים בתאים ובביאורים: המופע האחרון, והמספר ש־Word הגיע אליו בכל רמה
+   * @type {Map<number, { numId: number, counts: (number | undefined)[] }>} */
+  const flat = new Map()
+  /** פריט בתא או בביאור. מופע חדש נפתח רק כשהמספר ש־Word היה נותן אינו המספר של הפריט
+   * @param {import('../../doc/flatrows.js').Resolved} item */
+  function numberOfItem({ li, n, counts }) {
+    const { level: ilvl, kind, levels } = li,
+      make = l => specAt(li, l),
+      abs = abstract(kind || 'flat' + JSON.stringify(levels), make, (levels?.length || 0) > 1),
+      last = flat.get(abs),
+      natural = (last?.counts[ilvl] ?? (make(ilvl).start ?? 1) - 1) + 1,
+      numId = last && (natural === n || make(ilvl).fmt === 'bullet') ? last.numId : add(abs, n, ilvl)
+    flat.set(abs, { numId, counts: counts.slice(0, ilvl + 1) })
+    return { numId, ilvl }
+  }
   return {
     numberOf,
+    numberOfItem,
     numberingXml: () =>
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
       [...abstracts.values()].map(a => a.xml).join('') +

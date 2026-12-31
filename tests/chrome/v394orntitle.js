@@ -33,7 +33,8 @@ undo(v.state, v.dispatch)
 o.undoInsert = JSON.stringify(v.state.doc) === before
 o.outside = [at(3), T.setTitleArt({ frame: 'vine' })][1]
 at(v.state.doc.content.size - 2)
-T.insertTitle({ look: 'plain', art: { frame: 'gate-arch', place: 'top' } })
+// at – באמצע החיבור, בין דפי טקסט, כמו בחיבורים ישנים
+T.insertTitle({ look: 'plain', art: { frame: 'gate-arch', place: 'top' }, at: v.state.doc.firstChild.nodeSize })
 runCommand('title_page_gate') // צורה ותיקה מחליפה את העיטור
 o.oldLook = [titles()[0].attrs, v.dom.querySelector('section.titlepage').className].map(x =>
   x.id ? { ...x, id: 0 } : x

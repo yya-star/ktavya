@@ -131,6 +131,28 @@ o.changed = [JSON.stringify(titles()[0].attrs.art), titles().length, lines() ===
 undo(v.state, v.dispatch)
 o.undoChange = [titles()[0].attrs.look, titles()[0].attrs.art, lines() === text]
 
+// ---------- לחיבור שער אחד: דף נוסף הוא רק מסוג אחר, והקדשה שמקבלת עיצוב של שער נשארת הקדשה ----------
+at(v.state.doc.content.size - 3)
+runCommand('title_gallery')
+await w(400)
+{
+  const covers = () => ['classic', 'gate-arch', 'modern-side'].filter(id => $(`[data-tpl="${id}"]`)).length
+  o.second = { mode: $('.tg-mode[aria-pressed=true]').dataset.mode, covers: covers() }
+  $('.tg-mode[data-mode="change"]').click()
+  o.second.change = covers()
+  $('.tg-mode[data-mode="new"]').click()
+  $('[data-tpl="dedication"]').click()
+  $('.dlg-foot .pri').click()
+  await w(200)
+  C.changeTitle({ look: 'dedication', art: null })
+  runCommand('title_gallery')
+  await w(400)
+  $('[data-tpl="gate-arch"]').click()
+  $('.dlg-foot .pri').click()
+  await w(200)
+  o.second.kinds = v.state.doc.children.map(n => n.attrs.look && [n.attrs.look, n.attrs.art?.frame].join())
+}
+
 // ---------- פרישה לגובה: רק בין הקבוצות ----------
 reset()
 {

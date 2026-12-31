@@ -10,7 +10,9 @@ import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { openNoteById } from '../../editor/notes.js'
+import { pictureAttrs } from '../../editor/pictureplace.js'
 import { embeddedFonts } from '../../doc/fonts.js'
+import { isPicture } from '../../doc/inlinepicture.js'
 import { consistency, applyEdits } from '../../doc/consistency.js'
 import { manualBreaks } from '../../doc/pagerules.js'
 import { plPrintPages } from './printlayout.js'
@@ -153,7 +155,7 @@ export async function collect({ book = false } = {}) {
     if (node.type.name === 'heading') {
       const t = node.textContent.trim(),
         lv = node.attrs.level
-      if (!t)
+      if (!t && isBlankNote(node))
         add('warn', 'כותרת', 'כותרת ריקה', {
           go: go(pos),
           fix: { label: 'מחיקה', run: () => replaceAt(pos, node, null) }
@@ -194,7 +196,7 @@ export async function collect({ book = false } = {}) {
         fontsUsed.set(f, u)
       }
     }
-    if (node.type.name === 'image') imageCheck(node, pos, meta, add, go)
+    if (isPicture(node)) imageCheck(pictureAttrs(doc, pos, meta), pos, meta, add, go)
     if (node.isText && meta.settings.divineCheck !== false) divineCheck(node, pos, add, go)
     return true
   })
@@ -296,8 +298,8 @@ export async function collect({ book = false } = {}) {
       if (!frame) return
       const fr = frame.getBoundingClientRect()
       if (!fr.width) return
-      for (const o of pg.querySelectorAll('table, figure, img')) {
-        if (o.closest('figure') && o.tagName === 'IMG') continue
+      for (const o of pg.querySelectorAll('table, figure, .inpic, img')) {
+        if (o.closest('figure, .inpic') && o.tagName === 'IMG') continue
         const rr = o.getBoundingClientRect()
         if (rr.width > fr.width + 2 || rr.right > fr.right + 2 || rr.left < fr.left - 2) {
           const bid = o.closest('[data-bid]')?.dataset.bid
@@ -429,8 +431,7 @@ export function replaceFont(from, to) {
 }
 
 // תמונה: רזולוציה בהדפסה (פיקסלים לאינץ׳) לפי הרוחב בעמוד
-function imageCheck(node, pos, meta, add, go) {
-  const a = node.attrs
+function imageCheck(a, pos, meta, add, go) {
   const P = meta.layout.page,
     cw = P.w - (P.inner || 0) - (P.outer || 0)
   const natW = a.natW || 0
@@ -447,7 +448,7 @@ function imageCheck(node, pos, meta, add, go) {
       {
         go: go(pos),
         fix:
-          target < (+a.width || 60)
+          a.id && target < (+a.width || 60)
             ? {
                 label: `הקטנה ל־${target}% (150 לאינץ׳)`,
                 run: () => {

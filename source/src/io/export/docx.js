@@ -17,10 +17,15 @@ import { notePropsXml } from './docxnoteprops.js'
 import { wordComments } from './docxcomments.js'
 import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
+import { W14_NS } from '../shapes/art.js'
 import { noteColsOf } from '../../doc/model.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
 import { resolveLists } from '../../doc/listlabels.js'
+import { cellLines, noteLines } from '../../doc/flatlines.js'
+import { resolveRows } from '../../doc/flatrows.js'
+import { markText } from '../../doc/flatlist.js'
+import { hasItems, itemSign, lineEnd, noteParagraphs } from './docxnotelist.js'
 import { wordImages } from './docximages.js'
 import { headerSets, wordHeads } from './docxheads.js'
 import { ornateBorder } from './docxborderart.js'
@@ -29,7 +34,8 @@ import { lookWriter } from './docxheading.js'
 import { columnRoom, fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
-import { startChanges, trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
+import { changeOf } from '../../editor/track/marks.js'
+import { lineSigns, startChanges, trackEnd, trackNumber, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK, CAP_MARK } from '../../doc/wordhints.js'
@@ -60,6 +66,8 @@ export function exportDOCX(doc, meta, opts = {}) {
   const refs = wordRefs(doc, meta) // קישורים, סימניות, הפניות, מפתח ותוכן עניינים
   const comments = wordComments(doc, meta) // הערות מגיה
   let inNotes = false // בזמן כתיבת הערות השוליים והסיום
+  /** @type {any[] | null} */
+  let noteItems = null // הפריטים שנשארו בהערה שיש בה רשימה
   const footnotes = [],
     endnotes = []
   // גשר ל־Word – לכל מערכת סגנון משלה בהערות השוליים/הסיום ("כתביא – <שם המערכת>"), כדי שבייבוא חזרה כל הערה תחזור למערכת שלה
@@ -92,19 +100,39 @@ export function exportDOCX(doc, meta, opts = {}) {
             ? textRun(c.text.slice(0, k), c.marks, ex) + textRun(c.text.slice(k), c.marks, extra)
             : textRun(c.text, c.marks, ex)
         out += trackRuns(c, link ? refs.hyperlink(link, runs) : runs)
-      } else if (c.type.name === 'hard_break') out += trackRuns(c, '<w:r><w:br/></w:r>')
+      } else if (c.type.name === 'hard_break')
+        out += noteItems ? lineEnd(lineSigns(c)) : trackRuns(c, '<w:r><w:br/></w:r>')
+      else if (c.type.name === 'list_mark')
+        // מספר שנמחק במעקב: השורה כבר אינה פריט
+        out += !noteItems
+          ? trackRuns(c, textRun(markText(c.attrs.li), c.marks, ex))
+          : changeOf(c, 'del')
+            ? ''
+            : itemSign(numbering.numberOfItem(noteItems.shift()))
       else {
         const field = t => textRun(t, c.marks, ex)
         if (c.type.name === 'xref') out += trackRuns(c, refs.xref(c, field))
         else if (c.type.name === 'seq') out = caption.number(out + trackRuns(c, seqField(c.attrs, field)))
         else if (c.type.name === 'cite') out += trackRuns(c, citeField(c.attrs, field))
         else if (c.type.name === 'index_entry') out += trackRuns(c, xeField(c.attrs))
+        else if (c.type.name === 'inline_image')
+          // להערות של Word יש רשימת קבצים משלהן; בתוך הערה נכתב רק ציון
+          out += trackRuns(c, inNotes ? textRun('[תמונה]', c.marks, ex) : images.inline(c))
         else if (c.type.name === 'note') out += trackRuns(c, noteRef(c))
       }
       if (c.isText) out += comments.after(node, pos)
       pos += c.nodeSize
     })
     return caption.end(out)
+  }
+  /** הפסקאות של הערה ב־Word. בהערה שיש בה רשימה כל שורה היא פסקה @param {any} n @param {string} kind */
+  function noteBody(n, kind) {
+    const font = P.note || P.body,
+      style = noteStyle(n.attrs.sys) || (kind === 'footnote' ? 'FootnoteText' : 'EndnoteText')
+    noteItems = hasItems(n) ? resolveRows(noteLines(n)).filter(Boolean) : null
+    const xml = inline(n, { font: font.font, size: font.size })
+    noteItems = null
+    return noteParagraphs(xml, style, noteMark(n, kind) + textRun(' ', [], {}))
   }
   // הציון בגוף, או בהערה עצמה (id ריק). הערה עם סימן משלה: Word מציג את הטקסט שאחרי הציון ולא סופר אותה
   function noteMark(n, kind, id = null) {
@@ -126,8 +154,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const l = num.labels.get(id)
     if (m === 'omit') return ''
     // ב־Word אין הערה בתוך הערה: ביאור מקונן נכתב בסוגריים בתוך הביאור שמעליו, כדי שהטקסט לא יאבד
-    if (m === 'inline' || (inNotes && (m === 'footnote' || m === 'endnote')))
-      return textRun(' (', [], {}) + inline(n, { size: 10 }) + textRun(')', [], {})
+    if (m === 'inline' || (inNotes && (m === 'footnote' || m === 'endnote'))) return nested(n)
     if (m === 'footnote') {
       const fid = footnotes.length + 1
       footnotes.push({ fid, n })
@@ -141,6 +168,14 @@ export function exportDOCX(doc, meta, opts = {}) {
     const b = refs.bookmarkId()
     const lab = l ? l.mark || '*' : '*'
     return `<w:bookmarkStart w:id="${b}" w:name="r_${X(id)}"/><w:hyperlink w:anchor="n_${X(id)}"><w:r>${rPr([], markRunProps(meta.systems.find(s => s.id === n.attrs.sys) || {}))}<w:t xml:space="preserve">${X(lab)}</w:t></w:r></w:hyperlink><w:bookmarkEnd w:id="${b}"/>`
+  }
+  // ביאור בתוך הטקסט: גם כשהוא בתוך הערה שיש בה רשימה, השורות שלו נשארות בשורה
+  function nested(n) {
+    const outer = noteItems
+    noteItems = null
+    const xml = textRun(' (', [], {}) + inline(n, { size: 10 }) + textRun(')', [], {})
+    noteItems = outer
+    return xml
   }
   function pPr(node, opts2 = {}) {
     const a = node.attrs || {}
@@ -195,7 +230,9 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   // רשימות: abstractNum אחד לכל סוג, ומופע num לכל רשימה (התחלה מחדש) או המשך של הקודמת
   const numbering = wordNumbering(),
-    lists = resolveLists(doc).lists // לפי הסדר שבו הן נכתבות
+    // לפי הסדר שבו הם נכתבים: הרשימות, והפריטים שבתאי הטבלאות
+    lists = resolveLists(doc).lists,
+    items = resolveRows(cellLines(doc)).filter(Boolean)
   /** @type {[string, any][]} */
   const hints = []
   /** סימנייה נסתרת שמחברת פסקה לרמז שלה @param {any} hint @returns {[string, string]} */
@@ -285,13 +322,14 @@ export function exportDOCX(doc, meta, opts = {}) {
     return (
       drop +
       refs.wrapPara(
-        `<w:p>${pPr(node, { indent: extraInd, num, hang, style: isCaptionPara(node) ? 'Caption' : null })}${open}${fl}${refs.numberMark(node.attrs.id, prefix ? textRun(prefix + ' ', [], { font, size, bold: true, look: st }) : '')}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
+        `<w:p>${pPr(node, { indent: extraInd, num, hang, style: isCaptionPara(node) ? 'Caption' : null })}${open}${fl}${refs.numberMark(node.attrs.id, prefix ? trackNumber(node, textRun(prefix + ' ', [], { font, size, bold: true, look: st })) : '')}${inline(node, { font, size, look: st }, leadTo, leadEx)}${close}</w:p>`,
         node.attrs.id
       )
     )
   }
   function block(n, depth = 0) {
     const t = n.type.name
+    if (n.attrs.li && items.length) return para(n, 0, '', numbering.numberOfItem(/** @type {any} */ (items.shift())))
     if (t === 'paragraph') return para(n, depth * 1.5, (num.paras && num.paras.get(n.attrs.id)) || '')
     if (t === 'heading') {
       const h = meta.styles.heading[n.attrs.level] || {}
@@ -307,7 +345,7 @@ export function exportDOCX(doc, meta, opts = {}) {
         [open, close] = art ? hinted({ h: art.hint }) : ['', ''],
         big = art?.first ? { ...look, size: art.first } : null
       return refs.wrapPara(
-        `<w:p>${pPr(art?.node || n, { style: 'Heading' + n.attrs.level, before: art?.before })}${open}${art?.art || ''}${fl}${refs.numberMark(n.attrs.id, pre ? textRun(pre + ' ', [], look) : '')}${inline(n, look, big ? 1 : 0, big)}${close}</w:p>`,
+        `<w:p>${pPr(art?.node || n, { style: 'Heading' + n.attrs.level, before: art?.before })}${open}${art?.art || ''}${fl}${refs.numberMark(n.attrs.id, pre ? trackNumber(n, textRun(pre + ' ', [], look)) : '')}${inline(n, look, big ? 1 : 0, big)}${close}</w:p>`,
         n.attrs.id
       )
     }
@@ -330,22 +368,30 @@ export function exportDOCX(doc, meta, opts = {}) {
       })
       return s
     }
-    if (t === 'page_break') return trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
-    if (t === 'column_break') return trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
+    if (t === 'page_break') return floatPara() + trackObject(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    if (t === 'column_break') return floatPara() + trackObject(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
     if (t === 'section_break') return '' // נכתב כ־w:sectPr בסוף המקטע הקודם (למטה)
     if (t === 'divider') return trackObject(n, rules.divider(n, columnRoom(run, pg)))
     if (t === 'toc') return refs.blocks.toc(n, (x, e) => textRun(x, [], e || {})) // שדה TOC עם האפשרויות
     if (t === 'index_block') return refs.blocks.index(n, (x, e) => textRun(x, [], e || {}))
     if (t === 'bib_block') return refs.blocks.bibliography(n, (x, e) => textRun(x, [], e || {}))
-    if (t === 'image') return trackObject(n, image(n, { cols: run.cols, gap: run.gap }))
-    if (t === 'table') return writeTable(n, block, null, true)
+    if (t === 'image') {
+      const xml = image(n, { cols: run.cols, gap: run.gap }) // ריק – היא עצמה ממתינה לפסקה הבאה
+      return xml && floatPara() + trackObject(n, xml)
+    }
+    if (t === 'table') return floatPara() + writeTable(n, block, null, true)
     return ''
   }
   // תמונות: מוטמעות בקובץ (רק תמונות מקומיות מסוג data:)
   const captionOf = n => captionParagraph(n.attrs, t => textRun(t, [], { size: 10 }), refs.captionMarks(n.attrs.id))
-  const images = wordImages(meta.layout.page, (...a) => textRun(...a), null, captionOf),
+  const images = wordImages(meta.layout.page, (...a) => textRun(...a), null, captionOf, mf),
     image = images.image,
     takeFloat = images.takeFloat
+  // תמונה שהטקסט עוטף אותה, ואחריה טבלה, תמונה או מעבר: היא בפסקה משלה, כדי שלא תיכנס לתא הראשון ולא תעבור לעמוד הבא
+  const floatPara = () => {
+    const float = takeFloat()
+    return float && `<w:p><w:pPr><w:bidi/></w:pPr>${float}</w:p>`
+  }
   const pg = meta.layout.page
   let body = ''
   // מקטעים כמו ב־Word. run = המקטע שנכתב עכשיו; בסופו w:sectPr בפסקה האחרונה שלו (doc/sections.js).
@@ -412,6 +458,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const t = n.type.name
     if (t === 'section_break') {
       const a = n.attrs
+      body += floatPara()
       closeRun()
       const flows = a.start === 'continuous',
         part = sectionPart(a, pg)
@@ -422,7 +469,10 @@ export function exportDOCX(doc, meta, opts = {}) {
       run = { ...sect0, start: body ? a.start || 'page' : 'page', pnStart: flows ? null : a.pnStart }
       return
     }
-    if (t === 'title_page') return openTitle(n)
+    if (t === 'title_page') {
+      body += floatPara()
+      return openTitle(n)
+    }
     afterTitle()
     const stCols = !regular
       ? null
@@ -448,11 +498,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     body += block(n)
     inBody = false
   })
-  {
-    const fr = takeFloat()
-    if (fr) afterTitle()
-    if (fr) body += `<w:p>${fr}</w:p>`
-  }
+  body += floatPara()
   // אין מעבר מקטע לאיזון בלבד – מעברים רק היכן שמספר הטורים משתנה (גם בסוף: סגנון בטורים שאינם של הגוף)
   if (run.cols > 1 && body && run.cols !== sect0.cols) {
     closeRun(run.src !== 'para' ? styleEdge() : '')
@@ -486,26 +532,28 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   const NS =
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
-  const NS15 =
-    footCols > 1
-      ? ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w15"'
-      : ''
-  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS15}>${backgroundXml(meta)}<w:body>${body}${sectXml}</w:body></w:document>`
+  // הרחבות של Word 2010 (אפקטים של כתב מעוצב) ושל 2013. גרסאות ישנות מדלגות עליהן
+  const extra = [
+    ...(images.shapes.any() ? [['w14', W14_NS]] : []),
+    ...(footCols > 1 ? [['w15', 'http://schemas.microsoft.com/office/word/2012/wordml']] : [])
+  ]
+  const NS_MORE = extra.length
+    ? ` xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"${extra.map(([p, uri]) => ` xmlns:${p}="${uri}"`).join('')} mc:Ignorable="${extra.map(x => x[0]).join(' ')}"`
+    : ''
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}${NS_MORE}>${backgroundXml(meta)}<w:body>${images.shapes.fill(body)}${sectXml}</w:body></w:document>`
   let fnXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`
   inNotes = true
   refs.setPart('footnotes')
   for (let i = 0; i < footnotes.length; i++) {
-    const f = footnotes[i]
-    const noteFont = P.note || P.body
-    fnXml += `<w:footnote w:id="${f.fid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'FootnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${noteMark(f.n, 'footnote')}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:footnote>`
+    const { fid, n } = footnotes[i]
+    fnXml += `<w:footnote w:id="${fid}">${noteBody(n, 'footnote')}</w:footnote>`
   }
   fnXml += '</w:footnotes>'
   refs.setPart('endnotes')
   let enXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:endnotes ${NS}><w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote>`
   for (let i = 0; i < endnotes.length; i++) {
-    const f = endnotes[i],
-      noteFont = P.note || P.body
-    enXml += `<w:endnote w:id="${f.eid}"><w:p><w:pPr><w:pStyle w:val="${noteStyle(f.n.attrs.sys) || 'EndnoteText'}"/><w:bidi/><w:jc w:val="both"/></w:pPr>${noteMark(f.n, 'endnote')}${textRun(' ', [], {})}${inline(f.n, { font: noteFont.font, size: noteFont.size })}</w:p></w:endnote>`
+    const { eid, n } = endnotes[i]
+    enXml += `<w:endnote w:id="${eid}">${noteBody(n, 'endnote')}</w:endnote>`
   }
   enXml += '</w:endnotes>'
   refs.setPart('document')

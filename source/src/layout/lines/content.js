@@ -12,7 +12,7 @@ import { spacingCss, stripPoints } from '../../doc/spacing.js'
 import { groupsOf } from '../../doc/notegroups.js'
 import { tabPlan } from '../../doc/tabplan.js'
 import { leaves, rowsOf, splitIndex } from './blocks.js'
-import { hasSides } from './support.js'
+import { hasSides, OBJECTS } from './support.js'
 
 const LONG_SOLID = 600 // תווים: כותרת או שורת טאבים ארוכה מזה נשברת לשורות כמו פסקה, כדי שתוכל להיחתך בין עמודים
 const INDEX_GAP = 5 // מ״מ בין הטורים של מפתח העניינים
@@ -131,7 +131,7 @@ export async function collect(ctx, kept, pause) {
         !(type === 'paragraph' || (long && type === 'heading')) ||
         !node.content.size ||
         // A marker-only paragraph has model positions but no printable line to split.
-        (ctx.lineAtoms && !el.textContent && !el.querySelector('br, .word-object')) ||
+        (ctx.lineAtoms && !el.textContent && !el.querySelector('br, ' + OBJECTS)) ||
         (!long && !!tabPlan(node, meta)?.end),
       shape = solid
         ? null
@@ -539,7 +539,7 @@ export function noteBlock(ctx, n, sec, look = null) {
     node: n,
     el: stripPoints(Bidi.isolateDOM(p), sec.points),
     size: Math.max(1, n.content.size),
-    solid: !p.textContent && !runIn,
+    solid: !p.textContent && !p.querySelector(OBJECTS) && !runIn,
     shape: shapeOf({ second }),
     note: true
   }

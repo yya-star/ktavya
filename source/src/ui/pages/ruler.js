@@ -1,6 +1,7 @@
 // סרגל אופקי מעל חלון הכתיבה, כמו ב־Word: סמני ההזחה של הפסקה שבסמן (שורה ראשונה, התחלה, שניהם, סוף) בגרירה,
 // ובפריסת הדפסה גם קצוות השוליים (ימין/שמאל – גם רוחב כותרות הצד, שיושבות בשוליים) והרווח בין טורי החיבור.
 // כל גרירה היא פעולה אחת: ההזחות – טרנזקציה אחת (Ctrl+Z), השוליים והרווח – כמו שינוי בחלון ההגדרות.
+// תחנות הטאב – rulertabs.js.
 // בסוף הסרגל בפריסת הדפסה – תיבת "מראה" (שוליים מראה: בעמוד זוגי הצדדים מתחלפים).
 // מוצג כש־prefs.ruler הוא true (תצוגה › סרגל); כברירת מחדל מוסתר.
 import { docState } from '../../ctx/doc.js'
@@ -10,6 +11,7 @@ import { editorHooks } from '../../ctx/editor.js'
 import { el } from '../../util.js'
 import { colsActive } from '../../doc/sections.js'
 import { printLayoutOn } from './printlayout.js'
+import { RulerTabs } from './rulertabs.js'
 import { SideRuler } from './sideruler.js'
 
 const MM = 96 / 25.4
@@ -61,6 +63,7 @@ export class Ruler {
       'מראה'
     )
     this.el.append(this.track, this.tip, this.mirror)
+    this.tabs = new RulerTabs(this)
     ws.editorPane.prepend(this.el)
     ws.editorPane.append(this.guide)
     new SideRuler(ws, rulerOn)
@@ -176,6 +179,7 @@ export class Ruler {
       parts.push(this.handle('both', sx, 'הזחה מההתחלה – כל הפסקה'))
       parts.push(this.handle('end', ex, 'הזחה מהסוף'))
     }
+    parts.push(...this.tabs.marks(g))
     this.track.replaceChildren(...parts)
   }
 
@@ -280,20 +284,27 @@ export class Ruler {
     const val = this.valueAt(d.kind, x)
     d.val = val
     tgt.style.left = d.kind === 'gap' ? tgt.style.left : x + 'px'
-    const pane = this.ws.editorPane.getBoundingClientRect()
-    Object.assign(this.guide.style, { left: e.clientX - pane.left + this.ws.editorPane.scrollLeft + 'px' })
-    this.guide.style.top = this.ws.editorPane.scrollTop + 'px'
+    this.showAt(x, val.label)
+  }
+
+  /** הקו שיורד על הדף והמידה שלידו @param {number} x ביחס לסרגל @param {string} label */
+  showAt(x, label) {
+    const { editorPane } = this.ws,
+      left = this.el.getBoundingClientRect().left + x - editorPane.getBoundingClientRect().left + editorPane.scrollLeft
+    Object.assign(this.guide.style, { left: left + 'px', top: editorPane.scrollTop + 'px' })
     this.guide.hidden = false
-    this.tip.textContent = val.label
+    this.tip.textContent = label
     this.tip.style.left = x + 'px'
     this.tip.hidden = false
+  }
+  hideGuide() {
+    this.guide.hidden = this.tip.hidden = true
   }
 
   finish() {
     const d = this.drag
     this.drag = null
-    this.guide.hidden = true
-    this.tip.hidden = true
+    this.hideGuide()
     if (!d?.val) return this.queue()
     const v = d.val.v
     const M = docState.meta

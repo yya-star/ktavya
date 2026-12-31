@@ -5,9 +5,10 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { settleFields } from '../doc/autofields.js'
 import { capBody, capHead, countCaptions, fullCaption, isCaptionPara, isNumbered } from '../doc/captions.js'
+import { captionPara } from '../doc/captionpara.js'
+import { isInlinePicture } from '../doc/inlinepicture.js'
 import { schema } from '../doc/schema.js'
 import { REF_ICONS } from '../ui/reficons.js'
-import { newId } from '../util.js'
 import { V, def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
 
@@ -28,6 +29,9 @@ export function captionPlace() {
   }
   if (selection instanceof NodeSelection && selection.node.type === schema.nodes.table)
     return { kind: 'block', pos: selection.from, node: selection.node, table: true }
+  // תמונה בתוך שורה או בתא: הכיתוב בפסקה שאחרי הפסקה שלה
+  if (selection instanceof NodeSelection && isInlinePicture(selection.node))
+    return { kind: 'text', pos: $from.before(), node: $from.parent, table: false }
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d)
     if (isCaptionPara(node)) return { kind: 'caption', pos: $from.before(d), node, table: false }
@@ -58,26 +62,6 @@ export function usualCaption(label) {
   return { label, body: '', above, fmt: last.cap.fmt, chap: last.cap.chap }
 }
 
-function paraAttrs(above) {
-  const { para } = docState.meta.styles,
-    own =
-      docState.meta.word && Object.keys(para).find(k => /^(caption|כיתוב)/i.test(para[k].word || para[k].name || ''))
-  const base = { id: newId(), keepNext: above || null }
-  if (own) return { ...base, style: own }
-  const size = (para[docState.meta.settings.defaultStyle] || para.body)?.size || 12
-  return {
-    ...base,
-    align: 'center',
-    // בקובץ Word גודל הפסקה נשמר רק בסגנון
-    size: docState.meta.word ? null : Math.round(size * 1.7) / 2,
-    // סגנון הגוף יכול להזיח ולהדגיש מילים ראשונות; בכיתוב לא
-    firstIndent: 0,
-    lead: 0,
-    indent2: false,
-    numbered: false
-  }
-}
-
 /** השינוי בחיבור. הצורה של המספר היא של התווית כולה, כמו ב־Word @param {Place} place @param {CaptionValues} values */
 export function captionTr({ kind, pos, node }, { label, body, above, fmt, chap }) {
   const { tr } = docState.view.state,
@@ -94,12 +78,7 @@ export function captionTr({ kind, pos, node }, { label, body, above, fmt, chap }
     tr.replaceWith(pos + 1, pos + 1 + at + 1, [schema.text(label + ' '), schema.nodes.seq.create(cap)])
     tr.setNodeAttribute(pos, 'keepNext', above || null)
   } else {
-    const content = [
-        schema.text(label + ' '),
-        schema.nodes.seq.create(cap),
-        ...(body ? [schema.text(': ' + body)] : [])
-      ],
-      p = schema.nodes.paragraph.create(paraAttrs(above), content),
+    const p = captionPara(docState.meta, cap, body, above),
       at = above ? pos : pos + node.nodeSize
     tr.insert(at, p)
     tr.setSelection(TextSelection.create(tr.doc, at + p.nodeSize - 1))

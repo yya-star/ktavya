@@ -7,6 +7,8 @@ import { docState } from '../ctx/doc.js'
 import { ImageFigure } from '../editor/figure.js'
 import { ImageView } from '../editor/imageview.js'
 import { cleanPicture } from '../editor/picturefx.js'
+import { isEditablePicture, onlyInline, pictureAttrs } from '../editor/pictureplace.js'
+import { INLINE_PICTURE } from '../doc/inlinepicture.js'
 import { roomFor } from '../doc/picturesize.js'
 import { chk, row, sel } from './dialogs/controls.js'
 import { innerTabs } from './dialogs/innertabs.js'
@@ -35,8 +37,11 @@ export class ImageDialog {
   static async open(view, pos, focus = null) {
     const tab = docState.tab
     const node = currentImage(view, pos, tab)
-    if (!node || node.type.name !== 'image') return
-    const a = { ...node.attrs, ...cleanPicture(node.attrs) }
+    if (!isEditablePicture(node)) return
+    // בתמונות ישנות ובתמונות מ־Word המידות הטבעיות לא נשמרו
+    if (!node.attrs.natW) await ImageFigure.natSize(node.attrs.src)
+    const attrs = pictureAttrs(view.state.doc, pos, docState.meta),
+      a = { ...attrs, ...cleanPicture(attrs) }
     if (!a.natW || !a.natH) {
       const [w, h] = await ImageFigure.natSize(a.src)
       a.natW = w
@@ -52,6 +57,7 @@ export class ImageDialog {
     this.a = a
     this.tab = docState.tab
     this.original = currentImage(view, pos, this.tab)
+    this.before = JSON.stringify(a)
     this.replacing = false
     this.out = el('div', { class: 'imgd-prev ky-doc' })
     const d = {
@@ -133,8 +139,13 @@ export class ImageDialog {
       ...row(
         'עטיפת טקסט',
         pick('wrap', [
-          ['none', 'בלי (התמונה בשורה משלה)'],
-          ['around', 'הטקסט שאחריה זורם לצידה']
+          ['inline', 'בשורה עם הטקסט'],
+          ...(onlyInline(this.view.state.doc.resolve(this.pos))
+            ? []
+            : [
+                ['none', 'בלי (התמונה בשורה משלה)'],
+                ['around', 'הטקסט שאחריה זורם לצידה']
+              ])
         ])
       ),
       ...row('המרחק מהטקסט', el('span', { class: 'pic-line' }, own.line, usual)),
@@ -177,10 +188,17 @@ export class ImageDialog {
 
   changed() {
     for (const part of this.parts) part.sync()
-    const [tag, ...parts] = ImageFigure.spec(this.a)
-    const f = DOMSerializer.renderSpec(document, [String(tag), ...parts]).dom
-    const p = el('p', {}, 'טקסט לדוגמה שמראה איך הפסקה שאחרי התמונה נראית לידה. '.repeat(4))
-    this.out.replaceChildren(f, p)
+    const { a } = this,
+      inline = a.wrap === 'inline',
+      room = roomFor(docState.meta, a).w,
+      node = { attrs: { ...a, w: (a.width / 100) * room } },
+      [tag, ...parts] = inline ? INLINE_PICTURE.toDOM(node) : ImageFigure.spec(a),
+      { dom } = DOMSerializer.renderSpec(document, [String(tag), ...parts])
+    // בתצוגה הקטנה הרוחב הוא החלק מרוחב הטקסט, ולא במ״מ
+    if (inline) dom.style.width = a.width + '%'
+    const text = 'טקסט לדוגמה שמראה איך הפסקה נראית ליד התמונה. '
+    if (inline) this.out.replaceChildren(el('p', {}, text, dom, ' ' + text.repeat(3)))
+    else this.out.replaceChildren(dom, el('p', {}, text.repeat(4)))
   }
 
   async replace() {
@@ -204,6 +222,8 @@ export class ImageDialog {
       return
     }
     const a = this.a
+    // בלי שינוי התמונה נשארת כמו שהיא; תמונה ממסמך Word נשמרת כך עם כל מה שהיה בה
+    if (JSON.stringify(a) === this.before) return
     if (a.wrap === 'around' && a.align === 'center') a.align = 'right'
     Object.assign(a, { caption: (a.caption || '').trim(), alt: (a.alt || '').trim() })
     if (!a.shape) return void ImageView.setAttrs(this.view, this.pos, a)

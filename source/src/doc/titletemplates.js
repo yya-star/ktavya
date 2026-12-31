@@ -10,7 +10,7 @@ import { ornamentsOf } from '../ornaments/registry.js'
  * @typedef {{ before?: number, after?: number, end?: boolean, bold?: boolean, track?: number, align?: 'right' | 'left' | 'justify',
  *   rule?: 'top' | 'bottom', lh?: number, wrap?: boolean }} LineLook */
 /** @typedef {[string, number, LineLook?]} TitleLine */
-/** look – הצורה שנשמרת בצומת, לתאימות עם גרסאות שאין בהן עיטור
+/** look – הצורה שנשמרת בצומת, לתאימות עם גרסאות שאין בהן עיטור; היא גם אומרת אם הדף הוא השער של החיבור (coverpage.js)
  * @typedef {{ id: string, name: string, group: string, look: string, text: string,
  *   art?: import('../ornaments/titleart.js').TitleArt }} TitleTemplate */
 
@@ -29,6 +29,12 @@ export const TEMPLATE_GROUPS = [
   ['imprint', 'גב השער'],
   ['blank', 'עמוד ריק']
 ]
+
+/** @type {Record<string, string>} */
+const LOOKS = {
+  ...{ classic: 'plain', ornate: 'plain', gate: 'gate', modern: 'plain' },
+  ...{ section: 'section', dedication: 'dedication', memorial: 'memorial', blank: 'blank' }
+}
 
 const TITLE = '{title}'
 const AUTHOR = '{author}'
@@ -247,10 +253,7 @@ export const TEMPLATES = [
 /** @param {string} id @param {string} group @param {string} name @param {string} text
  * @param {import('../ornaments/titleart.js').TitleArt | null} art @returns {TitleTemplate} */
 function t(id, group, name, text, art) {
-  const look = { gate: 'gate', section: 'section', dedication: 'dedication', memorial: 'memorial', blank: 'blank' }[
-    group
-  ]
-  return { id, name, group, look: look || 'plain', text, ...(art ? { art } : {}) }
+  return { id, name, group, look: LOOKS[group] || 'page', text, ...(art ? { art } : {}) }
 }
 
 /** התבניות, ואחריהן תבנית לכל מסגרת, שער או פינה מהספרייה שאין להם אחת כזאת @returns {TitleTemplate[]} */

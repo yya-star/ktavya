@@ -5,7 +5,7 @@ import { schema } from '../../doc/schema.js'
 import { cleanDivider, dividerArt } from '../../ornaments/dividerart.js'
 import { newId } from '../../util.js'
 import { DIVIDER_ART, DIVIDER_MARK } from '../export/docxdivider.js'
-import { ART_NAME } from '../export/docxshapes.js'
+import { ART_NAME } from '../export/docxart.js'
 import { attr, word } from './parts.js'
 import { paragraphChange } from './track.js'
 

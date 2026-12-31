@@ -4,6 +4,8 @@
 
 גרסה 0.3.91 (בטא).
 
+הפקדים של Word ואיפה הם ברושם: [docs/word-controls.md](docs/word-controls.md).
+
 ## בנייה
 
 ```

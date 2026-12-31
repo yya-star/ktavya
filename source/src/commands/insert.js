@@ -121,44 +121,40 @@ def(
   { icon: '✎' }
 )
 def('toc', 'תוכן עניינים', 'הוספה', () => insertBlock(schema.nodes.toc.create({ id: newId() })), { icon: '☷' })
-def(
-  'image',
-  'תמונה',
-  'הוספה',
-  () => {
-    const view = docState.view
-    const state = view.state
-    const inp = document.createElement('input')
-    inp.type = 'file'
-    inp.accept = 'image/*'
-    inp.multiple = true
-    inp.onchange = async () => {
-      if (!inp.files.length) return
-      try {
-        const [{ ImageView }, { ImageFigure }] = await Promise.all([
-          import('../editor/imageview.js'),
-          import('../editor/figure.js')
-        ])
-        const files = Array.from(inp.files).filter(ImageFigure.isImageFile)
-        if (!files.length) return services.toast('לא נבחרה תמונה בפורמט נתמך.')
-        const nodes = []
-        for (const file of files) {
-          const attributes = await ImageFigure.fromFile(file)
-          if (!attributes.natW || !attributes.natH) throw Error('Invalid image')
-          nodes.push(schema.nodes.image.create({ id: newId(), ...attributes }))
-        }
-        if (!stillSelected(view, state))
-          return services.toast('המסמך או הבחירה השתנו. יש לבחור מחדש היכן להוסיף את התמונות.')
-        ImageView.insertNodes(view, nodes)
-      } catch {
-        services.toast('לא ניתן להוסיף את התמונות שנבחרו. בדקו את הקבצים ונסו שוב.')
+/** בחירת קובצי תמונה והוספתם. inline – בתוך הטקסט, במקום הסמן; אחרת בשורה משלהם @param {boolean} [inline] */
+export function pickPictures(inline = false) {
+  const view = docState.view
+  const state = view.state
+  const inp = document.createElement('input')
+  inp.type = 'file'
+  inp.accept = 'image/*'
+  inp.multiple = true
+  inp.onchange = async () => {
+    if (!inp.files.length) return
+    try {
+      const [{ ImageView }, { ImageFigure }] = await Promise.all([
+        import('../editor/imageview.js'),
+        import('../editor/figure.js')
+      ])
+      const files = Array.from(inp.files).filter(ImageFigure.isImageFile)
+      if (!files.length) return services.toast('לא נבחרה תמונה בפורמט נתמך.')
+      const nodes = []
+      for (const file of files) {
+        const attributes = await ImageFigure.fromFile(file)
+        if (!attributes.natW || !attributes.natH) throw Error('Invalid image')
+        nodes.push(schema.nodes.image.create({ id: newId(), ...attributes }))
       }
+      if (!stillSelected(view, state))
+        return services.toast('המסמך או הבחירה השתנו. יש לבחור מחדש היכן להוסיף את התמונות.')
+      ImageView.insertNodes(view, nodes, null, inline)
+    } catch {
+      services.toast('לא ניתן להוסיף את התמונות שנבחרו. בדקו את הקבצים ונסו שוב.')
     }
-    inp.click()
-    return true
-  },
-  { icon: '🖼' }
-)
+  }
+  inp.click()
+  return true
+}
+def('image', 'תמונה', 'הוספה', () => pickPictures(), { icon: '🖼' })
 // תמונה מסומנת
 export const withImage = f => () =>
   import('../editor/imageview.js').then(m => {
@@ -196,11 +192,11 @@ def(
   'הוספה',
   withImage((m, s) =>
     m.ImageView.setAttrs(docState.view, s.pos, {
-      wrap: s.node.attrs.wrap === 'around' ? 'none' : 'around',
-      align: s.node.attrs.align === 'center' ? 'right' : s.node.attrs.align
+      wrap: s.attrs.wrap === 'around' ? 'none' : 'around',
+      align: s.attrs.align === 'center' ? 'right' : s.attrs.align
     })
   ),
-  { icon: '▤' }
+  { icon: '▤', active: state => state.selection.node?.attrs.wrap === 'around' }
 )
 for (const [k, n] of [
   ['para', 'עם הפסקה'],

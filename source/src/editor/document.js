@@ -25,6 +25,7 @@ import { idPlugin, numberingPlugin, orphanPlugin, orphanKey, refreshNoteLabels }
 import { NoteView } from './notes.js'
 import { ImageView } from './imageview.js'
 import { TitleView } from './titleview.js'
+import { InlineImageView } from './inlineimageview.js'
 import { findPlugin } from '../ui/shell/find.js'
 import { bidiPlugin } from './bidi.js'
 import { pageWritePlugin } from '../ui/pages/pagewrite.js'
@@ -34,6 +35,7 @@ import { refViews } from '../ui/pages/pagewrite/refs.js'
 import { wordNumPlugin } from '../word/wordmode.js'
 import { leafletPlugin } from '../leaflet/plugin.js'
 import { autoListPlugin } from './autolist.js'
+import { flatListPlugin } from './flatedit.js'
 import { bracketLivePlugin } from './bracketlive.js'
 import { fixedFormatPlugin } from './fixedformat.js'
 import { styleSelectPlugin } from './styleselect.js'
@@ -59,6 +61,7 @@ import { clipboardProps } from './clipattrs.js'
 import { trackComposePlugin } from './track/compose.js'
 import { tracked } from './track/dispatch.js'
 import { paintDisplay, trackDisplayPlugin } from './track/display.js'
+import { wordUnderlinePlugin } from './wordunderline.js'
 
 exactMarkUndo()
 
@@ -88,11 +91,13 @@ export class DocumentEditor {
       plColsPlugin,
       colsTagPlugin,
       wordNumPlugin(),
+      flatListPlugin, // רשימות בתאים ובביאורים
       leafletPlugin,
       new Plugin({ props: ImageView.props() }),
       autoListPlugin,
       bracketLivePlugin,
       fixedFormatPlugin,
+      wordUnderlinePlugin,
       navHistoryPlugin,
       refsPlugin,
       tabStopsPlugin,
@@ -170,6 +175,7 @@ export class DocumentEditor {
       note: (n, v, g) => new NoteView(n, v, g),
       image: (n, v, g) => new ImageView(n, v, g),
       title_page: (n, v, g) => new TitleView(n, v, g),
+      inline_image: (n, v, g) => new InlineImageView(n, v, g),
       ...refViews
     }
   } // refViews – מספרי עמודים בפריסת הדפסה

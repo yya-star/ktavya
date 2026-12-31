@@ -334,3 +334,46 @@
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+/* המרקר הפעיל (commands/highlightpen.js): העכבר מעל הטקסט הוא מרקר, ובמחיקה – מרקר בלי צבע. החוד בפינה הימנית למטה */
+body.pen-on .ProseMirror,
+body.pen-on .ProseMirror * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 2l4-1 11 12-5 5L2 6z' fill='%23fff' stroke='%23222'/%3E%3Cpath d='M18 13l3 8-8-3z' fill='%23ffd400' stroke='%23222'/%3E%3C/svg%3E")
+      21 21,
+    text;
+}
+body.pen-erase .ProseMirror,
+body.pen-erase .ProseMirror * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 2l4-1 11 12-5 5L2 6z' fill='%23fff' stroke='%23222'/%3E%3Cpath d='M18 13l3 8-8-3z' fill='%23fff' stroke='%23222'/%3E%3C/svg%3E")
+      21 21,
+    text;
+}
+/* רשימות החריגים */
+.exc-list {
+  margin-bottom: 14px;
+}
+.exc-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 128px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+.exc-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.exc-word button {
+  padding: 2px 5px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}

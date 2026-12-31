@@ -1,0 +1,71 @@
+{
+ "find": {
+  "size=18": [
+   "גדול"
+  ],
+  "font=Arial": [
+   "אריאל",
+   "בספר"
+  ],
+  "color=*": [
+   "בספר"
+  ],
+  "highlight=*": [
+   "צהוב",
+   "ירוק"
+  ],
+  "underline=wavy": [
+   "קו"
+  ],
+  "strike=double": [
+   "מחוק"
+  ],
+  "script=sup": [
+   "עילי"
+  ],
+  "align=center": [
+   "ממורכז בספר צהוב קו מחוק",
+   "כותרת"
+  ],
+  "spaceAfter=6": [
+   "ממורכז בספר צהוב קו מחוק"
+  ],
+  "keepNext=yes": [
+   "ממורכז בספר צהוב קו מחוק"
+  ],
+  "tabs=yes": [
+   "מקור עילי"
+  ],
+  "shade=#eeeeee": [
+   "מקור עילי"
+  ],
+  "lineHeight=2": [
+   "מקור עילי"
+  ],
+  "lang=yi": [
+   "מקור עילי"
+  ]
+ },
+ "styleFont": [
+  "רגיל"
+ ],
+ "styleHeading": [
+  "כותרת"
+ ],
+ "noColorHere": [],
+ "two": [
+  "ירוק"
+ ],
+ "roundTrip": [],
+ "inNote": [
+  "paragraph",
+  null,
+  1
+ ],
+ "styles": [
+  "heading",
+  2,
+  "paragraph",
+  "source"
+ ]
+}
