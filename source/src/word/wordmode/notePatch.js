@@ -1,0 +1,127 @@
+// @ts-check
+// הערה שנערכה במצב Word: כמו בפסקה של הגוף, בקובץ משתנה רק מה שנערך. נשארים מאפייני הציון (סגנון וצבע),
+// סגנון כל פסקה בהערה, הציון שבראשה, והמאפיינים שבתוך הטקסט.
+import { patchContent } from './contentPatch.js'
+
+const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+// בהערה העורך לא מציג סגנון תו, גופן וגודל, ולכן גם שינוי עיצוב משאיר אותם
+const HIDDEN_IN_NOTE = ['rStyle', 'rFonts', 'sz', 'szCs']
+/** גבול בין פסקאות ההערה, בזמן שהיא מטופלת כפסקה אחת. n – מספר הפסקה המקורית שמתחילה כאן */
+export const paraMark = n => `<w:r><w:br w:type="ktPara"${n == null ? '' : ` w:id="${n}"`}/></w:r>`
+const MARKS = /<w:r><w:br w:type="ktPara"(?: w:id="(\d+)")?\/><\/w:r>/
+
+const is = (el, ...names) => el.namespaceURI === NS && names.includes(el.localName)
+const kids = (el, ...names) => Array.from(el.children).filter(c => is(c, ...names))
+const out = el => new XMLSerializer().serializeToString(el).replace(/ xmlns(:\w+)?="[^"]*"/g, '')
+
+/**
+ * מה שלפני הטקסט בפסקה הראשונה: הציון והרווח שאחריו, שאינם חלק מתוכן ההערה בעורך
+ * @param {Element} p
+ */
+function takeHead(p) {
+  const head = []
+  for (const el of Array.from(p.children)) {
+    if (is(el, 'pPr')) continue
+    if (is(el, 'bookmarkStart', 'proofErr')) {
+      head.push(el)
+      el.remove()
+      continue
+    }
+    if (!is(el, 'r')) break
+    const before = /** @type {Element} */ (el.cloneNode(false))
+    for (const c of kids(el, 'rPr')) before.append(c.cloneNode(true))
+    let rest = false
+    for (const c of Array.from(el.children)) {
+      if (is(c, 'rPr')) continue
+      const text = is(c, 't') ? c.textContent : null
+      if (is(c, 'footnoteRef', 'endnoteRef', 'tab') || (text != null && !text.trim())) before.append(c)
+      else {
+        const space = text == null ? '' : /^\s*/.exec(text)[0]
+        if (space) {
+          const t = /** @type {Element} */ (c.cloneNode(false))
+          t.textContent = space
+          t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve')
+          c.textContent = text.slice(space.length)
+          before.append(t)
+        }
+        rest = true
+        break
+      }
+    }
+    if (kids(before, 'rPr').length < before.children.length) head.push(before)
+    if (rest) break
+    el.remove()
+  }
+  return head.map(out).join('')
+}
+
+/**
+ * @param {{ node: any, kind: string, id: number, record: any[], items: Map<string, string>, roots: string[],
+ *   render: (node: any) => string, seenShade?: boolean }} o
+ *   record – W.notes: [חתימה, ריצת הציון, התוכן בפתיחה]; items – ההערות שבקובץ; roots – תגי הפתיחה של
+ *   document.xml ושל חלק ההערות, בשביל הגדרות הקידומות
+ * @returns {{ ref: string, refPr: string, pPr: string, head: string, note: string | null } | null}
+ *   null כשאין מקור; note הוא null כשהמבנה לא מוכר ויש לכתוב את תוכן ההערה מחדש
+ */
+export function patchNote({ node, kind, id, record, items, roots, render, seenShade }) {
+  const names = new Map()
+  for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
+  const root = `<w:document${[...names.values()].join('')}>`
+  const parse = xml => {
+    const made = new DOMParser().parseFromString(root + xml + '</w:document>', 'application/xml')
+    return made.getElementsByTagName('parsererror').length ? null : made.documentElement
+  }
+  const run = parse(record[1])?.firstElementChild
+  const reference = run && kids(run, kind + 'Reference')[0]
+  if (!reference) return null
+  const old = items.get(reference.getAttributeNS(NS, 'id'))
+  const source = old && parse(old)?.firstElementChild
+  if (!source) return null
+  reference.setAttributeNS(NS, 'w:id', String(id))
+  const refPr = kids(run, 'rPr').map(out).join('')
+  const paragraphs = kids(source, 'p')
+  const props = paragraphs.map(p => kids(p, 'pPr').map(out).join(''))
+  const made = {
+    ref: `<w:r>${refPr}${out(reference)}</w:r>`,
+    refPr: '',
+    pPr: props[0] || '',
+    head: '',
+    note: /** @type {string | null} */ (null)
+  }
+  if (!paragraphs.length) return made
+  const mark = Array.from(paragraphs[0].getElementsByTagNameNS(NS, kind + 'Ref'))[0]
+  made.refPr = mark ? kids(mark.parentElement, 'rPr').map(out).join('') : ''
+  made.head = takeHead(paragraphs[0])
+  // טבלה או פקד בתוך ההערה – לא מטופלים כאן
+  if (!record[2] || paragraphs.length !== source.children.length) return made
+  const content = paragraphs
+    .map(
+      (p, i) =>
+        (i ? paraMark(i) : '') +
+        Array.from(p.children)
+          .filter(el => !is(el, 'pPr'))
+          .map(out)
+          .join('')
+    )
+    .join('')
+  const patched = patchContent(
+    [[null, `<w:p>${content}</w:p>`, null, null, record[2]]],
+    [node],
+    root,
+    render,
+    seenShade,
+    HIDDEN_IN_NOTE
+  )
+  if (!patched) return made
+  const parts = patched[0].split(MARKS)
+  let pPr = made.pPr,
+    body = `<w:p>${pPr}${made.head}${parts[0]}</w:p>`
+  for (let i = 1; i < parts.length; i += 2) {
+    if (parts[i] != null) pPr = props[+parts[i]]
+    body += `<w:p>${pPr}${parts[i + 1]}</w:p>`
+  }
+  if (!parse(body)) return made
+  const tag = /^<[^>]*>/.exec(old)[0].replace(/\bw:id="-?\d+"/, `w:id="${id}"`)
+  made.note = `${tag}${body}</w:${kind}>`
+  return made
+}

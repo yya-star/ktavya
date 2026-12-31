@@ -1,6 +1,6 @@
 // @ts-check
 // ערכים למיון (commands/sort.js): טקסט, מספר שבתחילת השורה ותאריך – לועזי במספרים או בשם החודש, או עברי
-import { parseGematria } from '../util.js'
+import { parseGematria } from '../shared/gematria.js'
 
 const collator = new Intl.Collator('he', { numeric: true, sensitivity: 'base' })
 const MONTHS = 'ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר'.split(' ')

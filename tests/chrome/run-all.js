@@ -1,6 +1,8 @@
 // מריץ את כל בדיקות Chrome ומשווה כל תוצאה לתוצאה הצפויה ב־expected/<שם>.json
-// usage: node run-all.js <KtavYad.html> [--update] [--only=a,b] [--jobs=3]
+// usage: node run-all.js <KtavYad.html> [--update] [--only=a,b] [--jobs=3] [--shard=1/4] [--hosted]
 //   --update   כותב את התוצאות הנוכחיות כתוצאות הצפויות (רק אחרי שבדקתם שהשינוי מכוון!)
+//   --shard    רק חלק מהבדיקות: החלק הראשון מארבעה. יחד החלקים הם כל הבדיקות
+//   --hosted   מחשב של GitHub: בדיקה שהתוצאה שלה שמורה לפי הגופנים והתוכנות של מחשב מסוים (expected/win32) רצה, ולא מושווית
 // יציאה: 0 כשהכול עבר, 1 כשיש כישלון. דרושים Node.js, Chrome (CHROME=<נתיב> לשינוי) ו־puppeteer-core.
 // לבדיקת Word מבחוץ (docxout): python3 עם python-docx ו־LibreOffice (soffice); בלעדיהם הבדיקה מסומנת SKIP.
 // oo320: ONLYOFFICE (tests/tools/oo.sh, כלי בדיקה בלבד); בלעדיו – SKIP.
@@ -20,13 +22,21 @@ const opt = k => {
 }
 const UPDATE = !!opt('update'),
   ONLY = opt('only') ? String(opt('only')).split(',') : null,
-  JOBS = +(opt('jobs') || 3)
+  JOBS = +(opt('jobs') || 3),
+  HOSTED = !!opt('hosted'),
+  [SHARD, SHARDS] = String(opt('shard') || '1/1')
+    .split('/')
+    .map(Number)
+if (!(SHARD >= 1 && SHARD <= SHARDS)) throw Error('--shard=1/4')
+if (HOSTED && UPDATE) throw Error('--hosted לא כותב תוצאות צפויות')
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome'
 // הבדיקות: קובץ תרחיש (רץ בתוך הדף) עם משתנים גלובליים; node = סקריפט שרץ בעצמו
 const S = (name, file, env = {}, extra = {}) => ({ name, file: file || name + '.js', env, ...extra })
 // אותו תרחיש גם בהגדרות של התקנה חדשה, עם תוצאה שמורה משלו
 const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, ...extra })
 const SUITE = [
+  // הספריות המשותפות (Node בלבד)
+  S('shared-gematria', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
@@ -475,7 +485,9 @@ const SUITE = [
   ...['chap', 'ex', 'exh'].map(n => D(n, { fallback: true })),
   S('v387cycles', null, {}, { node: true }),
   // מצב תאימות Word
-  S('wordmode', null, {}, { fixw: true })
+  S('wordmode', null, {}, { fixw: true }),
+  S('v394notekeep', null, {}, { defaults: true, fixw: true }),
+  S('v394onpagespace', null, {}, { defaults: true })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])
@@ -701,6 +713,30 @@ function postDocx(res) {
   }
   return res
 }
+/** הטבלה שמוצגת בדף של ההרצה ב־GitHub */
+function summary(results, n) {
+  const names = s =>
+    results
+      .filter(r => r.status === s)
+      .map(r => '`' + r.t.name + '`')
+      .join(', ') || '–'
+  fs.appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    [
+      `### חלק ${SHARD} מתוך ${SHARDS}: ${results.length} בדיקות`,
+      '',
+      '| תוצאה | כמה | אילו |',
+      '|---|---|---|',
+      `| עבר | ${n('PASS')} | |`,
+      `| נפל | ${n('FAIL')} | ${names('FAIL')} |`,
+      `| בלי תוצאה צפויה | ${n('NEW')} | ${names('NEW')} |`,
+      `| לא הושוו כאן | ${n('LOCAL')} | ${names('LOCAL')} |`,
+      `| דולג | ${n('SKIP')} | ${names('SKIP')} |`,
+      '',
+      ''
+    ].join('\n')
+  )
+}
 ;(async () => {
   if (!fs.existsSync(html)) {
     console.error('HTML not found: ' + html + '\nבנו קודם: python ../../source/build.py /tmp/ky.html')
@@ -708,7 +744,7 @@ function postDocx(res) {
   }
   fs.mkdirSync(expdir, { recursive: true })
   const T0 = Date.now() - 1000
-  const list = SUITE.filter(t => !ONLY || ONLY.includes(t.name))
+  const list = SUITE.filter(t => !ONLY || ONLY.includes(t.name)).filter((_, i) => i % SHARDS === SHARD - 1)
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     args: ['--no-sandbox', '--allow-file-access-from-files'],
@@ -734,6 +770,7 @@ function postDocx(res) {
       let status
       if (got && got.skip === true)
         status = 'SKIP' // כלי חיצוני חסר (למשל ONLYOFFICE ב־oo320)
+      else if (HOSTED && fs.existsSync(efw)) status = 'LOCAL'
       else if (UPDATE) {
         fs.writeFileSync(ef, JSON.stringify(got, null, 1) + '\n')
         status = 'UPDATED'
@@ -810,8 +847,9 @@ function postDocx(res) {
     console.log('  full result: ' + fail)
   }
   const n = s => results.filter(r => r.status === s).length
+  if (process.env.GITHUB_STEP_SUMMARY) summary(results, n)
   console.log(
-    `\n${results.length} tests: ${n('PASS')} pass, ${n('FAIL')} fail, ${n('NEW')} new${n('SKIP') ? ', ' + n('SKIP') + ' skipped' : ''}${UPDATE ? ', ' + n('UPDATED') + ' updated' : ''}`
+    `\n${results.length} tests: ${n('PASS')} pass, ${n('FAIL')} fail, ${n('NEW')} new${n('SKIP') ? ', ' + n('SKIP') + ' skipped' : ''}${n('LOCAL') ? ', ' + n('LOCAL') + ' not compared here' : ''}${UPDATE ? ', ' + n('UPDATED') + ' updated' : ''}`
   )
   const group = (name, pick) => {
     const list = results.filter(r => pick(r.t)),
