@@ -1,0 +1,159 @@
+// @ts-check
+// עותק של מסמך Word פתוח בשביל תצוגת העימוד (docs/word-layout.md). העותק חי בזיכרון בלבד: הוא לא לשונית ולא טיוטה, ושום דבר
+// לא חוזר ממנו למסמך. המזהים של הפסקאות וההערות נשארים, ולפיהם עוברים מהעמוד למסמך
+import { Fragment } from 'prosemirror-model'
+import { schema } from '../../doc/schema.js'
+import { defaultSystems, newDocMeta, switchTemplate } from '../../doc/model.js'
+import { convertContent, loadPictures } from './convert.js'
+import { noteStyles } from './notestyles.js'
+
+/** @typedef {import('prosemirror-model').Node} Node */
+
+const FOOT = 's4',
+  END = 's5',
+  ROLES = ['main', 'ext', 'source'],
+  // הציונים של מה שמעבר לשלוש הראשונות, כדי שלא יתערבבו זה בזה
+  MARKS = ['paren-num', 'signs', 'alpha', 'bracket-num', 'roman']
+/** המזהה של פסקה שנוצרה מטבלה ששמורה כאובייקט: הפסקה שבמסמך, ומספר השורה */
+const PART = '/t'
+/** המזהה במסמך של פסקה או הערה שבעותק @param {string} id */
+export const sourceId = id => id.split(PART)[0]
+
+const clone = v => JSON.parse(JSON.stringify(v))
+
+const OBJECT = '[תמונה או אובייקט]' // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
+
+/** מה שאינו מוצג בעימוד כמו במסמך: ציור שבמקומו כתוב ציון; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
+ * @param {Node} doc @returns {{ drawings: number, boxes: number, rows: number }} */
+export function missing(doc) {
+  const out = { drawings: 0, boxes: 0, rows: 0 }
+  doc.descendants(n => {
+    if (n.isText) out.drawings += (n.text || '').split(OBJECT).length - 1
+    else if (n.type.name === 'word_object' && n.attrs.grid) out.rows++
+    else if (n.type.name === 'word_object' && !n.attrs.src) out.boxes++
+  })
+  return out
+}
+
+/** המערכות של המסמך: כל סגנון לפי סדר ההופעה, ואחריהם הערות השוליים הרגילות והערות הסיום
+ * @param {Node} doc @param {any} meta @param {Map<string, string>} styles */
+function systemsOf(doc, meta, styles) {
+  const names = new Set()
+  doc.descendants(n => {
+    if (n.type.name === 'note' && n.attrs.sys !== END) names.add(styles.get(n.attrs.id) || '')
+  })
+  names.delete('')
+  const base = defaultSystems()
+  /** @type {any[]} */
+  const list = [...names].map((name, i) => {
+    const more = i - ROLES.length,
+      markFmt = MARKS[more % MARKS.length]
+    return {
+      ...base[Math.min(i, ROLES.length - 1)],
+      ...(more >= 0 && { markFmt, labelFmt: markFmt }),
+      id: 'w' + (i + 1),
+      name,
+      nameSet: true, // השם של הסגנון קודם לשם שבתבנית
+      role: ROLES[i] || 'other',
+      key: ''
+    }
+  })
+  const ids = new Map(list.map(s => [s.name, s.id]))
+  return { list: [...list, ...clone(meta.systems.filter(s => s.id === FOOT || s.id === END))], ids }
+}
+
+/** לכל מערכת מדור משלה: התבנית מצרפת להערות השוליים את מה שמעבר לשלוש הראשונות @param {any} meta */
+function ownSections(meta) {
+  const L = meta.layout
+  for (const s of meta.systems.filter(s => s.role === 'other')) {
+    const at = L.sections.findIndex(x => x.systems.includes(s.id)),
+      shared = L.sections[at]
+    if (!shared || shared.systems.length < 2) continue
+    shared.systems = shared.systems.filter(id => id !== s.id)
+    L.sections.splice(at, 0, { ...clone(shared), id: 'x-' + s.id, systems: [s.id], title: s.name, showTitle: false })
+  }
+}
+
+/** ההזחה של הרמה, ביחידות של הפסקה. הזחה שנקבעה בפסקה עצמה גוברת, כמו בעורך @param {any} a @param {any} level @param {number} size */
+function levelIndent(a, level, size) {
+  const { start = 0, hang = 0, first = 0 } = level?.ind || {},
+    em = twips => Math.round((twips / 20 / size) * 1000) / 1000
+  return {
+    indent: a.indent ?? em(start),
+    firstIndent: a.firstIndent ?? em(hang ? -hang : first)
+  }
+}
+
+/**
+ * הפקת עותק. אותו מפיק משמש את כל העימודים של אותה לשונית: פסקה שלא השתנתה היא אותו אובייקט גם בעותק הבא, ולכן מנוע
+ * העימוד לא מודד אותה שוב
+ */
+export class LayoutCopy {
+  /** @type {WeakMap<Node, Node[]>} */
+  #blocks = new WeakMap()
+  #key = ''
+
+  /** @param {{ doc: Node, meta: any, wordPkg: any, template?: string }} source @returns {Promise<{ doc: Node, meta: any }>} */
+  async make({ doc, meta: from, wordPkg, template = 'regular' }) {
+    const [styles] = await Promise.all([noteStyles(wordPkg), loadPictures(doc)]),
+      { list, ids } = systemsOf(doc, from, styles),
+      meta = copyMeta(from, list, template)
+    // מה שקובע איך פסקה מומרת, חוץ מהפסקה עצמה
+    const key = JSON.stringify([[...ids], from.wnum, from.styles, from.settings.defaultStyle])
+    if (key !== this.#key) this.#blocks = new WeakMap()
+    this.#key = key
+    const sysOf = note => (note.attrs.sys === END ? END : ids.get(styles.get(note.attrs.id) || '') || FOOT)
+    /** @type {Node[]} */
+    const blocks = []
+    doc.forEach(block => {
+      let made = this.#blocks.get(block)
+      if (!made) this.#blocks.set(block, (made = this.#convert(block, from, wordPkg, sysOf)))
+      blocks.push(...made)
+    })
+    return { doc: schema.nodes.doc.create(doc.attrs, blocks), meta }
+  }
+
+  /** @param {Node} block @param {any} meta @param {any} pkg @param {(note: Node) => string} sysOf */
+  #convert(block, meta, pkg, sysOf) {
+    const doc = convertContent(schema.nodes.doc.create(null, [block]), pkg?.objects, (id, i) => id + PART + i)
+    /** @param {Node} n @returns {Node} */
+    const walk = n => {
+      if (n.isLeaf && n.type.name !== 'note') return n
+      const kids = [],
+        { wl } = n.attrs
+      n.forEach(c => kids.push(walk(c)))
+      if (n.type.name === 'note') return n.type.create({ ...n.attrs, sys: sysOf(n) }, kids, n.marks)
+      if (!wl) return kids.every((k, i) => k === n.child(i)) ? n : n.copy(Fragment.from(kids))
+      const [at, label] = wl.split('|'),
+        [numId, ilvl] = at.split(':'),
+        level = meta.wnum?.abs[meta.wnum.nums[numId]?.abs]?.[ilvl],
+        style = meta.styles.para[n.attrs.style || meta.settings.defaultStyle] || meta.styles.para.body,
+        look = { fmt: 'none', text: '', bold: level?.bold ?? !!style.bold, color: level?.color || '' }
+      if (label) kids.unshift(schema.nodes.list_mark.create({ li: { level: 0, levels: [look], label } }))
+      const own = levelIndent(n.attrs, level, n.attrs.size || style.size || 12)
+      return n.type.create({ ...n.attrs, ...own, wl: null, wnum: null }, kids, n.marks)
+    }
+    return doc.children.map(walk)
+  }
+}
+
+/** ההגדרות של העותק: הסגנונות והדף מהמסמך, והעימוד מהתבנית @param {any} from @param {any[]} systems @param {string} template */
+function copyMeta(from, systems, template) {
+  const meta = newDocMeta(from.title)
+  meta.created = '' // המנוע מודד הכול מחדש כשההגדרות משתנות
+  meta.systems = systems
+  meta.styles = clone(from.styles)
+  Object.assign(meta.settings, clone(from.settings), { pwTitles: true })
+  delete meta.settings.comments
+  const page = clone(from.layout.page)
+  // העימוד מתחיל מהדף של המסמך. הכותרת ומספר העמוד הם של התבנית
+  delete page.header
+  delete page.pageNum
+  Object.assign(meta.layout.page, page)
+  meta.layout.template = '' // כדי שהפריסה תיבנה למערכות של המסמך, ולא תילקח מזו של חיבור חדש
+  switchTemplate(meta, template)
+  Object.assign(meta.layout.page, page)
+  meta.layouts = {}
+  ownSections(meta)
+  return meta
+}

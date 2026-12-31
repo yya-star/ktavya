@@ -9,7 +9,6 @@ import { sha256 } from './content.js'
 import { DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
-import { wordToLh } from '../../doc/spacing.js'
 import { TAB_GAP } from '../../doc/tabplan.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -43,9 +42,8 @@ import { readRtf } from '../rtf/read.js'
 import { keepDecor } from '../../doc/pagedecor.js'
 import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
-import { ImageFigure } from '../../editor/figure.js'
-import { wordPicture } from '../../word/wordpicture.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
+import { convertContent, loadPictures } from '../../word/wordlayout/convert.js'
 import { FSA, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
 import { templateNames } from '../../doc/notetypes.js'
@@ -104,25 +102,6 @@ export async function openWord(file, handle = null, buffer = null) {
   return tab
 }
 
-// טבלה ששמורה כאובייקט – בחיבור רושם אין לה מקור לחזור אליו, והטקסט שלה נעשה פסקאות
-function splitTableObjects(tr) {
-  const found = []
-  tr.doc.descendants((n, pos) => {
-    if (n.isTextblock && n.children.some(c => c.attrs.grid)) found.push([pos, n])
-  })
-  for (const [pos, n] of found.reverse()) {
-    const rows = [[]]
-    n.forEach(c => {
-      if (!c.attrs.grid) return rows.at(-1).push(c)
-      for (const line of c.attrs.label.split('\n')) if (line.trim()) rows.push([schema.text(line)])
-      rows.push([])
-    })
-    const filled = rows.filter(row => row.length)
-    const paragraphs = (filled.length ? filled : [[]]).map(row => n.type.create({ ...n.attrs, id: newId() }, row))
-    tr.replaceWith(pos, pos + n.nodeSize, paragraphs)
-  }
-}
-
 // המרה לחיבור רושם: עותק חדש עם כל היכולות (המסמך המקורי נשאר פתוח)
 export async function convertWord(tab = docState.tab) {
   if (!tab?.meta.word) return
@@ -130,29 +109,10 @@ export async function convertWord(tab = docState.tab) {
   const meta = JSON.parse(JSON.stringify(tab.meta))
   delete meta.word
   meta.settings.pwTitles = true
-  const pictures = new Set()
-  tab.state.doc.descendants(n => {
-    if (n.type.name === 'word_object' && n.attrs.src) pictures.add(n.attrs.src)
-  })
-  await Promise.all([...pictures].map(ImageFigure.natSize))
-  const tr = tab.state.tr
-  tab.state.doc.descendants((n, pos) => {
-    // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
-    if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
-    if (n.type.name === 'word_object' && !n.attrs.grid) {
-      const at = tr.mapping.map(pos),
-        label = n.attrs.label || 'תמונה'
-      if (n.attrs.src) {
-        // התמונה נשארת במקומה בשורה או בתא, בגודל ובמראה שהיו לה
-        const { src, w } = n.attrs,
-          picture = wordPicture(n, { floating: true, objects: tab.wordPkg?.objects }) || { src, w: w || 60, alt: label }
-        tr.replaceWith(at, at + n.nodeSize, schema.nodes.inline_image.create(picture))
-      } else tr.replaceWith(at, at + n.nodeSize, schema.text(label))
-    }
-  })
-  splitTableObjects(tr)
+  await loadPictures(tab.state.doc)
+  const doc = convertContent(tab.state.doc, tab.wordPkg?.objects)
   // החיבור החדש מחליף את לשונית ה־Word באותו מקום (קובץ ה־Word עצמו לא משתנה), ומיד מוצע לשמור אותו כקובץ ‎.ktav
-  const nt = makeTab(tr.doc, meta, { dirty: true })
+  const nt = makeTab(doc, meta, { dirty: true })
   const base = (tab.fileName || tab.wordFile || meta.title || 'חיבור').replace(/\.docx?$/i, '')
   nt.fileName = safeName(base) + '.ktav'
   const at = docState.tabs.indexOf(tab)

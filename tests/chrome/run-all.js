@@ -444,6 +444,8 @@ const SUITE = [
   S('v393find'),
   S('v400margins'),
   S('v401wordlayout', null, {}, { defaults: true }),
+  S('v402wordconvert', null, {}, { defaults: true, fixw: true }),
+  S('v402wordcopy', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
