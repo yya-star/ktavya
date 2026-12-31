@@ -124,6 +124,7 @@ for (const [name, engine, cols] of [
 
 // ---------- הגלריות ----------
 v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, 2)))
+await w(600) // כדי שהפעולה שנבדקת לא תתאחד בביטול עם הכנת החיבור
 const before = JSON.stringify(v.state.doc)
 let closed = 0
 const panel = document.body.appendChild(headPanel(() => closed++))
@@ -149,6 +150,7 @@ panel.remove()
   field.remove()
 }
 v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, v.state.doc.firstChild.nodeSize + 3)))
+await w(600)
 runCommand('dropcap_look')
 await w(500)
 const dlg = document.querySelector('.dlg')
