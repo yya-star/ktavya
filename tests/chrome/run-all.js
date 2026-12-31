@@ -27,6 +27,8 @@ const S = (name, file, env = {}, extra = {}) => ({ name, file: file || name + '.
 // אותו תרחיש גם בהגדרות של התקנה חדשה, עם תוצאה שמורה משלו
 const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, ...extra })
 const SUITE = [
+  // הספריות המשותפות (Node בלבד)
+  S('shared-gematria', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),

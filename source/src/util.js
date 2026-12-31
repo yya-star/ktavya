@@ -1,14 +1,13 @@
 // כלי עזר כלליים: מזהים, גימטריה, מספור, ניקוד
+import { writeGematria } from './shared/gematria.js'
+
+export { parseGematria } from './shared/gematria.js'
 
 let idCounter = 0
 export function newId(prefix = 'b') {
   idCounter = (idCounter + 1) % 1679616
   return prefix + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6) + idCounter.toString(36)
 }
-
-const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט']
-const TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ']
-const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק']
 
 // צירופים שנמנעים מהם במספור (כמו בשנים: תשד״מ ולא תשמ״ד, תרח״צ ולא תרצ״ח). לפי הגדרת החיבור (settings.numReorder)
 export const NUMBER_REORDER = [
@@ -29,23 +28,11 @@ function reorder(s) {
   return s
 }
 
+/** ההחלפה של צירופים כשהיא פעילה, לכתיבה ולקריאה מחמירה */
+export const numberFix = () => (reorderOn() ? reorder : undefined)
+
 // מספר לאותיות עבריות (ללא גרשיים)
-export function gematria(n) {
-  n = Math.floor(n)
-  if (n <= 0) return String(n)
-  let out = ''
-  if (n >= 1000) {
-    out += gematria(Math.floor(n / 1000)) + '׳'
-    n = n % 1000
-    if (!n) return out
-  }
-  const r = n % 100
-  let low = HUNDREDS[Math.floor(n / 100)]
-  if (r === 15) low += 'טו'
-  else if (r === 16) low += 'טז'
-  else low += TENS[Math.floor(r / 10)] + ONES[r % 10]
-  return out + (reorderOn() ? reorder(low) : low)
-}
+export const gematria = n => writeGematria(n, numberFix())
 
 // עם גרש / גרשיים: א׳, י״א
 export function gematriaG(n) {
@@ -61,48 +48,6 @@ export function gematriaG(n) {
 function addGershayim(s) {
   if (s.length === 1) return s + '׳'
   return s.slice(0, -1) + '״' + s.slice(-1)
-}
-
-// פירוש מספר עברי בחזרה למספר
-const VAL = {
-  א: 1,
-  ב: 2,
-  ג: 3,
-  ד: 4,
-  ה: 5,
-  ו: 6,
-  ז: 7,
-  ח: 8,
-  ט: 9,
-  י: 10,
-  כ: 20,
-  ך: 20,
-  ל: 30,
-  מ: 40,
-  ם: 40,
-  נ: 50,
-  ן: 50,
-  ס: 60,
-  ע: 70,
-  פ: 80,
-  ף: 80,
-  צ: 90,
-  ץ: 90,
-  ק: 100,
-  ר: 200,
-  ש: 300,
-  ת: 400
-}
-export function parseGematria(s) {
-  // אלפים מסומנים בגרש שאחריו באות נוספות: ה׳תשפ״ז
-  const m = s.match(/^([א-ת])['׳](?=[א-ת])/)
-  let total = 0
-  if (m) {
-    total = (VAL[m[1]] || 0) * 1000
-    s = s.slice(2)
-  }
-  for (const ch of s) if (VAL[ch]) total += VAL[ch]
-  return total
 }
 
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz'
