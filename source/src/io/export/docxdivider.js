@@ -296,10 +296,3 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
 const shifted = (path, dx, dy) => movePath(path, [1, 0, 0, 1, dx, dy])
 /** @returns {import('../../ornaments/path.js').Seg[]} */
 const rectangle = (x, y, w, h) => [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']]
-
-/** רוחב הטור שהבלוק עומד בו, במ״מ @param {any} run הרצף שנכתב (docx.js) @param {any} P layout.page */
-export function columnRoom(run, P) {
-  const m = { ...P, ...Object.fromEntries(Object.entries(run.m || {}).filter(([, v]) => v != null)) },
-    cols = Math.max(1, run.cols || 1)
-  return Math.max(10, ((run.size || P).w - m.inner - m.outer - (P.gutter || 0) - (run.gap || 4) * (cols - 1)) / cols)
-}

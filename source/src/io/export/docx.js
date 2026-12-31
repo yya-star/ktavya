@@ -4,7 +4,7 @@ import { wordKind } from '../../doc/notenumbers.js'
 import { writeTable } from './docxtable.js'
 import { lookStyles } from './docxtablelook.js'
 // ייצוא DOCX (exportDOCX ומאפייני ריצה): גוף המסמך – ריצות, פסקאות, בלוקים, מקטעים, הערות שוליים/סיום.
-import { columnRoom, dividerWriter } from './docxdivider.js'
+import { dividerWriter } from './docxdivider.js'
 import { leadOf, leadRange, leadLook, styleOf } from '../../editor/plugins.js'
 import { markPlacement } from '../../doc/docstyles.js'
 import { exportTree } from './notePlan.js'
@@ -26,7 +26,7 @@ import { headerSets, wordHeads } from './docxheads.js'
 import { ornateBorder } from './docxborderart.js'
 import { TITLE_EDGE, titleWriter } from './docxtitle.js'
 import { lookWriter } from './docxheading.js'
-import { fillSections, sectionPart, sectionWriter } from './docxsection.js'
+import { columnRoom, fillSections, sectionPart, sectionWriter } from './docxsection.js'
 import { backgroundXml } from './docxdecor.js'
 import { wordStyles } from './docxstyles.js'
 import { startChanges, trackEnd, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
@@ -211,17 +211,6 @@ export function exportDOCX(doc, meta, opts = {}) {
     return `<w:bookmarkStart w:id="${id}" w:name="${CAP_MARK}${lines}_${id}"/><w:bookmarkEnd w:id="${id}"/>`
   }
   const looks = lookWriter({ meta, measure: measurePt })
-  // רוחב הטור במקום שנכתב עכשיו, במ״מ
-  const columnRoom = () => {
-    const part = {
-        ...pg,
-        ...run.size,
-        ...Object.fromEntries(Object.entries(run.m || {}).filter(([, v]) => v != null))
-      },
-      cols = run.cols || 1,
-      gap = cols > 1 ? run.gap || 8 : 0
-    return (part.w - part.inner - part.outer - (pg.gutter || 0) - gap * (cols - 1)) / cols
-  }
   // פסקה שעומדת ישר בגוף החיבור: רק שם רוחב הטור ידוע, ורק שם נכתב ציור של כותרת
   let inBody = false
   function para(node, extraInd = 0, prefix = '', num = null) {
@@ -310,7 +299,7 @@ export function exportDOCX(doc, meta, opts = {}) {
         drop = num.drops.get(n.attrs.id),
         art = inBody
           ? looks.heading(n, {
-              ...{ pre: pre ? pre + ' ' : '', room: columnRoom(), drop: drop ? (drop * 72) / 25.4 : 0 }
+              ...{ pre: pre ? pre + ' ' : '', room: columnRoom(run, pg), drop: drop ? (drop * 72) / 25.4 : 0 }
             })
           : null,
         look = { font: h.font, size: h.size, bold: h.bold !== false, look: art?.look || h }

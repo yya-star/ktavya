@@ -75,3 +75,10 @@ export const fillSections = (xml, sets) =>
   xml
     .replace(/<!--KTHF(\d+)-->/g, (_, n) => sets[n].refs)
     .replace(/<!--KTTP(\d+)-->/g, (_, n) => (sets[n].first ? '<w:titlePg/>' : ''))
+
+/** רוחב הטור שהבלוק עומד בו, במ״מ @param {any} run הרצף שנכתב (docx.js) @param {any} P layout.page */
+export function columnRoom(run, P) {
+  const m = { ...P, ...Object.fromEntries(Object.entries(run.m || {}).filter(([, v]) => v != null)) },
+    cols = Math.max(1, run.cols || 1)
+  return Math.max(10, ((run.size || P).w - m.inner - m.outer - (P.gutter || 0) - (run.gap || 4) * (cols - 1)) / cols)
+}
