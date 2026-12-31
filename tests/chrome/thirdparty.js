@@ -48,14 +48,15 @@ const o = {
   upToDate: build('same') === shipped,
   // הבנייה נעצרת כשחסר משהו
   stops: {
-    newFont: build('font', v => fs.appendFileSync(path.join(v, 'fonts.css'), '@font-face{font-family:"Lorem Sans"}')) === null,
+    newFont:
+      build('font', v => fs.appendFileSync(path.join(v, 'fonts.css'), '@font-face{font-family:"Lorem Sans"}')) === null,
     newLibrary: build('library', v => fs.writeFileSync(path.join(v, 'lorem.min.js'), '')) === null,
     noFontLicense: build('nofont', v => fs.rmSync(path.join(v, 'mekorot-OFL.txt'), { force: true })) === null,
     noLibraryLicense: build('nolib', v => fs.rmSync(path.join(v, 'fuse-LICENSE.txt'), { force: true })) === null
   },
-  newLicense: !!build('license', v => fs.writeFileSync(path.join(v, 'lorem-LICENSE.txt'), 'lorem ipsum dolor'))?.includes(
-    'lorem ipsum dolor'
-  ),
+  newLicense: !!build('license', v =>
+    fs.writeFileSync(path.join(v, 'lorem-LICENSE.txt'), 'lorem ipsum dolor')
+  )?.includes('lorem ipsum dolor'),
   installers: Object.fromEntries(
     [
       ['installer', 'ktavya.nsi'],
