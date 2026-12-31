@@ -1,0 +1,10 @@
+{
+ "hoverOpens": true,
+ "besideLeft": true,
+ "leaveCloses": true,
+ "subRun": true,
+ "keyOpen": true,
+ "keyBack": true,
+ "afterEnter": "מודגש",
+ "keyRun": true
+}

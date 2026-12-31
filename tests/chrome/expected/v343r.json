@@ -1,0 +1,50 @@
+{
+ "writing": {
+  "ok": true,
+  "lines": [],
+  "paras": 6
+ },
+ "mb-right": {
+  "ok": true,
+  "lines": [],
+  "paras": 2
+ },
+ "mb-left": {
+  "ok": true,
+  "lines": [],
+  "paras": 2
+ },
+ "mb-fixed": {
+  "ok": true,
+  "lines": [],
+  "paras": 2
+ },
+ "gemara": {
+  "ok": true,
+  "lines": [],
+  "paras": 2
+ },
+ "sa": {
+  "ok": true,
+  "lines": [],
+  "paras": 2
+ },
+ "columns": {
+  "ok": true,
+  "lines": [],
+  "paras": 54
+ },
+ "parallel": {
+  "ok": true,
+  "lines": [],
+  "paras": 9
+ },
+ "large": {
+  "ok": true,
+  "lines": [],
+  "paras": 160
+ },
+ "omit": 0,
+ "button": true,
+ "errors": 0
+}

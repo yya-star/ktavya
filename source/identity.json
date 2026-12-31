@@ -1,0 +1,8 @@
+{
+  "name": "רושם – ניסוי Word",
+  "tagline": "",
+  "home": "RoshemWord",
+  "instance": "Roshem.WordView",
+  "wndclass": "RoshemWordView",
+  "port": "47960"
+}

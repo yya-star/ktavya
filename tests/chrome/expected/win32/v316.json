@@ -1,0 +1,74 @@
+{
+ "pane": {
+  "sec": [
+   "ביאורים",
+   "לטקסט מסומן"
+  ],
+  "usedChars": 1,
+  "allChars": 6
+ },
+ "sep": {
+  "onLine": true,
+  "text": "מדור 1",
+  "row": false
+ },
+ "sepLabelOwn": true,
+ "font": {
+  "rows": 14,
+  "groups": 2,
+  "sample": true,
+  "filtered": 1,
+  "changed": "David Libre",
+  "closed": true
+ },
+ "paste": {
+  "text": "התחלה. מודגש אדוםשנייה",
+  "marks": "bold",
+  "btn": true,
+  "items": [
+   "שמירת העיצוב המקורי",
+   "✓ התאמה לעיצוב היעד",
+   "טקסט בלבד"
+  ],
+  "textOnly": {
+   "text": "התחלה. מודגש אדוםשנייה",
+   "marks": "",
+   "paras": 2
+  },
+  "keep": {
+   "text": "התחלה. מודגש אדוםשנייה",
+   "marks": "bold,color"
+  },
+  "goneOnKey": true,
+  "internalItems": [
+   "keep:2",
+   "nonotes:1",
+   "text:1"
+  ]
+ },
+ "nav": {
+  "seq": [
+   2000,
+   5,
+   12
+  ]
+ },
+ "recent": {
+  "order1": [
+   "three.ktav",
+   "two.ktav",
+   "one.ktav"
+  ],
+  "order2": [
+   "one.ktav",
+   "three.ktav",
+   "two.ktav"
+  ],
+  "dedupe": 3,
+  "capped": 20,
+  "pinnedKept": "one.ktav",
+  "afterForget": false,
+  "rows": 19
+ },
+ "errors": []
+}

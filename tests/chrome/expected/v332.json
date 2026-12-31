@@ -1,0 +1,15 @@
+{
+ "shortTab": true,
+ "longTab": true,
+ "longLines": 2,
+ "noOverflow": true,
+ "word": true,
+ "list": true,
+ "undo1": true,
+ "undo2": true,
+ "changedStops": true,
+ "sameWrites": true,
+ "warn": true,
+ "noWarn": true,
+ "errs": 0
+}

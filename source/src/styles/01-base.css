@@ -1,0 +1,160 @@
+/* בסיס: משתנים, גופן, כפתורים ושדות, אייקונים (סודר לפי נושא – tools/css-topics.py) */
+/* ===== ״רושם״ – עיצוב היישום ===== */
+:root {
+  --acc: #8a5a1c;
+  --acc2: #b8862f;
+  --acc-soft: #f4ead8;
+  --ink: #222;
+  --muted: #6b6257;
+  --bg: #ece8e1;
+  --panel: #faf8f4;
+  --line: #d9d1c4;
+  --paper: #fffefb;
+  --sel: #f3dfb8;
+  --ui-font: 'Segoe UI', 'Assistant', 'Arial', sans-serif;
+}
+body.theme-dark {
+  --bg: #23211e;
+  --panel: #2e2b27;
+  --line: #48433c;
+  --ink: #e9e4da;
+  --muted: #a8a093;
+  --paper: #f6f2ea;
+  --acc-soft: #3d3426;
+  --sel: #6b5631;
+}
+body.theme-sepia {
+  --bg: #e4d9c3;
+  --panel: #f3ead8;
+  --paper: #fbf5e8;
+  --line: #cdbd9c;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: var(--ui-font);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  direction: rtl;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+button,
+select,
+input,
+textarea {
+  font-family: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+@keyframes ProseMirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 4px 0 10px;
+}
+:root {
+  --ui-font: 'Segoe UI', Arial, sans-serif;
+}
+body:not(.theme-dark):not(.theme-sepia) {
+  --panel: #faf8f4;
+  --paper: #fffefb;
+  --bg: #ece8e1;
+  --ink: #222;
+  --line: #d9d1c4;
+  --muted: #6b6257;
+}
+body.side-resizing,
+body.side-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.painter-on .ProseMirror {
+  cursor: copy;
+}
+body.marker-dragging,
+body.marker-dragging * {
+  cursor: grabbing !important;
+}
+body.onpage .pages-wrap .flow-piece {
+  cursor: text;
+}
+body.onpage .pages-wrap [data-nid] {
+  cursor: pointer;
+}
+/* ניקוי ממשק */
+/* צבע תיבות סימון, כפתורי בחירה ופסי התקדמות – הזהב־חום של ערכת הנושא במקום הכחול של המערכת */
+:root {
+  accent-color: var(--acc);
+}
+/* שדות קלט בממשק: במצב כהה הרקע כהה (הדף עצמו נשאר בהיר) */
+:root {
+  --field: var(--paper);
+  --field-ink: var(--ink);
+  --pop: var(--paper);
+  --pop-line: #d8cfbf;
+}
+body.theme-dark {
+  --field: #3a3631;
+  --field-ink: #e9e4da;
+  --pop: #2e2b27;
+  --pop-line: #5a5248;
+}
+/* אייקוני SVG אחידים (ui/icons.js, Lucide) */
+.ki {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.2em;
+  flex: none;
+}
+/* אייקוני Fluent (מראה אופיס) – צורות מלאות */
+.ki.ki-f {
+  fill: currentColor;
+  stroke: none;
+}
+[dir='rtl'] .ki-flip {
+  transform: scaleX(-1);
+}
+.rb.big .ic .ki {
+  width: 22px;
+  height: 22px;
+}
+.rb .ic-s .ki {
+  width: 15px;
+  height: 15px;
+}
+.tb-btn .ki {
+  width: 17px;
+  height: 17px;
+  vertical-align: -0.25em;
+}
+.mi .ki,
+.mi-ic .ki {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.status .ki {
+  width: 14px;
+  height: 14px;
+}

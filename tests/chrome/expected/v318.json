@@ -1,0 +1,78 @@
+{
+ "layout": {
+  "caches": [
+   "text:פרק שני",
+   "page:",
+   "num:(א)"
+  ],
+  "dirty": false,
+  "pages": 2,
+  "xr": [
+   "text:פרק שני",
+   "page:ב",
+   "num:(א)"
+  ],
+  "toc": [
+   "פרק ראשוןא",
+   "פרק שניב"
+  ],
+  "nodots": 2,
+  "tocTitle": "התוכן",
+  "ix": [
+   "יום טוב ראה מועד",
+   "שבת, א",
+   "הדלקת נרות, ב"
+  ],
+  "ixTitle": "מפתח",
+  "ixeVisible": 0,
+  "link": 2
+ },
+ "update": {
+  "cache": "פרק שני המעודכן"
+ },
+ "dialogs": {
+  "link": {
+   "href": "https://example.org"
+  },
+  "xr": {
+   "to": "hh",
+   "show": "text",
+   "cache": "כותרת"
+  },
+  "term": "טקסט",
+  "ie": "טקסט",
+  "types": [
+   "heading",
+   "paragraph",
+   "index_block",
+   "paragraph",
+   "toc",
+   "paragraph"
+  ],
+  "tocPages": false
+ },
+ "docx": {
+  "back": [
+   "T:2/התוכן/true/false",
+   "X:text>פרק שני",
+   "X:page>פרק שני",
+   "X:num>note:ביאור",
+   "I:שבת||",
+   "L:לאתר>https://example.com",
+   "L:לנרות>יום טוב ושבת",
+   "I:יום טוב||מועד",
+   "I:שבת|הדלקת נרות|",
+   "IX:מפתח/page/2"
+  ],
+  "bookmarks": [
+   "הדלקת נרות>יום טוב ושבת"
+  ],
+  "counts": {
+   "links": 2,
+   "xrefs": 3,
+   "index": 3
+  },
+  "warn": []
+ },
+ "errors": []
+}

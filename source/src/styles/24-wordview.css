@@ -1,0 +1,7 @@
+/* חלון הכתיבה כמו ש־Word יציג (העדפה writeView, המחלקה word-view על body). רק בחלון הכתיבה: בחלונית העימוד
+   ובהדפסה – העיצוב המלא של רושם. שורה אחרונה במרכז: ב־Word פסקה מיושרת לשני הצדדים, והשורה האחרונה לפי היישור.
+   (הזחת שורה שנייה נראית ב־Word אותו דבר – הזחה תלויה ברוחב המילה הראשונה; סיום בצורת כוס לא מצויר בחלון הכתיבה) */
+body.word-view .editor-pane .ky-doc p,
+body.word-view .editor-pane .ky-doc p[style*='text-align-last'] {
+  text-align-last: auto !important;
+}

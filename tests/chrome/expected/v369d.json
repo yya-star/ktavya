@@ -1,0 +1,19 @@
+{
+ "newNoRules": true,
+ "tab": "למפתחים",
+ "choices": [
+  "previous/studio",
+  "word/full",
+  "docx/ktav",
+  "button/typing",
+  "safe/exact",
+  "sheets/note",
+  "on/off",
+  "cols/wide",
+  "on/off"
+ ],
+ "pref": "typing",
+ "typingRules": true,
+ "noQuestion": true,
+ "backNoRules": true
+}

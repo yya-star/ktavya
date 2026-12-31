@@ -1,0 +1,139 @@
+// Offsets refer to the searched document. An inactive tab or draft owns its own style defaults.
+import { docState } from '../../ctx/doc.js'
+import { hasFindSpecial, specialSearch } from './findspecial.js'
+import { fmtActive, matchesFormat, formatRuns } from './findformat.js'
+
+const NIK = /[֑-ׇֽֿׁׂׅׄ]/
+const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
+
+function normalize(str, o) {
+  let out = ''
+  const map = []
+  for (let i = 0; i < str.length; i++) {
+    let c = str[i]
+    if (o.nikud && NIK.test(c)) continue
+    if (o.punct && PUNCT.test(c)) continue
+    if (!o.cs) c = c.toLowerCase()
+    if (o.finals) c = FINALS[c] || c
+    out += c
+    for (let j = 0; j < c.length; j++) map.push(i)
+  }
+  return { out, map }
+}
+
+// אוסף מקטעי טקסט: כל פסקה וכל תוכן הערה בנפרד
+function segments(doc, withNotes) {
+  const segs = []
+  function walk(node, pos, nid) {
+    let text = '',
+      posMap = []
+    function flush() {
+      if (text) segs.push({ text, posMap, nid })
+      text = ''
+      posMap = []
+    }
+    node.forEach((child, off) => {
+      const p = pos + 1 + off
+      if (child.isText) {
+        text += child.text
+        for (let i = 0; i < child.text.length; i++) posMap.push(p + i)
+      } else {
+        flush()
+        if (withNotes && child.type.name === 'note') walk(child, p, child.attrs.id)
+      }
+    })
+    flush()
+  }
+  doc.descendants((node, pos) => {
+    if (node.isTextblock) {
+      walk(node, pos, null)
+      return false
+    }
+    return true
+  })
+  return segs
+}
+
+export function search(doc, q, o, meta = docState.meta) {
+  // חיפוש לפי עיצוב (findformat.js): בלי טקסט – קטעי הטקסט שבעיצוב; עם טקסט – רק תוצאות שכולן בעיצוב
+  const fmt = fmtActive(o.fmt) ? o.fmt : null
+  if (!q && !fmt) return []
+  if (!q) return withSections(doc, formatRuns(doc, fmt, meta, o.notes))
+  // סימנים מיוחדים (^p וכו') – חיפוש על טקסט רציף של פסקאות סמוכות (findspecial.js)
+  const special = !o.regex && hasFindSpecial(q)
+  const hits = special ? specialSearch(doc, q, o, normalize, NIK) : []
+  const segs = special ? [] : segments(doc, o.notes)
+  let re = null
+  if (o.regex) {
+    try {
+      re = new RegExp(q, 'g' + (o.cs ? '' : 'i'))
+    } catch (e) {
+      return []
+    }
+  }
+  const nq = normalize(q, o).out
+  if (!special && !re && !nq) return []
+  for (const s of segs) {
+    const n = re ? { out: s.text, map: s.text.split('').map((_, i) => i) } : normalize(s.text, o)
+    const H = n.out
+    const found = []
+    if (re) {
+      re.lastIndex = 0
+      let m
+      while ((m = re.exec(H))) {
+        if (!m[0].length) {
+          re.lastIndex++
+          continue
+        }
+        found.push([m.index, m.index + m[0].length])
+      }
+    } else {
+      let i = H.indexOf(nq)
+      while (i >= 0) {
+        found.push([i, i + nq.length])
+        i = H.indexOf(nq, i + nq.length)
+      }
+    }
+    for (const [a, b] of found) {
+      if (o.word) {
+        const before = H[a - 1],
+          after = H[b]
+        if ((before && /[\p{L}\p{M}\p{N}_]/u.test(before)) || (after && /[\p{L}\p{M}\p{N}_]/u.test(after))) continue
+      }
+      const fromI = n.map[a],
+        toI = n.map[b - 1]
+      // הרחבה לסימני ניקוד שאחרי התו האחרון
+      let endI = toI + 1
+      while (endI < s.text.length && NIK.test(s.text[endI])) endI++
+      const from = s.posMap[fromI],
+        to = (s.posMap[endI - 1] || s.posMap[toI]) + 1
+      const ctxA = Math.max(0, fromI - 25),
+        ctxB = Math.min(s.text.length, endI + 25)
+      hits.push({
+        from,
+        to,
+        nid: s.nid,
+        pre: s.text.slice(ctxA, fromI).replace(/￼/g, ''),
+        match: s.text.slice(fromI, endI),
+        post: s.text.slice(endI, ctxB).replace(/￼/g, '')
+      })
+    }
+  }
+  return withSections(doc, fmt ? hits.filter(h => matchesFormat(doc, h.from, h.to, fmt, meta)) : hits)
+}
+
+function withSections(doc, hits) {
+  hits.sort((x, y) => x.from - y.from)
+  // שם הפרק (הכותרת האחרונה לפני כל תוצאה)
+  const heads = []
+  doc.forEach((n, pos) => {
+    if (n.type.name === 'heading') heads.push([pos, n.textContent])
+  })
+  let hi = -1
+  for (const h of hits) {
+    while (hi + 1 < heads.length && heads[hi + 1][0] <= h.from) hi++
+    h.section = hi >= 0 ? heads[hi][1] : ''
+  }
+  return hits
+}

@@ -1,0 +1,156 @@
+{
+ "popup": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 13
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": false,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוני",
+   "kids": 1,
+   "count": 1
+  }
+ },
+ "line": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 13
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": false,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוני",
+   "kids": 1,
+   "count": 1
+  }
+ },
+ "inline": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 13
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": false,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוני",
+   "kids": 1,
+   "count": 1
+  }
+ },
+ "paragraph": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 13
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": false,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוני",
+   "kids": 1,
+   "count": 1
+  }
+ },
+ "panel": {
+  "opened": true,
+  "end": {
+   "notes": 1,
+   "text": "ביאור",
+   "caretAfterMark": true,
+   "typed": "שלוםביאורX עולם ומלואו"
+  },
+  "reopen": {
+   "sameNote": true,
+   "focus": true,
+   "text": "אבגד הוסיף טקסט ארוך",
+   "caretAfter": true
+  },
+  "mid": {
+   "markAt": 10,
+   "caret": 13
+  },
+  "emptyRemoved": true,
+  "emptyKept": true,
+  "nestedFocus": false,
+  "crumb": [],
+  "nested": {
+   "outer": "חיצוני",
+   "kids": 1,
+   "count": 1
+  }
+ },
+ "nav": {
+  "a1": "ב3",
+  "a2": "ב9",
+  "a3": "ב3",
+  "afterDel": [
+   "ב9",
+   "ב14"
+  ],
+  "afterUndo": [
+   "ב3",
+   "ב9",
+   "ב14"
+  ]
+ }
+}

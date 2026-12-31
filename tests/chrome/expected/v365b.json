@@ -1,0 +1,27 @@
+{
+ "rows": [
+  "גוף החיבור",
+  "מדור 1",
+  "מדור 2",
+  "מדור 3",
+  "הערות שוליים"
+ ],
+ "body": {
+  "indent2": true,
+  "leadEnd": ".",
+  "lead": 0
+ },
+ "preview": {
+  "bold": "ועיקר ",
+  "indent": "-49.2656px"
+ },
+ "allTemplates": true,
+ "more": true,
+ "tplOff": {
+  "sys": false,
+  "here": false,
+  "other": true
+ },
+ "likeSa": "until",
+ "command": "גוף וביאורים"
+}

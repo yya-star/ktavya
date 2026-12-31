@@ -1,0 +1,10 @@
+node_modules/
+source/vendor/
+source/KtavYad.html
+source/windows-exe-go/KtavYad.html
+tests/chrome/expected/
+tests/fixtures/
+examples/
+evidence/
+*.md
+source/src/ui/iconset.js

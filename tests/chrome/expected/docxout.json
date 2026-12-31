@@ -1,0 +1,114 @@
+{
+ "probe": {
+  "writing.docx": [
+   "פסקה",
+   "פסקה",
+   "פסקה"
+  ],
+  "mb-right.docx": [
+   "פסקה"
+  ],
+  "mb-left.docx": [
+   "פסקה"
+  ],
+  "mb-fixed.docx": [
+   "פסקה"
+  ],
+  "gemara.docx": [
+   "פסקה"
+  ],
+  "sa.docx": [
+   "פסקה"
+  ],
+  "columns.docx": [
+   "פסקה",
+   "פסקה",
+   "פסקה"
+  ],
+  "parallel.docx": [
+   "פסקה",
+   "פסקה",
+   "פסקה"
+  ],
+  "large.docx": [
+   "פסקה",
+   "פסקה",
+   "פסקה"
+  ]
+ },
+ "n": 9,
+ "check": {
+  "columns.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "gemara.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "large.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "mb-fixed.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "mb-left.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "mb-right.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "parallel.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "sa.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  },
+  "writing.docx": {
+   "zip": "ok",
+   "xml": "ok",
+   "paras": true,
+   "tables": 0,
+   "libreoffice": "ok",
+   "words": true
+  }
+ }
+}

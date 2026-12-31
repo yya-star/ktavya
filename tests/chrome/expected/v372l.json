@@ -1,0 +1,22 @@
+{
+ "now": {
+  "zw": {
+   "pages": 3,
+   "clipped": false
+  },
+  "chain": {
+   "pages": 4,
+   "clipped": false
+  }
+ },
+ "before": {
+  "zw": {
+   "pages": 1,
+   "clipped": true
+  },
+  "chain": {
+   "pages": 43,
+   "clipped": false
+  }
+ }
+}

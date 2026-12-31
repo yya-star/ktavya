@@ -1,0 +1,19 @@
+{
+ "para": {
+  "names": "גופן · פסקה · דיבור המתחיל · עימוד",
+  "preview": true
+ },
+ "heading": {
+  "names": "גופן · פסקה · עימוד",
+  "preview": true
+ },
+ "noteBody": {
+  "names": "גופן · פסקה",
+  "preview": true
+ },
+ "system": {
+  "names": "גופן · פסקה · עימוד",
+  "preview": true
+ },
+ "paraDialog": "גופן · פסקה · דיבור המתחיל · עימוד · גבול ורקע · טאבים"
+}

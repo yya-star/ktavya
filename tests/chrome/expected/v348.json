@@ -1,0 +1,10 @@
+{
+ "endInFoot": true,
+ "footInEnd": true,
+ "sameKind": true,
+ "warns": true,
+ "roundTripNested": true,
+ "noteTextCompared": true,
+ "onceBoth": true,
+ "preflightSaysSkipped": true
+}
