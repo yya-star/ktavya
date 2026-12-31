@@ -13,24 +13,35 @@ const styleOf = p => attr(child(child(p, 'pPr'), 'pStyle'), 'val')
 /** השם שמוצג: "רושם – …" ו"כתביא – …" בלי הקידומת @param {string} name */
 export const shownName = name => OWN.exec(name.trim())?.[1].trim() || name.trim()
 
-/** @type {WeakMap<object, Promise<Map<string, string>>>} החבילה לא משתנה כל עוד הלשונית פתוחה */
+/** @typedef {{ styles: Map<string, string>, pageSizes: number, heads: boolean }} WordFacts
+ * styles – מזהה הערה ← שם הסגנון שלה. הערה בסגנון הרגיל של Word, והערת סיום, אינן ברשימה;
+ * pageSizes – כמה גדלים שונים של דף יש במקטעים; heads – יש בקובץ כותרת עליונה או תחתונה */
+
+/** @type {WeakMap<object, Promise<WordFacts>>} החבילה לא משתנה כל עוד הלשונית פתוחה */
 const known = new WeakMap()
 
-/** מזהה הערה ← שם הסגנון שלה. הערה בסגנון הרגיל של Word, והערת סיום, אינן ברשימה
- * @param {any} pkg wordPkg של הלשונית @returns {Promise<Map<string, string>>} */
-export function noteStyles(pkg) {
-  if (!pkg?.notes) return Promise.resolve(new Map())
+/** מה שהעימוד צריך לדעת על הקובץ, ואינו במסמך שבעורך @param {any} pkg wordPkg של הלשונית @returns {Promise<WordFacts>} */
+export function wordFacts(pkg) {
+  if (!pkg?.notes) return Promise.resolve({ styles: new Map(), pageSizes: 1, heads: false })
   let found = known.get(pkg.notes)
   if (!found) known.set(pkg.notes, (found = read(pkg)))
   return found
 }
 
+/** @param {any} pkg @returns {Promise<WordFacts>} */
 async function read(pkg) {
-  const out = new Map(),
-    bytes = Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)),
+  const bytes = Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)),
     parts = zipParts(bytes.buffer),
-    footnotes = await parts('word/footnotes.xml'),
-    styles = await parts('word/styles.xml')
+    main = await parts('word/document.xml'),
+    sizes = [...(main?.getElementsByTagNameNS('*', 'pgSz') || [])].map(s => attr(s, 'w') + '×' + attr(s, 'h')),
+    heads = parts.names().some(n => /^word\/(header|footer)\d*\.xml$/i.test(n)),
+    styles = stylesOfNotes(pkg, await parts('word/footnotes.xml'), await parts('word/styles.xml'))
+  return { styles, pageSizes: Math.max(1, new Set(sizes).size), heads }
+}
+
+/** @param {any} pkg @param {Element | null} footnotes @param {Element | null} styles @returns {Map<string, string>} */
+function stylesOfNotes(pkg, footnotes, styles) {
+  const out = new Map()
   if (!footnotes || !styles) return out
   /** @type {Map<string, string>} */
   const names = new Map(),

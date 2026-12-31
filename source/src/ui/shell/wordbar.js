@@ -1,6 +1,7 @@
 // סרגל "מסמך Word" – מוצג מעל חלון העבודה כשהלשונית הפעילה היא מסמך Word במצב תאימות
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
+import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
@@ -17,7 +18,7 @@ export class WordBar {
       { class: 'word-bar hidden', role: 'status', dir: 'rtl' },
       el('span', { class: 'wb-ic', 'aria-hidden': 'true' }, 'W'),
       this.msg,
-      el('button', { class: 'btn wb-more', onclick: () => this.details() }, 'מה לא זמין?'),
+      (this.more = el('button', { class: 'btn wb-more', onclick: () => this.details() }, 'מה לא זמין?')),
       el(
         'button',
         {
@@ -38,16 +39,37 @@ export class WordBar {
     events.on('tab', () => this.sync())
     events.on('meta', () => this.sync())
     events.on('tabs', () => this.sync())
+    events.on('word-layout', () => this.syncLayout())
   }
   sync() {
     const word = !!docState.meta?.word
     document.body.classList.toggle('word-doc', word)
     this.el.classList.toggle('hidden', !word)
+    this.syncLayout()
     if (word)
       this.msg.textContent =
         'מסמך Word – מצב תאימות. המסמך מוצג בצורתו ובתבניתו, וחלק מהיכולות של רושם אינן זמינות בפורמט הזה. השמירה (Ctrl+S) היא לקובץ ‎.docx' +
         (docState.tab?.wordFile ? ' (' + docState.tab.wordFile + ')' : '') +
         '.'
+  }
+  // תצוגת העימוד (ניסיוני): הכפתור נוצר, והקוד שלה נטען, רק כשהמתג שב"הגדרות › למפתחים" דולק
+  syncLayout() {
+    if (!userPrefs.prefs.wordLayout) {
+      this.layout?.remove()
+      this.layout = null
+      return
+    }
+    this.layout ||= el(
+      'button',
+      {
+        class: 'btn wb-layout',
+        title: 'תצוגת עימוד תורני של המסמך, ליד העורך. קובץ ה־Word לא משתנה',
+        onclick: () => import('../pages/wordlayout.js').then(m => m.toggle())
+      },
+      'תצוגת עימוד'
+    )
+    if (!this.layout.isConnected) this.more.before(this.layout)
+    this.layout.setAttribute('aria-pressed', String(!!document.querySelector('.wl-pane')))
   }
   details() {
     const warn = docState.meta?.word?.warnings || []

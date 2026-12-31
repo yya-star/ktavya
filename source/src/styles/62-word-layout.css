@@ -1,0 +1,33 @@
+/* תצוגת עימוד של מסמך Word פתוח (ui/pages/wordlayout.js) */
+.wl-pane {
+  flex: 0 0 42%;
+  scrollbar-gutter: stable;
+}
+.wl-note {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wl-pane .wl-gaps {
+  color: #a35a00;
+}
+.theme-dark .wl-pane .wl-gaps {
+  color: #f0b060;
+}
+.wl-pane .page {
+  cursor: text;
+}
+.wl-measure {
+  position: fixed;
+  top: 0;
+  right: -30000px;
+  width: 2400px;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media print {
+  .wl-pane {
+    display: none;
+  }
+}
