@@ -22,7 +22,7 @@ import { SMALL_DOC_SIZE } from '../shell/docview-state.js'
 import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
-import { exactCols, exactOver } from './pagewrite/exactfit.js'
+import { exactCols, exactOver, sureOver } from './pagewrite/exactfit.js'
 import { ColFlow, sameKinds, sideMeasure, startKey, moveCaps } from './pagewrite/colflow.js'
 // כאן הליבה (מחזור החיים והעימוד). שאר השיטות בקבצים לפי נושא בתיקייה pagewrite/, ומצטרפות למחלקה בסוף הקובץ.
 export { pwKey, pageWritePlugin, PW_SEPS } from './pagewrite/shared.js'
@@ -317,18 +317,20 @@ export class PageWrite {
     const geometry = [g.W, g.H, g.top, g.bottom, g.inn, g.out, g.head, g.foot]
     // רוחב הטור בפיקסלים עשוי להשתנות גם כשגודל הדף נשאר זהה.
     const verify = colInfo && userPrefs.prefs.verifyColumns !== false
-    const gsig = verify
-      ? JSON.stringify([
-          geometry,
-          this.ratio(),
-          window.devicePixelRatio,
-          view.dom.getBoundingClientRect().width,
-          loadedFonts(),
-          fontSpecs(docState.meta),
-          docState.meta.styles,
-          docState.meta.settings
-        ])
-      : geometry.join(',')
+    const sign = () =>
+      verify
+        ? JSON.stringify([
+            geometry,
+            this.ratio(),
+            window.devicePixelRatio,
+            view.dom.getBoundingClientRect().width,
+            loadedFonts(),
+            fontSpecs(docState.meta),
+            docState.meta.styles,
+            docState.meta.settings
+          ])
+        : geometry.join(',')
+    const gsig = sign()
     const side = !!colInfo && sideMeasure()
     // עמודים שגלשו אחרי הציור (render.js colFix) – מחשבים מהראשון ועד אחרי האחרון
     const redo = side ? this.redo : null
@@ -370,7 +372,8 @@ export class PageWrite {
     }
     const t0 = performance.now()
     this.applyGeom(g)
-    this.gsig = gsig
+    // רוחב הדף נקבע רק כאן; הרוחב שלפניו היה גורם לעימוד מלא נוסף בשינוי הבא
+    this.gsig = full ? sign() : gsig
     const settings = docState.meta.settings || {}
     const sideIds = new Set(docState.meta.systems.filter(s => s.role === 'side').map(s => s.id))
     const all = topNotes(doc)
@@ -507,10 +510,11 @@ export class PageWrite {
         from = startPage > 0 ? (mapped.get(old[startPage - 1].uid) ?? 0) : 0
       const aligned = !!this.alignCss?.has(docState.tab)
       while (state && guard++ < 100000) {
-        let page, next
+        let page, next, capKey
         if (side) {
           const prev = fresh.at(-1) || (startPage ? old[startPage - 1] : null)
-          ctx.cap = this.capCut.get(startKey(prev, fresh.length ? null : mapped)) || 0
+          capKey = startKey(prev, fresh.length ? null : mapped)
+          ctx.cap = this.capCut.get(capKey) || 0
         }
         for (let tries = 0; ; tries++) {
           ctx.maxEnd = 0
@@ -535,6 +539,17 @@ export class PageWrite {
             }
           }
           ctx.capAdj = 0
+          from = page.brk?.pos ?? from
+        } else if (side && !aligned) {
+          // תיקון גלישה אחרי הציור (render.js colFix) מזיז את כל מה שאחריו, ובחיבור ארוך כל סבב הוא עימוד נוסף של רובו.
+          // לכן גלישה שאפשר לדעת עליה כבר כאן מתוקנת מיד, באותה מידה
+          for (let t = 0; t < 4; t++) {
+            const over = sureOver(this, ctx, from, page)
+            if (over <= 0.5) break
+            ctx.cap += over + 1
+            this.capCut.set(capKey, ctx.cap)
+            ;({ page, next } = this.onePage(ctx, state))
+          }
           from = page.brk?.pos ?? from
         }
         fresh.push(page)

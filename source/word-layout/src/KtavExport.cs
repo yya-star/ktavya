@@ -18,6 +18,9 @@ internal sealed class KtavExport {
     readonly CancellationToken token;
     int serial,notes;
     string Id(){return "b"+(++serial);}
+    // Every block that was written: its id, where it starts in the text of Word and the length of its list label.
+    internal readonly List<object[]> Source=new List<object[]>();
+    int origin,labelled;
     internal KtavExport(Snapshot document,Book layout,CancellationToken cancel){
         doc=document;book=layout;token=cancel;
     }
@@ -131,13 +134,20 @@ internal sealed class KtavExport {
         var o=book.Options;
         int cols=o.NoteCols==0?book.Cols:o.NoteCols;
         string art=new[]{"short","full","double","torah","dots","orn","orn","none"}[o.Separator];
+        // The size, font and line height that most notes have.
+        var faces=doc.Items.SelectMany(p=>p.Runs).Where(x=>x.Note!=null).SelectMany(x=>x.Note).SelectMany(p=>p.Runs)
+            .Where(x=>x.Text.Trim().Length>0).GroupBy(x=>new{x.Face.Name,x.Face.Pt}).OrderByDescending(g=>g.Sum(x=>x.Text.Length)).FirstOrDefault();
+        string noteFont=faces==null?"David":faces.Key.Name;
+        float notePt=faces==null?10:faces.Key.Pt;
+        var noteLines=book.Pages.SelectMany(p=>p.Footer).Select(x=>x.Line).ToList();
+        double noteLh=noteLines.Count==0?1.2:Math.Round(LineHeight(noteLines,book.NoteGrid)*.75/notePt,4);
         string mark=o.Numbers.Notes!=1?"num":o.Numbers.Quotes?"heb-g":"heb";
         var sys=Obj("id","s4","name","הערות שוליים","role","foot","key","Mod-4",
-            "markFmt",mark,"labelFmt",mark,"raise",true,"markSize",.7,"reset","none","edit","default",
+            "markFmt",mark,"labelFmt",mark,"raise",true,"markSize",.7,"markBold",false,"markGap","attached","reset","none","edit","default",
             "open","","close","","lead","words","leadN",0,"pwCols",cols,"separator",art);
         var section=Obj("id","x4","title","הערות שוליים","systems",new[]{"s4"},"position","bottom",
-            "columns",cols,"widthFrac",1,"sideBySide",false,"runIn",book.RunIn,"fontSize",10,
-            "lh",1.2,"font","David","showTitle",false,"rule",o.Separator!=7,"labelBold",true,
+            "columns",cols,"widthFrac",1,"sideBySide",false,"runIn",book.RunIn,"fontSize",notePt,
+            "lh",noteLh,"font",noteFont,"showTitle",false,"rule",o.Separator!=7,"labelBold",true,
             "lead","none","leadN",0,"contMark",true);
         var first=doc.Stories.Sections.Count==0?null:doc.Stories.Sections[0];
         var page=Obj("size",o.PageWidth==210&&o.PageHeight==297?"A4":o.PageWidth==148&&o.PageHeight==210?"A5":"custom",
@@ -146,7 +156,7 @@ internal sealed class KtavExport {
             "pageNumFmt",o.Numbers.Page==1||o.Numbers.Page==0&&first!=null&&first.Format.StartsWith("hebrew")?"heb":"num",
             "firstPage",o.Numbers.Start>0?o.Numbers.Start:first!=null&&first.Start>0?first.Start:1);
         PageHeads(page);
-        var layout=Obj("template","regular","fillPage",o.FillPage,"page",page,"body",Obj("columns",book.Cols,"colGap",o.Gap),
+        var layout=Obj("template","regular","fillPage",o.FillPage,"page",page,"body",Obj("columns",book.Cols,"colGap",o.Gap,"headInCols",true),
             "widows",2,"orphans",2,"notesGap",3,"ruleWidth",.33,"sections",new[]{section});
         return Obj("title",title,"created",now,"systems",new[]{sys},"layout",layout,
             "settings",Obj("noteRule",art,"footCols",cols,"defaultStyle","body","numReorder",o.Numbers.Words.Write(275,false)=="ערה","editStd",1));
@@ -167,6 +177,13 @@ internal sealed class KtavExport {
         content.Flush();
         return Obj("type","note","attrs",Obj("sys","s4","id","n"+(++notes)),"content",content.Items);
     }
+    // The height that most lines of a block have. A single line with a letter of another font may be higher.
+    static float LineHeight(IEnumerable<Line> lines,LineGrid grid){
+        var all=lines.ToList();
+        if(grid!=null&&all[0].Grid)return grid.Step;
+        return all.Select(l=>l.Height-l.Before-l.After).GroupBy(h=>Math.Round(h,2)).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key).First().First();
+    }
+    float height;
     void Paragraph(List<object> blocks,Line line,InlineContent content,bool continuation){
         content.Flush();
         var p=line.Para;
@@ -175,13 +192,14 @@ internal sealed class KtavExport {
             p.Align=="start"?(p.Rtl?"right":"left"):p.Align=="end"?(p.Rtl?"left":"right"):p.Align;
         float em=Math.Max(1,p.Default.Pt*96/72);
         var attrs=Obj("id",Id(),"numbered",false,"dir",p.Rtl?"rtl":"ltr","align",align,
-            "font",p.Default.Name,"size",p.Default.Pt,"cols",line.Columns,"lineHeight",p.Leading,
+            "font",p.Default.Name,"size",p.Default.Pt,"cols",line.Columns,"lineExact",Math.Round(height*.75,3),
             "indent2",!continuation&&line.UseIndent,"lastCenter",line.CenterRule==1,"lead",0,
             "indent",(p.Rtl?p.Right:p.Left)/em,"indentEnd",(p.Rtl?p.Left:p.Right)/em,
             "firstIndent",continuation?0:p.First/em,"spaceBefore",p.Before*.75,"spaceAfter",p.After*.75,
             "keepTogether",p.Keep,"keepNext",p.KeepNext??title,"widow",p.Widow);
         if(title){attrs["level"]=Math.Min(4,p.Level);Ornament(attrs,book.Options.Titles.For(p),book.Options.Titles.Tone);}
         if(!continuation&&p.PageBefore)attrs["breakBefore"]="page";
+        Source.Add(new object[]{attrs["id"],origin,continuation?0:labelled});
         blocks.Add(Obj("type",title?"heading":"paragraph","attrs",attrs,"content",content.Items));
     }
     // The nearest heading look that Roshem has.
@@ -198,13 +216,15 @@ internal sealed class KtavExport {
         // The ornaments of Roshem are light, so white text of a dark strip turns black too.
         bool black=book.Options.Titles.InkFor(p)!=null;
         Func<Face,Face> ink=f=>{if(!black||f.Color==0)return f;f=f.Copy();f.Color=0;return f;};
-        if(!String.IsNullOrEmpty(p.ListLabel))
+        int start0=origin,passed=0;
+        labelled=String.IsNullOrEmpty(p.ListLabel)?0:p.ListLabel.Length;
+        if(labelled>0)
             content.Add(p.ListLabel.Replace('\u00a0',' '),ink(p.ListFace??p.Default),line.LeadMode>0);
         int lead=line.LeadMode==0?0:Metrics.LeadEnd(p.Text,line.LeadMode);
         foreach(var r in p.Runs){
             token.ThrowIfCancellationRequested();
             if(r.Note!=null){
-                content.Flush();content.Items.Add(Note(r.Note));lead--;continue;
+                content.Flush();content.Items.Add(Note(r.Note));lead--;passed++;continue;
             }
             int start=0;
             for(int k=0;k<=r.Text.Length;k++){
@@ -220,18 +240,20 @@ internal sealed class KtavExport {
                     content.Flush();
                     if(content.Items.Count>0)Paragraph(blocks,line,content,continued);
                     blocks.Add(Obj("type",c=='\f'?"page_break":"column_break","attrs",Obj("id",Id())));
-                    content=new InlineContent();continued=true;
+                    content=new InlineContent();continued=true;origin=start0+passed+k+1;
                 }
                 lead--;start=k+1;
             }
+            passed+=r.Text.Length;
         }
         content.Flush();
         if(!continued||content.Items.Count>0)Paragraph(blocks,line,content,continued);
     }
     internal string Encode(string title){
-        serial=notes=0;
+        serial=notes=0;Source.Clear();
+        int at=0,index=0;
         var blocks=new List<object>();
-        foreach(var block in book.Blocks){token.ThrowIfCancellationRequested();AppendBlock(blocks,block.Lines[0]);}
+        foreach(var block in book.Blocks){token.ThrowIfCancellationRequested();height=LineHeight(block.Lines,book.BodyGrid);origin=at;AppendBlock(blocks,block.Lines[0]);at+=doc.Items[index++].Text.Length+1;}
         if(notes!=book.Notes||blocks.Count==0)throw new InvalidDataException("לא כל ההערות עברו לייצוא.");
         string now=DateTime.UtcNow.ToString("o",System.Globalization.CultureInfo.InvariantCulture);
         var file=Obj("format","ktav-yad","version",1,"generator",AddinInfo.Title,

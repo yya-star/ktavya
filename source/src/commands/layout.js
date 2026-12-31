@@ -424,6 +424,15 @@ def('special_chars', 'תווים מיוחדים (מקף, גרשיים, פסק, �
 def('brackets', 'עיצוב סוגריים (הקטנה או סגנון, בכל החיבור)', 'עיצוב', () => services.ui.brackets(), {
   icon: '( )'
 })
+def(
+  'style_to_side',
+  'סגנון ← כותרות צד…',
+  'הערות',
+  () => {
+    import('../ui/notes/convertnotes.js').then(m => m.styleToSideDialog())
+  },
+  { icon: '⊣', desc: 'פסקאות בסגנון שבוחרים יוצאות מהטקסט ועומדות בשוליים ככותרות צד' }
+)
 const bracketNotes = () => import('../ui/notes/bracketnotes.js')
 def(
   'brackets_to_notes',

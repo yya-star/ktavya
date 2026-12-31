@@ -36,6 +36,7 @@ export const WORD_OFF = new Set([
   'title_page',
   'toc',
   'side_heading',
+  'style_to_side',
   'pw_titles',
   'heading_gallery',
   'heading_nonum',

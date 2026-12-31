@@ -68,7 +68,7 @@ internal sealed class LineGrid {
         line.Height=(above+slots+below)*Step;line.After=below*Step;
     }
     // Places given columns on the grid. The shorter column gets whole lines between its
-    // paragraphs. A difference of one line is left, unless a paragraph can be fitted.
+    // paragraphs. A difference of one line is left where no space is seen yet, unless a paragraph can be fitted.
     internal static ColumnPlan Level(List<Spot> rows,int[] ends,float step,bool align){
         int n=rows.Count,k=ends.Length;
         var p=new ColumnPlan{Ends=ends,Y=new float[n],Step=step};
@@ -96,8 +96,10 @@ internal sealed class LineGrid {
         p.Height=target+p.Tail;
         if(align)for(int c=0;c<k;c++){
             int begin=c==0?0:ends[c-1],end=ends[c],add=(int)Math.Floor((target-bottom[c]+.5f)/step);
-            if(add<2)continue;
+            if(add<1)continue;
             var gaps=Enumerable.Range(begin,end-begin).Where(j=>j>begin&&rows[j].Line.Starts&&rows[j-1].Line.Para.Level==10).ToList();
+            // A single line is added only to a space that is already seen.
+            if(add==1)gaps=gaps.Where(j=>rows[j].Line.Skip>0||rows[j-1].Line.After>=step*.9f).ToList();
             if(gaps.Count==0)continue;
             add=Math.Min(add,2*gaps.Count);
             for(int g=0;g<gaps.Count;g++){

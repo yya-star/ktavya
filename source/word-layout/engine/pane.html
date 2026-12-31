@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'">
+<title>רושם</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="book.css">
+<style id="paper"></style>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#dee5ee}
+#desk{position:absolute;inset:0;overflow:auto;direction:ltr;outline:none}
+#sheet{position:relative;margin:2px auto;background:#fff}
+#sheet>.page{position:absolute;left:0;top:0;margin:0;transform-origin:0 0;direction:rtl;cursor:pointer}
+#mark{position:absolute;background:rgba(43,121,194,.14);pointer-events:none;display:none}
+#measure{position:absolute;left:-99999px;top:0;visibility:hidden}
+/* A letter of another font does not make its line higher. */
+.pv .blk span,.pv .blk sup,.pv .flow-note span{line-height:0}
+@media print{html,body{height:auto;overflow:visible;background:#fff}#print-root .page{transform:none}}
+</style>
+<script src="lib/runtime.js"></script>
+<script type="importmap">{{PATHS}}</script>
+</head>
+<body>
+<div id="desk" class="pv" tabindex="0"><div id="sheet"></div></div>
+<div id="measure" aria-hidden="true"></div>
+<div id="print-root" class="pv" style="display:none"></div>
+<script type="module" src="pane.js"></script>
+</body>
+</html>
