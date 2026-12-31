@@ -28,6 +28,44 @@
    ]
   ]
  ],
+ "odd": {
+  "safe": true,
+  "page": [
+   true,
+   "undefined"
+  ],
+  "body": [
+   1,
+   6
+  ],
+  "top": [
+   true,
+   "object",
+   4
+  ],
+  "section": [
+   [
+    "Frank Ruhl Libre",
+    1.5
+   ]
+  ],
+  "left": [
+   "extra.page.hfFont",
+   "extra.page.headerGap",
+   "extra.body.columns",
+   "extra.top.sections",
+   "extra.top.page",
+   "extra.main0.systems",
+   "extra.main0.font",
+   "margin"
+  ]
+ },
+ "wide": [
+  true,
+  [
+   "margin"
+  ]
+ ],
  "broken": [
   true,
   true,
