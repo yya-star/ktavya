@@ -12,6 +12,7 @@ export const FRAMES = [
     name: 'זר עלים',
     group: 'botanic',
     kind: 'frame',
+    border: true,
     band: 12,
     size: 9,
     corner: {
@@ -43,6 +44,7 @@ export const FRAMES = [
     name: 'קווים וכתר',
     group: 'vessels',
     kind: 'frame',
+    border: true,
     band: 8,
     size: 6,
     inner: 13,

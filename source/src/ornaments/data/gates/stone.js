@@ -15,6 +15,11 @@ const wedge = (from, to) =>
   `L${onArch(58, 31, 33, to)}A31 33 0 0 0 ${onArch(58, 31, 33, from)}Z`
 const WEDGE = 11.8 // מעלות לכל אבן; הנותר הוא אבן הראשה
 
+/** קו המתאר של הקשת, עד אבן הראשה, בקטעים של האבנים עצמן: כך השניים נמתחים יחד כשהשער מתרחב */
+const outline = (rx, ry) =>
+  `M${onArch(58, rx, ry, 0)}` +
+  Array.from({ length: 7 }, (_, i) => `A${rx} ${ry} 0 0 1 ${onArch(58, rx, ry, (i + 1) * WEDGE)}`).join('')
+
 /** שורות של אבנים, כל שורה מוזזת מקודמתה */
 const courses = (x, w, y, count, high) =>
   Array.from({ length: count }, (_, i) => {
@@ -42,13 +47,13 @@ export const STONE_GATES = [
     kind: 'gate',
     box: [100, 150],
     mirror: true,
-    stretch: { x: [24.5, 29], y: [54, 130] },
+    stretch: { x: [24.5, 44.4], y: [54, 130] },
     open: [26, 45, 48, 92],
     paths: [
       { d: box(2, 144, 96, 4.5) + box(5, 139.8, 90, 4.2), w: 0.7, once: true },
       { d: box(7, 135.8, 17, 4), w: 0.6 },
       { d: 'M8.6 135.8C7.4 134.6 7.4 133 8.6 132H22.4C23.6 133 23.6 134.6 22.4 135.8Z', fill: true },
-      { d: 'M9.6 132V50M21.4 132V50', w: 0.7 },
+      { d: 'M9.6 132V50H21.4V132', w: 0.7 },
       { d: repeated('M12 130V53', 3, 2.33) + 'M19 130V53', w: 0.35 },
       // כותרת יונית: שני סלסולים ומדף
       { d: pair(joined('M15.5 44.4H9.2', curl(9.4, 47, 2.7, -94, -1.3)), 15.5), w: 0.6, round: true },
@@ -77,7 +82,7 @@ export const STONE_GATES = [
     open: [23, 48, 54, 90],
     paths: [
       { d: box(1.5, 143.5, 97, 5), w: 0.7, once: true },
-      { d: 'M4 58A46 48 0 0 1 96 58M19 58A31 33 0 0 1 81 58', w: 0.8, once: true },
+      { d: outline(46, 48) + outline(31, 33), w: 0.8 },
       { d: [0, 2, 4, 6].map(i => wedge(i * WEDGE, (i + 1) * WEDGE)).join(''), fill: true },
       { d: [1, 3, 5].map(i => wedge(i * WEDGE, (i + 1) * WEDGE)).join(''), w: 0.6 },
       { d: 'M44.4 6.6H55.6L54 28.6H46Z', w: 0.9, once: true },
@@ -90,7 +95,7 @@ export const STONE_GATES = [
           .join(''),
         fill: true
       },
-      { d: 'M4.8 68.6V136M9.4 68.6V136M14 68.6V136M18.6 68.6V136', w: 0.6 },
+      { d: 'M4.8 67.4V136M9.4 67.4V136M14 67.4V136M18.6 67.4V136', w: 0.6 },
       { d: 'M7.1 70V134.6M16.3 70V134.6', w: 0.35, tone: 'light' }
     ]
   },

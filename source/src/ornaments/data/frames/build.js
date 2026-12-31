@@ -56,8 +56,8 @@ export const BUILD_FRAMES = [
     corner: {
       box: [16, 22],
       paths: [
-        { d: 'M16 .6H.6V13.4', w: 1.2 },
-        { d: 'M.1 13.4H16', w: 1 },
+        { d: 'M16 .6H.6V13.9', w: 1.2 },
+        { d: 'M0 13.4H16', w: 1 },
         { d: 'M16 3H3V11H16', w: 0.5 },
         ...placed(ROSETTE, { x: 7, y: 7, k: 2.9 }),
         { d: 'M.6 14.6H13.4V16.2H.6ZM2 20.6H12V22H2Z', fill: true },
