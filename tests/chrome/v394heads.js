@@ -36,7 +36,8 @@ const P = (a = {}, n = 8) => S.nodes.paragraph.create({ id: newId(), ...a }, S.t
 const strokes = parts => parts.flatMap(p => p.paths || []),
   all = [...HEAD_LOOKS, ...CAP_LOOKS, ...Object.values(OLD_HEADS)]
 o.counts = [HEAD_LOOKS.length, CAP_LOOKS.length, Object.keys(M.HEADING_DECOS).length]
-o.ids = new Set(Object.keys(M.HEADING_DECOS)).size === HEAD_LOOKS.length + 14 && HEAD_LOOKS.every(l => /^[a-z]+$/.test(l.id))
+o.ids =
+  new Set(Object.keys(M.HEADING_DECOS)).size === HEAD_LOOKS.length + 14 && HEAD_LOOKS.every(l => /^[a-z]+$/.test(l.id))
 o.badPaths = all.filter(l => strokes(l.parts).some(s => !PATH.test(s.d) || !!s.fill === !!s.w)).map(l => l.id)
 o.badSvg = all.filter(l => {
   const svg = new DOMParser().parseFromString(flexSvg(l.parts, { unit: 0.3, color: '#123456' }), 'image/svg+xml')
@@ -48,7 +49,9 @@ o.outside = all.flatMap(l =>
     [120, 40],
     [300, 160]
   ].flatMap(([bw, bh]) => {
-    const xs = flexShapes(l.parts, { w: bw, h: bh }, 0.2).flatMap(s => s.path.flatMap(([, ...n]) => n.filter((_, i) => i % 2 === 0))),
+    const xs = flexShapes(l.parts, { w: bw, h: bh }, 0.2).flatMap(s =>
+        s.path.flatMap(([, ...n]) => n.filter((_, i) => i % 2 === 0))
+      ),
       out = Math.max(-Math.min(...xs, 0), Math.max(...xs, 0) - bw)
     return out > 1.5 ? [[l.id, Math.round(out)]] : []
   })
@@ -59,7 +62,8 @@ o.evilColor = headLookCss('ribbon', 12, 'red;}x{').includes('red')
 const node = P({ dropcap: true, capLook: 'leaves' })
 o.saved = [slimJSON(P().toJSON()).attrs.capLook === undefined, slimJSON(node.toJSON()).attrs.capLook]
 const read = html =>
-  PMParser.fromSchema(S).parse(Object.assign(document.createElement('div'), { innerHTML: html })).firstChild.attrs.capLook
+  PMParser.fromSchema(S).parse(Object.assign(document.createElement('div'), { innerHTML: html })).firstChild.attrs
+    .capLook
 o.html = [
   read(DOMSerializer.fromSchema(S).serializeNode(node).outerHTML),
   read(`<p data-dropcap="2" data-cap="x'] {}">אב</p>`),
@@ -74,10 +78,15 @@ v.dispatch(v.state.tr.replaceWith(0, v.state.doc.content.size, [H('cartouche'), 
 await w(400)
 const h1 = v.dom.querySelector('h1'),
   letter = getComputedStyle(v.dom.querySelector('p'), '::first-letter')
-o.editor = [getComputedStyle(h1).backgroundImage.startsWith('url("data:image/svg'), letter.backgroundImage.startsWith('url(')]
+o.editor = [
+  getComputedStyle(h1).backgroundImage.startsWith('url("data:image/svg'),
+  letter.backgroundImage.startsWith('url(')
+]
 // עיטור מצויר של הסגנון נראה גם בכתיבה
 docState.meta.styles.heading[1].deco = 'ribbon'
-v.dispatch(v.state.tr.setNodeMarkup(0, null, { ...v.state.doc.firstChild.attrs, deco: null }).setMeta('metaChanged', true))
+v.dispatch(
+  v.state.tr.setNodeMarkup(0, null, { ...v.state.doc.firstChild.attrs, deco: null }).setMeta('metaChanged', true)
+)
 o.byStyle = v.dom.querySelector('h1').className.includes('deco-ribbon')
 
 const stage = document.body.appendChild(document.createElement('div')),
@@ -136,7 +145,14 @@ o.undo = JSON.stringify(v.state.doc) === before
 panel.remove()
 {
   let got = ''
-  const field = document.body.appendChild(lookField(() => headLooks(), 'plain', id => (got = id), 'צורת הכותרת'))
+  const field = document.body.appendChild(
+    lookField(
+      () => headLooks(),
+      'plain',
+      id => (got = id),
+      'צורת הכותרת'
+    )
+  )
   field.querySelector('button').click()
   const open = !!field.querySelector('.look-panel:popover-open'),
     focused = document.activeElement.dataset.look
@@ -164,8 +180,15 @@ setHeadingDeco('crown')
 
 // ---------- קובץ HTML ----------
 {
-  const page = exportHTML(S.nodes.doc.create(null, [H('book'), P({ dropcap: true, capLook: 'solid' })]), M.newDocMeta('א'))
-  o.file = [page.includes('h1.deco-book{'), page.includes('h1.deco-crown{'), page.includes("[data-cap='solid']::first-letter{")]
+  const page = exportHTML(
+    S.nodes.doc.create(null, [H('book'), P({ dropcap: true, capLook: 'solid' })]),
+    M.newDocMeta('א')
+  )
+  o.file = [
+    page.includes('h1.deco-book{'),
+    page.includes('h1.deco-crown{'),
+    page.includes("[data-cap='solid']::first-letter{")
+  ]
   o.css = Math.round(docCSS(M.newDocMeta('א')).length / 50000)
 }
 return o

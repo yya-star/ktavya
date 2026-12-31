@@ -108,6 +108,18 @@
     "../../source/src/ornaments/path.js",
     "../../source/src/ornaments/registry.js",
     "../../source/src/ornaments/svg.js",
-    "../../source/src/ornaments/titleart.js"
+    "../../source/src/ornaments/titleart.js",
+    "../../source/src/ornaments/brush.js",
+    "../../source/src/ornaments/flex.js",
+    "../../source/src/ornaments/looks.js",
+    "../../source/src/ornaments/data/heads.js",
+    "../../source/src/ornaments/data/caps.js",
+    "../../source/src/ornaments/data/oldheads.js",
+    "../../source/src/io/docx/headinglook.js",
+    "../../source/src/io/export/docxheading.js",
+    "../../source/src/ui/looks/capdialog.js",
+    "../../source/src/ui/looks/headgallery.js",
+    "../../source/src/ui/looks/lookgrid.js",
+    "../../source/src/ui/looks/thumbs.js"
   ]
 }

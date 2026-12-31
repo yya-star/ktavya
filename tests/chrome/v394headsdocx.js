@@ -13,7 +13,8 @@ const { newId } = await import('ky/src/util.js')
 const o = {}
 const H = (deco, t = 'סימן א', a = {}) =>
   S.nodes.heading.create({ id: newId(), level: 2, deco, numbered: false, ...a }, S.text(t))
-const P = (a = {}, t = 'שמע טקסט הגוף של החיבור. '.repeat(9)) => S.nodes.paragraph.create({ id: newId(), ...a }, S.text(t))
+const P = (a = {}, t = 'שמע טקסט הגוף של החיבור. '.repeat(9)) =>
+  S.nodes.paragraph.create({ id: newId(), ...a }, S.text(t))
 const base = PL.applyNewDocLayout(M.newDocMeta('כותרות'))
 const files = async blob => {
   const read = zipParts(await blob.arrayBuffer()),
@@ -22,9 +23,25 @@ const files = async blob => {
   return out
 }
 const pack = parts => zipSync(Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, strToU8(x)]))).buffer
-const KEYS = ['deco', 'indent', 'indentEnd', 'lineExact', 'lineHeight', 'edges', 'border', 'shade', 'capLook', 'dropcap']
+const KEYS = [
+  'deco',
+  'indent',
+  'indentEnd',
+  'lineExact',
+  'lineHeight',
+  'edges',
+  'border',
+  'shade',
+  'capLook',
+  'dropcap'
+]
 const look = d =>
-  d.children.map(n => [n.type.name, n.textContent, ...KEYS.map(k => n.attrs[k] ?? null), n.children.map(c => c.marks.map(m => m.type.name).join())])
+  d.children.map(n => [
+    n.type.name,
+    n.textContent,
+    ...KEYS.map(k => n.attrs[k] ?? null),
+    n.children.map(c => c.marks.map(m => m.type.name).join())
+  ])
 const paras = xml => {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
   o.ok = (o.ok ?? true) && !doc.querySelector('parsererror')
@@ -33,7 +50,10 @@ const paras = xml => {
 
 // ---------- כל הצורות ----------
 const decos = Object.keys(M.HEADING_DECOS).filter(d => d !== 'plain'),
-  doc = S.nodes.doc.create(null, [...decos.flatMap(d => [H(d), P()]), H('cartouche', 'כותרת ארוכה מאוד '.repeat(8).trim())]),
+  doc = S.nodes.doc.create(null, [
+    ...decos.flatMap(d => [H(d), P()]),
+    H('cartouche', 'כותרת ארוכה מאוד '.repeat(8).trim())
+  ]),
   parts = await files(exportDOCX(doc, base).blob),
   xml = parts['word/document.xml'],
   heads = paras(xml).filter(p => p.getElementsByTagName('w:pStyle')[0]?.getAttribute('w:val') === 'Heading2')
@@ -53,7 +73,8 @@ o.kinds = Object.fromEntries(
   })
 )
 const back = await readDocx(pack(parts))
-o.same = JSON.stringify(look(doc)) === JSON.stringify(look(back.doc)) || [look(doc), look(back.doc)].map(l => l.slice(0, 3))
+o.same =
+  JSON.stringify(look(doc)) === JSON.stringify(look(back.doc)) || [look(doc), look(back.doc)].map(l => l.slice(0, 3))
 o.warnings = back.warnings
 const again = await files(exportDOCX(back.doc, metaFromDocx('א', back)).blob)
 o.stable = again['word/document.xml'].match(/<w:drawing>/g).length === xml.match(/<w:drawing>/g).length
@@ -82,7 +103,9 @@ o.ids = new Set(ids).size === ids.length
     x = await files(exportDOCX(d, base).blob),
     list = paras(x['word/document.xml']).filter(p => p.getElementsByTagName('w:framePr').length),
     b = await readDocx(pack(x))
-  o.caps = list.map(p => [p.textContent, p.getElementsByTagName('w:pBdr').length, p.getElementsByTagName('w:shd').length].join())
+  o.caps = list.map(p =>
+    [p.textContent, p.getElementsByTagName('w:pBdr').length, p.getElementsByTagName('w:shd').length].join()
+  )
   o.capsSame = JSON.stringify(look(d)) === JSON.stringify(look(b.doc)) || look(b.doc).slice(0, 2)
 }
 
@@ -96,7 +119,14 @@ o.ids = new Set(ids).size === ids.length
       .replace(/<w:bottom w:val="double"/, '<w:bottom w:val="dotted"'),
     b = await readDocx(pack({ ...x, 'word/document.xml': changed })),
     [first, second] = b.doc.children
-  o.edited = [first.textContent, first.attrs.deco, first.attrs.indent > 3, first.attrs.lineExact, second.attrs.deco, /dotted/.test(second.attrs.edges)]
+  o.edited = [
+    first.textContent,
+    first.attrs.deco,
+    first.attrs.indent > 3,
+    first.attrs.lineExact,
+    second.attrs.deco,
+    /dotted/.test(second.attrs.edges)
+  ]
   const bare = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith('customXml/')))
   o.foreign = (await readDocx(pack(bare))).doc.children.map(n => n.type.name + ' ' + n.textContent)
 }
