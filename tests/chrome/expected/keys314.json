@@ -21,7 +21,7 @@
  "ctrlBracket": "size",
  "ctrlAltF": "foot",
  "ctrlAltD": "end",
- "map": "Mod-m=indent_more Mod-Shift-m=indent_less Mod-]=font_grow Mod-[=font_shrink Mod-==mark_sub Mod-+=mark_sup Mod-Alt-==zoom_in Mod-Alt-1=h1 Mod-Shift-l=list_bullet F12=save_as Mod-F2=print_preview Mod-Alt-f=note:s4 Mod-Alt-d=note:s5 Mod-Alt-m=query",
+ "map": "Mod-m=indent_more Mod-Shift-m=indent_less Mod-]=font_grow Mod-[=font_shrink Mod-==mark_sub Mod-+=mark_sup Mod-Alt-==zoom_in Mod-Alt-1=h1 Mod-Shift-l=list_bullet F12=save_as Mod-F2=print_preview Mod-Alt-f=note:s4 Mod-Alt-d=note:s5 Mod-Alt-m=comment_add",
  "check": {
   "num": true,
   "heb": true,

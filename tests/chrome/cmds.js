@@ -87,7 +87,7 @@ for (const id of ids) {
   }
   await wait(/^pl_|fill_page|press|layout/.test(id) ? 3500 : 120) // פקודות ליטוש מחכות לעימוד ומשנות את המסמך אחר כך
   // Loading the library may finish after the next command starts.
-  if (['library', 'link', 'style_manager', 'whats_new'].includes(id)) {
+  if (['library', 'link', 'style_manager', 'whats_new', 'goto_page', 'print_preview'].includes(id)) {
     const limit = performance.now() + 2000
     while (!document.querySelector('.dlg') && performance.now() < limit) await wait(25)
   }
