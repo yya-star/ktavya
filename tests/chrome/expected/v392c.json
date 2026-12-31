@@ -1,0 +1,16 @@
+{
+ "shortSame": [
+  true,
+  true
+ ],
+ "indented": [
+  false,
+  true,
+  false
+ ],
+ "columns": {
+  "long": true,
+  "over": 0,
+  "fewRuns": true
+ }
+}

@@ -233,10 +233,12 @@ public partial class Pane:UserControl {
         return String.CompareOrdinal(snapshot,start,actual,0,actual.Length)==0;
     }
     void JumpToWord(float x,float y,bool whole){
+        if(ReadyToJump())JumpToWord(current.SourceAt(displayedPage,x,y),whole);
+    }
+    void JumpToWord(int pos,bool whole){
         if(!ReadyToJump()||!Visible||Connect.App==null)return;
         object content=null,sample=null,target=null;
         try{
-            int pos=current.SourceAt(displayedPage,x,y);
             if(pos<0)return;
             dynamic doc=BoundDocument();
             if(mode.SelectedIndex==0 && (!(bool)doc.Saved || !String.Equals((string)doc.FullName,loadedPath,StringComparison.OrdinalIgnoreCase))){
@@ -289,6 +291,7 @@ public partial class Pane:UserControl {
         }finally{Release(target);Release(sample);Release(content);}
     }
     void Go(int n,bool fromBelow=false){
+        if(EngineOn){GoEngine(n,fromBelow);return;}
         if(working||current==null||n<0||n>=current.Count||(!hasFinal&&running==null))return;
         viewport.CancelLink();bottomPage=fromBelow?n:-1;
         if(Habits.ResumeFollow)held=cursor;else{follow.Checked=false;UpdateChrome();}
@@ -305,7 +308,7 @@ public partial class Pane:UserControl {
         hasFinal=false;pendingCommand=verified=0;reapply=false;
         if(running!=null)running.Cancel();waiting=null;latest=null;
         StopWatch();gate=new SaveGate();verifyAfter=nextProbe=0;loadedPath=null;unsaved=false;
-        current=null;currentDoc=null;displayed=null;displayedMark=displayedPage=-1;
+        ResetEngine();current=null;currentDoc=null;displayed=null;displayedMark=displayedPage=-1;
         bottomPage=-1;viewport.CancelLink();viewport.Replace(null);details="";requested=0;settingPage=true;number.Value=1;number.Maximum=1;settingPage=false;
         count.Text="מתוך —";prev.Enabled=next.Enabled=false;cursor=held=null;
     }
@@ -426,6 +429,7 @@ public partial class Pane:UserControl {
                     BeginInvoke((MethodInvoker)delegate{
                         if(token.IsCancellationRequested||IsDisposed){if(early!=null)early.Dispose();return;}
                         Publish(early,lines,page,job.Center,mark);
+                        if(EngineOn)return;
                         count.Text="מחשב…";
                         status.Text="עמוד "+(page+1)+" מוכן · מחשב את יתר המסמך…";
                     });
@@ -454,8 +458,10 @@ public partial class Pane:UserControl {
                                 ShowFonts(Fonts.Notice(absent));
                                 if(info!=null)readInfo=info+(job.Doc.Linked?"":" · מיפוי מוגבל");
                                 if(!sent){Publish(image,lines,page,job.Center,mark);image=null;}
-                                settingPage=true;number.Maximum=book.Count;number.Value=page+1;settingPage=false;
-                                SetTotal(book.Count);prev.Enabled=page>0;next.Enabled=page+1<book.Count;
+                                if(!EngineOn){
+                                    settingPage=true;number.Maximum=book.Count;number.Value=page+1;settingPage=false;
+                                    SetTotal(book.Count);prev.Enabled=page>0;next.Enabled=page+1<book.Count;
+                                }
                                 details="הערות "+book.Notes+(job.Doc.Missing>0?" · חסרות "+job.Doc.Missing:"")+Environment.NewLine+"נמדדו "+(same?0:book.Measured)+" מתוך "+book.Blocks.Length+" פסקאות · "+(same?book.Count:book.Reused)+" עמודים נשמרו מהחישוב הקודם · עמוד "+firstMs+" מ״ש · הכל "+clock.ElapsedMilliseconds+" מ״ש";
                                 if(absent.Length>0)details+=Environment.NewLine+Fonts.Notice(absent);
                                 if(book.Report.Length>0)details+=Environment.NewLine+book.Report;
@@ -467,6 +473,10 @@ public partial class Pane:UserControl {
                                     (book.NoteGaps>0?"\nלבדיקה בחרו בתפריט ••• את מעבר לפער הבא בהערות.":"");
                                 status.Text=unsaved?StateText():job.Doc.Missing>0?"חסרות "+job.Doc.Missing+" הערות":
                                     book.Report.Length>0?"פרטי בדיקה · לחצו כאן":book.Unresolved+book.NoteGaps>0?"פער ב־"+(book.Unresolved+book.NoteGaps)+" קטעים":StateText();
+                                if(EngineOn){
+                                    if(!Object.ReferenceEquals(relayed,current))status.Text="המנוע של רושם מעמד…";
+                                    Relay(job.Caret);
+                                }
                             }
                         }
                     }finally{

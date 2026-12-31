@@ -61,7 +61,7 @@ public static class Checks {
         CheckFlow();
         CheckBalanceAndBars();
         CheckProfile();
-        CheckOutput(a);CheckEdition(doc,a);HeadChecks.Run();TitleChecks.Run(doc,a);DesignChecks.Run(doc,a);WordChecks.Run();GridChecks.Run();
+        CheckOutput(a);CheckEdition(doc,a);HeadChecks.Run();TitleChecks.Run(doc,a);DesignChecks.Run(doc,a);WordChecks.Run();GridChecks.Run();EngineChecks.Run();
         return "PASS: numbered list pads, style and document overrides, tab width, native indent, notes run-in and override, paragraph hints, manual breaks, saved refresh, second line indent, per-style body and footnote rules, compact pane, column growth and shrink, PDF, print geometry, XML profile, known/unknown lengths, saved OPC, flat XML, RTL styles, inline formatting, thresholds, footnote and continuation, cache, render, cancel, page filling and older profiles, Roshem launch arguments, running headers, heading ornaments, PDF preview, numbering in letters, paragraph gap, design window, quick menus, reading as Word, word order, places.";
     }
 

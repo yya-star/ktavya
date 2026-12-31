@@ -1,6 +1,6 @@
 // גוף בטורים: חשבון בלבד. יחידה = שורה, עם מה שנוסף לה בראש טור או בסופו:
 //   h – גובה · base – קו הבסיס מראש היחידה · before – רווח מעליה (נעלם בראש טור) · enter/leave – ריפוד כשפסקה נחתכת
-//   open – מותר להתחיל בה טור · forced – מעבר טור לפניה
+//   open – מותר להתחיל בה טור · forced – מעבר טור לפניה · tied – צמודה לכותרת שמעליה
 
 const FIT = 0.05
 
@@ -78,11 +78,18 @@ export function split(units, n, cols, height) {
   return best[n].ends
 }
 
-/** הפער הגדול ביותר שנשאר בין הטורים אחרי היישור */
-export function leftover(units, ends) {
+/** הפער הגדול ביותר שנשאר בין הטורים אחרי היישור @param {number} [pitch] גובה השורה ברשת */
+export function leftover(units, ends, pitch = 0) {
   const depths = depthsOf(units, ends),
     target = Math.max(...depths)
-  return Math.max(...stretch(units, ends).map((x, c) => (x.para || x.line ? 0 : target - depths[c])))
+  return Math.max(...stretch(units, ends, pitch).map((x, c) => (x.para || x.line || x.rows ? 0 : target - depths[c])))
+}
+
+/** הרווח הריק בתחתית הטורים: בטור הקצר ביותר, ובממוצע לטור @returns {{ most: number, mean: number }} */
+export function holes(units, ends) {
+  const depths = depthsOf(units, ends),
+    target = Math.max(...depths)
+  return { most: target - Math.min(...depths), mean: depths.reduce((a, d) => a + target - d, 0) / depths.length }
 }
 
 /** האם הטורים נגמרים בגבהים שונים, לפני מתיחה */
@@ -107,9 +114,26 @@ const PARA_PART = 0.5, // כמה רווח מותר להוסיף לפני פסק�
   LINE_PART = 0.08, // ובין שורות – חלק מגובה השורה
   LINE_MAX = 1.8 // ולכל היותר בפיקסלים
 
-/** יישור תחתית הטורים: הפער של כל טור מתחלק לפני הפסקאות שבו, ומה שנשאר – בין השורות. פער גדול מדי נשאר כמו שהוא
- * @returns {{ para: number, line: number }[]} התוספת בכל טור */
-export function stretch(units, ends) {
+const GRID_NEAR = 0.5 // פיקסלים: פער שהוא שורות שלמות
+
+// ברשת השורות: טור שחסרות בו שורות שלמות מקבל שורה ריקה לפני פסקאות שבו, והשורות נשארות זו מול זו.
+// rows – היחידה → התוספת שלפניה; null – הפער אינו שורות שלמות, או שאין בטור מספיק פסקאות
+function wholeRows(units, from, e, missing, pitch) {
+  const count = Math.round(missing / pitch)
+  if (count < 1 || Math.abs(missing - count * pitch) > GRID_NEAR) return null
+  const starts = []
+  for (let i = from + 1; i < e; i++) if (!units[i].l && !units[i].tied) starts.push(i)
+  if (starts.length < count) return null
+  // מפוזרות לאורך הטור
+  const rows = new Map()
+  for (let k = 0; k < count; k++) rows.set(starts[Math.floor(((k + 0.5) * starts.length) / count)], missing / count)
+  return rows
+}
+
+/** יישור תחתית הטורים: הפער של כל טור מתחלק לפני הפסקאות שבו, ומה שנשאר – בין השורות. פער גדול מדי נשאר כמו שהוא.
+ * ברשת השורות (pitch) – שורות ריקות שלמות, כשאפשר
+ * @param {number} [pitch] @returns {{ para: number, line: number, rows?: Map<number, number> }[]} התוספת בכל טור */
+export function stretch(units, ends, pitch = 0) {
   const depths = depthsOf(units, ends),
     target = Math.max(...depths)
   let s = 0
@@ -119,6 +143,8 @@ export function stretch(units, ends) {
     s = e
     const none = { para: 0, line: 0 }
     if (missing < 0.05 || e - from < 2) return none
+    const rows = pitch ? wholeRows(units, from, e, missing, pitch) : null
+    if (rows) return { para: 0, line: 0, rows }
     let paras = 0,
       lines = 0,
       small = Infinity

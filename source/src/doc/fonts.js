@@ -47,6 +47,31 @@ function coverMissing() {
   }
   if (css) document.head.append(el('style', { 'data-font-stand-in': '' }, css))
 }
+// Windows מקבץ משקלים ורוחבים למשפחה אחת, והדפדפן מכיר רק את שם המשפחה: "BA Franknatan Bold" הוא אצלו
+// "BA Franknatan" במשקל עבה, והשם שברשימה (וב־Word) לא נמצא. גופן כזה נטען לפי שמו המלא.
+const fullNamed = new Set()
+/** @param {string[]} families */
+export async function loadByFullName(families) {
+  const face = async (family, names, weight) => {
+    const src = names.map(n => `local(${JSON.stringify(n)})`).join(', ')
+    try {
+      await new FontFace(family, src).load()
+    } catch {
+      return ''
+    }
+    return `@font-face { font-family: ${JSON.stringify(family)}; src: ${src}; font-weight: ${weight}; }\n`
+  }
+  const rules = await Promise.all(
+    families.map(async f => {
+      if (fullNamed.has(f) || drawn(f, 'אבגדהוז ABCabcWMi 123')) return ''
+      fullNamed.add(f)
+      const regular = await face(f, [f, f + ' Regular'], 400)
+      return regular ? regular + (await face(f, [f + ' Bold'], 700)) : face(f, [f + ' Bold', f + ' Italic'], 400)
+    })
+  )
+  const css = rules.join('')
+  if (css) document.head.append(el('style', { 'data-font-full-name': '' }, css))
+}
 /** האם גופן מהרשימה הקבועה חסר במחשב (ומוצג בגופן חלופי) */
 export const fontMissing = id => missing.has(String(id).toLowerCase())
 export const systemFonts = () => system || []
@@ -79,12 +104,12 @@ function setSystem(list) {
 
 // בדיקה בדפדפן: גופן שיש בו אותיות עבריות משנה את רוחב הטקסט לעומת לפחות אחד מגופני הגיבוי
 // (מול גיבוי אחד בלבד גופן שהוא עצמו ברירת המחדל, כמו Times New Roman, נראה חסר)
+export const hasHebrew = family => drawn(family, 'אבגדהוזחטיכלמנסעפצקרשת')
 let canvas
-export function hasHebrew(family) {
+function drawn(family, s) {
   try {
     canvas = canvas || document.createElement('canvas')
-    const c = canvas.getContext('2d'),
-      s = 'אבגדהוזחטיכלמנסעפצקרשת'
+    const c = canvas.getContext('2d')
     return ['monospace', 'serif', 'sans-serif'].some(base => {
       c.font = `40px ${base}`
       const plain = c.measureText(s).width
@@ -115,7 +140,7 @@ export function loadSystemFonts() {
       window.__kySysFonts = null
       if (Array.isArray(l)) {
         setSystem(l)
-        res(true)
+        loadByFullName(system.map(f => f.f)).then(() => res(true))
       } else {
         coverMissing()
         res(false)

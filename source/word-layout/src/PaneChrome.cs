@@ -310,6 +310,7 @@ public partial class Pane {
                 key.SetValue(wheel?"WheelPages":"ClickToWord",(wheel?viewport.WheelPages:viewport.ClickToWord)?1:0,Microsoft.Win32.RegistryValueKind.DWord);
             }
         }catch(Exception){Notice("הבחירה פעילה בחלונית זו בלבד. לא ניתן לשמור אותה בפרופיל המשתמש.");}
+        if(engine!=null)engine.Options(viewport.WheelPages,viewport.ClickToWord);
     }
     void NavigationMenu(ToolStripItemCollection list){
         Item(list,"מעבר בין עמודים בגלילה",delegate{ChangeNavigation(true);},Glyph.Pages,viewport.WheelPages)
@@ -317,8 +318,8 @@ public partial class Pane {
         Item(list,"לחיצה למעבר ל־Word",delegate{ChangeNavigation(false);},Glyph.Follow,viewport.ClickToWord)
             .ToolTipText="לחיצה עוברת למילה או לציון הערה. Shift ולחיצה בוחרים פסקה.";
         list.Add(new ToolStripSeparator());
-        Item(list,"עמוד ראשון",delegate{Go(0);},Glyph.Open).Enabled=hasFinal&&displayedPage>0;
-        Item(list,"עמוד אחרון",delegate{if(current!=null)Go(current.Count-1);},Glyph.Pages).Enabled=hasFinal&&current!=null&&displayedPage+1<current.Count;
+        Item(list,"עמוד ראשון",delegate{Go(0);},Glyph.Open).Enabled=hasFinal&&PageNow>0;
+        Item(list,"עמוד אחרון",delegate{if(current!=null)Go(PageTotal-1);},Glyph.Pages).Enabled=hasFinal&&PageNow+1<PageTotal;
         list.Add(new ToolStripSeparator());
         HabitMenu(list);
     }
@@ -401,6 +402,7 @@ public partial class Pane {
                 var updated=options.Copy();updated.CenterHeadings=!updated.CenterHeadings;
                 options=updated;Queue(latest);UpdateChrome();
             },Glyph.Center,options.CenterHeadings);
+            EngineMenu(Item(list,"מנוע העימוד · "+(EngineOn?"רושם":"התוסף"),null,Glyph.Refresh).DropDownItems);
             Item(list,"עימוד לפי סגנון…  ("+rules.Entries.Count+")",delegate{Command(5);},Glyph.Styles);
             list.Add(new ToolStripSeparator());
             NavigationMenu(Item(list,"ניווט בעמודים",null,Glyph.Pages).DropDownItems);
@@ -432,7 +434,7 @@ public partial class Pane {
             if(!sync.Visible)Item(list,follow.Title,SwitchFollow,Glyph.Follow,follow.Checked);
             if(!wide.Visible)Item(list,"הרחבה או צמצום של החלונית",ToggleWidth,Glyph.Width);
             Item(list,"פרטי העימוד והיישור",ShowInfo,Glyph.Info);
-            if(hasFinal&&current!=null&&current.NoteGaps>0)
+            if(!EngineOn&&hasFinal&&current!=null&&current.NoteGaps>0)
                 Item(list,"מעבר לפער הבא בהערות",NextNoteGap,Glyph.Notes);
         }
         if(kind!=1){
@@ -451,7 +453,7 @@ public partial class Pane {
         }
     }
     void ShowInfo(){
-        Notice(mode.Title+" · "+columns.Title+" · "+threshold.Title+"\n"+status.Text+(unsaved?" · מוצגת השמירה האחרונה · "+readInfo:"")+"\n"+details+
+        Notice((EngineOn?EngineText()+"\n":"")+mode.Title+" · "+columns.Title+" · "+threshold.Title+"\n"+status.Text+(unsaved?" · מוצגת השמירה האחרונה · "+readInfo:"")+"\n"+details+
             "\nהזחה ברשימות · "+(!indent.Checked||options.ListIndent==0?"לפי Word":options.ListIndent==1?"אחרי המספר":"אחרי המספר והמילה הראשונה")+
             "\nהערות · "+(options.NoteCols==0?"כמו הגוף":options.NoteCols==1?"טור אחד":options.NoteCols==2?"שני טורים":"שלושה טורים")+
             " · "+(continuous?"ברצף":"בנפרד")+" · "+SeparatorArt.Names[options.Separator]+
@@ -488,6 +490,7 @@ public partial class Pane {
     }
     void SetZoom(int index){
         viewport.CancelLink();zoom.SelectedIndex=Math.Max(0,Math.Min(index,zoom.Values.Length-1));
+        if(EngineOn&&engine!=null)engine.Zoom(zoom.SelectedIndex);
         viewport.Fit(zoom.SelectedIndex,false);UpdateChrome();
         SharpenIfNeeded();
     }
@@ -537,7 +540,7 @@ public partial class Pane {
         Place(prev,x-=arrow,arrow,h);
         number.SetBounds(x-=field,(h-number.PreferredHeight)/2,field,number.PreferredHeight);
         Place(count,x-=label,label,h);
-        if(current!=null&&hasFinal)SetTotal(current.Count);
+        if(current!=null&&hasFinal)SetTotal(PageTotal);
         Place(next,x-=arrow,arrow,h);
         Place(status,4,Math.Max(0,x-4),h);
     }
@@ -571,7 +574,7 @@ public partial class Pane {
         refresh.Click+=delegate{ReadWord(true);};
         cancelPdf.Click+=delegate{if(pdfCancel!=null){cancelPdf.Enabled=false;pdfCancel.Cancel();}};
         sync.Click+=delegate{SwitchFollow();};wide.Click+=delegate{ToggleWidth();};
-        prev.Click+=delegate{Go(requested-1);};next.Click+=delegate{Go(requested+1);};
+        prev.Click+=delegate{Go((EngineOn?enginePage:requested)-1);};next.Click+=delegate{Go((EngineOn?enginePage:requested)+1);};
         number.ValueChanged+=delegate{if(!settingPage)Go((int)number.Value-1);};
         status.Click+=delegate{ShowInfo();};
         status.TextChanged+=delegate{

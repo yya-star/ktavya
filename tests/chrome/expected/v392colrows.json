@@ -1,0 +1,63 @@
+{
+ "regular2-0": {
+  "moved": 0,
+  "most": true,
+  "text": true,
+  "partial": true
+ },
+ "regular2-6": {
+  "moved": 0,
+  "most": true,
+  "text": true,
+  "partial": true
+ },
+ "regular3-2": {
+  "moved": 0,
+  "most": true,
+  "text": true,
+  "partial": true
+ },
+ "mb2-2": {
+  "moved": 0,
+  "most": true,
+  "text": true,
+  "partial": true
+ },
+ "rows": [
+  [
+   [],
+   [
+    [
+     7,
+     20
+    ]
+   ]
+  ],
+  [
+   [],
+   [
+    [
+     6,
+     20
+    ]
+   ]
+  ],
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   [
+    [
+     6,
+     20
+    ],
+    [
+     7,
+     20
+    ]
+   ]
+  ]
+ ]
+}

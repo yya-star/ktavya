@@ -206,6 +206,10 @@ public partial class Pane {
             if(mode.SelectedIndex==3 && !Confirm("ההפקה תכלול את העימוד המוצג כעת. אם ערכתם את המסמך מאז הרענון האחרון, בטלו ולחצו על רענון. להמשיך?"))return;
             // The PDF preview shows the same notes beside the pages.
             string missing=currentDoc.Missing>0?"בחלק מההערות חסר תוכן.\n":"";
+            if(EngineOn&&(command==1||command==2)){
+                if(missing.Length==0||Confirm(missing+"להמשיך לפי התצוגה הנוכחית?"))OutputEngine((string)doc.Name,command==2);
+                return;
+            }
             if(command==1){ChoosePdf((string)doc.Name,(missing+current.Report).Trim());return;}
             if(currentDoc.Missing>0&&!Confirm("בחלק מההערות חסר תוכן בתצוגה. להמשיך לפי התצוגה הנוכחית?"))return;
             if(current.Report.Length>0 && !Confirm("לפני הפקה, שימו לב למגבלות התצוגה\n"+current.Report+"\n\nלהמשיך לפי תצוגת רושם?"))return;
@@ -226,8 +230,8 @@ public partial class Pane {
     void StateForExport(bool busy){
         cancelPdf.Enabled=busy;number.Enabled=!busy;
         Arrange();
-        next.Enabled=!busy&&current!=null&&displayedPage+1<current.Count;
-        prev.Enabled=!busy&&displayedPage>0;
+        next.Enabled=!busy&&PageNow+1<PageTotal;
+        prev.Enabled=!busy&&PageNow>0;
     }
     void ChoosePdf(string name,string warning){
         OutputJob job;string path;bool open;

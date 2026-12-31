@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.3.91"
+const appVersion = "0.3.93"
 
 // A review build must never open the installed application's drafts or
 // hand a second launch to its running window.

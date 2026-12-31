@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace Roshem.Word {
 internal static class AddinInfo {
-    internal const string Version="0.9.4";
+    internal const string Version="0.9.5";
     internal const string Title="רושם ל־Word "+Version;
 }
 

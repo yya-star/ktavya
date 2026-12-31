@@ -22,9 +22,9 @@ VIAddVersionKey "LegalCopyright" "Roshem"
 
 !define MUI_ICON "..\windows-exe-go\ktavya.ico"
 !define MUI_WELCOMEPAGE_TITLE "רושם ל־Word ${WORDVER} – גרסת ניסיון"
-!define MUI_WELCOMEPAGE_TEXT "המתקין מעדכן רק את התוסף ל־Word. רושם עצמו, המסמכים וההגדרות לא משתנים.$\r$\n$\r$\nסגרו את Word לפני שממשיכים.$\r$\n$\r$\nהחדש בגרסה זו: בחלונית העימוד, עימוד ← כותרת עליונה."
+!define MUI_WELCOMEPAGE_TEXT "המתקין מעדכן רק את התוסף ל־Word. רושם עצמו, המסמכים וההגדרות לא משתנים.$\r$\n$\r$\nסגרו את Word לפני שממשיכים.$\r$\n$\r$\nהחדש בגרסה זו: בחלונית העימוד, עימוד ← מנוע העימוד. אפשר לבחור במנוע של רושם, לניסיון."
 !define MUI_FINISHPAGE_TITLE "התוסף עודכן"
-!define MUI_FINISHPAGE_TEXT "פתחו את Word, ובכרטיסיית רושם לחצו על חלונית עימוד.$\r$\nהכותרת נמצאת בתפריט עימוד ← כותרת עליונה.$\r$\n$\r$\nחזרה לתוסף הקודם: הרצת המתקין המלא של רושם."
+!define MUI_FINISHPAGE_TEXT "פתחו את Word, ובכרטיסיית רושם לחצו על חלונית עימוד.$\r$\nהבחירה נמצאת בתפריט עימוד ← מנוע העימוד. ברירת המחדל לא השתנתה.$\r$\n$\r$\nחזרה לתוסף הקודם: הרצת המתקין המלא של רושם."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH

@@ -19,6 +19,12 @@ function Invoke-Csc([string[]]$argv) {
 }
 Invoke-Csc (@('-target:library', '-platform:anycpu', '-optimize+', '-codepage:65001', '-warn:0', "-out:$dll", $refs) + $files)
 
+# The pages of the pane when the engine of Roshem is chosen.
+$engine = Join-Path $out 'engine'
+if (Test-Path $engine) { Remove-Item $engine -Recurse -Force }
+python (Join-Path $PSScriptRoot '..\word-engine-lab\build.py') $engine (Join-Path $PSScriptRoot 'engine') | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Engine pages failed' }
+
 # The checks run in a separate process, so the DLL is not left loaded here.
 $runner = Join-Path $out 'checks.exe'
 Invoke-Csc @('-target:exe', "-out:$runner", (Join-Path $PSScriptRoot 'tools\checks.cs'))
