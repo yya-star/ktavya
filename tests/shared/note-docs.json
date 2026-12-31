@@ -1,0 +1,351 @@
+{
+ "about": "התוצאות הצפויות של מסמכי הבדיקה, לשלוש התוכנות. נוצר ב־tests/tools/shared-docs.py",
+ "rules": [
+  "body – הטקסט של כל פסקה בגוף, בלי ההערות. paragraphs – הטקסט של כל פסקה בהערה, בלי הציון והרווח שאחריו.",
+  "system – המערכת של ההערה: סגנון פסקת ההערה, ואם הוא הרגיל של Word – סגנון הציון; \"רושם – \" ו\"כתביא – \" יורדים מהשם. null – הערת סיום.",
+  "systems – המערכות לפי סדר ההופעה בטקסט.",
+  "inner – קטע בתוך ההערה שסגנון התו שלו הוא \"רושם בתוך הערה – <מערכת>\". הטקסט שלו נכלל גם ב־paragraphs.",
+  "refColor – הצבע של הציון, מהסגנון או ישירות; null – בלי צבע.",
+  "פתיחה ושמירה בלי עריכה, וגם עריכה במקום אחר במסמך, משאירות את style, refStyle, refColor, inner ו־layoutRecord כמו שהם.",
+  "layoutRecord – הטקסט המדויק של הרשומה urn:roshem:layout; null – אין רשומה, ואסור שתיווצר בלי בחירה של המשתמש."
+ ],
+ "docs": {
+  "notes-foreign.docx": {
+   "about": "שלושה סגנונות הערה זרים והערה רגילה: צבע ציון בסגנון, צבע ישיר על הציון, סגנון תו בתוך הערה, והערה של שתי פסקאות",
+   "body": [
+    "צוק צוק בית ירח ורד רימון דלת הדס צוק מגדל בית כרמל נחל לילך כרמל טירה ירח דלת",
+    "סולם חלון מגדל פרח זית נחל זית אבן אבן תמר שדה בית מפתח מפתח מפתח ענן מפתח כרמל",
+    "נחל הדס גשר עץ טירה לילך פרח ירח זית לילך פרח סולם ענן טירה זית מפתח חלון עץ",
+    "ורד מגדל מפתח מפתח עץ בית"
+   ],
+   "systems": [
+    "הערות אלון",
+    "My Notes",
+    "ציון ברוש",
+    "הערות שוליים"
+   ],
+   "notes": [
+    {
+     "kind": "footnote",
+     "id": 1,
+     "system": "הערות אלון",
+     "style": "הערות אלון",
+     "refStyle": "ציון אלון",
+     "refColor": "C00000",
+     "paragraphs": [
+      "מפתח טירה עץ דלת דלת"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 2,
+     "system": "My Notes",
+     "style": "My Notes",
+     "refStyle": "footnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "צוק קשת חלון צוק חלון עץ"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 3,
+     "system": "ציון ברוש",
+     "style": "footnote text",
+     "refStyle": "ציון ברוש",
+     "refColor": "0070C0",
+     "paragraphs": [
+      "ענן טירה ורד צוק פרח"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 4,
+     "system": "הערות שוליים",
+     "style": "footnote text",
+     "refStyle": "footnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "צוק גשר צוק שדה נחל"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 5,
+     "system": "הערות אלון",
+     "style": "הערות אלון",
+     "refStyle": "ציון אלון",
+     "refColor": "C00000",
+     "paragraphs": [
+      "חלון תמר פרח נחל סולם",
+      "מפתח דלת אבן תמר"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 6,
+     "system": "My Notes",
+     "style": "My Notes",
+     "refStyle": "footnote reference",
+     "refColor": "00B050",
+     "paragraphs": [
+      "מפתח מפתח שדה עץ דלת"
+     ],
+     "inner": []
+    }
+   ],
+   "layoutRecord": null
+  },
+  "notes-own.docx": {
+   "about": "הסגנונות \"רושם – …\" ו\"כתביא – …\", הערות רגילות והערת סיום",
+   "body": [
+    "גשר טירה חלון מפתח קשת ורד עץ הדס מפתח תמר גשר נחל מפתח מגדל נחל אבן ענן גשר",
+    "סולם חלון צוק לילך רימון בית רימון דלת רימון סולם עץ דלת מפתח מפתח מפתח שדה ורד פרח",
+    "שדה לילך לילך רימון ירח מפתח טירה גשר מגדל חלון רימון דלת נחל ורד ענן הדס סולם אבן"
+   ],
+   "systems": [
+    "ענפים",
+    "עלים",
+    "הערות שוליים"
+   ],
+   "notes": [
+    {
+     "kind": "footnote",
+     "id": 1,
+     "system": "ענפים",
+     "style": "רושם – ענפים",
+     "refStyle": "רושם – ענפים – ציון",
+     "refColor": "7A1F1F",
+     "paragraphs": [
+      "דלת הדס אבן טירה זית"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 2,
+     "system": "עלים",
+     "style": "כתביא – עלים",
+     "refStyle": "כתביא – עלים – ציון",
+     "refColor": "1F7A3A",
+     "paragraphs": [
+      "ענן ירח סולם קשת נחל"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 3,
+     "system": "הערות שוליים",
+     "style": "footnote text",
+     "refStyle": "footnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "קשת קשת שדה חלון זית"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "endnote",
+     "id": 1,
+     "system": null,
+     "style": "endnote text",
+     "refStyle": "endnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "גשר לילך רימון סולם דלת"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 4,
+     "system": "עלים",
+     "style": "כתביא – עלים",
+     "refStyle": "כתביא – עלים – ציון",
+     "refColor": "1F7A3A",
+     "paragraphs": [
+      "סולם כרמל קשת כרמל מפתח",
+      "נחל ורד אבן שדה"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 5,
+     "system": "ענפים",
+     "style": "רושם – ענפים",
+     "refStyle": "רושם – ענפים – ציון",
+     "refColor": "7A1F1F",
+     "paragraphs": [
+      "צוק גשר תמר סולם ירח"
+     ],
+     "inner": []
+    }
+   ],
+   "layoutRecord": null
+  },
+  "notes-inner.docx": {
+   "about": "הערה פנימית: קטע בתוך הערה, בסגנון התו \"רושם בתוך הערה – <מערכת>\"",
+   "body": [
+    "טירה הדס קשת טירה חלון ורד זית נחל גשר דלת ענן רימון ירח קשת בית עץ בית חלון",
+    "זית הדס עץ אבן אבן עץ ענן עץ ורד ענן ענן ירח ורד נחל נחל לילך בית תמר"
+   ],
+   "systems": [
+    "ענפים",
+    "הערות שוליים",
+    "הערות אלון"
+   ],
+   "notes": [
+    {
+     "kind": "footnote",
+     "id": 1,
+     "system": "ענפים",
+     "style": "רושם – ענפים",
+     "refStyle": "רושם – ענפים – ציון",
+     "refColor": "7A1F1F",
+     "paragraphs": [
+      "בית כרמל הדס עץ שדה חלון נחל גשר כרמל דלת"
+     ],
+     "inner": [
+      {
+       "system": "הערות שוליים",
+       "style": "רושם בתוך הערה – הערות שוליים",
+       "text": "חלון נחל גשר"
+      }
+     ]
+    },
+    {
+     "kind": "footnote",
+     "id": 2,
+     "system": "הערות שוליים",
+     "style": "footnote text",
+     "refStyle": "footnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "אבן פרח מגדל חלון מפתח צוק כרמל מגדל ורד טירה"
+     ],
+     "inner": [
+      {
+       "system": "ענפים",
+       "style": "רושם בתוך הערה – ענפים",
+       "text": "צוק כרמל מגדל"
+      }
+     ]
+    },
+    {
+     "kind": "footnote",
+     "id": 3,
+     "system": "הערות אלון",
+     "style": "הערות אלון",
+     "refStyle": "ציון אלון",
+     "refColor": "C00000",
+     "paragraphs": [
+      "צוק דלת שדה רימון תמר מגדל הדס תמר מגדל פרח"
+     ],
+     "inner": [
+      {
+       "system": "ענפים",
+       "style": "רושם בתוך הערה – ענפים",
+       "text": "מגדל הדס תמר"
+      }
+     ]
+    },
+    {
+     "kind": "footnote",
+     "id": 4,
+     "system": "ענפים",
+     "style": "רושם – ענפים",
+     "refStyle": "רושם – ענפים – ציון",
+     "refColor": "7A1F1F",
+     "paragraphs": [
+      "רימון לילך נחל לילך מפתח"
+     ],
+     "inner": []
+    }
+   ],
+   "layoutRecord": null
+  },
+  "notes-layout.docx": {
+   "about": "רשומת עימוד עם שדות מוכרים, שדה לא מוכר (future) וערך שאינו במפרט (deco), לצד סגנון זר, \"רושם – …\" ו\"כתביא – …\"",
+   "body": [
+    "אבן גשר מפתח זית דלת תמר ענן שדה מגדל לילך חלון זית כרמל נחל לילך רימון סולם תמר פרח אבן קשת עץ לילך לילך",
+    "ענן תמר נחל שדה תמר ירח קשת צוק נחל חלון ורד רימון מגדל ירח צוק ענן תמר שדה"
+   ],
+   "systems": [
+    "ענפים",
+    "הערות אלון",
+    "עלים",
+    "הערות שוליים"
+   ],
+   "notes": [
+    {
+     "kind": "footnote",
+     "id": 1,
+     "system": "ענפים",
+     "style": "רושם – ענפים",
+     "refStyle": "רושם – ענפים – ציון",
+     "refColor": "7A1F1F",
+     "paragraphs": [
+      "רימון לילך ענן מפתח קשת"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 2,
+     "system": "הערות אלון",
+     "style": "הערות אלון",
+     "refStyle": "ציון אלון",
+     "refColor": "C00000",
+     "paragraphs": [
+      "ירח מגדל נחל ורד כרמל"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 3,
+     "system": "עלים",
+     "style": "כתביא – עלים",
+     "refStyle": "כתביא – עלים – ציון",
+     "refColor": "1F7A3A",
+     "paragraphs": [
+      "סולם לילך ורד ורד לילך"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 4,
+     "system": "הערות שוליים",
+     "style": "footnote text",
+     "refStyle": "footnote reference",
+     "refColor": null,
+     "paragraphs": [
+      "לילך ורד טירה עץ שדה"
+     ],
+     "inner": []
+    },
+    {
+     "kind": "footnote",
+     "id": 5,
+     "system": "הערות אלון",
+     "style": "הערות אלון",
+     "refStyle": "ציון אלון",
+     "refColor": "C00000",
+     "paragraphs": [
+      "ירח הדס רימון ירח אבן"
+     ],
+     "inner": []
+    }
+   ],
+   "layoutRecord": "{\"v\":4,\"template\":\"regular\",\"margin\":18,\"cols\":1,\"deco\":\"לא מוכר\",\"systems\":{\"regular|הערות אלון\":{\"place\":\"end\"}},\"future\":{\"a\":[1,2],\"b\":\"ענן & \\\"קשת\\\" <נחל>\"}}"
+  }
+ }
+}

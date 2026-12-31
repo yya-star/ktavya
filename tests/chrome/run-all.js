@@ -37,6 +37,9 @@ const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, 
 const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
+  // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
+  S('shared-docs', null, {}, { node: true }),
+  S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   // יסודות
@@ -636,6 +639,19 @@ async function runScenario(browser, t) {
     await p.evaluateOnNewDocument(f => {
       window.FIXV32 = f
     }, fix)
+  }
+  if (t.notedocs) {
+    const d = path.join(here, '..', 'shared'),
+      files = {}
+    for (const f of fs.readdirSync(d).filter(f => f.endsWith('.docx')))
+      files[f] = fs.readFileSync(path.join(d, f)).toString('base64')
+    const expected = JSON.parse(fs.readFileSync(path.join(d, 'note-docs.json'), 'utf8'))
+    await p.evaluateOnNewDocument(
+      f => {
+        window.NOTEDOCS = f
+      },
+      { expected, files }
+    )
   }
   if (t.compat)
     await p.evaluateOnNewDocument(
