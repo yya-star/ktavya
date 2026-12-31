@@ -462,6 +462,8 @@ const SUITE = [
   S('v402wordconvert', null, {}, { defaults: true, fixw: true }),
   S('v402wordcopy', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v403wordview', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v404wordrecord', null, {}, { defaults: true, fixw: true, shared: true, fallback: true }),
+  S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
@@ -491,7 +493,8 @@ const SUITE = [
   // מצב תאימות Word
   S('wordmode', null, {}, { fixw: true }),
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
-  S('v394onpagespace', null, {}, { defaults: true })
+  S('v394onpagespace', null, {}, { defaults: true }),
+  S('v404leafletturn')
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])
@@ -631,6 +634,16 @@ async function runScenario(browser, t) {
     await p.evaluateOnNewDocument(f => {
       window.FIXW = f
     }, fix)
+  }
+  // המפרטים ומסמכי הבדיקה המשותפים לשלוש התוכנות
+  if (t.shared) {
+    const files = {},
+      d = path.join(here, '..', 'shared')
+    for (const f of fs.readdirSync(d).filter(f => f.endsWith('.json')))
+      files[f] = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'))
+    await p.evaluateOnNewDocument(f => {
+      window.SHARED = f
+    }, files)
   }
   if (t.fixv32) {
     const fix = {},

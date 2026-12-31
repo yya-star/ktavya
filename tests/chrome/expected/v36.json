@@ -14,14 +14,14 @@
  },
  "ribbon": {
   "1280": {
-   "tabs": "file,home,torah,headings,insert,page,references,notes,layout,review,view",
+   "tabs": "file,home,torah,headings,insert,page,references,notes,layout,review,view,leaflet",
    "over": [],
    "stripInTabs": true,
    "stripBtns": 6,
    "dupBtns": 0
   },
   "1456": {
-   "tabs": "file,home,torah,headings,insert,page,references,notes,layout,review,view",
+   "tabs": "file,home,torah,headings,insert,page,references,notes,layout,review,view,leaflet",
    "over": [],
    "stripInTabs": true,
    "stripBtns": 6,

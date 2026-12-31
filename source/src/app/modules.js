@@ -8,9 +8,9 @@ import { events } from '../ctx/events.js'
 export const MODULES = [
   {
     id: 'leaflet',
-    name: 'עלונים ומודעות (עימוד חופשי)',
-    def: false,
-    desc: 'מסגרות חופשיות, טקסט מקושר, תמונות וצורות. בגרסת הבודקים הראשונה כבוי כדי להתמקד בספר התורני.',
+    name: 'עלונים ומודעות (ניסיוני)',
+    def: true,
+    desc: 'עימוד חופשי: מסגרות, טקסט מקושר, תמונות וצורות. ב־Word עובר רק הטקסט הרציף, בלי המסגרות.',
     cmdGroups: ['עלון'],
     newDocCats: ['leaflet', 'ad'],
     creates: ['new_leaflet', 'new_ad'],
