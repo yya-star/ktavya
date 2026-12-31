@@ -74,8 +74,10 @@ Section "רושם ל־Word (תוסף)" SecWord
   File "/oname=RoshemWord.dll" "${WORDDLL}"
   ; הדפים של המנוע של רושם (word-layout\engine), לבחירה בתוך החלונית
   RMDir /r "$INSTDIR\Word\engine"
-  SetOutPath "$INSTDIR\Word\engine"
-  File /r "${WORDENGINE}\*.*"
+  !ifdef WORDENGINE
+    SetOutPath "$INSTDIR\Word\engine"
+    File /r "${WORDENGINE}\*.*"
+  !endif
   SetOutPath "$INSTDIR\Word"
   ${WordReplace} "$INSTDIR\Word\RoshemWord.dll" "\" "/" "+" $1
   SetRegView 64

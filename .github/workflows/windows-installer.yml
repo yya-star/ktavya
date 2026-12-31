@@ -43,8 +43,9 @@ jobs:
           $wl = "$env:RUNNER_TEMP\word"
           $wlOut = & "$src\word-layout\build.ps1" -out $wl
           $wlDll, $wlVer = $wlOut[-2], $wlOut[-1]
+          $eng = @(if (Test-Path "$wl\engine\index.html") { "-DWORDENGINE=$wl\engine" })
           Set-Location "$src\installer"
-          & 'C:\Program Files (x86)\NSIS\makensis.exe' "-DVERSION=$v" "-DVIVER=$vi" "-DAPPEXE=$out\Roshem-$v.exe" "-DOUTFILE=$out\Roshem-Setup-$v.exe" "-DWORDDLL=$wlDll" "-DWORDVER=$wlVer" ktavya.nsi
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' "-DVERSION=$v" "-DVIVER=$vi" "-DAPPEXE=$out\Roshem-$v.exe" "-DOUTFILE=$out\Roshem-Setup-$v.exe" "-DWORDDLL=$wlDll" "-DWORDVER=$wlVer" @eng ktavya.nsi
           if ($LASTEXITCODE) { throw "makensis failed: $LASTEXITCODE" }
           Remove-Item "$out\Roshem-$v.exe"
           Get-ChildItem $out | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
