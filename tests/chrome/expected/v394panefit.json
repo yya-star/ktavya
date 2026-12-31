@@ -1,0 +1,13 @@
+{
+ "narrow": true,
+ "wide": true,
+ "grew": true,
+ "manual": true,
+ "manualStays": true,
+ "again": true,
+ "keys": true,
+ "side": true,
+ "columns": true,
+ "columnsStay": true,
+ "alone": true
+}

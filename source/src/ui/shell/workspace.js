@@ -79,6 +79,8 @@ export class Workspace {
     this.installSideResizer()
     this.pinch = 0
     this.pinchFrame = 0
+    /** @type {number | null} הזום שמילא את החלון בחיבור עם טורים (filledZoom) */
+    this.heldFit = null
   }
 
   // רכיבים שנוצרים אחרי החלוניות
@@ -100,7 +102,10 @@ export class Workspace {
     this.writeObserver.observe(this.paper)
     this.dock = new PluginDock(this, outline.pluginBody)
     this.sideBars = new SideBars(this, outline)
-    events.on('tab', () => this.applyLayout())
+    events.on('tab', () => {
+      this.heldFit = null
+      this.applyLayout()
+    })
     events.on('meta', () => this.queueWritingFit())
     // מעבר בין פריסת הדפסה לעימוד תורני (מההגדרות או מהפקודה) משנה את החלונות
     let pl = null,
@@ -155,10 +160,12 @@ export class Workspace {
       if (width <= 0) return
       // גרירה של חלונית שהוקטנה לפי העמודים: מעכשיו העמודים עוקבים אחריה
       if (this.pv?.hugged()) this.pv.fitWidth()
+      this.fillWriting()
       this.splitSize((r.right - e.clientX) / width)
     }
     d.onkeydown = e => {
       if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+      this.fillWriting()
       this.splitSize(
         (this.pendingFrac ?? userPrefs.prefs.writeFrac ?? Workspace.WRITE_FRAC) + (e.key === 'ArrowLeft' ? 0.03 : -0.03)
       )
@@ -171,6 +178,22 @@ export class Workspace {
     window.addEventListener('pagehide', () => this.commitDivider())
   }
 
+  // הזזת המחיצה: מעכשיו דף הכתיבה ממלא את רוחב החלון שלו, גם כשהחלון גדל, עד שמשנים את הזום ביד.
+  // מי שבחר התאמה אחרת (רוחב הטקסט, עמוד שלם) נשאר איתה
+  fillWriting() {
+    const p = userPrefs.prefs
+    this.heldFit = null
+    if (p.zoomFit) return
+    p.fitWriting = p.fillWriting = true
+  }
+
+  // בטורים סופי העמודים תלויים בזום, ולכן שם ההתאמה מחושבת רק כשמזיזים את המחיצה ולא בכל שינוי של החלון
+  filledZoom() {
+    if (followsWindow()) return writingFit(this, 'width')
+    if (this.pendingFrac == null) this.heldFit ??= writingFit(this, 'width')
+    return this.heldFit
+  }
+
   // רוחב הכתיבה בפועל נגזר מרוחב הגיליון הלא מוגדל. ההתאמה זמנית והזום הידני נפרד לכל מצב תצוגה.
   // לא בטורים: שם שבירת השורות תלויה בהגדלה, ורוחב החלון היה מזיז את סופי העמודים
   queueWritingFit() {
@@ -181,6 +204,8 @@ export class Workspace {
       let zoom = p.zoom || 1
       const width = this.editorPane.clientWidth
       if (p.zoomFit && docState.meta && docState.view && followsWindow()) zoom = writingFit(this, p.zoomFit) || zoom
+      else if (p.fillWriting && this.el.classList.contains('split') && docState.meta && docState.view)
+        zoom = this.filledZoom() || zoom
       else if (
         (this.el.classList.contains('split')
           ? p.fitWriting !== false
@@ -475,6 +500,7 @@ export class Workspace {
     if (d === 0 || userPrefs.prefs.view === 'split') userPrefs.prefs.fitWriting = d === 0
     if (userPrefs.prefs.view === 'write') userPrefs.prefs.fitSinglePage = d === 0
     userPrefs.prefs.zoomFit = ''
+    userPrefs.prefs.fillWriting = false
     this.setWritingZoom(d === 0 ? 1 : clampZoom(current + d * 0.1))
   }
 
@@ -491,6 +517,7 @@ export class Workspace {
     if (docState.meta?.leaflet) return services.leaflet.setZoom(z)
     if (p.view === 'pages') return this.pv.setZoom(z)
     p.zoomFit = ''
+    p.fillWriting = false
     p.fitWriting = p.fitSinglePage = false
     this.setWritingZoom(clampZoom(z))
   }
@@ -520,6 +547,7 @@ export class Workspace {
         if (userPrefs.prefs.view === 'split') userPrefs.prefs.fitWriting = false
         if (userPrefs.prefs.view === 'write') userPrefs.prefs.fitSinglePage = false
         userPrefs.prefs.zoomFit = ''
+        userPrefs.prefs.fillWriting = false
         this.setWritingZoom(clampZoom(current * factor))
       }
     })

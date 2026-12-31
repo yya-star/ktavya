@@ -53,6 +53,7 @@ export function fitWriting(ws, mode) {
   if (zoom == null) return
   const page = mode === 'page' ? pagesNow()?.visible() : null
   userPrefs.prefs.zoomFit = followsWindow() ? mode : ''
+  userPrefs.prefs.fillWriting = false
   ws.setWritingZoom(zoom)
   requestAnimationFrame(() => {
     if (mode === 'text') centerText(ws)

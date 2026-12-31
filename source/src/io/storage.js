@@ -366,6 +366,7 @@ export const PREF_DEFAULTS = {
   zoom: 1,
   fitSinglePage: true,
   fitWriting: true, // הקטנה אוטומטית בפיצול, בלי לדרוס זום ידני
+  fillWriting: false, // אחרי הזזת המחיצה: דף הכתיבה ממלא את רוחב החלון שלו (ui/shell/workspace.js)
   pageZoom: 0.6,
   pageFit: true, // חלונית העימוד: העמודים ממלאים את רוחב החלונית גם כשמשנים את גודלה
   outline: true,
@@ -496,6 +497,7 @@ const PREF_CHECKS = {
   zoomFit: v => ['', 'width', 'text', 'page'].includes(v),
   fitSinglePage: v => typeof v === 'boolean',
   fitWriting: v => typeof v === 'boolean',
+  fillWriting: v => typeof v === 'boolean',
   pageZoom: num(0.05, 5),
   outline: v => typeof v === 'boolean',
   rememberPlace: v => typeof v === 'boolean',

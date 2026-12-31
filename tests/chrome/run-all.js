@@ -409,6 +409,7 @@ const SUITE = [
   S('v393code', null, {}, { defaults: true }),
   S('v393mini', 'v393mini.js', {}, { node: true, defaults: true }), // עכבר אמיתי
   S('v393ux', null, {}, { defaults: true }),
+  S('v394panefit', null, {}, { defaults: true }),
   S('v393integrity', null, {}, { defaults: true }),
   S('v394ornlib', null, {}, { defaults: true }),
   S('v394orntitle', null, {}, { defaults: true, fallback: true }),
