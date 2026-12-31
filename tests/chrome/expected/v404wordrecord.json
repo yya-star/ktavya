@@ -1,0 +1,45 @@
+{
+ "noSample": [],
+ "unchanged": [],
+ "wrongReport": [],
+ "badNotReported": [],
+ "missingNotReported": [],
+ "usual": [],
+ "unknown": [
+  "fromTomorrow"
+ ],
+ "old": [
+  true,
+  true,
+  []
+ ],
+ "pair": [
+  [
+   "w2",
+   "w1",
+   "w3",
+   "wf",
+   "we"
+  ],
+  [
+   [
+    "w1",
+    "w2"
+   ]
+  ]
+ ],
+ "broken": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "view": {
+  "template": "gemara",
+  "lacks": [
+   "הגדרה שבקובץ ולא הוחלה: fromTomorrow",
+   "הגדרה שבקובץ ולא הוחלה: תוכן עניינים"
+  ]
+ },
+ "kept": true
+}
