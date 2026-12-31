@@ -4,6 +4,14 @@
   "palette"
  ],
  "twice": {
+  "print": [
+   "f_out",
+   "ly_view"
+  ],
+  "preflight": [
+   "f_proof",
+   "ly_view"
+  ],
   "last_center": [
    "h_para",
    "t_para"
