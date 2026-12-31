@@ -10,6 +10,7 @@ import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
 import { alignOf, wordContext, nodeSig } from '../../word/wordimport.js'
+import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
@@ -399,7 +400,8 @@ export async function readDocx(buffer, opts = {}) {
       bySys[sys] = (bySys[sys] || 0) + 1
       const nn = schema.nodes.note.create({ id: newId(), sys, mark }, content)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
-      if (W && word(node.parentNode, 'r')) W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode)]
+      if (W && word(node.parentNode, 'r'))
+        W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode), contentRecord(nn)]
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))

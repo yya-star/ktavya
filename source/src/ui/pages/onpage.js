@@ -188,7 +188,7 @@ export class OnPage {
       this.caret.style.display = 'none'
       return
     }
-    const q = caretRect(h[0], h[1])
+    const q = trailingSpaceRect(sel.$head, h[0]) || caretRect(h[0], h[1])
     if (!q) {
       this.caret.style.display = 'none'
       return
@@ -283,6 +283,49 @@ function nodeAtChars(root, chars) {
   }
   const last = list.at(-1)
   return last ? [last, last.data.length] : null
+}
+/**
+ * הדפדפן לא מציג רווח בסוף הפסקה, ולכן אין לו מקום בעמוד: הסמן מוזז ברוחב רווח אחד מסוף מה שמוצג.
+ * אחד גם כשהוקלדו כמה, כי בעמוד רווחים רצופים מוצגים כרווח אחד
+ * @param {any} $pos המקום במסמך
+ * @param {Text} node צומת טקסט בשורה שבעמוד
+ */
+function trailingSpaceRect($pos, node) {
+  const block = $pos.parent,
+    bEl = node.parentElement.closest('[data-bid]')
+  if (!bEl || !block.isTextblock) return null
+  // ביאור או תמונה אחרי המקום – הרווח אינו בסוף
+  if (/\S/.test(block.textBetween($pos.parentOffset, block.content.size, '', '￼'))) return null
+  if (!/\s$/.test(block.textBetween(0, $pos.parentOffset, '', '￼'))) return null
+  const style = getComputedStyle(node.parentElement)
+  if (style.whiteSpace.startsWith('pre')) return null
+  // רק הטקסט עצמו (גם של ציוני הביאורים): מלבן של שורה שלמה מגיע עד השוליים
+  const r = document.createRange(),
+    walk = document.createTreeWalker(bEl, NodeFilter.SHOW_TEXT),
+    shown = []
+  let t
+  while ((t = /** @type {Text} */ (walk.nextNode()))) {
+    const last = t.data.trimEnd().length
+    if (!last) continue
+    r.setStart(t, 0)
+    r.setEnd(t, last)
+    shown.push(...[...r.getClientRects()].filter(q => q.width >= 1))
+  }
+  // פסקה שיש בה רק רווחים: מתחילים מהשוליים שבהם השורה מתחילה
+  if (!shown.length) {
+    const b = bEl.getBoundingClientRect()
+    shown.push({ left: b.right, right: b.left, top: b.top, bottom: b.bottom, height: b.height })
+  }
+  const bottom = Math.max(...shown.map(q => q.bottom)),
+    line = shown.filter(q => q.bottom > bottom - q.height / 2),
+    rtl = getComputedStyle(bEl).direction === 'rtl',
+    end = rtl ? Math.min(...line.map(q => q.left)) : Math.max(...line.map(q => q.right))
+  const context = document.createElement('canvas').getContext('2d')
+  context.font = style.font
+  const width = context.measureText(' ').width
+  // הגובה והמקום האנכי – של הטקסט, לא של ציון מוגבה
+  const text = caretRect(node, 0) || line[0]
+  return { left: rtl ? end - width : end + width, top: text.top, height: text.height, bottom: text.bottom }
 }
 /**
  * מלבן הסמן לפני התו off בצומת הטקסט
