@@ -5,6 +5,7 @@
 // עמוד אחד = עותק קטן ופריסה אחת שלו (אלפיות שנייה), בלי לגעת בדפי הכתיבה עצמם.
 import { userPrefs } from '../../../ctx/prefs.js'
 import { el } from '../../../util.js'
+import { NotesAcc } from './notesacc.js'
 
 const BLOCK = /^(P|H[1-6]|LI|BLOCKQUOTE|PRE)$/
 
@@ -22,6 +23,39 @@ function edgeBlock(frag, last) {
   while (e && !BLOCK.test(e.tagName) && (last ? e.lastElementChild : e.firstElementChild))
     e = last ? e.lastElementChild : e.firstElementChild
   return e
+}
+
+const NEAR_FULL = 2 // שורות: עמוד שנשאר בו יותר מזה לא יגלוש
+
+// הערות בטורים מוערכות עם מרווח לאיזון (notesacc.js headFor); כמה ממנו נשאר פנוי תלוי במספר השורות שמתחלקות בין הטורים
+function balanceSpare(page, heights) {
+  const { cols, lh } = heights
+  const acc = new NotesAcc(heights)
+  const lines = new Map()
+  for (const n of page.notes) {
+    const whole = !n.from && n.count == null
+    lines.set(n.sys, (lines.get(n.sys) || 0) + (whole ? acc.lines(n) : 0))
+  }
+  let spare = 0
+  for (const [sys, count] of lines) {
+    const c = cols?.get(sys) || 1
+    spare += lh * ((count + c - 1) / c - Math.ceil(count / c))
+  }
+  return spare
+}
+
+/** כמה העמוד יגלוש אחרי הציור; 0 או שלילי – נכנס */
+export function sureOver(pw, ctx, from, page) {
+  // טבלה שנחתכת בין עמודים לא נמדדת נכון בעותק, והיא נשארת לתיקון שאחרי הציור
+  let table = false
+  ctx.doc.nodesBetween(from, page.brk?.pos ?? ctx.doc.content.size, n => {
+    table ||= n.type.name === 'table'
+    return !table && !n.isTextblock
+  })
+  if (table) return 0
+  const left = ctx.g.contentH - (page.endY - page.y0) - page.est - (page.headH || 0) - (page.endH || 0)
+  if (left > NEAR_FULL * ctx.colLh) return 0
+  return exactOver(pw, ctx, from, page, false) - balanceSpare(page, ctx.heights)
 }
 
 /**

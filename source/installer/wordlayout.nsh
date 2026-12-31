@@ -1,6 +1,6 @@
 ﻿; רושם ל־Word (word-layout\): תוסף COM ל־Word, מותקן מתוך המתקין של רושם (ktavya.nsi) כאפשרות מסומנת.
 ; הרישום כמו של regasm /codebase, למשתמש הנוכחי, גם ל־Office של 32 וגם של 64 סיביות.
-; בנייה: makensis -DWORDDLL=<נתיב ל־RoshemWord.dll> -DWORDVER=0.6.0 (release.ps1 בונה את ה־DLL ב־word-layout\build.ps1)
+; בנייה: makensis -DWORDENGINE=<התיקייה engine שלידו> -DWORDDLL=<נתיב ל־RoshemWord.dll> -DWORDVER=0.6.0 (release.ps1 בונה את ה־DLL ב־word-layout\build.ps1)
 
 !define WL_ADDIN "Software\Microsoft\Office\Word\Addins\Roshem.LayoutAddin"
 !define WL_CLS_ADDIN "{82DE836A-AB60-4C9C-9263-E0A6723BB240}"
@@ -72,6 +72,11 @@ Section "רושם ל־Word (תוסף)" SecWord
     Return
   ${EndIf}
   File "/oname=RoshemWord.dll" "${WORDDLL}"
+  ; הדפים של המנוע של רושם (word-layout\engine), לבחירה בתוך החלונית
+  RMDir /r "$INSTDIR\Word\engine"
+  SetOutPath "$INSTDIR\Word\engine"
+  File /r "${WORDENGINE}\*.*"
+  SetOutPath "$INSTDIR\Word"
   ${WordReplace} "$INSTDIR\Word\RoshemWord.dll" "\" "/" "+" $1
   SetRegView 64
   !insertmacro WL_Register "file:///$1"
@@ -112,5 +117,6 @@ SectionEnd
   DeleteRegKey HKCU "Software\RoshemWord"
   ; Word פתוח: הקובץ נמחק באתחול הבא. הרישום כבר הוסר, ולכן Word לא יטען אותו שוב
   Delete /REBOOTOK "$INSTDIR\Word\RoshemWord.dll"
+  RMDir /r "$INSTDIR\Word\engine"
   RMDir "$INSTDIR\Word"
 !macroend

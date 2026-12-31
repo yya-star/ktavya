@@ -1,5 +1,5 @@
 {
- "n": 419,
+ "n": 420,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -353,6 +353,7 @@
   "style_seif": "doc",
   "style_source": "doc",
   "style_summary": "doc",
+  "style_to_side": "dlg:סגנון ← כותרות צד",
   "styles_pane": "-",
   "sync_page": "-",
   "systems_settings": "dlg:הגדרות",
@@ -404,7 +405,7 @@
   "tpl_parallel": "-",
   "tpl_regular": "-",
   "tpl_sa": "-",
-  "transfer": "-",
+  "transfer": "dlg:העברת הערות לסוג אחר",
   "undo": "-",
   "versions": "dlg:היסטוריית החיבור · מחברת כתיבה",
   "view_notes": "-",

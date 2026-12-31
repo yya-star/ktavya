@@ -15,7 +15,7 @@ import { versionsDialog } from '../dialogs.js'
 import { dialog, menu, promptDlg, toast } from '../dom.js'
 import * as F from '../../io/fileops.js'
 
-export const APP_VERSION = '0.3.91'
+export const APP_VERSION = '0.3.93'
 
 import { qaList } from './quick-access.js'
 export { qaList, qaDefault } from './quick-access.js'

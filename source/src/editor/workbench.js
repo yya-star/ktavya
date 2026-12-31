@@ -8,12 +8,10 @@ import { dialog } from '../ui/dom.js'
 import { el } from '../util.js'
 import { findNote, openNoteById, createNote, closeNote } from './notes.js'
 import { ensureSystemsAssigned } from '../doc/model.js'
+const moveManyNotes = () => import('../ui/notes/convertnotes.js').then(m => m.noteTypeDialog())
 export function moveNote() {
   const nv = docState.activeInner
-  if (!nv) {
-    services.toast('פתחו את הביאור שברצונכם להעביר.')
-    return
-  }
+  if (!nv) return moveManyNotes()
   const id = nv.node.attrs.id
   const select = el('select', { class: 'rsel' })
   for (const s of docState.meta.systems.filter(s => !s.nestedOnly || nv.outerView !== docState.view))
@@ -37,6 +35,7 @@ export function moveNote() {
           setTimeout(() => openNoteById(id), 10)
         }
       },
+      { label: 'כמה הערות יחד…', click: () => void setTimeout(moveManyNotes, 0) },
       { label: 'ביטול' }
     ]
   })

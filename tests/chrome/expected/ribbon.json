@@ -1,5 +1,5 @@
 {
- "n": 452,
+ "n": 453,
  "missing": [],
  "cmds": [
   "align_center",
@@ -353,6 +353,7 @@
   "style_seif",
   "style_source",
   "style_summary",
+  "style_to_side",
   "styles_pane",
   "sync_page",
   "systems_settings",
@@ -736,6 +737,7 @@
   "notes/n_edit/write_pages",
   "notes/n_edit/side_heading",
   "notes/n_edit/▾עיצוב כותרות צד",
+  "notes/n_edit▾עיצוב כותרות צד/style_to_side",
   "notes/n_edit▾עיצוב כותרות צד/side_style",
   "notes/n_edit▾עיצוב כותרות צד/side_this",
   "notes/n_edit▾עיצוב כותרות צד/side_place_right",
