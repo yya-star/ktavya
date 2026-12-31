@@ -1,0 +1,154 @@
+{
+ "untouched": {
+  "doc": true,
+  "meta": true,
+  "state": true,
+  "dirty": true,
+  "tabs": true,
+  "drafts": true
+ },
+ "systems": [
+  [
+   "w1",
+   "ענף",
+   "main",
+   "paren-heb"
+  ],
+  [
+   "w2",
+   "סגנון זר ב",
+   "ext",
+   "star"
+  ],
+  [
+   "w3",
+   "ציון זר ג",
+   "source",
+   "bracket-heb"
+  ],
+  [
+   "s4",
+   "הערות שוליים",
+   "foot",
+   "num"
+  ],
+  [
+   "s5",
+   "הערות סוף",
+   "end",
+   "num"
+  ]
+ ],
+ "sections": [
+  [
+   "ענף",
+   "bottom",
+   "w1"
+  ],
+  [
+   "סגנון זר ב",
+   "bottom",
+   "w2"
+  ],
+  [
+   "ציון זר ג",
+   "bottom",
+   "w3"
+  ],
+  [
+   "הערות",
+   "bottom",
+   "s4"
+  ],
+  [
+   "הערות",
+   "end",
+   "s5"
+  ]
+ ],
+ "notes": {
+  "w1": 7,
+  "w2": 7,
+  "s4": 4,
+  "w3": 4,
+  "s5": 3
+ },
+ "labels": {
+  "same": true,
+  "list": [
+   [
+    "א.",
+    3,
+    -1.5,
+    null
+   ],
+   [
+    "א.1)",
+    6,
+    -1.5,
+    null
+   ],
+   [
+    "א.2)",
+    6,
+    -1.5,
+    null
+   ],
+   [
+    "ב.",
+    3,
+    -1.5,
+    null
+   ],
+   [
+    "ג.",
+    3,
+    -1.5,
+    null
+   ]
+  ]
+ },
+ "words": true,
+ "missing": {
+  "drawings": 1,
+  "boxes": 1,
+  "rows": 0
+ },
+ "ids": true,
+ "page": true,
+ "kept": true,
+ "layout": {
+  "regular": {
+   "pages": true,
+   "lost": [],
+   "fallback": []
+  },
+  "mb": {
+   "pages": true,
+   "lost": [],
+   "fallback": []
+  },
+  "sa": {
+   "pages": true,
+   "lost": [],
+   "fallback": []
+  },
+  "gemara": {
+   "pages": true,
+   "lost": [],
+   "fallback": []
+  },
+  "parallel": {
+   "pages": true,
+   "lost": [],
+   "fallback": [
+    "התבנית הזו"
+   ]
+  },
+  "classic": {
+   "pages": true,
+   "lost": [],
+   "fallback": []
+  }
+ }
+}
