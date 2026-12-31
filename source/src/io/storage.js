@@ -484,7 +484,8 @@ export const PREF_DEFAULTS = {
   tableGridlines: true, // קווי עזר על המסך בטבלה בלי גבולות (commands/tableborders.js)
   printVia: 'browser', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
   paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
-  plPane: 'sheets' // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
+  plPane: 'sheets', // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
+  wordLayout: false // ניסיוני: עימוד תורני של מסמך Word פתוח (docs/word-layout.md) – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const num = (lo, hi) => v => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi
@@ -588,6 +589,7 @@ const PREF_CHECKS = {
   colAlign: v => v === 'button' || v === 'typing',
   colAutoAlign: v => typeof v === 'boolean',
   plPane: v => v === 'sheets' || v === 'note',
+  wordLayout: v => typeof v === 'boolean',
   ruler: v => typeof v === 'boolean',
   viewGrid: v => typeof v === 'boolean',
   tableGridlines: v => typeof v === 'boolean',
