@@ -122,6 +122,11 @@ export function shapedLines(m, b) {
   let got = build()
   if (shape.goblet) got = goblet(b, got, build)
   if (cap && shape.hold && got.y < cap.h) got.lines.at(-1).h += cap.h - got.y
+  if (cap?.style.background) {
+    // אות במסגרת לא נשארת בתחתית העמוד בלי השורות שלידה
+    let y = 0
+    b.glue = got.lines.filter(l => (y += l.h) - l.h < cap.h - FIT).length
+  }
   if (fig) {
     // הפסקה גבוהה לפחות כמו התמונה, ולא נחתכת לידה
     let y = 0

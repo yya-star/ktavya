@@ -1,0 +1,80 @@
+{
+ "ok": true,
+ "kinds": {
+  "frame": "true,0,top+left+bottom+right,0",
+  "lines": "true,1,,0",
+  "ornament": "true,1,,0",
+  "diamonds": "true,1,,0",
+  "bracket": "true,0,left+right,0",
+  "band": "true,0,,1",
+  "underline": "true,0,bottom,0",
+  "spaced": "true,0,,0",
+  "drop": "true,0,,0",
+  "scroll": "true,2,,0",
+  "side": "true,0,right,0",
+  "stars": "true,1,,0",
+  "arch": "true,2,,0",
+  "cartouche": "true,2,,0",
+  "plaque": "true,2,,0",
+  "panel": "true,2,,0",
+  "corners": "true,2,,0",
+  "sprigs": "true,2,,0",
+  "curls": "true,2,,0",
+  "rosettes": "true,2,,0",
+  "ribbon": "true,2,,0",
+  "crown": "true,2,,0",
+  "book": "true,2,,0",
+  "garland": "true,2,,0",
+  "leafrule": "true,1,,0",
+  "rails": "true,2,,0",
+  "pillars": "true,2,,0"
+ },
+ "same": true,
+ "warnings": [],
+ "stable": true,
+ "ids": true,
+ "style": [
+  [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    "plain",
+    0,
+    null
+   ],
+   [
+    "frame",
+    9,
+    2
+   ]
+  ],
+  "crown"
+ ],
+ "caps": [
+  "ש,1,0",
+  "ש,0,1",
+  "ש,1,1",
+  "ש,1,0",
+  "ש,1,1",
+  "ש,1,0",
+  "ש,1,0",
+  "ש,1,0",
+  "ש,0,0"
+ ],
+ "capsSame": true,
+ "edited": [
+  "סימן שהשתנה",
+  "cartouche",
+  true,
+  null,
+  "underline",
+  true
+ ],
+ "foreign": [
+  "heading סימן א",
+  "heading סימן א"
+ ]
+}

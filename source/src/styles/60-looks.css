@@ -110,9 +110,17 @@
 }
 .hgal-item .look-thumb {
   overflow: visible;
+  min-width: 60px;
+}
+.ribbon-panel:has(.look-grid) {
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 170px);
 }
 @media (max-width: 620px) {
   .look-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+.cap-dialog .look-grid {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
 }

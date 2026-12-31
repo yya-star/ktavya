@@ -138,7 +138,7 @@ export async function collect(ctx, kept, pause) {
         : shapeOf({
             cap: attrs.dropcap,
             // פסקה קצרה מהאות: הבאה מתחילה מתחת לאות. באות פתיחה שנקבעה בפסקה עצמה – כמו שהיה
-            hold: first,
+            hold: first || !!attrs.capLook,
             second: !attrs.dropcap && (attrs.indent2 ?? style.indent2),
             goblet: attrs.ending === 'goblet',
             figure: pic

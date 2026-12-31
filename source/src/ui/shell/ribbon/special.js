@@ -11,12 +11,12 @@ import { services } from '../../../ctx/services.js'
 import { editorHooks } from '../../../ctx/editor.js'
 import { events } from '../../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../../dialogs/mylayouts.js'
-import { commands, runCommand, setMarkAttr, removeMarkType, setStyle, setHeadingDeco } from '../../../commands.js'
+import { commands, runCommand, setMarkAttr, removeMarkType, setStyle } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { fontSelect } from '../../../doc/fonts.js'
 import { PAGE_FORMATS } from '../../../doc/pagenumbers.js'
 import { fillStyleSelect } from '../../styles/stylelist.js'
-import { HEADING_DECOS, pageSizes, templateList, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
+import { pageSizes, templateList, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
 import { menu } from '../../dom.js'
 import { notesSideItem } from './notes-side.js'
 import { officeLook, uiIcon } from '../../icons.js'
@@ -29,7 +29,7 @@ import { paintButton } from './paint.js'
 import { textFxButton } from './textfx.js'
 import { blocksButton, symbolsButton } from './typingtools.js'
 import { headingButton } from './headingtools.js'
-import { headThumb } from '../../looks/thumbs.js'
+import { headStrip } from '../../looks/headgallery.js'
 import { TORANI_TOOLS } from './toranitools.js'
 import { updateChecks } from './checktools.js'
 import { PICTURE_TOOLS } from './picturetools.js'
@@ -234,33 +234,7 @@ export function special(kind, g) {
     })
     return split
   }
-  if (kind === 'hgallery') {
-    const wrap = el('div', { class: 'hgal' })
-    for (const [d, n] of Object.entries(HEADING_DECOS)) {
-      const it = el(
-        'div',
-        { class: 'hgal-item ky-doc', title: 'עיצוב כותרת: ' + n + ' (לחיצה ימנית: קביעה כברירת מחדל לרמה)' },
-        headThumb(d, n.split(' ')[0], { size: 12.5 })
-      )
-      it.addEventListener('mousedown', e => e.preventDefault())
-      it.addEventListener('click', () => setHeadingDeco(d))
-      it.addEventListener('contextmenu', e => {
-        e.preventDefault()
-        menu(
-          { x: e.clientX, y: e.clientY },
-          [1, 2, 3, 4].map(l => ({
-            label: 'ברירת מחדל לכותרות רמה ' + l,
-            run: () => {
-              docState.meta.styles.heading[l].deco = d
-              editorHooks.metaChanged()
-            }
-          }))
-        )
-      })
-      wrap.append(it)
-    }
-    return wrap
-  }
+  if (kind === 'hgallery') return headStrip()
   if (kind === 'hnum') {
     const wrap = el('div', {
       style: {

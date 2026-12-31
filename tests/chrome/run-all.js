@@ -413,6 +413,8 @@ const SUITE = [
   S('v394ornlib', null, {}, { defaults: true }),
   S('v394orntitle', null, {}, { defaults: true, fallback: true }),
   S('v394orndocx', null, {}, { defaults: true }),
+  S('v394heads', null, {}, { timeout: 300 }),
+  S('v394headsdocx'),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
