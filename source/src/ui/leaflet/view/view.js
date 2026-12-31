@@ -182,7 +182,9 @@ export class LVView {
     this.styleEl.textContent = docCSS(meta, '.ly-text')
     const scrollTop = this.scroller.scrollTop
     this.canvas.replaceChildren()
-    this.canvas.style.transform = this.zoom !== 1 ? `scale(${this.zoom})` : ''
+    // הטקסט נמדד לפי מיקומו על המסך, ולכן בזמן השפיכה העלון עומד בגודל מלא ובלי סיבוב. אחרת הזום או הזווית
+    // קובעים כמה שורות ייכנסו למסגרת, גם בהדפסה
+    this.canvas.style.transform = ''
     this.canvas.style.width = px(L.w) + 'px'
     this.sizer.style.width = px(L.w) * this.zoom + 'px'
     const assets = this.assets(doc)
@@ -201,6 +203,8 @@ export class LVView {
       if (!page) continue
       page.append(this.drawFrame(f, assets))
     }
+    const turned = L.frames.filter(f => f.type === 'text' && f.rot && this.frameEl(f.id))
+    for (const f of turned) this.frameEl(f.id).style.transform = this.transform(f, undefined, undefined, 0)
     // טקסט: כל סיפור לשרשרת שלו
     const ranges = storyRanges(doc)
     const stories = new Set(L.frames.filter(f => f.type === 'text').map(f => f.story))
@@ -223,6 +227,8 @@ export class LVView {
         services.logError?.(e, 'leaflet pour')
       }
     }
+    for (const f of turned) this.frameEl(f.id).style.transform = this.transform(f)
+    this.canvas.style.transform = this.zoom !== 1 ? `scale(${this.zoom})` : ''
     if (this.editing) this.mountEditor()
     this.sizer.style.height = this.canvas.offsetHeight * this.zoom + 'px'
     this.scroller.scrollTop = scrollTop
@@ -317,7 +323,7 @@ export class LVView {
       const kids = [...host.children]
       if (!kids.length) continue
       const used = kids.at(-1).getBoundingClientRect().bottom - host.getBoundingClientRect().top
-      const room = host.clientHeight - used / this.zoom
+      const room = host.clientHeight - used
       if (room > 0) host.style.paddingTop = (f.valign === 'middle' ? room / 2 : room) + 'px'
     }
   }

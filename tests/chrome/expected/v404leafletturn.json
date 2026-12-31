@@ -1,0 +1,46 @@
+{
+ "flows": [
+  true,
+  true
+ ],
+ "zoom": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "scale": "scale(2)",
+ "turned": [
+  [
+   -8,
+   "פסקה ראשונה|פסקה אחרונה",
+   false,
+   true
+  ],
+  [
+   8,
+   "פסקה ראשונה|פסקה אחרונה",
+   false,
+   true
+  ],
+  [
+   45,
+   "פסקה ראשונה|פסקה אחרונה",
+   false,
+   true
+  ],
+  [
+   90,
+   "פסקה ראשונה|פסקה אחרונה",
+   false,
+   true
+  ],
+  [
+   180,
+   "פסקה ראשונה|פסקה אחרונה",
+   false,
+   true
+  ]
+ ],
+ "stillTurned": true
+}
