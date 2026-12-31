@@ -2,6 +2,7 @@
 // שמירה נאמנה ל־docx (writeWordDocx)
 import { patchParagraph } from './paragraphPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
+import { patchNote, paraMark } from './notePatch.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
@@ -109,6 +110,7 @@ export async function writeWordDocx(doc, meta, P) {
     noteParts[kind] = { items, next: max + 1, added: [], headX, tailX }
   }
 
+  const notesRoot = x => /<w:(?:foot|end)notes\b[^>]*>/.exec(x || '')?.[0]
   const base = styles.para[meta.settings.defaultStyle] || styles.para.body,
     rules = dividerWriter({
       ...{ font: base.font, size: base.size, measure: measurePt, drawingId: freeDrawings },
@@ -179,21 +181,49 @@ export async function writeWordDocx(doc, meta, P) {
     const kind = sysKind(n.attrs.sys),
       part = noteParts[kind]
     const id = part.next++
+    // הערה שהייתה בקובץ: בסגנון ובמאפיינים שלה
+    const kept =
+      o &&
+      patchNote({
+        node: n,
+        kind,
+        id,
+        record: o,
+        items: part.items,
+        roots: [documentElement, notesRoot(part.headX)],
+        render: k => noteRuns(k, paraMark()),
+        seenShade: P.runShade
+      })
+    report.newNotes++
+    if (kept?.note) {
+      part.added.push(kept.note)
+      return kept.ref
+    }
     const ref = kind === 'endnote' ? P.endRef : P.footRef,
       txtStyle = kind === 'endnote' ? P.endText : P.footText
     const refPr = `<w:rPr>${ref ? `<w:rStyle w:val="${X(ref)}"/>` : '<w:vertAlign w:val="superscript"/>'}<w:rtl/></w:rPr>`
-    const pp = `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
+    const pp = kept?.pPr || `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
+    const head =
+      kept?.head || `<w:r>${kept?.refPr || refPr}<w:${kind}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
       .map(
         (ks, i) =>
-          `<w:p>${pp}${i === 0 ? `<w:r>${refPr}<w:${kind}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>` : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
+          `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
       )
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
-    report.newNotes++
-    return `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
+    return kept?.ref || `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
+  }
+  // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
+  function noteRuns(node, br) {
+    let s = ''
+    node.forEach(c => {
+      if (c.isText) s += textRuns(c.text, c.marks)
+      else if (c.type.name === 'hard_break') s += br
+    })
+    return s
   }
   const pageW = meta.layout.page
   function pPr(n) {
