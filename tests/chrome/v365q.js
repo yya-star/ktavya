@@ -118,6 +118,18 @@ if (mark) {
 o.markClick = await until(() => got('refs').mark)
 o.change = await until(() => got('refs').change)
 o.layout = await until(() => got('pages').layout)
+// המזהים של הפסקאות אקראיים: כל אחד נבדק מול הפסקאות שבמסמך, ובתוצאה נכתב ID
+const paraIds = new Set()
+app.view.state.doc.descendants(n => {
+  if (n.isTextblock) paraIds.add(n.attrs.id)
+})
+const known = id => (paraIds.has(id) ? 'ID' : 'wrong paragraph')
+if (o.cmd) {
+  o.cmd.key = known(o.cmd.key)
+  if (o.cmd.cur) o.cmd.cur.para = known(o.cmd.cur.para)
+}
+if (o.markClick) o.markClick = known(o.markClick)
+if (o.change?.paragraphs) o.change.paragraphs = o.change.paragraphs.map(known)
 // Verify the returned ID against the new system even when its random suffix has no digits.
 if (o.layout && typeof o.layout === 'object') {
   o.layout.id = o.layout.id && o.layout.id === app.meta.systems.at(-1)?.id ? 'ID' : 'wrong system'
