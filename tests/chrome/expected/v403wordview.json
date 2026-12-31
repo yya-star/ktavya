@@ -1,0 +1,84 @@
+{
+ "off": {
+  "button": false,
+  "pane": false
+ },
+ "on": {
+  "button": true,
+  "pane": false
+ },
+ "opened": true,
+ "view": {
+  "note": "תצוגת עימוד. קובץ ה־Word לא משתנה",
+  "template": "mb",
+  "pages": true,
+  "pressed": "true",
+  "beside": true,
+  "fits": true
+ },
+ "gaps": [
+  "ציורים שבמקומם כתוב \"תמונה או אובייקט\": 1",
+  "תיבות טקסט שמהן מוצג הטקסט בלבד: 1"
+ ],
+ "clicks": {
+  "body": {
+   "note": false,
+   "after": "פסקה10 גש"
+  },
+  "numbered": {
+   "note": false,
+   "after": "משנה עץ ע"
+  },
+  "picture": {
+   "note": false,
+   "after": "אחרי ירח "
+  },
+  "box": {
+   "note": false,
+   "after": "סוף רימון"
+  },
+  "cell": {
+   "note": false,
+   "after": "תא2 צוק מ"
+  },
+  "note": {
+   "note": true,
+   "after": "הערה12 מג"
+  },
+  "end": {
+   "note": true,
+   "after": "סיום2 ירח"
+  }
+ },
+ "same": {
+  "bytes": true,
+  "dirty": true
+ },
+ "typed": true,
+ "typedShown": true,
+ "templates": {
+  "regular": {
+   "ok": true,
+   "lost": []
+  },
+  "gemara": {
+   "ok": true,
+   "lost": []
+  },
+  "parallel": {
+   "ok": true,
+   "lost": []
+  }
+ },
+ "closed": {
+  "pane": false,
+  "measure": false,
+  "pressed": "false"
+ },
+ "saveAfter": true,
+ "otherTab": false,
+ "offAgain": {
+  "button": false,
+  "pane": false
+ }
+}

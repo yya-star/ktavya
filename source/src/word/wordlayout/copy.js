@@ -5,7 +5,7 @@ import { Fragment } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { defaultSystems, newDocMeta, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
-import { noteStyles } from './notestyles.js'
+import { wordFacts } from './notestyles.js'
 
 /** @typedef {import('prosemirror-model').Node} Node */
 
@@ -95,7 +95,7 @@ export class LayoutCopy {
 
   /** @param {{ doc: Node, meta: any, wordPkg: any, template?: string }} source @returns {Promise<{ doc: Node, meta: any }>} */
   async make({ doc, meta: from, wordPkg, template = 'regular' }) {
-    const [styles] = await Promise.all([noteStyles(wordPkg), loadPictures(doc)]),
+    const [{ styles }] = await Promise.all([wordFacts(wordPkg), loadPictures(doc)]),
       { list, ids } = systemsOf(doc, from, styles),
       meta = copyMeta(from, list, template)
     // מה שקובע איך פסקה מומרת, חוץ מהפסקה עצמה
