@@ -1,6 +1,7 @@
 {
   "name": "ktavya",
   "version": "0.4.0",
+  "private": true,
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -10,7 +11,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "@fontsource/david-libre": "^5.3.0",
     "@fontsource/frank-ruhl-libre": "^5.3.0",
