@@ -17,14 +17,13 @@ import {
   unitOf,
   wholeStrip
 } from './dividerart.js'
-import { pathBounds } from './path.js'
+import { num, pathBounds } from './path.js'
 import { shapeAttrs } from './svg.js'
 
 /** @typedef {import('./dividerart.js').Strip} Strip */
 const SVG = 'http://www.w3.org/2000/svg '
 const OVERLAP = 0.05 // מ״מ: חלק שנמתח נכנס מעט אל שכניו, כדי שלא ייראה תפר
-const n = v => String(Math.round(v * 100) / 100)
-const mm = v => n(v) + 'mm'
+const mm = v => num(v) + 'mm'
 
 /** @param {Strip} strip @param {number} unit @param {{ color: string }} ink @returns {any[]} */
 function sliceDOM({ shapes, slices, h }, unit, ink) {
@@ -41,7 +40,7 @@ function sliceDOM({ shapes, slices, h }, unit, ink) {
     return [
       SVG + 'svg',
       {
-        viewBox: [from, 0, to - from, h].map(n).join(' '),
+        viewBox: [from, 0, to - from, h].map(num).join(' '),
         ...(flex ? { preserveAspectRatio: 'none' } : {}),
         'aria-hidden': 'true',
         style: `display:block;min-width:0;max-width:100%;overflow:hidden;${size}`
@@ -67,11 +66,11 @@ export function dividerParts(rec, look) {
   if (place === 'in') {
     const need = caption ? medallionRoom(rec, caption) : null,
       own = mm(fullWidth(strip) * unit),
-      width = need ? `max(${own},${n(need.ems)}em)` : own,
+      width = need ? `max(${own},${num(need.ems)}em)` : own,
       // מדליון שנמתח שומר על הגובה: מידה אחת לשניהם, במ״מ או לפי האות
       tall = CAPTION_LINE / (rec.open?.[3] || rec.box[1]),
       parts = sliceDOM(strip, unit, ink)
-    const k = v => (need ? `max(${mm(v * unit)},${n(v * tall)}em)` : mm(v * unit)),
+    const k = v => (need ? `max(${mm(v * unit)},${num(v * tall)}em)` : mm(v * unit)),
       open = rec.open?.[2] || rec.box[0]
     if (loose)
       parts.forEach((part, i) => {
@@ -87,8 +86,8 @@ export function dividerParts(rec, look) {
         ...(caption
           ? [
               text(
-                `position:absolute;top:${n(openMiddle(rec) * 100)}%;left:50%;transform:translate(-50%,-50%);` +
-                  (loose ? `width:calc(100% - ${k(rec.box[0] - open)})` : `width:${n((open / rec.box[0]) * 100)}%`)
+                `position:absolute;top:${num(openMiddle(rec) * 100)}%;left:50%;transform:translate(-50%,-50%);` +
+                  (loose ? `width:calc(100% - ${k(rec.box[0] - open)})` : `width:${num((open / rec.box[0]) * 100)}%`)
               )
             ]
           : [])
@@ -98,7 +97,7 @@ export function dividerParts(rec, look) {
 
   // הרוחב של הציור: חלק מהשורה, אבל לא פחות ממה שהחלקים הקבועים צריכים
   const least = strip2 => mm((look.width ? fixedWidth(strip2) * 1.04 : fullWidth(strip2)) * unit),
-    share = n(shareOf(rec, look) * 100) + '%',
+    share = num(shareOf(rec, look) * 100) + '%',
     side = caption && place === 'mid' ? sideStrip(rec) : null
   if (side) {
     // הציור משני צדי הכיתוב, והקווים שלו מתקצרים כשהכיתוב מתארך

@@ -68,10 +68,10 @@ export function headPanel(close) {
       },
       'עיצוב הכותרת'
     )
-  for (const cell of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.look-cell'))) {
+  for (const cell of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.gal-card'))) {
     // המיקוד נשאר בכותרת שבחיבור
     cell.addEventListener('mousedown', e => e.preventDefault())
-    levelMenu(cell, cell.dataset.look || 'plain')
+    levelMenu(cell, cell.dataset.id || 'plain')
   }
   return grid
 }

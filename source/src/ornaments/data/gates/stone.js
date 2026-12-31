@@ -1,9 +1,9 @@
 // @ts-check
 // שערים של אבן ובניין: היכל, קשת אבנים וחומת העיר
+import { num } from '../../path.js'
 import { BOOK, POMEGRANATE, ROSETTE } from '../../motifs.js'
 import { box, curl, joined, leaf, pair, placed, repeated } from '../../strokes.js'
 
-const num = v => String(Math.round(v * 100) / 100)
 /** נקודה על קשת: מרכז הבסיס ב־(50, y), רדיוסים rx ו־ry, והזווית מהצד השמאלי */
 const onArch = (y, rx, ry, deg) => {
   const a = (deg * Math.PI) / 180

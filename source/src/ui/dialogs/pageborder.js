@@ -9,7 +9,8 @@ import { textColors } from '../textcolors.js'
 import { stop } from './actionForm.js'
 import { borderGallery, usualWidth } from './bordergallery.js'
 import { chk, num, row, sel } from './controls.js'
-import { colorField, decorPreview, withPreview } from './decorpreview.js'
+import { colorField } from './colorfield.js'
+import { decorPreview, withPreview } from './decorpreview.js'
 
 const ORNAMENT_WIDTHS = [8, 10, 12, 15, 18, 22, 26, 31]
 const SIDES = [

@@ -1,6 +1,6 @@
 // @ts-check
 // צורות הכותרת הוותיקות, שעל המסך מצוירות ב־CSS (styles/03-editor.css, .deco-*), כציור ל־Word. המידות כמו שם
-import { brush, dot, gem, leaf } from '../brush.js'
+import { brush, circle, diamond, leaf } from '../strokes.js'
 
 /** @typedef {import('../flex.js').Part} Part */
 const fill = d => ({ d, fill: true })
@@ -68,10 +68,10 @@ export const OLD_HEADS = {
           6,
           2
         ) +
-        dot(74, 24, 4)
+        circle(74, 24, 4)
     )
   },
-  diamonds: { pad: [0, 75, 0], parts: sides(26, gem(0, 0, 18, 24)) },
+  diamonds: { pad: [0, 75, 0], parts: sides(26, diamond(0, 0, 18, 24)) },
   stars: { pad: [0, 85, 0], parts: sides(30, 'M0 -29C4 -8 8 -4 26 0C8 4 4 8 0 29C-4 8 -8 4 -26 0C-8 -4 -4 -8 0 -29Z') },
   scroll: { pad: [26, 134, 26], parts: [...ring(2, 88), ...ring(16, 75)] },
   arch: { pad: [35, 20, 0], share: 0.4, parts: [] }

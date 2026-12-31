@@ -1,11 +1,12 @@
 // @ts-check
 // צורות של עיטור (ornaments/compose.js) כציור של Word: DrawingML וקטורי, שאפשר לשנות בו צבע וגודל גם ב־Word.
-// כל המידות במ״מ. לכל צבע ועובי קו – צורה אחת (custGeom) בגודל הציור כולו, וכולן בקבוצה אחת
+// כל המידות במ״מ. לכל צבע ועובי קו – צורה אחת (custGeom) בגודל הציור כולו, וכולן בקבוצה אחת. id – מזהה רק במסמך Word
+// פתוח (word/wordmode/ids.js); בקובץ חדש numberDrawings נותן מספר לכל ציור
 import { inks } from '../../ornaments/svg.js'
 import { EMU_PER_MM } from '../ooxml.js'
 import { X } from './xmlesc.js'
 
-/** @typedef {{ shapes: import('../../ornaments/compose.js').Shape[], w: number, h: number, id: number, name: string,
+/** @typedef {{ shapes: import('../../ornaments/compose.js').Shape[], w: number, h: number, id?: number, name: string,
  *   color?: string | null, light?: string | null }} Art */
 /** מיקום ביחס לקצה הדף, לשוליים של הטקסט, או לטור ולפסקה שבהם העוגן
  * @typedef {{ x: number, y: number, fromH?: 'page' | 'margin' | 'column', fromV?: 'page' | 'margin' | 'paragraph' }} At */
@@ -40,7 +41,7 @@ const pathXml = segs =>
     .join('')
 
 /** @param {Art} art */
-function groupXml({ shapes, w, h, id, color, light }) {
+function groupXml({ shapes, w, h, id = 0, color, light }) {
   const ink = inks({ color, light }),
     /** @type {Map<string, import('../../ornaments/compose.js').Shape & { paths: import('../../ornaments/path.js').Seg[][] }>} */
     layers = new Map()
@@ -75,29 +76,29 @@ function groupXml({ shapes, w, h, id, color, light }) {
 }
 const run = drawing =>
   `<w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent ${NS}><mc:Choice Requires="wpg"><w:drawing>${drawing}</w:drawing></mc:Choice><mc:Fallback/></mc:AlternateContent></w:r>`
-const about = ({ id, name }) => `<wp:docPr id="${id}" name="${X(`${ART_NAME} ${name}`)}">${DECORATIVE}</wp:docPr>`
+const about = ({ id = 0, name }) => `<wp:docPr id="${id}" name="${X(`${ART_NAME} ${name}`)}">${DECORATIVE}</wp:docPr>`
 
-/** ציור מאחורי הטקסט, במקום קבוע בעמוד: ריצה לתוך פסקה בגוף או בכותרת. id – מספר שאחריו עוד 20 פנויים
+/** ציור מאחורי הטקסט, במקום קבוע בעמוד: ריצה לתוך פסקה בגוף או בכותרת
  * @param {Art} art @param {At} at */
 export function artBehind(art, { x, y, fromH = 'page', fromV = 'page' }) {
   if (!art.shapes.length) return ''
   return run(
-    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${art.id}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">` +
+    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${art.id || 1}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">` +
       `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="${fromH}"><wp:posOffset>${emu(x)}</wp:posOffset></wp:positionH>` +
       `<wp:positionV relativeFrom="${fromV}"><wp:posOffset>${emu(y)}</wp:posOffset></wp:positionV>` +
       `<wp:extent cx="${emu(art.w)}" cy="${emu(art.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>${about(art)}<wp:cNvGraphicFramePr/>${groupXml(art)}</wp:anchor>`
   )
 }
 /** מקום ריק לרוחב הטור, שהטקסט עומד מתחתיו. רווח שלפני פסקה נעלם כשהיא עולה לראש עמוד, והמקום הזה נשאר
- * @param {{ w: number, h: number, id: number, name: string }} box @param {number} y מראש הפסקה */
-export const artSpace = ({ w, h, id, name }, y) =>
+ * @param {{ w: number, h: number, name: string }} box @param {number} y מראש הפסקה */
+export const artSpace = ({ w, h, name }, y) =>
   run(
-    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">` +
+    `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">` +
       `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset></wp:positionH>` +
       `<wp:positionV relativeFrom="paragraph"><wp:posOffset>${emu(y)}</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/>${about({ id, name })}<wp:cNvGraphicFramePr/>` +
+      `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/>${about({ name })}<wp:cNvGraphicFramePr/>` +
       groupXml({
-        ...{ id, name, w, h },
+        ...{ name, w, h },
         shapes: [
           {
             path: [
@@ -120,3 +121,12 @@ export const artInline = art =>
         `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${emu(art.w)}" cy="${emu(art.h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${about(art)}<wp:cNvGraphicFramePr/>${groupXml(art)}</wp:inline>`
       )
     : ''
+
+/** מספר משלו לכל ציור, תמונה וצורה בכל חלקי הקובץ: מספר כפול מבלבל את Word. הקשרים ביניהם הם לפי השם, ולא לפי המספר
+ * @param {Record<string, string>} files */
+export function numberDrawings(files) {
+  let last = 0
+  for (const [name, xml] of Object.entries(files))
+    if (name.startsWith('word/') && name.endsWith('.xml'))
+      files[name] = xml.replace(/(<(?:wp:docPr|\w+:cNvPr)\b[^>]*? id=")\d+"/g, (_, before) => before + ++last + '"')
+}

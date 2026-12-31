@@ -1,10 +1,9 @@
 // @ts-check
 // צורות של עיטור (compose.js) כ־SVG
 import { okColor } from '../doc/colors.js'
-import { writePath } from './path.js'
+import { num, writePath } from './path.js'
 
 export const INK = '#6b4a22' // החום של דפי השער
-const n = v => String(Math.round(v * 100) / 100)
 
 /** הגוון הבהיר שנגזר מהצבע, כשלא נבחר אחד. צבע מלא ולא שקיפות, כדי שגם ב־Word ובדפוס הוא יהיה אותו צבע
  * @param {string} color @param {number} [part] כמה מהדרך אל הלבן */
@@ -37,7 +36,7 @@ export function shapeAttrs(shapes, { color, light, min = 0 } = {}) {
     const d = writePath(path)
     if (fill) return { d, fill: ink[tone], 'fill-rule': 'evenodd' }
     return {
-      ...{ d, fill: 'none', stroke: ink[tone], 'stroke-width': n(Math.max(min, w)) },
+      ...{ d, fill: 'none', stroke: ink[tone], 'stroke-width': num(Math.max(min, w)) },
       ...(round ? { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } : {})
     }
   })
@@ -55,7 +54,7 @@ export const shapesMarkup = (shapes, look) =>
 
 /** @param {number} w @param {number} h @param {string} inner */
 export const svgOf = (w, h, inner) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}">${inner}</svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${num(w)}" height="${num(h)}" viewBox="0 0 ${num(w)} ${num(h)}">${inner}</svg>`
 
 /** SVG כתמונת רקע ב־CSS @param {string} svg */
 export const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/%20/g, ' ')}")`

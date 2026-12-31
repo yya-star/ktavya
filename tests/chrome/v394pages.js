@@ -81,16 +81,16 @@ const before = JSON.stringify(v.state.doc)
 runCommand('title_gallery')
 await w(500)
 o.open = {
-  cards: document.querySelectorAll('.tg-card').length === all.length,
+  cards: document.querySelectorAll('.tg-dlg .gal-titles .gal-card').length === all.length,
   // תמונות אמיתיות, עם שם הספר והמחבר
-  names: ['אורחות המשפט', 'ישראל כהן'].every(t => $('.tg-card .tg-page').textContent.includes(t)),
+  names: ['אורחות המשפט', 'ישראל כהן'].every(t => $('.tg-dlg .gal-titles .gal-card .tg-page').textContent.includes(t)),
   modes: document.querySelectorAll('.tg-mode').length,
-  tiles: document.querySelectorAll('.tg-tile').length === ornamentsOf(...FRAME_KINDS).length + 1,
+  tiles: document.querySelectorAll('.gal-tiles .gal-card').length === ornamentsOf(...FRAME_KINDS).length + 1,
   ids: document.querySelectorAll('.tg-dlg [data-bid]').length
 }
-$('[data-tpl="ornate-crown"]').click()
+$('.gal-titles [data-id="ornate-crown"]').click()
 $('.tg-colors [title="כחול"]').click()
-$('.tg-tile[data-id="laurel"]').click()
+$('.gal-tiles [data-id="laurel"]').click()
 $('.dlg-foot .pri').click()
 await w(200)
 o.added = {
@@ -121,10 +121,12 @@ await w(500)
 o.change = {
   mode: $('.tg-mode[aria-pressed=true]')?.dataset.mode,
   own: $('.tg-preview').textContent === titles()[0].textContent,
-  same: [...document.querySelectorAll('.tg-card .tg-page')].every(c => c.textContent === titles()[0].textContent),
-  blank: !!$('[data-tpl="blank"]')
+  same: [...document.querySelectorAll('.tg-dlg .gal-titles .gal-card .tg-page')].every(
+    c => c.textContent === titles()[0].textContent
+  ),
+  blank: !!$('.gal-titles [data-id="blank"]')
 }
-$('[data-tpl="gate-arch"]').click()
+$('.gal-titles [data-id="gate-arch"]').click()
 $('.dlg-foot .pri').click()
 await w(200)
 o.changed = [JSON.stringify(titles()[0].attrs.art), titles().length, lines() === text]
@@ -136,18 +138,18 @@ at(v.state.doc.content.size - 3)
 runCommand('title_gallery')
 await w(400)
 {
-  const covers = () => ['classic', 'gate-arch', 'modern-side'].filter(id => $(`[data-tpl="${id}"]`)).length
+  const covers = () => ['classic', 'gate-arch', 'modern-side'].filter(id => $(`.gal-titles [data-id="${id}"]`)).length
   o.second = { mode: $('.tg-mode[aria-pressed=true]').dataset.mode, covers: covers() }
   $('.tg-mode[data-mode="change"]').click()
   o.second.change = covers()
   $('.tg-mode[data-mode="new"]').click()
-  $('[data-tpl="dedication"]').click()
+  $('.gal-titles [data-id="dedication"]').click()
   $('.dlg-foot .pri').click()
   await w(200)
   C.changeTitle({ look: 'dedication', art: null })
   runCommand('title_gallery')
   await w(400)
-  $('[data-tpl="gate-arch"]').click()
+  $('.gal-titles [data-id="gate-arch"]').click()
   $('.dlg-foot .pri').click()
   await w(200)
   o.second.kinds = v.state.doc.children.map(n => n.attrs.look && [n.attrs.look, n.attrs.art?.frame].join())

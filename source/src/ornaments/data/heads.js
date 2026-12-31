@@ -1,7 +1,7 @@
 // @ts-check
 // עיטורים של כותרת. כל עיטור הוא חלקים שמעוגנים לתיבה של הכותרת (flex.js), ולכן הוא נכון גם כשהיא נשברת לכמה שורות.
 // המידות במאיות של גודל האות: 100 = הגודל של הכותרת
-import { block, brush, curl, dot, gem, leaf } from '../brush.js'
+import { box, brush, circle, diamond, leaf, spiral } from '../strokes.js'
 
 /** pad – המקום שהעיטור תופס: למעלה, בצדדים, למטה. least – הרוחב הקטן ביותר; share – ואותו כחלק מרוחב הטור.
  * המזהה הוא הערך ששמור במסמך (deco), ולא משתנה
@@ -80,8 +80,7 @@ const tails = (from, to, y) =>
       ],
       4.5,
       3.4,
-      0.8,
-      2
+      0.8
     ) +
       brush(
         [
@@ -91,8 +90,7 @@ const tails = (from, to, y) =>
         ],
         4.5,
         3.4,
-        0.8,
-        2
+        0.8
       )
   )
 
@@ -108,7 +106,7 @@ export const HEAD_LOOKS = [
         paths: [
           { d: 'M0 30A30 30 0 0 0 30 0', w: 5 },
           { d: 'M10 38A40 40 0 0 0 38 10', w: 1.8 },
-          fill(dot(9, 9, 5), 'light')
+          fill(circle(9, 9, 5), 'light')
         ]
       },
       across(53.5, [0, 4], 5, { both: 'y' }),
@@ -139,7 +137,7 @@ export const HEAD_LOOKS = [
       {
         ...{ x: [0, 0], y: [50, 0], both: 'x' },
         paths: [
-          fill(gem(24, 0, 7, 13)),
+          fill(diamond(24, 0, 7, 13)),
           fill(leaf(18, 0, 180, 18, 11)),
           fill(leaf(20, -5, 232, 20, 9, 2) + leaf(20, 5, 128, 20, 9, -2), 'light')
         ]
@@ -156,7 +154,7 @@ export const HEAD_LOOKS = [
         paths: [
           { d: 'M3 42V26H17V14H31V3H50', w: 6 },
           { d: 'M13 42V36H27V24H41V13H50', w: 1.8 },
-          fill(block(0, 0, 13, 10))
+          fill(box(0, 0, 13, 10))
         ]
       },
       across(49, [0, 3], 6, { both: 'y' }),
@@ -185,7 +183,11 @@ export const HEAD_LOOKS = [
       across(24, [0, 10], 1.6, { both: 'y', tone: 'light' }),
       {
         ...{ x: [0, 16], y: [50, 0], both: 'x' },
-        paths: [fill(gem(0, 0, 16, 26) + gem(0, 0, 10, 17)), fill(gem(0, 0, 4, 7)), fill(gem(27, 0, 5, 8))]
+        paths: [
+          fill(diamond(0, 0, 16, 26) + diamond(0, 0, 10, 17)),
+          fill(diamond(0, 0, 4, 7)),
+          fill(diamond(27, 0, 5, 8))
+        ]
       }
     ]
   },
@@ -214,7 +216,7 @@ export const HEAD_LOOKS = [
           fill(leaf(12, 12, 45, 34, 15)),
           fill(leaf(34, 6, 40, 24, 10, -2) + leaf(6, 34, 50, 24, 10, 2), 'light'),
           fill(leaf(52, 5, 32, 18, 7, -2) + leaf(5, 50, 58, 18, 7, 2)),
-          fill(dot(86, 6, 3.4) + dot(6, 70, 3.4))
+          fill(circle(86, 6, 3.4) + circle(6, 70, 3.4))
         ]
       }
     ]
@@ -230,7 +232,7 @@ export const HEAD_LOOKS = [
           fill(side.stem),
           fill(side.leaves.map(l => l[0]).join('') + side.tip),
           fill(side.leaves.map(l => l[1]).join(''), 'light'),
-          fill(dot(6, 0, 5))
+          fill(circle(6, 0, 5))
         ]
       }
     ]
@@ -243,11 +245,11 @@ export const HEAD_LOOKS = [
       {
         ...{ x: [0, 160], y: [50, 0], both: 'x' },
         paths: [
-          fill(brush([[4, 0], [-26, 9], [-58, 8], ...curl(-88, -4, 25, 60, 1.35)], 1.5, 8, 2.5, 2)),
-          fill(brush([[-40, 10], [-64, 21], ...curl(-128, 8, 17, 80, 1.1).slice(1)], 1.5, 6, 2, 2)),
-          fill(brush([[-14, 4], [-30, -8], ...curl(-42, -15, 11, 40, -1)], 1.2, 4, 1.6, 2)),
+          fill(brush([[4, 0], [-26, 9], [-58, 8], ...spiral(-88, -4, 25, 60, 1.35)], 1.5, 8, 2.5)),
+          fill(brush([[-40, 10], [-64, 21], ...spiral(-128, 8, 17, 80, 1.1).slice(1)], 1.5, 6, 2)),
+          fill(brush([[-14, 4], [-30, -8], ...spiral(-42, -15, 11, 40, -1)], 1.2, 4, 1.6)),
           fill(leaf(-56, 10, 118, 22, 9, -3) + leaf(-28, 8, 104, 17, 7, -3), 'light'),
-          fill(gem(12, 0, 6, 6))
+          fill(diamond(12, 0, 6, 6))
         ]
       }
     ]
@@ -265,7 +267,7 @@ export const HEAD_LOOKS = [
               .map(a => leaf(6 * Math.cos(a / 57.3), 6 * Math.sin(a / 57.3), a, 21, 15))
               .join('')
           ),
-          fill(dot(0, 0, 4.4), 'light'),
+          fill(circle(0, 0, 4.4), 'light'),
           fill(
             brush(
               [
@@ -275,11 +277,10 @@ export const HEAD_LOOKS = [
               ],
               5,
               3.6,
-              0.8,
-              2
+              0.8
             )
           ),
-          fill(gem(34, 0, 5, 5), 'light')
+          fill(diamond(34, 0, 5, 5), 'light')
         ]
       }
     ]
@@ -332,14 +333,14 @@ export const HEAD_LOOKS = [
         x: [50, 0],
         y: [0, 0],
         paths: [
-          fill(block(-27, 53, 54, 7)),
+          fill(box(-27, 53, 54, 7)),
           {
             ...{ d: 'M-24 48L-33 21L-15 34L0 10L15 34L33 21L24 48Z', w: 4.5, round: true }
           },
-          fill(dot(-33, 17, 5) + dot(0, 6, 5.6) + dot(33, 17, 5)),
-          fill(dot(-13, 42, 3) + dot(0, 39, 3.6) + dot(13, 42, 3), 'light'),
+          fill(circle(-33, 17, 5) + circle(0, 6, 5.6) + circle(33, 17, 5)),
+          fill(circle(-13, 42, 3) + circle(0, 39, 3.6) + circle(13, 42, 3), 'light'),
           tails(42, 160, 56),
-          fill(gem(-38, 56, 4, 5) + gem(38, 56, 4, 5), 'light')
+          fill(diamond(-38, 56, 4, 5) + diamond(38, 56, 4, 5), 'light')
         ]
       }
     ]
@@ -382,7 +383,7 @@ export const HEAD_LOOKS = [
       {
         x: [50, 0],
         y: [0, 24],
-        paths: [fill(dot(0, 2, 7)), fill(gem(0, 20, 4, 7) + gem(0, -14, 4, 7), 'light')]
+        paths: [fill(circle(0, 2, 7)), fill(diamond(0, 20, 4, 7) + diamond(0, -14, 4, 7), 'light')]
       },
       {
         ...{ x: [50, -12], y: [0, 26], both: 'x' },
@@ -405,7 +406,7 @@ export const HEAD_LOOKS = [
         x: [50, 0],
         y: [100, -20],
         paths: [
-          fill(gem(0, 0, 6, 9)),
+          fill(diamond(0, 0, 6, 9)),
           fill(leaf(-9, 0, 180, 34, 13) + leaf(9, 0, 0, 34, 13)),
           fill(
             leaf(-10, -2, 222, 26, 10, 2) +
@@ -427,7 +428,7 @@ export const HEAD_LOOKS = [
         ],
         both: 'x'
       },
-      { x: [0, 8], y: [100, -20], both: 'x', paths: [fill(gem(0, 0, 8, 4.5))] }
+      { x: [0, 8], y: [100, -20], both: 'x', paths: [fill(diamond(0, 0, 8, 4.5))] }
     ]
   },
   {
@@ -459,7 +460,7 @@ export const HEAD_LOOKS = [
         ],
         both: 'xy'
       },
-      { x: [50, 0], y: [0, 13], both: 'y', paths: [fill(gem(0, 0, 12, 12) + gem(0, 0, 5, 5))] }
+      { x: [50, 0], y: [0, 13], both: 'y', paths: [fill(diamond(0, 0, 12, 12) + diamond(0, 0, 5, 5))] }
     ]
   },
   {
@@ -471,11 +472,7 @@ export const HEAD_LOOKS = [
       across(5, [0, 12.5], 2),
       {
         ...{ x: [0, 8], y: [0, 17], both: 'x' },
-        paths: [
-          fill(block(0, 0, 44, 5)),
-          fill('M3 7H41C41 13 35 14 34 20H10C9 14 3 13 3 7Z'),
-          fill(block(9, 22, 26, 3))
-        ]
+        paths: [fill(box(0, 0, 44, 5)), fill('M3 7H41C41 13 35 14 34 20H10C9 14 3 13 3 7Z'), fill(box(9, 22, 26, 3))]
       },
       {
         from: [
@@ -537,7 +534,7 @@ export const HEAD_LOOKS = [
       },
       {
         ...{ x: [0, 8], y: [100, -17], both: 'x' },
-        paths: [fill(block(9, 0, 26, 3) + block(5, 4.5, 34, 4) + block(0, 10, 44, 7))]
+        paths: [fill(box(9, 0, 26, 3) + box(5, 4.5, 34, 4) + box(0, 10, 44, 7))]
       }
     ]
   }

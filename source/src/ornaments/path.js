@@ -129,9 +129,10 @@ export const mapPath = (segs, to) =>
 /** @param {Seg[]} segs @param {Matrix} m */
 export const movePath = (segs, [a, b, c, d, e, f]) => mapPath(segs, (x, y) => [a * x + c * y + e, b * x + d * y + f])
 
-const n = v => String(Math.round(v * 100) / 100)
+/** מספר בנתיב, בשתי ספרות אחרי הנקודה @param {number} v */
+export const num = v => String(Math.round(v * 100) / 100)
 /** @param {Seg[]} segs @returns {string} הערך של d ב־SVG */
-export const writePath = segs => segs.map(([cmd, ...v]) => cmd + v.map(n).join(' ')).join('')
+export const writePath = segs => segs.map(([cmd, ...v]) => cmd + v.map(num).join(' ')).join('')
 
 /** המלבן שמכיל את כל הנקודות, גם נקודות הבקרה @param {Seg[]} segs @returns {[number, number, number, number]} */
 export function pathBounds(segs) {

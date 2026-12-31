@@ -1,7 +1,7 @@
 // @ts-check
 // מסגרות לאות פתיחה גדולה. החלקים מעוגנים לתיבה של האות (flex.js), שהרוחב שלה משתנה: יו״ד צרה ושי״ן רחבה.
 // המידות במאיות של גודל האות בפסקה, לאות בגובה שלוש שורות
-import { block, brush, curl, dot, gem, leaf } from '../brush.js'
+import { box, brush, circle, diamond, leaf, spiral } from '../strokes.js'
 
 /** side – הרווח שבין האות למסגרת. white – אות לבנה על רקע מלא. המזהה נשמר במסמך (capLook), ולא משתנה
  * @typedef {{ id: string, name: string, side: number, white?: boolean, parts: import('../flex.js').Part[] }} CapLook */
@@ -9,7 +9,7 @@ import { block, brush, curl, dot, gem, leaf } from '../brush.js'
 
 const fill = (d, tone) => ({ d, fill: true, ...(tone ? { tone } : {}) })
 /** מסגרת מלבנית @param {number} at כמה מהקצה @param {number} w @param {any} [tone] @returns {Part[]} */
-const box = (at, w, tone = 'main') => [
+const outline = (at, w, tone = 'main') => [
   {
     from: [
       [0, at],
@@ -50,7 +50,7 @@ const ground = (at, tone) => ({
 
 /** @type {CapLook[]} */
 export const CAP_LOOKS = [
-  { id: 'box', name: 'מסגרת כפולה', side: 52, parts: [...box(0, 9), ...box(17, 3)] },
+  { id: 'box', name: 'מסגרת כפולה', side: 52, parts: [...outline(0, 9), ...outline(17, 3)] },
   {
     id: 'solid',
     name: 'אות לבנה על רקע מלא',
@@ -58,8 +58,11 @@ export const CAP_LOOKS = [
     white: true,
     parts: [
       ground(0, 'main'),
-      ...box(12, 3, 'light'),
-      { ...{ x: [0, 13.5], y: [0, 13.5], both: 'xy' }, paths: [fill(gem(0, 0, 9, 9)), fill(gem(0, 0, 6, 6), 'light')] }
+      ...outline(12, 3, 'light'),
+      {
+        ...{ x: [0, 13.5], y: [0, 13.5], both: 'xy' },
+        paths: [fill(diamond(0, 0, 9, 9)), fill(diamond(0, 0, 6, 6), 'light')]
+      }
     ]
   },
   {
@@ -68,13 +71,13 @@ export const CAP_LOOKS = [
     side: 62,
     parts: [
       ground(0, 'tint'),
-      ...box(0, 6),
+      ...outline(0, 6),
       {
         ...{ x: [0, 14], y: [0, 14], both: 'xy' },
         paths: [
           fill(leaf(0, 0, 45, 52, 22)),
           fill(leaf(3, 0, 12, 46, 15, 6) + leaf(0, 3, 78, 46, 15, -6), 'light'),
-          fill(dot(56, 6, 4) + dot(6, 56, 4))
+          fill(circle(56, 6, 4) + circle(6, 56, 4))
         ]
       }
     ]
@@ -89,7 +92,7 @@ export const CAP_LOOKS = [
         paths: [
           { d: 'M4 62V40H22V22H40V4H62', w: 8 },
           { d: 'M17 62V53H35V35H53V17H62', w: 2.6 },
-          fill(block(0, 0, 16, 16))
+          fill(box(0, 0, 16, 16))
         ]
       },
       {
@@ -147,7 +150,7 @@ export const CAP_LOOKS = [
       {
         ...{ x: [0, 0], y: [0, 0], both: 'xy' },
         paths: [
-          fill(brush([[14, 170], [18, 120], [34, 88], ...curl(48, 48, 32, 110, 1.2)], 1.5, 9, 3, 2), 'light'),
+          fill(brush([[14, 170], [18, 120], [34, 88], ...spiral(48, 48, 32, 110, 1.2)], 1.5, 9, 3), 'light'),
           fill(
             leaf(18, 118, 20, 36, 15, 4) +
               leaf(28, 94, 250, 34, 13, 3) +
@@ -157,7 +160,7 @@ export const CAP_LOOKS = [
           )
         ]
       },
-      ...box(0, 5)
+      ...outline(0, 5)
     ]
   },
   {
@@ -183,8 +186,8 @@ export const CAP_LOOKS = [
               1.5
             )
           ),
-          fill(brush([[6, 40], ...curl(32, 32, 14, 160, 1)], 2, 6, 2.5, 2), 'light'),
-          fill(gem(10, 10, 9, 9))
+          fill(brush([[6, 40], ...spiral(32, 32, 14, 160, 1)], 2, 6, 2.5), 'light'),
+          fill(diamond(10, 10, 9, 9))
         ]
       }
     ]
@@ -216,7 +219,7 @@ export const CAP_LOOKS = [
         ],
         both: 'y'
       },
-      { x: [50, 0], y: [0, 20], both: 'y', paths: [fill(gem(0, 0, 13, 9))] }
+      { x: [50, 0], y: [0, 20], both: 'y', paths: [fill(diamond(0, 0, 13, 9))] }
     ]
   },
   {
@@ -224,16 +227,19 @@ export const CAP_LOOKS = [
     name: 'מסגרת ופנינים',
     side: 56,
     parts: [
-      ...box(0, 4),
-      ...box(24, 4),
-      { ...{ x: [0, 14], y: [0, 14], both: 'xy' }, paths: [fill(dot(0, 0, 10) + dot(0, 0, 4.4))] },
+      ...outline(0, 4),
+      ...outline(24, 4),
+      { ...{ x: [0, 14], y: [0, 14], both: 'xy' }, paths: [fill(circle(0, 0, 10) + circle(0, 0, 4.4))] },
       {
         ...{ x: [50, 0], y: [0, 14], both: 'y' },
-        paths: [fill(gem(0, 0, 14, 6)), fill(dot(-22, 0, 3.4) + dot(22, 0, 3.4))]
+        paths: [fill(diamond(0, 0, 14, 6)), fill(circle(-22, 0, 3.4) + circle(22, 0, 3.4))]
       },
       {
         ...{ x: [0, 14], y: [50, 0], both: 'x' },
-        paths: [fill(gem(0, 0, 6, 14)), fill(dot(0, -22, 3.4) + dot(0, 22, 3.4) + dot(0, -40, 3.4) + dot(0, 40, 3.4))]
+        paths: [
+          fill(diamond(0, 0, 6, 14)),
+          fill(circle(0, -22, 3.4) + circle(0, 22, 3.4) + circle(0, -40, 3.4) + circle(0, 40, 3.4))
+        ]
       }
     ]
   }

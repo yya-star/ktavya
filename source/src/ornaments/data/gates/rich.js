@@ -1,9 +1,8 @@
 // @ts-check
 // שערים עשירים: קשת אונות, ארון קודש וגפן מטפסת
+import { num } from '../../path.js'
 import { CROWN, GRAPES, VINE_LEAF } from '../../motifs.js'
 import { box, brush, circle, circles, curl, joined, leaf, pair, petals, placed, repeated } from '../../strokes.js'
-
-const num = v => String(Math.round(v * 100) / 100)
 
 /** קשת של אונות: count אונות על חצי אליפסה סביב (50, y), מהצד השמאלי לימני. בלי M בתחילתה */
 const lobes = (y, rx, ry, count, sweep = 1) =>

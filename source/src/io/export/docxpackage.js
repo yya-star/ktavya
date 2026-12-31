@@ -2,6 +2,7 @@
 // אריזת קובץ ה־DOCX – Content_Types, קשרים, settings, core, customXml (הגדרות רושם), zip.
 import { zipSync, strToU8 } from 'fflate'
 import { X } from './xmlesc.js'
+import { numberDrawings } from './docxart.js'
 import { tabGapXml } from './docxframe.js'
 import { HINTS_NS } from '../../doc/wordhints.js'
 import { decorSettings, relsXml } from './docxdecor.js'
@@ -111,6 +112,7 @@ export function packDocx(
       (name, xml) => (files[name] = xml),
       true
     )
+  numberDrawings(files)
   for (const [k, v] of Object.entries(files)) z[k] = strToU8(v)
   for (const [k, v] of Object.entries(charts.files)) z[k] = typeof v === 'string' ? strToU8(v) : v
   for (const m of media) z['word/media/' + m.name] = m.bytes

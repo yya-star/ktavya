@@ -7,7 +7,8 @@ import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { stop } from './actionForm.js'
 import { chk, fontOptsReq, row, sel, txt } from './controls.js'
-import { colorField, decorPreview, withPreview } from './decorpreview.js'
+import { colorField } from './colorfield.js'
+import { decorPreview, withPreview } from './decorpreview.js'
 
 const COLORS = [
   ['#c0c0c0', 'אפור בהיר'],

@@ -143,5 +143,10 @@
    "default:false"
   ],
   "back": true
- }
+ },
+ "ids": [
+  true,
+  true,
+  true
+ ]
 }

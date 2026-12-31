@@ -167,11 +167,10 @@ export function lookWriter({ meta, measure }) {
       ...{ lineExact: Math.round(line * 20) / 20, spaceBefore: above, spaceAfter: below + bottom / MM },
       ...{ indent: inEm(side), indentEnd: inEm(side), align: 'center' }
     })
-    const id = 40000 + ++count * 40,
-      name = 'כותרת ' + count,
-      space = top > 0.3 ? artSpace({ w: room, h: top - 0.2, id: id + 38, name }, above * MM + 0.1) : ''
+    const name = 'כותרת ' + ++count,
+      space = top > 0.3 ? artSpace({ w: room, h: top - 0.2, name }, above * MM + 0.1) : ''
     const art = artBehind(
-      { shapes, w, h, id, name, color: headInk(st) },
+      { shapes, w, h, name, color: headInk(st) },
       { x: (room - w) / 2, y: above * MM, fromH: 'column', fromV: 'paragraph' }
     )
     return done({ art: art + space, before: above })

@@ -7,7 +7,8 @@ import { dialog } from '../dom.js'
 import { swatches } from '../swatches.js'
 import { hint } from './actionForm.js'
 import { chk, row } from './controls.js'
-import { colorField, decorPreview, withPreview } from './decorpreview.js'
+import { colorField } from './colorfield.js'
+import { decorPreview, withPreview } from './decorpreview.js'
 
 export function pageColorDialog() {
   const now = decorOf(docState.meta).color,

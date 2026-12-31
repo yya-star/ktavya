@@ -3,7 +3,7 @@
 // פתיחה. החלקים מעוגנים לקצוות התיבה ולאמצע שלה, והקווים שביניהם נמשכים. על המסך זו תמונת SVG אחת שמחשבת את המקומות
 // באחוזים (flexSvg), וב־Word – אותן צורות במידות שחושבו (flexShapes)
 import { inks } from './svg.js'
-import { mapPath, readPath } from './path.js'
+import { mapPath, num, readPath } from './path.js'
 
 /** מקום בתיבה: חלק מהרוחב או מהגובה באחוזים, ועוד תוספת ביחידות (100 = גודל האות) @typedef {[number, number]} At */
 /** @typedef {'main' | 'light' | 'tint'} Tone */
@@ -14,7 +14,6 @@ import { mapPath, readPath } from './path.js'
  * @typedef {{ from: [At, At], to: [At, At], tone?: Tone, both?: 'x' | 'y' | 'xy' }} Bar
  * @typedef {Fixed | Bar} Part */
 
-const n = v => String(Math.round(v * 100) / 100)
 const flip = ([p, d]) => /** @type {At} */ ([100 - p, -d])
 /** השיקופים של חלק, כולל הוא עצמו @param {string} [both] @returns {[boolean, boolean][]} */
 const turns = both => [
@@ -29,7 +28,7 @@ const turns = both => [
 export function flexSvg(parts, { unit, color }) {
   const ink = inks({ color }),
     place = ([p, d]) =>
-      d ? (p ? `calc(${p}% ${d < 0 ? '-' : '+'} ${n(Math.abs(d) * unit)}px)` : n(d * unit) + 'px') : p + '%',
+      d ? (p ? `calc(${p}% ${d < 0 ? '-' : '+'} ${num(Math.abs(d) * unit)}px)` : num(d * unit) + 'px') : p + '%',
     size = ([p, d], [q, e]) => place([q - p, e - d])
   let seq = 0
   /** @param {Ink} s */
@@ -37,7 +36,7 @@ export function flexSvg(parts, { unit, color }) {
     const tone = ink[s.tone || 'main']
     return s.fill
       ? `<path d='${s.d}' fill='${tone}'/>`
-      : `<path d='${s.d}' fill='none' stroke='${tone}' stroke-width='${n(s.w || 1)}'${s.round ? " stroke-linecap='round' stroke-linejoin='round'" : ''}/>`
+      : `<path d='${s.d}' fill='none' stroke='${tone}' stroke-width='${num(s.w || 1)}'${s.round ? " stroke-linecap='round' stroke-linejoin='round'" : ''}/>`
   }
   const body = parts
     .map(part => {
@@ -64,13 +63,13 @@ export function flexSvg(parts, { unit, color }) {
             const [top, end] = fy ? [flip(downTo), flip(part.y)] : [part.y, downTo]
             return (
               `<svg x='${px}%' style='y:${place(top)};height:${size(top, end)}' width='1' viewBox='0 0 1 ${tall}' preserveAspectRatio='none' overflow='visible'>` +
-              `<g transform='${fy ? `translate(0 ${tall}) scale(1 -1) ` : ''}translate(${n(dx * unit)} 0) scale(${n4(sx)} 1)'>${inside}</g></svg>`
+              `<g transform='${fy ? `translate(0 ${tall}) scale(1 -1) ` : ''}translate(${num(dx * unit)} 0) scale(${n4(sx)} 1)'>${inside}</g></svg>`
             )
           }
           const [py, dy] = fy ? flip(part.y) : part.y
           return (
             `<svg x='${px}%' y='${py}%' overflow='visible'>` +
-            `<g transform='translate(${n(dx * unit)} ${n(dy * unit)}) scale(${n4(sx)} ${n4(fy ? -unit : unit)})'>${inside}</g></svg>`
+            `<g transform='translate(${num(dx * unit)} ${num(dy * unit)}) scale(${n4(sx)} ${n4(fy ? -unit : unit)})'>${inside}</g></svg>`
           )
         })
       return copies.join('')

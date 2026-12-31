@@ -57,79 +57,8 @@ body .dlg.dv-dlg {
   border-radius: 6px;
   background: #fff;
 }
-.dvg {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 150px;
-}
-.dvg-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.dvg-filter {
-  padding: 3px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.dvg-filter[aria-pressed='true'] {
-  border-color: var(--acc);
-  background: var(--acc-soft);
-}
-.dvg-list {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
-  padding: 2px;
-}
-.dvg-group > h3 {
-  margin: 4px 0 6px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.dvg-group {
-  margin-bottom: 14px;
-}
-.dvg-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 8px;
-}
-.dvg-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #fff;
-  color: #333;
-  font: inherit;
-  cursor: pointer;
-}
-.dvg-card:hover {
-  border-color: var(--acc);
-}
-.dvg-card[aria-checked='true'] {
-  border-color: var(--acc);
-  background: var(--acc-soft);
-  box-shadow: 0 0 0 1px var(--acc);
-}
-.dvg-card:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-/* המפריד עצמו, מוקטן */
-.dvg-art {
+/* המפריד בכרטיס של הגלריה, מוקטן */
+.dv-sample {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -137,12 +66,4 @@ body .dlg.dv-dlg {
   overflow: hidden;
   zoom: 0.5;
   font-size: 22px;
-  pointer-events: none;
-}
-.dvg-name {
-  overflow: hidden;
-  font-size: 12px;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

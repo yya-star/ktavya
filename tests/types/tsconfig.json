@@ -111,7 +111,6 @@
     "../../source/src/ornaments/strokes.js",
     "../../source/src/ornaments/svg.js",
     "../../source/src/ornaments/titleart.js",
-    "../../source/src/ornaments/brush.js",
     "../../source/src/ornaments/flex.js",
     "../../source/src/ornaments/looks.js",
     "../../source/src/ornaments/data/heads.js",
@@ -125,7 +124,7 @@
     "../../source/src/ui/looks/thumbs.js",
     "../../source/src/doc/titletemplates.js",
     "../../source/src/doc/titletext.js",
-    "../../source/src/ui/titles/cards.js",
+    "../../source/src/ui/gallery.js",
     "../../source/src/ui/titles/gallery.js",
     "../../source/src/ui/titles/miniature.js",
     "../../source/src/ui/titles/slots.js",
@@ -134,6 +133,7 @@
     "../../source/src/io/export/docxdivider.js",
     "../../source/src/ornaments/dividerart.js",
     "../../source/src/ornaments/dividerdom.js",
+    "../../source/src/ui/dialogs/colorfield.js",
     "../../source/src/ui/dividergallery.js"
   ]
 }

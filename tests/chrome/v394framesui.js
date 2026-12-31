@@ -16,11 +16,11 @@ const w = ms => new Promise(r => setTimeout(r, ms))
 const o = {}
 const dlg = () => document.querySelector('.dlg'),
   all = sel => [...dlg().querySelectorAll(sel)],
-  tiles = () => all('.bgl-tile'),
+  tiles = () => all('.gal-card').filter(t => t.offsetParent),
   chosen = () =>
     tiles()
       .filter(t => t.getAttribute('aria-checked') === 'true')
-      .map(t => t.dataset.style)
+      .map(t => t.dataset.id)
 const doc = S.nodes.doc.create(null, [
   S.nodes.paragraph.create({ id: newId() }, S.text('והנה בגמרא מבואר. '.repeat(30)))
 ])
@@ -30,19 +30,23 @@ await w(900)
 
 runCommand('page_borders')
 await w(500)
-o.shelves = all('.bgl-tab').map(t => t.dataset.shelf)
+o.shelves = all('.gal-filter').map(t => t.dataset.group)
 o.first = [chosen(), tiles().length]
 const seen = []
-for (const tab of all('.bgl-tab')) {
+for (const tab of all('.gal-filter')) {
+  if (!tab.dataset.group) continue // הכול
   tab.click()
-  for (const t of tiles()) seen.push([t.dataset.style, !!t.querySelector('svg path'), !!t.textContent.trim()])
+  await w(150) // ציור נבנה כשהכרטיס נראה
+  for (const t of tiles()) t.scrollIntoView({ block: 'nearest' })
+  await w(100)
+  for (const t of tiles()) seen.push([t.dataset.id, !!t.querySelector('svg path'), !!t.textContent.trim()])
 }
 o.tiles = [seen.length > 40, new Set(seen.map(s => s[0])).size === seen.length, seen.every(s => s[1] && s[2])]
 o.noList = !all('option').some(x => x.value === 'vine')
 
 // בחירה: התצוגה מתחלפת, צל וצדדים נחסמים, ולמסגרת עשירה מוצע עובי גדול יותר
-const shelf = id => dlg().querySelector(`[data-shelf=${id}]`).click(),
-  tile = id => dlg().querySelector(`[data-style=${id}]`)
+const shelf = id => dlg().querySelector(`.gal-filter[data-group=${id}]`).click(),
+  tile = id => dlg().querySelector(`.gal-card[data-id=${id}]`)
 shelf('botanic')
 o.tabStop = tiles().filter(t => t.tabIndex === 0).length
 tile('frame-scrolls').click()
@@ -55,7 +59,7 @@ o.width = dlg().querySelector('[aria-label="עובי"]').value
 // מקלדת: משמאל לנבחר – הבא אחריו
 tile('frame-scrolls').focus()
 tile('frame-scrolls').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
-o.keys = [chosen(), document.activeElement.dataset.style]
+o.keys = [chosen(), document.activeElement.dataset.id]
 
 // פינות בלבד: אותו חלון, ונשמר בלחיצה אחת
 shelf('corner')
@@ -67,7 +71,7 @@ o.saved = [border.style, border.sides, border.width]
 o.onPage = document.querySelectorAll('.pw-sheet .pgd-border path').length
 runCommand('page_borders')
 await w(400)
-o.again = [chosen(), dlg().querySelector('.bgl-tab[aria-pressed=true]').dataset.shelf]
+o.again = [chosen(), dlg().querySelector('.gal-filter[aria-pressed=true]').dataset.group]
 dlg().querySelector('.dlg-foot button:not(.pri)').click()
 
 // Word: ציור בכותרת העליונה, והקובץ חוזר עם אותה בחירה

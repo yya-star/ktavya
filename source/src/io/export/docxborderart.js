@@ -45,7 +45,7 @@ export function withBorderArt(built, meta, { opening = false, bare = false }, in
   return intoHeaders(base, (type, i) =>
     drawn(type)
       ? artBehind(
-          { shapes, w, h, id: 60000 + (index * 3 + i) * 40, name: 'גבול ' + (index * 3 + i + 1), color: b.color },
+          { shapes, w, h, name: 'גבול ' + (index * 3 + i + 1), color: b.color },
           { x: byText ? x - box.left : x, y, fromH: byText ? 'margin' : 'page' }
         )
       : ''

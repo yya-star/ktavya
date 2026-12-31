@@ -110,11 +110,9 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
     (indent || ends ? `<w:ind w:start="${twips(indent)}" w:end="${twips(ends)}"/>` : '') +
     `<w:jc w:val="center"/><w:textAlignment w:val="center"/></w:pPr>${runs}</w:p>`
 
-  /** כל מפריד מתחיל בציורים עם מספרים משלו */
   function artist(index, color, light = undefined) {
-    let k = 0
     const about = () => ({
-      id: drawingId ? drawingId() : 30000 + index * 40 + 20 * k++,
+      id: drawingId?.(),
       name: DIVIDER_ART.slice(ART_NAME.length + 1) + index,
       color,
       light

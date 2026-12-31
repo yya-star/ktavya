@@ -1,13 +1,12 @@
 // @ts-check
 // כלי הציור של העיטורים: פונקציות קצרות שכותבות נתיב (d) או מזיזות אותו. בעזרתן רשומה בתיקייה data נשארת קריאה –
 // "עלה כאן, סלסול שם" – ולא שורות של מספרים
-import { movePath, readPath, writePath } from './path.js'
+import { movePath, num, readPath, writePath } from './path.js'
 
 /** @typedef {import('./format.js').Stroke} Stroke */
 /** @typedef {[number, number]} Point */
 
-const n = v => String(Math.round(v * 100) / 100)
-const pt = (x, y) => n(x) + ' ' + n(y)
+const pt = (x, y) => num(x) + ' ' + num(y)
 const rad = deg => (deg * Math.PI) / 180
 
 // ---------- צורות ----------
@@ -15,7 +14,7 @@ export const circle = (x, y, r) =>
   `M${pt(x - r, y)}A${pt(r, r)} 0 1 1 ${pt(x + r, y)}A${pt(r, r)} 0 1 1 ${pt(x - r, y)}Z`
 /** כמה עיגולים בנתיב אחד @param {...[number, number, number]} list [x, y, רדיוס] */
 export const circles = (...list) => list.map(c => circle(...c)).join('')
-export const box = (x, y, w, h) => `M${pt(x, y)}H${n(x + w)}V${n(y + h)}H${n(x)}Z`
+export const box = (x, y, w, h) => `M${pt(x, y)}H${num(x + w)}V${num(y + h)}H${num(x)}Z`
 export const diamond = (x, y, rx, ry = rx) => `M${pt(x, y - ry)}L${pt(x + rx, y)}L${pt(x, y + ry)}L${pt(x - rx, y)}Z`
 /** עלה מחודד: מהבסיס בנקודה, בכיוון deg (0 – ימינה, 90 – למטה), באורך וברוחב. bend – כמה הקצה נוטה הצידה */
 export const leaf = (x, y, deg, long, wide, bend = 0) =>
@@ -74,11 +73,20 @@ export function curl(x, y, r, from, turns, end = 0.18) {
   }
   return d
 }
+/** אותו סלסול כנקודות, להמשך של גבעול שנכתב בנקודות: brush([[0, 0], [20, 5], ...spiral(…)], …) @returns {Point[]} */
+export const spiral = (x, y, r, from, turns, end = 0.18) => {
+  const steps = Math.ceil(Math.abs(turns) * 8)
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const a = rad(from + (360 * turns * i) / steps),
+      now = r * (1 - (1 - end) * (i / steps) ** 0.8)
+    return /** @type {Point} */ ([x + now * Math.cos(a), y + now * Math.sin(a)])
+  })
+}
 /** מחבר נתיבים לקו אחד: כל נתיב ממשיך מהמקום שבו הקודם נגמר */
 export const joined = (first, ...rest) => first + rest.map(d => d.replace(/^M[^A-Z]*/, '')).join('')
 
-/** נקודות במרחקים שווים לאורך קו פתוח @param {string} d @returns {Point[]} */
-function evenly(d) {
+/** נקודות במרחקים שווים לאורך קו פתוח @param {string} d @param {number} each כמה לכל קטע @returns {Point[]} */
+function evenly(d, each) {
   /** @type {Point[]} */
   const dense = []
   let [x, y] = [0, 0],
@@ -99,7 +107,7 @@ function evenly(d) {
   const far = [0]
   for (let i = 1; i < dense.length; i++)
     far.push(far[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]))
-  const count = Math.max(6, curves * 4),
+  const count = Math.max(6, curves * each),
     total = far[far.length - 1]
   return Array.from(
     { length: count + 1 },
@@ -113,10 +121,11 @@ function evenly(d) {
   )
 }
 
-/** משיכת מכחול: שטח לאורך קו פתוח, שהרוחב שלו משתנה לפי widths (מתחילת הקו ועד סופו) @param {string} d
- * @param {...number} widths */
-export function brush(d, ...widths) {
-  const line = evenly(d)
+/** משיכת מכחול: שטח לאורך קו פתוח, שהרוחב שלו משתנה לפי widths (מתחילת הקו ועד סופו)
+ * @param {string | Point[]} path נתיב, או נקודות שהקו עובר בהן @param {...number} widths */
+export function brush(path, ...widths) {
+  // בין שתי נקודות הקטע קצר, ודי לו בפחות
+  const line = typeof path === 'string' ? evenly(path, 4) : evenly(through(path), 2)
   const wide = t => {
     const at = t * (widths.length - 1),
       i = Math.min(widths.length - 2, Math.floor(at))
@@ -159,4 +168,4 @@ export const pair = (d, x) => d + mirrored(d, x)
 /** הנתיב יחד עם השיקוף שלו סביב האלכסון: בפינה, אותו דבר בשני הצדדים */
 export const diag = d => d + writePath(movePath(readPath(d), [0, 1, 1, 0, 0, 0]))
 /** קו שמקיף פינה במרחק at מהקצה */
-export const elbow = (at, size) => `M${pt(at, size)}V${n(at)}H${n(size)}`
+export const elbow = (at, size) => `M${pt(at, size)}V${num(at)}H${num(size)}`

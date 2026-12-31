@@ -4,7 +4,7 @@
 import { isCover } from '../../commands/coverpage.js'
 import { bookCover, bookNames, changeTitle, currentTitle, insertTitle } from '../../commands/titlepage.js'
 import { docState } from '../../ctx/doc.js'
-import { allTemplates } from '../../doc/titletemplates.js'
+import { TEMPLATE_GROUPS, allTemplates } from '../../doc/titletemplates.js'
 import { titleText } from '../../doc/titletext.js'
 import { titleRoom } from '../../layout/decor/title.js'
 import { ornament } from '../../ornaments/registry.js'
@@ -13,14 +13,15 @@ import { cleanArt } from '../../ornaments/titleart.js'
 import { MM, el } from '../../util.js'
 import { hint } from '../dialogs/actionForm.js'
 import { row, sel } from '../dialogs/controls.js'
-import { colorField } from '../dialogs/decorpreview.js'
+import { colorField } from '../dialogs/colorfield.js'
 import { dialog } from '../dom.js'
 import { textColors } from '../textcolors.js'
-import { templateCards } from './cards.js'
-import { miniature, miniatureStyle } from './miniature.js'
+import { gallery } from '../gallery.js'
+import { miniature, miniatureSize, miniatureStyle } from './miniature.js'
 import { slotPicker } from './slots.js'
 
 const PREVIEW = 172
+const CARD = 118
 const COLORS = [[INK, 'חום ספרים'], ...textColors]
 const THICK = { thin: 0.7, normal: 1, thick: 1.4 }
 
@@ -98,24 +99,35 @@ export function titleGallery() {
 
   const slots = slotPicker((slot, id) => change({ [slot]: id, ...(slot === 'frame' ? { size: null } : {}) })),
     colors = el('div', { class: 'tg-colors' }),
-    cards = templateCards({
-      pageOf: tpl => {
-        const design = designOf(tpl)
-        return { ...design, lines: textOf(tpl, design).lines }
-      },
-      onPick: tpl => {
-        chosen = tpl
-        draft = designOf(tpl)
-        cards.mark(tpl.id)
+    cards = gallery({
+      ...{ shelves: [], look: 'titles', label: 'עיצובים', lazy: true, space: miniatureSize(CARD) },
+      onPick: id => {
+        chosen = templates().find(t => t.id === id) || null
+        if (!chosen) return
+        draft = designOf(chosen)
         setPlace()
         showColor()
         draw()
       },
-      onUse: () => {
+      onAccept: () => {
         use()
         win.close(null)
       }
-    })
+    }),
+    /** @param {import('../../doc/titletemplates.js').TitleTemplate[]} all @returns {import('../gallery.js').Shelf[]} */
+    shelvesOf = all =>
+      TEMPLATE_GROUPS.map(([id, name]) => ({
+        ...{ id, name },
+        cards: all
+          .filter(t => t.group === id)
+          .map(t => ({
+            ...{ id: t.id, name: t.name },
+            draw: () => {
+              const design = designOf(t)
+              return miniature({ ...design, lines: textOf(t, design).lines }, CARD).el
+            }
+          }))
+      }))
   /** @type {any} */
   let repaint = 0
   const showColor = () =>
@@ -171,7 +183,7 @@ export function titleGallery() {
     const ok = win?.box.querySelector('.dlg-foot .pri')
     if (ok) ok.textContent = mode === 'change' ? 'החלפת העיצוב' : 'הוספת הדף'
     const all = templates()
-    cards.fill(all)
+    cards.fill(shelvesOf(all))
     chosen = mode === 'new' ? all[0] : null
     draft = mode === 'new' ? designOf(all[0]) : { look: here?.node.attrs.look, art: cleanArt(here?.node.attrs.art) }
     cards.mark(chosen?.id || null)
@@ -197,9 +209,9 @@ export function titleGallery() {
         'div',
         { class: 'tg-side' },
         here ? el('div', { class: 'tg-modes', role: 'group', 'aria-label': 'מה לעצב' }, ...modes) : null,
-        cards.nav
+        cards.filters
       ),
-      cards.list,
+      cards.el,
       el(
         'div',
         { class: 'tg-options' },
@@ -216,7 +228,7 @@ export function titleGallery() {
       clearTimeout(repaint)
       cards.close()
     },
-    focus: () => win.box.querySelector('.tg-card[tabindex="0"]')
+    focus: () => cards.list.querySelector('[tabindex="0"]')
   })
   const note = hint('הטקסט של הדף לא משתנה.')
   if (here) win.box.querySelector('.dlg-foot')?.append(note)

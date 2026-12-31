@@ -94,7 +94,7 @@ export function titleWriter({ meta, para, bookmarkId, measure }) {
       sect: { cols: sect.cols, gap: sect.gap, rule: sect.rule, m: own }
     })
     const art = artBehind(
-        { shapes, ...room, id: 20000 + index * 40, name: String(index), color, light },
+        { shapes, ...room, name: String(index), color, light },
         { x: -inset.side, y: -inset.top, fromH: 'margin', fromV: 'margin' }
       ),
       anchor = mark(TITLE_MARK + index, art),

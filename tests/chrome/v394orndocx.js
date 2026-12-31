@@ -162,4 +162,20 @@ for (const [name, border, change] of [
       JSON.stringify(decorOf(meta))
   }
 }
+
+// ---------- כל סוגי הציורים בקובץ אחד: לכל ציור ולכל צורה מספר משלהם ----------
+{
+  const heading = deco => S.nodes.heading.create({ id: newId(), level: 1, deco }, S.text('סימן')),
+    rule = kind => S.nodes.divider.create({ id: newId(), kind, caption: 'סוף' }),
+    looks = ['crown', 'curls', 'garland'].map(heading),
+    rules = ['divider-leaf', 'tail-spray', 'label'].map(rule),
+    meta = make()
+  meta.settings.decor = { border: { ...BORDER, style: 'vine', width: 15 } }
+  const { blob } = exportDOCX(S.nodes.doc.create(null, [title('plain'), ...looks, ...rules, text(90)]), meta),
+    parts = await files(blob),
+    ids = Object.entries(parts)
+      .filter(([name]) => /^word\/\w+\.xml$/.test(name))
+      .flatMap(([, xml]) => [...xml.matchAll(/<(?:wp:docPr|\w+:cNvPr) id="(\d+)"/g)].map(m => m[1]))
+  o.ids = [ids.length > 20, new Set(ids).size === ids.length, wellFormed(parts)]
+}
 return o

@@ -177,9 +177,9 @@ o.markGone = !D.decorOf(docState.meta).mark && !document.querySelector('.pgd-tex
 
 // הסגנון נבחר בגלריה: פותחים קבוצה אחרי קבוצה עד שהוא נמצא
 const pickStyle = style => {
-  for (const tab of dlg().querySelectorAll('.bgl-tab')) {
+  for (const tab of dlg().querySelectorAll('.gal-filter')) {
     tab.click()
-    const tile = dlg().querySelector(`.bgl-tile[data-style=${style}]`)
+    const tile = dlg().querySelector(`.gal-card[data-id="${style}"]`)
     if (tile) return tile.click()
   }
 }

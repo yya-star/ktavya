@@ -14,10 +14,10 @@ v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, 3)))
 const dlg = () => document.querySelector('.dv-dlg')
 const $ = q => dlg()?.querySelector(q)
 const $$ = q => [...(dlg()?.querySelectorAll(q) || [])]
-const shown = () => $$('.dvg-card').filter(b => b.offsetParent)
+const shown = () => $$('.gal-card').filter(b => b.offsetParent)
 const press = key =>
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-const chosen = () => $$('.dvg-card[aria-checked="true"]').map(b => b.dataset.k)
+const chosen = () => $$('.gal-card[aria-checked="true"]').map(b => b.dataset.id)
 const button = text => $$('button').find(b => b.textContent.trim() === text)
 const nodes = () => {
   const out = []
@@ -32,23 +32,23 @@ await w(700) // שההוספה לא תצטרף להיסטוריה של הכנת 
 // ---------- מה יש בחלון ----------
 dividerDialog(null)
 await w(300)
-o.groups = $$('.dvg-group').map(g => [g.getAttribute('aria-label'), g.querySelectorAll('.dvg-card').length > 0].join())
-o.drawn = $$('.dvg-card').every(
-  b => b.querySelector('.dvg-art').firstElementChild && b.querySelector('.dvg-name').textContent
+o.groups = $$('.gal-group').map(g => [g.getAttribute('aria-label'), g.querySelectorAll('.gal-card').length > 0].join())
+o.drawn = $$('.gal-card').every(
+  b => b.querySelector('.gal-art').firstElementChild && b.querySelector('.gal-name').textContent
 )
-o.stops = $$('.dvg-card[tabindex="0"]').length
+o.stops = $$('.gal-card[tabindex="0"]').length
 o.start = [chosen(), document.activeElement === $('input[type=text]')]
 
 // ---------- כיתוב, סינון ומקלדת ----------
 const input = $('input[type=text]')
 input.value = 'סימן א'
 input.dispatchEvent(new Event('input', { bubbles: true }))
-$('[data-filter=rich]').click()
-o.filtered = [new Set(shown().map(b => b.closest('section').dataset.group)).size, $$('.dvg-card[tabindex="0"]').length]
-const list = shown().map(b => b.dataset.k)
-$('.dvg-card[tabindex="0"]').focus()
+$('.gal-filter[data-group=rich]').click()
+o.filtered = [new Set(shown().map(b => b.closest('section').dataset.group)).size, $$('.gal-card[tabindex="0"]').length]
+const list = shown().map(b => b.dataset.id)
+$('.gal-card[tabindex="0"]').focus()
 press('ArrowLeft')
-o.left = chosen()[0] === list[1] && document.activeElement.dataset.k === list[1]
+o.left = chosen()[0] === list[1] && document.activeElement.dataset.id === list[1]
 press('ArrowDown')
 o.down = list.indexOf(chosen()[0]) > 1
 press('ArrowUp')
@@ -61,8 +61,8 @@ o.preview = [$('.dv-prev .dvo')?.dataset.kind === list[0], $('.dv-prev').textCon
 
 // ---------- הפקדים לפי הצורה ----------
 const controls = kind => {
-  $('[data-filter=""]').click()
-  $(`[data-k="${kind}"]`).click()
+  $('.gal-filter[data-group=""]').click()
+  $(`[data-id="${kind}"]`).click()
   const [width, size] = $$('.dv-top select')
   return [kind, !width.disabled, !size.disabled, !!$$('.dv-top input[type=checkbox]')[0]?.offsetParent].join()
 }
@@ -73,7 +73,7 @@ controls('divider-leaf')
 const [width] = $$('.dv-top select')
 width.value = '90'
 width.dispatchEvent(new Event('change', { bubbles: true }))
-$('.dvg-card[aria-checked="true"]').focus()
+$('.gal-card[aria-checked="true"]').focus()
 press('Enter')
 await w(200)
 o.closed = !dlg()

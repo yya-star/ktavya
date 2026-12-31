@@ -137,8 +137,8 @@ await w(600) // כדי שהפעולה שנבדקת לא תתאחד בביטול 
 const before = JSON.stringify(v.state.doc)
 let closed = 0
 const panel = document.body.appendChild(headPanel(() => closed++))
-o.panel = [panel.querySelectorAll('.look-cell').length, panel.querySelector('[aria-checked="true"]').dataset.look]
-panel.querySelector('[data-look="crown"]').click()
+o.panel = [panel.querySelectorAll('.gal-card').length, panel.querySelector('[aria-checked="true"]').dataset.id]
+panel.querySelector('[data-id="crown"]').click()
 o.chosen = [v.state.doc.firstChild.attrs.deco, closed]
 undo(v.state, v.dispatch)
 o.undo = JSON.stringify(v.state.doc) === before
@@ -155,13 +155,13 @@ panel.remove()
   )
   field.querySelector('button').click()
   const open = !!field.querySelector('.look-panel:popover-open'),
-    focused = document.activeElement.dataset.look
+    focused = document.activeElement.dataset.id
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
-  const next = document.activeElement.dataset.look
+  const next = document.activeElement.dataset.id
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   const shut = !field.querySelector('.look-panel')
   field.querySelector('button').click()
-  field.querySelector('[data-look="sprigs"]').click()
+  field.querySelector('[data-id="sprigs"]').click()
   o.field = [open, focused, next, shut, got, field.dataset.value, !field.querySelector('.look-panel')]
   field.remove()
 }
@@ -170,7 +170,7 @@ await w(600)
 runCommand('dropcap_look')
 await w(500)
 const dlg = document.querySelector('.dlg')
-dlg.querySelector('[data-look="vine"]').click()
+dlg.querySelector('[data-id="vine"]').click()
 ;[...dlg.querySelectorAll('.btn')].find(b => b.textContent === 'אישור').click()
 await w(50)
 o.capDialog = [v.state.doc.child(1).attrs.dropcap, v.state.doc.child(1).attrs.capLook]
