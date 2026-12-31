@@ -20,7 +20,7 @@ export function freeIds(files, text) {
   const takenDrawing = new Set()
   for (const name of Object.keys(files))
     if (/^word\/[^/]+\.xml$/.test(name))
-      for (const m of (text(name) || '').matchAll(/<(?:wp:docPr|pic:cNvPr)\b[^>]*?\bid="(\d+)"/g))
+      for (const m of (text(name) || '').matchAll(/<(?:wp:docPr|pic:cNvPr|wps:cNvPr)\b[^>]*?\bid="(\d+)"/g))
         takenDrawing.add(+m[1])
   const freeDrawing = () => {
     let k = 9001
@@ -28,5 +28,12 @@ export function freeIds(files, text) {
     takenDrawing.add(k)
     return k
   }
-  return { freeRel, freeDrawing }
+  /** מזהה לציור של כמה צורות: אחריו עוד 20 פנויים, לצורות עצמן */
+  const freeDrawings = () => {
+    let k = 30000
+    while (Array.from({ length: 20 }, (_, i) => k + i).some(id => takenDrawing.has(id))) k += 20
+    for (let i = 0; i < 20; i++) takenDrawing.add(k + i)
+    return k
+  }
+  return { freeRel, freeDrawing, freeDrawings }
 }

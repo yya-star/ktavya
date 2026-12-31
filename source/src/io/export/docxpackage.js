@@ -28,7 +28,8 @@ export function packDocx(
     groups,
     modeOf,
     hints = [],
-    titles = []
+    titles = [],
+    dividers = []
   }
 ) {
   const pg = meta.layout.page,
@@ -51,7 +52,8 @@ export function packDocx(
     ...(Object.keys(images.objects).length ? { objects: images.objects } : {}),
     ...(Object.keys(images.caps).length ? { caps: images.caps } : {}),
     ...(Object.keys(refs.blocks.own).length ? { refBlocks: refs.blocks.own } : {}),
-    ...(titles.length ? { titles } : {})
+    ...(titles.length ? { titles } : {}),
+    ...(dividers.length ? { dividers } : {})
   })
   const files = {
     '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>${[...new Set([...media, ...pictures].map(m => m.ext))].map(e => `<Default Extension="${e}" ContentType="image/${e === 'jpg' ? 'jpeg' : e}"/>`).join('')}${numbering.any ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ''}${headParts.map(([f, kind]) => `<Override PartName="/word/${f}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml"/>`).join('')}${comments.any ? comments.contentType : ''}</Types>`,

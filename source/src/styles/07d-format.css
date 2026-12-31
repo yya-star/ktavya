@@ -1,21 +1,4 @@
 /* עיצוב ותוכן: סגנונות, גופנים, צורת ביאורים, טורים, מקטעים, טבלאות, תמונות, מפרידים, הפניות, הערות מגיה, כותרות (לפי נושא – tools/css-topics.py --split07) */
-.dv-dlg .dv-prev {
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  padding: 10px 6px;
-  margin-top: 10px;
-  background: #fff;
-}
-.dv-dlg .dv-looks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-top: 8px;
-}
-.dv-dlg .dv-looks .btn.on {
-  background: var(--acc-soft);
-  border-color: var(--acc);
-}
 .tbl {
   width: 100%;
   border-collapse: collapse;

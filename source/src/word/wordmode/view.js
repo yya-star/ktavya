@@ -8,7 +8,6 @@ import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
 import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
-import { cleanXmlText } from '../../io/export/xmlesc.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
@@ -18,8 +17,6 @@ import { takeProps } from '../../doc/docprops.js'
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
 // בשמירה החבילה המקורית נשמרת כמו שהיא (סגנונות, כותרות, ערכת נושא, הגדרות), ופסקה שלא נערכה נכתבת בדיוק כמו במקור.
-
-export const escXmlDv = s => cleanXmlText(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // ---------- פקודות שאינן זמינות במסמך Word (אין להן מקבילה ב־Word) ----------
 export const WORD_OFF = new Set([

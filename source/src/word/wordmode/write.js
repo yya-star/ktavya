@@ -17,9 +17,10 @@ import { zipSync, strToU8 } from 'fflate'
 import { Fragment } from 'prosemirror-model'
 import { zipParts } from '../../io/docx.js'
 import { freeIds } from './ids.js'
-import { dividerText, NEW_LOOKS } from '../../doc/dividers.js'
+import { measurePt } from '../../io/export/docx.js'
+import { columnRoom, dividerWriter } from '../../io/export/docxdivider.js'
+import { wordRuns } from '../../io/export/docxRuns.js'
 import { nodeSig, attrSig } from '../wordimport.js'
-import { escXmlDv } from './view.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
@@ -75,7 +76,7 @@ export async function writeWordDocx(doc, meta, P) {
   const tail = docXml.slice(bodyEnd)
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
-  const { freeRel, freeDrawing } = freeIds(files, text)
+  const { freeRel, freeDrawing, freeDrawings } = freeIds(files, text)
   const lastBookmark = [...docXml.matchAll(/<w:bookmarkStart\b[^>]*\bw:id="(\d+)"/g)].reduce(
       (n, m) => Math.max(n, +m[1]),
       0
@@ -107,6 +108,11 @@ export async function writeWordDocx(doc, meta, P) {
     noteParts[kind] = { items, next: max + 1, added: [], headX, tailX }
   }
 
+  const base = styles.para[meta.settings.defaultStyle] || styles.para.body,
+    rules = dividerWriter({
+      ...{ font: base.font, size: base.size, measure: measurePt, drawingId: freeDrawings },
+      textRun: wordRuns(meta, f => f).textRun
+    })
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
   function rPr(marks, txt) {
     /** @type {Record<string, string>} */
@@ -328,12 +334,7 @@ export async function writeWordDocx(doc, meta, P) {
     if (t === 'toc') return refs.blocks.toc(n, t => textRuns(t, []))
     if (t === 'index_block') return refs.blocks.index(n, t => textRuns(t, []))
     if (t === 'bib_block') return refs.blocks.bibliography(n, t => textRuns(t, []))
-    if (t === 'divider')
-      return (
-        '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">' +
-        escXmlDv(n.attrs.caption || NEW_LOOKS.has(n.attrs.kind) ? dividerText(n) : '❦') +
-        '</w:t></w:r></w:p>'
-      )
+    if (t === 'divider') return rules.divider(n, columnRoom({}, meta.layout.page))
     let s = ''
     n.forEach(c => {
       if (c.isBlock)

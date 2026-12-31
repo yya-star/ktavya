@@ -189,26 +189,26 @@
   height: auto;
 }
 .ky-doc hr.dv-line {
-  border-top: 1px solid #555;
+  border-top: 1px solid var(--dv, #555);
   width: 40%;
   margin: 1em auto;
 }
 .ky-doc hr.dv-double {
-  border-top: 3px double #555;
+  border-top: 3px double var(--dv, #555);
   width: 50%;
   margin: 1em auto;
 }
 .ky-doc hr.dv-ornament::after {
   content: '❦';
   font-size: 1.3em;
-  color: #555;
+  color: var(--dv, #555);
   display: block;
   line-height: 1.4;
 }
 .ky-doc hr.dv-stars::after {
   content: '✻   ✻   ✻';
   white-space: pre;
-  color: #555;
+  color: var(--dv, #555);
   display: block;
   line-height: 1.6;
 }
@@ -219,7 +219,7 @@
   gap: 0.6em;
   margin: 0.9em auto;
   width: 78%;
-  color: #5a4f3f;
+  color: var(--dv, #5a4f3f);
   text-align: center;
   user-select: none;
   break-inside: avoid;

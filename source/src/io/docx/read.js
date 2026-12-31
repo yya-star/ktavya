@@ -36,6 +36,7 @@ import { lean } from './tablelean.js'
 import { inked } from '../export/docxtablelook.js'
 import { readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
+import { dividerReader } from './dividers.js'
 import { titleReader } from './titles.js'
 import { listReader } from './lists.js'
 import { joinChapter, mergeCaptions } from './captions.js'
@@ -153,6 +154,7 @@ export async function readDocx(buffer, opts = {}) {
   const settings = await read('word/settings.xml')
   const mirrorSetting = child(settings, 'mirrorMargins')
   const mirror = !!mirrorSetting && !['0', 'false', 'off'].includes(attr(mirrorSetting, 'val'))
+  const readDivider = WM ? null : dividerReader(main, ktMeta?.dividers) // לפני שהציורים של רושם נמחקים
   const titles = WM ? null : titleReader(main, ktMeta?.titles) // דפי שער של רושם
   const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
@@ -530,6 +532,12 @@ export async function readDocx(buffer, opts = {}) {
     )
   function blockOf(node) {
     if (word(node, 'p') && WM) return wordParagraph(node)
+    const rule = readDivider?.(node)
+    if (rule) {
+      const sp = child(child(node, 'pPr'), 'sectPr'),
+        nb = sp && sectionAfter(sp, node)
+      return nb ? [rule, nb] : [rule]
+    }
     if (word(node, 'p') && RR) {
       // כותרת של תוכן עניינים / מפתח, ופסקה שכולה שדה TOC / INDEX
       const sname = sid => attr(child(styleMap.get(sid), 'name'), 'val') || sid

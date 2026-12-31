@@ -1,0 +1,148 @@
+/* מפרידים מצוירים (ornaments/dividerdom.js) וחלון הבחירה שלהם (ui/dividerdlg.js) */
+.ky-doc .dvo {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+body .dlg.dv-dlg {
+  width: min(820px, 96vw);
+}
+.dv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: min(620px, 74vh);
+}
+.dv-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 14px;
+}
+.dv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dv-field:first-child {
+  flex: 1 1 230px;
+}
+.dv-field > :is(select, input[type='text']) {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+}
+.dv-field > input[type='text'] {
+  width: 100%;
+}
+.dv-field > .dcp-colors {
+  min-height: 30px;
+}
+.dv-top > [hidden] {
+  display: none !important;
+}
+.dv-dlg .dv-prev {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 84px;
+  max-height: 210px;
+  overflow: hidden;
+  padding: 4px 90px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.dvg {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+}
+.dvg-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dvg-filter {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dvg-filter[aria-pressed='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.dvg-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+.dvg-group > h3 {
+  margin: 4px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dvg-group {
+  margin-bottom: 14px;
+}
+.dvg-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.dvg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  cursor: pointer;
+}
+.dvg-card:hover {
+  border-color: var(--acc);
+}
+.dvg-card[aria-checked='true'] {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.dvg-card:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+/* המפריד עצמו, מוקטן */
+.dvg-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 116px;
+  overflow: hidden;
+  zoom: 0.5;
+  font-size: 22px;
+  pointer-events: none;
+}
+.dvg-name {
+  overflow: hidden;
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
