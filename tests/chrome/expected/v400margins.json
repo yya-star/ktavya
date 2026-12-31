@@ -1,0 +1,14 @@
+{
+ "old": null,
+ "now": null,
+ "plain": null,
+ "foreign": null,
+ "own": {
+  "inner": null,
+  "outer": 30
+ },
+ "ownOld": {
+  "inner": null,
+  "outer": 30
+ }
+}

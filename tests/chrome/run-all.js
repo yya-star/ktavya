@@ -441,6 +441,7 @@ const SUITE = [
   S('v394smallui', null, {}, { defaults: true }),
   S('v394inline', null, {}, { defaults: true }),
   S('v393find'),
+  S('v400margins'),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
