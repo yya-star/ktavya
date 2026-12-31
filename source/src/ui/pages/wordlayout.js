@@ -13,6 +13,7 @@ import { MM, el } from '../../util.js'
 import { LayoutCopy, missing } from '../../word/wordlayout/copy.js'
 import { wordFacts } from '../../word/wordlayout/notestyles.js'
 import { placeInSource } from '../../word/wordlayout/place.js'
+import { parseRecord, templateIn } from '../../word/wordlayout/record.js'
 import { menu } from '../dom.js'
 import { drawNear, mountPages, nearScreen } from './linepages.js'
 
@@ -84,9 +85,9 @@ class WordLayoutView {
       this.sizes.observe(this.pane)
     }
     if (!chosen.has(tab)) {
-      const { styles } = await wordFacts(tab.wordPkg)
+      const { styles, record } = await wordFacts(tab.wordPkg)
       if (this.tab !== tab) return
-      chosen.set(tab, styles.size ? 'mb' : 'regular')
+      chosen.set(tab, templateIn(parseRecord(record)) || (styles.size ? 'mb' : 'regular'))
     }
     this.select.value = chosen.get(tab) || 'regular'
     await this.run()
@@ -137,7 +138,11 @@ class WordLayoutView {
       this.show(r, output)
       this.took = performance.now() - start
       const { pageSizes, heads } = await wordFacts(tab.wordPkg)
-      this.lacks = [...lackLines(missing(doc), pageSizes, heads), ...new Set(r.issues.map(i => i.msg))]
+      this.lacks = [
+        ...lackLines(missing(doc), pageSizes, heads),
+        ...copy.left.map(name => 'הגדרה שבקובץ ולא הוחלה: ' + name),
+        ...new Set(r.issues.map(i => i.msg))
+      ]
       this.gaps.hidden = !this.lacks.length
       this.gaps.textContent = 'לא מוצג במלואו: ' + this.lacks.length
       this.info.textContent = r.pages.length + ' עמ׳'

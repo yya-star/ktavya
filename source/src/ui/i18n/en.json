@@ -1510,6 +1510,7 @@
   "שורות של טבלה מורכבת שמהן מוצג הטקסט בלבד: {n}": "Complex table rows shown as text only: {n}",
   "במסמך יש דפים בגדלים שונים, וכאן כולם בגודל של הראשון": "The document has pages of different sizes; here they all use the first size",
   "הכותרת העליונה והתחתונה של Word לא מוצגות": "Word headers and footers are not shown",
+  "הגדרה שבקובץ ולא הוחלה: {n}": "Setting in the file that was not applied: {n}",
   "מסמך Word פתוח": "Open Word document",
   "עימוד של מסמכי Word (ניסיוני)": "Page layout for Word documents (experimental)",
   "תצוגת עימוד תורני של מסמך Word, בלי לשנות את הקובץ. עדיין בבנייה": "Torah page layout view of a Word document, without changing the file. Still being built",
