@@ -1,21 +1,13 @@
 // חלון "גבולות עמוד": סוג המסגרת, הקו או העיטור, המרחק והעמודים שבהם היא מופיעה
 import { applyDecor } from '../../commands/pagedecor.js'
 import { docState } from '../../ctx/doc.js'
-import {
-  BORDER,
-  BORDER_ORNAMENTS,
-  BORDER_STYLES,
-  MAX_DIST,
-  borderWidths,
-  cleanDecor,
-  decorOf,
-  isOrnament
-} from '../../doc/pagedecor.js'
+import { BORDER, MAX_DIST, borderWidths, cleanDecor, decorOf, isOrnament } from '../../doc/pagedecor.js'
 import { LINE_WIDTHS } from '../../doc/paraborders.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { textColors } from '../textcolors.js'
 import { stop } from './actionForm.js'
+import { borderGallery, usualWidth } from './bordergallery.js'
 import { chk, num, row, sel } from './controls.js'
 import { colorField, decorPreview, withPreview } from './decorpreview.js'
 
@@ -45,10 +37,10 @@ export function pageBorderDialog() {
   }
 
   const widths = el('div')
-  const drawWidths = () => {
+  const drawWidths = (usual = 15) => {
     const list = isOrnament(draft.style) ? ORNAMENT_WIDTHS : LINE_WIDTHS,
       [min, max] = borderWidths(draft.style)
-    if (draft.width < min || draft.width > max) draft.width = isOrnament(draft.style) ? 15 : BORDER.width
+    if (draft.width < min || draft.width > max) draft.width = isOrnament(draft.style) ? usual : BORDER.width
     // עובי שהגיע מקובץ ואינו ברשימה
     const all = list.includes(draft.width) ? list : [...list, draft.width].sort((a, b) => a - b)
     widths.replaceChildren(
@@ -60,20 +52,12 @@ export function pageBorderDialog() {
     )
     widths.firstElementChild.setAttribute('aria-label', 'עובי')
   }
-  const styles = el(
-    'select',
-    {
-      onchange: () => {
-        draft.style = styles.value
-        if (isOrnament(draft.style)) pickKind('box')
-        drawWidths()
-        sync()
-      }
-    },
-    el('optgroup', { label: 'קווים' }, ...BORDER_STYLES.map(([k, n]) => el('option', { value: k }, n))),
-    el('optgroup', { label: 'מסגרות מעוטרות' }, ...BORDER_ORNAMENTS.map(([k, n]) => el('option', { value: k }, n)))
-  )
-  styles.value = draft.style
+  const styles = borderGallery(draft.style, style => {
+    draft.style = style
+    if (isOrnament(style) || kind === 'none') pickKind('box')
+    drawWidths(usualWidth(style))
+    sync()
+  })
 
   const kinds = new Map(
     [
@@ -136,16 +120,16 @@ export function pageBorderDialog() {
   }
   dialog({
     title: 'גבולות עמוד',
-    size: 'office-tools decor-dlg',
+    size: 'office-tools decor-dlg border-dlg',
     body: withPreview(
       el(
         'div',
         {},
         el('div', { class: 'dcp-kinds-row', role: 'group', 'aria-label': 'סוג המסגרת' }, ...kinds.values()),
+        styles,
         el(
           'div',
           { class: 'frm' },
-          ...row('סגנון', styles),
           ...row('עובי', widths),
           ...row(
             'צבע',

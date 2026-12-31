@@ -175,11 +175,19 @@ dlg().querySelector('input[value=none]').click()
 await ok()
 o.markGone = !D.decorOf(docState.meta).mark && !document.querySelector('.pgd-text') && !dlg()
 
+// הסגנון נבחר בגלריה: פותחים קבוצה אחרי קבוצה עד שהוא נמצא
+const pickStyle = style => {
+  for (const tab of dlg().querySelectorAll('.bgl-tab')) {
+    tab.click()
+    const tile = dlg().querySelector(`.bgl-tile[data-style=${style}]`)
+    if (tile) return tile.click()
+  }
+}
 runCommand('page_borders')
 await w(400)
 dlg().querySelector('[data-kind=custom]').click()
 for (const side of ['r', 'l']) dlg().querySelector(`[data-side=${side}] input`).click()
-choose(fieldOf('סגנון'), 'thickthin')
+pickStyle('thickthin')
 choose(fieldOf('עובי').matches('select') ? fieldOf('עובי') : fieldOf('עובי').querySelector('select'), '3')
 choose(fieldOf('חל על'), 'notFirst')
 choose(fieldOf('המרחק נמדד'), 'text')
@@ -188,7 +196,7 @@ o.borderDialog = D.decorOf(docState.meta).border
 o.borderPages = sheets().map(s => s.querySelectorAll('.pgd-border path').length)
 runCommand('page_borders')
 await w(400)
-choose(fieldOf('סגנון'), 'vine')
+pickStyle('vine')
 o.ornament = [...dlg().querySelectorAll('.dcp-kind')].map(b => b.dataset.kind + (b.disabled ? '-' : '+')).join(' ')
 await ok()
 o.ornate = [D.decorOf(docState.meta).border.sides, D.decorOf(docState.meta).border.width]

@@ -77,8 +77,10 @@
   "title.js",
   "compose.js",
   "format.js",
+  "motifs.js",
   "path.js",
   "registry.js",
+  "strokes.js",
   "svg.js",
   "titleart.js"
  ],

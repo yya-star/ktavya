@@ -1,5 +1,7 @@
 // @ts-check
 // שערים: ציור שלם שהטקסט עומד בתוכו (open)
+import { RICH_GATES } from './gates/rich.js'
+import { STONE_GATES } from './gates/stone.js'
 
 /** @type {import('../format.js').Piece[]} */
 export const GATES = [
@@ -73,5 +75,7 @@ export const GATES = [
         once: true
       }
     ]
-  }
+  },
+  ...STONE_GATES,
+  ...RICH_GATES
 ]

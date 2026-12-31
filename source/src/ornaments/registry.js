@@ -32,6 +32,5 @@ export const ornament = id => byId.get(id || '') || null
 /** העיטורים שמוצעים לבחירה, לפי סוג @param {...import('./format.js').Kind} kinds */
 export const ornamentsOf = (...kinds) => ORNAMENTS.filter(o => !o.hidden && kinds.includes(o.kind))
 
-/** המסגרות שמוצעות בגבולות העמוד @returns {import('./format.js').Frame[]} */
-export const borderFrames = () =>
-  ORNAMENTS.flatMap(o => (o.kind === 'frame' && o.border ? [/** @type {import('./format.js').Frame} */ (o)] : []))
+/** המסגרות והפינות שמוצעות בגבולות העמוד */
+export const borderFrames = () => ORNAMENTS.filter(o => o.border && !o.hidden)

@@ -1,5 +1,8 @@
 // @ts-check
-// פינות: ציור אחד שחוזר, משוקף, בארבע הפינות. הציור הוא של הפינה השמאלית העליונה
+// פינות: ציור אחד שחוזר, משוקף, בארבע הפינות. הציור הוא של הפינה השמאלית העליונה.
+// border – מוצעות גם בגבולות העמוד
+import { BOTANIC_CORNERS } from './corners/botanic.js'
+import { GEOMETRIC_CORNERS } from './corners/geometric.js'
 
 /** @type {import('../format.js').Piece[]} */
 export const CORNERS = [
@@ -8,6 +11,7 @@ export const CORNERS = [
     name: 'פינת סלסול',
     group: 'botanic',
     kind: 'corner',
+    border: true,
     box: [40, 40],
     size: 26,
     paths: [
@@ -19,7 +23,7 @@ export const CORNERS = [
       },
       { d: 'M12 12C7 11 3 7 2.4 2.4C7 3 11 7 12 12Z', fill: true },
       {
-        d: 'M6.6 21.6C12 22 16 19 17 14C11.4 13.6 7.6 16.4 6.6 21.6ZM21.6 6.6C22 12 19 16 14 17C13.6 11.4 16.4 7.6 21.6 6.6Z',
+        d: 'M6.6 21.6C11.6 21.8 14.6 19.4 15 15C10.4 14.6 7.4 16.8 6.6 21.6ZM21.6 6.6C21.8 11.6 19.4 14.6 15 15C14.6 10.4 16.8 7.4 21.6 6.6Z',
         fill: true,
         tone: 'light'
       }
@@ -30,6 +34,7 @@ export const CORNERS = [
     name: 'פינה מדורגת',
     group: 'geometric',
     kind: 'corner',
+    border: true,
     box: [40, 40],
     size: 22,
     paths: [
@@ -37,5 +42,7 @@ export const CORNERS = [
       { d: 'M6 38V24H14V14H24V6H38', w: 0.7 },
       { d: 'M6 6H11V11H6Z', fill: true }
     ]
-  }
+  },
+  ...BOTANIC_CORNERS,
+  ...GEOMETRIC_CORNERS
 ]

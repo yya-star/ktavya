@@ -1,5 +1,9 @@
 // @ts-check
-// מסגרות לדפי שער
+// מסגרות לדפי שער ולגבולות העמוד. לכל משפחה קובץ בתיקייה frames
+import { BOTANIC_FRAMES } from './frames/botanic.js'
+import { BUILD_FRAMES } from './frames/build.js'
+import { GEOMETRIC_FRAMES } from './frames/geometric.js'
+import { LINE_FRAMES } from './frames/lines.js'
 
 /** @type {import('../format.js').Frame[]} */
 export const FRAMES = [
@@ -8,6 +12,7 @@ export const FRAMES = [
     name: 'זר עלים',
     group: 'botanic',
     kind: 'frame',
+    border: true,
     band: 12,
     size: 9,
     corner: {
@@ -39,6 +44,7 @@ export const FRAMES = [
     name: 'קווים וכתר',
     group: 'vessels',
     kind: 'frame',
+    border: true,
     band: 8,
     size: 6,
     inner: 13,
@@ -72,5 +78,9 @@ export const FRAMES = [
       { at: 4, w: 1.4 },
       { at: 7, w: 0.5 }
     ]
-  }
+  },
+  ...LINE_FRAMES,
+  ...BOTANIC_FRAMES,
+  ...GEOMETRIC_FRAMES,
+  ...BUILD_FRAMES
 ]

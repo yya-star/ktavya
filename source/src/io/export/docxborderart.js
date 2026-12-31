@@ -3,9 +3,7 @@
 // וחוזר בכל עמוד שהכותרת שלו מופיעה בו
 import { hfEdges } from '../../doc/hfedges.js'
 import { decorOf, isOrnament } from '../../doc/pagedecor.js'
-import { borderRect } from '../../layout/decor/border.js'
-import { ornamentShapes } from '../../ornaments/compose.js'
-import { ornament } from '../../ornaments/registry.js'
+import { borderRect, ornateShapes } from '../../layout/decor/border.js'
 import { MM } from '../../util.js'
 import { intoHeaders } from './docxdecor.js'
 import { artBehind } from './docxshapes.js'
@@ -21,9 +19,8 @@ export const ornateBorder = meta => {
  * @param {{ opening?: boolean, bare?: boolean }} set opening – המקטע הפותח; bare – דף שער, בלי כותרות
  * @param {number} index */
 export function withBorderArt(built, meta, { opening = false, bare = false }, index) {
-  const b = ornateBorder(meta),
-    frame = ornament(b?.style)
-  if (!b || !frame) return built
+  const b = ornateBorder(meta)
+  if (!b) return built
   // מסגרת רק בעמוד הראשון של החיבור, או בכולם חוץ ממנו: הראשון מקבל כותרת משלו עם אותו תוכן
   const apart = opening && b.on !== 'all',
     base = apart && !built.firstDiff ? withFirst(built) : built,
@@ -41,7 +38,7 @@ export function withBorderArt(built, meta, { opening = false, bare = false }, in
     },
     px = /** @type {any} */ (Object.fromEntries(Object.entries(box).map(([k, v]) => [k, v * MM]))),
     [x, y, w, h] = (({ x, y, w, h }) => [x, y, w, h])(borderRect(b, px)).map(v => v / MM),
-    shapes = ornamentShapes(frame, { x: 0, y: 0, w, h }, b.width * (25.4 / 72)),
+    shapes = ornateShapes(b.style, { x: 0, y: 0, w, h }, b.width * (25.4 / 72)),
     // מהטקסט: ביחס לשוליים, שמתחלפים בעמודים זוגיים
     byText = b.from === 'text' && !bare
   if (!(w > 5 && h > 5)) return base
