@@ -1,0 +1,108 @@
+{
+ "rows": [
+  "ענף",
+  "סגנון זר ב",
+  "ציון זר ג",
+  "הערות שוליים"
+ ],
+ "noChoice": {
+  "parts": [],
+  "dirty": false,
+  "note": "תצוגת עימוד. קובץ ה־Word לא משתנה"
+ },
+ "swap": {
+  "before": {
+   "w1": "inner 1 9.5 false",
+   "w2": "outer 1 9.5 false",
+   "w3": "bottom 3 8.5 false",
+   "wf": "bottom 2 9 false",
+   "we": "end 1 10.5 true"
+  },
+  "after": {
+   "w1": "bottom 1 9.5 false",
+   "w2": "outer 1 9.5 false",
+   "w3": "inner 3 8.5 false",
+   "wf": "bottom 2 9 false",
+   "we": "end 1 10.5 true"
+  },
+  "dirty": true,
+  "note": "תצוגת עימוד. בשמירה נרשמות בקובץ ה־Word הבחירות של \"מקום ומראה\" בלבד"
+ },
+ "focus": "w3.place",
+ "record": {
+  "v": 4,
+  "template": "gemara",
+  "systems": {
+   "gemara|ציון זר ג": {
+    "place": "inner",
+    "show": true
+   },
+   "gemara|רושם – ענף": {
+    "place": "bottom"
+   }
+  }
+ },
+ "parts": [
+  "[Content_Types].xml",
+  "customXml/_rels/item1.xml.rels",
+  "customXml/item1.xml",
+  "customXml/itemProps1.xml",
+  "word/_rels/document.xml.rels"
+ ],
+ "docSame": true,
+ "undo": {
+  "same": true,
+  "parts": []
+ },
+ "redo": "inner 3 8.5 false",
+ "chosen": [
+  {
+   "w1": "bottom 1 12 false",
+   "w2": "hidden 1 9.5 true",
+   "w3": "inner 3 8.5 false",
+   "wf": "bottom 3 9 false",
+   "we": "end 1 10.5 true"
+  },
+  "paren-heb,star,bracket-heb,alpha,num"
+ ],
+ "draft": true,
+ "reopened": {
+  "template": "gemara",
+  "same": true,
+  "text": true,
+  "parts": []
+ },
+ "again": [
+  "customXml/item1.xml"
+ ],
+ "foreign": {
+  "v": 9,
+  "template": "sa",
+  "later": {
+   "a": [
+    1,
+    2
+   ]
+  },
+  "systems": {
+   "sa|אחר": {
+    "x": 1
+   },
+   "sa|סגנון זר ב": {
+    "zz": 5,
+    "cols": 2
+   }
+  }
+ },
+ "broken": {
+  "kept": "לא JSON",
+  "value": "2"
+ },
+ "start": {
+  "w1": "bottom 2 10.5 true",
+  "w2": "bottom 2 10 true",
+  "w3": "bottom 1 9 true",
+  "wf": "bottom 1 9 false",
+  "we": "end 1 10.5 true"
+ }
+}
