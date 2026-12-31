@@ -8,6 +8,7 @@ import { matchesLook, lookRuns } from './findlook.js'
 const NIK = /[֑-ׇֽֿׁׂׅׄ]/
 const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 const CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
+const SPACES = /[ \t\u00a0]/
 const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
 
 function normalize(str, o) {
@@ -17,6 +18,7 @@ function normalize(str, o) {
     let c = str[i]
     if (o.nikud && NIK.test(c)) continue
     if (o.punct && PUNCT.test(c)) continue
+    if (o.space && SPACES.test(c)) continue
     if (o.controls === false && CONTROLS.test(c)) continue
     if (!o.cs) c = c.toLowerCase()
     if (o.finals) c = FINALS[c] || c
@@ -95,6 +97,8 @@ function paragraphPattern(re, first, last) {
   return pattern === src ? re : new RegExp(pattern, re.flags)
 }
 
+const literalNumbers = q => q.replace(/\^\^|\^(?=\d)/g, '^^')
+
 export function search(doc, q, o, meta = docState.meta) {
   // חיפוש לפי עיצוב (findformat.js): בלי טקסט – קטעי הטקסט שבעיצוב; עם טקסט – רק תוצאות שכולן בעיצוב
   const fmt = fmtActive(o.fmt) ? o.fmt : null
@@ -104,7 +108,12 @@ export function search(doc, q, o, meta = docState.meta) {
       ? hits
       : hits.filter(h => (o.full ? matchesLook(doc, h, fmt, meta) : matchesFormat(doc, h.from, h.to, fmt, meta)))
   if (!q) return withSections(doc, (o.full ? lookRuns : formatRuns)(doc, fmt, meta, o.notes))
-  if (needsWords(q, o)) return withSections(doc, inFormat(wordSearch(doc, q, o, normalize, NIK)))
+  if (needsWords(q, o)) {
+    let hits = wordSearch(doc, q, o, normalize, NIK)
+    // ‎^2‏ הוא קוד, אבל גם חזקה: כשהקוד לא נמצא מחפשים את מה שכתוב
+    if (!hits.length && !o.wild && /\^\d/.test(q)) hits = wordSearch(doc, literalNumbers(q), o, normalize, NIK)
+    return withSections(doc, inFormat(hits))
+  }
   // סימנים מיוחדים (^p וכו') – חיפוש על טקסט רציף של פסקאות סמוכות (findspecial.js)
   const special = !o.regex && hasFindSpecial(q)
   const hits = special ? specialSearch(doc, q, o, normalize, NIK) : []
@@ -164,7 +173,10 @@ export function search(doc, q, o, meta = docState.meta) {
         to,
         nid: s.nid,
         ...(groups && {
-          groups: groups.map(g => (g && g[1] > g[0] ? [s.posMap[g[0]], s.posMap[g[1] - 1] + 1] : null))
+          // קבוצה שנגמרת בסוף ההתאמה כוללת גם את הניקוד שצורף אליה, אחרת ההחלפה מוחקת אותו
+          groups: groups.map(g =>
+            g && g[1] > g[0] ? [s.posMap[g[0]], g[1] === b ? to : s.posMap[g[1] - 1] + 1] : null
+          )
         }),
         pre: s.text.slice(ctxA, fromI).replace(/￼/g, ''),
         match: s.text.slice(fromI, endI),

@@ -44,15 +44,10 @@ jobs:
           $wlOut = & "$src\word-layout\build.ps1" -out $wl
           $wlDll, $wlVer = $wlOut[-2], $wlOut[-1]
           Set-Location "$src\installer"
-          & 'C:\Program Files (x86)\NSIS\makensis.exe' "-DVERSION=$v" "-DVIVER=$vi" "-DAPPEXE=$out\Roshem-$v.exe" "-DOUTFILE=$out\Roshem-Setup-$v.exe" "-DWORDDLL=$wlDll" "-DWORDVER=$wlVer" ktavya.nsi
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' "-DVERSION=$v" "-DVIVER=$vi" "-DAPPEXE=$out\Roshem-$v.exe" "-DOUTFILE=$out\Roshem-Setup-$v.exe" "-DWORDDLL=$wlDll" "-DWORDENGINE=$wl\engine" "-DWORDVER=$wlVer" ktavya.nsi
           if ($LASTEXITCODE) { throw "makensis failed: $LASTEXITCODE" }
           Remove-Item "$out\Roshem-$v.exe"
           Get-ChildItem $out | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: roshem-setup
-          path: ${{ runner.temp }}/out/*.exe
-          compression-level: 0
       - name: Draft release with the setup file
         env:
           GH_TOKEN: ${{ github.token }}

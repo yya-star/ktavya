@@ -1552,12 +1552,14 @@ body.theme-dark .dlg textarea {
 .findbar.full:not(.docked) > * {
   flex-shrink: 0;
 }
-.findbar.full:not(.docked) .fgroups {
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-}
-.findbar.full:not(.docked) .fgroups > fieldset:first-child {
-  grid-template-columns: repeat(2, minmax(0, auto));
-  gap: 4px 10px;
+@media (min-width: 481px) {
+  .findbar.full:not(.docked) .fgroups {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+  .findbar.full:not(.docked) .fgroups > fieldset:first-child {
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 4px 10px;
+  }
 }
 .findbar .flooks > summary {
   cursor: pointer;

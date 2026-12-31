@@ -13,7 +13,7 @@ import { emptyFormat, fmtActive, applyFormat, formatChoices } from './findformat
 
 import { search } from './findMatches.js'
 import { userPrefs } from '../../ctx/prefs.js'
-import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES } from './findcodes.js'
+import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES, PatternError } from './findcodes.js'
 import { patternProblem } from './findwords.js'
 import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
 import { emptyLook, applyLook } from './findlook.js'
@@ -85,6 +85,7 @@ export class FindBar {
     }, 150)
     this.setup(pane)
     events.on('doc', this.refresh)
+    events.on('tab', () => this.dropSelectionScope())
     events.on('tab', this.refresh)
     for (const name of ['view-changed', 'ribbon']) events.on(name, () => this.follow())
   }
@@ -126,7 +127,7 @@ export class FindBar {
     const r = (this.r = el('input', { type: 'text', dir: 'auto', placeholder: 'החלפה ב…' }))
     this.count = el('span', { class: 'fcount', role: 'status' })
     this.res = el('div', { class: 'fres' })
-    const scopeSel = el(
+    const scopeSel = (this.scopeSel = el(
       'select',
       {
         class: 'rsel',
@@ -142,7 +143,7 @@ export class FindBar {
       o.full && el('option', { value: 'notes' }, 'רק בביאורים'),
       el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'),
       el('option', { value: 'all' }, 'גם בטיוטות השמורות במחשב')
-    )
+    ))
     this.checks = {}
     const opt = (k, label, title) => {
       const input = el('input', {
@@ -356,10 +357,28 @@ export class FindBar {
 
   keepSelection() {
     const { from, to, empty } = docState.view.state.selection
-    docState.view.dispatch(
-      docState.view.state.tr.setMeta(findKey, { hits: [], cur: -1, range: empty ? null : [from, to] })
-    )
-    if (empty) services.toast('סמנו קודם קטע בחיבור, ואז בחרו "בקטע המסומן"')
+    if (empty) {
+      this.dropSelectionScope()
+      services.toast('סמנו קודם קטע בחיבור, ואז בחרו "בקטע המסומן"')
+      return
+    }
+    docState.view.dispatch(docState.view.state.tr.setMeta(findKey, { hits: [], cur: -1, range: [from, to] }))
+  }
+
+  // הקטע שייך לבחירה שנעשתה בחלון הזה: אחרי סגירה או מעבר לחיבור אחר היקף החיפוש חוזר לחיבור כולו
+  dropSelectionScope() {
+    if (this.scope !== 'sel') return
+    this.scope = this.scopeSel.value = 'doc'
+  }
+
+  // סימון של קטע אחר בחיבור מחליף את הקטע שבו מחפשים. סימון בתוך הקטע הוא בדרך כלל תוצאה שהחיפוש עצמו סימן
+  followSelection() {
+    if (this.scope !== 'sel') return false
+    const sel = docState.view.state.selection
+    const r = findKey.getState(docState.view.state)?.range
+    if (!(sel instanceof TextSelection) || sel.empty || (r && sel.from >= r[0] && sel.to <= r[1])) return false
+    this.keepSelection()
+    return true
   }
 
   inMany() {
@@ -369,11 +388,23 @@ export class FindBar {
   // החיפוש בחיבור הנוכחי, לפי ההיקף שנבחר
   findHere(doc = docState.view.state.doc) {
     const o = this.scope === 'notes' ? { ...this.o, notes: true } : this.o
-    const hits = search(doc, this.q.value, o)
+    const hits = this.trySearch(doc, this.q.value, o)
     if (this.scope === 'notes') return hits.filter(h => h.nid)
     if (this.scope !== 'sel') return hits
     const r = findKey.getState(docState.view.state)?.range
     return r ? hits.filter(h => h.from >= r[0] && h.to <= r[1]) : []
+  }
+
+  // תבנית שהחיפוש שלה ארוך מדי נעצרת עם הסבר, ולא עוצרת את החלון
+  trySearch(doc, q, o, meta) {
+    this.stopped = ''
+    try {
+      return search(doc, q, o, meta)
+    } catch (e) {
+      if (!(e instanceof PatternError)) throw e
+      this.stopped = e.message
+      return []
+    }
   }
 
   showReplacement(show) {
@@ -390,7 +421,8 @@ export class FindBar {
   }
 
   ensureCurrent() {
-    if (this.searchedDoc !== docState.view.state.doc || this.searchedQuery !== this.q.value) this.doSearch()
+    if (this.followSelection() || this.searchedDoc !== docState.view.state.doc || this.searchedQuery !== this.q.value)
+      this.doSearch()
   }
 
   // מסמן את התוצאות בעורך הראשי
@@ -408,9 +440,11 @@ export class FindBar {
       q = this.q.value,
       o = this.o
     const groups = []
+    let stopped = ''
     for (const t of docState.tabs) {
       const doc = t === docState.tab ? docState.view.state.doc : t.state.doc
-      const found = search(doc, q, o, t.meta)
+      const found = this.trySearch(doc, q, o, t.meta)
+      stopped ||= this.stopped
       if (found.length) groups.push({ docId: t.docId, title: t.meta.title, hits: found, open: true })
     }
     if (this.scope === 'all') {
@@ -425,7 +459,8 @@ export class FindBar {
         if (docState.tabs.some(t => t.docId === d.docId)) continue
         try {
           const p = parseFile(d.json)
-          const found = search(p.doc, q, o, p.meta)
+          const found = this.trySearch(p.doc, q, o, p.meta)
+          stopped ||= this.stopped
           if (found.length) groups.push({ docId: d.docId, title: p.meta.title || d.title, hits: found, open: false })
         } catch (e) {}
       }
@@ -433,7 +468,7 @@ export class FindBar {
     if (token !== this.multiToken) return
     this.multi = groups
     const total = groups.reduce((n, g) => n + g.hits.length, 0)
-    this.count.textContent = total ? `${total} תוצאות ב־${groups.length} חיבורים` : q ? 'לא נמצא' : ''
+    this.count.textContent = stopped || (total ? `${total} תוצאות ב־${groups.length} חיבורים` : q ? 'לא נמצא' : '')
     this.mark([], -1)
     this.res.innerHTML = ''
     for (const g of groups) {
@@ -505,24 +540,32 @@ export class FindBar {
     if (this.problem) this.invalidPattern = true
     q.setAttribute('aria-invalid', String(this.invalidPattern))
     const hits = (this.hits = this.invalidPattern ? [] : this.findHere(this.searchedDoc))
-    this.cur = hits.length
-      ? Math.max(
-          0,
-          hits.findIndex(h => h.from >= docState.view.state.selection.from)
-        )
-      : -1
+    this.cur = this.nearest(docState.view.state.selection)
+    this.visited = false
     this.paint()
+  }
+
+  // התוצאה שממנה מתחילים, לפי הכיוון. בחיפוש בכיוון אחד, 1- כשאין תוצאה בצד הזה של הסמן
+  nearest({ from, to }) {
+    const { hits } = this
+    if (this.dir === 'up') return hits.findLastIndex(h => h.to <= to)
+    const i = hits.findIndex(h => h.from >= from)
+    return this.dir === 'down' || !hits.length ? i : Math.max(0, i)
   }
 
   paint() {
     const { hits, cur } = this
     this.count.textContent = this.invalidPattern
       ? this.problem || 'ביטוי רגולרי לא תקין'
-      : hits.length
-        ? `${cur + 1} מתוך ${hits.length}`
-        : this.q.value
-          ? 'לא נמצא'
-          : ''
+      : this.stopped
+        ? this.stopped
+        : hits.length
+          ? cur < 0
+            ? `${hits.length} תוצאות`
+            : `${cur + 1} מתוך ${hits.length}`
+          : this.q.value
+            ? 'לא נמצא'
+            : ''
     this.mark(hits, cur)
     this.res.innerHTML = ''
     const start = Math.max(0, cur - 100)
@@ -545,6 +588,7 @@ export class FindBar {
   reveal() {
     const h = this.hits[this.cur]
     if (!h) return
+    this.visited = true
     const v = docState.view
     if (docState.activeInner) closeNote(docState.activeInner)
     if (h.nid) {
@@ -598,14 +642,20 @@ export class FindBar {
     this.ensureCurrent()
     if (!this.hits.length) this.doSearch()
     if (!this.hits.length) return
-    const next = this.cur + (this.dir === 'up' ? -d : d)
-    if (this.dir !== 'all' && (next < 0 || next >= this.hits.length)) {
-      services.toast(next < 0 ? 'הגעתם לתחילת החיבור' : 'הגעתם לסוף החיבור')
-      return
+    let next = this.cur + (this.dir === 'up' ? -d : d)
+    if (this.dir !== 'all') {
+      if (this.cur < 0) return this.atEnd()
+      // התוצאה הראשונה בכיוון שנבחר עוד לא הוצגה
+      if (!this.visited && d > 0) next = this.cur
+      if (next < 0 || next >= this.hits.length) return this.atEnd(next < 0)
     }
     this.cur = (next + this.hits.length) % this.hits.length
     this.paint()
     this.reveal()
+  }
+
+  atEnd(start = this.dir === 'up') {
+    services.toast(start ? 'הגעתם לתחילת החיבור' : 'הגעתם לסוף החיבור')
   }
 
   // ---------- החלפה ----------
@@ -622,12 +672,15 @@ export class FindBar {
       rv = this.r.value
     if (this.findOnly([h])) return
     if (docState.activeInner) closeNote(docState.activeInner)
-    v.dispatch(this.replaced(v.state.tr, h, rv))
+    const tr = this.replaced(v.state.tr, h, rv)
+    const from = this.dir === 'up' ? h.from : tr.mapping.map(h.to)
+    v.dispatch(tr)
     const keep = this.cur
     this.doSearch()
-    this.cur = Math.min(keep, this.hits.length - 1)
+    this.cur = this.dir === 'all' ? Math.min(keep, this.hits.length - 1) : this.nearest({ from, to: from })
     this.paint()
     if (this.cur >= 0) this.reveal()
+    else if (this.hits.length) this.atEnd()
   }
 
   // הערת מגיה היא סימון על הטקסט: אפשר למצוא אותה ולעצב את הטקסט שלה, אבל לא להחליף אותה
@@ -847,7 +900,7 @@ export class FindBar {
     if (withReplace || !wasOpen) this.showReplacement(!!withReplace)
     const sel = docState.view.state.selection,
       q = this.q
-    const picked = !sel.empty && sel.to - sel.from < 60
+    const picked = !sel.empty && sel.to - sel.from < 60 && this.scope !== 'sel'
     if (picked) q.value = docState.view.state.doc.textBetween(sel.from, sel.to)
     if (withReplace && wasOpen && q.value && !picked) {
       this.r.focus()
@@ -856,6 +909,7 @@ export class FindBar {
       q.focus()
       q.select()
     }
+    this.followSelection()
     this.doSearch()
   }
 
@@ -917,6 +971,7 @@ export class FindBar {
 
   end() {
     this.multiToken++
+    this.dropSelectionScope()
     this.box.classList.remove('open')
     this.hits = []
     this.cur = -1

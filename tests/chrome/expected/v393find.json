@@ -1,0 +1,93 @@
+{
+ "emoji": [
+  0,
+  0,
+  1
+ ],
+ "emojiText": [
+  "b😀c"
+ ],
+ "fast": [
+  [
+   0,
+   true
+  ],
+  [
+   0,
+   true
+  ],
+  [
+   0,
+   true
+  ]
+ ],
+ "power": [
+  [
+   "x^2"
+  ],
+  [
+   "10^5"
+  ]
+ ],
+ "nikudCode": [
+  1,
+  2
+ ],
+ "spaces": [
+  [
+   "שלום   עולם",
+   "שלוםעולם"
+  ],
+  [
+   "אב"
+  ]
+ ],
+ "pointed": true,
+ "link": [
+  "אחד חדש שלישי+link"
+ ],
+ "comment": [
+  "לפני ",
+  "חדש+comment",
+  " אחרי"
+ ],
+ "partLink": [
+  "א+link",
+  "-ני"
+ ],
+ "emptyLines": [
+  "heading:אב",
+  "paragraph/body:גד",
+  "paragraph/quote:הו"
+ ],
+ "breakThenText": [
+  [
+   "paragraph:א",
+   "paragraph/quote:בגד"
+  ],
+  [
+   "paragraph:א",
+   "page_break:",
+   "paragraph/quote:Xגד"
+  ]
+ ],
+ "clipInNote": [
+  1,
+  3,
+  "אבש1ש2גד"
+ ],
+ "up": [
+  3,
+  2
+ ],
+ "replacedUp": "דג א|X ב|X ג|דג ד",
+ "stopsAtStart": "X א|X ב|X ג|דג ד",
+ "undone": "דג א|דג ב|דג ג|דג ד",
+ "nothingAfter": [
+  "דג א|דג ב|דג ג|דג ד",
+  "4 תוצאות"
+ ],
+ "firstPart": "1 מתוך 1",
+ "secondPart": "דג א|דג ב|X ג|X ד",
+ "scopeAfterClose": "doc"
+}

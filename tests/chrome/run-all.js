@@ -355,6 +355,7 @@ const SUITE = [
   S('v392r'),
   S('v392l'),
   S('v392u'),
+  S('v393find'),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
