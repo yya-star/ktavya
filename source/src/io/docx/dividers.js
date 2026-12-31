@@ -6,10 +6,9 @@ import { cleanDivider, dividerArt } from '../../ornaments/dividerart.js'
 import { newId } from '../../util.js'
 import { DIVIDER_ART, DIVIDER_MARK } from '../export/docxdivider.js'
 import { ART_NAME } from '../export/docxart.js'
-import { attr, word } from './parts.js'
+import { all, bookmarkNames, word } from './parts.js'
 import { paragraphChange } from './track.js'
 
-const all = (node, name) => [...node.getElementsByTagNameNS('*', name)]
 const FOREIGN = ['footnoteReference', 'endnoteReference', 'object', 'txbxContent', 'fldChar', 'fldSimple']
 
 /** נקרא לפני titleReader, שמוחק מהגוף את הציורים של רושם @param {Element} main @param {any[]} [saved] ktMeta.dividers */
@@ -21,9 +20,7 @@ export function dividerReader(main, saved) {
       if (!word(p, 'p')) continue
       const names = all(p, 'docPr').map(d => d.getAttribute('name') || ''),
         art = names.find(n => n.startsWith(DIVIDER_ART)),
-        mark = all(p, 'bookmarkStart')
-          .map(b => attr(b, 'name') || '')
-          .find(n => n.startsWith(DIVIDER_MARK)),
+        mark = bookmarkNames(p).find(n => n.startsWith(DIVIDER_MARK)),
         rec = saved[parseInt(art ? art.slice(DIVIDER_ART.length) : (mark || '').slice(DIVIDER_MARK.length)) - 1]
       if (!rec || typeof rec !== 'object') continue
       // מה שהוסיפו לפסקה ב־Word לא נעלם: פסקה עם תוכן נוסף נקראת כרגיל

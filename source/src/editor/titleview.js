@@ -3,6 +3,7 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
+import { pageAt } from '../doc/sections.js'
 import { dressTitle, titleRoom } from '../layout/decor/title.js'
 
 /** הנקודה על האותיות, ולא בשוליים של השורה @param {Node} target @param {MouseEvent} at */
@@ -34,12 +35,20 @@ export class TitleView {
     })
     if (!node.attrs.art) return
     // לפי הגדרות העמוד מיד, כדי שהעימוד הראשון כבר ימדוד את הגובה הנכון
-    if (docState.meta) this.draw(titleRoom(docState.meta))
+    if (docState.meta) this.draw(titleRoom(this.page(view.state.doc)))
     this.watch = new ResizeObserver(() => {
       const { offsetWidth: w, offsetHeight: h } = this.dom
       if (w && h) this.draw({ w, h })
     })
     this.watch.observe(this.dom, { box: 'border-box' })
+  }
+  /** הדף של המקטע שהשער עומד בו @param {import('prosemirror-model').Node} doc */
+  page(doc) {
+    let at = 0
+    doc.forEach((node, pos) => {
+      if (node === this.node) at = pos
+    })
+    return pageAt(docState.meta, doc, at)
   }
   draw(room) {
     const key = Math.round(room.w) + '×' + Math.round(room.h)

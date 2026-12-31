@@ -1,7 +1,7 @@
 {
  "lines": {
   "engine": "lines",
-  "events": "decor decor decor decor",
+  "events": "decor meta decor decor",
   "samePage": true,
   "layers": "pgd-bg pgd-text slant soft pgd-border",
   "behind": "isolate-1",
@@ -21,7 +21,7 @@
  },
  "book": {
   "engine": "book",
-  "events": "decor decor decor decor",
+  "events": "decor meta decor decor",
   "samePage": true,
   "layers": "pgd-bg pgd-text slant soft pgd-border",
   "behind": "isolate-1",
@@ -41,7 +41,7 @@
  },
  "classic": {
   "engine": "classic",
-  "events": "decor decor decor decor",
+  "events": "decor meta decor decor",
   "samePage": true,
   "layers": "pgd-bg pgd-text slant soft pgd-border",
   "behind": "isolate-1",

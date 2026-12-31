@@ -1,6 +1,5 @@
 // מספור הכותרות ועיצובן ככפתור שפותח חלונית קטנה: הפקדים עצמם רחבים מדי לרצועה, ובלעדיהם הקבוצה כולה מתקפלת.
 import { el } from '../../../util.js'
-import { runCommand } from '../../../commands.js'
 import { headPanel } from '../../looks/headgallery.js'
 import { closePanel, openPanel } from './panel.js'
 
@@ -22,21 +21,17 @@ export function headingButton(kind, widget) {
   button.onmousedown = e => e.preventDefault()
   button.onclick = () => {
     if (button.getAttribute('aria-expanded') === 'true') return closePanel()
-    const parts = [numbering ? widget(kind) : headPanel(closePanel)]
-    if (!numbering)
-      parts.push(
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 'rb lblb',
-            'data-cmd': 'heading_gallery',
-            onclick: () => (closePanel(), runCommand('heading_gallery'))
-          },
-          'כל העיצובים…'
-        )
-      )
-    openPanel(button, parts)
+    openPanel(button, numbering ? widget(kind) : headPanel(closePanel))
   }
   return button
+}
+
+/** פותח את חלונית העיצובים מהפקודה (F2): ליד הכפתור שלה ברצועה, ואם הוא לא מוצג – ליד הלשונית */
+export function openHeadPanel() {
+  const seen = sel =>
+      [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(sel))].find(e => e.offsetWidth),
+    button = seen('[data-panel="hgallery"]')
+  if (button) return button.getAttribute('aria-expanded') === 'true' || button.click()
+  const by = seen('.hgal') || seen('.rtab.on, [role="tab"][aria-selected="true"]')
+  if (by) openPanel(by, headPanel(closePanel), 'עיצוב הכותרת')
 }

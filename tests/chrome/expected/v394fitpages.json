@@ -1,0 +1,50 @@
+{
+ "title": {
+  "a4 lines": true,
+  "a4 flow": true,
+  "margins lines": true,
+  "margins flow": true,
+  "landscape lines": true,
+  "landscape flow": true,
+  "square lines": true,
+  "square flow": true
+ },
+ "lines": {
+  "0.9": [],
+  "1.1": [],
+  "1.33": []
+ },
+ "caption": {
+  "font": true,
+  "size": true
+ },
+ "motif": {
+  "divider-crown": "under",
+  "divider-torah": "under",
+  "divider-ring": "mid",
+  "divider-leaf": "mid"
+ },
+ "border": [
+  [
+   20,
+   7,
+   false
+  ],
+  [
+   20,
+   7,
+   false
+  ],
+  [
+   20,
+   12.5,
+   true
+  ],
+  [
+   20,
+   7,
+   false
+  ]
+ ],
+ "above": true
+}

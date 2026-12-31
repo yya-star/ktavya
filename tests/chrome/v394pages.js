@@ -55,12 +55,16 @@ o.years = [new Date(2026, 11, 30), new Date(2027, 9, 10), new Date(2039, 10, 1)]
   const page = docState.meta.layout.page,
     kept = { ...page },
     over = () => {
-      const r = titleRoom(docState.meta),
+      const r = titleRoom(docState.meta.layout.page),
         room = { w: r.w / MM, h: r.h / MM }
       return ['אורחות המשפט', 'שם ארוך מאוד של ספר שיש בו מילים רבות'].map(title =>
         all
           .filter(t => {
-            const m = miniature({ ...t, lines: titleText(t, { ...C.bookNames(), title }, room).lines }, 200)
+            const m = miniature(
+              { ...t, lines: titleText(t, { ...C.bookNames(), title }, room).lines },
+              200,
+              docState.meta.layout.page
+            )
             box.append(m.el)
             return !m.fits()
           })
@@ -158,7 +162,7 @@ await w(400)
 // ---------- פרישה לגובה: רק בין הקבוצות ----------
 reset()
 {
-  const r = titleRoom(docState.meta),
+  const r = titleRoom(docState.meta.layout.page),
     tpl = T.TEMPLATES.find(t => t.id === 'classic')
   C.insertTitle({ ...tpl, at: 0, lines: titleText(tpl, C.bookNames(), { w: r.w / MM, h: r.h / MM }).lines })
   await w(1000)
@@ -172,7 +176,7 @@ reset()
 
 // ---------- Word: כל התבניות יוצאות וחוזרות ----------
 {
-  const r = titleRoom(docState.meta),
+  const r = titleRoom(docState.meta.layout.page),
     room = { w: r.w / MM, h: r.h / MM },
     nodes = T.TEMPLATES.map(t =>
       S.nodes.title_page.create(

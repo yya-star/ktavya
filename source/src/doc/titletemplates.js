@@ -10,7 +10,7 @@ import { ornamentsOf } from '../ornaments/registry.js'
  * @typedef {{ before?: number, after?: number, end?: boolean, bold?: boolean, track?: number, align?: 'right' | 'left' | 'justify',
  *   rule?: 'top' | 'bottom', lh?: number, wrap?: boolean }} LineLook */
 /** @typedef {[string, number, LineLook?]} TitleLine */
-/** look – הצורה שנשמרת בצומת, לתאימות עם גרסאות שאין בהן עיטור; היא גם אומרת אם הדף הוא השער של החיבור (coverpage.js)
+/** look – הצורה שנשמרת בצומת, לתאימות עם גרסאות שאין בהן עיטור; היא גם אומרת אם הדף הוא השער של החיבור (cover.js)
  * @typedef {{ id: string, name: string, group: string, look: string, text: string,
  *   art?: import('../ornaments/titleart.js').TitleArt }} TitleTemplate */
 

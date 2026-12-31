@@ -17,6 +17,7 @@ import { PasteFilters } from './editor/paste.js'
 import { DocumentEditor } from './editor/document.js'
 import { quickNotesBar } from './ui/notes/quicknotes.js'
 import { installWordObjects } from './word/wordobjects.js'
+import { openHeadPanel } from './ui/shell/ribbon/headingtools.js'
 import { TitleBar } from './ui/shell/titlebar.js'
 import { familiarUi, syncVisualFlags } from './ui/shell/visual-flags.js'
 import { installPageGuide } from './ui/shell/pageguide.js'
@@ -304,6 +305,7 @@ class KtavYadApp {
         app.prefs.ribbonTab = 'headings'
         app.savePrefs()
         app.emit('ribbon')
+        openHeadPanel()
       },
       // "פריסת הדפסה" ברשימת התבניות. תבנית בחיבור בפריסת הדפסה – ממשיכים לכתוב בפריסת הדפסה, והעימוד וההדפסה לפי התבנית
       // הצורות של מסך הפתיחה, על החיבור הפתוח (ui/shell/pageshapes.js)

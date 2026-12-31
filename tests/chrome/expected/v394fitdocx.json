@@ -1,0 +1,52 @@
+{
+ "a5long": {
+  "titles": true,
+  "over": [],
+  "loose": []
+ },
+ "a5mid": {
+  "titles": true,
+  "over": [],
+  "loose": []
+ },
+ "a4short": {
+  "titles": true,
+  "over": [],
+  "loose": []
+ },
+ "odd": [
+  true,
+  true,
+  true
+ ],
+ "drop": {
+  "numbered": [
+   [
+    "ס",
+    29
+   ],
+   [
+    "ימן א׳ ",
+    17
+   ],
+   [
+    "הלכות שבת",
+    17
+   ]
+  ],
+  "bare": [
+   [
+    "ה",
+    29
+   ],
+   [
+    "לכות שבת",
+    17
+   ]
+  ]
+ },
+ "footer": {
+  "clear": true,
+  "room": true
+ }
+}

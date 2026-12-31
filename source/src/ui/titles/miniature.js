@@ -10,17 +10,16 @@ import { MM, el } from '../../util.js'
 /** הסגנונות של החיבור, לעמודים שבחלון */
 export const miniatureStyle = () => el('style', {}, docCSS(docState.meta, '.tg-page'))
 
-/** מידות העמוד המוקטן ברוחב הזה @param {number} width */
-export function miniatureSize(width) {
-  const { w, h } = docState.meta.layout.page
+/** מידות העמוד המוקטן ברוחב הזה @param {number} width @param {{ w: number, h: number }} page */
+export function miniatureSize(width, { w, h }) {
   return { width: width + 'px', height: Math.round((width * h) / w) + 'px' }
 }
 
 /** @param {{ look: string, art?: any, lines: readonly import('prosemirror-model').Node[] }} title @param {number} width בפיקסלים
+ * @param {any} P הדף והשוליים (doc/sections.js pageAt)
  * @returns {{ el: HTMLElement, fits: () => boolean }} fits – הטקסט נכנס בעמוד (אחרי שהאלמנט במסמך) */
-export function miniature({ look, art = null, lines }, width) {
-  const P = docState.meta.layout.page,
-    room = titleRoom(docState.meta),
+export function miniature({ look, art = null, lines }, width, P) {
+  const room = titleRoom(P),
     node = schema.nodes.title_page.create({ look, art }, lines),
     section = /** @type {HTMLElement} */ (DOMSerializer.fromSchema(schema).serializeNode(node))
   if (art) dressTitle(section, art, room)
@@ -39,7 +38,7 @@ export function miniature({ look, art = null, lines }, width) {
     section
   )
   return {
-    el: el('div', { class: 'tg-mini', 'aria-hidden': 'true', style: miniatureSize(width) }, page),
+    el: el('div', { class: 'tg-mini', 'aria-hidden': 'true', style: miniatureSize(width, P) }, page),
     fits: () => section.offsetHeight <= room.h + 2
   }
 }

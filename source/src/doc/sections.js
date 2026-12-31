@@ -47,6 +47,22 @@ export function sectionLabel(a) {
 /** למקטע יש דף אחר: מידות או שוליים משלו @param {any} a */
 export const ownPage = a => !!a && a.start !== 'continuous' && (!!(a.w && a.h) || MARGINS.some(k => a[k] != null))
 
+/** @typedef {{ node: import('prosemirror-model').Node, pos: number }} Section */
+/** @param {import('prosemirror-model').Node} n */
+export const opensSection = n => n.type.name === 'section_break' && n.attrs.start !== 'continuous'
+/** מעבר המקטע שפתח את המקטע שבמקום pos, או null במקטע הראשון. מעבר שמסומן עכשיו נחשב למקטע שהוא פותח
+ * @param {import('prosemirror-model').Node} doc @param {number} pos @returns {Section | null} */
+export function sectionAt(doc, pos) {
+  /** @type {Section | null} */
+  let found = null
+  doc.forEach((node, at) => {
+    if (opensSection(node) && at <= pos) found = { node, pos: at }
+  })
+  return found
+}
+/** הדף והשוליים במקום pos: של המקטע שלו @param {any} meta @param {import('prosemirror-model').Node} doc @param {number} pos */
+export const pageAt = (meta, doc, pos) => applySection(meta, sectionAt(doc, pos)?.node.attrs).layout.page
+
 /** הגדרות העימוד של מקטע: עותק של meta עם הטורים והשוליים של המקטע @param {any} meta @param {any} a */
 export function applySection(meta, a) {
   if (!a || (a.cols == null && a.colGap == null && a.colRule == null && !ownPage(a))) return meta

@@ -67,3 +67,7 @@ body .dlg.dv-dlg {
   zoom: 0.5;
   font-size: 22px;
 }
+/* בגלריה כל הכיתובים באותו גודל, ולא בגודל של הטקסט בחיבור */
+.dv-sample.ky-doc .dvo {
+  font-size: inherit;
+}

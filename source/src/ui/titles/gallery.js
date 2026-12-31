@@ -1,9 +1,10 @@
 // @ts-check
 // הגלריה של דפי השער: תבניות עם שם הספר והמחבר, התאמה של המסגרת, העיטורים והצבע, והוספה כדף חדש או החלפת העיצוב של
 // הדף שבו הסמן, בלי לגעת בטקסט שלו. לחיבור יש שער אחד: כשהוא כבר נמצא, מחליפים את העיצוב שלו ומוסיפים רק דפים אחרים
-import { isCover } from '../../commands/coverpage.js'
 import { bookCover, bookNames, changeTitle, currentTitle, insertTitle } from '../../commands/titlepage.js'
 import { docState } from '../../ctx/doc.js'
+import { isCover } from '../../doc/cover.js'
+import { pageAt } from '../../doc/sections.js'
 import { TEMPLATE_GROUPS, allTemplates } from '../../doc/titletemplates.js'
 import { titleText } from '../../doc/titletext.js'
 import { titleRoom } from '../../layout/decor/title.js'
@@ -30,8 +31,6 @@ export function titleGallery() {
     cover = bookCover(),
     here = inside || cover, // הדף שאפשר לעצב
     names = bookNames(),
-    { w, h } = titleRoom(docState.meta),
-    room = { w: w / MM, h: h / MM },
     // שורות של דף קיים שאין בהן קבוצות לא נפרשות לגובה: כל שורה הייתה מתרחקת מחברתה
     grouped = !!here?.node.children.some(p => p.attrs.keepNext)
   let mode = inside ? 'change' : 'new',
@@ -41,6 +40,23 @@ export function titleGallery() {
     chosen = null,
     /** @type {{ look: string, art: any }} */
     draft = here ? { look: here.node.attrs.look, art: cleanArt(here.node.attrs.art) } : { look: 'plain', art: null }
+
+  /** הדף של המקטע שהשער יעמוד בו: שער של ספר – לפני כל המקטעים, ודף אחר – במקום שיוצע לו או שנבחר
+   * @param {string} look @param {string} [group] */
+  const pageFor = (look, group) => {
+    const { doc, selection } = docState.view.state,
+      first = placed ? where.value === 'start' : group === 'half' && !cover
+    return pageAt(
+      docState.meta,
+      doc,
+      mode === 'change' && here ? here.pos : isCover(look) || first ? -1 : selection.from
+    )
+  }
+  /** @param {import('../../doc/titletemplates.js').TitleTemplate} tpl */
+  const roomFor = ({ look, group }) => {
+    const { w, h } = titleRoom(pageFor(look, group))
+    return { w: w / MM, h: h / MM }
+  }
 
   const designOf = tpl => {
     const art = tpl.art && { ...tpl.art, ...(color ? { color } : {}) }
@@ -52,7 +68,7 @@ export function titleGallery() {
   const textOf = (tpl, design) =>
     mode === 'change' && here
       ? { lines: [...here.node.children], pick: 0 }
-      : titleText({ ...tpl, ...design }, names, room)
+      : titleText({ ...tpl, ...design }, names, roomFor(tpl))
   const templates = () => {
     const all = allTemplates()
     if (mode === 'new') return cover ? all.filter(t => !isCover(t.look)) : all
@@ -64,6 +80,13 @@ export function titleGallery() {
         key = frame || head || tail ? JSON.stringify(design.art) : design.look
       return t.id !== 'blank' && !seen.has(key) && seen.add(key)
     })
+  }
+
+  /** תבנית שהעיצוב שלה הוא של הדף, גם כשהצבע שונה @param {import('../../doc/titletemplates.js').TitleTemplate} tpl */
+  const looksLike = tpl => {
+    const design = designOf(tpl),
+      same = /** @type {const} */ (['frame', 'head', 'tail']).every(k => design.art?.[k] === draft.art?.[k])
+    return same && (!!draft.art || design.look === draft.look)
   }
 
   const preview = el('div', { class: 'tg-preview' }),
@@ -92,7 +115,12 @@ export function titleGallery() {
         ['cursor', inside ? 'אחרי הדף הזה' : 'במקום הסמן']
       ],
       'cursor',
-      () => (placed = true)
+      () => {
+        placed = true
+        // במקטע אחר הדף יכול להיות בגודל אחר
+        cards.refresh()
+        draw()
+      }
     ),
     whereRow = el('div', { class: 'frm' }, ...row('היכן להוסיף', where))
   let placed = false // המשתמש בחר את המקום בעצמו
@@ -100,7 +128,7 @@ export function titleGallery() {
   const slots = slotPicker((slot, id) => change({ [slot]: id, ...(slot === 'frame' ? { size: null } : {}) })),
     colors = el('div', { class: 'tg-colors' }),
     cards = gallery({
-      ...{ shelves: [], look: 'titles', label: 'עיצובים', lazy: true, space: miniatureSize(CARD) },
+      ...{ shelves: [], look: 'titles', label: 'עיצובים', lazy: true, space: miniatureSize(CARD, pageFor('plain')) },
       onPick: id => {
         chosen = templates().find(t => t.id === id) || null
         if (!chosen) return
@@ -124,7 +152,7 @@ export function titleGallery() {
             ...{ id: t.id, name: t.name },
             draw: () => {
               const design = designOf(t)
-              return miniature({ ...design, lines: textOf(t, design).lines }, CARD).el
+              return miniature({ ...design, lines: textOf(t, design).lines }, CARD, pageFor(t.look, t.group)).el
             }
           }))
       }))
@@ -158,16 +186,16 @@ export function titleGallery() {
   }
   function draw() {
     const { lines } = textOf(chosen || templates()[0], draft),
-      page = miniature({ ...draft, lines }, PREVIEW),
+      shown = miniature({ ...draft, lines }, PREVIEW, pageFor(draft.look, chosen?.group)),
       { art } = draft,
       size = art?.size && art.size / (ornament(art.frame)?.size || art.size)
-    preview.replaceChildren(page.el)
+    preview.replaceChildren(shown.el)
     slots.show(art)
     place.value = art?.place || ''
     thick.value = !size || Math.abs(size - 1) < 0.15 ? 'normal' : size < 1 ? 'thin' : 'thick'
     thick.disabled = !art?.frame || ornament(art.frame)?.kind === 'gate'
     warn.textContent =
-      page.el.isConnected && !page.fits() ? 'הטקסט גדול מהמקום בעיצוב הזה. אפשר להקטין אותו אחר כך בדף.' : ''
+      shown.el.isConnected && !shown.fits() ? 'הטקסט גדול מהמקום בעיצוב הזה. אפשר להקטין אותו אחר כך בדף.' : ''
   }
   function use() {
     if (mode === 'change') return changeTitle(draft, here)
@@ -186,7 +214,7 @@ export function titleGallery() {
     cards.fill(shelvesOf(all))
     chosen = mode === 'new' ? all[0] : null
     draft = mode === 'new' ? designOf(all[0]) : { look: here?.node.attrs.look, art: cleanArt(here?.node.attrs.art) }
-    cards.mark(chosen?.id || null)
+    cards.mark((mode === 'new' ? chosen : all.find(looksLike))?.id || null)
     setPlace()
     showColor()
     draw()
@@ -228,11 +256,16 @@ export function titleGallery() {
       clearTimeout(repaint)
       cards.close()
     },
-    focus: () => cards.list.querySelector('[tabindex="0"]')
+    // בלי עיצוב מתאים בגלריה אף כרטיס לא מודגש: המיקוד על הכפתור של מה שמעצבים
+    focus: () =>
+      mode === 'change' && !cards.list.querySelector('[aria-checked="true"]')
+        ? modes[0]
+        : cards.list.querySelector('[tabindex="0"]')
   })
   const note = hint('הטקסט של הדף לא משתנה.')
   if (here) win.box.querySelector('.dlg-foot')?.append(note)
   setMode(mode)
+  requestAnimationFrame(cards.reveal)
 }
 /** תחילת החיבור: אחרי השער, אם הוא עומד שם */
 function front() {

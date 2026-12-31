@@ -1,7 +1,7 @@
 // @ts-check
 // מסגרת מעוטרת של העמודים ב־Word: ל־w:pgBorders אין עיטורים כאלה, ולכן היא ציור מאחורי הטקסט שמעוגן בכותרת העליונה,
 // וחוזר בכל עמוד שהכותרת שלו מופיעה בו
-import { hfEdges } from '../../doc/hfedges.js'
+import { hasHead, hfEdges } from '../../doc/hfedges.js'
 import { decorOf, isOrnament } from '../../doc/pagedecor.js'
 import { borderRect, ornateShapes } from '../../layout/decor/border.js'
 import { MM } from '../../util.js'
@@ -28,8 +28,7 @@ export function withBorderArt(built, meta, { opening = false, bare = false }, in
   if (!['default', 'even', 'first'].some(drawn)) return base
   const P = meta.layout.page,
     edges = hfEdges(P),
-    num = P.pageNum || '',
-    shown = part => !bare && !!(P.hfZones || (part === 'top' && P.header) || num.startsWith(part)),
+    shown = part => !bare && hasHead(P, part),
     box = {
       ...{ w: P.w, h: P.h, top: P.top, bottom: P.bottom },
       ...(P.mirror ? { right: P.outer, left: P.inner } : { right: P.inner, left: P.outer }),

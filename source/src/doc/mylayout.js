@@ -22,7 +22,8 @@ export function templateName(meta) {
 
 /** העימוד של החיבור כתבנית. look – המראה שנשמר איתה (doc/layoutstyle.js); null – בלי מראה, והוא נשאר של החיבור;
  *  בלי הפרמטר – שמירה חוזרת משאירה את המראה שכבר היה בתבנית (io/layoutstore.js)
- * @param {any} meta @param {string} name @param {string} [desc] @param {Record<string, any> | null} [look] @param {string} [cover] */
+ * @param {any} meta @param {string} name @param {string} [desc] @param {Record<string, any> | null} [look]
+ * @param {import('./cover.js').CoverStyle} [cover] דף השער */
 export function layoutToRecord(meta, name, desc = '', look, cover) {
   const L = clone(meta.layout)
   const roles = roleIndex(meta.systems)
@@ -36,7 +37,7 @@ export function layoutToRecord(meta, name, desc = '', look, cover) {
   delete L.ready
   const saved = new Date().toISOString()
   const style = look
-    ? { style: styleFromLook(look, cover), app: appLook(look, saved) }
+    ? { style: styleFromLook(look, cover?.look), app: appLook(look, saved, cover?.art) }
     : look === null
       ? { style: null }
       : {}

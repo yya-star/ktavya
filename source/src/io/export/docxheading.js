@@ -14,6 +14,7 @@ import { flexShapes } from '../../ornaments/flex.js'
 import { inks } from '../../ornaments/svg.js'
 import { frameXml } from './docxframe.js'
 import { artBehind, artSpace } from './docxart.js'
+import { wrapLines } from './wraplines.js'
 
 const MM = 25.4 / 72 // מ״מ בנקודה
 const SLACK = 1.03 // הטקסט ב־Word יכול לצאת רחב במעט מהמדידה כאן
@@ -24,6 +25,8 @@ const NATIVE = {
   underline: { sides: ['bottom'], line: 'double', gap: 0.15 },
   side: { sides: ['right'], line: 'single', width: 3.75, start: true, ink: '#8a5a1c' }
 }
+/** ערך שהטבלה עצמה מגדירה: שם מקובץ יכול להיות גם constructor @param {Record<string, any>} table @param {string} key */
+const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined)
 const BAND = '#f3ede6'
 /** הגבול וההצללה של כל מסגרת לאות (ornaments/data/caps.js)
  * @type {Record<string, { line?: string, bottom?: string, width?: number, shade?: 'main' | 'tint', sides?: string[] }>} */
@@ -43,43 +46,20 @@ export function lookWriter({ meta, measure }) {
   let count = 0
   /** השורות שהטקסט נשבר אליהן, לפי מילים @returns {{ lines: number, wide: number }} wide – הרחבה שבהן, במ״מ */
   function wrap(n, before, st, size, room) {
-    let lines = 1,
-      x = 0,
-      wide = 0,
-      word = 0,
-      gap = 0
-    const flush = () => {
-      if (!word) return
-      const over = x && x + gap + word > room
-      if (over) lines++
-      x = x && !over ? x + gap + word : word
-      wide = Math.max(wide, x)
-      word = gap = 0
-    }
-    const add = (text, pt, font, bold) => {
-      for (const part of text.match(/\S+|\s+/g) || []) {
-        const w = measure(part, font, pt, bold) * MM * SLACK
-        if (/\S/.test(part)) word += w
-        else {
-          flush()
-          gap += w
-        }
-      }
-    }
-    const strong = st.bold !== false
-    add(before, size, st.font, strong)
+    const strong = st.bold !== false,
+      /** @type {(import('./wraplines.js').Part | null)[]} */
+      parts = [{ text: before, size, font: st.font, bold: strong }]
     n.forEach(c => {
       const mark = name => c.marks.find(m => m.type.name === name)
       if (c.isText)
-        add(c.text, mark('size')?.attrs.pt || size, mark('font')?.attrs.family || st.font, strong || !!mark('bold'))
-      else if (c.type.name === 'hard_break') {
-        flush()
-        lines++
-        x = 0
-      }
+        parts.push({
+          ...{ text: c.text, size: mark('size')?.attrs.pt || size, font: mark('font')?.attrs.family || st.font },
+          bold: strong || !!mark('bold')
+        })
+      else if (c.type.name === 'hard_break') parts.push(null)
     })
-    flush()
-    return { lines, wide }
+    const { lines, wide } = wrapLines(parts, room / MM / SLACK, measure)
+    return { lines, wide: wide * MM * SLACK }
   }
 
   /** @param {import('prosemirror-model').Node} n @param {{ pre: string, room: number, drop?: number }} at pre – המספר,
@@ -89,8 +69,8 @@ export function lookWriter({ meta, measure }) {
     const st = meta.styles.heading[n.attrs.level] || {},
       deco = n.attrs.deco || st.deco,
       a = n.attrs,
-      made = headLook(deco) || OLD_HEADS[deco],
-      native = NATIVE[deco]
+      made = headLook(deco) || own(OLD_HEADS, deco),
+      native = own(NATIVE, deco)
     if (!deco || st.word) return null
     const size = a.size || st.size || 14,
       base = (made && headLook(deco) ? st.size : size) || 14,
@@ -181,7 +161,7 @@ export function lookWriter({ meta, measure }) {
    * @returns {{ props: string, size: number, color?: string } | null} */
   function cap(letter, { look: id, lines, size, font, lh, ltr }) {
     const look = capLook(id),
-      native = CAPS[id]
+      native = own(CAPS, id)
     if (!look || !native) return null
     const h = (lines * lh - CAP_BOX.less) * size,
       pt = Math.round(CAP_BOX.letter * h * 2) / 2,

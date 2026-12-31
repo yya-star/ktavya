@@ -99,7 +99,7 @@ export function exportHTML(source, meta, opts = {}) {
   linkRefs(body, refs)
   // שער מעוטר: בגודל של דף, כי הציור שלו בנוי למידות קבועות
   for (const sec of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('section.tp-art'))) {
-    const room = titleRoom(meta)
+    const room = titleRoom(meta.layout.page)
     dressTitle(sec, artOf(sec), room)
     Object.assign(sec.style, { width: room.w + 'px', minHeight: room.h + 'px' })
   }

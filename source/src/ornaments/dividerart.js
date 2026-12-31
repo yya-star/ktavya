@@ -42,7 +42,7 @@ export function dividerArt(kind) {
 }
 /** איפה הכיתוב: באמצע הקו, מתחת לציור, או בתוך המדליון @param {Piece} rec @param {DividerLook} look */
 export const captionPlace = (rec, look) =>
-  rec.kind === 'medallion' ? 'in' : rec.kind !== 'divider' || look.under ? 'under' : 'mid'
+  rec.kind === 'medallion' ? 'in' : rec.kind !== 'divider' || rec.motif || look.under ? 'under' : 'mid'
 
 /** כמה מ״מ יחידת ציור אחת, כשיש לציור גודל משלו. מדליון של שער גדול; בין פסקאות הוא קטן @param {Piece} rec */
 export const unitOf = (rec, scale = 1) =>

@@ -55,7 +55,7 @@ export function gallery({ shelves, label, look, onPick, onAccept, value = null, 
         ...{ onclick: () => pick(item.id), ...(onAccept ? { ondblclick: onAccept } : {}) }
       },
       el('span', { class: 'gal-art', 'aria-hidden': 'true', ...(space ? { style: space } : {}) }),
-      el('span', { class: 'gal-name', 'aria-hidden': 'true' }, item.name)
+      el('span', { class: 'gal-name' }, item.name)
     )
     cards.set(card, item)
     return card
@@ -95,7 +95,7 @@ export function gallery({ shelves, label, look, onPick, onAccept, value = null, 
         el(
           'section',
           { class: 'gal-group', 'data-group': s.id, ...(s.name ? { role: 'group', 'aria-label': s.name } : {}) },
-          single ? null : el('h3', { 'aria-hidden': 'true' }, s.name),
+          single ? null : el('h3', {}, s.name),
           el('div', { class: 'gal-cards' }, ...s.cards.map(cardOf))
         )
       )

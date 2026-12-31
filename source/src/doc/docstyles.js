@@ -121,6 +121,8 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   out.push(
     `${scope} .doc-font.doc-font{font-family:${cssFont(def.font)}, "Noto Serif Hebrew", serif;font-size:calc(var(--doc-part,1)*${def.size}pt);line-height:1.45}`
   )
+  // הכיתוב של מפריד מצויר, והגודל שלפיו המדליון גדל איתו: כמו הטקסט, וכמו ב־Word (io/export/docxdivider.js)
+  out.push(`${scope} .dvo{font-family:${cssFont(def.font)}, "Noto Serif Hebrew", serif;font-size:${def.size}pt}`)
   // כיווניות
   const bidi = meta.settings.bidi || 'smart'
   out.push(`${scope} .ltr-run{unicode-bidi:isolate;direction:ltr}`)

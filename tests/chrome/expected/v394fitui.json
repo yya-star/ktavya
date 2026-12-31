@@ -1,0 +1,56 @@
+{
+ "heading": true,
+ "now": [
+  "גפן ואשכולות",
+  "gal-card"
+ ],
+ "none": [
+  null,
+  "tg-mode"
+ ],
+ "section": [
+  "tall",
+  "wide"
+ ],
+ "english": {
+  "title_gallery": [
+   true,
+   []
+  ],
+  "divider_caption": [
+   true,
+   []
+  ],
+  "page_borders": [
+   true,
+   []
+  ]
+ },
+ "cover": {
+  "same": [
+   "gate",
+   {
+    "frame": "gate-ark",
+    "color": "#112233"
+   }
+  ],
+  "old": [
+   "gate",
+   {
+    "frame": "gate-ark",
+    "color": "#112233"
+   }
+  ],
+  "plain": [
+   "frame",
+   null
+  ],
+  "back": [
+   "gate",
+   {
+    "frame": "gate-ark",
+    "color": "#112233"
+   }
+  ]
+ }
+}

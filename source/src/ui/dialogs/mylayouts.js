@@ -5,7 +5,8 @@ import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { services } from '../../ctx/services.js'
 import { TEMPLATES, templateList } from '../../doc/model.js'
-import { COVER_LOOKS } from '../../doc/layoutstyle.js'
+import { coverStyle, findCover } from '../../doc/cover.js'
+import { coverOfRecord } from '../../doc/layoutstyle.js'
 import { lookOf, lookOwner } from '../../doc/looks.js'
 import { MINE, applyMyLayout, layoutToRecord, templateName, layoutKey } from '../../doc/mylayout.js'
 import {
@@ -27,24 +28,25 @@ export function useMyLayout(meta, key) {
   const rec = myLayoutById(key.slice(MINE.length))
   if (!rec) return null
   applyMyLayout(meta, rec)
-  if (rec.style?.cover) setCover(rec.style.cover)
+  const style = coverOfRecord(rec)
+  if (style) setCover(style)
   return rec.name
 }
 
-function coverNode() {
-  let found = null
-  docState.view?.state.doc.forEach((node, pos) => {
-    if (!found && node.type.name === 'title_page' && COVER_LOOKS.includes(node.attrs.look)) found = { node, pos }
-  })
-  return found
+const cover = () => {
+  const state = docState.view?.state
+  return state ? findCover(state.doc, state.selection.$from) : null
 }
-/** צורת דף השער של החיבור הפתוח, אם יש בו */
-export const coverOf = () => coverNode()?.node.attrs.look
-function setCover(look) {
-  const cover = coverNode()
-  if (!cover || (cover.node.attrs.look === look && !cover.node.attrs.art)) return
+/** העיצוב של דף השער של החיבור הפתוח, אם יש בו */
+export const coverOf = () => coverStyle(cover())
+/** תבנית שלא נשמר בה מה העיטור לא נוגעת בעיטור שבשער @param {import('../../doc/cover.js').CoverStyle} style */
+function setCover({ look, art }) {
+  const page = cover()
+  if (!page) return
+  const attrs = { ...page.node.attrs, look, ...(art === undefined ? {} : { art }) }
+  if (JSON.stringify(attrs) === JSON.stringify(page.node.attrs)) return
   const { view } = docState
-  view.dispatch(view.state.tr.setNodeMarkup(cover.pos, null, { ...cover.node.attrs, look, art: null }))
+  view.dispatch(view.state.tr.setNodeMarkup(page.pos, null, attrs))
 }
 
 /** כל התבניות לרשימות הבחירה: [מפתח, שם] – הקבועות ואחריהן האישיות */

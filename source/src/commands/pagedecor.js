@@ -6,6 +6,7 @@ import { events } from '../ctx/events.js'
 import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { DECOR_ICONS } from '../ui/decoricons.js'
+import { clearBorder } from '../doc/borderroom.js'
 import { LINES, MARK_PRESETS, TEXT_MARK, decorOf, setDecor } from '../doc/pagedecor.js'
 import { def } from './registry.js'
 import { curBlock, setParaAttrs } from './format.js'
@@ -21,6 +22,7 @@ function ready() {
 export function applyDecor(part, value) {
   if (!ready()) return false
   setDecor(docState.meta, part, value)
+  if (part === 'border') clearBorder(docState.meta, value)
   editorHooks.metaChanged()
   return true
 }

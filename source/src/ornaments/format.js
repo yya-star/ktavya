@@ -19,9 +19,10 @@ import { PATH, pathBounds, readPath } from './path.js'
  * open – המקום של הטקסט: ‎[x, y, w, h]. חובה בשער; באות פתיחה – מקום האות.
  * wide – הרוחב הרגיל, כחלק מרוחב הטקסט (מפריד, ראש, סיום). size – הרוחב הרגיל במ״מ (פינה, מדליון, אות פתיחה).
  *   ציור שנמתח לרוחב מקבל את שניהם: size קובע את גודל החלקים שלא נמתחים, ולכן גם את הגובה
+ * motif – במפריד: הציור שבאמצע הוא העיקר, והכיתוב עומד מתחתיו ולא במקומו
  * @typedef {Part & { id: string, name: string, group: string, kind: Exclude<Kind, 'frame'>, mirror?: boolean,
  *   stretch?: { x?: [number, number], y?: [number, number] }, open?: [number, number, number, number],
- *   wide?: number, size?: number, border?: boolean, hidden?: boolean }} Piece */
+ *   wide?: number, size?: number, motif?: boolean, border?: boolean, hidden?: boolean }} Piece */
 
 /** מסגרת: חלקים שמורכבים סביב מלבן בכל גודל. בכל חלק ציר x לאורך הצד, ו־y מהקצה החיצוני פנימה.
  * band – כמה יחידות ציור הן עובי המסגרת; size – העובי הרגיל במ״מ.
@@ -64,7 +65,7 @@ export const ORNAMENT_ID = /^[a-z][a-z0-9-]{1,39}$/
 const COMMON = ['id', 'name', 'group', 'kind', 'hidden']
 const FIELDS = {
   frame: [...COMMON, ...['band', 'size', 'inner', 'corner', 'edge', 'side', 'middle', 'lines', 'rules', 'border']],
-  piece: [...COMMON, ...['box', 'paths', 'mirror', 'stretch', 'open', 'wide', 'size', 'border']]
+  piece: [...COMMON, ...['box', 'paths', 'mirror', 'stretch', 'open', 'wide', 'size', 'motif', 'border']]
 }
 const STROKE = ['d', 'fill', 'w', 'tone', 'round', 'once']
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0

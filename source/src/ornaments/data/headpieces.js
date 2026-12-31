@@ -127,7 +127,7 @@ export const HEADPIECES = [
   },
   {
     id: 'head-gable',
-    name: 'גמלון על שני עמודים',
+    name: 'גמלון ועמודים',
     group: 'build',
     kind: 'headpiece',
     box: [140, 38],

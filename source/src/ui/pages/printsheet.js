@@ -108,6 +108,22 @@ function fragmentOnSheet(source, copy, top) {
   return { source: glyph(first), copy: () => glyph(dest) }
 }
 
+// תיבה של כותרת מעוטרת רחבה כמו הטקסט שלה. הרוחב נמדד בזום של המסך, ובגודל ההדפסה הוא עלול להיות צר בשבריר פיקסל –
+// והמילה האחרונה הייתה יורדת לשורה שנייה, על הטקסט שאחריה
+const SLACK = 1
+/** @param {HTMLElement} source @param {HTMLElement} copy @param {number} ratio */
+function keepLines(source, copy, ratio) {
+  const cs = getComputedStyle(source),
+    inside = source.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+  if (inside < parseFloat(cs.lineHeight) * 1.6) copy.style.whiteSpace = 'nowrap'
+  if (source.offsetWidth >= source.parentElement.clientWidth - 2) return
+  copy.style.width = Math.ceil(parseFloat(copy.style.width)) + SLACK + 'px'
+  copy.style.left =
+    parseFloat(copy.style.left) -
+    (parseFloat(copy.style.width) - source.getBoundingClientRect().width / ratio) / 2 +
+    'px'
+}
+
 /** מה שמשותף לכל הגיליונות של עימוד אחד (נקרא אחרי שהעימוד של דפי הכתיבה הסתיים) */
 export function sheetContext(pw) {
   const paper = pw.paper,
@@ -234,6 +250,7 @@ function planSheet(ctx, index, flowClass) {
           margin: '0',
           float: 'none'
         })
+        if (src.node.matches('h1,h2,h3,h4,h5,h6') && src.node.className.includes('deco-')) keepLines(src.node, e, ratio)
         if (glyph) glyphs.push({ e, glyph })
       }
       keepFloats(elements, ratio)

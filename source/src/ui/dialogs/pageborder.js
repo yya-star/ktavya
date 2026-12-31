@@ -20,6 +20,8 @@ const SIDES = [
   ['l', 'שמאל']
 ]
 // המרחק הרגיל לכל צורת מדידה, כמו ב־Word
+// מסגרת מעוטרת קרובה יותר לקצה, כדי שמספר העמוד ייכנס בינה לבין הטקסט
+const ORNATE = { t: 16, r: 16, b: 16, l: 16 }
 const DISTANCES = { page: { t: 24, r: 24, b: 24, l: 24 }, text: { t: 1, r: 4, b: 1, l: 4 } }
 
 const kindOf = b => (!b ? 'none' : b.shadow ? 'shadow' : b.sides === 'trbl' ? 'box' : 'custom')
@@ -57,6 +59,7 @@ export function pageBorderDialog() {
     draft.style = style
     if (isOrnament(style) || kind === 'none') pickKind('box')
     drawWidths(usualWidth(style))
+    usualDistance()
     sync()
   })
 
@@ -103,6 +106,17 @@ export function pageBorderDialog() {
       return [s, field]
     })
   )
+  const showDistance = () => {
+    for (const [s, field] of Object.entries(dist)) field.value = draft.dist[s]
+  }
+  /** המרחק הרגיל מתחלף עם הסגנון, ומרחק שהמשתמש קבע נשאר */
+  function usualDistance() {
+    const usual = isOrnament(draft.style) ? ORNATE : DISTANCES.page,
+      other = usual === ORNATE ? DISTANCES.page : ORNATE
+    if (draft.from !== 'page' || [...'trbl'].some(s => draft.dist[s] !== other[s])) return
+    draft.dist = { ...usual }
+    showDistance()
+  }
   const heads = chk(draft.hf, hf => set({ hf }), 'המסגרת מקיפה גם את הכותרת העליונה והתחתונה')
   const sidesRow = el('div', { class: 'frm' }, ...row('צדדים', sides)),
     headsRow = el('div', {}, heads)
@@ -163,8 +177,8 @@ export function pageBorderDialog() {
               draft.from,
               from => {
                 draft.from = from
-                draft.dist = { ...DISTANCES[from] }
-                for (const [s, field] of Object.entries(dist)) field.value = draft.dist[s]
+                draft.dist = { ...(from === 'page' && isOrnament(draft.style) ? ORNATE : DISTANCES[from]) }
+                showDistance()
                 sync()
               }
             )

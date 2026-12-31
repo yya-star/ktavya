@@ -23,8 +23,7 @@ export function artOf(section) {
   }
 }
 
-/** שטח הטקסט של עמוד בחיבור, בפיקסלים – לפני שיש מה למדוד @param {any} meta */
-export function titleRoom(meta) {
-  const P = meta.layout.page
+/** שטח הטקסט של עמוד, בפיקסלים – לפני שיש מה למדוד @param {any} P הדף של החיבור או של המקטע (doc/sections.js pageAt) */
+export function titleRoom(P) {
   return { w: (P.w - P.inner - P.outer - (P.gutter || 0)) * MM, h: (P.h - P.top - P.bottom) * MM }
 }

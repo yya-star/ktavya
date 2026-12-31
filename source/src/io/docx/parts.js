@@ -195,3 +195,8 @@ export async function readKtavyaHints(read) {
   }
   return null
 }
+
+/** כל האלמנטים בשם הזה, בכל עומק @param {Element} node @param {string} name @returns {Element[]} */
+export const all = (node, name) => [...node.getElementsByTagNameNS('*', name)]
+/** שמות הסימניות שמתחילות בתוך האלמנט @param {Element} node */
+export const bookmarkNames = node => all(node, 'bookmarkStart').map(b => attr(b, 'name') || '')

@@ -7,10 +7,8 @@ import { cleanArt } from '../../ornaments/titleart.js'
 import { newId } from '../../util.js'
 import { ART_NAME } from '../export/docxart.js'
 import { SPACER_MARK, TITLE_MARK } from '../export/docxtitle.js'
-import { attr, word } from './parts.js'
+import { all, bookmarkNames, word } from './parts.js'
 
-const all = (node, name) => [...node.getElementsByTagNameNS('*', name)]
-const marksIn = node => all(node, 'bookmarkStart').map(b => attr(b, 'name') || '')
 const sectIn = node =>
   word(node, 'sectPr') ? node : all(node, 'sectPr').find(s => !word(s.parentNode, 'sectPrChange'))
 
@@ -39,7 +37,7 @@ export function titleReader(main, saved) {
       const sect = sectIn(node)
       if (!sect) continue
       const mark = run
-          .flatMap(marksIn)
+          .flatMap(bookmarkNames)
           .find(n => n.startsWith(TITLE_MARK))
           ?.slice(TITLE_MARK.length),
         rec = saved[Number(mark) - 1]
@@ -54,7 +52,7 @@ export function titleReader(main, saved) {
   dropArt(main)
   /** שורה שנוספה בייצוא, ולא כתבו בה @param {Element} node */
   const isSpacer = node =>
-    marksIn(node).some(n => n.startsWith(SPACER_MARK)) &&
+    bookmarkNames(node).some(n => n.startsWith(SPACER_MARK)) &&
     !all(node, 't').some(t => t.textContent) &&
     !all(node, 'drawing').length
   let held = []
@@ -103,7 +101,7 @@ function titleNode({ look, art, gap, ruled }, blocks) {
   const paras = blocks.map((n, i) => {
     const a = { ...n.attrs },
       edges = parseEdges(a.edges)
-    if (gap && i && !blocks[i - 1].attrs.keepNext) a.spaceBefore = Math.max(0, (a.spaceBefore || 0) - gap)
+    if (gap && i < blocks.length - 1 && !a.keepNext) a.spaceAfter = Math.max(0, (a.spaceAfter || 0) - gap)
     if (ruled && ((!i && edges.top) || (i === blocks.length - 1 && edges.bottom))) a.edges = null
     return whole(schema.nodes.paragraph.create({ ...a, id: a.id || newId() }, n.content))
   })

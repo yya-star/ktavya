@@ -5,27 +5,16 @@ import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { editorHooks } from '../ctx/editor.js'
 import { services } from '../ctx/services.js'
-import { SECTION_ATTRS, ownPage } from '../doc/sections.js'
+import { SECTION_ATTRS, opensSection as opens, ownPage, sectionAt } from '../doc/sections.js'
 import { schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { plPrintPages } from '../ui/pages/printlayout.js'
 import { breakInside } from './breaks.js'
 
 /** @typedef {'doc' | 'section' | 'here' | 'sel'} Scope */
-/** @typedef {{ node: import('prosemirror-model').Node, pos: number }} Section */
+/** @typedef {import('../doc/sections.js').Section} Section */
 
-const opens = n => n.type.name === 'section_break' && n.attrs.start !== 'continuous'
-
-/** מעבר המקטע שפתח את המקטע שבמקום pos, או null במקטע הראשון. מעבר שמסומן עכשיו נחשב למקטע שהוא פותח
- * @param {import('prosemirror-model').Node} doc @param {number} pos @returns {Section | null} */
-export function sectionAt(doc, pos) {
-  /** @type {Section | null} */
-  let found = null
-  doc.forEach((node, at) => {
-    if (opens(node) && at <= pos) found = { node, pos: at }
-  })
-  return found
-}
+/** המקטע שבו הסמן */
 export const currentSection = () => {
   const { state } = docState.view
   return sectionAt(state.doc, state.selection.from)

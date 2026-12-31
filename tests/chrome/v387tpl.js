@@ -21,7 +21,9 @@ Object.assign(from.styles.heading[1], { deco: 'arch', num: 'custom', numBefore: 
 from.systems[0].markFmt = 'num'
 from.systems[0].markSize = 0.6
 from.settings.noteRule = 'orn'
-const rec = M.checkRecord(JSON.parse(JSON.stringify(M.layoutToRecord(from, 'מעוצבת', '', Y.lookOf(from), 'gate'))))
+const rec = M.checkRecord(
+  JSON.parse(JSON.stringify(M.layoutToRecord(from, 'מעוצבת', '', Y.lookOf(from), { look: 'gate' })))
+)
 const to = newDocMeta('ב'),
   was = JSON.stringify([to.styles, to.systems, to.settings])
 M.applyMyLayout(to, rec)

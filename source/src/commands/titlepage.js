@@ -5,6 +5,7 @@ import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { authorName } from '../doc/author.js'
+import { findCover, isCover, pageAround } from '../doc/cover.js'
 import { propsOf } from '../doc/docprops.js'
 import { hebrewYear } from '../doc/hebrewdate.js'
 import { schema } from '../doc/schema.js'
@@ -12,7 +13,6 @@ import { NO_TITLE } from '../doc/titletext.js'
 import { cleanArt } from '../ornaments/titleart.js'
 import { newId } from '../util.js'
 import { DECOR_ICONS } from '../ui/decoricons.js'
-import { findCover, isCover, pageAround } from './coverpage.js'
 import { def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
 
@@ -121,7 +121,7 @@ const ownStep = tr => tr.setMeta('closeHistory$', true)
 
 /** הדף שבו הסמן: שער, הקדשה או עמוד ריק */
 export const currentTitle = () => docState.view && pageAround(docState.view.state.selection.$from)
-/** השער של החיבור (coverpage.js) */
+/** השער של החיבור */
 export const bookCover = () => docState.view && findCover(docState.view.state.doc, docState.view.state.selection.$from)
 
 /** מקום לדף חדש: שער – בראש החיבור; דף אחר – אחרי הדף שבו הסמן, או לפני הפסקה שלו @param {string} look */
@@ -148,7 +148,7 @@ export function insertTitle({ look = 'plain', art = null, lines = titleText(look
 }
 
 /** משנה את הדף שבו הסמן (או דף אחר, page), בצעד אחד ובלי לגעת בטקסט. כשאין דף כזה – false
- * @param {{ look?: string, art?: any }} attrs @param {import('./coverpage.js').Page | null} [page] */
+ * @param {{ look?: string, art?: any }} attrs @param {import('../doc/cover.js').Page | null} [page] */
 export function changeTitle(attrs, page = currentTitle()) {
   const v = docState.view
   if (!page || !canWrite(v)) return false

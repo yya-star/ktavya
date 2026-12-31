@@ -6,6 +6,7 @@ import { shapesMarkup, svgOf } from '../../ornaments/svg.js'
 import { FRAME_KINDS, HEAD_KINDS, TAIL_KINDS } from '../../ornaments/titleart.js'
 import { el } from '../../util.js'
 import { flat, gallery } from '../gallery.js'
+import { translateText } from '../i18n/translate.js'
 
 /** @typedef {'frame' | 'head' | 'tail'} Slot */
 /** @type {[Slot, string, readonly import('../../ornaments/format.js').Kind[]][]} */
@@ -47,7 +48,7 @@ export function slotPicker(onPick) {
     tiles.el.classList.toggle('pieces', key !== 'frame')
     tiles.fill(
       flat([
-        { id: '', name: 'בלי', draw: () => 'בלי' },
+        { id: '', name: 'בלי', draw: () => translateText('בלי') || 'בלי' },
         ...ornamentsOf(...kinds).map(rec => ({ id: rec.id, name: rec.name, draw: () => picture(rec) }))
       ])
     )

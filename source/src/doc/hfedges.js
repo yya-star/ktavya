@@ -38,3 +38,5 @@ export const bookHead = (P, top = P.top, unit = 1) =>
   P.edgesOwn && P.headerEdge != null ? P.headerEdge * unit : top - (P.headerGap ?? 9) * unit
 /** המרחק של הכותרת התחתונה (מספר העמוד) מתחתית הדף בעימוד הספר */
 export const bookFoot = P => (P.edgesOwn && P.footerEdge != null ? P.footerEdge : (P.footerGap ?? 3.5))
+/** יש כותרת או מספר עמוד בראש הדף או בתחתיתו @param {any} P @param {'top' | 'bottom'} part */
+export const hasHead = (P, part) => !!(P.hfZones || (part === 'top' && P.header) || (P.pageNum || '').startsWith(part))

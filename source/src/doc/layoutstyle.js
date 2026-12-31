@@ -2,12 +2,12 @@
 // בתוך רושם המראה הוא רשימה שטוחה (מפתח ← ערך; null = לא מוגדר), כדי שאפשר יהיה להחיל, להשוות ולהחזיר כל שדה לבדו.
 // בקובץ התבנית הוא נכתב פעמיים: style – החלק שכל תוכנות רושם מבינות, ו־app.roshem – כל השדות של רושם.
 import { HEADING_FORMATS, MARK_FORMATS, NUMBER_FORMS, PARA_NUM_FORMATS } from '../util.js'
+import { cleanArt } from '../ornaments/titleart.js'
+import { COVER_LOOKS } from './cover.js'
 import { HEADING_DECOS } from './model.js'
 import { RULE_STYLES } from './notelook.js'
 import { formatEdges, parseEdges } from './paraborders.js'
 
-/** צורות דף השער שתבנית קובעת. דף הקדשה, שער פנימי ועמוד ריק הם תוכן ולא מראה */
-export const COVER_LOOKS = ['plain', 'frame', 'gate', 'full']
 const APP = 'roshem',
   APP_NAME = /^roshem(-[a-z]{1,20})?$/,
   APP_MAX = 20000
@@ -179,13 +179,28 @@ export function cleanApp(app) {
     if (APP_NAME.test(name) && v && typeof v === 'object' && JSON.stringify(v).length <= APP_MAX) out[name] = v
   return Object.keys(out).length ? out : null
 }
-export const appLook = (look, saved) => ({ [APP]: { v: 1, saved, values: look } })
+/** @param {Record<string, any>} look @param {string} saved @param {any} [art] העיטור של השער: שדה של רושם בלבד */
+export const appLook = (look, saved, art) => ({
+  [APP]: { v: 1, saved, values: look, ...(art === undefined ? {} : { coverArt: cleanArt(art) }) }
+})
+/** @param {any} rec השדות של רושם, אם אף תוכנה לא שינתה את התבנית מאז */
+const ownApp = rec => {
+  const own = rec.app?.[APP]
+  return own?.v === 1 && own.saved === rec.saved ? own : null
+}
 
 /** המראה שהתבנית מחילה ברושם: השדות המלאים, אם אף תוכנה לא שינתה אותה מאז; אחרת החלק המשותף. null – בלי מראה
  * @param {any} rec @returns {Record<string, any> | null} */
 export function lookOfRecord(rec) {
   if (!rec.style) return null
-  const own = rec.app?.[APP]
-  const look = own?.v === 1 && own.saved === rec.saved ? cleanLook(own.values) : lookFromStyle(rec.style)
+  const own = ownApp(rec),
+    look = own ? cleanLook(own.values) : lookFromStyle(rec.style)
   return Object.keys(look).length ? look : null
+}
+
+/** דף השער שהתבנית קובעת, או null @param {any} rec @returns {import('./cover.js').CoverStyle | null} */
+export function coverOfRecord(rec) {
+  if (!rec.style?.cover) return null
+  const own = ownApp(rec)
+  return { look: rec.style.cover, ...(own && 'coverArt' in own ? { art: cleanArt(own.coverArt) } : {}) }
 }

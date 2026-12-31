@@ -23,6 +23,7 @@ import {
   wholeStrip
 } from '../../ornaments/dividerart.js'
 import { movePath } from '../../ornaments/path.js'
+import { lighter } from '../../ornaments/svg.js'
 import { twips } from '../ooxml.js'
 import { ART_NAME, artBehind, artInline } from './docxart.js'
 
@@ -46,14 +47,6 @@ const SIDES = {
 }
 /** גודל העיטור שבאמצע, כשאין כיתוב @type {Record<string, number>} */
 const GLYPH = { diamond: 0.8, leaves: 1.15, pearls: 0.7, ornament: 1.3 }
-
-/** הצבע כמו שהוא נראה על נייר לבן כשהוא שקוף */
-const washed = (color, opacity) =>
-  '#' +
-  [1, 3, 5]
-    .map(i => Math.round(255 - (255 - parseInt(color.slice(i, i + 2), 16)) * opacity))
-    .map(v => v.toString(16).padStart(2, '0'))
-    .join('')
 
 /** קו בצד הכיתוב, במ״מ: מלבנים או נקודות @returns {import('../../ornaments/compose.js').Shape} */
 function sideShape({ px = 1, kind = undefined }, wide) {
@@ -236,7 +229,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
       total = (look.width && LINED.has(kind) ? look.width / 100 : 0.78) * room,
       each = Math.min(total * most, (total - widthOf(words, scale)) / 2 - gap)
     if (each < em) return paragraph({}, text) // כיתוב שממלא את השורה: בלי קווים
-    const art = artist(index, washed(color, opacity)),
+    const art = artist(index, lighter(color, 1 - opacity)),
       shape = sideShape(rule, each),
       h = Math.max(1, (rule.px || 1) * MM_PER_PX * 1.02), // ציור נמוך מאוד קשה לבחור ב־Word
       down = [{ ...shape, path: shifted(shape.path, 0, (h - (rule.px || 1) * MM_PER_PX) / 2) }]

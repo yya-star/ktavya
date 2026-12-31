@@ -333,10 +333,13 @@ export function exportDOCX(doc, meta, opts = {}) {
           : null,
         look = { font: h.font, size: h.size, bold: h.bold !== false, look: art?.look || h }
       const fl = takeFloat(),
+        // "אות פתיחה גדולה": האות הראשונה בשורה, כמו על המסך – גם כשהיא של המספר
+        number = big =>
+          big ? textRun(pre[0], [], big) + textRun(pre.slice(1) + ' ', [], look) : textRun(pre + ' ', [], look),
         [open, close] = art ? hinted({ h: art.hint }) : ['', ''],
         big = art?.first ? { ...look, size: art.first } : null
       return refs.wrapPara(
-        `<w:p>${pPr(art?.node || n, { style: 'Heading' + n.attrs.level, before: art?.before })}${open}${art?.art || ''}${fl}${refs.numberMark(n.attrs.id, pre ? trackNumber(n, textRun(pre + ' ', [], look)) : '')}${inline(n, look, big ? 1 : 0, big)}${close}</w:p>`,
+        `<w:p>${pPr(art?.node || n, { style: 'Heading' + n.attrs.level, before: art?.before })}${open}${art?.art || ''}${fl}${refs.numberMark(n.attrs.id, pre ? trackNumber(n, number(big)) : '')}${inline(n, look, big && !pre ? 1 : 0, big)}${close}</w:p>`,
         n.attrs.id
       )
     }
