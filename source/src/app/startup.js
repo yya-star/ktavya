@@ -9,12 +9,14 @@ import { restoreDraftTab } from '../io/fileops/restore.js'
 import { loadSession } from '../io/fileops/lastsession.js'
 import { openStartScreen, startScreenOpen, focusStartScreen } from '../ui/shell/startscreen.js'
 import { store, dbReady, dbState } from '../io/storage.js'
+import { waitForFile } from '../ui/shell/filewait.js'
 import { versionsDialog } from '../ui/dialogs.js'
 import { toast } from '../ui/dom.js'
 import * as F from '../io/fileops.js'
 import { disk, ls, takePending, listen } from '../io/disk.js'
 
 const AUTOSAVE_CHECK_MS = 30000
+const PENDING_ID = /^[0-9a-z]+$/
 const FRESH_TEXTS = ['', 'חיבור חדש']
 
 export class Startup {
@@ -22,9 +24,28 @@ export class Startup {
     this.prevRun = prevRun
     this.restored = 0
     this.fresh = null
+    /** @type {import('../ui/shell/filewait.js').FileWait | null} */
+    this.wait = null
+    this.arriving = null
   }
 
   async run() {
+    // הקובץ שהמפעיל ביקש נקרא במקביל לשחזור, ועד שהוא מוצג אי אפשר לכתוב במה שמאחוריו
+    const id = disk.on && new URLSearchParams(location.search).get('open')
+    if (id && PENDING_ID.test(id)) {
+      this.wait = waitForFile()
+      this.arriving = takePending(id)
+      this.arriving.catch(() => {}) // השגיאה מוצגת ב־loadPending
+    }
+    try {
+      await this.start()
+    } finally {
+      this.wait?.release()
+      this.wait = null
+    }
+  }
+
+  async start() {
     // חלון שנפתח מכתובת השרת בלי סיסמה תקפה (למשל דפדפן ששחזר חלון ישן) – אין גישה לטיוטות שבדיסק
     const stale = () =>
       toast(
@@ -202,7 +223,7 @@ export class Startup {
     if (id || q.has('migr')) history.replaceState(null, '', location.pathname)
     // עם השרת המקומי – הקובץ מגיע מהשרת עם הנתיב שלו (שמירה ישירה לקובץ), וקבצים נוספים מגיעים בחיבור הקבוע
     if (disk.on) {
-      if (id) this.loadPending(id, fromWord)
+      if (id) this.loadFirst(id, fromWord)
       listen(
         (pid, word) => this.loadPending(pid, word),
         key => F.ackOpen(key)
@@ -220,13 +241,37 @@ export class Startup {
     if (id) this.loadOpen(id, fromWord)
     if (q.has('run') || q.has('open')) this.watchInbox()
   }
-  async loadPending(id, fromWord) {
-    if (!id || !/^[0-9a-z]+$/.test(id)) return
+  // הקובץ שאיתו רושם נפתח. מה שלא נשמר בפעם הקודמת נבדק רק אחריו: הבדיקה קוראת את כל הטיוטות ומעכבת
+  async loadFirst(id, fromWord) {
+    const session = this.sessionLater
+    const opened = await this.loadPending(id, fromWord, this.arriving)
+    if (!session) return
+    const rows = await loadSession()
+    if (!opened) return openStartScreen(rows)
+    const open = new Set(docState.tabs.map(t => t.docId))
+    this.tellUnsaved(rows.filter(r => r.unsaved && !open.has(r.id)).length)
+  }
+  /** @returns {Promise<boolean>} האם הקובץ נפתח */
+  async loadPending(id, fromWord, arriving = null) {
+    if (!id || !PENDING_ID.test(id)) return false
+    const wait = this.wait || waitForFile()
+    this.wait = null
     try {
-      const { file, handle, word } = await takePending(id)
+      const { file, handle, word } = await (arriving || takePending(id))
+      if (wait.cancelled) {
+        toast('הפתיחה בוטלה: ' + file.name)
+        return false
+      }
+      wait.name(file.name)
       await ((fromWord || word) && /\.docx$/i.test(file.name) ? F.openFromWord(file, handle) : F.openFile(file, handle))
+      // מה שהוקלד בזמן שהדפים הוצגו עוד ממתין בתור, ולא נכנס לקובץ שנפתח
+      await new Promise(done => setTimeout(done, 60))
+      return true
     } catch (e) {
       toast('לא ניתן לפתוח את הקובץ: ' + (e.message || e))
+      return false
+    } finally {
+      wait.release()
     }
   }
   loadOpen(id, fromWord) {
@@ -305,12 +350,22 @@ export class Startup {
   // מסך הפתיחה לפי ההעדפה. אחרי סגירה לא תקינה, או כשהמאגר לא מגיב, משחזרים את הלשוניות כרגיל
   async sessionForScreen() {
     if (userPrefs.prefs.startScreen !== true || this.prevRun) return null
+    if (this.arriving) {
+      // פתיחת הקובץ מחליפה את openTabs. הרשימה נשמרת כאן, ו־loadSession מסננת אותה אחר כך (loadFirst)
+      const p = userPrefs.prefs
+      p.keptDrafts = [...new Set([...(p.openTabs || []), ...(p.keptDrafts || [])])]
+      userPrefs.savePrefs()
+      this.sessionLater = true
+      return []
+    }
     return (await this.dbAnswer()) ? loadSession() : null
   }
   // קובץ שנפתח בלחיצה כפולה נפתח ישר, ועל מה שלא נשמר מודיעים בלי לכסות אותו
   showSession(rows) {
     if (!new URLSearchParams(location.search).get('open')) return openStartScreen(rows)
-    const n = rows.filter(r => r.unsaved).length
+    this.tellUnsaved(rows.filter(r => r.unsaved).length)
+  }
+  tellUnsaved(n) {
     if (n)
       toast(
         n === 1 ? 'חיבור אחד מהפעם הקודמת לא נשמר לקובץ.' : n + ' חיבורים מהפעם הקודמת לא נשמרו לקובץ.',
