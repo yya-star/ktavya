@@ -219,6 +219,7 @@ try {
     o.soloOn = meta.layout.sections.filter(s => s.soloWrap).map(s => s.id)
     const [main, ext] = ['x1', 'x2'].map(id => meta.layout.sections.find(s => s.id === id))
     main.soloWrap = ext.soloWrap = true
+    main.catchword = true // בתבנית יש שומר רק בגוף ובפירוש החיצוני
     for (const [name, s] of [
       ['first', main],
       ['second', ext]

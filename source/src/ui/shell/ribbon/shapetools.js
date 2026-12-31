@@ -18,7 +18,7 @@ const SHORT = { plain: 'רגיל', gemara: 'גמרא', sa: 'שו״ע' }
 export function currentShape(meta = docState.meta) {
   if (!meta || plPrintPages(meta) || plBasic(meta)) return 'plain'
   const key = currentTemplateKey(meta)
-  return key === 'regular' ? 'plain' : key
+  return { regular: 'plain', nehardea: 'gemara' }[key] || key
 }
 
 const pick = id => {

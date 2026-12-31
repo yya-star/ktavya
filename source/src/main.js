@@ -5,7 +5,7 @@ import { newId, setNumberReorderSource } from './util.js'
 import { schema } from './doc/schema.js'
 import { loadPrefs, savePrefs, markRunning, useDiskStore, prefsFixed } from './io/storage.js'
 import { initDisk, disk } from './io/disk.js'
-import { switchTemplate } from './doc/model.js'
+import { shapeTemplate, switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
 import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
@@ -99,7 +99,7 @@ const TEMPLATE_NAMES = {
   classic: 'ספר קלאסי',
   mb: 'משנה ברורה',
   sa: 'שולחן ערוך',
-  gemara: 'דף גמרא',
+  gemara: 'דף גמרא, פשוט',
   ...Object.fromEntries(Object.entries(PRINTED_PAGES).map(([k, t]) => [k, t.name]))
 }
 
@@ -309,7 +309,10 @@ class KtavYadApp {
       },
       // "פריסת הדפסה" ברשימת התבניות. תבנית בחיבור בפריסת הדפסה – ממשיכים לכתוב בפריסת הדפסה, והעימוד וההדפסה לפי התבנית
       // הצורות של מסך הפתיחה, על החיבור הפתוח (ui/shell/pageshapes.js)
-      setPageShape: id => (id === 'plain' ? app.ui.setTemplate('regular', { plain: true }) : app.ui.setTemplate(id)),
+      setPageShape: id =>
+        id === 'plain'
+          ? app.ui.setTemplate('regular', { plain: true })
+          : app.ui.setTemplate(shapeTemplate(id, app.meta)),
       setTemplate: (t, opts = {}) => {
         if (t === BASIC_TPL) {
           if (!printLayoutOn()) setPrintLayout(true)

@@ -3,7 +3,7 @@
   "engine": "lines",
   "pages": 3,
   "bad": [],
-  "catch": 4,
+  "catch": 3,
   "side": [
    26.2,
    26.2
@@ -58,7 +58,7 @@
   "engine": "lines",
   "pages": 3,
   "bad": [],
-  "catch": 4,
+  "catch": 3,
   "side": [
    "r2",
    "l1"

@@ -165,7 +165,12 @@ try {
       }
       if (name === 'both')
         Object.assign(o[tpl + ' ' + name], sizes(r.pages[0]), {
-          label: r.pages.slice(0, 3).map(p => p.querySelector('.pnum')?.textContent)
+          // המספר עומד לבדו, או באחד מאזורי הכותרת
+          label: r.pages
+            .slice(0, 3)
+            .map(p =>
+              [...p.querySelectorAll('.pnum, .phead .hfz')].map(e => e.textContent).find(t => /^.{1,4}[.:]?$/.test(t))
+            )
         })
     }
   // כל פירוש לפי ההגדרות שלו, גם בעמוד שמאל וגם באות גדולה

@@ -371,7 +371,7 @@ export const TEMPLATES = {
   regular: { name: 'עימוד רגיל', desc: 'גוף רציף והערות בתחתית העמוד' },
   mb: { name: 'משנה ברורה', desc: 'גוף סעיף ומדורים בתחתית בשני טורים' },
   sa: { name: 'שולחן ערוך', desc: 'פירושים בצדדים ומדורים בתחתית' },
-  gemara: { name: 'דף גמרא', desc: 'גוף מרכזי, פירוש פנימי וחיצוני' }
+  gemara: { name: 'דף גמרא, פשוט', desc: 'גוף מרכזי, פירוש פנימי וחיצוני' }
 }
 
 // העימודים התורניים הקיימים – קבוצה אחת עם מאפיינים משותפים: בלי קו מפריד מעל ההערות כברירת מחדל
@@ -388,9 +388,15 @@ export const templateList = () => [
   ['parallel', TEMPLATES.parallel],
   ['regular', TEMPLATES.regular],
   ['classic', READY_TEMPLATES.classic],
-  ...['mb', 'sa', 'gemara'].map(k => [k, TEMPLATES[k]]),
-  ...Object.entries(PRINTED_PAGES)
+  ...['mb', 'sa'].map(k => [k, TEMPLATES[k]]),
+  ['nehardea', PRINTED_PAGES.nehardea],
+  ['gemara', TEMPLATES.gemara],
+  ...Object.entries(PRINTED_PAGES).filter(([k]) => k !== 'nehardea')
 ]
+/** התבנית של צורת דף. "דף גמרא" היא התבנית המלאה, וחיבור שכבר עומד בפשוטה חוזר אליה, כדי שהעמודים שלו לא יזוזו
+ * @param {string} shape @param {any} [meta] */
+export const shapeTemplate = (shape, meta = null) =>
+  shape === 'gemara' && !meta?.layouts?.gemara && (!meta || layoutKey(meta.layout) !== 'gemara') ? 'nehardea' : shape
 /** פריסה חדשה של תבנית קבועה או מוכנה @param {string} key @param {any[]} systems */
 export function readyLayout(key, systems) {
   const base = Object.hasOwn(READY_TEMPLATES, key) ? READY_TEMPLATES[key].base : key
@@ -572,8 +578,10 @@ export const BOOK_PRESETS = [
   { id: 'classic', name: 'ספר קלאסי', desc: 'גוף רציף, והביאורים בתחתית העמוד בשני טורים – כמו ברוב ספרי הקודש' },
   { id: 'mb', name: 'משנה ברורה', desc: 'סעיף למעלה ומדורים בשני טורים מתחתיו' },
   { id: 'sa', name: 'שולחן ערוך', desc: 'פירושים בשני הצדדים ומדורים בתחתית' },
-  { id: 'gemara', name: 'דף גמרא', desc: 'גוף באמצע, פירוש פנימי וחיצוני' },
-  ...Object.entries(PRINTED_PAGES).map(([id, { name, desc }]) => ({ id, name, desc }))
+  ...['nehardea', 'gemara', 'friedman'].map(id => {
+    const { name, desc } = PRINTED_PAGES[id] || TEMPLATES[id]
+    return { id, name, desc }
+  })
 ]
 /** @param {any} meta @param {string} id @param {any} [doc] התוכן, כשהחיבור כבר פתוח */
 export function applyBookPreset(meta, id, doc = null) {
