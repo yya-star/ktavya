@@ -127,6 +127,13 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
   /** ציור עם רווח בצד הכיתוב: הרווח הוא חלק מהציור, ולכן לא נכנס לטקסט */
   const spaced = (shapes, gap) => shapes.map(s => ({ ...s, path: shifted(s.path, gap, 0) }))
 
+  /** הכיתוב בשורות כתובות: כך ידוע כמה מקום הוא תופס, והטקסט שאחריו לא עולה על המדליון */
+  const rowsOf = (caption, room) =>
+    caption.split(/\s+/).reduce((rows, word) => {
+      const longer = rows.length ? rows[rows.length - 1] + ' ' + word : word
+      return rows.length && widthOf(longer) <= room ? [...rows.slice(0, -1), longer] : [...rows, word]
+    }, /** @type {string[]} */ ([]))
+
   /** מפריד מהספרייה @param {any} rec @param {import('../../ornaments/dividerart.js').DividerLook} look */
   function drawn(rec, look, room, index) {
     const { caption } = look,
@@ -147,7 +154,11 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
         shapes = layStrip(strip, wide, unit)
       if (!need) return paragraph({}, art.inline(shapes, wide, h))
       // הטקסט יורד אל אמצע המדליון בשורות ריקות שגובהן מדויק, ולא ברווח שלפני הפסקה: ממנו כל תוכנה מודדת אחרת
-      const { lines } = need,
+      const open = loose
+          ? wide - (rec.box[0] - (rec.open?.[2] || rec.box[0])) * unit
+          : (rec.open?.[2] || rec.box[0]) * unit,
+        rows = rowsOf(caption, open),
+        lines = rows.length,
         middle = h * openMiddle(rec),
         usual = CAPTION_LINE * em,
         above = Math.max(0, Math.floor(middle / usual - lines / 2 + 0.05)),
@@ -155,8 +166,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
         fits = lines === 1 || exact < usual * 1.2,
         blank = fits ? above : above + 1,
         line = fits ? exact : usual,
-        y = Math.max(0, (blank + lines / 2) * line - middle),
-        open = loose ? wide - (rec.box[0] - (rec.open?.[2] || rec.box[0])) * unit : (rec.open?.[2] || rec.box[0]) * unit
+        y = Math.max(0, (blank + lines / 2) * line - middle)
       return paragraph(
         {
           before: 0,
@@ -166,7 +176,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
         },
         art.behind(shapes, wide, h, { x: (room - wide) / 2, y, fromH: 'column', fromV: 'paragraph' }) +
           BREAK.repeat(blank) +
-          text
+          rows.map(row => write(row, { bold: true, color })).join(BREAK)
       )
     }
 
