@@ -1,0 +1,83 @@
+{
+ "noSample": [],
+ "unchanged": [],
+ "wrongReport": [],
+ "badNotReported": [],
+ "missingNotReported": [],
+ "usual": [],
+ "unknown": [
+  "fromTomorrow"
+ ],
+ "old": [
+  true,
+  true,
+  []
+ ],
+ "pair": [
+  [
+   "w2",
+   "w1",
+   "w3",
+   "wf",
+   "we"
+  ],
+  [
+   [
+    "w1",
+    "w2"
+   ]
+  ]
+ ],
+ "odd": {
+  "safe": true,
+  "page": [
+   true,
+   "undefined"
+  ],
+  "body": [
+   1,
+   6
+  ],
+  "top": [
+   true,
+   "object",
+   4
+  ],
+  "section": [
+   [
+    "Frank Ruhl Libre",
+    1.5
+   ]
+  ],
+  "left": [
+   "extra.page.hfFont",
+   "extra.page.headerGap",
+   "extra.body.columns",
+   "extra.top.sections",
+   "extra.top.page",
+   "extra.main0.systems",
+   "extra.main0.font",
+   "margin"
+  ]
+ },
+ "wide": [
+  true,
+  [
+   "margin"
+  ]
+ ],
+ "broken": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "view": {
+  "template": "gemara",
+  "lacks": [
+   "הגדרה שבקובץ ולא הוחלה: fromTomorrow",
+   "הגדרה שבקובץ ולא הוחלה: תוכן עניינים"
+  ]
+ },
+ "kept": true
+}

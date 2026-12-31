@@ -1,4 +1,11 @@
 {
+ "byDefault": [
+  true,
+  {
+   "tab": true,
+   "cmdNew": true
+  }
+ ],
  "off": {
   "tab": false,
   "cmdNew": false

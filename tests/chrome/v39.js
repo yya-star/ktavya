@@ -1,4 +1,4 @@
-// מתג מודולים (העלון כבוי כברירת מחדל: אין בסרגל, ב־F2, בקיצורים, במסמך חדש; מופעל מההגדרות; עלון קיים נפתח ונערך),
+// מתג מודולים (כשהעלון כבוי: אין בסרגל, ב־F2, בקיצורים, במסמך חדש; מופעל מההגדרות; עלון קיים נפתח ונערך),
 // ואזהרת גופן מותקן בבדיקה לפני הדפסה. דרך המקשים והעכבר, בפרופיל דפדפן נקי.
 const puppeteer = require('puppeteer-core')
 const html = process.argv[2]
@@ -54,12 +54,18 @@ const w = ms => new Promise(r => setTimeout(r, ms))
         tabs: [...document.querySelectorAll('.rtab, .ribbon-tabs button')]
           .map(x => x.textContent.trim())
           .filter(Boolean)
-          .includes('עלון'),
+          .includes('עלון (ניסיוני)'),
         lyCmds: [...commands.values()].filter(c => c.group === 'עלון').length,
         lyKeys: Object.values(shortcutMap()).filter(id => /^ly_|new_leaflet|new_ad/.test(id)).length
       }
     })
-  // ---- 1. ברירת מחדל: כבוי
+  // ---- 1. ברירת מחדל: מופעל; ומה נשאר כשמכבים
+  out.byDefault = { newdoc: await newDocCats(), ...(await state()) }
+  await p.evaluate(async () => {
+    const M = await import('ky/src/app/modules.js')
+    M.setModule('leaflet', false)
+  })
+  await w(300)
   out.off = {
     palette: (await palette('עלון חדש')).filter(t => t.includes('עלון חדש')).length,
     newdoc: await newDocCats(),
@@ -113,7 +119,9 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       isLeaflet: !!app.meta.leaflet,
       lyText: ok && after === before + 1,
       newHidden: !commands.get('new_leaflet'),
-      tab: [...document.querySelectorAll('.rtab, .ribbon-tabs button')].some(x => x.textContent.trim() === 'עלון')
+      tab: [...document.querySelectorAll('.rtab, .ribbon-tabs button')].some(
+        x => x.textContent.trim() === 'עלון (ניסיוני)'
+      )
     }
   })
   out.leafletDocWhileOff = r3

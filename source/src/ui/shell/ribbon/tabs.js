@@ -937,7 +937,7 @@ export const RIBBON = [
   // עלון בעימוד חופשי. הלשונית מופיעה כשמודול העלונים מופעל בהגדרות, או כשהמסמך הפעיל הוא עלון (ואז נבחרת לבד)
   {
     id: 'leaflet',
-    name: 'עלון',
+    name: 'עלון (ניסיוני)',
     when: () => !!docState.meta?.leaflet || moduleOn('leaflet'),
     groups: [
       { id: 'ly_newg', name: 'חדש', items: ['new_leaflet:big', 'new_ad:lbl'] },
