@@ -6,7 +6,7 @@ import { cleanGroups } from '../../doc/notegroups.js'
 import { setZones } from '../../doc/headerzones.js'
 import { PAGE_FORMATS } from '../../doc/pagenumbers.js'
 import { RULE_STYLES } from '../../doc/notelook.js'
-import { BODY_RULES, SECTION_RULES } from '../../doc/pagefields.js'
+import { BODY_RULES, PAGE_RULES, SECTION_RULES } from '../../doc/pagefields.js'
 import { HEADING_FORMATS, MARK_FORMATS, NUMBER_FORMS, PARA_NUM_FORMATS } from '../../util.js'
 
 export const LAYOUT_NS = 'urn:roshem:layout'
@@ -118,6 +118,7 @@ export function applyRecord(meta, rec, template) {
     P = L.page,
     B = L.body,
     S = meta.settings,
+    paper = { ...P },
     body = meta.styles.para[S.defaultStyle] || meta.styles.para.body,
     /** @type {Set<string>} */
     left = new Set(),
@@ -206,6 +207,11 @@ export function applyRecord(meta, rec, template) {
   if (!noteLh(L, rec.noteLh)) left.add('noteLh')
   extra(L, rec, template, meta, left)
   arrange(meta, rec, template, left)
+  // שוליים שלא משאירים מקום לטקסט: הדף נשאר של המסמך
+  if (P.w - P.inner - P.outer < 30 || P.h - P.top - P.bottom < 30) {
+    for (const k of ['size', 'w', 'h', 'top', 'bottom', 'inner', 'outer', 'gutter']) P[k] = paper[k]
+    left.add('margin')
+  }
   for (const [k, v] of Object.entries(rec)) {
     if (KNOWN.has(k) || SILENT.has(k)) continue
     const [usual, name] = NO_MATCH[k] || []
@@ -300,19 +306,30 @@ function setSystem(s, sec, k, v, beside) {
   return put(ok(v), () => (sec[k] = v))
 }
 
+// הקובץ יכול להגיע ממקום אחר, וחלק מהערכים נכנסים לעיצוב של הדף
+const SAFE = /^[\p{L}\p{N}\p{M} .,#%'׳״()_-]{0,80}$/u
+/** שדות של מידה, שברוב התבניות אין להם ערך להשוות אליו */
+const SIZE = /(?:gap|size|edge|width|lines|ratio|frac|max)$/i
+/** ערך פשוט שמתאים לשדה: מהסוג של הערך שכבר יש בו, ובטווח שלו אם יש כזה */
+function fits(to, k, v, rules) {
+  if (!/^\w{1,30}$/.test(k) || (typeof v === 'string' ? !SAFE.test(v) : !flag(v) && !Number.isFinite(v))) return false
+  if (rules?.[k]) return rules[k](v)
+  return to[k] == null ? !SIZE.test(k) || typeof v === 'number' : typeof to[k] === typeof v
+}
+
 /** מה שבא מתבנית של רושם, ולאופיס אין בשבילו שדה */
 function extra(L, rec, template, meta, left) {
   const x = rec.extra
   if (!isObj(x) || x.base !== template) return
-  const plain = o =>
-    Object.entries(isObj(o) ? o : {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v))
-  for (const [k, v] of plain(x.page)) L.page[k] = v
-  for (const [k, v] of plain(x.body)) if (!BODY_RULES[k] || BODY_RULES[k](v)) L.body[k] = v
-  for (const [k, v] of plain(x.top)) if (k !== 'template') L[k] = v
-  const roles = roleKeys(meta.systems)
-  for (const [id, role] of roles)
-    for (const [k, v] of plain(x.sections?.[role]))
-      if (!SECTION_RULES[k] || SECTION_RULES[k](v)) sectionOf(L, id)[k] = v
+  const put = (to, from, name, rules) => {
+    for (const [k, v] of Object.entries(isObj(from) ? from : {}))
+      if (fits(to, k, v, rules)) to[k] = v
+      else left.add('extra.' + name + '.' + k)
+  }
+  put(L.page, x.page, 'page', PAGE_RULES)
+  put(L.body, x.body, 'body', BODY_RULES)
+  put(L, x.top, 'top', { template: () => false })
+  for (const [id, role] of roleKeys(meta.systems)) put(sectionOf(L, id), x.sections?.[role], role, SECTION_RULES)
   if (rec.header !== 'zones') return
   const Z = x.zones,
     three = z => Array.isArray(z) && z.length === 3 && z.every(t => typeof t === 'string')

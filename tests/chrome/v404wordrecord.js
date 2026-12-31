@@ -157,6 +157,26 @@ out.pair = [
   pair.meta.layout.sections.filter(s => s.systems.length).map(s => s.systems[0]),
   pair.meta.layout.groups.pairs.map(p => p.map(id => pair.meta.layout.sections.find(s => s.id === id).systems[0]))
 ]
+// קובץ ממקור זר: ערך שאינו מהסוג של השדה, טקסט שאינו שם או מספר פשוט, ושוליים שלא משאירים מקום לטקסט – לא מוחלים
+const odd = await make({
+  extra: {
+    base: 'regular',
+    page: { hfFont: 'x;} * {background:url(//example.invalid)', headerGap: 'גדול', w: 5 },
+    body: { columns: 'שלוש', colGap: 6 },
+    top: { sections: 'x', page: 1, notesGap: 4 },
+    sections: { main0: { systems: 'x', font: 'a"b', lh: 1.5 } }
+  }
+})
+out.odd = {
+  safe: !JSON.stringify(odd.meta).includes('invalid'),
+  page: [odd.meta.layout.page.w === meta.layout.page.w, typeof odd.meta.layout.page.headerGap],
+  body: [odd.meta.layout.body.columns, odd.meta.layout.body.colGap],
+  top: [Array.isArray(odd.meta.layout.sections), typeof odd.meta.layout.page, odd.meta.layout.notesGap],
+  section: odd.meta.layout.sections.filter(s => s.systems.includes?.('w1')).map(s => [s.font, s.lh]),
+  left: odd.left
+}
+const wide = await make({ margin: 95 })
+out.wide = [wide.meta.layout.page.inner === meta.layout.page.inner, wide.left]
 // רשומה פגומה או זרה לא מפילה דבר
 out.broken = []
 for (const text of [
