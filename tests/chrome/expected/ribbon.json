@@ -1,5 +1,5 @@
 {
- "n": 583,
+ "n": 584,
  "missing": [],
  "cmds": [
   "align_center",
@@ -548,6 +548,7 @@
   "style_set_torani",
   "style_source",
   "style_summary",
+  "style_to_side",
   "style_update",
   "styles_organizer",
   "styles_pane",
@@ -1131,6 +1132,7 @@
   "notes/n_edit/write_pages",
   "notes/n_edit/side_heading",
   "notes/n_edit/▾עיצוב כותרות צד",
+  "notes/n_edit▾עיצוב כותרות צד/style_to_side",
   "notes/n_edit▾עיצוב כותרות צד/side_style",
   "notes/n_edit▾עיצוב כותרות צד/side_this",
   "notes/n_edit▾עיצוב כותרות צד/side_place_right",

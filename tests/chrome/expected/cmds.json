@@ -1,5 +1,5 @@
 {
- "n": 717,
+ "n": 718,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -548,6 +548,7 @@
   "style_set_torani": "-",
   "style_source": "doc",
   "style_summary": "doc",
+  "style_to_side": "dlg:סגנון ← כותרות צד",
   "style_update": "doc",
   "styles_organizer": "dlg:העתקת סגנונות מחיבור אחר",
   "styles_pane": "-",
@@ -682,7 +683,7 @@
   "track_view_all": "-",
   "track_view_final": "-",
   "track_view_original": "-",
-  "transfer": "-",
+  "transfer": "dlg:העברת הערות לסוג אחר",
   "underline_double": "doc",
   "undo": "doc",
   "undo_list": "-",

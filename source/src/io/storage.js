@@ -11,7 +11,7 @@ import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { disk, ls, driveStore } from './disk.js'
 
-export const GENERATOR = 'רושם 0.3.91'
+export const GENERATOR = 'רושם 0.3.93'
 
 // ---------- סידור לקובץ ----------
 export function serializeTab(tab, state) {

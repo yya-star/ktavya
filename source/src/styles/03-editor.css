@@ -647,7 +647,8 @@
   content: '';
   float: right;
   width: var(--ky-indent, 0px);
-  height: calc(var(--ky-s, 1.5lh) + 0.25lh);
+  /* בלי הזחה (שורה אחת) גם בלי גובה: אחרת הצף בולט מתחת לשורה והערה קצרה מקבלת רווח מיותר */
+  height: min(var(--ky-s, 1.5lh) + 0.25lh, var(--ky-indent, 0px) * 999);
   shape-outside: polygon(0 var(--ky-s, 1.5lh), 100% var(--ky-s, 1.5lh), 100% 100%, 0 100%);
   pointer-events: none;
 }

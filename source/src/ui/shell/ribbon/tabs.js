@@ -703,6 +703,8 @@ export const RIBBON = [
             'עיצוב כותרות צד',
             '⊣',
             [
+              'style_to_side',
+              '-',
               'side_style',
               'side_this',
               '-',

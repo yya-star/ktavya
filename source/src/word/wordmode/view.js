@@ -63,6 +63,7 @@ export const WORD_OFF = new Set([
   'notes_to_end',
   'notes_to_foot',
   'side_heading',
+  'style_to_side',
   'pw_titles',
   'heading_gallery',
   'heading_nonum',
