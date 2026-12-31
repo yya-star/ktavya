@@ -24,11 +24,13 @@
  "inks": [
   {
    "main": "#000000",
-   "light": "#8c8c8c"
+   "light": "#8c8c8c",
+   "tint": "#e6e6e6"
   },
   {
    "main": "#6b4a22",
-   "light": "#abcdef"
+   "light": "#abcdef",
+   "tint": "#f0ede9"
   }
  ],
  "clean": [
