@@ -71,7 +71,7 @@ const draggable = e =>
   e.button === 0 &&
   e.target instanceof Element &&
   !e.target.closest(CONTROLS) &&
-  (!!e.target.closest('.titlebar') || (e.clientY < 36 && !!e.target.closest('.start-screen, .backstage')))
+  (!!e.target.closest('.titlebar') || (e.clientY < 36 && !!e.target.closest('.start-screen, .backstage, .file-wait')))
 
 function installDrag(host) {
   let from = null

@@ -1,0 +1,28 @@
+{
+ "waitAtStart": true,
+ "first": {
+  "active": "ספר א",
+  "text": "תוכן ראשון",
+  "wrong": false
+ },
+ "afterOpen": {
+  "text": "המשך תוכן ראשון",
+  "saved": "המשך תוכן ראשון"
+ },
+ "waitWhenOpen": true,
+ "second": {
+  "active": "ספר שני",
+  "text": "תוכן שני",
+  "wrong": false
+ },
+ "gone": {
+  "told": true,
+  "wait": false
+ },
+ "unsaved": {
+  "text": "תוכן שני",
+  "told": true,
+  "kept": true
+ },
+ "errors": []
+}

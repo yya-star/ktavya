@@ -1,4 +1,8 @@
 {
+  "פותח את הקובץ…": "Opening the file…",
+  "ביטול הפתיחה": "Cancel opening",
+  "הפתיחה בוטלה: ": "Opening cancelled: ",
+  "נפתח הקובץ כמו שהוא שמור במחשב. בפעם הקודמת היו בחיבור הזה שינויים שלא נשמרו לקובץ, והם נמצאים בגרסאות.": "The file was opened as it is saved on the computer. Changes from last time that were not saved to the file are in Versions.",
   "מדידת גופנים": "Font measurement",
   "הפרדת המדידה מהעמודים המוצגים": "Isolate measurements from visible pages",
   "היסטוריית גרסאות": "Version history",

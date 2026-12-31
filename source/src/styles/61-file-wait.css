@@ -1,0 +1,30 @@
+/* המתנה לקובץ שנפתח מהמחשב (ui/shell/filewait.js). מתחת לחלונות ולכפתורי החלון */
+.file-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  background: var(--v-canvas, var(--bg));
+  color: var(--v-ink, var(--ink));
+  font-family: var(--ui-font);
+  cursor: progress;
+}
+.file-wait-in {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 80vw;
+  text-align: center;
+}
+.file-wait strong {
+  font-size: 20px;
+}
+.file-wait span {
+  overflow-wrap: anywhere;
+  color: var(--v-muted, var(--muted));
+}
+.file-wait .btn {
+  margin-top: 8px;
+  cursor: pointer;
+}

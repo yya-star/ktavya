@@ -540,7 +540,8 @@ export async function openText(text, fileName, handle = null) {
     addTab(fromFile({ dirty: true }))
     return
   }
-  let docId = parsed.docId || newId('d')
+  let docId = parsed.docId || newId('d'),
+    unsavedDraft = false
   const target = await tabForHandle(handle)
   if (target) docId = target.docId
   const existing = target || docState.tabs.find(t => t.docId === docId)
@@ -596,6 +597,7 @@ export async function openText(text, fileName, handle = null) {
     try {
       const d = await latestDraft(docId, true)
       if (d && d.json !== unlocked.text) await store.addVersion(docId, 'טיוטה לפני פתיחת הקובץ', d.json, 'beforeOpen')
+      unsavedDraft = !!d?.dirtyFile
     } catch (e) {
       docId = newId('d')
       handle = null
@@ -615,7 +617,12 @@ export async function openText(text, fileName, handle = null) {
   tab.lastWritten = text
   addTab(tab)
   await saveDraft(tab)
-  toast('נפתח: ' + fileName)
+  if (!unsavedDraft) return toast('נפתח: ' + fileName)
+  toast(
+    'נפתח הקובץ כמו שהוא שמור במחשב. בפעם הקודמת היו בחיבור הזה שינויים שלא נשמרו לקובץ, והם נמצאים בגרסאות.',
+    [{ label: 'גרסאות', run: () => import('../../ui/dialogs.js').then(m => m.versionsDialog()) }],
+    20000
+  )
 }
 
 async function openRtf(file) {
