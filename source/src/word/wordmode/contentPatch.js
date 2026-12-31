@@ -238,14 +238,14 @@ const RUN_ORDER =
 const UNSEEN = ['emboss', 'imprint', 'noProof', 'webHidden', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
 // מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף: מה שהעורך לא מציג, ורקע שלא השתנה (גם מרקר שחור או הצללה בדוגמה, שהוא מציג
 // בקירוב). במסמך שנפתח בגרסה שעוד לא קראה מסגרת והצללה של תווים (seenShade) הן נשארות גם כשהעורך לא מכיר אותן
-function unseenProps(old, made, seenShade) {
+function unseenProps(old, made, seenShade, hidden) {
   const shade = props => {
     const el = [...props.children].find(c => is(c, 'shd'))
     return el ? shadeColor(el, attr) : null
   }
   const has = (props, name) => [...props.children].some(c => is(c, name))
   const kept = c =>
-    is(c, ...UNSEEN) ||
+    is(c, ...UNSEEN, ...hidden) ||
     (is(c, 'highlight') && readHighlight(old) === readHighlight(made)) ||
     (is(c, 'shd') && (shade(old) === shade(made) || (!seenShade && !shade(made)))) ||
     (is(c, 'bdr') && !seenShade && !has(made, 'bdr'))
@@ -253,8 +253,9 @@ function unseenProps(old, made, seenShade) {
 }
 
 class ParagraphPatch {
-  constructor(paragraph, units, parse, seenShade) {
+  constructor(paragraph, units, parse, seenShade, hidden) {
     this.seenShade = seenShade
+    this.hidden = hidden
     this.p = paragraph
     this.units = units
     this.parse = parse
@@ -428,7 +429,7 @@ class ParagraphPatch {
       if (!run) continue
       const old = [...run.children].find(c => is(c, 'rPr'))
       const props = style?.cloneNode(true) || run.ownerDocument.createElementNS(run.namespaceURI, 'w:rPr')
-      for (const kept of old ? unseenProps(old, props, this.seenShade) : []) {
+      for (const kept of old ? unseenProps(old, props, this.seenShade, this.hidden) : []) {
         const order = RUN_ORDER.indexOf(kept.localName)
         const twin = [...props.children].find(c => c.localName === kept.localName)
         if (twin) {
@@ -479,9 +480,10 @@ class ParagraphPatch {
  * @param {string} root תג הפתיחה של document.xml, עם הגדרות הקידומות
  * @param {(node: any) => string} render כתיבת תוכן חדש
  * @param {boolean} [seenShade] המסמך נפתח בגרסה שמציגה הצללת תווים (w:shd) כצבע רקע
+ * @param {string[]} [hidden] מאפייני ריצה נוספים שהעורך לא מציג כאן, ולכן נשארים גם כשהעיצוב מוחלף
  * @returns {string[] | null} התוכן של כל פסקה, בלי מאפייני הפסקה; null כשהמבנה לא מוכר
  */
-export function patchContent(records, nodes, root, render, seenShade = false) {
+export function patchContent(records, nodes, root, render, seenShade = false, hidden = []) {
   if (!root || records.some(r => !r?.[4])) return null
   const xml = new DOMParser().parseFromString(
     root + records.map(r => r[1]).join('') + '</w:document>',
@@ -514,7 +516,7 @@ export function patchContent(records, nodes, root, render, seenShade = false) {
     if (made.getElementsByTagName('parsererror').length) throw Error('לא ניתן לשמור את העריכה בפסקה.')
     return [...made.documentElement.children].map(el => xml.importNode(el, true))
   }
-  const patch = new ParagraphPatch(p, units, parse, seenShade)
+  const patch = new ParagraphPatch(p, units, parse, seenShade, hidden)
   // קודם העיצוב ואחר כך הטקסט, ומהסוף להתחלה: המקומות בתוכן הישן נשארים נכונים
   for (let i = map.length; i > 0;) {
     const end = i--
