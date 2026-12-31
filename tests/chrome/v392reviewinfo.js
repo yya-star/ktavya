@@ -26,7 +26,7 @@ const NOTE = (id, sys, s) => S.nodes.note.create({ id, sys }, t(s))
 userPrefs.prefs.authorName = 'רבקה לוי'
 
 const meta = PL.applyNewDocLayout(M.newDocMeta('ספר בדיקה'))
-meta.created = '2020-01-02T03:04:05.000Z'
+meta.created = '2020-01-02T03:04:05.000'
 meta.systems.push({ ...meta.systems[0], id: 'q1', role: 'review', name: 'טעון בירור', key: '' })
 meta.settings.comments = [
   {

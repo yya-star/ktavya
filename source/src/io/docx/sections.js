@@ -19,12 +19,17 @@ export function sectionReader(main, counts, { saved = null, mirror = false, titl
       )
     : []
   const last = allSects.at(-1),
+    lastSide = side => +attr(child(last, 'pgMar'), side) || 0,
+    near = (side, mm) => Math.abs(lastSide(side) - twips(mm)) <= 1,
+    // גרסאות ישנות של רושם כתבו את הצד הפנימי מימין גם בשוליים מראה. בלי זה השוליים בקבצים שלהן מתחלפים
+    oldSides = !!saved && saved.inner !== saved.outer && near('right', saved.inner) && near('left', saved.outer),
+    swapped = !!saved && mirror && !oldSides,
     // הצד הפנימי: מימין, ובשוליים מראה – משמאל, כמו ב־pageGeometry
     sides = /** @type {[string, string][]} */ ([
       ['top', 'top'],
       ['bottom', 'bottom'],
-      ['inner', saved && mirror ? 'left' : 'right'],
-      ['outer', saved && mirror ? 'right' : 'left']
+      ['inner', swapped ? 'left' : 'right'],
+      ['outer', swapped ? 'right' : 'left']
     ])
   // מה שיש בחיבור עצמו, ביחידות של Word
   const base = k => {

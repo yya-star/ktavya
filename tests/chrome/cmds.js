@@ -14,6 +14,8 @@ window.print = () => {}
 window.alert = () => {}
 window.confirm = () => true
 window.prompt = () => null
+// במחשב שיש בו קול עברי ההקראה מתחילה, ובלי קול נפתח הסבר. בלי קולות התוצאה זהה בכל מחשב
+if (window.speechSynthesis) speechSynthesis.getVoices = () => []
 window.showOpenFilePicker = async () => {
   throw new DOMException('abort', 'AbortError')
 }
@@ -87,7 +89,19 @@ for (const id of ids) {
   }
   await wait(/^pl_|fill_page|press|layout/.test(id) ? 3500 : 120) // פקודות ליטוש מחכות לעימוד ומשנות את המסמך אחר כך
   // Loading the library may finish after the next command starts.
-  if (['library', 'link', 'style_manager', 'whats_new', 'goto_page', 'print_preview'].includes(id)) {
+  if (
+    [
+      'library',
+      'link',
+      'style_manager',
+      'whats_new',
+      'goto_page',
+      'print_preview',
+      'print_booklet',
+      'read_aloud',
+      'transfer'
+    ].includes(id)
+  ) {
     const limit = performance.now() + 2000
     while (!document.querySelector('.dlg') && performance.now() < limit) await wait(25)
   }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ניסיון: מנוע העימוד של רושם</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="book.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#e7e9ee}
+#lab{height:100%;display:flex;flex-direction:column;font:15px "Segoe UI",sans-serif}
+#lab header{padding:10px 16px;background:#fff;border-bottom:1px solid #ccd1da}
+#lab table{border-collapse:collapse;margin-top:6px}
+#lab td,#lab th{padding:2px 14px 2px 0;text-align:right;font-weight:400}
+#lab th{color:#59616e}
+#rows{flex:1;overflow:auto;padding:16px;direction:rtl}
+.pair{display:flex;gap:16px;justify-content:center;margin-bottom:16px;align-items:flex-start}
+.pair>div{position:relative;background:#fff}
+.pair img{display:block}
+#measure{position:absolute;left:-99999px;top:0;visibility:hidden}
+</style>
+<script src="lib/runtime.js"></script>
+<script type="importmap">{{PATHS}}</script>
+</head>
+<body>
+<div id="lab"><header><strong id="state">מעמד…</strong><div id="facts"></div></header><main id="rows"></main></div>
+<div id="measure" aria-hidden="true"></div>
+<script type="module" src="lab.js"></script>
+</body>
+</html>
