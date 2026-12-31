@@ -1,0 +1,20 @@
+{
+ "licenses": [],
+ "launcher": [],
+ "fonts": [],
+ "fontsInHelp": [],
+ "taameySource": true,
+ "upToDate": true,
+ "stops": {
+  "newFont": true,
+  "newLibrary": true,
+  "noFontLicense": true,
+  "noLibraryLicense": true
+ },
+ "newLicense": true,
+ "installers": {
+  "ktavya.nsi": true,
+  "setup.nsi": true,
+  "wordlayout.nsh": true
+ }
+}

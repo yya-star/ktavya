@@ -70,7 +70,7 @@ GNU General Public License version 2 (GPL-2.0.txt), with the font exception in f
 
 ## MIT License
 
-ProseMirror packages and associated utilities are by Marijn Haverbeke and contributors. fflate is by Arjun Barrett. Copyright remains with the respective authors.
+ProseMirror packages and associated utilities are by Marijn Haverbeke and contributors. fflate is by Arjun Barrett. Copyright remains with the respective authors. The license file of each package: vendor/runtime-LICENSE.txt.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

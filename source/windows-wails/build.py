@@ -3,6 +3,8 @@ import argparse, hashlib, os, pathlib, re, shutil, subprocess, sys, tempfile
 import wails_adapter
 P = pathlib.Path
 here = P(__file__).resolve().parent
+sys.path.insert(0, str(here.parent / 'tools'))
+import third_party
 version = re.search(r'appVersion = "([^"]+)"', (here / 'host.go').read_text(encoding='utf-8')).group(1)
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--source', type=P, default=here.parent)
@@ -40,7 +42,15 @@ def check_bridge():
                 sys.exit(f'bridge.js: {mod} no longer exports {name}')
 
 
+def linked_folders():
+    """Folders of the Go packages that are linked into the Windows launcher."""
+    listed = subprocess.run(['go','list','-mod=vendor','-tags=production','-deps','-f','{{if .Module}}{{.Dir}}{{end}}','.'],
+        cwd=work, env=env, check=True, capture_output=True, text=True, encoding='utf-8').stdout
+    return [folder for folder in listed.splitlines() if folder]
+
+
 check_bridge()
+notices = third_party.write()  # here/THIRD-PARTY.txt, which both installers take
 out.mkdir(parents=True,exist_ok=True)
 env=dict(os.environ,GOWORK='off',GOTOOLCHAIN='local',CGO_ENABLED='0',GOFLAGS='')
 if args.check:
@@ -73,6 +83,8 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
     env.update(GOOS='windows',GOARCH='amd64')
     run('go','mod','vendor')
     run('go','mod','verify')
+    unlisted = third_party.unlisted(notices, linked_folders(), (work/'vendor').resolve())
+    if unlisted: sys.exit('Not in THIRD-PARTY.txt: ' + ', '.join(unlisted))
     wails_adapter.install(work)
     run('go','vet','-mod=vendor','-tags=production','.')
     exe=out/f'Ktavya-{version}-Wails3.exe'
