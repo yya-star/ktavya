@@ -4,7 +4,7 @@ import { cssFont } from './schema.js'
 import { looksCSS } from '../ornaments/looks.js'
 import { listCSS } from './listlabels.js'
 import { flatCSS } from './flatlist.js'
-import { wordCSS } from '../word/wordmode.js'
+import { wordCSS } from '../word/wordmode/view.js' // ישירות מהמקור, בלי מעגל עם write.js
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
 import { lineCss, spacingCss } from './spacing.js'

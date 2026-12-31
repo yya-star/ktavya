@@ -122,11 +122,18 @@ export const artInline = art =>
       )
     : ''
 
-/** מספר משלו לכל ציור, תמונה וצורה בכל חלקי הקובץ: מספר כפול מבלבל את Word. הקשרים ביניהם הם לפי השם, ולא לפי המספר
+/** מספר משלו לכל ציור ולכל צורה בכל חלקי הקובץ: מספר כפול מבלבל את Word. מספר שכבר יחיד נשאר, והקשרים הם לפי השם
  * @param {Record<string, string>} files */
 export function numberDrawings(files) {
+  const used = new Set(['0'])
   let last = 0
+  /** @param {string} id */
+  const own = id => {
+    while (used.has(id)) id = String(++last)
+    used.add(id)
+    return id
+  }
   for (const [name, xml] of Object.entries(files))
     if (name.startsWith('word/') && name.endsWith('.xml'))
-      files[name] = xml.replace(/(<(?:wp:docPr|\w+:cNvPr)\b[^>]*? id=")\d+"/g, (_, before) => before + ++last + '"')
+      files[name] = xml.replace(/(<(?:wp:docPr|wps:cNvPr) id=")(\d+)"/g, (_, before, id) => before + own(id) + '"')
 }

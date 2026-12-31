@@ -1,5 +1,5 @@
 {
- "n": 715,
+ "n": 717,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -652,6 +652,7 @@
   "theme_color_green": "-",
   "theme_color_wine": "-",
   "theme_fonts": "dlg:גופני ערכה מותאמים",
+  "title_gallery": "dlg:דפי שער ודפים מיוחדים",
   "title_page": "doc",
   "title_page_blank": "doc",
   "title_page_dedication": "doc",

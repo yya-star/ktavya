@@ -37,18 +37,9 @@ import { wordStyles } from './docxstyles.js'
 import { changeOf } from '../../editor/track/marks.js'
 import { lineSigns, startChanges, trackEnd, trackNumber, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
+import { measurePt } from './textwidth.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK, CAP_MARK } from '../../doc/wordhints.js'
-
-// רוחב טקסט בנקודות (לקירוב של הזחת שורה שנייה). בלי DOM – הערכה לפי מספר האותיות
-let measureCtx = null
-export function measurePt(text, font, size, bold = false) {
-  const pt = size || 12
-  if (typeof document === 'undefined') return text.length * pt * 0.5
-  measureCtx ||= document.createElement('canvas').getContext('2d')
-  measureCtx.font = `${bold ? 'bold ' : ''}${pt}pt "${font || 'Frank Ruhl Libre'}", serif`
-  return measureCtx.measureText(text).width * 0.75
-}
 
 export { KTAVYA_NS }
 

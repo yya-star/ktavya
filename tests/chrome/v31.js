@@ -268,7 +268,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     const o = { title: d.querySelector('h2').textContent, value: i.value }
     i.value = 'סימן שני'
     i.dispatchEvent(new Event('input'))
-    d.querySelector('[data-k=bars]').click()
+    d.querySelector('[data-id=bars]').click()
     o.preview = d.querySelector('.dv-prev .dvc-bars')?.textContent
     d.querySelector('.dlg-foot .pri').click()
     await w(300)

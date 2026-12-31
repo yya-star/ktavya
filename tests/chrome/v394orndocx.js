@@ -175,7 +175,7 @@ for (const [name, border, change] of [
     parts = await files(blob),
     ids = Object.entries(parts)
       .filter(([name]) => /^word\/\w+\.xml$/.test(name))
-      .flatMap(([, xml]) => [...xml.matchAll(/<(?:wp:docPr|\w+:cNvPr) id="(\d+)"/g)].map(m => m[1]))
+      .flatMap(([, xml]) => [...xml.matchAll(/<(?:wp:docPr|wps:cNvPr) id="(\d+)"/g)].map(m => m[1]))
   o.ids = [ids.length > 20, new Set(ids).size === ids.length, wellFormed(parts)]
 }
 return o
