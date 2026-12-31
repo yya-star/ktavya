@@ -69,9 +69,10 @@
   "emptyNoteGone": true
  },
  "nikud": {
-  "found": 0,
-  "fix": false,
-  "font": "Carlito",
+  "found": 1,
+  "sev": "error",
+  "fix": true,
+  "font": "Noto Serif Hebrew",
   "after": 0
  },
  "wizard": {
