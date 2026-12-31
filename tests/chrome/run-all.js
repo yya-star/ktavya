@@ -445,6 +445,7 @@ const SUITE = [
   S('v394inline', null, {}, { defaults: true }),
   S('v393find'),
   S('v400margins'),
+  S('v401wordlayout', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

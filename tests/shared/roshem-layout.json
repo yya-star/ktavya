@@ -1,0 +1,423 @@
+{
+ "namespace": "urn:roshem:layout",
+ "element": "layout",
+ "content": "JSON",
+ "version": 4,
+ "about": "שדות רשומת העימוד שרושם אופיס שומר ב־docx. roshem – המקום ברושם; null – אין מקבילה, והשדה מדווח ונשמר. הערך 0 או ריק פירושו: כמו במסמך או כמו בתבנית.",
+ "rules": [
+  "שדה שאינו ברשימה, או בערך לא תקין: לא מוחל, מדווח, ונשמר ברשומה כמו שהוא.",
+  "רשומה בלי v, או v קטן מ־4: ערכי ברירת המחדל הישנים אינם בחירה של המשתמש (ראו older).",
+  "קוראים ערכים פשוטים בלבד: טקסט, מספר, כן/לא."
+ ],
+ "older": {
+  "none": {
+   "paper": "A4",
+   "margin": 20,
+   "header": "auto",
+   "pageNumFmt": "heb"
+  },
+  "3": {
+   "cols": 1
+  },
+  "4": {
+   "alignCols": "תמיד כברירת המחדל"
+  }
+ },
+ "fields": {
+  "v": {
+   "type": "number",
+   "default": 4,
+   "roshem": null,
+   "note": "גרסת הרשומה"
+  },
+  "template": {
+   "type": "string",
+   "default": "regular",
+   "roshem": "layout.template",
+   "note": "classic הוא regular עם הערות בשני טורים",
+   "values": [
+    "regular",
+    "classic",
+    "mb",
+    "sa",
+    "gemara",
+    "parallel"
+   ]
+  },
+  "print": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "layout (mbLayoutLook)",
+   "note": "רק כש־template הוא mb"
+  },
+  "paper": {
+   "type": "string",
+   "default": "doc",
+   "roshem": "layout.page.w, layout.page.h",
+   "note": "doc – כמו במסמך; own – לפי w ו־h",
+   "values": [
+    "doc",
+    "own",
+    "A4",
+    "A5",
+    "B5",
+    "17×24",
+    "16×23"
+   ]
+  },
+  "w": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.w",
+   "note": "מ״מ",
+   "min": 50,
+   "max": 600
+  },
+  "h": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.h",
+   "note": "מ״מ",
+   "min": 50,
+   "max": 600
+  },
+  "margin": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.top/bottom/inner/outer",
+   "note": "מ״מ, לכל צד שלא נקבע לחוד. 0 – כמו במסמך",
+   "min": 0,
+   "max": 100
+  },
+  "top": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.top",
+   "note": "מ״מ; פועל רק כש־margin אינו 0",
+   "min": 0,
+   "max": 100
+  },
+  "bottom": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.bottom",
+   "note": "מ״מ; פועל רק כש־margin אינו 0",
+   "min": 0,
+   "max": 100
+  },
+  "inner": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.inner",
+   "note": "מ״מ; פועל רק כש־margin אינו 0",
+   "min": 0,
+   "max": 100
+  },
+  "outer": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.page.outer",
+   "note": "מ״מ; פועל רק כש־margin אינו 0",
+   "min": 0,
+   "max": 100
+  },
+  "mirror": {
+   "type": "boolean",
+   "default": true,
+   "roshem": "layout.page.mirror"
+  },
+  "header": {
+   "type": "string",
+   "default": "doc",
+   "roshem": "layout.page.header, layout.page.headerText",
+   "note": "ריק – בלי; title – שם החיבור; doc ו־auto – הפרק הנוכחי; zones – לפי extra.zones"
+  },
+  "pageNum": {
+   "type": "string",
+   "default": "bottom-center",
+   "roshem": "layout.page.pageNum"
+  },
+  "pageNumFmt": {
+   "type": "string",
+   "default": "doc",
+   "roshem": "layout.page.pageNumFmt",
+   "note": "doc – heb"
+  },
+  "firstDaf": {
+   "type": "number",
+   "default": 2,
+   "roshem": "layout.page.firstDaf",
+   "note": "רק כש־pageNumFmt הוא daf",
+   "min": 2,
+   "max": 400
+  },
+  "cols": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.body.columns",
+   "note": "רק ב־regular וב־classic; 0 – כמו במסמך",
+   "min": 0,
+   "max": 3
+  },
+  "colRule": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "layout.body.colRule"
+  },
+  "headIn": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "layout.body.headInCols"
+  },
+  "alignCols": {
+   "type": "boolean",
+   "default": true,
+   "roshem": "layout.body.alignCols"
+  },
+  "colGrid": {
+   "type": "boolean",
+   "default": false,
+   "roshem": null,
+   "note": "ברושם זו העדפה של המשתמש ולא של המסמך"
+  },
+  "shrink": {
+   "type": "boolean",
+   "default": false,
+   "roshem": null,
+   "note": "ברושם זו העדפה של המשתמש ולא של המסמך"
+  },
+  "paraNum": {
+   "type": "string",
+   "default": "",
+   "roshem": "styles.para.body.num"
+  },
+  "font": {
+   "type": "string",
+   "default": "",
+   "roshem": "styles.para.body.font"
+  },
+  "size": {
+   "type": "number",
+   "default": 0,
+   "roshem": "styles.para.body.size",
+   "note": "נקודות",
+   "min": 5,
+   "max": 96
+  },
+  "lh": {
+   "type": "number",
+   "default": 1.35,
+   "roshem": "styles.para.body.lh",
+   "min": 0.8,
+   "max": 4
+  },
+  "gap": {
+   "type": "number",
+   "default": 2,
+   "roshem": "styles.para.body.spaceAfter",
+   "note": "נקודות",
+   "min": 0,
+   "max": 100
+  },
+  "lastCenter": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "styles.para.body.lastCenter"
+  },
+  "noteLh": {
+   "type": "number",
+   "default": 0,
+   "roshem": "layout.sections[].lh",
+   "min": 0.8,
+   "max": 4
+  },
+  "rule": {
+   "type": "string",
+   "default": "",
+   "roshem": "settings.noteRule, settings.toraniRule"
+  },
+  "deco": {
+   "type": "string",
+   "default": "",
+   "roshem": "styles.heading[1-4].deco"
+  },
+  "docHeads": {
+   "type": "boolean",
+   "default": false,
+   "roshem": null,
+   "note": "ברושם הכותרות מוצגות תמיד בסגנון שבמסמך"
+  },
+  "heads": {
+   "type": "object",
+   "default": {},
+   "roshem": "styles.heading[רמה]",
+   "note": "רמה 1–4 ← font, size, align, deco, num, numBefore, numForm, numAfter, start (startOn), drop (dropTop)"
+  },
+  "side": {
+   "type": "object",
+   "default": {
+    "side": "right",
+    "look": "plain",
+    "align": "",
+    "color": "",
+    "bold": false,
+    "at": "line"
+   },
+   "roshem": "settings.sideHead"
+  },
+  "cover": {
+   "type": "string",
+   "default": "",
+   "roshem": null
+  },
+  "toc": {
+   "type": "string",
+   "default": "doc",
+   "roshem": null
+  },
+  "tocDepth": {
+   "type": "number",
+   "default": 2,
+   "roshem": null
+  },
+  "index": {
+   "type": "boolean",
+   "default": true,
+   "roshem": null
+  },
+  "sources": {
+   "type": "boolean",
+   "default": false,
+   "roshem": null
+  },
+  "roles": {
+   "type": "object",
+   "default": {},
+   "roshem": "systems[], layout.sections[]",
+   "note": "תפקיד ← אותם שדות כמו ב־system. systems גובר"
+  },
+  "ready": {
+   "type": "string",
+   "default": "",
+   "roshem": null,
+   "note": "דף מוכן שממנו יצאו ההגדרות. ההגדרות עצמן כבר כתובות ברשומה"
+  },
+  "before": {
+   "type": "object",
+   "default": null,
+   "roshem": null,
+   "note": "ההגדרות שלפני הדף המוכן"
+  },
+  "pages": {
+   "type": "object",
+   "default": {},
+   "roshem": "layout.sections (הסדר), layout.groups.pairs",
+   "note": "תבנית ← order ו־pairs (רשימות של תפקידים), sides (שדות של שני הפירושים שבצדדים, ב־layout.body)"
+  },
+  "extra": {
+   "type": "object",
+   "default": null,
+   "roshem": "layout.page, layout.body, layout, layout.sections[]",
+   "note": "base, page, body, top, sections, zones. חל רק כש־base שווה ל־template"
+  },
+  "systems": {
+   "type": "object",
+   "default": {},
+   "roshem": "systems[], layout.sections[]",
+   "note": "מפתח ← השדות שב־system"
+  },
+  "engine": {
+   "type": "string",
+   "default": "",
+   "roshem": null,
+   "note": "הגרסה של המנוע שבו הוצג המסמך; אופיס, פריט 16"
+  }
+ },
+ "systemKey": "<template>|<שם סגנון ההערה>; אחרי הקו ריק – הערות השוליים הרגילות",
+ "roleKey": "התפקיד ומספר: foot0 – הערות השוליים הרגילות; side0 – הסגנון \"רושם – כותרות צד\"; שאר הסגנונות לפי הסדר: main0, ext0, source0, main1, main2…",
+ "system": {
+  "mark": {
+   "type": "string",
+   "default": "num",
+   "roshem": "systems[].markFmt, systems[].labelFmt"
+  },
+  "label": {
+   "type": "string",
+   "default": "",
+   "roshem": "systems[].labelFmt",
+   "note": "רק ב־roles"
+  },
+  "reset": {
+   "type": "string",
+   "default": "none",
+   "roshem": "systems[].reset"
+  },
+  "place": {
+   "type": "string",
+   "default": "bottom",
+   "roshem": "layout.sections[].position",
+   "note": "inner ו־outer – רק ב־sa וב־gemara",
+   "values": [
+    "bottom",
+    "margin",
+    "end",
+    "inner",
+    "outer"
+   ]
+  },
+  "show": {
+   "type": "boolean",
+   "default": true,
+   "roshem": "layout.sections[].position",
+   "note": "false – hidden"
+  },
+  "cols": {
+   "type": "number",
+   "default": 1,
+   "roshem": "layout.sections[].columns",
+   "min": 1,
+   "max": 3
+  },
+  "runIn": {
+   "type": "boolean",
+   "default": true,
+   "roshem": "layout.sections[].runIn"
+  },
+  "font": {
+   "type": "string",
+   "default": "",
+   "roshem": "layout.sections[].font"
+  },
+  "size": {
+   "type": "number",
+   "default": 10,
+   "roshem": "layout.sections[].fontSize",
+   "note": "נקודות",
+   "min": 5,
+   "max": 96
+  },
+  "title": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "layout.sections[].showTitle"
+  },
+  "ink": {
+   "type": "boolean",
+   "default": false,
+   "roshem": "systems[].color",
+   "note": "הציון בצבע של הסגנון"
+  },
+  "lead": {
+   "type": "string",
+   "default": "",
+   "roshem": "layout.sections[].lead, layout.sections[].leadN",
+   "note": "מספר מילים, או until"
+  },
+  "rule": {
+   "type": "string",
+   "default": "",
+   "roshem": "systems[].separator"
+  }
+ },
+ "systemAlso": "וגם כל שדה של מדור שברשימה SECTION_RULES (doc/pagefields.js), ו־lh, align, indent2, lastCenter, sep, באותו שם ובאותו טווח"
+}

@@ -248,6 +248,25 @@ export function tDev(c, redraw) {
           'אחרי שינוי מתעדכנים רק העמודים שהשתנו.'
       )
     ),
+    el('h4', { class: 'frm-sec' }, 'מסמך Word פתוח'),
+    el(
+      'div',
+      { class: 'frm' },
+      ...row(
+        'עימוד של מסמכי Word (ניסיוני)',
+        chk(
+          p.wordLayout === true,
+          v => {
+            p.wordLayout = v
+            save()
+            events.emit('word-layout')
+            redraw()
+          },
+          'תצוגת עימוד תורני של מסמך Word, בלי לשנות את הקובץ. עדיין בבנייה'
+        ),
+        'me'
+      )
+    ),
     el('h4', { class: 'frm-sec' }, 'עימוד הספר'),
     el(
       'div',

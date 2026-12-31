@@ -1,0 +1,22 @@
+{
+ "fresh": false,
+ "existing": false,
+ "now": false,
+ "row": true,
+ "english": true,
+ "shown": false,
+ "on": {
+  "live": true,
+  "saved": true
+ },
+ "shownOn": true,
+ "off": {
+  "live": false,
+  "saved": false
+ },
+ "broken": {
+  "value": false,
+  "fixed": true
+ },
+ "reset": false
+}
