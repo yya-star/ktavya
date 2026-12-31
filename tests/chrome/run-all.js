@@ -470,7 +470,8 @@ const SUITE = [
   ...['chap', 'ex', 'exh'].map(n => D(n, { fallback: true })),
   S('v387cycles', null, {}, { node: true }),
   // מצב תאימות Word
-  S('wordmode', null, {}, { fixw: true })
+  S('wordmode', null, {}, { fixw: true }),
+  S('v394onpagespace', null, {}, { defaults: true })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])
