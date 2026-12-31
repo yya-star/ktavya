@@ -105,6 +105,36 @@ export function parseRecord(text) {
   return out
 }
 
+/** המפתח של מערכת ברשומה @param {string} template @param {any} s */
+const keyIn = (template, s) => template + '|' + (s.role === 'foot' ? '' : s.styleName || s.name)
+
+/** האם אפשר לרשום בחירות בתבנית הזו: דף מוכן לפי ספר מודפס נרשם ברשומה בצורה אחרת @param {string} template */
+export const recordable = template => SHAPES.includes(template)
+
+/** הרשומה עם הבחירות החדשות. כל שדה אחר נשאר כמו שהוא, גם כשאינו מוכר
+ * @param {string} text הרשומה שבקובץ, או ריק @param {string} template @param {[any, string, any][]} list מערכת, שדה, ערך
+ * @param {boolean} print המראה של משנה ברורה ברשומה חדשה: כמו שהוא מוצג עכשיו
+ * @returns {string | null} null – הרשומה שבקובץ פגומה, ולא דורסים אותה */
+export function withChoices(text, template, list, print) {
+  /** @type {any} */
+  let rec = { v: 4 }
+  if (text) {
+    try {
+      rec = JSON.parse(text)
+    } catch {
+      return null
+    }
+    if (!isObj(rec) || (rec.systems != null && !isObj(rec.systems))) return null
+  } else if (template === 'mb') rec.print = print
+  rec.template = template
+  rec.systems = { ...rec.systems }
+  for (const [s, k, v] of list) {
+    const key = keyIn(template, s)
+    rec.systems[key] = { ...rec.systems[key], [k]: v }
+  }
+  return JSON.stringify(rec)
+}
+
 /** התבנית ברשומה, לרשימת הבחירה @param {Record<string, any> | null} rec */
 export const templateIn = rec => (rec && SHAPES.includes(rec.template) ? rec.template : null)
 
@@ -246,7 +276,7 @@ function systems(meta, rec, template, left) {
     const role = roles.get(s.id),
       sec = sectionOf(L, s.id)
     if (!role || !sec) continue
-    const key = template + '|' + (role === 'foot0' ? '' : s.styleName || s.name)
+    const key = keyIn(template, s)
     for (const own of [rec.roles?.[role], rec.systems?.[key]]) {
       if (!isObj(own)) continue
       for (const [k, v] of Object.entries(own))

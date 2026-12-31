@@ -6,7 +6,7 @@ import { schema } from '../../doc/schema.js'
 import { defaultSystems, namedTitles, newDocMeta, readyLayout, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
 import { wordFacts } from './notestyles.js'
-import { applyRecord, parseRecord } from './record.js'
+import { applyRecord, parseRecord, recordable } from './record.js'
 
 /** @typedef {import('prosemirror-model').Node} Node */
 
@@ -26,6 +26,10 @@ export const sourceId = id => id.split(PART)[0]
 const clone = v => JSON.parse(JSON.stringify(v))
 
 const OBJECT = '[תמונה או אובייקט]' // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
+
+/** רשומת העימוד: מה שנבחר ברושם ועוד לא נשמר, ואם לא נבחר דבר – מה שבקובץ
+ * @param {any} meta @param {import('./notestyles.js').WordFacts} facts @returns {string} */
+export const recordOf = (meta, facts) => meta.word?.layoutRecord ?? facts.record
 
 /** מה שאינו מוצג בעימוד כמו במסמך: ציור שבמקומו כתוב ציון; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
  * @param {Node} doc @returns {{ drawings: number, boxes: number, rows: number }} */
@@ -113,7 +117,7 @@ export class LayoutCopy {
     const [facts] = await Promise.all([wordFacts(wordPkg), loadPictures(doc)]),
       { styles } = facts,
       { list, ids } = systemsOf(doc, from, facts),
-      record = parseRecord(facts.record),
+      record = recordable(template) ? parseRecord(recordOf(from, facts)) : null,
       meta = copyMeta(from, list, template, !!record && !record.print),
       left = record ? applyRecord(meta, record, template) : []
     // מה שקובע איך פסקה מומרת, חוץ מהפסקה עצמה
