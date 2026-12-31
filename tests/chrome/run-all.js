@@ -471,6 +471,7 @@ const SUITE = [
   S('v387cycles', null, {}, { node: true }),
   // מצב תאימות Word
   S('wordmode', null, {}, { fixw: true }),
+  S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
