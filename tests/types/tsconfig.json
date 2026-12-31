@@ -105,8 +105,10 @@
     "../../source/src/layout/decor/title.js",
     "../../source/src/ornaments/compose.js",
     "../../source/src/ornaments/format.js",
+    "../../source/src/ornaments/motifs.js",
     "../../source/src/ornaments/path.js",
     "../../source/src/ornaments/registry.js",
+    "../../source/src/ornaments/strokes.js",
     "../../source/src/ornaments/svg.js",
     "../../source/src/ornaments/titleart.js"
   ]

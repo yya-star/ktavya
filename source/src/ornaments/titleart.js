@@ -43,6 +43,7 @@ const LOOK_ART = {
   section: { pad: [0, 0.12, 0] }
 }
 const AIR = 5 // מ״מ בין העיטור לטקסט
+const SMALL_PAGE = 105 // רוחב הטקסט במ״מ שמתחתיו המסגרת קטנה
 
 /** @param {{ look?: string, art?: any }} attrs @param {{ w: number, h: number }} room שטח הטקסט של העמוד
  * @param {number} mm מילימטר ביחידות של room @returns {TitlePlan} */
@@ -59,7 +60,9 @@ export function titlePlan({ look = 'plain', art: raw }, { w, h }, mm) {
     }
   }
   const frame = known(art.frame, FRAME_KINDS),
-    thick = (art.size || frame?.size || 0) * mm,
+    // בעמוד קטן (A6) העובי הרגיל קטן בהתאם, כדי שהמסגרת לא תאכל את המקום של הטקסט
+    small = Math.max(0.65, Math.min(1, Math.min(w, h) / (SMALL_PAGE * mm))),
+    thick = (art.size || (frame?.size || 0) * small) * mm,
     shapes = frame ? ornamentShapes(frame, whole, thick) : [],
     open = frame ? openingOf(frame, whole, thick) : whole,
     // בשער המקום של הטקסט נקבע בציור עצמו, וסביב מסגרת נשאר אוויר

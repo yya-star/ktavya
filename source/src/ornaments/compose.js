@@ -29,9 +29,15 @@ function bothSides(size, zone, total, s) {
   const half = axis(size / 2, zone, total / 2, s)
   return v => (v <= size / 2 ? half(v) : total - half(size - v))
 }
+const WIDEST = 1.3 // כמה שער יכול להתרחב ביחס לציור שלו
 /** @param {import('./format.js').Piece} rec @param {Rect} rect */
-function placeIn({ box, stretch, mirror }, { x, y, w, h }) {
-  const s = Math.min(w / box[0], h / box[1]),
+function placeIn({ kind, box, stretch, mirror, hidden }, rect) {
+  const { y, h } = rect,
+    // בעמוד לרוחב השער נמתח רק מעט, ועומד באמצע: עמודים וקשתות שנמתחים בלי גבול מאבדים את הצורה. ציור של צורת
+    // שער ישנה (hidden) נשאר כמו שהיה
+    w = kind === 'gate' && !hidden ? Math.min(rect.w, (h * box[0] * WIDEST) / box[1]) : rect.w,
+    x = rect.x + (rect.w - w) / 2,
+    s = Math.min(w / box[0], h / box[1]),
     sideways = mirror && stretch?.x && stretch.x[1] <= box[0] / 2 ? bothSides : axis,
     ax = sideways(box[0], stretch?.x, w, s),
     ay = axis(box[1], stretch?.y, h, s)
@@ -103,6 +109,7 @@ function cornerShapes(rec, rect, thick) {
   return all.shapes()
 }
 
+const LAP = 0.3 // ביחידות הציור
 /** @param {import('./format.js').Frame} rec @param {Rect} rect @param {number} thick @returns {Shape[]} */
 function frameShapes(rec, rect, thick) {
   const s = thick / rec.band,
@@ -162,8 +169,11 @@ function frameShapes(rec, rect, thick) {
       })[side]
     if (runs.length > 1 && middle) all.put(middle.paths, s, [along(centre - half, s)])
     for (const [a, b] of runs) {
+      // הקו נכנס מעט לתוך הפינה: שני קצוות שרק נוגעים זה בזה נראים על המסך כמו סדק
+      const lap = [a === from ? LAP * s : 0, b === to ? LAP * s : 0]
       for (const line of rec.lines || [])
-        if ((line.sides || 'trbl').includes(side)) all.line(line, s, straight(side, [a, b], line.at * s))
+        if ((line.sides || 'trbl').includes(side))
+          all.line(line, s, straight(side, [a - lap[0], b + lap[1]], line.at * s))
       const upright = !across && rec.side,
         unit = upright || rec.edge
       if (!unit || b - a <= 0) continue
@@ -191,8 +201,15 @@ function frameShapes(rec, rect, thick) {
  * @param {number} thick @returns {Rect} */
 export function openingOf(rec, rect, thick) {
   if (rec.kind === 'frame') {
-    const d = ((rec.inner ?? rec.band) * thick) / rec.band
-    return { x: rect.x + d, y: rect.y + d, w: Math.max(1, rect.w - 2 * d), h: Math.max(1, rect.h - 2 * d) }
+    const k = thick / rec.band,
+      d = (rec.inner ?? rec.band) * k,
+      // ציור שבאמצע הצד העליון או התחתון (כתר, מנורה) יורד לפעמים עמוק יותר מהמסגרת
+      end = side => (rec.middle && (rec.middle.on || 'trbl').includes(side) ? Math.max(d, rec.middle.box[1] * k) : d),
+      top = end('t')
+    return {
+      ...{ x: rect.x + d, y: rect.y + top },
+      ...{ w: Math.max(1, rect.w - 2 * d), h: Math.max(1, rect.h - top - end('b')) }
+    }
   }
   if (!rec.open) return rect
   const { to } = placeIn(rec, rect),

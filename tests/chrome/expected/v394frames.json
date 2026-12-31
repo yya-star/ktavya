@@ -1,0 +1,30 @@
+{
+ "enough": [
+  true,
+  true,
+  true
+ ],
+ "groups": [
+  "botanic",
+  "build",
+  "geometric",
+  "lines",
+  "vessels"
+ ],
+ "kept": true,
+ "thin": [],
+ "gaps": [],
+ "narrow": [],
+ "small": [
+  11.9,
+  14,
+  14
+ ],
+ "wide": [
+  true,
+  true
+ ],
+ "borders": true,
+ "drawn": true,
+ "unknown": "single"
+}

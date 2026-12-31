@@ -1,5 +1,9 @@
 // @ts-check
-// מסגרות לדפי שער
+// מסגרות לדפי שער ולגבולות העמוד. לכל משפחה קובץ בתיקייה frames
+import { BOTANIC_FRAMES } from './frames/botanic.js'
+import { BUILD_FRAMES } from './frames/build.js'
+import { GEOMETRIC_FRAMES } from './frames/geometric.js'
+import { LINE_FRAMES } from './frames/lines.js'
 
 /** @type {import('../format.js').Frame[]} */
 export const FRAMES = [
@@ -72,5 +76,9 @@ export const FRAMES = [
       { at: 4, w: 1.4 },
       { at: 7, w: 0.5 }
     ]
-  }
+  },
+  ...LINE_FRAMES,
+  ...BOTANIC_FRAMES,
+  ...GEOMETRIC_FRAMES,
+  ...BUILD_FRAMES
 ]

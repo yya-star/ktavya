@@ -66,6 +66,15 @@ function wavePath(from, to, at, across, deep) {
   return d
 }
 
+// בסדרת פינות העובי הוא של המסגרת כולה, והפינה עצמה רחבה ממנו
+const CORNER = 3.5
+/** הציור של מסגרת מעוטרת סביב מלבן, על המסך וב־Word @param {string} id @param {import('../../ornaments/compose.js').Rect} rect
+ * @param {number} t העובי, ביחידות של המלבן */
+export function ornateShapes(id, rect, t) {
+  const rec = ornament(id)
+  return rec ? ornamentShapes(rec, rect, rec.kind === 'corner' ? t * CORNER : t) : []
+}
+
 /** @param {import('../../doc/pagedecor.js').Border} b @param {import('./draw.js').PageBox} box
  * @returns {string} SVG; '' כשאין לגבול מקום בעמוד */
 export function borderSvg(b, box) {
@@ -75,10 +84,8 @@ export function borderSvg(b, box) {
   const parts = []
   const add = (d, width, more = '') =>
     parts.push(`<path d="${d}" fill="none" stroke="${b.color}" stroke-width="${n(width)}"${more}/>`)
-  if (isOrnament(b.style)) {
-    const frame = ornament(b.style)
-    if (frame) parts.push(shapesMarkup(ornamentShapes(frame, r, t), { color: b.color, min: 0.5 }))
-  } else {
+  if (isOrnament(b.style)) parts.push(shapesMarkup(ornateShapes(b.style, r, t), { color: b.color, min: 0.5 }))
+  else {
     const all = b.sides === 'trbl',
       has = s => b.sides.includes(s),
       style = DASH[b.style]?.(t),

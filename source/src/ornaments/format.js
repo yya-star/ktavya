@@ -21,7 +21,7 @@ import { PATH, pathBounds, readPath } from './path.js'
  *   ציור שנמתח לרוחב מקבל את שניהם: size קובע את גודל החלקים שלא נמתחים, ולכן גם את הגובה
  * @typedef {Part & { id: string, name: string, group: string, kind: Exclude<Kind, 'frame'>, mirror?: boolean,
  *   stretch?: { x?: [number, number], y?: [number, number] }, open?: [number, number, number, number],
- *   wide?: number, size?: number, hidden?: boolean }} Piece */
+ *   wide?: number, size?: number, border?: boolean, hidden?: boolean }} Piece */
 
 /** מסגרת: חלקים שמורכבים סביב מלבן בכל גודל. בכל חלק ציר x לאורך הצד, ו־y מהקצה החיצוני פנימה.
  * band – כמה יחידות ציור הן עובי המסגרת; size – העובי הרגיל במ״מ.
@@ -34,7 +34,7 @@ import { PATH, pathBounds, readPath } from './path.js'
  * @typedef {{ id: string, name: string, group: string, kind: 'frame', band: number, size: number, inner?: number,
  *   corner?: Part, edge?: Part, side?: Part, middle?: Part & { on?: string }, lines?: Line[], rules?: Line[],
  *   border?: boolean, hidden?: boolean }} Frame */
-/** border – המסגרת מוצעת גם בגבולות העמוד. hidden – לא מוצע לבחירה (ציור של צורת שער ישנה) */
+/** border – המסגרת, או סדרת הפינות, מוצעת גם בגבולות העמוד. hidden – לא מוצע לבחירה (ציור של צורת שער ישנה) */
 
 /** @typedef {'frame' | 'corner' | 'divider' | 'headpiece' | 'tailpiece' | 'medallion' | 'gate' | 'initial'} Kind */
 /** @typedef {Frame | Piece} Ornament */
@@ -64,7 +64,7 @@ export const ORNAMENT_ID = /^[a-z][a-z0-9-]{1,39}$/
 const COMMON = ['id', 'name', 'group', 'kind', 'hidden']
 const FIELDS = {
   frame: [...COMMON, ...['band', 'size', 'inner', 'corner', 'edge', 'side', 'middle', 'lines', 'rules', 'border']],
-  piece: [...COMMON, ...['box', 'paths', 'mirror', 'stretch', 'open', 'wide', 'size']]
+  piece: [...COMMON, ...['box', 'paths', 'mirror', 'stretch', 'open', 'wide', 'size', 'border']]
 }
 const STROKE = ['d', 'fill', 'w', 'tone', 'round', 'once']
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0

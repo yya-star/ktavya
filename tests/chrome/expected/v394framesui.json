@@ -1,0 +1,53 @@
+{
+ "shelves": [
+  "plain",
+  "lines",
+  "botanic",
+  "geometric",
+  "build",
+  "vessels",
+  "corner"
+ ],
+ "first": [
+  [
+   "single"
+  ],
+  7
+ ],
+ "tiles": [
+  true,
+  true,
+  true
+ ],
+ "noList": true,
+ "tabStop": 1,
+ "preview": true,
+ "kinds": [
+  "shadow",
+  "custom"
+ ],
+ "width": "22",
+ "keys": [
+  [
+   "frame-grapes"
+  ],
+  "frame-grapes"
+ ],
+ "saved": [
+  "corner-binding",
+  "trbl",
+  22
+ ],
+ "onPage": 1,
+ "again": [
+  [
+   "corner-binding"
+  ],
+  "corner"
+ ],
+ "word": [
+  true,
+  true
+ ],
+ "back": "corner-binding"
+}
