@@ -1,13 +1,14 @@
 // @ts-check
 import { attr, child } from './parts.js'
 
-export function runFonts(main) {
+/** @param {any} main @param {(run: Element) => boolean} [skip] טקסט שלא מלמד על הגוף: דפי השער בגדלים משלהם */
+export function runFonts(main, skip = () => false) {
   // גופן וגודל נפוצים בגוף – לא נהפכים לעיצוב מקומי (כדי שהסגנונות של החיבור ימשיכו לפעול)
   const tally = { font: new Map(), size: new Map() }
   for (const r of main ? Array.from(main.getElementsByTagNameNS(main.namespaceURI, 'r')) : []) {
     const rp = child(r, 'rPr'),
       len = r.textContent.length
-    if (!len) continue
+    if (!len || skip(r)) continue
     const f = runFont(rp),
       z = runSize(rp)
     tally.font.set(f, (tally.font.get(f) || 0) + len)

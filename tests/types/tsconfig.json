@@ -108,6 +108,12 @@
     "../../source/src/ornaments/path.js",
     "../../source/src/ornaments/registry.js",
     "../../source/src/ornaments/svg.js",
-    "../../source/src/ornaments/titleart.js"
+    "../../source/src/ornaments/titleart.js",
+    "../../source/src/doc/titletemplates.js",
+    "../../source/src/doc/titletext.js",
+    "../../source/src/ui/titles/cards.js",
+    "../../source/src/ui/titles/gallery.js",
+    "../../source/src/ui/titles/miniature.js",
+    "../../source/src/ui/titles/slots.js"
   ]
 }

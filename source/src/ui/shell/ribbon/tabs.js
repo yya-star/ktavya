@@ -358,24 +358,7 @@ export const RIBBON = [
         displayOrder: 1,
         compactPriority: 4,
         name: 'דפים',
-        items: [
-          {
-            ...M('דף שער', '📖', ['title_page_plain', 'title_page_frame', 'title_page_gate', 'title_page_full']),
-            mid: 'i_obj/דף שער'
-          },
-          'title_page_blank:lbl',
-          'page_break:lbl',
-          {
-            ...M(
-              'דפים מיוחדים',
-              '✿',
-              ['title_page_dedication', 'title_page_memorial', 'title_page_section', 'title_page_blank'],
-              false
-            ),
-            named: true,
-            mid: 'i_obj/דפים מיוחדים'
-          }
-        ]
+        items: ['title_gallery:big', 'title_page_blank:lbl', 'page_break:lbl']
       },
       { id: 'i_obj', displayOrder: 2, compactPriority: 1, name: 'טבלאות', items: ['table_choose:big'] },
       {

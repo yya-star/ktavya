@@ -40,7 +40,10 @@ export function titleWriter({ meta, para, bookmarkId, measure }) {
       if (c.isText) run += measure(c.text, font, own)
       else if (c.type.name === 'hard_break') run = Math.ceil(run / wide + 0.001) * wide
     })
-    const line = n.attrs.lineExact || size * (n.attrs.lineHeight || st.lh || 1.3)
+    const line =
+      n.attrs.lineExact ||
+      (n.attrs.lineMin && Math.max(n.attrs.lineMin, size * 1.2)) ||
+      size * (n.attrs.lineHeight || st.lh || 1.3)
     return Math.max(1, Math.ceil(run / wide)) * line + before(n) + (n.attrs.spaceAfter ?? st.spaceAfter ?? 6)
   }
   const mark = (name, inside = '') => {
@@ -72,11 +75,16 @@ export function titleWriter({ meta, para, bookmarkId, measure }) {
         0,
         (room.h - inset.top - inset.bottom) * PT_PER_MM - lines.reduce((sum, p) => sum + heightOf(p, wide), 0)
       ),
-      // טקסט פרוש לגובה: הרווח מתחלק בין השורות
-      gap = place === 'spread' && lines.length > 1 ? Math.round((free * KEPT) / (lines.length - 1)) : 0
+      // טקסט פרוש לגובה: הרווח מתחלק בין הקבוצות (שורה ש"נשארת עם הבאה" היא בקבוצה שלה)
+      opens = lines.map((_, i) => i > 0 && !lines[i - 1].attrs.keepNext),
+      count = opens.filter(Boolean).length,
+      grouped = count < lines.length - 1,
+      // נשאר מקום לשורה נוספת בגובה של הגדולה: במחשב שאין בו הגופן השם עלול לרדת לשתי שורות
+      spare = grouped ? Math.max(free * 0.12, ...lines.map(p => (p.attrs.size || 0) * 1.25)) : free * (1 - KEPT),
+      gap = place === 'spread' && count ? Math.round(Math.max(0, free - spare) / count) : 0
     if (gap)
       lines = lines.map((p, i) =>
-        i ? p.type.create({ ...p.attrs, spaceBefore: before(p) + gap }, p.content, p.marks) : p
+        opens[i] ? p.type.create({ ...p.attrs, spaceBefore: before(p) + gap }, p.content, p.marks) : p
       )
     titles.push({
       look: n.attrs.look,

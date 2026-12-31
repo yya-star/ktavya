@@ -1,0 +1,84 @@
+{
+ "enough": true,
+ "groups": [
+  "classic,true",
+  "ornate,true",
+  "gate,true",
+  "modern,true",
+  "half,true",
+  "section,true",
+  "dedication,true",
+  "memorial,true",
+  "approbations,true",
+  "thanks,true",
+  "imprint,true",
+  "blank,true"
+ ],
+ "unique": true,
+ "bad": [],
+ "everyFrame": true,
+ "years": [
+  "תשפ״ז",
+  "תשפ״ח",
+  "ת״ת"
+ ],
+ "over": [
+  [],
+  []
+ ],
+ "overSmall": [
+  [],
+  []
+ ],
+ "command": true,
+ "open": {
+  "cards": true,
+  "names": true,
+  "modes": 0,
+  "tiles": true,
+  "ids": 0
+ },
+ "added": {
+  "first": "plain {\"frame\":\"laurel\",\"head\":\"head-crown\",\"tail\":\"tail-spray\",\"color\":\"#1d4e89\",\"place\":\"spread\"}",
+  "closed": true,
+  "selected": "על ענייני…",
+  "year": true
+ },
+ "undoAdd": true,
+ "onText": false,
+ "change": {
+  "mode": "change",
+  "own": true,
+  "same": true,
+  "blank": false
+ },
+ "changed": [
+  "{\"frame\":\"gate-arch\",\"color\":\"#5a3d1e\"}",
+  1,
+  true
+ ],
+ "undoChange": [
+  "frame",
+  null,
+  true
+ ],
+ "gaps": [
+  false,
+  false,
+  true,
+  false,
+  false,
+  true,
+  false
+ ],
+ "html": true,
+ "word": {
+  "count": true,
+  "differ": []
+ },
+ "oldRibbon": [
+  "title_gallery:big",
+  "title_page_blank:lbl",
+  "page_break:lbl"
+ ]
+}

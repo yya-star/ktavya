@@ -100,7 +100,7 @@ body{max-width:820px;margin:30px auto;padding:0 20px;direction:rtl;background:#f
 .ky-doc figure.img .imgbox{position:relative;width:100%}.ky-doc figure.img .imgbox.crop{overflow:hidden}.ky-doc figure.img .imgbox>img{display:block;width:100%;height:auto}
 .ky-doc figure.img figcaption{text-align:center;font-size:.82em;margin-top:.3em}.ky-doc figure.img.wrap{float:right;margin:.15em 0 .3em 1em}.ky-doc figure.img.wrap.al-left{float:left;margin:.15em 1em .3em 0}
 .ky-doc section.titlepage{min-height:60vh;display:flex;flex-direction:column;justify-content:center;page-break-after:always;border-bottom:1px solid #ccc;margin-bottom:2em}
-.ky-doc section.tp-art{box-sizing:border-box;max-width:100%;border:0;margin:0 auto 2em;background:none no-repeat center/100% 100%;print-color-adjust:exact}.ky-doc section.tp-top{justify-content:flex-start}.ky-doc section.tp-spread{justify-content:space-between}
+.ky-doc section.tp-art{box-sizing:border-box;max-width:100%;border:0;margin:0 auto 2em;background:none no-repeat center/100% 100%;print-color-adjust:exact}.ky-doc section.tp-top{justify-content:flex-start}.ky-doc section.tp-spread{justify-content:space-between}.ky-doc section.tp-spread:has(>p[data-keepnext])>p:not([data-keepnext])+p{margin-top:auto!important}
 .ky-doc .nmark{font-weight:700;text-decoration:none;color:#7a4b12;font-size:.8em;vertical-align:super;line-height:0}
 .ky-doc section.notes{border-top:1px solid #999;margin-top:2em;font-size:.88em}
 .ky-doc section.notes h2{font-size:1.1em}

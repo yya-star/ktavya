@@ -169,7 +169,7 @@ export class DocumentEditor {
     return {
       note: (n, v, g) => new NoteView(n, v, g),
       image: (n, v, g) => new ImageView(n, v, g),
-      title_page: n => new TitleView(n),
+      title_page: (n, v, g) => new TitleView(n, v, g),
       ...refViews
     }
   } // refViews – מספרי עמודים בפריסת הדפסה

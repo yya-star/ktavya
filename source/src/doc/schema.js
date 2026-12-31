@@ -150,6 +150,7 @@ function parseBlockAttrs(dom) {
   if (['rtl', 'ltr', 'auto'].includes(dom.getAttribute('dir'))) out.dir = dom.getAttribute('dir')
   if (dom.getAttribute('data-break')) out.breakBefore = dom.getAttribute('data-break')
   if (dom.getAttribute('data-keep')) out.keepTogether = true
+  if (dom.getAttribute('data-keepnext')) out.keepNext = true
   if (dom.getAttribute('data-nudge')) out.nudge = +dom.getAttribute('data-nudge')
   if (dom.getAttribute('data-track')) out.track = +dom.getAttribute('data-track')
   if (dom.getAttribute('data-words')) out.wordSpace = cleanWordSpace(dom.getAttribute('data-words'))

@@ -1,0 +1,219 @@
+// @ts-check
+// הגלריה של דפי השער: תבניות עם שם הספר והמחבר, התאמה של המסגרת, העיטורים והצבע, והוספה כדף חדש או החלפת העיצוב של
+// הדף שבו הסמן, בלי לגעת בטקסט שלו
+import { bookNames, changeTitle, currentTitle, insertTitle } from '../../commands/titlepage.js'
+import { docState } from '../../ctx/doc.js'
+import { allTemplates } from '../../doc/titletemplates.js'
+import { titleText } from '../../doc/titletext.js'
+import { titleRoom } from '../../layout/decor/title.js'
+import { ornament } from '../../ornaments/registry.js'
+import { INK } from '../../ornaments/svg.js'
+import { cleanArt } from '../../ornaments/titleart.js'
+import { MM, el } from '../../util.js'
+import { hint } from '../dialogs/actionForm.js'
+import { row, sel } from '../dialogs/controls.js'
+import { colorField } from '../dialogs/decorpreview.js'
+import { dialog } from '../dom.js'
+import { textColors } from '../textcolors.js'
+import { templateCards } from './cards.js'
+import { miniature, miniatureStyle } from './miniature.js'
+import { slotPicker } from './slots.js'
+
+const PREVIEW = 172
+const COLORS = [[INK, 'חום ספרים'], ...textColors]
+/** הצורות שהן השער של הספר, ומקומן בתחילת החיבור */
+const FRONT = ['classic', 'ornate', 'gate', 'modern', 'half']
+const THICK = { thin: 0.7, normal: 1, thick: 1.4 }
+
+export function titleGallery() {
+  const here = currentTitle(),
+    names = bookNames(),
+    { w, h } = titleRoom(docState.meta),
+    room = { w: w / MM, h: h / MM },
+    // שורות של דף קיים שאין בהן קבוצות לא נפרשות לגובה: כל שורה הייתה מתרחקת מחברתה
+    grouped = !!here?.node.children.some(p => p.attrs.keepNext)
+  let mode = here ? 'change' : 'new',
+    /** @type {string | null} */
+    color = null,
+    /** @type {import('../../doc/titletemplates.js').TitleTemplate | null} */
+    chosen = null,
+    /** @type {{ look: string, art: any }} */
+    draft = here ? { look: here.node.attrs.look, art: cleanArt(here.node.attrs.art) } : { look: 'plain', art: null }
+
+  const designOf = tpl => {
+    const art = tpl.art && { ...tpl.art, ...(color ? { color } : {}) }
+    if (art && mode === 'change' && !grouped) delete art.place
+    return { look: tpl.look, art: cleanArt(art) }
+  }
+  const textOf = (tpl, design) =>
+    mode === 'change' && here
+      ? { lines: [...here.node.children], pick: 0 }
+      : titleText({ ...tpl, ...design }, names, room)
+  const templates = () => {
+    const all = allTemplates()
+    if (mode === 'new') return all
+    // בדף קיים מה שמבדיל בין התבניות הוא רק העיצוב
+    const seen = new Set()
+    return all.filter(t => {
+      const design = designOf(t),
+        { frame, head, tail } = design.art || {},
+        key = frame || head || tail ? JSON.stringify(design.art) : design.look
+      return t.id !== 'blank' && !seen.has(key) && seen.add(key)
+    })
+  }
+
+  const preview = el('div', { class: 'tg-preview' }),
+    warn = el('p', { class: 'tg-warn', role: 'status' }),
+    place = sel(
+      [
+        ['', 'באמצע הגובה'],
+        ['top', 'בראש העמוד'],
+        ['spread', 'פרוש לכל הגובה']
+      ],
+      '',
+      v => change({ place: v || null })
+    ),
+    thick = sel(
+      [
+        ['thin', 'דקה'],
+        ['normal', 'רגילה'],
+        ['thick', 'עבה']
+      ],
+      'normal',
+      v => change({ size: THICK[v] === 1 ? null : (ornament(draft.art?.frame)?.size || 0) * THICK[v] })
+    ),
+    where = sel(
+      [
+        ['start', 'בתחילת החיבור'],
+        ['cursor', here ? 'אחרי הדף הזה' : 'במקום הסמן']
+      ],
+      'cursor',
+      () => (placed = true)
+    ),
+    whereRow = el('div', { class: 'frm' }, ...row('היכן להוסיף', where))
+  let placed = false // המשתמש בחר את המקום בעצמו
+
+  const slots = slotPicker((slot, id) => change({ [slot]: id, ...(slot === 'frame' ? { size: null } : {}) })),
+    colors = el('div', { class: 'tg-colors' }),
+    cards = templateCards({
+      pageOf: tpl => {
+        const design = designOf(tpl)
+        return { ...design, lines: textOf(tpl, design).lines }
+      },
+      onPick: tpl => {
+        chosen = tpl
+        draft = designOf(tpl)
+        if (!placed) where.value = FRONT.includes(tpl.group) && !hasTitle() ? 'start' : 'cursor'
+        cards.mark(tpl.id)
+        showColor()
+        draw()
+      },
+      onUse: () => {
+        use()
+        win.close(null)
+      }
+    })
+  /** @type {any} */
+  let repaint = 0
+  const showColor = () =>
+    colors.replaceChildren(
+      colorField(
+        draft.art?.color || INK,
+        c => {
+          color = c
+          if (draft.art) draft.art = cleanArt({ ...draft.art, color, light: null })
+          draw()
+          clearTimeout(repaint)
+          repaint = setTimeout(cards.refresh, 200) // גרירה בבורר הצבעים
+        },
+        COLORS
+      )
+    )
+
+  /** משנה פרט אחד בעיצוב; null מסיר אותו @param {any} patch */
+  function change(patch) {
+    draft.art = cleanArt({ ...(draft.art || (color ? { color } : {})), ...patch })
+    draw()
+  }
+  function draw() {
+    const { lines } = textOf(chosen || templates()[0], draft),
+      page = miniature({ ...draft, lines }, PREVIEW),
+      { art } = draft,
+      size = art?.size && art.size / (ornament(art.frame)?.size || art.size)
+    preview.replaceChildren(page.el)
+    slots.show(art)
+    place.value = art?.place || ''
+    thick.value = !size || Math.abs(size - 1) < 0.15 ? 'normal' : size < 1 ? 'thin' : 'thick'
+    thick.disabled = !art?.frame || ornament(art.frame)?.kind === 'gate'
+    warn.textContent =
+      page.el.isConnected && !page.fits() ? 'הטקסט גדול מהמקום בעיצוב הזה. אפשר להקטין אותו אחר כך בדף.' : ''
+  }
+  function use() {
+    if (mode === 'change') return changeTitle(draft)
+    const { lines, pick } = textOf(chosen, draft),
+      after = here && docState.view.state.doc.nodeAt(here.pos),
+      at = where.value === 'start' ? 0 : after ? here.pos + after.nodeSize : undefined
+    return insertTitle({ ...draft, lines, pick, at })
+  }
+  /** @param {string} next */
+  function setMode(next) {
+    mode = next
+    for (const b of modes) b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
+    whereRow.hidden = mode === 'change'
+    note.hidden = mode !== 'change'
+    const ok = win?.box.querySelector('.dlg-foot .pri')
+    if (ok) ok.textContent = mode === 'change' ? 'החלפת העיצוב' : 'הוספת הדף'
+    const all = templates()
+    cards.fill(all)
+    chosen = mode === 'new' ? all[0] : null
+    draft = mode === 'new' ? designOf(all[0]) : { look: here?.node.attrs.look, art: cleanArt(here?.node.attrs.art) }
+    cards.mark(chosen?.id || null)
+    showColor()
+    draw()
+  }
+  const modes = [
+    ['change', 'עיצוב הדף הזה'],
+    ['new', 'דף חדש']
+  ].map(([key, name]) =>
+    el('button', { type: 'button', class: 'tg-mode', 'data-mode': key, onclick: () => setMode(key) }, name)
+  )
+
+  const win = dialog({
+    title: 'דפי שער ודפים מיוחדים',
+    size: 'tg-dlg',
+    body: el(
+      'div',
+      { class: 'tg' },
+      miniatureStyle(),
+      el(
+        'div',
+        { class: 'tg-side' },
+        here ? el('div', { class: 'tg-modes', role: 'group', 'aria-label': 'מה לעצב' }, ...modes) : null,
+        cards.nav
+      ),
+      cards.list,
+      el(
+        'div',
+        { class: 'tg-options' },
+        preview,
+        warn,
+        slots.el,
+        colors,
+        el('div', { class: 'frm' }, ...row('הטקסט', place), ...row('עובי המסגרת', thick)),
+        whereRow
+      )
+    ),
+    buttons: [{ label: 'הוספת הדף', cls: 'pri', click: () => void use() }, { label: 'ביטול' }],
+    onClose: () => {
+      clearTimeout(repaint)
+      cards.close()
+    },
+    focus: () => win.box.querySelector('.tg-card[tabindex="0"]')
+  })
+  const note = hint('הטקסט של הדף לא משתנה.')
+  if (here) win.box.querySelector('.dlg-foot')?.append(note)
+  setMode(mode)
+  if (mode === 'new' && !hasTitle()) where.value = 'start'
+}
+
+const hasTitle = () => docState.view.state.doc.children.some(n => n.type.name === 'title_page')

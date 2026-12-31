@@ -68,6 +68,11 @@ export function titleReader(main, saved) {
     },
     isTitle: sect => sects.has(sect),
     any: members.size > 0,
+    /** @param {Element | null} node */
+    holds(node) {
+      while (node && !members.has(node)) node = node.parentElement
+      return !!node
+    },
     /** הצמתים שנקראו מבלוק אחד. בשער הם נאספים, והצומת של השער חוזר עם הבלוק האחרון שלו
      * @param {Element} node @param {() => import('prosemirror-model').Node[]} read
      * @returns {import('prosemirror-model').Node[]} */
@@ -98,7 +103,7 @@ function titleNode({ look, art, gap, ruled }, blocks) {
   const paras = blocks.map((n, i) => {
     const a = { ...n.attrs },
       edges = parseEdges(a.edges)
-    if (gap && i) a.spaceBefore = Math.max(0, (a.spaceBefore || 0) - gap)
+    if (gap && i && !blocks[i - 1].attrs.keepNext) a.spaceBefore = Math.max(0, (a.spaceBefore || 0) - gap)
     if (ruled && ((!i && edges.top) || (i === blocks.length - 1 && edges.bottom))) a.edges = null
     return whole(schema.nodes.paragraph.create({ ...a, id: a.id || newId() }, n.content))
   })
