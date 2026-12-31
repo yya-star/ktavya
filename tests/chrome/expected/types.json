@@ -80,7 +80,13 @@
   "path.js",
   "registry.js",
   "svg.js",
-  "titleart.js"
+  "titleart.js",
+  "dividers.js",
+  "dividers.js",
+  "docxdivider.js",
+  "dividerart.js",
+  "dividerdom.js",
+  "dividergallery.js"
  ],
  "errors": 0,
  "list": []

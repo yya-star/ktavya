@@ -17,7 +17,7 @@ import { ornament } from './registry.js'
 export const DIVIDER_INK = '#5a4f3f'
 /** העיטורים שיכולים לשמש מפריד */
 export const DIVIDER_KINDS = /** @type {const} */ (['divider', 'tailpiece', 'headpiece', 'medallion'])
-export const SCALES = [0.4, 3]
+export const SCALES = /** @type {[number, number]} */ ([0.4, 3])
 const NORMAL = 60 // מ״מ: רוחב של ציור שלא נקבע לו רוחב
 
 const within = (v, [min, max]) => Math.min(max, Math.max(min, v))
@@ -127,7 +127,7 @@ export function layStrip({ shapes, slices }, total, unit) {
     at += (s.to - s.from) * (s.flex ? k : 1)
   }
   const place = x => {
-    const s = starts.findLast(q => x >= q.from) || starts[0]
+    const s = starts.filter(q => x >= q.from).pop() || starts[0]
     return (s.at + (x - s.from) * s.k) * unit
   }
   return shapes.map(s => ({ ...s, w: s.w * unit, path: mapPath(s.path, (x, y) => [place(x), y * unit]) }))

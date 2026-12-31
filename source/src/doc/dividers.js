@@ -54,8 +54,8 @@ export function dividerDOM(node) {
   }
   const own = [color && `--dv:${color}`, width && LINED.has(kind) && `width:${width}%`].filter(Boolean).join(';'),
     styled = own ? { style: own } : {}
-  if (!cap && !NEW_LOOKS.has(kind)) return ['hr', { ...data, class: 'dv dv-' + kind, ...styled }]
-  const known = lookOf(kind)[0]
+  const known = lookOf(kind)[0] // סוג לא מוכר (מגירסה חדשה יותר) נראה כמעוין, והשם שלו נשמר
+  if (!cap && !NEW_LOOKS.has(known)) return ['hr', { ...data, class: 'dv dv-' + kind, ...styled }]
   const [a, b] = cap ? WRAP[known] || ['', ''] : ['', '']
   return [
     'div',

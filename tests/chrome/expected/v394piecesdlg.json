@@ -1,0 +1,70 @@
+{
+ "groups": [
+  "פשוטים,true",
+  "דקים,true",
+  "בינוניים,true",
+  "עשירים,true",
+  "עיטורי סיום,true",
+  "עיטורי ראש,true",
+  "מדליונים,true"
+ ],
+ "drawn": true,
+ "stops": 1,
+ "start": [
+  [
+   "diamond"
+  ],
+  true
+ ],
+ "filtered": [
+  1,
+  1
+ ],
+ "left": true,
+ "down": true,
+ "up": true,
+ "end": true,
+ "home": true,
+ "preview": [
+  true,
+  "סימן א"
+ ],
+ "controls": [
+  "line,true,false,false",
+  "stars,false,false,false",
+  "divider-leaf,true,true,true",
+  "tail-spray,false,true,false",
+  "medallion-pearls,false,true,false"
+ ],
+ "closed": true,
+ "inserted": [
+  {
+   "id": 0,
+   "kind": "divider-leaf",
+   "caption": "סימן א",
+   "color": null,
+   "width": 90,
+   "scale": 1,
+   "under": false,
+   "tc": null
+  }
+ ],
+ "undone": true,
+ "editing": [
+  "line"
+ ],
+ "untouched": true,
+ "edited": [
+  {
+   "id": 0,
+   "kind": "medallion-wreath",
+   "caption": "",
+   "color": null,
+   "width": null,
+   "scale": 1,
+   "under": false,
+   "tc": null
+  }
+ ],
+ "undoEdit": true
+}

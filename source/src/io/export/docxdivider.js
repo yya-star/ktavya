@@ -224,7 +224,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
         ''
       )
     }
-    const hr = !caption && !NEW_LOOKS.has(kind),
+    const hr = !caption && !NEW_LOOKS.has(known),
       color = look.color || (hr ? HR_INK : DIVIDER_INK),
       [a, b] = caption ? WRAP[known] || ['', ''] : ['', ''],
       words = caption ? a + caption + b : lookOf(kind)[2],
