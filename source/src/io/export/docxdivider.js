@@ -157,7 +157,8 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
       const open = loose
           ? wide - (rec.box[0] - (rec.open?.[2] || rec.box[0])) * unit
           : (rec.open?.[2] || rec.box[0]) * unit,
-        rows = rowsOf(caption, open),
+        spare = rowsOf(caption, open * 0.85), // מרווח לגופן חלופי רחב יותר, אם יש לו מקום לגובה
+        rows = spare.length <= need.lines ? spare : rowsOf(caption, open),
         lines = rows.length,
         middle = h * openMiddle(rec),
         usual = CAPTION_LINE * em,
@@ -171,7 +172,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
         {
           before: 0,
           after: Math.max(0, h + y - (blank + lines) * line),
-          indent: Math.max(0, (room - open) / 2 - 1),
+          indent: Math.max(0, (room - open * 1.3) / 2), // השורות כבר נחתכו: גופן רחב לא יחתוך אותן שוב
           line: `w:line="${twips(line)}" w:lineRule="exact"`
         },
         art.behind(shapes, wide, h, { x: (room - wide) / 2, y, fromH: 'column', fromV: 'paragraph' }) +
