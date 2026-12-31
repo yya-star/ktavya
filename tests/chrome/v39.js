@@ -119,7 +119,9 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       isLeaflet: !!app.meta.leaflet,
       lyText: ok && after === before + 1,
       newHidden: !commands.get('new_leaflet'),
-      tab: [...document.querySelectorAll('.rtab, .ribbon-tabs button')].some(x => x.textContent.trim() === 'עלון (ניסיוני)')
+      tab: [...document.querySelectorAll('.rtab, .ribbon-tabs button')].some(
+        x => x.textContent.trim() === 'עלון (ניסיוני)'
+      )
     }
   })
   out.leafletDocWhileOff = r3
