@@ -491,7 +491,8 @@ const SUITE = [
   S('wordmode', null, {}, { fixw: true }),
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
-  S('v395gemara')
+  S('v395gemara'),
+  S('v404leafletturn')
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])

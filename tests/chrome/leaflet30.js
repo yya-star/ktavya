@@ -16,7 +16,7 @@ const puppeteer = require('puppeteer-core')
   p.on('pageerror', e => errs.push(String(e)))
   await p.goto('file://' + html)
   await new Promise(r => setTimeout(r, 2500))
-  // העלון הוא מודול כבוי כברירת מחדל – מפעילים אותו לבדיקה
+  // הבדיקה לא תלויה בברירת המחדל של מודול העלון
   await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     app.prefs.modules = { leaflet: true }
