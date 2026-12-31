@@ -459,6 +459,7 @@ const SUITE = [
   S('v402wordconvert', null, {}, { defaults: true, fixw: true }),
   S('v402wordcopy', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v403wordview', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v407chapters', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
