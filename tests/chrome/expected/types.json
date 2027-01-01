@@ -17,6 +17,7 @@
   "findwords.js",
   "shared.js",
   "notesacc.js",
+  "sideedge.js",
   "notekinds.js",
   "foreignnotes.js",
   "notetraits.js",
