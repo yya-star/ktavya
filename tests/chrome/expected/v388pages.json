@@ -3,7 +3,7 @@
   "engine": "lines",
   "pages": 3,
   "bad": [],
-  "catch": 3,
+  "catch": 4,
   "side": [
    26.2,
    26.2
@@ -46,9 +46,9 @@
  },
  "nehardea margins": {
   "engine": "lines",
-  "pages": 3,
+  "pages": 5,
   "bad": [],
-  "catch": 2,
+  "catch": 1,
   "side": [
    "r2",
    "l1"
@@ -56,9 +56,9 @@
  },
  "nehardea many": {
   "engine": "lines",
-  "pages": 3,
+  "pages": 5,
   "bad": [],
-  "catch": 3,
+  "catch": 2,
   "side": [
    "r2",
    "l1"

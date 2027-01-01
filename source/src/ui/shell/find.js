@@ -13,7 +13,7 @@ import { emptyFormat, fmtActive, applyFormat, formatChoices } from './findformat
 
 import { search } from './findMatches.js'
 import { userPrefs } from '../../ctx/prefs.js'
-import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES, PatternError } from './findcodes.js'
+import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES, PatternError } from '../../shared/findcodes.js'
 import { patternProblem } from './findwords.js'
 import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
 import { emptyLook, applyLook } from './findlook.js'

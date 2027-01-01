@@ -95,5 +95,6 @@ function catchSizes(looks, body, bodySize) {
   const own = [body.catchword ? bodySize : 0, ...looks.map(l => (l.catchword ? l.fontSize || 10 : 0))].map(
     v => v * PT * CATCH_LINE
   )
-  return { body: own[0], sides: own.slice(1), h: Math.max(...own) }
+  // letter – הגובה הקטן ביותר שהשומר של הגוף נכנס בו
+  return { body: own[0], letter: own[0] / CATCH_LINE, sides: own.slice(1), h: Math.max(...own) }
 }
