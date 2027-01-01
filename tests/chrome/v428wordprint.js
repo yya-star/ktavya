@@ -53,7 +53,12 @@ const visit = async (browser, file, run) => {
   const s = await start([file])
   await p.goto(s.url, { waitUntil: 'domcontentloaded' })
   await p.waitForSelector('.ProseMirror')
-  await p.waitForFunction(async () => !!(window.__app = (await import('ky/src/ctx.js')).app).tab?.fileName)
+  // הקובץ הזה עצמו: לפניו יכול להיפתח המסמך מהפעם הקודמת, ובמסמך Word "זה לצד זה" הוא דבר אחר
+  await p.waitForFunction(
+    async name => (window.__app = (await import('ky/src/ctx.js')).app).tab?.fileName === name,
+    {},
+    path.basename(file)
+  )
   await p.evaluate(async () => {
     window.__prints = 0
     window.print = () => window.__prints++
