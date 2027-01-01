@@ -45,6 +45,9 @@ const lone = () => {
   return n
 }
 const uneven = () => colBottoms(dom, 2).filter(b => b.length > 1 && Math.max(...b) - Math.min(...b) > 1).length
+// היישור האוטומטי עושה רק את החלק הראשון, בלי הסרת שורות בודדות: ממנו מודדים
+await alignColumns({ quiet: true })
+await w(300)
 const was = { lone: lone(), uneven: uneven() }
 await alignColumns()
 await w(300)
@@ -83,7 +86,7 @@ app.view.dispatch(app.view.state.tr.insertText('מילה ', parts[0].nodeSize + 
 await w(1500)
 return {
   fewerLone: now.lone < was.lone,
-  notLessEven: now.uneven <= 4,
+  notLessEven: now.uneven <= was.uneven,
   keptWhileTyping: !!rules && css() === rules,
   samePane
 }
