@@ -277,8 +277,21 @@ export const store = {
   async getDraft(id) {
     return tx('docs', 'readonly', s => req(s.get(id)))
   },
-  async allDrafts() {
-    return tx('docs', 'readonly', s => req(s.getAll()))
+  /** @returns {Promise<string[]>} */
+  async draftIds() {
+    return tx('docs', 'readonly', s => req(s.getAllKeys()))
+  },
+  /** @param {{ summary?: boolean, progress?: (done: number, all: number) => void }} [options] summary – בלי התוכן, לרשימות @returns {Promise<any[]>} */
+  async allDrafts({ summary, progress } = {}) {
+    if (!summary) return tx('docs', 'readonly', s => req(s.getAll()))
+    const drafts = [],
+      ids = await this.draftIds()
+    for (const [i, id] of ids.entries()) {
+      progress?.(i, ids.length)
+      const d = await this.getDraft(id)
+      if (d) drafts.push({ ...d, json: undefined })
+    }
+    return drafts
   },
   async deleteDraft(id) {
     return tx('docs', 'readwrite', s => req(s.delete(id)))

@@ -1387,7 +1387,7 @@
   "שורות יתומות / אלמנות (מינימום)": "Orphan / widow lines (minimum)",
   "רווח בין הגוף להערות (מ״מ)": "Space between body and notes (mm)",
   "מילוי עמודים": "Fill pages",
-  "בלי רווח ריק בין הגוף לביאורים (ביאור אחרון רשאי להתחיל בשורה אחת; תמיד מתחיל בעמוד של הציון)": "No empty space between the body and notes (the last note may start with one line; it always starts on the page of its mark)",
+  "בלי רווח ריק בין הגוף לביאורים (ביאור אחרון רשאי להתחיל בשורה אחת; מתחיל בעמוד של הציון, כשיש לו מקום)": "No empty space between the body and notes (the last note may start with one line; it starts on the page of its mark when there is room)",
   "אורך קו ההפרדה (חלק מהרוחב)": "Separator line length (part of the width)",
   "מפריד מעל ההערות": "Separator above the notes",
   "מפריד בעימוד התורני": "Separator in the Torah layout",
@@ -5349,6 +5349,9 @@
   "לא נמצאו בעיות. החיבור מוכן להדפסה.": "No problems found. The document is ready to print.",
   "✓ לא נמצאו בעיות. החיבור מוכן להדפסה.": "✓ No problems found. The document is ready to print.",
   "✓ אין הערות עימוד": "✓ No layout remarks",
+  "הערה שהציון שלה כאן מתחילה רק בעמוד {n}": "A note marked here starts only on page {n}",
+  "{n} הערות שהציון שלהן כאן מתחילות רק בעמוד {a}": "{n} notes marked here start only on page {a}",
+  "{n} הערות שהציון שלהן כאן מתחילות רק בעמודים {a}": "{n} notes marked here start only on pages {a}",
   "בדיקה מחדש": "Check again",
   "למה מדפיסים?": "What are you printing for?",
   "מדפסת בבית או במשרד": "Home or office printer",
@@ -6135,5 +6138,12 @@
   "רק בגוף": "Only in the main text",
   "רק בסוג ביאור אחד": "Only in one kind of note",
   "אפשרויות ▾ ●": "Options ▾ ●",
-  "אפשרויות ▴ ●": "Options ▴ ●"
+  "אפשרויות ▴ ●": "Options ▴ ●",
+  "קורא את הטיוטות…": "Reading the drafts…",
+  "קורא את הטיוטות… {n} מתוך {m}": "Reading the drafts… {n} of {m}",
+  "הטיוטה לא נקראה ולכן לא ירדה.": "The draft could not be read, so it was not downloaded.",
+  "גיבוי גדול": "Large backup",
+  "בחירת מקום": "Choose a location",
+  "הגיבוי גדול מכדי לרדת מהדפדפן. אפשר לבחור מקום במחשב, והוא ייכתב ישר לשם.": "The backup is too large to download from the browser. You can choose a location on this computer, and it will be written straight there.",
+  "כותב את הגיבוי. השאירו את החלון פתוח עד להודעה שהסתיים.": "Writing the backup. Keep the window open until you are told it is finished."
 }

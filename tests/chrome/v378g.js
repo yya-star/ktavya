@@ -65,6 +65,7 @@ const noteText = doc => {
   })
   return n
 }
+let lateIn = []
 const look = async (doc, template, engine) => {
   const meta = newDocMeta('ב')
   switchTemplate(meta, template)
@@ -77,7 +78,16 @@ const look = async (doc, template, engine) => {
   }
   const problems = []
   if (r.fallback) problems.push('fallback')
-  if (r.issues.length) problems.push('issues')
+  const late = r.issues.filter(i => i.kind === 'late')
+  if (r.issues.length > late.length) problems.push('issues')
+  // הודעה על ביאור שמתחיל אחרי העמוד של הציון שלו: בדיוק בעמודים שבהם מצויר ציון כזה
+  if (engine === 'lines') {
+    const drawn = r.pages.flatMap((p, i) =>
+      [...p.querySelectorAll('.flow-bodybox .nmark[data-nid]')].some(m => r.pageOf(m.dataset.nid) > i) ? [i] : []
+    )
+    if (drawn.join() !== late.map(i => i.page).join()) problems.push('late ' + drawn)
+    if (late.length) lateIn.push(template)
+  }
   const text = bare(
       r.pages
         .flatMap(p => [...p.querySelectorAll('.flow-frame')])
@@ -104,8 +114,10 @@ const look = async (doc, template, engine) => {
 const o = {}
 for (const [name, make] of Object.entries(shapes)) {
   seed = 11
+  lateIn = []
   const doc = S.doc.create(null, [around(), make(), around(), around()])
   o[name] = { mb: await look(doc, 'mb', 'lines'), regular: await look(doc, 'regular', 'lines') }
+  if (lateIn.length) o[name].late = lateIn
   if (['quote', 'item', 'list'].includes(name))
     for (const t of ['mb', 'sa', 'gemara']) o[name]['book ' + t] = await look(doc, t, 'book')
 }

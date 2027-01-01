@@ -373,6 +373,8 @@ export class Measure {
       const mark = tall.tr.querySelector(`[data-nid="${CSS.escape(id)}"]`)
       return i - part + (mark ? tall.partOf(mark) : 0)
     })
+    // בשורה מחולקת המקום של הציון לפי התוכן אינו המקום שבו הוא נראה
+    b.marks = until.map(i => (i ? (ends ? ends[i - 1] : i) : 0))
     b.lines = heights.map((h, i) => {
       const to = ends ? ends[i] : i + 1,
         notes = []

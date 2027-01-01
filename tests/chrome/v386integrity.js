@@ -53,8 +53,8 @@ const get = store.getDraft,
 let corrupt = false,
   retained = false
 try {
-  window.fetch = async () =>
-    new Response(JSON.stringify({ 'd/unreadable': '{', 'd/good': JSON.stringify({ docId: 'good', json: text }) }))
+  const saved = { 'd/unreadable': '{', 'd/good': JSON.stringify({ docId: 'good', json: text }) }
+  window.fetch = async path => new Response(JSON.stringify(path.endsWith('/keys') ? Object.keys(saved) : saved))
   try {
     await driveStore.getDraft('unreadable')
   } catch {
