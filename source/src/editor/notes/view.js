@@ -24,6 +24,7 @@ import { bracketLivePlugin } from '../bracketlive.js'
 import { startMarkerDrag } from '../markermove.js'
 import { clipboardProps } from '../clipattrs.js'
 import { isFinal, refusesEdit } from '../finaldoc.js'
+import { writingLast } from '../../doc/lastlines.js'
 import { trackComposePlugin } from '../track/compose.js'
 import { noteEdit, tracked } from '../track/dispatch.js'
 
@@ -365,7 +366,7 @@ export class NoteView {
       editable: () => !isFinal(),
       attributes: {
         class: 'note-editor ky-doc' + (s.smartIndent ? ' smart-indent' : ''),
-        style: 'text-align-last:' + (s.lastCenter ? 'center' : 'auto'),
+        style: 'text-align-last:' + (s.lastCenter || writingLast(docState.meta) ? 'center' : 'auto'),
         dir: 'rtl',
         spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false',
         'data-sys': this.node.attrs.sys,

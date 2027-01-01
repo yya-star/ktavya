@@ -26,7 +26,6 @@ import {
 import { sideHeadsDialog } from '../../notes/sideheads.js'
 import { layoutKey, setBottomColumns } from '../../../doc/model.js'
 import { mbLayoutLook, mbLookOn, mbPrint, mbStyles } from '../../../doc/mblook.js'
-import { isBasicLayout } from '../../../doc/basiclayout.js'
 import { docState } from '../../../ctx/doc.js'
 import { events } from '../../../ctx/events.js'
 import { chk, num, row, sel } from '../controls.js'
@@ -317,7 +316,7 @@ export function layoutRows({ meta, changed, draft = false }, redraw) {
     ),
     at(
       'lastCenter',
-      ...(!draft && isBasicLayout(meta)
+      ...(!draft && !meta.word && !meta.leaflet && meta.settings.printLayout && meta.settings.plPaginate !== 'template'
         ? lastLineRow('שורה אחרונה של פסקה', meta.settings, 'basicLast', 'במרכז, בטקסט, בכותרות ובהערות', changed)
         : [
             ...lastLineRow('שורה אחרונה של פסקה', L.body, 'lastCenter', 'במרכז, בכל פסקאות הפנים', changed),
