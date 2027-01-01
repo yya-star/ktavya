@@ -28,6 +28,7 @@ import { layoutKey, setBottomColumns, templateList } from '../../../doc/model.js
 import { mbLayoutLook, mbLookOn, mbPrint, mbStyles } from '../../../doc/mblook.js'
 import { docState } from '../../../ctx/doc.js'
 import { chk, num, row, sel } from '../controls.js'
+import { docGap, gapSyncRow } from '../gapsync.js'
 import { formatSelect } from '../numberfields.js'
 import { LAYOUT_ITEMS } from './layoutitems.js'
 import { commentaryRows, forBoth } from './commentary.js'
@@ -299,7 +300,9 @@ export function layoutRows({ meta, changed, draft = false }, redraw) {
             changed()
           }
         )
-      )
+      ),
+      // ביוצר התבניות הפקד ליד הרווח של הגוף (../layoutmaker/full.js)
+      ...(draft ? [] : gapSyncRow(docGap(meta), changed))
     ),
     at(
       'lastCenter',

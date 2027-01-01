@@ -16,6 +16,10 @@ export class NotesAcc {
   cols(n) {
     return this.H.cols?.get(n.sys) || 1
   }
+  // הרווח בין הטורים שלה, בפיקסלים
+  gap(n) {
+    return this.H.gaps?.get(n.sys) || 0
+  }
   lines(n) {
     const H = this.H
     return H.lh ? Math.max(1, Math.round(((H.row.get(n.id) || 0) - H.rowPad) / H.lh)) : 1

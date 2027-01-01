@@ -1,4 +1,11 @@
 {
+  "רווח בין טורי ההערות": "Space between note columns",
+  "רווח בין טורי ההערות (מ״מ)": "Space between note columns (mm)",
+  "כמו בגוף, כשמספר הטורים שווה": "Same as the body, when the number of columns is equal",
+  "כמו בשאר ההערות": "Same as the other notes",
+  "הרווח בין טורי ההערות בחיבור הזה הושווה לרווח שבין טורי הגוף.": "In this document the space between note columns now matches the body columns.",
+  "החזרה למצב שהיה": "Restore the previous layout",
+  "להשאיר כך": "Keep it",
   "פותח את הקובץ…": "Opening the file…",
   "ביטול הפתיחה": "Cancel opening",
   "הפתיחה בוטלה: ": "Opening cancelled: ",

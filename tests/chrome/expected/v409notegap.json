@@ -1,0 +1,141 @@
+{
+ "lines": {
+  "basic": {
+   "engine": "lines",
+   "gaps": [
+    9
+   ]
+  },
+  "regular": {
+   "engine": "lines",
+   "gaps": [
+    9
+   ]
+  },
+  "otherCount": {
+   "engine": "lines",
+   "gaps": [
+    4
+   ]
+  },
+  "off": {
+   "engine": "lines",
+   "gaps": [
+    4
+   ]
+  },
+  "own": {
+   "engine": "lines",
+   "gaps": [
+    12
+   ]
+  },
+  "old": {
+   "engine": "lines",
+   "gaps": [
+    9
+   ]
+  },
+  "sections": {
+   "engine": "lines",
+   "gaps": [
+    9,
+    15
+   ]
+  },
+  "continuous": {
+   "engine": "lines",
+   "gaps": [
+    13
+   ]
+  }
+ },
+ "book": {
+  "basic": {
+   "engine": "book",
+   "gaps": [
+    9
+   ]
+  },
+  "regular": {
+   "engine": "book",
+   "gaps": [
+    9
+   ]
+  },
+  "otherCount": {
+   "engine": "book",
+   "gaps": [
+    4
+   ]
+  },
+  "off": {
+   "engine": "book",
+   "gaps": [
+    4
+   ]
+  },
+  "own": {
+   "engine": "book",
+   "gaps": [
+    12
+   ]
+  },
+  "old": {
+   "engine": "book",
+   "gaps": [
+    9
+   ]
+  },
+  "sections": {
+   "engine": "book",
+   "gaps": [
+    9,
+    15
+   ]
+  },
+  "continuous": {
+   "engine": "book",
+   "gaps": [
+    13
+   ]
+  }
+ },
+ "print": [
+  9,
+  false
+ ],
+ "quiet": false,
+ "notice": [
+  9,
+  [
+   "החזרה למצב שהיה",
+   "להשאיר כך"
+  ]
+ ],
+ "restored": [
+  6,
+  false,
+  false,
+  null
+ ],
+ "dialog": [
+  [
+   false,
+   false
+  ],
+  [
+   true,
+   true
+  ],
+  false,
+  true,
+  9
+ ],
+ "starts": "9",
+ "chosen": [
+  false,
+  11,
+  11
+ ]
+}
