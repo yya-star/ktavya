@@ -38,6 +38,7 @@ const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
   S('shared-items', null, {}, { node: true }),
+  S('shared-typed', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
@@ -365,6 +366,7 @@ const SUITE = [
   S('v390p'),
   S('v411sidemarks', null, {}, { defaults: true }),
   S('v412saved', null, {}, { defaults: true }),
+  S('v413typed', null, {}, { defaults: true }),
   S('v391'),
   S('v392'),
   S('v392b', null, {}, { defaults: true }),

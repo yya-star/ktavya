@@ -8,11 +8,12 @@ import { markerPos, readyNoteType } from './create.js'
 import { closeNote } from './view.js'
 
 // צעד ביטול נפרד, גם כשהקלידו רגע קודם
-const ownStep = tr => tr.setMeta('closeHistory$', true)
+export const ownStep = tr => tr.setMeta('closeHistory$', true)
 
 /** @typedef {{ from?: number, to?: number }} Scope */
 
-const AFTER_NOTE = /^[\s.,:;!?״"׳')\]}־–-]?$/
+/** מה שעומד אחרי הערה בלי רווח לפניו */
+export const AFTER_NOTE = /^[\s.,:;!?״"׳')\]}־–-]?$/
 
 // הזוגות שאפשר להפוך להערות. סוגריים בתחילת פסקה הם בדרך כלל מספור, כמו (א), ולכן נשארים
 function pairsToConvert(doc, kind, { from = 0, to = Infinity }) {

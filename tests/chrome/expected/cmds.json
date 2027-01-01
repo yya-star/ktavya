@@ -1,5 +1,5 @@
 {
- "n": 719,
+ "n": 720,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -685,6 +685,7 @@
   "track_view_final": "-",
   "track_view_original": "-",
   "transfer": "dlg:העברת הערות לסוג אחר",
+  "typed_to_notes": "-",
   "underline_double": "doc",
   "undo": "doc",
   "undo_list": "-",
