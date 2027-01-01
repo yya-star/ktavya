@@ -2,6 +2,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { el } from '../../util.js'
 import { printRoot } from './pdfprint.js'
+import { askUnseen } from './printask.js'
 import { offerAlign } from './colalign.js'
 import { sheetContext, buildSheets } from './printsheet.js'
 import { display, printedDisplay } from '../../editor/track/display.js'
@@ -19,6 +20,7 @@ async function printSheets(opts) {
   await Promise.all([...pw.paper.querySelectorAll('img')].map(im => im.decode?.().catch(() => {})))
   if (tab !== docState.tab || !pw.active) return false
   pw.paginate(true)
+  if (!opts.into && !(await askUnseen({ total: pw.pages.length }))) return false
   const ctx = sheetContext(pw)
   const P = ctx.P
   const root = document.getElementById('print-root') || el('div', { id: 'print-root' })

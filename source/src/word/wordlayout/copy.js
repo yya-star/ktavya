@@ -26,22 +26,29 @@ export const sourceId = id => id.split(PART)[0]
 
 const clone = v => JSON.parse(JSON.stringify(v))
 
-const OBJECT = '[תמונה או אובייקט]' // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
+const OBJECTS = /\[תמונה או אובייקט\]/g // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
 
 /** רשומת העימוד: מה שנבחר ברושם ועוד לא נשמר, ואם לא נבחר דבר – מה שבקובץ
  * @param {any} meta @param {import('./notestyles.js').WordFacts} facts @returns {string} */
 export const recordOf = (meta, facts) => meta.word?.layoutRecord ?? facts.record
 
 /** מה שאינו מוצג בעימוד כמו במסמך: ציור שבמקומו כתוב ציון; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
- * @param {Node} doc @returns {{ drawings: number, boxes: number, rows: number }} */
+ * @param {Node} doc @returns {{ kind: 'drawings' | 'boxes' | 'rows', pos: number }[]} */
+export function unseenIn(doc) {
+  /** @type {{ kind: 'drawings' | 'boxes' | 'rows', pos: number }[]} */
+  const out = []
+  doc.descendants((n, pos) => {
+    if (n.isText) for (const m of (n.text || '').matchAll(OBJECTS)) out.push({ kind: 'drawings', pos: pos + m.index })
+    else if (n.type.name === 'word_object' && n.attrs.grid) out.push({ kind: 'rows', pos })
+    else if (n.type.name === 'word_object' && n.attrs.lost) out.push({ kind: 'drawings', pos })
+    else if (n.type.name === 'word_object' && !n.attrs.src) out.push({ kind: 'boxes', pos })
+  })
+  return out
+}
+/** כמה מכל סוג @param {Node} doc @returns {{ drawings: number, boxes: number, rows: number }} */
 export function missing(doc) {
   const out = { drawings: 0, boxes: 0, rows: 0 }
-  doc.descendants(n => {
-    if (n.isText) out.drawings += (n.text || '').split(OBJECT).length - 1
-    else if (n.type.name === 'word_object' && n.attrs.grid) out.rows++
-    else if (n.type.name === 'word_object' && n.attrs.lost) out.drawings++
-    else if (n.type.name === 'word_object' && !n.attrs.src) out.boxes++
-  })
+  for (const { kind } of unseenIn(doc)) out[kind]++
   return out
 }
 
