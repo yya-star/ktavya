@@ -507,7 +507,8 @@ const SUITE = [
   S('v409templates'),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v404leafletturn'),
-  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
+  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])
