@@ -86,6 +86,29 @@ function topParts(L, right, left, y0, y1) {
     from = crown.some(Boolean) ? y0 + OPEN : y0,
     bodyTop = from === y0 ? y0 : from + GAP,
     half = (100 - GAP) / 2
+  const [alone, other] = [...right, ...left]
+  // פירוש יחיד שעומד משני הצדדים: שורות הפתיחה לכל רוחב העמוד, והגוף ביניהם (layout/lines/sidecols.js)
+  if (alone?.soloWrap && !other && (alone.crown ?? lines) > 0) {
+    const w = r || l,
+      top = y0 + OPEN
+    return [
+      {
+        s: alone,
+        at: [
+          [0, y0],
+          [100, y0],
+          [100, y1],
+          [100 - w, y1],
+          [100 - w, top],
+          [w, top],
+          [w, y1],
+          [0, y1]
+        ],
+        name: box(0, y0, 100, top)
+      },
+      { ...body, at: box(w + GAP, top + GAP, 100 - w - GAP, y1) }
+    ]
+  }
   // כמה מדורים באותו צד עומדים זה מתחת לזה. הפירוש פותח בשורות רחבות מעל הגוף, וממשיך בטור צר
   const side = (list, w, open, y2) =>
     list.map((s, i) => {
@@ -132,6 +155,42 @@ function topParts(L, right, left, y0, y1) {
   ]
 }
 
+const visibleIn = L => L.sections.filter(s => s.systems?.length || s.roles?.length)
+
+/** האזורים של עמוד אחד מלמעלה למטה, באחוזים משטח הטקסט: הגוף והצדדים, ומתחתיהם המדורים. כשיש מדורים רבים הם נמוכים
+ * יותר, כדי שיישאר מקום לגוף
+ * @param {any} L פריסה @param {boolean} odd @returns {{ s?: any, role?: string, at: number[][], name?: number[][], cols?: number }[]} */
+export function pageParts(L, odd) {
+  const visible = visibleIn(L),
+    bottoms = visible.filter(s => s.position === 'bottom'),
+    // בטקסט מקביל ההערה הראשונה עומדת מול הגוף
+    facing = L.template === 'parallel' ? bottoms.find(s => s.id === 'x1') : null,
+    rows = bottomRows(
+      L,
+      bottoms.filter(s => s !== facing)
+    ),
+    heights = rows.map(r => (r.list.length > 1 ? PAIR : ROW)),
+    need = heights.reduce((a, h) => a + h + GAP, 0),
+    k = Math.min(1, (100 - LEAST_BODY) / need),
+    end = 100 - need * k,
+    on = which => visible.filter(s => SIDES.has(s.position) && sideOf(s.position, odd) === which),
+    half = (100 - COL_GAP) / 2
+  const parts = facing
+    ? [
+        { role: 'body', at: box(100 - half, 0, 100, end) },
+        { s: facing, at: box(0, 0, half, end) }
+      ]
+    : topParts(L, on('right'), on('left'), 0, end)
+  let y = end
+  rows.forEach(({ list, cols }, i) => {
+    const y0 = y + GAP * k,
+      y1 = y0 + heights[i] * k
+    parts.push(...(list.length > 1 ? pairParts(L, list, y0, y1) : [{ s: list[0], at: box(0, y0, 100, y1), cols }]))
+    y = y1
+  })
+  return parts
+}
+
 /**
  * @param {object} L פריסה
  * @param {(sec: object) => string} nameOf שם להצגה למדור
@@ -139,43 +198,12 @@ function topParts(L, right, left, y0, y1) {
  */
 export function layoutSketch(L, nameOf, colorOf = () => '') {
   const P = L.page
-  const visible = L.sections.filter(s => s.systems?.length || s.roles?.length)
+  const visible = visibleIn(L)
   const at = place => visible.filter(s => s.position === place)
-  const sides = visible.filter(s => SIDES.has(s.position))
-  // בטקסט מקביל ההערה הראשונה עומדת מול הגוף
-  const facing = L.template === 'parallel' ? at('bottom').find(s => s.id === 'x1') : null
-  const rows = bottomRows(
-    L,
-    at('bottom').filter(s => s !== facing)
-  )
   const margins = at('margin'),
     ends = at('end'),
     hidden = at('hidden')
   const pageW = 150
-
-  // האזורים מלמעלה למטה: הגוף והצדדים, ומתחתיהם המדורים. כשיש מדורים רבים הם נמוכים יותר, כדי שיישאר מקום לגוף
-  const partsOf = odd => {
-    const heights = rows.map(r => (r.list.length > 1 ? PAIR : ROW)),
-      need = heights.reduce((a, h) => a + h + GAP, 0),
-      k = Math.min(1, (100 - LEAST_BODY) / need),
-      end = 100 - need * k,
-      on = which => sides.filter(s => sideOf(s.position, odd) === which),
-      half = (100 - COL_GAP) / 2
-    const parts = facing
-      ? [
-          { role: 'body', at: box(100 - half, 0, 100, end) },
-          { s: facing, at: box(0, 0, half, end) }
-        ]
-      : topParts(L, on('right'), on('left'), 0, end)
-    let y = end
-    rows.forEach(({ list, cols }, i) => {
-      const y0 = y + GAP * k,
-        y1 = y0 + heights[i] * k
-      parts.push(...(list.length > 1 ? pairParts(L, list, y0, y1) : [{ s: list[0], at: box(0, y0, 100, y1), cols }]))
-      y = y1
-    })
-    return parts
-  }
   const cellOf = part => {
     const cell = label(part.s ? nameOf(part.s) : 'הטקסט'),
       color = part.s && colorOf(part.s)
@@ -196,7 +224,7 @@ export function layoutSketch(L, nameOf, colorOf = () => '') {
     sheet.style.paddingTop = (P.top / P.h) * 100 * (P.h / P.w) + '%'
     sheet.style.paddingBottom = (P.bottom / P.h) * 100 * (P.h / P.w) + '%'
     if (P.header !== false) sheet.append(el('div', { class: 'ls-head' }, 'כותרת'))
-    sheet.append(el('div', { class: 'ls-areas' }, ...partsOf(odd).map(cellOf)))
+    sheet.append(el('div', { class: 'ls-areas' }, ...pageParts(L, odd).map(cellOf)))
     if (P.pageNum && P.pageNum !== 'none') {
       const pos = String(P.pageNum)
       const n = el('div', { class: 'ls-num' }, odd ? 'א' : 'ב')

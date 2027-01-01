@@ -63,8 +63,8 @@ const STEPS = [
   { sel: '.ky-doc, .paper', text: 'כאן כותבים. הכותרות, הסעיפים והביאורים מתעמדים לבד לפי התבנית שבחרת.' },
   {
     sel: '.status-controls button:nth-of-type(n)',
-    find: () => [...document.querySelectorAll('.status-controls button')].find(b => /על הדף/.test(b.textContent)),
-    text: '"על הדף": כותבים ומתקנים ישירות בעמודי הספר, כמו שיודפסו. "זה לצד זה" מראה את העמודים לצד הכתיבה.'
+    find: () => [...document.querySelectorAll('.status-controls button')].find(b => b.dataset.view === 'onpage'),
+    text: '"Word": כותבים בדפים רגילים. "רושם": כותבים ומתקנים ישירות בעמודי הספר, כמו שיודפסו. "זה לצד זה" מראה את שניהם.'
   },
   { sel: '.side-toggle', text: 'חלונית הצד: מבנה החיבור (קפיצה לכותרות), רשימת הביאורים והסגנונות.' },
   { sel: '.rtab-ic, .tb-search', text: '⌘ (או F2): חיפוש כל פקודה בשמה. ⚙: הגדרות. בהצלחה!' }

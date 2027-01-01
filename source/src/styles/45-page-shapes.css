@@ -337,3 +337,121 @@ button.psh-named:is(:hover, :focus-visible) polygon {
 .bs-content > .ss-mine {
   margin-top: 12px;
 }
+
+/* "מי עומד איפה" בלחיצה (ui/dialogs/layoutmaker/placemap.js) */
+.pm {
+  font-size: 13px;
+}
+.pm-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.btn.pm-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pm-kind small {
+  color: var(--muted);
+}
+.btn.pm-kind.on {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.pm-sheet {
+  display: flex;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  height: 340px;
+  margin: 10px 0;
+  padding: 16px 8px;
+  color: #2b333b;
+  background: #fff;
+  border: 1px solid #b9c2cb;
+  box-shadow: 0 1px 4px #0002;
+}
+.pm-page {
+  position: relative;
+  flex: 1;
+  direction: ltr;
+}
+.pm-page .psh-named {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.pm-margin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 30px;
+  height: 75%;
+}
+.pm-box {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  font: 12.5px/1.25 var(--ui-font);
+  color: #2b333b;
+  background: #fff;
+  border: 1.5px solid var(--nc, #59626c);
+  cursor: pointer;
+}
+.pm-margin .pm-box {
+  writing-mode: vertical-rl;
+  overflow: hidden;
+}
+.pm-below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pm-below .pm-box {
+  flex: none;
+  padding: 3px 10px;
+}
+.pm-free {
+  --nc: #9aa5b0;
+}
+.pm-free > strong {
+  font-weight: 400;
+  color: #6b747d;
+}
+.pm-box.pm-free {
+  border-style: dashed;
+}
+.psh-area.pm-free polygon {
+  stroke-dasharray: 5 4;
+}
+.pm-sheet button:disabled,
+.pm-below button:disabled {
+  cursor: default;
+}
+/* אחרי בחירה של סוג הערה: כל מקום שאפשר ללחוץ עליו */
+.pm-picking .pm-free {
+  --nc: var(--acc);
+}
+.pm-picking .pm-free > strong {
+  color: var(--acc);
+}
+.pm-picking .pm-box:hover,
+.pm-box.on {
+  background: #e8f0fa;
+}
+.psh-area.on polygon {
+  fill: #dbe8f8;
+}
+.pm-list {
+  margin-top: 14px;
+}
+.pm-list > summary {
+  cursor: pointer;
+  color: var(--acc);
+  font-weight: 600;
+}

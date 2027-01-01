@@ -45,6 +45,7 @@ function toggleShapes(button, allTemplates) {
         'div',
         { class: 'shape-links' },
         allTemplates?.() || null,
+        link('תבנית למסמך הנוכחי…', 'layout_doc_template'),
         link('יצירת תבנית משלי…', 'layout_wizard'),
         link('גודל הדף והשוליים…', 'page_setup'),
         link('טורים…', 'columns_document'),

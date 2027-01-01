@@ -33,13 +33,25 @@ const TOPICS = [
 // המצב שנבחר בפעם הקודמת, עד סגירת התוכנה
 let lastMode = 'simple'
 
-export function layoutMaker(editId = null) {
+/** סוגי ההערות שיש להם הערות בחיבור, גם בתוך הערה אחרת */
+function kindsIn(doc) {
+  const used = new Set()
+  doc.descendants(n => {
+    if (n.type.name === 'note') used.add(n.attrs.sys)
+  })
+  return used
+}
+
+/** @param {string | null} [editId] תבנית שמורה שמתחילים ממנה
+ * @param {{ own?: boolean }} [opts] own – התבנית של המסמך הנוכחי: שואלים רק על סוגי ההערות שיש בו, והיא חלה עליו */
+export function layoutMaker(editId = null, { own = false } = {}) {
   const source = docState.meta
   if (!source || source.word || source.leaflet) return toast('יוצר התבניות פועל בחיבור רושם רגיל.')
-  const draft = makeDraft(source, editId),
+  const kinds = own ? kindsIn(docState.view.state.doc) : null,
+    draft = makeDraft(source, editId, own),
     { meta, st } = draft,
     { systems } = meta
-  let topic = 'start',
+  let topic = own ? 'place' : 'start',
     mode = lastMode,
     query = '',
     real = null,
@@ -65,6 +77,10 @@ export function layoutMaker(editId = null) {
 
   const ctx = {
     meta,
+    // חיבור שעוד אין בו הערות – שואלים על כולן
+    asks: s => !kinds?.size || s.systems.some(id => kinds.has(id)),
+    picked: null,
+    listOpen: false,
     organized: userPrefs.prefs.visualSettings !== false && officeRibbon(userPrefs.prefs),
     nameOf: s =>
       s.systems
@@ -83,11 +99,20 @@ export function layoutMaker(editId = null) {
       const M = { ...meta.layout.marks }
       if (value === undefined) delete M[key]
       else M[key] = value
+      // העיצוב הנפרד לעמודים זוגיים ואי־זוגיים לא מוצג ביוצר, והיה מסתיר את מה שנבחר כאן
+      if (key === 'sideHead') {
+        delete M.sideHeadOdd
+        delete M.sideHeadEven
+      }
       if (Object.keys(M).length) meta.layout.marks = M
       else delete meta.layout.marks
     }
   }
 
+  const shownLayout = () => {
+    const L = meta.layout
+    return { ...L, sections: L.sections.filter(s => s.systems?.length && ctx.asks(s)) }
+  }
   function paint() {
     undoBtn.disabled = !draft.canUndo()
     redoBtn.disabled = !draft.canRedo()
@@ -111,7 +136,7 @@ export function layoutMaker(editId = null) {
     )
     if (!fits(meta.layout.page))
       return sheet.replaceChildren(el('p', { class: 'lm-warn' }, 'השוליים גדולים מדי לגודל הדף הזה.'))
-    if (!real) return sheet.replaceChildren(layoutSketch(meta.layout, ctx.nameOf, ctx.colorOf))
+    if (!real) return sheet.replaceChildren(layoutSketch(shownLayout(), ctx.nameOf, ctx.colorOf))
     if (sheet.firstChild !== real.el) sheet.replaceChildren(real.el)
     // כשהמראה לא נשמר בתבנית, הטקסט נראה כמו בחיבור
     real.update(meta.layout, undefined, st.styled ? lookOf(meta) : null)
@@ -175,12 +200,13 @@ export function layoutMaker(editId = null) {
         st.styled = v
         ctx.changed()
       }),
-      box(apply, 'להחיל אותה עכשיו על החיבור הפתוח', v => (apply = v)),
+      own ? null : box(apply, 'להחיל אותה עכשיו על החיבור הפתוח', v => (apply = v)),
       box(toFile, 'לשמור גם קובץ, כדי להעביר לאחרים', v => (toFile = v)),
       el(
         'p',
         { class: 'hint' },
-        'אותו שם כמו התבנית שממנה התחלתם מעדכן אותה, ושם אחר יוצר תבנית חדשה. התבנית תופיע בהגדרות העימוד וב"מסמך חדש".'
+        (own ? 'התבנית תחול על המסמך הזה, ותישמר גם ברשימת תבניות העימוד. ' : '') +
+          'תבנית שכבר שמורה לא משתנה: בכל שמירה נוספת תבנית חדשה. היא תופיע בהגדרות העימוד וב"מסמך חדש".'
       ),
       el('button', { type: 'button', class: 'btn pri', onclick: () => save() }, 'שמירת התבנית')
     ]
@@ -317,7 +343,7 @@ export function layoutMaker(editId = null) {
     if (back ? draft.undo() : draft.redo()) draw()
   })
   const d = dialog({
-    title: 'יוצר תבניות',
+    title: own ? 'התבנית של המסמך הנוכחי' : 'יוצר תבניות',
     size: 'settings layout-dlg maker-dlg',
     focus: () => nav.querySelector('.active'),
     onClose: () => real?.dispose(),
