@@ -79,7 +79,7 @@ const bookPages = async (p, step) => {
     const seen = await p.evaluate(() => ({
       view: window.__app.prefs.view,
       template: document.querySelector('.tpl-sel')?.value,
-      busy: [...document.querySelectorAll('.pv-busy, .busy')].map(x => x.textContent),
+      busy: [...document.querySelectorAll('.layout-busy')].map(x => x.style.display + ' ' + x.textContent),
       hidden: document.querySelector('.pages-wrap')?.closest('.hidden')?.className,
       wrap: document.querySelector('.pages-wrap')?.innerHTML.slice(0, 150),
       toasts: [...document.querySelectorAll('.toast, .alert-bar')].map(x => x.textContent.slice(0, 100))
