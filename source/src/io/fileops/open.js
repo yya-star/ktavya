@@ -75,7 +75,9 @@ function replaceable(match) {
   )
 }
 
-export async function openWord(file, handle = null, buffer = null, quiet = false) {
+/** @param {any} file @param {any} [handle] @param {any} [buffer]
+ * @param {{ quiet?: boolean }} [opts] quiet – בלי הודעה על הפתיחה */
+export async function openWord(file, handle = null, buffer = null, { quiet = false } = {}) {
   buffer = buffer || (await file.arrayBuffer())
   const bytes = new Uint8Array(buffer.slice(0))
   const result = await readDocx(buffer, { word: true })
@@ -230,7 +232,7 @@ export async function openFile(file, handle = null) {
     if (result.ktMeta || userPrefs.prefs.docxOpen === 'convert')
       previewDocx(file.name, result, () => openWord(file, handle, buffer))
     else {
-      const tab = await openWord(file, handle, buffer, !!old)
+      const tab = await openWord(file, handle, buffer, { quiet: !!old })
       if (old && tab) {
         tab.meta.word.warnings = [...old.lost, ...tab.meta.word.warnings]
         events.emit('tabs')
@@ -510,7 +512,8 @@ async function tabForHandle(handle) {
   return null
 }
 
-export async function openText(text, fileName, handle = null) {
+/** @param {string} text @param {string} fileName @param {any} [handle] @param {{ quiet?: boolean }} [opts] כמו ב־openWord */
+export async function openText(text, fileName, handle = null, { quiet = false } = {}) {
   const ext = (fileName.split('.').pop() || '').toLowerCase()
   if (['txt', 'md', 'html', 'htm'].includes(ext)) return importPlain(text, fileName, ext)
   const unlocked = await unlockFile(text, fileName)
@@ -641,7 +644,10 @@ export async function openText(text, fileName, handle = null) {
   tab.lastWritten = text
   addTab(tab)
   await saveDraft(tab)
-  if (!unsavedDraft) return toast('נפתח: ' + fileName)
+  if (!unsavedDraft) {
+    if (!quiet) toast('נפתח: ' + fileName)
+    return
+  }
   toast(
     'נפתח הקובץ כמו שהוא שמור במחשב. בפעם הקודמת היו בחיבור הזה שינויים שלא נשמרו לקובץ, והם נמצאים בגרסאות.',
     [{ label: 'גרסאות', run: () => import('../../ui/dialogs.js').then(m => m.versionsDialog()) }],

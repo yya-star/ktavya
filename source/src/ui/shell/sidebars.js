@@ -5,6 +5,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { docState } from '../../ctx/doc.js'
 import { events } from '../../ctx/events.js'
 import { services } from '../../ctx/services.js'
+import { disk } from '../../io/disk.js'
 import { orphanKey } from '../../editor/plugins.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { fluentIcon } from '../icons.js'
@@ -23,6 +24,7 @@ const DOCUMENT_PANES = [
   ['struct', 'מבנה', 'text_bullet_list_rtl'],
   ['thumbs', 'תמונות העמודים', 'document_multiple'],
   ['notes', 'ביאורים', 'note'],
+  ['notebook', 'מחברות', 'notebook', null, () => disk.on], // התיקיות נקראות דרך המפעיל
   ['styles', 'סגנונות', 'paint_brush'],
   ['properties', 'מאפיינים', 'options'],
   ['comments', 'הערות מגיה', 'comment_multiple', openComments],

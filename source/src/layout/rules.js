@@ -11,6 +11,7 @@ import { isBasicLayout } from '../doc/basiclayout.js'
  * @property {boolean} cutToEdge הערה ברצף שנחתכת בסוף טור: השורה האחרונה שלפני החיתוך מיושרת לשני הצדדים
  * @property {false | true | 'more'} alignColumns טורי הגוף נגמרים באותו קו. more – אחרי לחיצה על "יישור טורים": מותר גם
  *   שינוי גדול יותר ברווחים
+ * @property {boolean} respaceOdd טורי גוף שלא נגמרים יחד: פסקה אחת מרוויחה או מפסידה שורה, ברווחים מעט אחרים בין המילים
  * @property {boolean} facingLines השורות בטורי הגוף עומדות זו מול זו
  * @property {boolean} evenSpaces בטורי הגוף הרווחים בין המילים שווים ככל האפשר בין שורות הפסקה
  * @property {boolean} tightSpaces מותר להצר רווחים בשורה מיושרת, כדי שעוד מילה תיכנס
@@ -34,6 +35,7 @@ export function lookRules(meta) {
     notesRunOn: p.notesRunIn !== 'off',
     cutToEdge: align,
     alignColumns: !align || L.body.alignCols === false ? false : meta.settings?.colsFull ? 'more' : true,
+    respaceOdd: !book,
     facingLines: book && p.colGrid !== 'off',
     evenSpaces: book && p.colLines !== 'off',
     tightSpaces: p.spaceShrink === 'on',

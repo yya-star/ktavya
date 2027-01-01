@@ -178,7 +178,13 @@ const launch = ud =>
     }
   })
   await p.goto('file://' + html)
-  await w(7500)
+  // הפתיחה ממתינה למאגר שש שניות, ומחשב עמוס מאחר עוד: ממתינים להודעה ולא לזמן קבוע
+  await p
+    .waitForFunction(() => [...document.querySelectorAll('.toast')].some(t => /מאגר הטיוטות/.test(t.textContent)), {
+      timeout: 30000
+    })
+    .catch(() => {})
+  await w(300)
   r.dbHang = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     return {
