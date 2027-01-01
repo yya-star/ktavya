@@ -74,6 +74,34 @@
   true,
   true
  ],
+ "pasted": [
+  "12",
+  "גוף סוף",
+  "תא",
+  "ועוד"
+ ],
+ "toast": "לא הודבקו בכותרת: הערות שוליים, מבנה של טבלה.",
+ "links": [
+  [
+   "https://example.com/?a=1&amp;b=2",
+   "תמונה true",
+   false
+  ],
+  [
+   "תמונה true",
+   false
+  ],
+  [
+   false
+  ]
+ ],
+ "linkFiles": [
+  2,
+  true,
+  true,
+  true
+ ],
+ "linksAgain": true,
  "none": {
   "slots": [
    "כותרת עליונה (חדשה)",

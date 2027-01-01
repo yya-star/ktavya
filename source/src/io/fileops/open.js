@@ -123,6 +123,7 @@ export async function convertWord(tab = docState.tab, choice = null) {
   if (tab === docState.tab) tab.state = docState.view.state
   const meta = JSON.parse(JSON.stringify(tab.meta))
   delete meta.word
+  for (const st of Object.values(meta.styles.para)) delete st.open
   meta.settings.pwTitles = true
   await loadPictures(tab.state.doc)
   const foreign = choice ? foreignOf(tab.state.doc, meta) : []

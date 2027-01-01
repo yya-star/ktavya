@@ -167,6 +167,7 @@ const SUITE = [
   S('v429wordcomments', null, {}, { node: true, timeout: 120 }),
   S('v429notecomments', null, {}, { node: true, timeout: 120 }),
   S('v434enterword', null, {}, { node: true, timeout: 120 }),
+  S('v439wordlines', null, {}, { node: true, timeout: 120 }),
   S('v436booktab', null, {}, { node: true, timeout: 120 }),
   S('v430wordtrack', null, {}, { node: true, timeout: 120 }),
   S('v430trackpages', null, {}, { node: true, timeout: 180 }),
@@ -402,6 +403,8 @@ const SUITE = [
   S('v420drafts', null, {}, { defaults: true }),
   S('v426objectmark', null, {}, { defaults: true }),
   S('v427pasteobjects', null, {}, { defaults: true }),
+  S('v439untouched', null, {}, { defaults: true }),
+  S('v440linkfield', null, {}, { defaults: true }),
   S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
@@ -505,6 +508,7 @@ const SUITE = [
   S('v393editing', null, {}, { defaults: true }),
   S('v393monkey', null, {}, { defaults: true, fallback: true, timeout: 600 }),
   S('v393code', null, {}, { defaults: true }),
+  S('v440latestore', 'v440latestore.js', {}, { node: true, defaults: true }), // מאגר הטיוטות עונה באיחור
   S('v393mini', 'v393mini.js', {}, { node: true, defaults: true }), // עכבר אמיתי
   S('v393ux', null, {}, { defaults: true }),
   S('v394panefit', null, {}, { defaults: true }),

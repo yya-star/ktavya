@@ -45,10 +45,19 @@ export const lineUnit = meta => (meta?.word ? SINGLE_LINE : 1)
 export const wordToLh = w => Math.round(w * SINGLE_LINE * 1000) / 1000
 /** @param {number} lh */
 export const lhToWord = lh => Math.round((lh / SINGLE_LINE) * 100) / 100
-/** גובה השורה ב־CSS: לפי הפסקה (--lhm), ואם אין – לפי הסגנון @param {number} size @param {number} lh @param {any} meta */
-export const lineCss = (size, lh, meta) =>
+/** הריווח שאפשר לקבוע גם בסגנון של טבלה, ושמו בסגנון הפסקה */
+export const OPEN_GAPS = { before: 'spaceBefore', after: 'spaceAfter', line: 'lh' }
+/** הסגנון שבא מ־Word לא קובע את הריווח הזה בעצמו, וגם לא שונה ברושם (open – הערך שהיה בפתיחה): בתוך טבלה הוא לפי סגנון הטבלה
+ * @param {any} st @param {'before' | 'after' | 'line'} name */
+export const isOpen = (st, name) => st.open?.[name] != null && st.open[name] === st[OPEN_GAPS[name]]
+
+/** גובה השורה ב־CSS: לפי הפסקה (--lhm), ואם אין – לפי הסגנון
+ * @param {number} size @param {number} lh @param {any} meta @param {number} [single] במסמך Word: שורה בודדת של הגופן (doc/fontline.js)
+ * @param {boolean} [open] הסגנון לא קובע ריווח, ובתוך טבלה הוא לפי סגנון הטבלה */
+export const lineCss = (size, lh, meta, single = SINGLE_LINE, open = false) =>
   meta?.word
-    ? `line-height:calc(${size}pt * ${SINGLE_LINE} * var(--lhm, ${Math.round((lh / SINGLE_LINE) * 10000) / 10000}))`
+    ? // בלי יחידות: כל קטע בשורה תופס לפי הגודל שלו, כמו ב־Word
+      `--lhs:${((k, v) => (v ? `var(--gap-line, ${k})` : k))(Math.round((lh / SINGLE_LINE) * 10000) / 10000, open)};line-height:calc(${single} * var(--lhm, var(--lhs)))`
     : `line-height:calc(${size}pt * var(--lhm, ${lh}))`
 /** גובה שורה בנקודות, כדי לקבוע רווח בין פסקאות בשורות
  * @param {{ size?: number | null, lh?: number | null, exact?: number | null }} a */

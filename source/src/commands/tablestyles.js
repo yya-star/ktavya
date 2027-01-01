@@ -6,6 +6,7 @@ import { def, V } from './registry.js'
 import { inTable, tableAt } from './tablecontext.js'
 import { commit } from './transaction.js'
 import { docState } from '../ctx/doc.js'
+import { STYLE_GAPS } from '../io/export/docxtablestyle.js'
 import { tableFaces } from '../doc/tableface.js'
 
 /** הסגנון של הטבלה שבה הסמן @param {any} [state] */
@@ -29,9 +30,14 @@ function dropInk(tr, { node, grid, start }) {
       })
   return tr
 }
+/** הסגנון, ובמסמך Word גם ריווח הפסקאות שהוא קובע @param {string} look */
+const styled = look => ({ look, ...(docState.meta?.word && { gaps: STYLE_GAPS }) })
 const setLook = (v, ctx, look) =>
   // צורת הגבולות שנבחרה קודם לכל הטבלה מפנה מקום לסגנון; מה שנקבע לתאים נשאר
-  commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look, borders: null }))
+  commit(
+    v,
+    dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, ...styled(look), borders: null })
+  )
 
 /** @param {string} id */
 export const applyLook = id => inTable((v, ctx) => setLook(v, ctx, lookText(id, lookNow(v.state)?.parts)))()
@@ -52,7 +58,7 @@ const toggle = part =>
       parts = new Set(now?.parts)
     if (!parts.delete(part)) parts.add(part)
     const text = lookText(now?.look.id || 'grid', parts)
-    return commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look: text }))
+    return commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, ...styled(text) }))
   })
 for (const [part, name, desc] of LOOK_OPTIONS)
   def('table_opt_' + part, 'סגנון טבלה: ' + name, 'טבלה', toggle(part), {
@@ -80,7 +86,9 @@ def(
   inTable((v, ctx) => {
     const { node, pos, grid, start } = ctx,
       tr = dropInk(v.state.tr, ctx)
-    tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, borders: null })
+    // סגנון שבא עם הקובץ נשאר בו, ואיתו הריווח שלו
+    const gaps = node.attrs.look ? null : node.attrs.gaps
+    tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, borders: null, gaps })
     for (const cell of grid.cells) {
       const { attrs } = cell.node
       if (attrs.edges || attrs.background)
