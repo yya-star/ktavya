@@ -1,4 +1,5 @@
-// צורות הדף: הציור שבכרטיסי מסך הפתיחה, ב"קובץ" וב"צורת הדף", ובחלונית "כך ייראה הדף".
+// צורות הדף: הציור שבכרטיסי מסך הפתיחה, ב"קובץ", ב"מסמך חדש" וב"צורת הדף", ובחלונית "כך ייראה הדף".
+// בכולם אותו סגנון: כל חלק בדף הוא אזור עם מסגרת בצבע שלו, ושמו בתוכו.
 // הציורים לפי העימוד האמיתי של כל תבנית (layout/flow/bandlayout.js, grouplayout.js).
 import { el } from '../../util.js'
 
@@ -11,15 +12,20 @@ const box = (x0, y0, x1, y1) => [
   [x1, y1],
   [x0, y1]
 ]
-const foot = { role: 'foot', at: box(0, 123, W, H), rule: true }
-const source = { role: 'source', at: box(0, 123, W, H), rule: true }
+const foot = { role: 'foot', at: box(0, 123, W, H) }
+const source = { role: 'source', at: box(0, 123, W, H) }
 const plain = () => [{ role: 'body', at: box(0, 0, W, 117) }, foot]
 const TOP = 9 // מתחת לכותרת העליונה
 
+// כשהקצר נגמר, הארוך ממשיך מתחתיו לרוחב העמוד (layout/lines/pair.js)
 const mb = () => [
-  { role: 'body', at: box(0, TOP, W, 52) },
-  { role: 'main', at: box(52, 60, W, 117), title: true },
-  { role: 'ext', at: box(0, 60, 48, 117), title: true },
+  { role: 'body', at: box(0, TOP, W, 48) },
+  { role: 'main', at: box(52, 55, W, 95) },
+  {
+    role: 'ext',
+    at: [[0, 55], [48, 55], [48, 99], [W, 99], [W, 117], [0, 117]], // prettier-ignore
+    name: box(0, 55, 48, 95)
+  },
   source
 ]
 // הפירושים פותחים בשורות רחבות מעל הטקסט, וממשיכים בטורים צרים משני צדיו
@@ -37,9 +43,9 @@ const gemara = open => [
 ]
 // הפירושים בצדדים מתחילת הדף. במקום שפירוש נגמר הטקסט מתרחב
 const sa = () => [
-  { role: 'main', at: box(75, TOP, W, 117), title: true },
-  { role: 'ext', at: box(0, TOP, 25, 80), title: true },
-  { role: 'body', at: [[29, TOP], [71, TOP], [71, 117], [0, 117], [0, 85], [29, 85]] }, // prettier-ignore
+  { role: 'main', at: box(69, TOP, W, 117) },
+  { role: 'ext', at: box(0, TOP, 31, 80) },
+  { role: 'body', at: [[33, TOP], [67, TOP], [67, 117], [0, 117], [0, 82], [33, 82]], name: box(33, TOP, 67, 80) }, // prettier-ignore
   source
 ]
 
@@ -50,17 +56,36 @@ export const PAGE_SHAPES = [
     id: 'columns',
     name: 'שני טורים',
     desc: 'הטקסט בשני טורים',
-    areas: () => [{ role: 'body', at: box(52.5, 0, W, 117) }, { role: 'body', at: box(0, 0, 47.5, 117) }, foot]
+    areas: () => [
+      { role: 'body', at: box(52.5, 0, W, 117) },
+      { role: 'body', at: box(0, 0, 47.5, 117), text: 'המשך' },
+      foot
+    ]
   },
-  { id: 'mb', name: 'משנה ברורה', desc: 'הטקסט למעלה, ושלושה מדורים מתחתיו', areas: mb, head: true },
+  {
+    id: 'mb',
+    name: 'משנה ברורה',
+    desc: 'הטקסט למעלה, ושלושה מדורים מתחתיו',
+    areas: mb,
+    head: true,
+    names: { main: 'משנה ברורה', ext: 'ביאור הלכה', source: 'שער הציון' }
+  },
   {
     id: 'gemara',
     name: 'דף גמרא',
     desc: 'הטקסט באמצע, והפירושים מסביב לו',
     areas: gemara,
-    head: true
+    head: true,
+    names: { main: 'פירוש פנימי', ext: 'פירוש חיצוני', source: 'ציונים' }
   },
-  { id: 'sa', name: 'שולחן ערוך', desc: 'הטקסט באמצע, פירושים בצדדים וציונים למטה', areas: sa, head: true }
+  {
+    id: 'sa',
+    name: 'שולחן ערוך',
+    desc: 'הטקסט באמצע, פירושים בצדדים וציונים למטה',
+    areas: sa,
+    head: true,
+    names: { main: 'ביאור', ext: 'הרחבה', source: 'ציונים' }
+  }
 ]
 
 /** כרטיסים לבחירת צורה. pick(id) – מה שהבחירה עושה */
@@ -89,82 +114,81 @@ function svg(tag, attrs, ...children) {
 }
 const bar = (x0, y, x1, h, cls) => svg('rect', { x: x0, y, width: x1 - x0, height: h, class: cls })
 
-// הקצוות של האזור בגובה y (כל האזורים רציפים לרוחב)
-function span(at, y) {
-  const xs = at.flatMap(([x, y0], i) => {
-    const y1 = at[(i + 1) % at.length][1]
-    return y0 !== y1 && Math.min(y0, y1) <= y && y < Math.max(y0, y1) ? [x] : []
-  })
-  return [Math.min(...xs), Math.max(...xs)]
-}
-
-// שורות טקסט: פסקאות שפותחות במילה מודגשת ונגמרות בשורה קצרה
-function lines({ role, at, title, rule }) {
-  const body = role === 'body',
-    [step, thick, paragraph] = body ? [6, 2, 6] : [3.7, 1.3, 8],
-    ys = at.map(p => p[1]),
-    end = Math.max(...ys),
-    out = []
-  let y = Math.min(...ys)
-  if (rule) {
-    out.push(bar(0, y - 3, 34, 0.7, 'psh-line'))
-  }
-  if (title) {
-    const [x0, x1] = span(at, y),
-      mid = (x0 + x1) / 2
-    out.push(bar(mid - 8, y, mid + 8, 2.2, 'psh-word'))
-    y += 6
-  }
-  for (let i = 0; y + thick <= end; i++, y += step) {
-    const [x0, x1] = span(at, y + thick / 2),
-      width = x1 - x0,
-      place = i % paragraph,
-      last = place === paragraph - 1 || y + step + thick > end
-    out.push(bar(last ? x0 + width * 0.4 : x0, y, x1, thick, 'psh-line'))
-    if (!place) out.push(bar(x1 - Math.min(13, width * 0.3), y - 0.4, x1, thick + 0.8, 'psh-word'))
-  }
-  return svg('g', { class: 'psh-' + role }, ...out)
-}
-
 // אזור עם שם: האלמנט תופס את המלבן שסביב המצולע, ורק המצולע עצמו נראה ונלחץ
-function named(cell, { role, at }) {
+// name – המלבן שבראש האזור שהשם עומד בו, כשהוא לא כל האזור
+export function named(cell, { role, at, name, cols = 1 }, h = H) {
   const xs = at.map(p => p[0]),
     ys = at.map(p => p[1]),
     [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
     inside = at.map(([x, y]) => [((x - x0) / (x1 - x0)) * 100, ((y - y0) / (y1 - y0)) * 100])
   Object.assign(cell.style, {
     left: x0 + '%',
-    top: (y0 / H) * 100 + '%',
+    top: (y0 / h) * 100 + '%',
     width: x1 - x0 + '%',
-    height: ((y1 - y0) / H) * 100 + '%',
+    height: ((y1 - y0) / h) * 100 + '%',
     clipPath: 'polygon(' + inside.map(([x, y]) => x + '% ' + y + '%').join(', ') + ')'
   })
   cell.classList.add('psh-area', 'psh-' + role)
-  if (at.length > 4 && role !== 'body') cell.classList.add('psh-open') // השם בשורות הפתיחה
+  if (cols > 1) cell.classList.add('psh-cols')
+  if (name) {
+    const left = Math.min(...name.map(p => p[0])),
+      right = Math.max(...name.map(p => p[0])),
+      bottom = Math.max(...name.map(p => p[1]))
+    cell.style.paddingLeft = `calc(${left - x0}% + 1px)`
+    cell.style.paddingRight = `calc(${x1 - right}% + 1px)`
+    // ריפוד באחוזים נמדד לפי הרוחב, ולכן הגובה שמתחת לשם נשמר באלמנט
+    const below = el('span', { 'aria-hidden': 'true' })
+    below.style.flex = `0 0 ${((y1 - bottom) / (y1 - y0)) * 100}%`
+    cell.append(below)
+  } else if (at.length > 4 && role !== 'body') cell.classList.add('psh-open') // השם בשורות הפתיחה
   cell.prepend(
     svg(
       'svg',
       { viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-      svg('polygon', { points: inside.map(p => p.join(',')).join(' ') })
+      svg('polygon', { points: inside.map(p => p.join(',')).join(' ') }),
+      // הגבול בין הטורים של אותו חלק
+      ...Array.from({ length: cols - 1 }, (_, i) => {
+        const x = ((i + 1) * 100) / cols
+        return svg('line', { x1: x, x2: x, y1: 6, y2: 94 })
+      })
     )
   )
   return cell
 }
 
-/** ציור הדף. area(role) מחזיר אלמנט לאזור שיש לו שם, או כלום – ואז האזור מצויר בשורות טקסט
+/** אזור בלי לחיצה: רק השם @param {string} text */
+export const label = text => el('span', { class: 'psh-named' }, el('strong', {}, text))
+/** לציור קטן: הצורה והצבעים בלי השמות */
+export const unnamed = () => el('span', { class: 'psh-named' })
+
+/** ציור הדף. area(role) מחזיר את האלמנט של האזור; בלעדיו – השם בלבד
  * @param {any} shape @param {(role: string) => HTMLElement | null} [area] */
 export function pageFigure(shape, area) {
   const drawing = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' })
   if (shape.head) drawing.append(bar(40, 0, 60, 1.6, 'psh-line'), bar(0, 4.5, W, 0.6, 'psh-line'))
-  const cells = []
-  for (const part of shape.areas(area ? 32 : 19)) {
-    const cell = area?.(part.role)
+  const names = { body: 'הטקסט', foot: 'הערות', ...shape.names },
+    cells = []
+  for (const part of shape.areas(32)) {
+    const cell = area ? area(part.role) : label(part.text || names[part.role])
     if (cell) cells.push(named(cell, part))
-    else drawing.append(lines(part))
   }
-  return el(
+  const figure = el(
     'span',
     { class: 'psh psh-' + shape.id + (shape.small ? ' psh-small' : '') },
     el('span', { class: 'psh-in' }, drawing, ...cells)
   )
+  // בכרטיס השם וההסבר כתובים לצד הציור
+  if (!area || area === unnamed) figure.setAttribute('aria-hidden', 'true')
+  return figure
 }
+
+const shapeOf = id => PAGE_SHAPES.find(s => s.id === id)
+// תבניות שאין להן כרטיס משלהן
+const MORE = {
+  nehardea: shapeOf('gemara'),
+  classic: { ...shapeOf('plain'), areas: () => plain().map(a => (a === foot ? { ...a, cols: 2 } : a)) },
+  friedman: { ...shapeOf('sa'), areas: gemara }
+}
+/** הציור של תבנית עימוד @param {string} template @param {(role: string) => HTMLElement | null} [area] */
+export const templateFigure = (template, area) =>
+  pageFigure(shapeOf(template) || MORE[template] || shapeOf('plain'), area)

@@ -1,0 +1,348 @@
+{
+ "sketches": {
+  "regular": [
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳",
+     "הערות ב׳",
+     "הערות ג׳",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳",
+     "הערות ב׳",
+     "הערות ג׳",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "classic": [
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳ ║",
+     "הערות ב׳ ║",
+     "הערות ג׳ ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳ ║",
+     "הערות ב׳ ║",
+     "הערות ג׳ ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "mb": [
+   {
+    "parts": [
+     "הטקסט",
+     "משנה ברורה",
+     "ביאור הלכה ⌐",
+     "שער הציון",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הטקסט",
+     "משנה ברורה",
+     "ביאור הלכה ⌐",
+     "שער הציון",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "sa": [
+   {
+    "parts": [
+     "ביאור",
+     "הרחבה",
+     "הטקסט ⌐",
+     "ציונים ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הרחבה",
+     "ביאור",
+     "הטקסט ⌐",
+     "ציונים ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "gemara": [
+   {
+    "parts": [
+     "פירוש פנימי ⌐",
+     "פירוש חיצוני ⌐",
+     "הטקסט",
+     "ציונים ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "פירוש חיצוני ⌐",
+     "פירוש פנימי ⌐",
+     "הטקסט",
+     "ציונים ║",
+     "הערות ║"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "nehardea": [
+   {
+    "parts": [
+     "פירוש פנימי ⌐",
+     "פירוש חיצוני ⌐",
+     "הטקסט"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "פירוש חיצוני ⌐",
+     "פירוש פנימי ⌐",
+     "הטקסט"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "friedman": [
+   {
+    "parts": [
+     "ביאור ⌐",
+     "הרחבה ⌐",
+     "הטקסט",
+     "ציונים",
+     "הערות ⌐"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הרחבה ⌐",
+     "ביאור ⌐",
+     "הטקסט",
+     "ציונים",
+     "הערות ⌐"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ],
+  "parallel": [
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳",
+     "הערות ב׳",
+     "הערות ג׳",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   },
+   {
+    "parts": [
+     "הטקסט",
+     "הערות א׳",
+     "הערות ב׳",
+     "הערות ג׳",
+     "הערות"
+    ],
+    "names": true,
+    "apart": true
+   }
+  ]
+ },
+ "cards": {
+  "plain": {
+   "parts": [
+    "הטקסט",
+    "הערות"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "booklet": {
+   "parts": [
+    "הטקסט",
+    "הערות"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "columns": {
+   "parts": [
+    "הטקסט",
+    "המשך",
+    "הערות"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "mb": {
+   "parts": [
+    "הטקסט",
+    "משנה ברורה",
+    "ביאור הלכה",
+    "שער הציון"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "gemara": {
+   "parts": [
+    "פירוש פנימי",
+    "פירוש חיצוני",
+    "הטקסט",
+    "ציונים"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "sa": {
+   "parts": [
+    "ביאור",
+    "הרחבה",
+    "הטקסט",
+    "ציונים"
+   ],
+   "names": true,
+   "apart": true
+  }
+ },
+ "mb": {
+  "fresh": {
+   "beside": true,
+   "flows": true,
+   "share": 0.5,
+   "gateUnder": true
+  },
+  "groups": {
+   "beside": true,
+   "flows": true,
+   "share": 0.5,
+   "gateUnder": true
+  },
+  "split": {
+   "beside": false,
+   "flows": false,
+   "share": 1,
+   "gateUnder": true
+  },
+  "ratio": {
+   "beside": true,
+   "flows": true,
+   "share": 0.7,
+   "gateUnder": true
+  },
+  "noExpand": {
+   "beside": true,
+   "flows": false,
+   "share": 0.5,
+   "gateUnder": true
+  },
+  "alone": {
+   "beside": false,
+   "flows": false,
+   "share": 1,
+   "gateUnder": true
+  }
+ },
+ "templates": {
+  "regular": {
+   "parts": [
+    "הטקסט",
+    "הערות"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "classic": {
+   "parts": [
+    "הטקסט",
+    "הערות ║"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "nehardea": {
+   "parts": [
+    "פירוש פנימי ⌐",
+    "פירוש חיצוני ⌐",
+    "הטקסט",
+    "ציונים"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "friedman": {
+   "parts": [
+    "ביאור ⌐",
+    "הרחבה ⌐",
+    "הטקסט",
+    "ציונים"
+   ],
+   "names": true,
+   "apart": true
+  },
+  "mb": {
+   "parts": [
+    "הטקסט",
+    "משנה ברורה",
+    "ביאור הלכה ⌐",
+    "שער הציון"
+   ],
+   "names": true,
+   "apart": true
+  }
+ },
+ "map": {
+  "main": true,
+  "more": true
+ },
+ "newDoc": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ]
+}

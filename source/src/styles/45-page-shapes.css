@@ -31,15 +31,6 @@
 .psh-line {
   fill: #7b858f;
 }
-.psh-word {
-  fill: #2b333b;
-}
-.psh :is(.psh-main, .psh-ext, .psh-source) .psh-line {
-  fill: #86a9d3;
-}
-.psh :is(.psh-main, .psh-ext, .psh-source) .psh-word {
-  fill: #2f66a8;
-}
 .ss-top {
   display: flex;
   justify-content: space-between;
@@ -130,15 +121,44 @@ body .start-screen .ss-open {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 2px;
-  font: 12.5px/1.25 var(--ui-font);
+  padding: 1px;
+  font: 8px/1.1 var(--ui-font);
   text-align: center;
   color: #2b333b;
+  direction: rtl;
   background: none;
   border: 0;
 }
 .psh-named > :not(svg) {
   position: relative;
+}
+.psh-named > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* השם בתוך האזור לא מקבל את הגודל של שם הכרטיס שסביבו */
+.psh-area.psh-named > strong {
+  display: block;
+  margin: 0;
+  max-width: 100%;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+  top: 0.08em;
+}
+/* הקו שבין הטורים לא עובר בתוך השם */
+.psh-area.psh-cols > strong {
+  padding: 0 3px;
+  background: #fff;
+}
+.psh-body.psh-cols > strong {
+  background: #f3f5f7;
+}
+.newdoc-card .psh {
+  margin: 0 auto 6px;
 }
 .psh-named polygon {
   fill: #f3f5f7;
@@ -146,17 +166,50 @@ body .start-screen .ss-open {
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-.psh-open {
-  justify-content: flex-start;
-  padding-top: 8px;
-}
-button.psh-named {
-  cursor: pointer;
-}
-button.psh-named polygon {
+.psh-area:not(.psh-body) polygon {
   fill: #fff;
   stroke: var(--nc, #59626c);
   stroke-width: 3;
+}
+.psh-named line {
+  stroke: #9aa5b0;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+/* הצבעים של סוגי ההערות בחיבור חדש; בחיבור פתוח – הצבעים שלו */
+.psh-main {
+  --nc: #7a4b12;
+}
+.psh-ext {
+  --nc: #1d5e8c;
+}
+.psh-source {
+  --nc: #5b6b2a;
+}
+.psh-foot {
+  --nc: #6a3d8f;
+}
+.page-guide .psh-named {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.lw-pic .psh {
+  width: 46px;
+  height: 60px;
+  padding: 4px;
+  box-shadow: none;
+}
+.shape-cell .psh-named polygon,
+.lw-pic .psh-named polygon {
+  stroke-width: 2;
+}
+.psh-open {
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+button.psh-named {
+  cursor: pointer;
 }
 button.psh-named:is(:hover, :focus-visible) polygon {
   fill: #e8f0fa;

@@ -4,6 +4,7 @@ import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { dialog, confirmDlg } from '../dom.js'
+import { templateFigure } from '../shell/pageshapes.js'
 import { CATEGORIES, TEMPLATES, PAGE_SIZES, newLeaflet } from '../../leaflet/model.js'
 import { BOOK_PRESETS } from '../../doc/model.js'
 import { newDocCategoryHidden } from '../../app/modules.js'
@@ -47,7 +48,7 @@ export function newDocDialog(cat = 'book') {
           // תבניות ספר מוכנות (אפשר להחליף תבנית גם אחר כך)
           for (const pr of BOOK_PRESETS)
             grid.append(
-              card(pr.name, pr.desc, pr.id === 'default' ? null : bookThumb(pr.id), () => {
+              card(pr.name, pr.desc, pr.id === 'default' ? null : templateFigure(pr.id), () => {
                 close()
                 services.file.newDoc(pr.id)
               })
@@ -159,23 +160,5 @@ function thumb(t) {
       })
     )
   }
-  return box
-}
-
-// תמונה זעירה של צורת העמוד בכל תבנית ספר
-function bookThumb(id) {
-  const box = el('div', { class: 'bk-thumb bk-' + id })
-  const bar = (cls, n = 1) => {
-    const d = el('div', { class: cls })
-    for (let i = 0; i < n; i++) d.append(el('i'))
-    return d
-  }
-  if (['sa', 'gemara', 'nehardea', 'friedman'].includes(id))
-    box.append(
-      el('div', { class: 'bk-row' }, bar('bk-side', 5), bar('bk-body', 5), bar('bk-side', 5)),
-      bar('bk-notes c2', 2)
-    )
-  else if (id === 'mb') box.append(bar('bk-body', 3), bar('bk-notes c2', 6))
-  else box.append(bar('bk-body', 7), bar('bk-notes' + (id === 'classic' ? ' c2' : ''), id === 'classic' ? 4 : 2))
   return box
 }
