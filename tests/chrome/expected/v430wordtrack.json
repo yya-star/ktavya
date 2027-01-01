@@ -61,7 +61,7 @@
   1,
   1
  ],
- "erased": 1,
+ "erased": 0,
  "reopened": true,
  "finalPages": [
   false,
@@ -121,6 +121,30 @@
   false,
   10
  ],
+ "inside": [
+  [
+   [],
+   []
+  ],
+  [
+   [],
+   []
+  ]
+ ],
+ "insideText": [
+  "פסקה רגילה עם הדגשה וב+[לכאן]-[לי]+[כאן]-[ שי]+[כאן]-[נו]יים.¶",
+  "פסקה רגילה עם הדגשה וב+[לכאן]לי+[כאן]-[ שי]+[כאן]-[נו]יים.¶"
+ ],
+ "bare": [
+  "",
+  true,
+  "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trackRevisions/></w:settings>"
+ ],
+ "bareLinks": [
+  1,
+  1
+ ],
+ "picture": true,
  "oldDraft": false,
  "errors": []
 }

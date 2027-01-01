@@ -73,10 +73,15 @@ export function wordObjectInline(node, c) {
 }
 
 const drawingName = node => node.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('name') || ''
-/** האם יש טקסט באותה פסקה, מלבד מה שבתוך הציור עצמו @param {Element} node */
+/** האם יש טקסט באותה פסקה, גם כזה שנמחק במעקב, מלבד מה שבתוך הציור עצמו @param {Element} node */
 function aroundText(node) {
   const p = closest(node, 'p')
-  return !!p && [...p.getElementsByTagNameNS('*', 't')].some(t => !node.contains(t) && t.textContent.trim())
+  return (
+    !!p &&
+    ['t', 'delText'].some(tag =>
+      [...p.getElementsByTagNameNS('*', tag)].some(t => !node.contains(t) && t.textContent.trim())
+    )
+  )
 }
 
 /** היישור שנקבע בפסקה של תמונה בשורה @param {Element} node */

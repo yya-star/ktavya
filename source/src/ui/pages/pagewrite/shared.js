@@ -13,6 +13,18 @@ import { noteGaps, PRINT_NOTE_GAP } from '../../../doc/notecolgap.js'
 import { colsFor } from '../../../doc/sections.js'
 import { printLayoutOn } from '../printlayout.js'
 
+// בכל ציור העורך שואל על כל פסקה אילו סימונים נכנסים אליה, ועובר בשביל זה על כל גבולות העמודים: פסקאות כפול עמודים.
+// גבול שבין פסקאות וסימון של פסקה שלמה לא נכנסים לפסקה, ולכן השאלה עוברת לקבוצה שאין בה הגבולות האלה
+const quick = new WeakSet()
+/** @param {any} set @returns {any} */
+function quickChildren(set) {
+  if (quick.has(set) || !set.local?.length || set.local.some(d => d.inline)) return set
+  quick.add(set)
+  const inside = new set.constructor([], set.children)
+  set.forChild = (offset, node) => inside.forChild(offset, node)
+  return set
+}
+
 export const pwKey = new PluginKey('pagewrite')
 export const pageWritePlugin = new Plugin({
   key: pwKey,
@@ -33,7 +45,7 @@ export const pageWritePlugin = new Plugin({
     }
   },
   props: {
-    decorations: state => pwKey.getState(state).set,
+    decorations: state => quickChildren(pwKey.getState(state).set),
     // בחיבור גדול המקום יכול להיות מחוץ לסידור (near.js)
     handleScrollToSelection: view => {
       if (view === docState.view) services.pageWrite?.near.reveal(view.state.selection.head)

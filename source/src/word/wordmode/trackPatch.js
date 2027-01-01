@@ -118,8 +118,9 @@ export class TrackPatch {
     const uniform = (from, to) => keys.slice(from, to).every(k => k === keys[from])
     let changed = false
     const settle = (el, want) => {
-      if (key(actualOf(el)) === key(want)) return
-      this.settle(el, want)
+      if (key(actualOf(el)) !== key(want)) this.settle(el, want)
+      // ריצה חדשה יכלה להיכתב לתוך מחיקה שכבר קיימת, או להיות מועתקת מתוכה
+      else if (inside(el.parentElement, 'moveFrom') || !retag(el, !!inside(el.parentElement, 'del'))) return
       changed = true
     }
     for (const unit of patch.units) {
@@ -147,10 +148,7 @@ export class TrackPatch {
   /** @param {Element} el ריצה, או נוסחה @param {Change} want */
   settle(el, want) {
     for (let at = this.wrapper(el); at; at = this.wrapper(el)) this.release(el, at)
-    // טקסט שבתיבת טקסט אינו של הריצה
-    for (const [from, to] of Object.entries(want.del ? ERASED : RESTORED))
-      for (const old of [...el.getElementsByTagName('w:' + from)])
-        if (!is(el, 'r') || inside(old, 'r') === el) rename(old, 'w:' + to)
+    retag(el, !!want.del)
     if (!want.ins && !want.del) return
     const near = el.previousElementSibling,
       before = near && this.made.get(near)
@@ -228,6 +226,19 @@ export class TrackPatch {
 
 /** ריצה בתוך תיבת טקסט אינה של הפסקה @param {Element} run */
 const inner = run => !!inside(run.parentElement, 'r')
+
+/** טקסט שנמחק כתוב בתג אחר. טקסט שבתיבת טקסט אינו של הריצה
+ * @param {Element} el @param {boolean} erased @returns {boolean} האם היה מה להחליף */
+function retag(el, erased) {
+  let found = false
+  for (const [from, to] of Object.entries(erased ? ERASED : RESTORED))
+    for (const old of [...el.getElementsByTagName('w:' + from)]) {
+      if (is(el, 'r') && inside(old, 'r') !== el) continue
+      rename(old, 'w:' + to)
+      found = true
+    }
+  return found
+}
 
 /** @param {Element} el @param {string} name */
 function rename(el, name) {

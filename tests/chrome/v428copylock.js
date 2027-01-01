@@ -110,7 +110,12 @@ try {
   server.writeError = 0
   await C.retryCopies()
   await later()
-  out.dropped = [await until(() => toasts('נכתב עותק עם הסיסמה')), copies(tab)[0], copies(tab)[1] > 0, [...server.drops]]
+  out.dropped = [
+    await until(() => toasts('נכתב עותק עם הסיסמה')),
+    copies(tab)[0],
+    copies(tab)[1] > 0,
+    [...server.drops]
+  ]
 
   // החלפת סיסמה כשכל העותקים מוגנים: אין הודעה
   await protect()
@@ -128,6 +133,20 @@ try {
   await until(asked)
   press('מחיקת העותקים')
   out.left = [await until(() => toasts('חלק מהעותקים')), copies(third)[0], copies(other)]
+
+  // עותק שלא ירד מהענן ואין עליו רישום: מוצג לחוד ולא נמחק. כשאין אחרים – רק הודעה
+  server.stuck = ''
+  const cloud = open()
+  await copy('עמק')
+  server.files.push({ file: 'f/cloud', doc: cloud.docId, mtime: Date.now(), size: 1, unknown: true })
+  await protect()
+  await until(asked)
+  out.cloud = [/עותק אחד של החיבור/.test(win().textContent), /עוד לא ירד מהענן/.test(win().textContent)]
+  press('מחיקת העותקים')
+  await until(() => copies(cloud)[0] === 1)
+  out.cloud.push(server.files.some(f => f.file === 'f/cloud'))
+  await protect()
+  out.cloud.push(await until(() => toasts('עוד לא ירד מהענן')), asked())
 
   // התיקייה לא מחוברת
   const away = open()
