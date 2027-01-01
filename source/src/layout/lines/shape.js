@@ -1,5 +1,7 @@
 // פסקה ששורות שלה צרות מהאחרות: הזחת שורה שנייה, אות פותחת גדולה, תמונה שהטקסט עוטף וסיום בצורת גביע.
 // הדפדפן לא מזיז כאן את השורות: האות והתמונה מונחות במקומן, וכל שורה יודעת כמה היא צרה מכל צד
+import { hangOf, hangStart } from '../../doc/hangindent.js'
+
 const FIT = 0.05
 const px = v => parseFloat(v) || 0
 
@@ -103,7 +105,7 @@ export function shapedLines(m, b) {
         end = 0
       if (cap && y < cap.h - FIT) start += cap.w
       if (fig && y < fig.h - FIT) fig.atStart ? (start += fig.w) : (end += fig.w)
-      if (k === 1) start += second
+      if (secondAt(shape, k)) start += second
       if (taper && k >= taper.n - taper.k && k < taper.n) {
         const part = (taper.w * (k - taper.n + taper.k + 1)) / taper.k
         start += part
@@ -154,13 +156,17 @@ function goblet(b, plain, build) {
   return plain
 }
 
+/** האם השורה ה־k (מ־0) מוזחת: רק השנייה, ובהזחה תלויה לפי הטקסט – כל השורות מהשנייה ואילך */
+export const secondAt = (shape, k) => k === 1 || (k > 1 && !!hangOf(shape?.second))
+
 /** ההזחה של השורה השנייה: עד תחילת המילה השנייה בשורה הראשונה, או ('label') עד המילה שאחרי האות שבראש הביאור.
  * 0 – כשאין מה להזיח */
 export function secondIndent(m, b, line, width) {
   if (line.next >= b.seg.length) return 0
-  // שורה אחרונה באמצע בפסקה של שתי שורות: המרכוז גובר
-  if (b.style.lastAlign === 'center' && m.lineFrom(b, line.next, width).next >= b.seg.length) return 0
-  const at = wordStart(b, b.shape.second === 'label' ? 1 : 2)
+  const hang = hangOf(b.shape.second)
+  // שורה אחרונה באמצע בפסקה של שתי שורות: המרכוז גובר. בהזחה תלויה השורה במרכז הרוחב שנשאר
+  if (!hang && b.style.lastAlign === 'center' && m.lineFrom(b, line.next, width).next >= b.seg.length) return 0
+  const at = hang ? hangAt(b) : wordStart(b, b.shape.second === 'label' ? 1 : 2)
   if (at == null || at >= line.z) return 0
   const room = width - b.style.sides - b.style.indent - line.start - line.end,
     gaps = s => (s.match(/[ \t\n\r]+|\u00a0/g) || []).length,
@@ -176,7 +182,26 @@ export function secondIndent(m, b, line, width) {
   if ((!line.last || line.squeeze) && b.style.align === 'justify' && gaps(shown))
     x += ((line.squeeze ? room - line.w : Math.max(0, room - line.w)) * gaps(b.text.slice(line.a, at))) / gaps(shown)
   const indent = b.style.indent + line.start + x
-  return indent > width * 0.65 ? 0 : Math.max(0, indent)
+  if (indent > width * 0.65) return 0
+  // מילה שלא נכנסת ברוחב שנשאר הייתה יוצאת מהטור
+  if (hang && b.seg.some(s => s.w > width - b.style.sides - indent)) return 0
+  return Math.max(0, indent)
+}
+
+// הטקסט שההזחה נקבעת לפיו, בלי ציונים ובלי האות שבראש הביאור: המקום של כל תו בפסקה, וסוף דיבור המתחיל
+function hangAt(b) {
+  let text = '',
+    leadEnd = 0
+  const at = []
+  for (const r of b.runs) {
+    if (r.br || r.style.obj) continue
+    const own = r.n.parentElement
+    if (own.closest('.nmark,.sl,.hnum')) continue
+    for (let i = 0; i < r.len; i++) at.push(r.start + i)
+    text += r.n.data.slice(0, r.len)
+    if (own.closest('.lead')) leadEnd = text.length
+  }
+  return at[hangStart(text, b.shape.second, leadEnd)] ?? null
 }
 
 // תחילת המילה ה־count בטקסט, בלי ציונים ובלי האות שבראש הביאור

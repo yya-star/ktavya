@@ -3,6 +3,7 @@ import { el } from '../../util.js'
 import { fontSelect } from '../../doc/fonts.js'
 import { row, sel } from '../dialogs/controls.js'
 import { shownChars } from '../../doc/leadto.js'
+import { hangOf } from '../../doc/hangindent.js'
 
 export const ALIGN_OPTS = [
   ['justify', 'לשני הצדדים'],
@@ -36,6 +37,13 @@ export function leadCountSel(value, on, inherit = null) {
 }
 export const leadCountName = st =>
   st?.leadEnd ? 'עד ' + shownChars(st.leadEnd) : st?.lead ? (st.lead === 1 ? 'מילה אחת' : st.lead + ' מילים') : 'בלי'
+
+/** שם ההזחה התלויה לפי הטקסט, או '' כשהערך הוא הזחה אחרת */
+export function hangName(value) {
+  const hang = hangOf(value)
+  if (!hang) return ''
+  return hang.lead ? 'הזחה תלויה מסוף דיבור המתחיל' : 'הזחה תלויה אחרי ' + shownChars(hang.chars)
+}
 
 // עיצוב הדיבור המתחיל בסגנון: הדגשה, גופן, גודל (%). ריק – לפי סגנון התו "מילה פותחת" (editor/plugins.js leadLook).
 // מחזיר שורת טופס [תווית, שדות]

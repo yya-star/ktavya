@@ -2,6 +2,7 @@
 import { dividerAttrs, dividerDOM } from './dividers.js'
 import { sectionLabel } from './sections.js'
 import { hexColor } from './colors.js'
+import { hangOf } from './hangindent.js'
 import { FRAME_ATTRS, frameCss, frameData, parseFrame } from './paraframe.js'
 import { cleanWordSpace, spacingCss } from './spacing.js'
 import { LIST_ATTRS, listData, parseList } from './listattrs.js'
@@ -38,7 +39,7 @@ const blockAttrs = {
   style: { default: null }, // מזהה סגנון פסקה
   align: { default: null }, // justify | right | left | center
   lastCenter: { default: null }, // שורה אחרונה במרכז
-  indent2: { default: null }, // הזחת שורה שנייה עד המילה השנייה
+  indent2: { default: null }, // הזחת שורה שנייה עד המילה השנייה, או הזחה תלויה לפי הטקסט (doc/hangindent.js)
   lead: { default: null }, // מספר מילים פותחות מודגשות (דיבור המתחיל)
   leadEnd: { default: null }, // דיבור המתחיל עד תו (למשל '.') – אופציונלי
   dropcap: { default: null }, // true / 2 / 3 / 4 – מספר השורות (true = 3)
@@ -95,7 +96,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.lineExact) s.push('line-height:' + a.lineExact + 'pt')
   else if (a.lineMin) s.push('line-height:max(' + a.lineMin + 'pt, 1.2em)') // לפחות – לא פחות מריווח יחיד של הגופן
   if (s.length) attrs.style = s.join(';')
-  if (a.indent2 != null) attrs['data-indent2'] = a.indent2 ? '1' : '0'
+  if (a.indent2 != null) attrs['data-indent2'] = hangOf(a.indent2) ? a.indent2 : a.indent2 ? '1' : '0'
   if (a.lead != null) attrs['data-lead'] = String(a.lead)
   if (a.dropcap) attrs['data-dropcap'] = a.dropcap === true ? '1' : String(a.dropcap)
   if (a.dropcap && CAP_ID.test(a.capLook || '')) attrs['data-cap'] = a.capLook
@@ -157,7 +158,8 @@ function parseBlockAttrs(dom) {
   if (cls) out.style = cls.slice(3)
   if (st && st.textAlign && st.textAlign !== 'start') out.align = st.textAlign === 'start' ? null : st.textAlign
   if (st && st.textAlignLast === 'center') out.lastCenter = true
-  if (dom.getAttribute('data-indent2')) out.indent2 = dom.getAttribute('data-indent2') === '1'
+  const indent2 = dom.getAttribute('data-indent2')
+  if (indent2) out.indent2 = hangOf(indent2) ? indent2 : indent2 === '1'
   if (dom.getAttribute('data-lead')) out.lead = +dom.getAttribute('data-lead')
   if (dom.getAttribute('data-dropcap')) {
     const d = dom.getAttribute('data-dropcap')

@@ -9,6 +9,8 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { dialog } from '../dom.js'
 import { effective, eachTextblock, runCommand } from '../../commands.js'
+import { HANG_LEAD, hangOf, hangTo } from '../../doc/hangindent.js'
+import { hangName } from '../styles/styleparts.js'
 import { cmToEm, emToCm } from '../../commands/paragraphMetrics.js'
 import { checkRow, chk, fontOpts, num, row, sel } from './controls.js'
 import { frameSection, tabsSection, indentEndRow } from './paraframe.js'
@@ -90,7 +92,8 @@ export function paraDialog() {
           const style = docState.meta.styles.para[attrs.style || docState.meta.settings.defaultStyle] || st
           const value = k => attrs[k] ?? style?.[k]
           const clamp = (n, max) => Math.max(0, Math.min(max, Number(n) || 0))
-          const firstIndent = Math.max(-5, Math.min(5, +value('firstIndent') || 0))
+          // הזחה תלויה לפי הטקסט: בדוגמה – אחרי שתי מילים
+          const firstIndent = hangOf(value('indent2')) ? -5 : Math.max(-5, Math.min(5, +value('firstIndent') || 0))
           const lh = attrs.lineHeight ? attrs.lineHeight * lineUnit(docState.meta) : style?.lh || 1.35
           sample.style.letterSpacing = sample.style.wordSpacing = ''
           sample.style.cssText += ';' + spacingCss({ track: value('track'), wordSpace: value('wordSpace') }).join(';')
@@ -447,15 +450,20 @@ export function paraDialog() {
 // unit – יחידת השדה: השם, הצעד, המידה הרגילה, והמרה מ־em ואליו
 const EM = { name: 'em', step: 0.5, usual: 1.5, show: em => em, read: v => v }
 function describeIndent(st) {
+  if (hangOf(st.indent2)) return hangName(st.indent2)
   if (st.indent2) return 'שורה שנייה עד המילה השנייה'
   if (st.firstIndent > 0) return 'שורה ראשונה ' + st.firstIndent
   if (st.firstIndent < 0) return 'תלויה ' + -st.firstIndent
   return 'ללא'
 }
 export function specialIndentCtl(cur, set, inherit = true, hint = '', units = EM) {
-  const fi = cur.firstIndent
-  const mode =
-    cur.indent2 === true
+  const fi = cur.firstIndent,
+    byText = hangOf(cur.indent2)
+  const mode = byText
+    ? byText.lead
+      ? 'lead'
+      : 'to'
+    : cur.indent2 === true
       ? 'indent2'
       : fi == null
         ? inherit
@@ -481,15 +489,39 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '', units = EM
     ['none', 'ללא'],
     ['first', 'שורה ראשונה פנימה'],
     ['hang', 'הזחה תלויה (שאר השורות פנימה)'],
-    ['indent2', 'שורה שנייה ואילך עד המילה השנייה']
+    // במסמך Word ההזחה היא מידה קבועה
+    ...(docState.meta?.word && !byText
+      ? []
+      : [
+          ['lead', 'הזחה תלויה מסוף דיבור המתחיל'],
+          ['to', 'הזחה תלויה מתו לבחירה']
+        ]),
+    ['indent2', 'שורה שנייה בלבד, עד המילה השנייה']
   ]
+  let chars = byText?.chars || ':'
   const s = sel(opts, mode, () => {
     if ((s.value === 'first' || s.value === 'hang') && !n.value) n.value = String(units.usual)
     apply()
   })
   s.setAttribute('aria-label', 'הזחה מיוחדת')
+  const stop = leadChars(
+    s,
+    chars,
+    v => {
+      chars = v
+      apply()
+    },
+    [],
+    { on: 'to', label: 'התו שההזחה מתחילה אחריו' }
+  )
   function show() {
     const m = s.value
+    s.title =
+      m === 'lead'
+        ? 'השורות מתחילות מתחת למילה שאחרי דיבור המתחיל. פועל כשמוגדר דיבור המתחיל והוא נגמר בשורה הראשונה'
+        : m === 'to'
+          ? 'השורות מתחילות מתחת למילה שאחרי התו הראשון כזה. פועל כשהתו נמצא בשורה הראשונה'
+          : ''
     n.style.display = unit.style.display = m === 'first' || m === 'hang' ? '' : 'none'
   }
   function apply() {
@@ -497,7 +529,11 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '', units = EM
       x = units.read(+n.value || 0)
     show()
     if (m === '') set({ firstIndent: null, indent2: null })
-    else if (m === 'indent2') set({ firstIndent: inherit ? 0 : null, indent2: true })
+    else if (m === 'indent2' || m === 'lead' || m === 'to')
+      set({
+        firstIndent: inherit ? 0 : null,
+        indent2: m === 'indent2' ? true : m === 'lead' ? HANG_LEAD : hangTo(chars)
+      })
     else
       set({
         firstIndent: m === 'none' ? (inherit ? 0 : null) : m === 'first' ? x : -x,
@@ -507,7 +543,7 @@ export function specialIndentCtl(cur, set, inherit = true, hint = '', units = EM
   }
   n.addEventListener('change', apply)
   show()
-  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' } }, s, n, unit)
+  return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' } }, s, n, unit, stop)
 }
 // חלון הגופן עבר ל־fontdlg.js (נוסף חלק "אפקטים")
 export { fontDialog } from './fontdlg.js'
