@@ -1,0 +1,2511 @@
+diff --git a/crates/doc/src/bidi.rs b/crates/doc/src/bidi.rs
+index aa4a847..599cccf 100644
+--- a/crates/doc/src/bidi.rs
++++ b/crates/doc/src/bidi.rs
+@@ -16,12 +16,36 @@ pub fn is_rtl_script(c: char) -> bool {
+         | 0x1E800..=0x1EFFF)
+ }
+ 
++/// A character of the Hebrew script, with its points and presentation forms.
++pub fn is_hebrew(c: char) -> bool {
++    matches!(u32::from(c), 0x0590..=0x05FF | 0xFB1D..=0xFB4F)
++}
++
+ /// A character Word formats with the complex-script properties (`w:cs` font, `w:szCs`, `w:bCs`,
+ /// `w:iCs`): right-to-left scripts, the Indic scripts, Thai and Lao.
+ pub fn is_complex_script(c: char) -> bool {
+     is_rtl_script(c) || matches!(u32::from(c), 0x0900..=0x0EFF)
+ }
+ 
++/// Is `tag` (BCP 47) a language written in a right-to-left script ([`is_rtl_script`]: Hebrew,
++/// Yiddish, Arabic, Persian, Urdu, Syriac, Dhivehi…)? Word marks text in such a language with the
++/// complex-script language (`w:lang w:bidi`), not `w:lang`. A script subtag decides when there is
++/// one (`pa-Arab` yes, `ku-Latn` no). The Indic languages, Thai and Lao, also complex scripts,
++/// keep the language WordCraft has always given them (`w:lang`).
++pub fn is_rtl_language(tag: &str) -> bool {
++    /// ISO 15924 codes of the right-to-left scripts [`is_rtl_script`] covers.
++    const SCRIPTS: [&str; 7] = ["hebr", "arab", "syrc", "thaa", "nkoo", "samr", "mand"];
++    /// Languages written in one of them when the tag names no script.
++    const LANGUAGES: [&str; 15] = ["he", "iw", "yi", "ji", "ar", "fa", "prs", "ur", "ps", "sd", "ug", "ckb", "ks", "syr", "dv"];
++    let lower = tag.trim().replace('_', "-").to_ascii_lowercase();
++    let mut parts = lower.split('-');
++    let language = parts.next().unwrap_or("");
++    match parts.find(|p| p.len() == 4 && p.bytes().all(|b| b.is_ascii_alphabetic())) {
++        Some(script) => SCRIPTS.contains(&script),
++        None => LANGUAGES.contains(&language),
++    }
++}
++
+ /// A character that belongs to a word for word selection and Ctrl+arrow movement: letters,
+ /// digits, `_` and `'`, plus what sits inside Persian and Arabic words: the zero-width non-joiner
+ /// (نیم‌فاصله, as in «می‌خواهم»), the zero-width joiner, tatweel and the Arabic combining marks.
+@@ -82,6 +106,17 @@ mod tests {
+         }
+     }
+ 
++    /// Languages written right to left are told from their tags, a script subtag first.
++    #[test]
++    fn right_to_left_languages_are_told_from_their_tags() {
++        for tag in ["he-IL", "he", "HE_il", "iw", "yi", "ar-SA", "fa-IR", "ur-PK", "pa-Arab", "az-Arab", "sd-Arab-PK"] {
++            assert!(is_rtl_language(tag), "{tag}");
++        }
++        for tag in ["en-US", "pl-PL", "ru-RU", "ja-JP", "zh-Hans", "hi-IN", "th-TH", "ku-Latn", "sr-Latn-RS", "", "heb"] {
++            assert!(!is_rtl_language(tag), "{tag}");
++        }
++    }
++
+     #[test]
+     fn classifies_persian_and_latin() {
+         // Persian letters, the Persian-only letters (پ چ ژ گ ک ی), ZWNJ-free word, digits.
+diff --git a/crates/doc/src/numbering.rs b/crates/doc/src/numbering.rs
+index 4938b11..a9fda8b 100644
+--- a/crates/doc/src/numbering.rs
++++ b/crates/doc/src/numbering.rs
+@@ -184,6 +184,10 @@ pub enum ListKind {
+     LowerLetterDot,
+     /// i. ii. iii.
+     LowerRoman,
++    /// א. ב. ג.
++    HebrewLetter,
++    /// א) ב) ג)
++    HebrewLetterParen,
+     /// 1. 1.1. 1.1.1.
+     Legal,
+ }
+@@ -199,6 +203,8 @@ impl ListKind {
+             "lowerLetter" => ListKind::LowerLetter,
+             "lowerLetterDot" => ListKind::LowerLetterDot,
+             "lowerRoman" => ListKind::LowerRoman,
++            "hebrewLetter" => ListKind::HebrewLetter,
++            "hebrewLetterParen" => ListKind::HebrewLetterParen,
+             "legal" | "multilevel" => ListKind::Legal,
+             s if s.chars().count() == 1 => ListKind::BulletChar(s.chars().next()?),
+             _ => return None,
+@@ -254,6 +260,8 @@ pub fn levels_for(kind: ListKind) -> Vec<Level> {
+                 ListKind::LowerLetter => lvl(cyc(NumFormat::LowerLetter, NumFormat::LowerRoman, NumFormat::Decimal), format!("%{n})")),
+                 ListKind::LowerLetterDot => lvl(cyc(NumFormat::LowerLetter, NumFormat::LowerRoman, NumFormat::Decimal), format!("%{n}.")),
+                 ListKind::LowerRoman => lvl(cyc(NumFormat::LowerRoman, NumFormat::LowerLetter, NumFormat::Decimal), format!("%{n}.")),
++                ListKind::HebrewLetter => lvl(cyc(NumFormat::Hebrew1, NumFormat::Decimal, NumFormat::Hebrew1), format!("%{n}.")),
++                ListKind::HebrewLetterParen => lvl(cyc(NumFormat::Hebrew1, NumFormat::Decimal, NumFormat::Hebrew1), format!("%{n})")),
+                 ListKind::Outline => {
+                     let f = [NumFormat::UpperRoman, NumFormat::UpperLetter, NumFormat::Decimal, NumFormat::LowerLetter, NumFormat::LowerRoman]
+                         .get(i)
+diff --git a/crates/doc/src/resolve.rs b/crates/doc/src/resolve.rs
+index cbab813..1264dac 100644
+--- a/crates/doc/src/resolve.rs
++++ b/crates/doc/src/resolve.rs
+@@ -62,6 +62,10 @@ pub struct ResolvedChar {
+     pub fmt: Option<u32>,
+     pub no_proof: bool,
+     pub lang: Option<String>,
++    /// The language of the run's complex-script text (`w:lang w:bidi`): Hebrew or Arabic letters,
++    /// and every character of an `rtl`/`cs` run ([`ResolvedChar::uses_complex`]).
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub lang_bidi: Option<String>,
+     /// Right-to-left run (`w:rtl`).
+     pub rtl: bool,
+     /// The whole run uses the complex-script properties (`w:cs`).
+@@ -117,6 +121,7 @@ impl From<&CharProps> for ResolvedChar {
+             fmt: c.fmt_change.as_ref().map(|f| f.rev),
+             no_proof: c.no_proof.unwrap_or(false),
+             lang: c.lang.clone(),
++            lang_bidi: c.lang_bidi.clone(),
+             rtl: c.rtl.unwrap_or(false),
+             cs: c.cs.unwrap_or(false),
+             font_cs: c.font_cs.clone().or_else(|| c.font.clone()).unwrap_or_else(|| crate::styles::UNNAMED_FONT.to_string()),
+diff --git a/crates/doc/src/section.rs b/crates/doc/src/section.rs
+index fdf9779..68cee48 100644
+--- a/crates/doc/src/section.rs
++++ b/crates/doc/src/section.rs
+@@ -289,7 +289,7 @@ impl NumFormat {
+     pub fn from_ooxml(s: &str) -> NumFormat {
+         NumFormat::ALL.into_iter().find(|f| f.ooxml() == s).unwrap_or(NumFormat::Decimal)
+     }
+-    /// Format `n` (1-based). Formats WordCraft doesn't draw yet (Hebrew, Hindi, Thai letters
++    /// Format `n` (1-based). Formats WordCraft doesn't draw yet (Hindi, Thai letters
+     /// and counting, Vietnamese, text amounts) show decimal, as do values past a sequence's end
+     /// (the 21st item of ①…⑳). Cardinal and ordinal text keep decimal digits above 999,999,
+     /// as field results do; list labels apply their own omission rule. Thai numbers are the
+@@ -300,6 +300,8 @@ impl NumFormat {
+             NumFormat::DecimalZero => format!("{n:02}"),
+             NumFormat::Hex => format!("{n:X}"),
+             NumFormat::ThaiNumbers => thai_digits(n),
++            NumFormat::Hebrew1 => hebrew_numeral(n),
++            NumFormat::Hebrew2 => hebrew_letters(n),
+             NumFormat::UpperRoman => roman(n).to_uppercase(),
+             NumFormat::LowerRoman => roman(n),
+             NumFormat::UpperLetter => letters(n).to_uppercase(),
+@@ -346,8 +348,6 @@ impl NumFormat {
+             NumFormat::Decimal
+             | NumFormat::DecimalHalfWidth
+             | NumFormat::VietnameseCounting
+-            | NumFormat::Hebrew1
+-            | NumFormat::Hebrew2
+             | NumFormat::HindiVowels
+             | NumFormat::HindiConsonants
+             | NumFormat::HindiNumbers
+@@ -365,6 +365,42 @@ fn thai_digits(n: u32) -> String {
+     n.to_string().chars().filter_map(|c| c.to_digit(10).and_then(|d| char::from_u32(0x0E50 + d))).collect()
+ }
+ 
++/// The last number of a Hebrew sequence: Word starts again at א after 392 (שצב).
++const HEBREW_CYCLE: u32 = 392;
++
++/// `hebrew1`: letters by their value, א, ב … יא, with 15 and 16 as טו and טז.
++fn hebrew_numeral(n: u32) -> String {
++    const VALUES: [(u32, char); 21] = [
++        (300, 'ש'), (200, 'ר'), (100, 'ק'), (90, 'צ'), (80, 'פ'), (70, 'ע'), (60, 'ס'), (50, 'נ'), (40, 'מ'), (30, 'ל'), (20, 'כ'),
++        (10, 'י'), (9, 'ט'), (8, 'ח'), (7, 'ז'), (6, 'ו'), (5, 'ה'), (4, 'ד'), (3, 'ג'), (2, 'ב'), (1, 'א'),
++    ];
++    if n == 0 {
++        return String::new();
++    }
++    let mut left = (n - 1) % HEBREW_CYCLE + 1;
++    let mut s = String::new();
++    for (value, letter) in VALUES {
++        // 15 and 16 are written 9 + 6 and 9 + 7.
++        if left >= value && !(value == 10 && matches!(left, 15 | 16)) {
++            s.push(letter);
++            left -= value;
++        }
++    }
++    s
++}
++
++/// `hebrew2`: the 22 letters in order, א … ת, then תא, תב …, one more ת on each pass.
++fn hebrew_letters(n: u32) -> String {
++    const LETTERS: [char; 22] =
++        ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
++    if n == 0 {
++        return String::new();
++    }
++    let i = ((n - 1) % HEBREW_CYCLE) as usize;
++    let last = LETTERS.get(i % LETTERS.len()).copied();
++    std::iter::repeat_n('ת', i / LETTERS.len()).chain(last).collect()
++}
++
+ /// Chicago Manual of Style note marks: *, †, ‡, §, then doubled (**, ††, …) and so on.
+ fn chicago(n: u32) -> String {
+     const MARKS: [char; 4] = ['*', '\u{2020}', '\u{2021}', '\u{a7}'];
+@@ -1030,7 +1066,7 @@ mod tests {
+         assert_eq!(NumFormat::ChineseCounting.format(11), "十一");
+         assert_eq!(NumFormat::ChineseCountingThousand.format(101), "一百零一");
+         assert_eq!(NumFormat::DecimalEnclosedCircle.format(3), "③");
+-        assert_eq!(NumFormat::Hebrew1.format(3), "3", "formats not drawn yet show decimal");
++        assert_eq!(NumFormat::HindiVowels.format(3), "3", "formats not drawn yet show decimal");
+         assert_eq!(NumFormat::RussianLower.format(0), "");
+         assert_eq!(NumFormat::RussianUpper.format(u32::MAX).chars().count(), 30);
+         for f in NumFormat::ALL {
+@@ -1073,6 +1109,23 @@ mod tests {
+         assert_eq!(NumFormat::ThaiLetters.format(3), "3");
+     }
+ 
++    /// The labels Word gives the same numbers, with its restart after 392.
++    #[test]
++    fn hebrew_numbers_read_as_in_word() {
++        let by_value = [
++            (1, "א"), (10, "י"), (15, "טו"), (16, "טז"), (24, "כד"), (115, "קטו"), (116, "קטז"), (270, "רע"), (304, "שד"), (392, "שצב"),
++            (393, "א"), (500, "קח"), (999, "רטו"), (1000, "רטז"), (5787, "רצט"),
++        ];
++        for (n, label) in by_value {
++            assert_eq!(NumFormat::Hebrew1.format(n), label, "{n}");
++        }
++        for (n, label) in [(1, "א"), (22, "ת"), (23, "תא"), (44, "תת"), (45, "תתא"), (116, "תתתתתו"), (393, "א"), (2000, "תצ")] {
++            assert_eq!(NumFormat::Hebrew2.format(n), label, "{n}");
++        }
++        assert_eq!(NumFormat::Hebrew1.format(0), "");
++        assert!(NumFormat::Hebrew2.format(u32::MAX).chars().count() < 20);
++    }
++
+     #[test]
+     fn russian_letters_follow_word() {
+         // Word's own labels for a russianLower list: no ё, й, ъ or ь, then doubled letters.
+diff --git a/crates/fonts/src/lib.rs b/crates/fonts/src/lib.rs
+index d128309..6a8585b 100644
+--- a/crates/fonts/src/lib.rs
++++ b/crates/fonts/src/lib.rs
+@@ -161,6 +161,35 @@ pub fn shape_in(face: &FontFace, text: &str, features: &[Feature], map: impl Fn(
+     out
+ }
+ 
++/// [`shape`] in visual order for a one-line, left-to-right label drawn without the line layout
++/// (a font list entry): direction runs left to right, a right-to-left run's glyphs in the order
++/// they're drawn, so a Hebrew name doesn't come out backwards. The runs are the Unicode bidi
++/// algorithm's for a left-to-right line, so numbers in a Hebrew name keep their digits in order.
++pub fn shape_visual(face: &FontFace, text: &str, features: &[Feature], map: impl Fn(char) -> char) -> Vec<ShapedGlyph> {
++    let mut out = Vec::with_capacity(text.len());
++    let info = unicode_bidi::BidiInfo::new(text, Some(unicode_bidi::Level::ltr()));
++    for para in &info.paragraphs {
++        let (levels, runs) = info.visual_runs(para, para.range.clone());
++        for r in runs {
++            let Some(sub) = text.get(r.clone()) else { continue };
++            let rtl = levels[r.start].is_rtl();
++            let mut g = shape_dir(face, sub, features, &map, rtl, ShapeContext::default());
++            for x in &mut g {
++                x.cluster += r.start;
++            }
++            if rtl {
++                // Drawn last character first: each script run comes back that way from the
++                // shaper, but the runs themselves (a Hebrew word, then an Arabic one) in text order.
++                let mut groups = cluster_groups(g);
++                groups.sort_by_key(|grp| std::cmp::Reverse(grp.first().map_or(0, |f| f.cluster)));
++                g = groups.into_iter().flatten().collect();
++            }
++            out.extend(g);
++        }
++    }
++    out
++}
++
+ /// Shape `text` as one run in a known direction (the caller ran the bidi algorithm: `rtl` is an
+ /// odd embedding level). Right-to-left runs get Arabic joining, mirrored brackets and right-to-left
+ /// mark positioning. Glyphs come back in logical order like [`shape`]: clusters in text order,
+@@ -183,6 +212,13 @@ pub fn shape_run_in(
+         return g;
+     }
+     // Visual (clusters descending) → logical, cluster by cluster.
++    let mut groups = cluster_groups(g);
++    groups.sort_by_key(|grp| grp.first().map_or(0, |f| f.cluster));
++    groups.into_iter().flatten().collect()
++}
++
++/// `g` split into its clusters, each cluster's glyphs kept in the shaper's order.
++fn cluster_groups(g: Vec<ShapedGlyph>) -> Vec<Vec<ShapedGlyph>> {
+     let mut groups: Vec<Vec<ShapedGlyph>> = Vec::new();
+     for x in g {
+         match groups.last_mut() {
+@@ -190,8 +226,7 @@ pub fn shape_run_in(
+             _ => groups.push(vec![x]),
+         }
+     }
+-    groups.sort_by_key(|grp| grp.first().map_or(0, |f| f.cluster));
+-    groups.into_iter().flatten().collect()
++    groups
+ }
+ 
+ fn shape_dir(
+@@ -439,6 +474,21 @@ mod tests {
+         assert_eq!(off.len(), 6);
+     }
+ 
++    /// A one-line label is drawn in the order `shape_visual` returns: a Hebrew run comes back
++    /// right to left (last letter first), Latin around it left to right.
++    #[test]
++    fn visual_shaping_draws_hebrew_right_to_left() {
++        let face = FontDb::global().face(DEFAULT_FAMILY, "Regular");
++        let clusters = |t: &str| shape_visual(&face, t, &[], |c| c).iter().map(|g| g.cluster).collect::<Vec<_>>();
++        assert_eq!(clusters("Ab"), vec![0, 1]);
++        assert_eq!(clusters("אבג"), vec![4, 2, 0]);
++        assert_eq!(clusters("A אב"), vec![0, 1, 4, 2]);
++        // A number in a Hebrew name keeps its digits in order, at the left of the letters.
++        assert_eq!(clusters("אב 12"), vec![5, 6, 4, 2, 0]);
++        // Hebrew then Arabic, one right-to-left run in two scripts: the Hebrew word at the right.
++        assert_eq!(clusters("אב عرب"), vec![9, 7, 5, 4, 2, 0]);
++    }
++
+     #[test]
+     fn mapping_keeps_clusters() {
+         let face = FontDb::global().face(DEFAULT_FAMILY, "Regular");
+diff --git a/crates/layout/src/cache.rs b/crates/layout/src/cache.rs
+index d7b54dd..dccc658 100644
+--- a/crates/layout/src/cache.rs
++++ b/crates/layout/src/cache.rs
+@@ -62,10 +62,28 @@ pub struct LayoutCache {
+     /// (shared, so an edited block is a different pointer) and `env` (styles and numbering). Kept
+     /// while both are unchanged, so headers using STYLEREF don't rebuild it on every pass.
+     pub(crate) styleref: Option<(Blocks, u64, Arc<styleref::StyleIndex>)>,
++    /// Spelling and grammar issues found in paragraphs, by [`ProofKey`]: a paragraph laid out
++    /// again with the same text (at another width, or with other note numbers) is not checked
++    /// again. Options and dictionaries are part of the environment, which clears it.
++    pub(crate) proofs: HashMap<ProofKey, Vec<(usize, usize, bool)>>,
++    /// The key of the last layout of a paragraph with note references, by that key with no note
++    /// numbers: the layout a change of numbers starts from (`Ctx::lay_out`).
++    pub(crate) families: HashMap<Key, Key>,
++    /// What each paragraph's last layout was made with, by its revision ([`crate::retype`]).
++    pub(crate) inputs: HashMap<u64, super::retype::Inputs>,
+     pub hits: u64,
+     pub misses: u64,
++    /// Paragraphs whose spelling and grammar were checked (with proofing on).
++    pub proofed: u64,
++    /// Paragraphs laid out again only by drawing new note numbers into the layout they had with
++    /// the old ones (counted in `misses` too).
++    pub renumbered: u64,
+ }
+ 
++/// What a paragraph's proofing issues depend on besides the environment: its revision, its
++/// cell's table-style text formatting (which can set its language) and the word being typed.
++pub(crate) type ProofKey = (u64, u64, Option<(usize, usize)>);
++
+ impl LayoutCache {
+     pub fn new() -> Self {
+         Self::default()
+@@ -80,6 +98,9 @@ impl LayoutCache {
+         self.paras.clear();
+         self.measures.clear();
+         self.outlines.clear();
++        self.proofs.clear();
++        self.families.clear();
++        self.inputs.clear();
+         self.styles_env = None;
+         self.styleref = None;
+     }
+diff --git a/crates/layout/src/ctx.rs b/crates/layout/src/ctx.rs
+index f6669de..d91d822 100644
+--- a/crates/layout/src/ctx.rs
++++ b/crates/layout/src/ctx.rs
+@@ -1,4 +1,4 @@
+-use super::cache::{Key, LayoutCache, Totals, has_page_fields, has_total_fields, hash_of};
++use super::cache::{Key, LayoutCache, ProofKey, Totals, has_page_fields, has_total_fields, hash_of};
+ use super::floats::{EarlyFloats, WrapArea};
+ use super::headers::HfLinks;
+ use super::placed::Placed;
+@@ -41,7 +41,6 @@ pub(crate) struct Ctx<'a> {
+     /// List `num` ids touched while laying out a turned cell, to keep only their counter state.
+     pub(crate) num_log: Option<Vec<u32>>,
+     pub(crate) fields: FieldCtx,
+-    pub(crate) notes_hash: u64,
+     pub(crate) numbers: HashMap<u32, Arc<ParaLayout>>,
+     /// Automatic equation numbers so far.
+     pub(crate) eq_count: u32,
+@@ -132,6 +131,8 @@ struct ParaEnvInput<'a> {
+     typing_word: Option<(usize, usize)>,
+     fitted: &'a [(usize, f32)],
+     joined: bool,
++    /// The proofing issues already found in the paragraph's text ([`LayoutCache::proofs`]).
++    issues: Option<&'a [(usize, usize, bool)]>,
+ }
+ 
+ /// The flow's wrap context for a paragraph's layout, as its cache key needs it: the areas text
+@@ -283,6 +284,7 @@ impl Ctx<'_> {
+             hide_deleted: Default::default(),
+             table: None,
+             proofing: None,
++            issues: None,
+             typing_word: None,
+             numeral: self.opts.numeral,
+             exclusions: &[],
+@@ -358,24 +360,62 @@ impl Ctx<'_> {
+         }
+         self.cache.misses += 1;
+         let typing = key.typing;
+-        let pl = Arc::new(para::layout_para(
++        let joined = self.shares_line(p);
++        self.lay_out(
+             p,
+-            &self.para_env(ParaEnvInput {
+-                width,
+-                label,
+-                table,
+-                exclusions,
+-                space_before,
+-                eq_number,
+-                typing_word: typing,
+-                fitted: &fitted,
+-                joined: self.shares_line(p),
+-            }),
+-        ));
++            key,
++            ParaEnvInput { width, label, table, exclusions, space_before, eq_number, typing_word: typing, fitted: &fitted, joined, issues: None },
++        )
++    }
++
++    /// Lay `p` out with `input` and cache it under `key`, which the cache doesn't hold: from the
++    /// layout it had with other note numbers when only the drawing of those numbers changed
++    /// ([`para::renumbered`]), else from scratch, with the proofing issues found in its text
++    /// before ([`LayoutCache::proofs`]).
++    fn lay_out(&mut self, p: &Paragraph, key: Key, input: ParaEnvInput<'_>) -> Arc<ParaLayout> {
++        let plain = input.table.is_none() && input.exclusions.is_empty() && input.fitted.is_empty() && !input.joined;
++        self.remember_inputs(p, &key, (input.width, input.label.as_ref(), input.space_before), plain);
++        let proof_key = (key.rev, key.table, key.typing);
++        let known = self.known_issues(&proof_key);
++        // The same paragraph laid out with the same inputs but for its note numbers.
++        let family = (key.notes != 0).then(|| Key { notes: 0, ..key.clone() });
++        let before = family.as_ref().and_then(|f| self.cache.families.get(f)).and_then(|k| self.cache.paras.get(k)).cloned();
++        let (pl, renumbered) = {
++            let env = self.para_env(ParaEnvInput { issues: known.as_deref(), ..input });
++            match before.and_then(|b| para::renumbered(&b, p, &env, wordcraft_fonts::FontDb::global())) {
++                Some(pl) => (Arc::new(pl), true),
++                None => (Arc::new(para::layout_para(p, &env)), false),
++            }
++        };
++        if renumbered {
++            self.cache.renumbered += 1;
++        } else {
++            self.keep_issues(proof_key, known.is_some(), &pl);
++        }
++        if let Some(f) = family {
++            self.cache.families.insert(f, key.clone());
++        }
+         self.cache.paras.insert(key, pl.clone());
+         pl
+     }
+ 
++    /// The proofing issues found earlier in the text `key` names, when proofing is on.
++    fn known_issues(&self, key: &ProofKey) -> Option<Vec<(usize, usize, bool)>> {
++        if !self.opts.proofing {
++            return None;
++        }
++        self.cache.proofs.get(key).cloned()
++    }
++
++    /// Remember the proofing issues of `pl`, just laid out, for its text (`key`), unless they
++    /// came from there (`known`).
++    fn keep_issues(&mut self, key: ProofKey, known: bool, pl: &ParaLayout) {
++        if self.opts.proofing && !known {
++            self.cache.proofed += 1;
++            self.cache.proofs.insert(key, pl.issues.clone());
++        }
++    }
++
+     /// `p` laid out on its own, as the paragraph after a kept one is measured before it is placed
+     /// (no wrap areas, typed word or resized text boxes), through the cache when
+     /// [`Ctx::para_labelled`] would lay it out with those same inputs: it is then not laid out a
+@@ -401,22 +441,20 @@ impl Ctx<'_> {
+             return Some(pl.clone());
+         }
+         self.cache.misses += 1;
+-        let pl = Arc::new(para::layout_para(
+-            p,
+-            &self.para_env(ParaEnvInput {
+-                width,
+-                label,
+-                table: None,
+-                exclusions: &[],
+-                space_before: 0.0,
+-                eq_number,
+-                typing_word: None,
+-                fitted: &[],
+-                joined: self.shares_line(p),
+-            }),
+-        ));
+-        self.cache.paras.insert(key, pl.clone());
+-        Some(pl)
++        let joined = self.shares_line(p);
++        let input = ParaEnvInput {
++            width,
++            label,
++            table: None,
++            exclusions: &[],
++            space_before: 0.0,
++            eq_number,
++            typing_word: None,
++            fitted: &[],
++            joined,
++            issues: None,
++        };
++        Some(self.lay_out(p, key, input))
+     }
+ 
+     /// What `measure` reads from `p` laid out as [`Ctx::para_labelled`] would, remembering only
+@@ -439,7 +477,9 @@ impl Ctx<'_> {
+         }
+         self.cache.misses += 1;
+         let typing = key.typing;
+-        let m = measure(&para::layout_para(
++        let proof_key = (key.rev, key.table, typing);
++        let known = self.known_issues(&proof_key);
++        let pl = para::layout_para(
+             p,
+             &self.para_env(ParaEnvInput {
+                 width,
+@@ -451,8 +491,11 @@ impl Ctx<'_> {
+                 typing_word: typing,
+                 fitted: &fitted,
+                 joined: self.shares_line(p),
++                issues: known.as_deref(),
+             }),
+-        ));
++        );
++        self.keep_issues(proof_key, known.is_some(), &pl);
++        let m = measure(&pl);
+         self.cache.measures.insert(key, m);
+         m
+     }
+@@ -531,7 +574,7 @@ impl Ctx<'_> {
+             page_from: if page.is_some() && !self.fields.page_from.is_empty() { hash_of(&self.fields.page_from) } else { 0 },
+             page,
+             table: table.map(|t| self.table_key(t)).unwrap_or(0),
+-            notes: if p.objects.iter().any(|o| matches!(o, InlineObject::NoteRef { .. })) { self.notes_hash } else { 0 },
++            notes: self.fields.notes_key(p),
+             excl: if exclusions.is_empty() { 0 } else { hash_of(&format!("{exclusions:?}")) },
+             space_before: space_before.to_bits(),
+             eq: if eq_here > 0 { eq_number } else { 0 },
+@@ -564,7 +607,7 @@ impl Ctx<'_> {
+     }
+ 
+     fn para_env<'b>(&'b self, input: ParaEnvInput<'b>) -> para::ParaEnv<'b> {
+-        let ParaEnvInput { width, label, table, exclusions, space_before, eq_number, typing_word, fitted, joined } = input;
++        let ParaEnvInput { width, label, table, exclusions, space_before, eq_number, typing_word, fitted, joined, issues } = input;
+         para::ParaEnv {
+             doc: self.doc,
+             width,
+@@ -575,6 +618,7 @@ impl Ctx<'_> {
+             hide_deleted: self.hide_deleted,
+             table,
+             proofing: self.opts.proofing.then_some(self.opts.proof),
++            issues,
+             typing_word,
+             numeral: self.opts.numeral,
+             exclusions,
+@@ -655,7 +699,6 @@ mod tests {
+             chain_table: None,
+             num_log: None,
+             fields: FieldCtx::default(),
+-            notes_hash: 0,
+             numbers: Default::default(),
+             eq_count: 0,
+             boxes: Default::default(),
+diff --git a/crates/layout/src/fields.rs b/crates/layout/src/fields.rs
+index d60b19f..91284f0 100644
+--- a/crates/layout/src/fields.rs
++++ b/crates/layout/src/fields.rs
+@@ -70,6 +70,19 @@ impl FieldCtx {
+             None => fmt.format(1),
+         }
+     }
++    /// A key for caches: the numbers of the notes paragraph `p` refers to (0 without notes), so a note
++    /// added elsewhere leaves the paragraphs whose own numbers stay as they were cached.
++    pub fn notes_key(&self, p: &wordcraft_doc::Paragraph) -> u64 {
++        let mut h = std::collections::hash_map::DefaultHasher::new();
++        let mut any = false;
++        for o in &p.objects {
++            if let wordcraft_doc::para::InlineObject::NoteRef { id, .. } = o {
++                any = true;
++                std::hash::Hash::hash(&(id, self.notes.get(id).map(|n| (n.n, n.fmt))), &mut h);
++            }
++        }
++        if any { std::hash::Hasher::finish(&h).max(1) } else { 0 }
++    }
+     /// The page a field at text offset `off` of the paragraph being laid out is on.
+     pub fn page_at(&self, off: usize) -> u32 {
+         self.page_from.iter().rev().find(|(from, _)| *from <= off).map_or(self.page, |(_, page)| *page)
+diff --git a/crates/layout/src/floats.rs b/crates/layout/src/floats.rs
+index 25ac11e..01b2219 100644
+--- a/crates/layout/src/floats.rs
++++ b/crates/layout/src/floats.rs
+@@ -21,36 +21,41 @@ pub(crate) fn left_out_objects(
+     show_hidden: bool,
+     hide_deleted: HideDeleted,
+ ) -> impl Fn(usize) -> bool {
+-    let mut left = Vec::new();
+-    // No text left out with hidden text shown and markup on (hidden drawings still are, below).
+-    if (hide_deleted.any() || !show_hidden) && !p.objects.is_empty() {
+-        let style = p.props.style.as_deref();
+-        let is_left = |c: &CharProps| {
+-            let rc = doc.styles.resolve_char_in(style, table_chr, c);
+-            para::left_out(doc, &rc, show_hidden, hide_deleted)
+-        };
+-        // Runs and objects are both in order: one walk finds each object's run (past the last run,
+-        // the paragraph mark, as `props_of_char` gives), resolving a run's formatting only once.
+-        let mut runs = p.run_ranges().peekable();
+-        let mut last: Option<(usize, bool)> = None;
+-        for off in p.object_offsets() {
+-            while runs.next_if(|(r, _)| r.end <= off).is_some() {}
+-            let l = match runs.peek() {
+-                Some((r, c)) => match last {
+-                    Some((end, l)) if end == r.end => l,
+-                    _ => {
+-                        let l = is_left(c);
+-                        last = Some((r.end, l));
+-                        l
+-                    }
+-                },
+-                None => is_left(&p.mark),
++    // Worked out when first asked: most paragraphs have no object that is asked about.
++    let text_left = move || {
++        let mut left = Vec::new();
++        // No text left out with hidden text shown and markup on (hidden drawings still are, below).
++        if (hide_deleted.any() || !show_hidden) && !p.objects.is_empty() {
++            let style = p.props.style.as_deref();
++            let is_left = |c: &CharProps| {
++                let rc = doc.styles.resolve_char_in(style, table_chr, c);
++                para::left_out(doc, &rc, show_hidden, hide_deleted)
+             };
+-            left.push(l);
++            // Runs and objects are both in order: one walk finds each object's run (past the last run,
++            // the paragraph mark, as `props_of_char` gives), resolving a run's formatting only once.
++            let mut runs = p.run_ranges().peekable();
++            let mut last: Option<(usize, bool)> = None;
++            for off in p.object_offsets() {
++                while runs.next_if(|(r, _)| r.end <= off).is_some() {}
++                let l = match runs.peek() {
++                    Some((r, c)) => match last {
++                        Some((end, l)) if end == r.end => l,
++                        _ => {
++                            let l = is_left(c);
++                            last = Some((r.end, l));
++                            l
++                        }
++                    },
++                    None => is_left(&p.mark),
++                };
++                left.push(l);
++            }
+         }
+-    }
++        left
++    };
++    let left = std::cell::OnceCell::new();
+     // A hidden drawing is left out whatever is shown (Word shows it in no view).
+-    move |k| left.get(k).copied().unwrap_or(false) || p.objects.get(k).and_then(InlineObject::frame).is_some_and(|(_, _, f)| f.hidden)
++    move |k| left.get_or_init(&text_left).get(k).copied().unwrap_or(false) || p.objects.get(k).and_then(InlineObject::frame).is_some_and(|(_, _, f)| f.hidden)
+ }
+ 
+ /// A floating (not inline) picture, chart or shape: its size and placement.
+@@ -482,6 +487,9 @@ pub(crate) fn anchor_floats(
+ /// The floating objects of `p` (laid out as `pl`) whose anchor line ([`anchor_lines`]) is at or
+ /// after `fit`, in order: Word draws them on the page their anchor line is on (#4250).
+ pub(crate) fn late_floats(p: &Paragraph, pl: &ParaLayout, fit: usize) -> Vec<usize> {
++    if !p.objects.iter().any(|o| floating(o).is_some()) {
++        return Vec::new();
++    }
+     let lines = anchor_lines(p, pl);
+     let late =
+         |(oi, o): (usize, &InlineObject)| (floating(o).is_some() && lines.get(oi).copied().flatten().is_some_and(|li| li >= fit)).then_some(oi);
+@@ -869,6 +877,9 @@ pub(crate) fn place_objects(ctx: &mut Ctx, req: &ObjectPlacement) -> (Vec<Placed
+     // before it, as the writer gives it the next order up on save.
+     let mut z_top = 0u32;
+     let Some(fl) = pl.lines.get(l0) else { return (Vec::new(), Vec::new()) };
++    if !p.objects.iter().any(|o| o.frame().is_some()) {
++        return (Vec::new(), Vec::new());
++    }
+     // Objects left out of the layout (hidden, or deleted in the final text) aren't placed.
+     let left_out = left_out_objects(ctx.doc, p, at.table_chr, ctx.opts.show_hidden, ctx.hide_deleted);
+     // The paragraph's first piece draws its floating objects, whichever of its lines holds the
+diff --git a/crates/layout/src/flow.rs b/crates/layout/src/flow.rs
+index 3a7fe02..b72bb4d 100644
+--- a/crates/layout/src/flow.rs
++++ b/crates/layout/src/flow.rs
+@@ -419,8 +419,10 @@ struct Rooms {
+ 
+ impl Rooms {
+     fn of(ctx: &Ctx, block: usize, pl: &ParaLayout) -> Self {
+-        let above = joined(ctx.doc, &ctx.doc.body, block, block.checked_sub(1), None);
+-        let below = joined(ctx.doc, &ctx.doc.body, block, Some(block + 1), None);
++        // Only a paragraph with borders or shading can be of a group.
++        let grouped = pl.rp.borders.is_some() || pl.rp.shading.is_some();
++        let above = grouped && joined(ctx.doc, &ctx.doc.body, block, block.checked_sub(1), None);
++        let below = grouped && joined(ctx.doc, &ctx.doc.body, block, Some(block + 1), None);
+         let own = Edges::own(pl, 0, pl.lines.len()).sharing(pl);
+         Rooms { above, below, top: if above { 0.0 } else { own.top }, bottom: if below { 0.0 } else { own.bottom } }
+     }
+@@ -1229,7 +1231,7 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
+             && let Some(part) = ctx.doc.parts.get(id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote)
+         {
+             let blocks = part.blocks.clone();
+-            let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(*id), &blocks, pb.sect.text_width(), 0, None));
++            let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(*id), &blocks, pb.note_width(), 0, None));
+             out.push(NoteBox { id: *id, items, h, cont: false });
+         }
+     }
+@@ -1239,9 +1241,24 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
+ /// The bottom of the room for text on a page with the notes of the lines before (`new_notes`)
+ /// and those of this line (`line_notes`) at its foot.
+ fn notes_limit(pb: &PageBuilder, new_notes: &[NoteBox], line_notes: &[NoteBox]) -> f32 {
++    // Notes in columns: the area's balanced height doesn't add up note by note.
++    if !pb.note_cols().is_empty() {
++        let all: Vec<&NoteBox> = pb.notes.iter().chain(new_notes).chain(line_notes).collect();
++        let sep = all.first().map_or(0.0, |n| pb.seps.sep_h(n.cont));
++        let room = if all.is_empty() { 0.0 } else { sep + pb.notes_height(all.into_iter(), None) };
++        let reserve = pb.reserve_at(pb.pages.len().saturating_sub(1));
++        return pb.bottom - (room.max(reserve) - pb.notes_h().max(reserve));
++    }
+     let height = |notes: &[NoteBox]| notes.iter().map(|n| n.h).sum::<f32>();
+     let extra = height(line_notes) + if pb.notes.is_empty() && new_notes.is_empty() && !line_notes.is_empty() { pb.seps.sep_h(false) } else { 0.0 };
+-    pb.bottom - height(new_notes) - if pb.notes.is_empty() && !new_notes.is_empty() { pb.seps.sep_h(false) } else { 0.0 } - extra
++    let sep = if pb.notes.is_empty() && !new_notes.is_empty() { pb.seps.sep_h(false) } else { 0.0 };
++    // Room kept for the page's notes (`note_reserve`) already holds them as far as it goes.
++    let reserve = pb.reserve_at(pb.pages.len().saturating_sub(1));
++    if reserve > 0.0 {
++        let now = pb.notes_h();
++        return pb.bottom - ((now + height(new_notes) + sep + extra).max(reserve) - now.max(reserve));
++    }
++    pb.bottom - height(new_notes) - sep - extra
+ }
+ 
+ /// How much of the line has to fit. Multiple spacing above single puts its extra leading below
+@@ -1264,8 +1281,21 @@ fn fit_height(pb: &PageBuilder, l: &para::Line, rp: &wordcraft_doc::resolve::Res
+ /// rest of the page.
+ fn notes_split(pb: &PageBuilder, (new_notes, line_notes): (&[NoteBox], &[NoteBox]), bottom: f32) -> bool {
+     line_notes.split_last().is_some_and(|(last, others)| {
++        // Notes in columns: those before and the last one's first piece, balanced.
++        if !pb.note_cols().is_empty() {
++            let all: Vec<&NoteBox> = pb.notes.iter().chain(new_notes).chain(others).collect();
++            let sep = pb.seps.sep_h(all.first().is_some_and(|n| n.cont));
++            let need = sep + pb.notes_height(all.into_iter(), Some(last.first_piece())) + pb.seps.notice_h();
++            let reserve = pb.reserve_at(pb.pages.len().saturating_sub(1));
++            return pb.body_floor().max(bottom) + need.max(reserve) <= pb.orig_bottom + 0.01;
++        }
+         let before: f32 = pb.notes.iter().chain(new_notes).chain(others).map(|n| n.h).sum();
+         let sep = pb.seps.sep_h(pb.notes.first().is_some_and(|n| n.cont));
++        // Room kept for the page's notes (`note_reserve`) stays theirs: the text doesn't reach into it.
++        let reserve = pb.reserve_at(pb.pages.len().saturating_sub(1));
++        if reserve > 0.0 {
++            return pb.body_floor().max(bottom) + (sep + before + last.first_piece() + pb.seps.notice_h()).max(reserve) <= pb.orig_bottom + 0.01;
++        }
+         pb.body_floor().max(bottom) + sep + before + last.first_piece() + pb.seps.notice_h() <= pb.orig_bottom + 0.01
+     })
+ }
+@@ -1273,14 +1303,14 @@ fn notes_split(pb: &PageBuilder, (new_notes, line_notes): (&[NoteBox], &[NoteBox
+ /// Keep the notes of the lines that are placed (those referenced before `placed_end`) on the page.
+ fn add_notes(pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
+     new_notes.retain(|n| notes.iter().any(|(ci, nid)| *nid == n.id && *ci < placed_end));
+-    let before = pb.notes_h();
++    let before = pb.notes_room();
+     pb.notes.extend(new_notes);
+     if pb.balance.is_some() {
+         // Balanced columns end where the balance puts them unless the notes reach higher.
+         pb.cap_columns();
+     } else {
+         // Relative, so a bottom moved down for notes continuing on the next page stays put.
+-        pb.bottom -= pb.notes_h() - before;
++        pb.bottom -= pb.notes_room() - before;
+     }
+ }
+ 
+@@ -1855,6 +1885,7 @@ fn para_ahead_or_lay(ctx: &mut Ctx, p: &Paragraph, width: f32, label: Option<(St
+                 hide_deleted: ctx.opts.hides_deleted(StoryRef::Body),
+                 table: None,
+                 proofing: None,
++                issues: None,
+                 typing_word: None,
+                 numeral: ctx.opts.numeral,
+                 exclusions: &[],
+diff --git a/crates/layout/src/hit.rs b/crates/layout/src/hit.rs
+index b187c21..cb64727 100644
+--- a/crates/layout/src/hit.rs
++++ b/crates/layout/src/hit.rs
+@@ -263,6 +263,59 @@ impl<'a> PartPages<'a> {
+     }
+ }
+ 
++/// The rectangles, on the page, of a selection in one piece of a paragraph: from `from` (`None`:
++/// it starts in an earlier paragraph) to `to` (`None`: it goes on past this one).
++fn piece_rects(it: &Placed, from: Option<usize>, to: Option<usize>, put: &mut dyn FnMut(Rect)) {
++    let Placed::Lines { para, l0, l1, x, y, turn, .. } = it else { return };
++    let Some(top0) = para.lines.get(*l0).map(|l| l.top) else { return };
++    // Rectangles in the lines' own frame, turned onto the page.
++    let (ox, oy, turn) = (*x, *y, *turn);
++    let mut put = |r: Rect| put(crate::turn_rect(turn, ox, oy, r));
++    for li in *l0..*l1 {
++        let Some(l) = para.lines.get(li) else { continue };
++        if from.is_some_and(|a| a > l.stop) || to.is_some_and(|b| b < l.start) {
++            continue;
++        }
++        let start = from.map_or(l.start, |a| a.max(l.start));
++        let stop = to.map_or(l.stop, |b| b.min(l.stop));
++        if start > stop {
++            continue;
++        }
++        let top = l.top - top0;
++        if !l.vis.is_empty() {
++            // Bidirectional line: the selected text can be several visual pieces.
++            for (x0, x1) in para.x_spans(li, start, stop) {
++                put(Rect::new(x0, top, (x1 - x0).max(0.0), l.height));
++            }
++            // Selection continuing past the paragraph end shows the paragraph mark.
++            if li + 1 == para.lines.len() && to.is_none() {
++                let ex = l.end_x();
++                let x0 = if l.rtl { ex - PARA_MARK_WIDTH } else { ex };
++                put(Rect::new(x0, top, PARA_MARK_WIDTH, l.height));
++            }
++            continue;
++        }
++        // Spaces hanging past the right margin are highlighted only up to where the
++        // caret stops (#6434).
++        let limit = para.caret_limit(li);
++        let clamp = |x: f32| limit.map_or(x, |m| x.min(m));
++        let x0 = clamp(para.x_of(li, start).unwrap_or(l.left));
++        let mut x1 = clamp(para.x_of(li, stop).unwrap_or(x0));
++        // Selection continuing past the paragraph end shows the paragraph mark.
++        let last_line = li + 1 == para.lines.len();
++        if last_line && to.is_none() {
++            x1 += PARA_MARK_WIDTH;
++        }
++        if to.is_some_and(|b| b > l.stop) && li + 1 < para.lines.len() {
++            x1 = clamp(para.x_of(li, l.stop).unwrap_or(x1));
++        }
++        if x1 <= x0 && !(last_line && to.is_none()) {
++            continue;
++        }
++        put(Rect::new(x0, top, (x1 - x0).max(0.0), l.height));
++    }
++}
++
+ /// The items of `page` that `story`'s pieces are among (each one looked at counted as a step of
+ /// [`crate::work`]).
+ fn items_of(page: &Page, story: StoryRef) -> Box<dyn Iterator<Item = &Placed> + '_> {
+@@ -1049,56 +1102,29 @@ impl DocLayout {
+         let mut pages = PartPages::new(a.story);
+         for path in doc.paths_between(a, b) {
+             for (pi, it) in self.pieces_in(&mut pages, &path, page_hint) {
+-                let Placed::Lines { para, l0, l1, x, y, turn, .. } = it else { continue };
+-                let Some(first) = para.lines.get(*l0) else { continue };
+-                // Rectangles in the lines' own frame, turned onto the page.
+-                let (ox, oy, turn) = (*x, *y, *turn);
+-                let mut put = |r: Rect| out.push((pi, crate::turn_rect(turn, ox, oy, r)));
+-                for li in *l0..*l1 {
+-                    let Some(l) = para.lines.get(li) else { continue };
+-                    let from = if path == a.path { a.off.max(l.start) } else { l.start };
+-                    let to = if path == b.path { b.off.min(l.stop) } else { l.stop };
+-                    if path == a.path && a.off > l.stop {
+-                        continue;
+-                    }
+-                    if path == b.path && b.off < l.start {
+-                        continue;
+-                    }
+-                    if from > to {
+-                        continue;
+-                    }
+-                    let top = l.top - first.top;
+-                    if !l.vis.is_empty() {
+-                        // Bidirectional line: the selected text can be several visual pieces.
+-                        for (x0, x1) in para.x_spans(li, from, to) {
+-                            put(Rect::new(x0, top, (x1 - x0).max(0.0), l.height));
+-                        }
+-                        // Selection continuing past the paragraph end shows the paragraph mark.
+-                        if li + 1 == para.lines.len() && path != b.path {
+-                            let ex = l.end_x();
+-                            let x0 = if l.rtl { ex - PARA_MARK_WIDTH } else { ex };
+-                            put(Rect::new(x0, top, PARA_MARK_WIDTH, l.height));
+-                        }
+-                        continue;
+-                    }
+-                    // Spaces hanging past the right margin are highlighted only up to where the
+-                    // caret stops (#6434).
+-                    let limit = para.caret_limit(li);
+-                    let clamp = |x: f32| limit.map_or(x, |m| x.min(m));
+-                    let x0 = clamp(para.x_of(li, from).unwrap_or(l.left));
+-                    let mut x1 = clamp(para.x_of(li, to).unwrap_or(x0));
+-                    // Selection continuing past the paragraph end shows the paragraph mark.
+-                    let last_line = li + 1 == para.lines.len();
+-                    if last_line && path != b.path {
+-                        x1 += PARA_MARK_WIDTH;
+-                    }
+-                    if path == b.path && to >= l.stop && li + 1 < para.lines.len() && b.off > l.stop {
+-                        x1 = clamp(para.x_of(li, l.stop).unwrap_or(x1));
+-                    }
+-                    if x1 <= x0 && !(last_line && path != b.path) {
+-                        continue;
+-                    }
+-                    put(Rect::new(x0, top, (x1 - x0).max(0.0), l.height));
++                let from = (path == a.path).then_some(a.off);
++                let to = (path == b.path).then_some(b.off);
++                piece_rects(it, from, to, &mut |r| out.push((pi, r)));
++            }
++        }
++        out
++    }
++
++    /// Highlight rectangles for byte ranges in many paragraphs, per page: `marks` gives those of
++    /// each paragraph. One walk over the pages, where [`DocLayout::selection_rects`] for each
++    /// range would look for its paragraph from the first page every time.
++    pub fn marked_rects<'m>(&self, marks: impl Fn(StoryRef, &Path) -> &'m [(usize, usize)]) -> Vec<(usize, Rect)> {
++        let mut out = Vec::new();
++        for (pi, page) in self.pages.iter().enumerate() {
++            for it in page.header.iter().chain(&page.items).chain(&page.footer) {
++                let Placed::Lines { story, path, para, l0, l1, .. } = it else { continue };
++                let at = marks(*story, path);
++                if at.is_empty() {
++                    continue;
++                }
++                let (Some(first), Some(last)) = (para.lines.get(*l0), l1.checked_sub(1).and_then(|l| para.lines.get(l))) else { continue };
++                for (from, to) in at.iter().filter(|(from, to)| *from < last.stop && *to > first.start) {
++                    piece_rects(it, Some(*from), Some(*to), &mut |r| out.push((pi, r)));
+                 }
+             }
+         }
+diff --git a/crates/layout/src/kinsoku.rs b/crates/layout/src/kinsoku.rs
+index 58c7647..5307ecc 100644
+--- a/crates/layout/src/kinsoku.rs
++++ b/crates/layout/src/kinsoku.rs
+@@ -103,6 +103,12 @@ pub fn auto_space(a: char, b: char, de: bool, dn: bool) -> Option<AsianSide> {
+     }
+ }
+ 
++/// What [`auto_space`] tells apart about a character: two characters of one class get the same
++/// room beside any neighbour.
++pub(crate) fn auto_space_class(c: char) -> (bool, bool, bool) {
++    (is_asian_text(c), is_latin_letter(c), c.is_ascii_digit())
++}
++
+ fn is_asian_text(c: char) -> bool {
+     is_east_asian(c) && c.is_alphanumeric() && !is_hangul(c)
+ }
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index 297f053..e8f885c 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -65,6 +65,7 @@ mod notes;
+ mod page;
+ mod pass;
+ mod placed;
++mod retype;
+ mod strict;
+ mod substituted;
+ mod table_flow;
+@@ -98,6 +99,7 @@ use pass::layout_pass;
+ pub use pass::now_ms;
+ pub use pass::share_base_on;
+ pub use placed::{HfSlot, Placed, turn_point, turn_rect, unturn_point};
++pub use retype::retype;
+ pub use strict::{MAX_PDF_PICTURE_SIDE, MAX_PNG_PICTURE_SIDE, StrictOutput, media_check, undecodable_pictures};
+ pub use substituted::MAX_SUBSTITUTED;
+ 
+diff --git a/crates/layout/src/notes.rs b/crates/layout/src/notes.rs
+index b2ed5d0..1c988cf 100644
+--- a/crates/layout/src/notes.rs
++++ b/crates/layout/src/notes.rs
+@@ -110,10 +110,12 @@ pub(crate) struct NoteSeps {
+ }
+ 
+ impl NoteSeps {
+-    /// Lay out `seps` `width` wide.
+-    pub(crate) fn new(ctx: &mut Ctx, seps: &wordcraft_doc::NoteSeparators, width: f32) -> NoteSeps {
+-        let mut lay = |blocks: &Option<Blocks>| blocks.as_ref().map(|b| sep_box(ctx, b, width));
+-        NoteSeps { sep: lay(&seps.separator), cont: lay(&seps.continuation_separator), notice: lay(&seps.continuation_notice) }
++    /// Lay out `seps` `width` wide, for a right-to-left section when `rtl` (see [`in_direction`]).
++    pub(crate) fn new(ctx: &mut Ctx, seps: &wordcraft_doc::NoteSeparators, width: f32, rtl: bool) -> NoteSeps {
++        let mut lay = |blocks: &Option<Blocks>, follow: bool| {
++            blocks.as_ref().map(|b| if follow { sep_box(ctx, &in_direction(b, rtl), width) } else { sep_box(ctx, b, width) })
++        };
++        NoteSeps { sep: lay(&seps.separator, true), cont: lay(&seps.continuation_separator, true), notice: lay(&seps.continuation_notice, false) }
+     }
+     /// Height of the separator above a page's notes (`cont`: the continuation separator, when the
+     /// first is continued from the page before).
+@@ -127,6 +129,27 @@ impl NoteSeps {
+     }
+ }
+ 
++/// A separator story's paragraphs (`blocks`) in a right-to-left section (`rtl`): those that state
++/// no direction of their own read right to left, as the section does, so the separator line starts
++/// at the text's right edge. Word processors write the separator paragraph without a direction;
++/// a left-to-right section's, and a paragraph that states one, are left as they are.
++pub(crate) fn in_direction(blocks: &Blocks, rtl: bool) -> Blocks {
++    if !rtl {
++        return blocks.clone();
++    }
++    blocks
++        .iter()
++        .map(|b| match &**b {
++            Block::Para(p) if p.props.bidi.is_none() => {
++                let mut p = p.clone();
++                p.props.bidi = Some(true);
++                std::sync::Arc::new(Block::Para(p))
++            }
++            _ => b.clone(),
++        })
++        .collect()
++}
++
+ /// A note separator or continuation notice story (`blocks`) laid out `width` wide.
+ fn sep_box(ctx: &mut Ctx, blocks: &Blocks, width: f32) -> SepBox {
+     let bl = layout_box(ctx, BoxInput::other(DECOR_STORY, blocks, width, 0, None));
+@@ -321,6 +344,76 @@ impl NoteBox {
+     }
+ }
+ 
++/// The columns a section's footnotes are laid out in (`w15:footnoteColumns`, [MS-DOCX]): each
++/// one's left edge from the text's left edge, and its width, in reading order (right to left in a
++/// right-to-left section). Empty when the section asks for none or for one: its notes then span the
++/// text width. The columns are equal, the section's column spacing apart.
++pub(crate) fn note_columns(s: &crate::SectionProps) -> Vec<(f32, f32)> {
++    let Some(n) = s.footnote_columns.filter(|&n| n >= 2).map(|n| n.min(45) as usize) else { return Vec::new() };
++    let tw = s.text_width();
++    let gap = if s.columns.space.is_finite() { s.columns.space.max(0.0) } else { 0.0 };
++    let w = ((tw - gap * (n as f32 - 1.0)) / n as f32).max(18.0);
++    (0..n)
++        .map(|k| {
++            let x = k as f32 * (w + gap);
++            if s.rtl { (tw - x - w, w) } else { (x, w) }
++        })
++        .collect()
++}
++
++/// A note as the note columns are filled with it: where it may be split (as [`NoteBox::kept_cuts`])
++/// and its height.
++pub(crate) type NoteRun = (Vec<f32>, f32);
++
++/// Whether `notes` fit, in order, in `cols` columns `h` tall: each column is filled from its top,
++/// and a note that doesn't fit the rest of a column is split at its last cut that does, its rest
++/// going on at the top of the next (as [`PageBuilder::flush_notes`] places them).
++fn fill_columns(notes: &[NoteRun], cols: usize, h: f32) -> bool {
++    let (mut col, mut used) = (0usize, 0.0f32);
++    for (cuts, total) in notes {
++        // The part of the note still to place starts at `from`.
++        let mut from = 0.0f32;
++        loop {
++            let rest = total - from;
++            if used + rest <= h + 0.01 {
++                used += rest;
++                break;
++            }
++            let room = h - used;
++            match cuts.iter().rev().find(|&&c| c > from + 0.01 && c - from <= room + 0.01) {
++                Some(&c) => from = c,
++                // Nothing of it fits an empty column: too short.
++                None if used <= 0.01 => return false,
++                None => {}
++            }
++            col += 1;
++            used = 0.0;
++            if col >= cols {
++                return false;
++            }
++        }
++    }
++    true
++}
++
++/// The height of the note area's columns holding `notes`, balanced: the least height at which they
++/// fit in `cols` columns.
++pub(crate) fn balanced_height(notes: &[NoteRun], cols: usize) -> f32 {
++    let total: f32 = notes.iter().map(|n| n.1).sum();
++    if cols < 2 || notes.is_empty() {
++        return total;
++    }
++    let (mut lo, mut hi) = ((total / cols as f32).max(0.0), total);
++    if fill_columns(notes, cols, lo) {
++        return lo;
++    }
++    while hi - lo > 0.05 {
++        let mid = (lo + hi) / 2.0;
++        if fill_columns(notes, cols, mid) { hi = mid } else { lo = mid }
++    }
++    hi
++}
++
+ /// Passes the layout makes at most for footnotes numbered again on each page: their numbers
+ /// depend on the pages they land on, which (barely) depend on the numbers' widths.
+ pub(crate) const MAX_NOTE_PASSES: usize = 3;
+@@ -333,7 +426,8 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
+     }
+     // The document's own endnote separator, else a short line.
+     let width = pb.col_w();
+-    if let Some((items, h)) = ctx.doc.endnote_separators.separator.as_ref().map(|b| sep_box(ctx, b, width)) {
++    let rtl = pb.sect.rtl;
++    if let Some((items, h)) = ctx.doc.endnote_separators.separator.as_ref().map(|b| sep_box(ctx, &in_direction(b, rtl), width)) {
+         let (x, y) = (pb.col_x(), pb.y);
+         if let Some(pg) = pb.page() {
+             pg.items.extend(items.into_iter().map(|mut it| {
+@@ -344,7 +438,9 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
+         pb.y += h;
+     } else {
+         pb.y += 12.0;
++        // From the edge the column's text starts at (the right one when right to left).
+         let (x, ry) = (pb.col_x(), pb.y);
++        let x = if rtl { x + pb.col_w() - NOTE_SEP_W } else { x };
+         if let Some(pg) = pb.page() {
+             pg.items.push(Placed::Rule { x0: x, y0: ry, x1: x + NOTE_SEP_W, y1: ry, border: Border::single(0.5) });
+         }
+@@ -433,12 +529,12 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
+             }
+         }
+     }
+-    let before = pb.notes_h();
++    let before = pb.notes_room();
+     for id in ids {
+         let Some(part) = ctx.doc.parts.get(&id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote) else { continue };
+         let blocks = part.blocks.clone();
+-        let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.sect.text_width(), 0, None));
++        let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.note_width(), 0, None));
+         pb.notes.push(NoteBox { id, items, h, cont: false });
+     }
+-    pb.bottom -= pb.notes_h() - before;
++    pb.bottom -= pb.notes_room() - before;
+ }
+diff --git a/crates/layout/src/page.rs b/crates/layout/src/page.rs
+index 18a1edc..c701288 100644
+--- a/crates/layout/src/page.rs
++++ b/crates/layout/src/page.rs
+@@ -1,9 +1,9 @@
+ use super::boxes::{Band, BoxInput, Joint, box_rules, layout_box};
+ use super::ctx::{Ctx, with_pin};
+ use super::floats::{EarlyFloats, WrapArea};
+-use super::notes::{NOTE_SEP, NOTE_SEP_W, NoteBox, NoteSeps, v_span};
++use super::notes::{NOTE_SEP, NOTE_SEP_W, NoteBox, NoteRun, NoteSeps, balanced_height, note_columns, v_span};
+ use super::placed::Placed;
+-use super::{Block, Border, FloatAlign, Page, ParaLayout, Rect, SectionProps, StoryRef};
++use super::{Block, Border, FloatAlign, HashMap, Page, ParaLayout, Rect, SectionProps, StoryRef};
+ 
+ /// Where the body paragraph being placed goes across when its text frame keeps it in the flow:
+ /// its left edge on an odd and on an even page, and its width (`None`: the column's).
+@@ -123,6 +123,15 @@ pub(crate) struct PageBuilder<'a> {
+     pub(crate) column_lines: Option<ColumnLines>,
+     /// Set while a framed paragraph is placed in the flow: it takes the column's place across.
+     pub(crate) frame_column: Option<FrameColumn>,
++    /// The lowest bottom of the body text in the columns before the current one on this page.
++    pub(crate) cols_floor: f32,
++    /// Per page index: the least room kept for footnotes at its foot, learnt when the notes
++    /// referenced in a later column of a page didn't fit below an earlier, taller one: the page
++    /// is laid out again with every column ending above them. Kept when going back to a [`Snap`].
++    pub(crate) note_reserve: HashMap<usize, f32>,
++    /// The pages of several columns finished whose footnotes didn't fit below an earlier column
++    /// or that kept room for them (see [`PageBuilder::notes_outcome`]).
++    pub(crate) note_outcomes: Vec<NotesOutcome>,
+ }
+ 
+ /// Where the lines between a section's columns go on a page: the page, the top of the section's
+@@ -138,6 +147,16 @@ pub(crate) struct ColumnLines {
+     first_block: usize,
+ }
+ 
++/// How a page of several columns held its footnotes (see [`PageBuilder::column_spill`]).
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct NotesOutcome {
++    pub(crate) page: usize,
++    /// The room its notes needed below an earlier column that ends too low for them.
++    pub(crate) spill: Option<f32>,
++    /// The room its notes took (with their separator).
++    pub(crate) used: f32,
++}
++
+ /// Page borders, measured from the page edge (Word's default), so they surround the header,
+ /// footer and line numbers. The first items of every printed page.
+ pub(crate) fn page_border_rules(s: &SectionProps) -> Vec<Placed> {
+@@ -155,13 +174,58 @@ impl PageBuilder<'_> {
+     pub(crate) fn notes_h(&self) -> f32 {
+         self.stack_h(&self.notes)
+     }
++    /// The room kept for footnotes at the foot of the current page: what they take, or more where
++    /// the page is laid out again to hold the notes of its later columns (`note_reserve`).
++    pub(crate) fn notes_room(&self) -> f32 {
++        self.notes_h().max(self.reserve_at(self.pages.len().saturating_sub(1)))
++    }
++    /// The least room kept for footnotes on page `page` (see `note_reserve`).
++    pub(crate) fn reserve_at(&self, page: usize) -> f32 {
++        if self.web { 0.0 } else { self.note_reserve.get(&page).copied().unwrap_or(0.0) }
++    }
++    /// Several columns: the current page's footnotes, which the text of its current column leaves
++    /// room for, don't fit below the text of an earlier column that ends lower (it was laid out
++    /// before the notes referenced further on took their room). The room the notes need, so the
++    /// page can be laid out again with all its columns ending above them. Not on a page whose
++    /// columns are being balanced.
++    pub(crate) fn column_spill(&self) -> Option<f32> {
++        if self.web || self.cols.len() < 2 || self.notes.is_empty() || self.balance.is_some_and(|(page, _)| page + 1 == self.pages.len()) {
++            return None;
++        }
++        let need = self.notes_h().min(self.orig_bottom - self.bottom);
++        (need > 0.01 && self.cols_floor > self.orig_bottom - need + 0.01).then_some(need)
++    }
++    /// How the current page holds its footnotes, when it has several columns and they spill or it
++    /// keeps room for them.
++    pub(crate) fn notes_outcome(&self) -> Option<NotesOutcome> {
++        let page = self.pages.len().checked_sub(1)?;
++        let spill = self.column_spill();
++        (spill.is_some() || self.reserve_at(page) > 0.0).then(|| NotesOutcome { page, spill, used: self.notes_h() })
++    }
+     /// The height of a page's note area holding `notes`, with its separator.
+     fn stack_h(&self, notes: &[NoteBox]) -> f32 {
+         match notes.first() {
+             None => 0.0,
+-            Some(first) => self.seps.sep_h(first.cont) + notes.iter().map(|n| n.h).sum::<f32>(),
++            Some(first) if self.note_cols().is_empty() => self.seps.sep_h(first.cont) + notes.iter().map(|n| n.h).sum::<f32>(),
++            Some(first) => self.seps.sep_h(first.cont) + self.notes_height(notes.iter(), None),
+         }
+     }
++    /// The columns the section's footnotes go in (see [`note_columns`]; empty: across the text).
++    pub(crate) fn note_cols(&self) -> Vec<(f32, f32)> {
++        if self.web { Vec::new() } else { note_columns(self.sect) }
++    }
++    /// The width footnotes are laid out at: a note column's, else the text's.
++    pub(crate) fn note_width(&self) -> f32 {
++        self.note_cols().first().map_or(self.sect.text_width(), |c| c.1)
++    }
++    /// The height `notes` take below the separator, and after them the first `piece` of one more
++    /// note (which can't be split): in the note columns balanced, else one above the other.
++    pub(crate) fn notes_height<'n>(&self, notes: impl Iterator<Item = &'n NoteBox>, piece: Option<f32>) -> f32 {
++        let cols = self.note_cols();
++        let mut runs: Vec<NoteRun> = notes.map(|n| (if cols.is_empty() { Vec::new() } else { n.kept_cuts() }, n.h)).collect();
++        runs.extend(piece.map(|h| (Vec::new(), h)));
++        balanced_height(&runs, cols.len())
++    }
+     /// The lowest bottom of the body text and tables on the current page.
+     pub(crate) fn body_floor(&self) -> f32 {
+         let Some(pg) = self.pages.last() else { return self.top };
+@@ -176,10 +240,18 @@ impl PageBuilder<'_> {
+     /// below the body (`bottom`), the note that doesn't is split at a line and its rest, with
+     /// the notes after it, continues on the next page.
+     pub(crate) fn flush_notes(&mut self) {
++        if let Some(o) = self.notes_outcome() {
++            self.note_outcomes.push(o);
++        }
+         let mark_floor = self.mark_floor.take();
+         if self.notes.is_empty() {
+             return;
+         }
++        let cols = self.note_cols();
++        if !cols.is_empty() {
++            self.flush_note_columns(&cols, mark_floor);
++            return;
++        }
+         let total = self.notes_h();
+         let x = self.sect.margin_left + self.sect.gutter;
+         // The note area starts below the text (a page of continued notes alone: at its top). An
+@@ -254,11 +326,7 @@ impl PageBuilder<'_> {
+                     it.translate(x, top);
+                     it
+                 })),
+-                None => {
+-                    let len = if cont { self.sect.text_width() } else { NOTE_SEP_W };
+-                    let sy = top + NOTE_SEP / 2.0;
+-                    pg.items.push(Placed::Rule { x0: x, y0: sy, x1: x + len, y1: sy, border: Border::single(0.5) });
+-                }
++                None => pg.items.push(default_note_sep(self.sect, x, top, cont, None)),
+             }
+             for (n, ny) in placed {
+                 for mut it in n.items {
+@@ -274,6 +342,106 @@ impl PageBuilder<'_> {
+             }
+         }
+     }
++    /// [`Self::flush_notes`] for a section whose footnotes go in columns (`cols`, see
++    /// [`note_columns`]): the notes fill the columns in reading order, each column from the top of
++    /// the area, the columns as tall as the balanced height the notes need (all the room left on
++    /// the page when they don't fit). A note that doesn't fit the rest of a column is split at a
++    /// line and goes on at the top of the next; one that doesn't fit the last continues on the next
++    /// page, with the notes after it. The separator goes above the area as with one column.
++    fn flush_note_columns(&mut self, cols: &[(f32, f32)], mark_floor: Option<f32>) {
++        let total = self.notes_h();
++        let x = self.sect.margin_left + self.sect.gutter;
++        let floor = mark_floor.unwrap_or_else(|| self.body_floor());
++        let area = self.bottom.max(floor);
++        let fits = total <= self.orig_bottom - area + 0.01;
++        let notes = std::mem::take(&mut self.notes);
++        let cont = notes.first().is_some_and(|n| n.cont);
++        let sep = self.seps.sep_h(cont);
++        let mut top = match (fits, self.beneath) {
++            (false, _) => area,
++            (true, true) => floor.min(self.orig_bottom - total),
++            (true, false) => self.orig_bottom - total,
++        };
++        // The columns' height: the balanced one, or the room left.
++        let h = if fits { total - sep } else { (self.orig_bottom - top - sep).max(0.0) };
++        // Each note piece placed, with its column and its top in the column.
++        let mut placed: Vec<(NoteBox, usize, f32)> = Vec::new();
++        let mut notice: Option<(usize, f32)> = None;
++        let (mut col, mut used) = (0usize, 0.0f32);
++        let mut rest = notes.into_iter();
++        let mut next = rest.next();
++        while let Some(n) = next.take() {
++            let room = h - used;
++            if n.h <= room + 0.01 {
++                placed.push((n, col, used));
++                used += placed.last().map_or(0.0, |p| p.0.h);
++                next = rest.next();
++                continue;
++            }
++            let last = col + 1 >= cols.len();
++            // The last column keeps room for the continuation notice below a note going on.
++            let room = if last { room - self.seps.notice_h() } else { room };
++            // The page's first note always leaves something here (see `flush_notes`).
++            let first = placed.is_empty();
++            let fit = |cuts: Vec<f32>| cuts.into_iter().rev().find(|&c| c <= room + 0.01);
++            let cut = fit(n.kept_cuts()).or_else(|| if first && last { fit(n.cuts()).or(n.cuts().first().copied()) } else { None });
++            match cut {
++                Some(c) => {
++                    let (head, tail) = n.split(c);
++                    placed.push((head, col, used));
++                    if last {
++                        notice = Some((col, used + c));
++                        self.carry.push(tail);
++                        break;
++                    }
++                    next = Some(tail);
++                }
++                None if first && last => {
++                    placed.push((n, col, used));
++                    used += placed.last().map_or(0.0, |p| p.0.h);
++                    next = rest.next();
++                    continue;
++                }
++                None if last => {
++                    self.carry.push(n);
++                    break;
++                }
++                None => next = Some(n),
++            }
++            col += 1;
++            used = 0.0;
++        }
++        self.carry.extend(rest);
++        // Notes that continue on the next page still end on the bottom margin (see `flush_notes`).
++        if !fits && !self.beneath {
++            let end = placed.iter().map(|(n, _, y)| y + n.h).chain(notice.map(|(_, y)| y + self.seps.notice_h())).fold(0.0f32, f32::max);
++            top += (self.orig_bottom - (top + sep + end)).max(0.0);
++        }
++        let y0 = top + sep;
++        if let Some(pg) = self.pages.last_mut() {
++            match if cont { &self.seps.cont } else { &self.seps.sep } {
++                Some((items, _)) => pg.items.extend(items.iter().cloned().map(|mut it| {
++                    it.translate(x, top);
++                    it
++                })),
++                None => pg.items.push(default_note_sep(self.sect, x, top, cont, cols.first().map(|c| c.1))),
++            }
++            for (n, k, ny) in placed {
++                let cx = cols.get(k).map_or(0.0, |c| c.0);
++                for mut it in n.items {
++                    it.translate(x + cx, y0 + ny);
++                    pg.items.push(it);
++                }
++            }
++            if let (Some((k, ny)), Some((items, _))) = (notice, &self.seps.notice) {
++                let cx = cols.get(k).map_or(0.0, |c| c.0);
++                pg.items.extend(items.iter().cloned().map(|mut it| {
++                    it.translate(x + cx, y0 + ny);
++                    it
++                }));
++            }
++        }
++    }
+     /// A top-level block starts here (see `block_marks`).
+     pub(crate) fn mark_block(&mut self) {
+         if let Some(pg) = self.pages.last() {
+@@ -444,6 +612,7 @@ impl PageBuilder<'_> {
+             self.notes = std::mem::take(&mut self.carry);
+         }
+         self.max_y = self.top;
++        self.cols_floor = f32::MIN;
+         self.content_bottom = self.top;
+         self.cap_columns();
+         self.open_column_lines(first_block);
+@@ -525,12 +694,12 @@ impl PageBuilder<'_> {
+         } else if self.web {
+             f32::MAX / 8.0 - body_top
+         } else {
+-            self.body_bottom(body_top) - self.stack_h(&self.carry) - body_top
++            self.body_bottom(body_top) - self.stack_h(&self.carry).max(self.reserve_at(self.pages.len())) - body_top
+         }
+     }
+     /// The bottom of the columns without balancing: above the footnotes.
+     pub(crate) fn uncapped_bottom(&self) -> f32 {
+-        self.orig_bottom - self.notes_h()
++        self.orig_bottom - self.notes_room()
+     }
+     /// Below the text on this page: the tallest column's bottom.
+     pub(crate) fn text_bottom(&self) -> f32 {
+@@ -584,6 +753,7 @@ impl PageBuilder<'_> {
+     pub(crate) fn advance(&mut self, block: usize, body_top: f32) {
+         if self.col + 1 < self.cols.len() {
+             self.max_y = self.max_y.max(self.y);
++            self.cols_floor = self.cols_floor.max(self.body_floor());
+             self.col += 1;
+             self.y = self.top;
+         } else {
+@@ -746,3 +916,15 @@ pub(crate) fn margin_y(f: &PageFrame) -> (f32, f32) {
+ pub(crate) fn page_frame<'a>(pb: &PageBuilder<'a>, mirror: bool) -> PageFrame<'a> {
+     PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror }
+ }
++
++/// The default footnote separator of a page's note area whose top is `top`, the text starting at
++/// `x`: a short line from the edge the text starts at in its reading direction (the right edge in a
++/// right-to-left section), no longer than the first note column (`first_col`, its width) when the
++/// notes go in columns; the continuation separator (`cont`) spans the text width.
++pub(crate) fn default_note_sep(s: &crate::SectionProps, x: f32, top: f32, cont: bool, first_col: Option<f32>) -> Placed {
++    let tw = s.text_width();
++    let len = if cont { tw } else { first_col.map_or(NOTE_SEP_W, |w| NOTE_SEP_W.min(w)) };
++    let sy = top + NOTE_SEP / 2.0;
++    let x0 = if s.rtl { x + tw - len } else { x };
++    Placed::Rule { x0, y0: sy, x1: x0 + len, y1: sy, border: Border::single(0.5) }
++}
+diff --git a/crates/layout/src/para.rs b/crates/layout/src/para.rs
+index 2398e47..34a2ea0 100644
+--- a/crates/layout/src/para.rs
++++ b/crates/layout/src/para.rs
+@@ -49,6 +49,7 @@ pub(crate) use paragraph::glue_objects;
+ pub use paragraph::layout_para;
+ #[cfg(test)]
+ pub(crate) use paragraph::layout_para_in;
++pub(crate) use paragraph::renumbered;
+ #[cfg(test)]
+ pub(crate) use paragraph::word_widths;
+ pub use proof::{ProofRun, is_list_item, paragraph_issues, proof_runs, proof_text};
+@@ -381,6 +382,7 @@ mod label_spacing_tests {
+             hide_deleted: Default::default(),
+             table: None,
+             proofing: None,
++            issues: None,
+             typing_word: None,
+             field_codes: false,
+             grid: Grid::default(),
+@@ -599,6 +601,7 @@ mod tests {
+             hide_deleted: Default::default(),
+             table: None,
+             proofing: None,
++            issues: None,
+             typing_word: None,
+             field_codes: false,
+             grid: Grid::default(),
+diff --git a/crates/layout/src/para/bidi.rs b/crates/layout/src/para/bidi.rs
+index 6b24d39..0c501cc 100644
+--- a/crates/layout/src/para/bidi.rs
++++ b/crates/layout/src/para/bidi.rs
+@@ -122,6 +122,47 @@ fn keep_latin_text_together(text: &str, base: u8, levels: &mut [u8]) {
+     }
+ }
+ 
++/// Word reads the text of a run that isn't marked right to left (`w:rtl`) as left-to-right text,
++/// also in a right-to-left paragraph: the letters of a Hebrew word still join right to left, but
++/// what stands on the two sides of a note reference is placed from left to right. `ltr` are the
++/// unmarked stretches of `text` and `notes` the offsets of its note references. A stretch with no
++/// right-to-left letter reads the same either way. One with no note reference keeps its levels too:
++/// what Word does there isn't measured.
++pub(super) fn apply_run_direction(text: &str, ltr: &[std::ops::Range<usize>], notes: &[usize], levels: &mut [u8]) {
++    const INSIDE: u8 = 2;
++    let Ok(base) = unicode_bidi::Level::new(INSIDE) else { return };
++    for range in ltr {
++        let Some(part) = text.get(range.clone()) else { continue };
++        // A note reference counts as a number. The digit here is as long as the object character.
++        let is_note = |i: usize| notes.binary_search(&(range.start + i)).is_ok();
++        if !part.char_indices().any(|(i, _)| is_note(i)) || !part.chars().any(|c| strong_rtl(c) == Some(true)) {
++            continue;
++        }
++        let read: String = part.char_indices().map(|(i, c)| if is_note(i) && c.len_utf8() == '\u{ff11}'.len_utf8() { '\u{ff11}' } else { c }).collect();
++        let info = unicode_bidi::ParagraphBidiInfo::new(&read, Some(base));
++        let mut own: Vec<u8> = info.levels.iter().map(|l| l.number()).collect();
++        // The spaces and punctuation beside a note reference take the stretch's direction.
++        let chars: Vec<(usize, char)> = part.char_indices().collect();
++        let neutral = |&&(i, c): &&(usize, char)| !is_note(i) && strong_rtl(c).is_none() && !c.is_numeric() && !is_mark(c);
++        for (k, _) in chars.iter().enumerate().filter(|(_, (i, _))| is_note(*i)) {
++            let before = chars.get(..k).unwrap_or_default().iter().rev().take_while(neutral);
++            let after = chars.get(k + 1..).unwrap_or_default().iter().take_while(neutral);
++            for &(i, c) in before.chain(after) {
++                if let Some(l) = own.get_mut(i..i + c.len_utf8()) {
++                    l.fill(INSIDE);
++                }
++            }
++        }
++        if let Some(out) = levels.get_mut(range.clone()) {
++            out.copy_from_slice(&own);
++        }
++    }
++}
++
++fn is_mark(c: char) -> bool {
++    matches!(unicode_bidi::bidi_class(c), unicode_bidi::BidiClass::NSM)
++}
++
+ /// Rule L2 of UAX #9: the visual order (left to right) of items with these levels: from the
+ /// highest level down to the lowest odd one, reverse every run at that level or above.
+ pub fn visual_order(levels: &[u8]) -> Vec<usize> {
+diff --git a/crates/layout/src/para/model.rs b/crates/layout/src/para/model.rs
+index 7c6d4b9..791f830 100644
+--- a/crates/layout/src/para/model.rs
++++ b/crates/layout/src/para/model.rs
+@@ -408,6 +408,9 @@ pub struct ParaEnv<'a> {
+     pub table: Option<&'a CellText>,
+     /// Check spelling (and grammar, as the options say) for squiggles; `None` = no squiggles.
+     pub proofing: Option<crate::ProofOptions>,
++    /// The issues proofing already found in this paragraph's text with these options, taken as
++    /// they are instead of checking it again (`None`: check it).
++    pub issues: Option<&'a [(usize, usize, bool)]>,
+     /// The byte range of the word being typed in this paragraph: it gets no spelling squiggle
+     /// until the caret leaves it ([`crate::LayoutOptions::typing_word`]).
+     pub typing_word: Option<(usize, usize)>,
+diff --git a/crates/layout/src/para/paragraph.rs b/crates/layout/src/para/paragraph.rs
+index 21dcbbb..6c94339 100644
+--- a/crates/layout/src/para/paragraph.rs
++++ b/crates/layout/src/para/paragraph.rs
+@@ -1,4 +1,4 @@
+-use super::bidi::{Dir, bidi_levels, visual_order};
++use super::bidi::{Dir, apply_run_direction, bidi_levels, visual_order};
+ use super::builder::{Builder, left_out, overstrike};
+ use super::chars::caps_char;
+ use super::grid::{auto_space, snap_chars};
+@@ -227,7 +227,7 @@ impl<'a> Shaped<'a> {
+     /// Shape one run of the paragraph.
+     fn run(&mut self, cx: &Cx, range: std::ops::Range<usize>, props: &CharProps) {
+         let rc = cx.res.char(props);
+-        self.runs.push(ProofRun::of(range.clone(), &rc));
++        ProofRun::push(&mut self.runs, range.clone(), &rc, &cx.p.text);
+         let Some(text) = cx.p.text.get(range.clone()) else { return };
+         if left_out(cx.env.doc, &rc, self.b.env.show_hidden, self.b.env.hide_deleted) {
+             self.left_out_run(cx, &rc, &range, text);
+@@ -490,19 +490,8 @@ impl<'a> Shaped<'a> {
+ 
+     /// A footnote or endnote reference: its mark, raised.
+     fn note_ref(&mut self, cx: &Cx, (kind, id, custom): (NoteKind, u32, &str), slot: Slot, rc: &Arc<ResolvedChar>) {
+-        let doc = cx.env.doc;
+-        let num = if custom.is_empty() {
+-            let fmt = match kind {
+-                NoteKind::Footnote => doc.settings.footnote_format,
+-                NoteKind::Endnote => doc.settings.endnote_format,
+-            };
+-            cx.env.fields.note_mark(id, fmt)
+-        } else {
+-            custom.into()
+-        };
+-        let mut sup = (**rc).clone();
+-        sup.vert_align = wordcraft_doc::props::VertAlign::Superscript;
+-        self.b.shape_atomic(&num, slot.start, slot.end, &Arc::new(sup));
++        let num = note_ref_text(cx.env, kind, id, custom);
++        self.b.shape_atomic(&num, slot.start, slot.end, &raised(rc));
+         self.notes.push((self.b.clusters.len().saturating_sub(1), id));
+     }
+ 
+@@ -556,6 +545,22 @@ impl<'a> BreakText<'a> {
+     }
+ }
+ 
++/// The paragraph's text with each note reference's U+FFFC read as a digit, for finding where
++/// lines may break (`None`: no references). Word draws a reference as its number, which wraps
++/// with the letters or punctuation it touches like any digit (UAX #14 class NU): "word¹<7>" and
++/// "<7>¹" stay whole. Their U+FFFC (class CB) would let a line break on either side of it.
++fn note_refs_as_numbers(text: &str, clusters: &[Cluster], notes: &[(usize, u32)]) -> Option<String> {
++    // A digit as long as U+FFFC in UTF-8, so every offset stays the same.
++    const DIGIT: &str = "\u{0966}";
++    let mut out: Option<String> = None;
++    for c in notes.iter().filter_map(|(ci, _)| clusters.get(*ci)) {
++        if text.get(c.start..c.end) == Some("\u{FFFC}") {
++            out.get_or_insert_with(|| text.to_string()).replace_range(c.start..c.end, DIGIT);
++        }
++    }
++    out
++}
++
+ /// Mark the clusters a line may break after.
+ fn mark_break_opportunities(clusters: &mut [Cluster], bt: &BreakText, rp: &ResolvedPara, source: &str, styles: &[StyleRun]) {
+     // The slashes in a complex-script run (`w:cs`, or `w:rtl`), by their offset in the paragraph:
+@@ -735,6 +740,131 @@ fn installed_east_asian_fonts(cx: &Cx, db: &wordcraft_fonts::FontDb, wanted: boo
+         .collect()
+ }
+ 
++/// What a note reference shows: its own mark, or its note's number in the format of its kind.
++fn note_ref_text(env: &ParaEnv, kind: NoteKind, id: u32, custom: &str) -> String {
++    if !custom.is_empty() {
++        return custom.into();
++    }
++    let fmt = match kind {
++        NoteKind::Footnote => env.doc.settings.footnote_format,
++        NoteKind::Endnote => env.doc.settings.endnote_format,
++    };
++    env.fields.note_mark(id, fmt)
++}
++
++/// A note reference's formatting: its run's, raised.
++fn raised(rc: &ResolvedChar) -> Arc<ResolvedChar> {
++    let mut sup = rc.clone();
++    sup.vert_align = wordcraft_doc::props::VertAlign::Superscript;
++    Arc::new(sup)
++}
++
++/// `old`, the layout of `p` with other note numbers, with the numbers `env` gives drawn in it
++/// instead: a note added or removed renumbers every note after it, and most of their numbers take
++/// the same room as before (12 and 13), so nothing else in the paragraph moves. `None` unless each
++/// number that changed is shaped exactly as the old one was but for its glyphs: the same clusters,
++/// glyph positions, faces, styles and font reports, from a builder of its own, and neighbours that
++/// treat its first and last characters alike ([`crate::kinsoku::auto_space_class`]). The rest of
++/// laying out a paragraph reads a number only through those, so the result is what laying `p` out
++/// again gives, at a fraction of the cost.
++pub(crate) fn renumbered(old: &ParaLayout, p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts::FontDb) -> Option<ParaLayout> {
++    let mut objects = p.text.match_indices(OBJ).map(|(at, _)| at).zip(&p.objects);
++    let mut new: Option<ParaLayout> = None;
++    for &(ci, id) in &old.notes {
++        let cl = old.clusters.get(ci)?;
++        if cl.kind == ClKind::Marker {
++            // Left out (hidden or deleted): no number is drawn.
++            continue;
++        }
++        let Some((_, &InlineObject::NoteRef { kind, id: oid, ref custom })) = objects.find(|(at, _)| *at == cl.start) else { return None };
++        if oid != id {
++            return None;
++        }
++        let k = old.shown.binary_search_by_key(&ci, |s| s.0).ok()?;
++        let (_, old_text, old_ranges) = old.shown.get(k)?;
++        let text = note_ref_text(env, kind, id, custom);
++        if text == *old_text {
++            continue;
++        }
++        if old.rp.auto_space_de || old.rp.auto_space_dn {
++            let ends = |t: &str| (t.chars().next(), t.chars().next_back());
++            let (a, b) = (ends(old_text), ends(&text));
++            let class = |c: Option<char>| c.map(crate::kinsoku::auto_space_class);
++            if class(a.0) != class(b.0) || class(a.1) != class(b.1) {
++                return None;
++            }
++        }
++        let (_, props) = p.run_ranges().find(|(r, _)| r.contains(&cl.start))?;
++        let rc = raised(&env.doc.styles.resolve_char_in(p.props.style.as_deref(), env.table.map(|t| &t.chr), props));
++        let levels = old.bidi_levels.get(..=cl.start).map(<[u8]>::to_vec).unwrap_or_default();
++        let shape = |text: &str| {
++            let mut b = Builder {
++                env,
++                db,
++                styles: Vec::new(),
++                style_index: Default::default(),
++                glyphs: Vec::new(),
++                clusters: Vec::new(),
++                levels: levels.clone(),
++                shown: Vec::new(),
++                substituted: Vec::new(),
++                font_notices: Default::default(),
++                exact_lines: matches!(old.rp.line_spacing, wordcraft_doc::props::LineSpacing::Exactly(_)),
++            };
++            b.shape_atomic(text, cl.start, cl.end, &rc);
++            b
++        };
++        let (was, now) = (shape(old_text), shape(&text));
++        let old_glyphs = old.glyphs.get(cl.g0 as usize..cl.g1 as usize)?;
++        let same = same_shape(&was, &now)
++            && was.shown.first().map(|s| &s.2) == Some(old_ranges)
++            && old_glyphs.len() == was.glyphs.len()
++            && old_glyphs.iter().zip(&was.glyphs).all(|(o, w)| o.gid == w.gid);
++        if !same {
++            return None;
++        }
++        let pl = new.get_or_insert_with(|| old.clone());
++        for (g, n) in pl.glyphs.get_mut(cl.g0 as usize..cl.g1 as usize)?.iter_mut().zip(&now.glyphs) {
++            g.gid = n.gid;
++        }
++        pl.shown.get_mut(k)?.1 = text;
++    }
++    new
++}
++
++/// Whether two builders, each given only one piece of text to shape, made the same of it but for
++/// the glyph ids and the text itself.
++fn same_shape(a: &Builder, b: &Builder) -> bool {
++    let style = |x: &StyleRun, y: &StyleRun| {
++        x.face.id() == y.face.id()
++            && x.requested_face.id() == y.requested_face.id()
++            && x.size.to_bits() == y.size.to_bits()
++            && (x.synth_bold, x.synth_italic) == (y.synth_bold, y.synth_italic)
++            && (Arc::ptr_eq(&x.rc, &y.rc) || x.rc == y.rc)
++            && (x.ascent.to_bits(), x.descent.to_bits(), x.shift.to_bits()) == (y.ascent.to_bits(), y.descent.to_bits(), y.shift.to_bits())
++    };
++    a.glyphs.len() == b.glyphs.len()
++        && a.glyphs.iter().zip(&b.glyphs).all(|(x, y)| (x.dx.to_bits(), x.dy.to_bits()) == (y.dx.to_bits(), y.dy.to_bits()))
++        && a.styles.len() == b.styles.len()
++        && a.styles.iter().zip(&b.styles).all(|(x, y)| style(x, y))
++        && a.style_index == b.style_index
++        && a.shown.iter().map(|s| (s.0, &s.2)).eq(b.shown.iter().map(|s| (s.0, &s.2)))
++        && a.clusters.len() == b.clusters.len()
++        && a.clusters.iter().zip(&b.clusters).all(|(x, y)| same_cluster(x, y))
++        && a.substituted.len() == b.substituted.len()
++        && a.substituted.iter().zip(&b.substituted).all(|(x, y)| x.0 == y.0 && x.1.id() == y.1.id())
++        && ((a.font_notices.sets.is_empty() && b.font_notices.sets.is_empty())
++            || format!("{:?}", a.font_notices.sets) == format!("{:?}", b.font_notices.sets))
++}
++
++/// Whether two clusters are the same, field by field (their floats bit for bit).
++fn same_cluster(x: &Cluster, y: &Cluster) -> bool {
++    let bits = |c: &Cluster| (c.adv.to_bits(), c.obj_h.to_bits(), c.obj_d.to_bits(), c.run_h.to_bits(), c.kern.to_bits());
++    (x.start, x.end, x.kind, x.style, x.g0, x.g1, x.break_after, x.dot, x.font_notice)
++        == (y.start, y.end, y.kind, y.style, y.g0, y.g1, y.break_after, y.dot, y.font_notice)
++        && bits(x) == bits(y)
++}
++
+ /// Lay out one paragraph.
+ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
+     #[cfg(test)]
+@@ -742,12 +872,37 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
+     layout_para_in(p, env, wordcraft_fonts::FontDb::global())
+ }
+ 
++/// The stretches of `p` that aren't marked right to left, and the offsets of its note references.
++fn unmarked_runs(p: &Paragraph, res: &Resolver) -> (Vec<std::ops::Range<usize>>, Vec<usize>) {
++    let mut ltr: Vec<std::ops::Range<usize>> = Vec::new();
++    for (range, props) in p.run_ranges() {
++        if res.char(props).rtl {
++            continue;
++        }
++        match ltr.last_mut() {
++            Some(last) if last.end == range.start => last.end = range.end,
++            _ => ltr.push(range),
++        }
++    }
++    let is_note = |o: &InlineObject| matches!(o, InlineObject::NoteRef { .. });
++    let notes = if ltr.is_empty() {
++        Vec::new()
++    } else {
++        p.text.char_indices().filter(|(_, c)| *c == wordcraft_doc::para::OBJ).zip(&p.objects).filter(|(_, o)| is_note(o)).map(|((i, _), _)| i).collect()
++    };
++    (ltr, notes)
++}
++
+ /// Lay out one paragraph against `db`.
+ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts::FontDb) -> ParaLayout {
+     let doc = env.doc;
+     let rp = paragraph_props(p, env);
+     let res = Resolver { doc, style: p.props.style.as_deref(), table: env.table.map(|t| &t.chr) };
+-    let levels = bidi_levels(&p.text, rp.bidi);
++    let mut levels = bidi_levels(&p.text, rp.bidi);
++    if rp.bidi {
++        let (ltr, notes) = unmarked_runs(p, &res);
++        apply_run_direction(&p.text, &ltr, &notes, &mut levels);
++    }
+     let b = Builder {
+         env,
+         db,
+@@ -787,7 +942,8 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
+     };
+     let mut skip = sh.left.clone();
+     skip.extend(sh.bare.iter().cloned());
+-    let bt = BreakText::new(&p.text, skip);
++    let with_numbers = note_refs_as_numbers(&p.text, &sh.b.clusters, &sh.notes);
++    let bt = BreakText::new(with_numbers.as_deref().unwrap_or(&p.text), skip);
+     mark_break_opportunities(&mut sh.b.clusters, &bt, &rp, &p.text, &sh.b.styles);
+     let label = list_label(&cx, &mut sh.b, mark_style);
+     let joined_cluster_starts = joined_cluster_starts(p, &sh.b.clusters);
+@@ -823,7 +979,11 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
+         joined_cluster_starts,
+         has_page_fields,
+         notes,
+-        issues: env.proofing.map(|o| proof_issues(p, &runs, &o, env.typing_word, is_list_item(doc, p))).unwrap_or_default(),
++        issues: match (env.proofing, env.issues) {
++            (Some(_), Some(known)) => known.to_vec(),
++            (Some(o), None) => proof_issues(p, &runs, &o, env.typing_word, is_list_item(doc, p)),
++            (None, _) => Vec::new(),
++        },
+         drop_cap,
+         hyph_after: Vec::new(),
+         bidi_levels: b.levels,
+diff --git a/crates/layout/src/para/proof.rs b/crates/layout/src/para/proof.rs
+index 0b97941..0cff1f7 100644
+--- a/crates/layout/src/para/proof.rs
++++ b/crates/layout/src/para/proof.rs
+@@ -11,8 +11,40 @@ pub struct ProofRun {
+ }
+ 
+ impl ProofRun {
+-    pub(super) fn of(range: std::ops::Range<usize>, rc: &ResolvedChar) -> ProofRun {
+-        ProofRun { range, lang: wordcraft_proof::ProofLang::from_tag(rc.lang.as_deref()), skip: rc.no_proof || rc.hidden || rc.link.is_some() }
++    /// Push the proofing runs of the run at `range` of `text`, formatted `rc`: one run in its
++    /// language, or, when it has a different complex-script language (`w:lang w:bidi`), the
++    /// stretches of characters that use the complex-script properties
++    /// ([`ResolvedChar::uses_complex`]) in that language and the others in its own, as Word proofs
++    /// a run's Hebrew or Arabic letters in the `w:bidi` language. A character that is no letter
++    /// (space, punctuation, digit) stays with the stretch before it.
++    pub(super) fn push(out: &mut Vec<ProofRun>, range: std::ops::Range<usize>, rc: &ResolvedChar, text: &str) {
++        let skip = rc.no_proof || rc.hidden || rc.link.is_some();
++        let lang = wordcraft_proof::ProofLang::from_tag(rc.lang.as_deref());
++        let bidi = rc.lang_bidi.as_deref().map(|t| wordcraft_proof::ProofLang::from_tag(Some(t))).filter(|b| *b != lang);
++        let (Some(bidi), Some(chars)) = (bidi, text.get(range.clone())) else {
++            out.push(ProofRun { range, lang, skip });
++            return;
++        };
++        let mut start = range.start;
++        let mut current = lang;
++        for (i, c) in chars.char_indices() {
++            let this = if rc.uses_complex(c) {
++                bidi
++            } else if c.is_alphabetic() {
++                lang
++            } else {
++                current
++            };
++            if this != current {
++                let at = range.start + i;
++                if at > start {
++                    out.push(ProofRun { range: start..at, lang: current, skip });
++                }
++                start = at;
++                current = this;
++            }
++        }
++        out.push(ProofRun { range: start..range.end, lang: current, skip });
+     }
+ }
+ 
+@@ -20,7 +52,11 @@ impl ProofRun {
+ /// formatting ([`CellText::chr`]) for a paragraph in a table, as layout resolves it.
+ pub fn proof_runs(doc: &Document, p: &Paragraph, table: Option<&CharProps>) -> Vec<ProofRun> {
+     let style = p.props.style.as_deref();
+-    p.run_ranges().map(|(r, c)| ProofRun::of(r, &doc.styles.resolve_char_in(style, table, c))).collect()
++    let mut out = Vec::new();
++    for (r, c) in p.run_ranges() {
++        ProofRun::push(&mut out, r, &doc.styles.resolve_char_in(style, table, c), &p.text);
++    }
++    out
+ }
+ 
+ /// The language of the run holding byte `off` (English past the last run).
+@@ -47,13 +83,102 @@ pub fn paragraph_issues(
+     let text = proof_text(p);
+     let spans: Vec<(std::ops::Range<usize>, wordcraft_proof::ProofLang)> = runs.iter().map(|r| (r.range.clone(), r.lang)).collect();
+     let skipped = skipped_ranges(runs);
+-    let issues = wordcraft_proof::check_text_with(&text, &spans, spelling, grammar, list_item);
++    let issues = join_quoted_words(&text, wordcraft_proof::check_text_with(&text, &spans, spelling, grammar, list_item), spelling);
+     if skipped.is_empty() {
+         return issues;
+     }
+     issues.into_iter().filter(|i| !overlaps(&skipped, i.start, i.end)).collect()
+ }
+ 
++/// Is `c` a double quotation mark written between the letters of a Hebrew abbreviation (`א"ב`):
++/// `"`, which UAX #29 keeps inside a Hebrew word (WB7b, WB7c), the gershayim U+05F4, and the
++/// closing `”` smart quotes type there, as Word does?
++fn inner_quote(c: char) -> bool {
++    matches!(c, '"' | '\u{5F4}' | '\u{201D}')
++}
++
++/// The geresh U+05F3, a letter for UAX #29 (`א׳`, `ג׳ירפה`).
++const GERESH: char = '\u{5F3}';
++
++/// A Hebrew letter, or a point on one.
++fn hebrew_letter(c: char) -> bool {
++    wordcraft_doc::bidi::is_hebrew(c) && c.is_alphabetic()
++}
++
++/// A character the spelling check keeps inside a word: a letter, digit, mark or apostrophe.
++fn word_char(c: char) -> bool {
++    c.is_alphanumeric() || c == '\'' || c == '\u{2019}' || wordcraft_doc::bidi::attaches_to_previous(c)
++}
++
++/// The Hebrew word around `a..b` of `text` across the marks the spelling check splits it at: an
++/// [`inner_quote`] between Hebrew letters and a [`GERESH`] after one.
++fn quoted_word(text: &str, a: usize, b: usize) -> (usize, usize) {
++    let before = |i: usize| text.get(..i).and_then(|t| t.chars().next_back());
++    let after = |i: usize| text.get(i..).and_then(|t| t.chars().next());
++    let mut end = b;
++    while let Some(c) = after(end) {
++        let joins =
++            before(end).is_some_and(hebrew_letter) && (c == GERESH || (inner_quote(c) && after(end + c.len_utf8()).is_some_and(hebrew_letter)));
++        if !joins {
++            break;
++        }
++        end += c.len_utf8();
++        while let Some(c) = after(end).filter(|&c| word_char(c)) {
++            end += c.len_utf8();
++        }
++    }
++    let mut start = a;
++    while let Some(c) = before(start) {
++        let joins = text.get(..start - c.len_utf8()).and_then(|t| t.chars().next_back()).is_some_and(hebrew_letter)
++            && (c == GERESH || (inner_quote(c) && after(start).is_some_and(hebrew_letter)));
++        if !joins {
++            break;
++        }
++        start -= c.len_utf8();
++        while let Some(c) = before(start).filter(|&c| word_char(c)) {
++            start -= c.len_utf8();
++        }
++    }
++    (start, end)
++}
++
++/// Spelling issues on the pieces of a Hebrew word the spelling check splits at a quotation mark
++/// ([`quoted_word`]): one issue on the whole word when its language doesn't know it, none when it
++/// does (a dictionary lists abbreviations with their marks).
++fn join_quoted_words(text: &str, issues: Vec<wordcraft_proof::Issue>, opts: &wordcraft_proof::Options) -> Vec<wordcraft_proof::Issue> {
++    if !text.contains(|c| inner_quote(c) || c == GERESH) {
++        return issues;
++    }
++    let mut out: Vec<wordcraft_proof::Issue> = Vec::with_capacity(issues.len());
++    // The last whole word handled, so its other pieces are dropped.
++    let mut joined: Option<(usize, usize)> = None;
++    for issue in issues {
++        if issue.kind != wordcraft_proof::IssueKind::Spelling {
++            out.push(issue);
++            continue;
++        }
++        if joined.is_some_and(|(a, b)| a <= issue.start && issue.end <= b) {
++            continue;
++        }
++        let (a, b) = quoted_word(text, issue.start, issue.end);
++        if (a, b) == (issue.start, issue.end) {
++            out.push(issue);
++            continue;
++        }
++        joined = Some((a, b));
++        // Pieces before this one in the same word were pushed already: they are at the end, as
++        // the issues come sorted by their start.
++        let from = out.partition_point(|i| i.start < a);
++        let tail: Vec<wordcraft_proof::Issue> = out.drain(from..).filter(|i| i.kind != wordcraft_proof::IssueKind::Spelling || i.end > b).collect();
++        out.extend(tail);
++        if !wordcraft_proof::is_correct_in_with(&text[a..b], issue.lang, opts) {
++            out.push(wordcraft_proof::Issue { start: a, end: b, suggestions: Vec::new(), ..issue });
++        }
++    }
++    out.sort_by_key(|i| (i.start, i.end));
++    out
++}
++
+ /// The byte ranges of the runs left unchecked, in order, those that overlap merged: their
+ /// starts and ends both rise, so [`overlaps`] finds an issue's by binary search instead of
+ /// looking at every run for every issue.
+diff --git a/crates/layout/src/pass.rs b/crates/layout/src/pass.rs
+index 13f59e6..1271244 100644
+--- a/crates/layout/src/pass.rs
++++ b/crates/layout/src/pass.rs
+@@ -1,6 +1,7 @@
+ use std::collections::VecDeque;
++use std::rc::Rc;
+ 
+-use super::cache::{LayoutCache, Totals, env_hash, hash_of};
++use super::cache::{LayoutCache, Totals, env_hash};
+ use super::ctx::{Ctx, Pass, with_pct_base};
+ use super::fields::{BOOKMARK_NOT_DEFINED, BookmarkPages};
+ use super::floats::{EarlyFloats, WrapArea, early_covered, left_out_objects};
+@@ -9,7 +10,7 @@ use super::headers::{
+     HfLinks, bookmark_names, bookmark_pages, headers_footers, headers_footers_refer_to_pages, marks_key, mirror_even_pages, section_side,
+ };
+ use super::notes::{MAX_NOTE_PAGES, NoteSeps, note_info, place_endnotes};
+-use super::page::{PageBuilder, body_top_for, foot_top_for, item_bottom};
++use super::page::{NotesOutcome, PageBuilder, body_top_for, foot_top_for, item_bottom};
+ use super::placed::Placed;
+ use super::table_flow::place_table;
+ use super::{
+@@ -58,6 +59,9 @@ fn reset_cache(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions) {
+     if env != cache.env {
+         cache.paras.clear();
+         cache.measures.clear();
++        cache.proofs.clear();
++        cache.families.clear();
++        cache.inputs.clear();
+         cache.env = env;
+     }
+     cache.used.clear();
+@@ -72,11 +76,6 @@ fn new_ctx<'a>(
+     (note_pages, marks, totals): (&HashMap<u32, usize>, Option<&Arc<BookmarkPages>>, &Totals),
+ ) -> Ctx<'a> {
+     let notes = note_info(doc, opts.hides_deleted(StoryRef::Body), note_pages);
+-    let notes_hash = hash_of(&{
+-        let mut v: Vec<_> = notes.iter().map(|(a, b)| (*a, b.n, b.fmt)).collect();
+-        v.sort_by_key(|(a, ..)| *a);
+-        v
+-    });
+     Ctx {
+         doc,
+         numbering: wordcraft_doc::numbering::NumberingIndex::new(&doc.numbering),
+@@ -104,7 +103,6 @@ fn new_ctx<'a>(
+             bookmark_error: opts.bookmark_error.clone().unwrap_or_else(|| BOOKMARK_NOT_DEFINED.into()),
+             ..Default::default()
+         },
+-        notes_hash,
+         numbers: HashMap::new(),
+         eq_count: 0,
+         boxes: wordcraft_doc::BoxBudget::default(),
+@@ -268,6 +266,9 @@ fn new_page_builder<'p>(
+         settle,
+         column_lines: None,
+         frame_column: None,
++        cols_floor: f32::MIN,
++        note_reserve: HashMap::new(),
++        note_outcomes: Vec::new(),
+     }
+ }
+ 
+@@ -344,7 +345,7 @@ fn begin_section_state<'p>(
+     pb.sect_idx = si;
+     pb.sect_beneath = doc.note_options(sect, false).pos == wordcraft_doc::section::NotePos::BeneathText;
+     if !web && !doc.footnote_separators.is_empty() {
+-        pb.seps = NoteSeps::new(ctx, &doc.footnote_separators, sect.text_width());
++        pb.seps = NoteSeps::new(ctx, &doc.footnote_separators, sect.text_width(), sect.rtl);
+     }
+     ctx.fields.section = u32::try_from(si).unwrap_or(u32::MAX).saturating_add(1);
+     ctx.fields.section_pages = totals.section(si);
+@@ -382,7 +383,7 @@ fn end_previous_section<'p>(ctx: &mut Ctx, pb: &mut PageBuilder<'p>, hf: &HfLink
+         let saved = (ctx.fields.section, ctx.fields.section_pages);
+         ctx.fields.section = u32::try_from(si - 1).unwrap_or(u32::MAX).saturating_add(1);
+         ctx.fields.section_pages = totals.section(si - 1);
+-        let built = NoteSeps::new(ctx, &doc.footnote_separators, prev.text_width());
++        let built = NoteSeps::new(ctx, &doc.footnote_separators, prev.text_width(), prev.rtl);
+         ctx.fields.section = saved.0;
+         ctx.fields.section_pages = saved.1;
+         Some(std::mem::replace(&mut pb.seps, built))
+@@ -438,6 +439,7 @@ fn continue_page(pb: &mut PageBuilder, sect: &SectionProps, (block, noted): (usi
+     pb.top = pb.text_bottom();
+     pb.y = pb.top;
+     pb.max_y = pb.top;
++    pb.cols_floor = f32::MIN;
+     pb.open_column_lines(block);
+ }
+ 
+@@ -480,8 +482,68 @@ fn after_block(ctx: &mut Ctx, block: usize) {
+     }
+ }
+ 
++/// Times a page is laid out again at most to hold the footnotes of its later columns (and once
++/// more with the least room found to hold them).
++const NOTE_REFITS: usize = 5;
++
++/// Room kept for a page's footnotes is searched for to within this much.
++const NOTE_ROOM_STEP: f32 = 6.0;
++
++/// The search for the room a page of several columns keeps for its footnotes, so that those
++/// referenced in its later columns fit below its earlier ones: the most room known to be too
++/// little (none, as first laid out), the least known to be enough, and the layouts tried.
++#[derive(Default)]
++struct NoteRoom {
++    lo: f32,
++    hi: Option<f32>,
++    tries: usize,
++    /// Settled: the page is laid out again only as it is now.
++    done: bool,
++}
++
++impl NoteRoom {
++    /// The room to lay the page out again with after laying it out with `room` came out as `o`,
++    /// if any. Too little room: what the notes then needed, or half way to enough. Enough: half
++    /// way down to too little, not below what the notes took, while that gains a step.
++    fn next(&mut self, room: f32, o: NotesOutcome) -> Option<f32> {
++        if self.done {
++            return None;
++        }
++        let next = self.step(room, o);
++        self.done = next.is_none();
++        next
++    }
++
++    fn step(&mut self, room: f32, o: NotesOutcome) -> Option<f32> {
++        match o.spill {
++            Some(need) => {
++                self.lo = self.lo.max(room);
++                let try_next = match self.hi {
++                    Some(hi) if hi - self.lo > NOTE_ROOM_STEP => (self.lo + hi) / 2.0,
++                    Some(hi) => hi,
++                    None if need > room + 0.5 => need,
++                    None => return None,
++                };
++                // Out of tries: back to the least room known to be enough.
++                let next = if self.tries >= NOTE_REFITS { self.hi? } else { try_next };
++                (next != room).then_some(next)
++            }
++            None => {
++                self.hi = Some(self.hi.map_or(room, |h| h.min(room)));
++                let next = ((self.lo + room) / 2.0).max(o.used);
++                (self.tries < NOTE_REFITS && room - next > NOTE_ROOM_STEP).then_some(next)
++            }
++        }
++    }
++}
++
+ /// Place the blocks from `block` to `last`, balancing the columns of the last page if asked.
+ /// Returns the block after them and the text boxes laid out in the balancing attempts thrown away.
++///
++/// In several columns, a page whose footnotes, referenced further on, don't fit below the text of
++/// an earlier column (see [`PageBuilder::column_spill`]) is laid out again from the block that
++/// started it, with room kept for its notes from its top ([`NoteRoom`]), so each note stays on
++/// its reference's page whenever it fits there, as with one column.
+ fn place_section_blocks<'p>(
+     ctx: &mut Ctx,
+     pb: &mut PageBuilder<'p>,
+@@ -489,20 +551,71 @@ fn place_section_blocks<'p>(
+     (mut block, last): (usize, usize),
+     (balance, body_top): (bool, f32),
+ ) -> (usize, usize) {
+-    let mut from = balance.then(|| (block, Snap::take(pb, ctx)));
++    let refit = !pb.web && pb.cols.len() > 1 && ctx.doc.parts.values().any(|p| p.kind == wordcraft_doc::PartKind::Footnote);
++    pb.note_outcomes.clear();
++    let mut from = balance.then(|| (block, Rc::new(Snap::take(pb, ctx))));
++    // The state before the block that started each recent page: (page, block, snapshot). The
++    // section's first page started before it: going back there needs its columns cut again.
++    let mut starts: VecDeque<(usize, usize, Rc<Snap<'p>>)> = VecDeque::new();
++    if refit && let Some(page) = pb.pages.len().checked_sub(1) {
++        starts.push_back((page, block, Rc::new(Snap::take(pb, ctx))));
++    }
++    let mut rooms: HashMap<usize, NoteRoom> = HashMap::new();
++    let mut thrown = 0usize;
++    // A backstop on the layouts thrown away.
++    let mut budget = (NOTE_REFITS + 2) * (BALANCE_MAX_PAGES + last.saturating_sub(block));
+     while block <= last && ctx.doc.body.get(block).is_some() {
+-        let before = balance.then(|| (pb.pages.len(), Snap::take(pb, ctx)));
++        let before = (balance || refit).then(|| (pb.pages.len(), Rc::new(Snap::take(pb, ctx))));
+         pb.mark_block();
+         place_block(ctx, pb, outline, block, body_top);
+         if let Some((pages, snap)) = before
+             && pb.pages.len() != pages
+         {
+-            from = Some((block, snap));
++            if balance {
++                from = Some((block, snap.clone()));
++            }
++            if refit {
++                starts.extend((pages..pb.pages.len()).map(|p| (p, block, snap.clone())));
++                while starts.len() > 2 * BALANCE_MAX_PAGES {
++                    starts.pop_front();
++                }
++            }
+         }
+         block += 1;
++        if !refit || budget == 0 {
++            continue;
++        }
++        // The pages finished since, and the section's last page once its text is all placed.
++        let mut outcomes = std::mem::take(&mut pb.note_outcomes);
++        if block > last {
++            outcomes.extend(pb.notes_outcome());
++        }
++        let mut again = None;
++        for o in outcomes {
++            let Some((_, b, snap)) = starts.iter().find(|s| s.0 == o.page).filter(|s| pb.pages.len() - s.0 <= BALANCE_MAX_PAGES) else { continue };
++            let room = rooms.entry(o.page).or_default();
++            if let Some(next) = room.next(pb.reserve_at(o.page), o) {
++                room.tries += 1;
++                again = Some((o.page, next, *b, snap.clone()));
++                break;
++            }
++        }
++        let Some((page, next, b, snap)) = again else { continue };
++        budget -= 1;
++        // What was learnt for the pages after it goes with their layout.
++        pb.note_reserve.retain(|p, _| *p < page);
++        rooms.retain(|p, _| *p <= page);
++        pb.note_reserve.insert(page, next);
++        thrown += ctx.boxes.total().saturating_sub(snap.boxes);
++        snap.restore(pb, ctx);
++        if pb.pages.len() == page + 1 {
++            pb.cap_columns();
++        }
++        starts.retain(|s| s.0 < page || (s.0 == page && s.1 == b));
++        block = b;
+     }
+     let discarded = from.map_or(0, |(first, snap)| balance_columns(ctx, pb, (first, block), &snap, body_top));
+-    (block, discarded)
++    (block, thrown + discarded)
+ }
+ 
+ /// Endnotes at the end of the section: those referenced so far. Whether there were any.
+@@ -616,6 +729,10 @@ fn evict_unused(cache: &mut LayoutCache) {
+         let used = std::mem::take(&mut cache.used);
+         cache.paras.retain(|k, _| used.contains(k));
+         cache.measures.retain(|k, _| used.contains(k));
++        let revs: std::collections::HashSet<u64> = used.iter().map(|k| k.rev).collect();
++        cache.proofs.retain(|k, _| revs.contains(&k.0));
++        cache.families.retain(|_, k| used.contains(k));
++        cache.inputs.retain(|rev, _| revs.contains(rev));
+         if cache.paras.capacity() > cache.paras.len().max(512) * 4 {
+             cache.paras.shrink_to(cache.paras.len() * 2);
+         }
+@@ -812,8 +929,10 @@ impl<'a> Snap<'a> {
+         if let Some(b) = behind.last_mut() {
+             *b = self.behind;
+         }
++        // The room learnt for pages' notes holds whichever way they are laid out again.
++        let reserve = std::mem::take(&mut pb.note_reserve);
+         *pb = self.pb.clone();
+-        (pb.pages, pb.behind, pb.front) = (pages, behind, front);
++        (pb.pages, pb.behind, pb.front, pb.note_reserve) = (pages, behind, front, reserve);
+         ctx.counters = self.counters.clone();
+         ctx.eq_count = self.eq_count;
+         ctx.fields.page = self.page_field;
+diff --git a/crates/layout/src/retype.rs b/crates/layout/src/retype.rs
+new file mode 100644
+index 0000000..4e21a84
+--- /dev/null
++++ b/crates/layout/src/retype.rs
+@@ -0,0 +1,128 @@
++//! A letter typed in a paragraph without laying the document out again: the paragraph alone is
++//! laid out, and when it takes the same room as before, line by line, it replaces the old one on
++//! its pages. Nothing else on them can have moved then.
++
++use super::cache::{Key, env_hash, has_page_fields};
++use super::ctx::Ctx;
++use super::{Arc, DocLayout, Document, HideDeleted, InlineObject, LayoutCache, LayoutOptions, Level, ParaLayout, Paragraph, Path, Placed, StoryRef, ViewMode, para};
++
++/// What a paragraph was laid out with, besides its own text.
++pub(crate) struct Inputs {
++    key: Key,
++    width: f32,
++    label: Option<(String, Level)>,
++    space_before: f32,
++    fields: super::FieldCtx,
++    grid: para::Grid,
++    hide_deleted: HideDeleted,
++}
++
++impl Ctx<'_> {
++    /// Remember what `p` is laid out with (`key` and the rest), when typing in it may be enough to
++    /// lay out alone ([`retype`]): a paragraph of plain text and notes.
++    pub(crate) fn remember_inputs(&mut self, p: &Paragraph, key: &Key, (width, label, space_before): (f32, Option<&(String, Level)>, f32), plain: bool) {
++        if !plain || self.opts.proofing || self.opts.view != ViewMode::Print || self.boxes.inside() || !alone(p) {
++            self.cache.inputs.remove(&p.rev);
++            return;
++        }
++        let inputs = Inputs {
++            key: key.clone(),
++            width,
++            label: label.cloned(),
++            space_before,
++            fields: self.fields.clone(),
++            grid: self.grid,
++            hide_deleted: self.hide_deleted,
++        };
++        self.cache.inputs.insert(p.rev, inputs);
++    }
++}
++
++/// Only text, notes and bookmarks: nothing the pages place or count by itself.
++fn alone(p: &Paragraph) -> bool {
++    p.section.is_none() && !p.text.is_empty() && !has_page_fields(p) && p.objects.iter().all(|o| matches!(o, InlineObject::NoteRef { .. } | InlineObject::BookmarkStart { .. } | InlineObject::BookmarkEnd { .. }))
++}
++
++/// Bring `laid`, the layout of `doc` before letters were typed or deleted in the body paragraph
++/// at `path` (whose revision was `rev`), up to date. The pages it changed, or `None` when the
++/// whole document has to be laid out ([`crate::layout`]); `laid` is then as it was.
++///
++/// Nothing else in `doc` may have changed since, the paragraph's formatting and objects included.
++pub fn retype(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions, laid: &mut DocLayout, path: &Path, rev: u64) -> Option<Vec<usize>> {
++    // A heading's text shows in the headers of other pages (STYLEREF).
++    if path.0.len() != 1 || cache.styleref.is_some() || env_hash(doc, cache, opts) != cache.env {
++        return None;
++    }
++    let p = doc.para(StoryRef::Body, path).filter(|p| alone(p))?;
++    let inputs = cache.inputs.get(&rev)?;
++    let old = cache.paras.get(&inputs.key)?.clone();
++    if old.rp.borders.is_some() || old.rp.shading.is_some() || old.rp.frame.is_some() || old.rp.drop_cap > 0 {
++        return None;
++    }
++    let places = laid.index.get(&(StoryRef::Body, path.clone()))?;
++    let placed = |laid: &DocLayout, &(page, item): &(usize, usize)| {
++        matches!(laid.pages.get(page).and_then(|p| p.items.get(item)), Some(Placed::Lines { para, .. }) if Arc::ptr_eq(para, &old))
++    };
++    if places.is_empty() || !places.iter().all(|at| placed(laid, at)) {
++        return None;
++    }
++    let env = para::ParaEnv {
++        doc,
++        width: inputs.width,
++        label: inputs.label.clone(),
++        fields: &inputs.fields,
++        show_hidden: opts.show_hidden,
++        field_codes: opts.field_codes,
++        hide_deleted: inputs.hide_deleted,
++        table: None,
++        proofing: None,
++        issues: None,
++        typing_word: None,
++        numeral: opts.numeral,
++        exclusions: &[],
++        space_before: inputs.space_before,
++        eq_number: 0,
++        read_line_spacing: None,
++        grid: inputs.grid,
++        fit_objects: false,
++        fitted: &[],
++        joined: false,
++    };
++    let new = Arc::new(para::layout_para(p, &env));
++    if !same_room(&old, &new) {
++        return None;
++    }
++    let mut pages = Vec::new();
++    for &(page, item) in places {
++        if let Some(Placed::Lines { para, .. }) = laid.pages.get_mut(page).and_then(|p| p.items.get_mut(item)) {
++            *para = new.clone();
++        }
++        if pages.last() != Some(&page) {
++            pages.push(page);
++        }
++    }
++    let inputs = cache.inputs.remove(&rev)?;
++    cache.paras.remove(&inputs.key);
++    cache.used.remove(&inputs.key);
++    let key = Key { rev: p.rev, ..inputs.key.clone() };
++    cache.used.insert(key.clone());
++    cache.paras.insert(key.clone(), new);
++    cache.inputs.insert(p.rev, Inputs { key, ..inputs });
++    Some(pages)
++}
++
++/// Whether the lines of `a` and `b` are cut and placed alike on pages and in columns: as many, as
++/// high, ending the same way, with the same notes called for on each.
++fn same_room(a: &ParaLayout, b: &ParaLayout) -> bool {
++    let notes = |pl: &ParaLayout| pl.notes.iter().map(|(c, id)| (pl.lines.iter().position(|l| (l.c0..l.c1).contains(c)), *id)).collect::<Vec<_>>();
++    let shown = |pl: &ParaLayout| pl.left_out.iter().map(ExactSizeIterator::len).sum::<usize>() < pl.text_len;
++    a.lines.len() == b.lines.len()
++        && a.height == b.height
++        && shown(a)
++        && shown(b)
++        && a.lines.iter().zip(&b.lines).all(|(x, y)| {
++            (x.top, x.height, x.baseline, x.text_asc, x.text_desc, x.leading, x.end, x.beside)
++                == (y.top, y.height, y.baseline, y.text_asc, y.text_desc, y.leading, y.end, y.beside)
++        })
++        && notes(a) == notes(b)
++}
+diff --git a/crates/layout/src/table.rs b/crates/layout/src/table.rs
+index 487b526..d2d9b1f 100644
+--- a/crates/layout/src/table.rs
++++ b/crates/layout/src/table.rs
+@@ -350,6 +350,7 @@ pub fn measure_table_columns(doc: &wordcraft_doc::Document, t: &Table) -> Vec<(f
+                 hide_deleted: Default::default(),
+                 table: text.as_ref(),
+                 proofing: None,
++                issues: None,
+                 typing_word: None,
+                 // Measurement uses a fixed environment (like show_hidden/proofing above).
+                 numeral: crate::NumeralMode::default(),
+diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
+index ef531da..04b4b1a 100644
+--- a/crates/layout/src/tests.rs
++++ b/crates/layout/src/tests.rs
+@@ -36,6 +36,7 @@ mod picture_glue;
+ mod picture_glue_touching;
+ mod picture_underline;
+ mod picture_wrapped_leading;
++mod retype;
+ mod styleref;
+ mod table_contact;
+ mod table_first_line;
+diff --git a/crates/layout/src/tests/bidi.rs b/crates/layout/src/tests/bidi.rs
+index 6f8a545..041efa0 100644
+--- a/crates/layout/src/tests/bidi.rs
++++ b/crates/layout/src/tests/bidi.rs
+@@ -4,7 +4,7 @@
+ use crate::para::{bidi_levels, visual_order};
+ #[allow(unused_imports)]
+ use crate::*;
+-use wordcraft_doc::props::{Align, ParaProps};
++use wordcraft_doc::props::{Align, CharProps, ParaProps};
+ use wordcraft_doc::{Pos, StoryRef};
+ 
+ fn lay(doc: &Document) -> DocLayout {
+@@ -1004,3 +1004,35 @@ fn scripts_that_join_their_letters_are_told_apart() {
+         assert!(!joins_cursively(c), "{c:?}");
+     }
+ }
++
++/// The left edges of the three words of `[word][note][ word][note][ word]` in a right-to-left
++/// paragraph, whose runs are marked right to left (`w:rtl`) or not.
++fn words_around_notes(marked: bool) -> [f32; 3] {
++    let words = ["ראשון", " שני", " שלישי"];
++    let chr = CharProps { rtl: Some(marked), ..Default::default() };
++    let mut p = Paragraph { props: ParaProps { bidi: Some(true), ..Default::default() }, ..Default::default() };
++    let mut starts = [0; 3];
++    for (i, w) in words.into_iter().enumerate() {
++        starts[i] = p.text.len() + usize::from(w.starts_with(' '));
++        let end = p.text.len();
++        p.insert_text(end, w, &chr).unwrap();
++        if i < 2 {
++            let end = p.text.len();
++            p.insert_object(end, InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: i as u32 + 1, custom: String::new() }, &chr).unwrap();
++        }
++    }
++    let mut d = Document::from_text("");
++    d.body = vec![std::sync::Arc::new(Block::Para(p))];
++    let l = lay(&d);
++    starts.map(|off| cluster_x(&l, 0, off))
++}
++
++/// Word places what stands on the two sides of a note reference from left to right when the runs
++/// aren't marked right to left, and from right to left when they are (seen in Word for Windows).
++#[test]
++fn unmarked_runs_around_notes_are_placed_left_to_right() {
++    let [a, b, c] = words_around_notes(true);
++    assert!(a > b && b > c, "marked: {a} {b} {c}");
++    let [a, b, c] = words_around_notes(false);
++    assert!(a < b && b < c, "unmarked: {a} {b} {c}");
++}
+diff --git a/crates/layout/src/tests/retype.rs b/crates/layout/src/tests/retype.rs
+new file mode 100644
+index 0000000..083efb8
+--- /dev/null
++++ b/crates/layout/src/tests/retype.rs
+@@ -0,0 +1,76 @@
++//! Typing in one paragraph without laying the document out again ([`retype`]): the pages are the
++//! ones a new layout of the whole document gives, or the whole document has to be laid out.
++
++use crate::*;
++use wordcraft_doc::para::NoteKind;
++use wordcraft_doc::{PartKind, Pos};
++
++fn fresh(doc: &Document) -> DocLayout {
++    layout(doc, &mut LayoutCache::new(), &LayoutOptions::default())
++}
++
++/// Two columns of Hebrew paragraphs, every third with a footnote.
++fn columns() -> Document {
++    let text = (0..60).map(|i| format!("פסקה {i} ").repeat(12)).collect::<Vec<_>>().join("\n");
++    let mut d = Document::from_text(&text);
++    d.last_section.columns.count = 2;
++    for i in (0..60).step_by(3) {
++        let id = d.add_part(PartKind::Footnote, Document::from_text(&format!("הערה {i}")).body);
++        let note = InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() };
++        d.insert_object(&Pos::body(i, 10), note, &CharProps::default()).unwrap();
++    }
++    d
++}
++
++/// Insert `text` in paragraph `i`, and bring `l` up to date.
++fn typed(d: &mut Document, c: &mut LayoutCache, l: &mut DocLayout, i: usize, text: &str) -> Option<Vec<usize>> {
++    let path = Path::top(i);
++    let p = d.para_mut(StoryRef::Body, &path).unwrap();
++    let rev = p.rev;
++    p.insert_text(0, text, &CharProps::default()).unwrap();
++    retype(d, c, &LayoutOptions::default(), l, &path, rev)
++}
++
++fn assert_same(l: &DocLayout, d: &Document) {
++    let whole = fresh(d);
++    assert_eq!(format!("{:?}", l.pages), format!("{:?}", whole.pages));
++    assert_eq!(l.index, whole.index);
++}
++
++#[test]
++fn a_letter_that_leaves_the_lines_lays_out_its_paragraph_only() {
++    let mut d = columns();
++    let (mut c, o) = (LayoutCache::new(), LayoutOptions::default());
++    let mut l = layout(&d, &mut c, &o);
++    let mut alone = 0;
++    for i in [0, 7, 30, 30, 30, 45, 59] {
++        match typed(&mut d, &mut c, &mut l, i, "ש") {
++            Some(pages) => {
++                assert!(!pages.is_empty() && pages.iter().all(|p| *p < l.pages.len()));
++                alone += 1;
++            }
++            None => l = layout(&d, &mut c, &o),
++        }
++        assert_same(&l, &d);
++    }
++    assert!(alone >= 5, "only {alone} letters were laid out alone");
++}
++
++#[test]
++fn text_that_adds_a_line_leaves_the_layout_as_it_was() {
++    let mut d = columns();
++    let mut c = LayoutCache::new();
++    let mut l = layout(&d, &mut c, &LayoutOptions::default());
++    let before = format!("{:?}", l.pages);
++    assert_eq!(typed(&mut d, &mut c, &mut l, 30, &"מילה ".repeat(40)), None);
++    assert_eq!(format!("{:?}", l.pages), before);
++}
++
++#[test]
++fn a_shaded_paragraph_is_laid_out_with_the_others() {
++    let mut d = columns();
++    d.para_mut(StoryRef::Body, &Path::top(30)).unwrap().props.shading = Some(Rgb::BLACK);
++    let mut c = LayoutCache::new();
++    let mut l = layout(&d, &mut c, &LayoutOptions::default());
++    assert_eq!(typed(&mut d, &mut c, &mut l, 30, "ש"), None);
++}
+diff --git a/crates/layout/src/tests/times_twin_fallback.rs b/crates/layout/src/tests/times_twin_fallback.rs
+index 14b604f..a441463 100644
+--- a/crates/layout/src/tests/times_twin_fallback.rs
++++ b/crates/layout/src/tests/times_twin_fallback.rs
+@@ -89,6 +89,7 @@ fn fake_tinos(db: &wordcraft_fonts::FontDb) -> &'static str {
+ 
+ pub(super) fn test_env<'a>(doc: &'a Document, fields: &'a FieldCtx) -> ParaEnv<'a> {
+     ParaEnv {
++        issues: None,
+         doc,
+         width: 468.0,
+         label: None,
+diff --git a/crates/render/src/lib.rs b/crates/render/src/lib.rs
+index 4eb9ea2..5ae5a5a 100644
+--- a/crates/render/src/lib.rs
++++ b/crates/render/src/lib.rs
+@@ -517,7 +517,7 @@ pub fn render_text_line(face: &wordcraft_fonts::FontFace, text: &str, size: f32,
+     let baseline = (h as f64 + cap * k) / 2.0;
+     let mut x = margin;
+     let colour = face.has_color_glyphs();
+-    for g in wordcraft_fonts::shape(face, text, &[], |c| c) {
++    for g in wordcraft_fonts::shape_visual(face, text, &[], |c| c) {
+         let at = view * Affine::translate((x + g.x_offset as f64 * k, baseline - g.y_offset as f64 * k)) * Affine::scale(k);
+         if colour && let Some(d) = color_glyph::drawable(face, g.gid, size * scale as f64, false) {
+             color_glyph::draw(&mut ctx, &d, at, upem, color(Rgb(0, 0, 0), 1.0), 1.0);
+@@ -540,6 +540,13 @@ pub fn render_text_line(face: &wordcraft_fonts::FontFace, text: &str, size: f32,
+     Rendered { width: w16 as u32, height: h16 as u32, pixels }
+ }
+ 
++/// How wide [`render_text_line`] draws `text` in `face` at `size` points, in points.
++pub fn text_line_width(face: &wordcraft_fonts::FontFace, text: &str, size: f32) -> f32 {
++    let upem = if face.upem.is_finite() && face.upem > 0.0 { face.upem } else { 1000.0 };
++    let units: f64 = wordcraft_fonts::shape_visual(face, text, &[], |c| c).iter().map(|g| f64::from(g.x_advance)).sum();
++    (units * f64::from(size) / upem) as f32
++}
++
+ fn draw_watermark(ctx: &mut RenderContext, view: Affine, page: &Page, wm: &wordcraft_doc::Watermark, opts: &RenderOptions) {
+     let Some((face, _, glyphs)) = wordcraft_layout::watermark_run(wm, usize::MAX) else { return };
+     let upem = face.upem.max(1.0);
