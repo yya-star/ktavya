@@ -35,11 +35,7 @@ export class NotePanel {
         },
         l ? l.label : ''
       ),
-      el(
-        'span',
-        { class: 'hint', style: { margin: 0, marginInlineStart: 'auto' } },
-        leaveKeys(sys) + ' לחזרה לטקסט'
-      ),
+      el('span', { class: 'hint', style: { margin: 0, marginInlineStart: 'auto' } }, leaveKeys(sys) + ' לחזרה לטקסט'),
       el(
         'button',
         {
