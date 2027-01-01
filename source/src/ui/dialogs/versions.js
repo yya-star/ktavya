@@ -149,15 +149,11 @@ export async function versionsDialog() {
 }
 
 export async function libraryDialog() {
-  let list = []
-  try {
-    list = await store.allDrafts()
-  } catch (e) {
-    services.toast('אחסון מקומי אינו זמין')
-    return
-  }
-  list.sort((a, b) => (a.modified < b.modified ? 1 : -1))
-  dialog({
+  // החלון נפתח מיד, כי הקריאה של טיוטות רבות נמשכת כמה שניות
+  const reading = el('div', { class: 'ol-empty', role: 'status' }, 'קורא את הטיוטות…')
+  /** @type {(list: any[]) => void} */
+  let show
+  const win = dialog({
     title: 'טיוטות – חיבורים שמורים במחשב',
     size: 'mid file-library',
     body: (b, close) => {
@@ -182,6 +178,15 @@ export async function libraryDialog() {
         }
         status.textContent = 'הטיוטה לא נפתחה. נסו שוב או הורידו עותק של הטיוטה.'
       }
+      // ברשימה אין תוכן, והוא נקרא רק כשמבקשים אותו
+      const download = async d => {
+        try {
+          services.file.downloadDraft(await store.getDraft(d.docId))
+        } catch (e) {
+          console.warn('downloadDraft', e)
+          services.toast('הטיוטה לא נקראה ולכן לא ירדה.')
+        }
+      }
       b.append(
         el(
           'div',
@@ -189,62 +194,72 @@ export async function libraryDialog() {
           'הטיוטות נשמרות במחשב זה. לשמירה בקובץ לחצו Ctrl+S בחיבור הפתוח או הורידו עותק מהרשימה.'
         )
       )
-      const t = el('table', { class: 'tbl' })
-      for (const d of list) {
-        t.append(
+      if (guided) b.append(status)
+      b.append(reading)
+      const row = d =>
+        el(
+          'tr',
+          {},
+          el('td', { style: { fontWeight: 600 } }, d.title || '(ללא שם)'),
+          el('td', {}, new Date(d.modified).toLocaleString('he-IL')),
           el(
-            'tr',
-            {},
-            el('td', { style: { fontWeight: 600 } }, d.title || '(ללא שם)'),
-            el('td', {}, new Date(d.modified).toLocaleString('he-IL')),
+            'td',
+            { class: d.dirtyFile ? 'draft-unsaved' : '', style: { color: d.dirtyFile ? '#9a6200' : 'var(--muted)' } },
+            d.fileName ? (d.dirtyFile ? 'שינויים שלא נשמרו ל־' : 'שמור ב־') + d.fileName : 'לא נשמר לקובץ'
+          ),
+          el(
+            'td',
+            { style: { whiteSpace: 'nowrap' } },
             el(
-              'td',
-              { class: d.dirtyFile ? 'draft-unsaved' : '', style: { color: d.dirtyFile ? '#9a6200' : 'var(--muted)' } },
-              d.fileName ? (d.dirtyFile ? 'שינויים שלא נשמרו ל־' : 'שמור ב־') + d.fileName : 'לא נשמר לקובץ'
+              'button',
+              {
+                class: 'btn sm',
+                'aria-label': 'פתיחת הטיוטה ' + (d.title || '(ללא שם)'),
+                onclick: () => open(d)
+              },
+              'פתיחה'
             ),
+            el('button', { class: 'btn sm', onclick: () => download(d) }, 'הורדה'),
             el(
-              'td',
-              { style: { whiteSpace: 'nowrap' } },
-              el(
-                'button',
-                {
-                  class: 'btn sm',
-                  'aria-label': 'פתיחת הטיוטה ' + (d.title || '(ללא שם)'),
-                  onclick: () => open(d)
-                },
-                'פתיחה'
-              ),
-              el('button', { class: 'btn sm', onclick: () => services.file.downloadDraft(d) }, 'הורדה'),
-              el(
-                'button',
-                {
-                  class: 'btn sm danger',
-                  onclick: async e => {
-                    if (
-                      await confirmDlg(
-                        'מחיקת טיוטה',
-                        'למחוק מהמחשב את הטיוטה ״' +
-                          (d.title || 'ללא שם') +
-                          '״? קובץ שנשמר בנפרד לא יימחק. אם החיבור פתוח, טיוטה תישמר שוב בשינוי הבא.',
-                        'מחיקה',
-                        true
-                      )
-                    ) {
-                      await store.deleteDraft(d.docId)
-                      e.target.closest('tr').remove()
-                    }
+              'button',
+              {
+                class: 'btn sm danger',
+                onclick: async e => {
+                  if (
+                    await confirmDlg(
+                      'מחיקת טיוטה',
+                      'למחוק מהמחשב את הטיוטה ״' +
+                        (d.title || 'ללא שם') +
+                        '״? קובץ שנשמר בנפרד לא יימחק. אם החיבור פתוח, טיוטה תישמר שוב בשינוי הבא.',
+                      'מחיקה',
+                      true
+                    )
+                  ) {
+                    await store.deleteDraft(d.docId)
+                    e.target.closest('tr').remove()
                   }
-                },
-                'מחיקה'
-              )
+                }
+              },
+              'מחיקה'
             )
           )
         )
-      }
-      if (guided) b.append(status)
-      b.append(t)
-      if (!list.length) b.append(el('div', { class: 'ol-empty' }, 'אין טיוטות'))
+      show = list =>
+        reading.replaceWith(
+          list.length ? el('table', { class: 'tbl' }, ...list.map(row)) : el('div', { class: 'ol-empty' }, 'אין טיוטות')
+        )
     },
     buttons: [{ label: 'סגירה' }]
   })
+  try {
+    const list = await store.allDrafts({
+      summary: true,
+      progress: (done, all) => (reading.textContent = `קורא את הטיוטות… ${done} מתוך ${all}`)
+    })
+    show(list.sort((a, b) => (a.modified < b.modified ? 1 : -1)))
+  } catch (e) {
+    console.warn('libraryDialog', e)
+    win.close()
+    services.toast('אחסון מקומי אינו זמין')
+  }
 }

@@ -21,6 +21,7 @@ import { pitchesOf, samePitches } from './grid.js'
 import { pageFrame, outlinePage, fillPage, band, columnsBox } from './draw.js'
 import { aroundModel, gapOf } from './sidemodel.js'
 import { MarginStack } from './marginstack.js'
+import { lateNotes } from './late.js'
 import { catchwords } from './catchword.js'
 import { unsupported, notSupported, hasSides } from './support.js'
 import { SideNotes } from './side.js'
@@ -196,9 +197,12 @@ export async function layoutLines(doc, meta, root, opts) {
     return {
       pages,
       els: pages,
-      issues: sheets
-        .filter(s => s.data.clipped)
-        .map(s => ({ kind: 'clip', page: s.index, msg: 'קטע או ביאור גדולים מדי לעמוד' })),
+      issues: [
+        ...sheets
+          .filter(s => s.data.clipped)
+          .map(s => ({ kind: 'clip', page: s.index, msg: 'קטע או ביאור גדולים מדי לעמוד' })),
+        ...(range ? [] : lateNotes(flow.items, flow.lanes, places, offset))
+      ],
       ledger: places.ledger,
       style: stage.style,
       stage: stage.el,

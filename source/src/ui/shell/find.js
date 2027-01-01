@@ -479,14 +479,17 @@ export class FindBar {
     if (this.scope === 'all') {
       let drafts = []
       try {
-        drafts = await store.allDrafts()
+        drafts = await store.draftIds()
       } catch (e) {
         services.logError?.(e, 'find: טיוטות')
       }
       if (token !== this.multiToken) return
-      for (const d of drafts) {
-        if (docState.tabs.some(t => t.docId === d.docId)) continue
+      for (const id of drafts) {
+        if (docState.tabs.some(t => t.docId === id)) continue
         try {
+          const d = await store.getDraft(id)
+          if (token !== this.multiToken) return
+          if (!d) continue
           const p = parseFile(d.json)
           const found = this.trySearch(p.doc, q, o, p.meta)
           stopped ||= this.stopped

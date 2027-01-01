@@ -69,10 +69,12 @@ export const numKey = new PluginKey('numbering')
 export function computeNumbering(doc, meta) {
   const systems = new Map(meta.systems.map(s => [s.id, s]))
   const counters = {}
+  // סוג שנספר יחד עם אחר: הסגנונות של הערות השוליים במסמך Word (word/wordmode/notesystems.js)
+  const seriesOf = s => systems.get(s?.series) || s
   // המספר הבא במערכת; start – המספר הראשון, גם אחרי איפוס
   const count = s => (counters[s.id] = (counters[s.id] ?? startOf(s) - 1) + 1)
   const restart = when => {
-    for (const s of meta.systems) if (when(s.reset || '')) delete counters[s.id]
+    for (const s of meta.systems) if (when(seriesOf(s).reset || '')) delete counters[s.id]
   }
   const labels = new Map() // nid -> {mark, label, n, sys, parent}
   const heads = new Map() // bid -> prefix
@@ -109,7 +111,7 @@ export function computeNumbering(doc, meta) {
       if (child.type.name === 'section_break') restart(r => r === 'section')
       if (isShownOut(child)) return // נמחק במעקב, בתצוגה בלי סימונים
       if (child.type.name === 'note') {
-        const s = systems.get(child.attrs.sys) || { id: child.attrs.sys, markFmt: 'num', labelFmt: 'num' }
+        const s = seriesOf(systems.get(child.attrs.sys)) || { id: child.attrs.sys, markFmt: 'num', labelFmt: 'num' }
         // הערה עם סימן משלה לא נספרת, כמו ב־Word
         const { mark } = child.attrs,
           n = mark ? counters[s.id] || 0 : count(s)
