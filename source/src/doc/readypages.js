@@ -33,6 +33,10 @@ export const PRINTED_PAGES = {
     desc: 'שני פירושים סביב הגוף בלי ציונים, מדורים בשוליים, שומרי דף ומספור דף ועמוד',
     base: 'gemara',
     look: GEMARA_LOOK,
+    // השוליים שהתבנית קבעה בהתחלה: מוחלפים כשבוחרים אותה שוב
+    renew({ page: P }) {
+      if (P.inner === 37 && P.outer === 37) Object.assign(P, { inner: 20, outer: 20 })
+    },
     layout(L) {
       const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.4, lh: 1.255 },
         margin = {
@@ -49,7 +53,7 @@ export const PRINTED_PAGES = {
         L,
         {
           // הטקסט במרכז הדף: שול פנימי שונה (לכריכה) קובע מי שרוצה
-          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 37, outer: 37, mirror: true },
+          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 20, outer: 20, mirror: true },
           ...{ headerRule: false, pageNumFmt: 'daf', firstDaf: 2, hfSize: 14, hdrDiffOddEven: true }
         },
         {
@@ -68,6 +72,7 @@ export const PRINTED_PAGES = {
           x2: { ...side, catchword: true, lead: 'words', leadN: 1, leadFont: SQUARE, leadSize: 125 },
           x3: { ...margin, marginSide: 'inner' },
           x4: { ...margin, marginSide: 'inner' },
+          x5: { lastCenter: 'run' },
           x6: { ...margin, marginSide: 'outer', title: 'גיליון' }
         }
       )

@@ -70,6 +70,98 @@
   true,
   true
  ],
+ "margins": [
+  20,
+  20
+ ],
+ "single": {
+  "inner": {
+   "pages": 1,
+   "crown": [
+    4
+   ],
+   "wide": true,
+   "sides": 2,
+   "below": null,
+   "whole": [
+    true
+   ]
+  },
+  "outer": {
+   "pages": 1,
+   "crown": [
+    4
+   ],
+   "wide": true,
+   "sides": 2,
+   "below": null,
+   "whole": [
+    true
+   ]
+  },
+  "long inner": {
+   "pages": 2,
+   "crown": [
+    4
+   ],
+   "wide": true,
+   "sides": 2,
+   "below": 1,
+   "whole": [
+    true
+   ]
+  },
+  "long outer": {
+   "pages": 2,
+   "crown": [
+    4
+   ],
+   "wide": true,
+   "sides": 2,
+   "below": 1,
+   "whole": [
+    true
+   ]
+  },
+  "both long": {
+   "pages": 2,
+   "crown": [
+    4,
+    4
+   ],
+   "wide": false,
+   "sides": 2,
+   "below": 1,
+   "whole": [
+    true,
+    true
+   ]
+  },
+  "short": {
+   "pages": 1,
+   "crown": [
+    1
+   ],
+   "wide": true,
+   "sides": 0,
+   "below": null,
+   "whole": [
+    true
+   ]
+  },
+  "three pages": {
+   "pages": 3,
+   "crown": [
+    4
+   ],
+   "wide": true,
+   "sides": 2,
+   "below": null,
+   "whole": [
+    true
+   ]
+  }
+ },
  "word": [
   [
    "TITLE"
