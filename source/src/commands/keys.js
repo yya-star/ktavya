@@ -15,7 +15,7 @@ import { commands } from './registry.js'
 import { setStyle } from './format.js'
 import { inList } from './lists.js'
 import { wholeSelection } from './tablecells.js'
-import { carryEnter, carryInList, enterOverBlocks } from '../editor/paracarry.js'
+import { carriedAttrs, carryEnter, carryInList, enterOverBlocks } from '../editor/paracarry.js'
 import { flatBackspace, flatEnter } from '../editor/flatedit.js'
 import { enterInput } from '../editor/typing/input.js'
 import { insertKey } from '../editor/typing/overtype.js'
@@ -265,19 +265,19 @@ function wordEnter(state, dispatch) {
   const next = P[cur]?.next && P[P[cur].next] ? P[cur].next : cur
   const nst = P[next],
     level = nst?.outline != null ? Math.min(4, nst.outline + 1) : 0
+  const type = level ? schema.nodes.heading : schema.nodes.paragraph
+  // אותו סגנון: הפסקה החדשה ממשיכה גם את העיצוב הישיר, היישור, ההזחות והריווח, והאותיות את עיצוב האותיות. סגנון אחר מתחיל נקי
+  const same = next === cur && type === par.type
   const attrs = {
-    id: newId(),
+    ...(same ? { ...carriedAttrs(par), keepNext: par.attrs.keepNext, tc: null } : { id: newId(), dir: par.attrs.dir }),
     style: next === meta.settings.defaultStyle && !par.attrs.style ? null : next,
-    dir: par.attrs.dir,
     wnum: next === cur ? par.attrs.wnum : null
   }
-  const type = level ? schema.nodes.heading : schema.nodes.paragraph
-  if (dispatch)
-    dispatch(
-      state.tr
-        .split($from.pos, 1, [{ type, attrs: level ? { ...attrs, level, numbered: false } : attrs }])
-        .scrollIntoView()
-    )
+  if (dispatch) {
+    const tr = state.tr.split($from.pos, 1, [{ type, attrs: level ? { ...attrs, level, numbered: false } : attrs }])
+    if (same) tr.ensureMarks(state.storedMarks || $from.marks())
+    dispatch(tr.scrollIntoView())
+  }
   return true
 }
 

@@ -13,14 +13,61 @@ const digest = value => {
   return hashString(text) + ':' + text.length
 }
 
-export function paragraphSnapshot(node) {
+/** מאפיין של העורך ← התגית שלו ב־pPr. מה שכתוב בה מוחלף כולו */
+const TAGS = {
+  style: 'pStyle',
+  keepNext: 'keepNext',
+  keepTogether: 'keepLines',
+  breakBefore: 'pageBreakBefore',
+  widow: 'widowControl',
+  wnum: 'numPr',
+  noLineNum: 'suppressLineNumbers',
+  edges: 'pBdr',
+  border: 'pBdr',
+  borderColor: 'pBdr',
+  shade: 'shd',
+  tabs: 'tabs',
+  dir: 'bidi',
+  ctxSpace: 'contextualSpacing',
+  mirror: 'mirrorIndents',
+  align: 'jc',
+  outline: 'outlineLvl'
+}
+/** מאפיין ← המידות שלו בתוך ind או spacing. מידה מוחלטת באה גם במקום מידה בתווים או בשורות
+ * @type {Record<string, [string, string[], string[]]>} */
+const SIZES = {
+  indent: ['ind', ['start'], ['left', 'startChars', 'leftChars']],
+  indentEnd: ['ind', ['end'], ['right', 'endChars', 'rightChars']],
+  firstIndent: ['ind', ['firstLine', 'hanging'], ['firstLineChars', 'hangingChars']],
+  spaceBefore: ['spacing', ['before'], ['beforeLines', 'beforeAutospacing']],
+  spaceAfter: ['spacing', ['after'], ['afterLines', 'afterAutospacing']],
+  lineHeight: ['spacing', ['line', 'lineRule'], []],
+  lineExact: ['spacing', ['line', 'lineRule'], []],
+  lineMin: ['spacing', ['line', 'lineRule'], []]
+}
+/** המאפיינים שיש בהם ערך @param {any} node */
+function ownAttrs(node) {
+  /** @type {Record<string, any>} */
+  const out = {}
+  const { id, wl, tc, ...rest } = slimAttrs(node.type.name, node.attrs)
+  for (const key in rest) if (rest[key] != null) out[key] = rest[key]
+  return out
+}
+
+/** @param {any} node @param {boolean} [rtl] הפסקה מימין לשמאל ב־Word עצמו, ולא רק על המסך */
+export function paragraphSnapshot(node, rtl) {
   const { id, wl, ...other } = slimAttrs(node.type.name, node.attrs)
   const direct = fields.map(name => {
     const value = other[name] ?? null // מאפיין חדש חסר כשאינו בשימוש, וגם בפסקאות שנשמרו לפני שהיה קיים
     delete other[name]
     return value
   })
-  return { direct, other: digest([node.type.name, other]), content: digest(slimJSON(node.content.toJSON())) }
+  return {
+    direct,
+    other: digest([node.type.name, other]),
+    content: digest(slimJSON(node.content.toJSON())),
+    ...(rtl == null ? {} : { rtl, type: node.type.name, attrs: ownAttrs(node) })
+  }
 }
 const child = (element, name) => Array.from(element.children).find(e => e.namespaceURI === ns && e.localName === name)
 
@@ -38,13 +85,32 @@ function setProperty(props, name, replacement) {
   props.insertBefore(replacement, next || null)
 }
 
+/** המאפיינים שהשתנו מאז הקריאה, או null כשיש ביניהם מה שאין לו תגית משלו @param {any} node @param {any} original */
+function changedAttrs(node, original) {
+  const now = ownAttrs(node)
+  if (!original.attrs) {
+    // מסמך שנשמר בגרסה קודמת: ידוע רק אם היה שינוי במאפיינים האחרים
+    const current = paragraphSnapshot(node)
+    if (original.other !== current.other) return null
+    return new Set(fields.filter((key, i) => (original.direct[i] ?? null) !== current.direct[i]))
+  }
+  const was = original.attrs,
+    changed = new Set(
+      [...Object.keys(was), ...Object.keys(now)].filter(k => JSON.stringify(was[k]) !== JSON.stringify(now[k]))
+    )
+  // סגנון של כותרת הופך את הפסקה לכותרת בעורך, וב־Word זה הסגנון בלבד
+  if (changed.has('style')) for (const key of ['level', 'numbered']) changed.delete(key)
+  else if (node.type.name !== original.type) return null
+  if (now.breakBefore && now.breakBefore !== 'page') return null
+  if (changed.has('dir') && now.align) changed.add('align')
+  return [...changed].every(key => key in TAGS || key in SIZES) ? changed : null
+}
+
 export function patchParagraph(node, record, root, generated, renderRuns) {
   if (!record?.[3] || !root) return null
   const original = record[3],
-    current = paragraphSnapshot(node)
-  if (original.other !== current.other) return null
-  const changed = new Set(fields.filter((key, i) => (original.direct[i] ?? null) !== current.direct[i]))
-  if (!changed.size) return null
+    changed = changedAttrs(node, original)
+  if (!changed?.size) return null
   const xml = new DOMParser().parseFromString(
     root + record[1] + '<w:p>' + generated + '</w:p></w:document>',
     'application/xml'
@@ -58,33 +124,22 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
     p.prepend(props)
   }
   const desired = child(source, 'pPr')
-  for (const [attr, tag] of [
-    ['wnum', 'numPr'],
-    ['shade', 'shd'],
-    ['edges', 'pBdr'],
-    ['noLineNum', 'suppressLineNumbers']
-  ]) {
-    if (changed.has(attr)) setProperty(props, tag, child(desired, tag))
-  }
-  // Replace only the edited dimension, leaving first-line and line spacing
-  // options untouched. An absolute measurement supersedes character units.
-  /** @type {Array<[string,string,string,string[]]>} */
-  const dimensions = [
-    ['indent', 'ind', 'start', ['left', 'startChars', 'leftChars']],
-    ['indentEnd', 'ind', 'end', ['right', 'endChars', 'rightChars']],
-    ['spaceBefore', 'spacing', 'before', ['beforeLines', 'beforeAutospacing']],
-    ['spaceAfter', 'spacing', 'after', ['afterLines', 'afterAutospacing']]
-  ]
-  for (const [attr, tag, key, aliases] of dimensions) {
-    if (!changed.has(attr)) continue
-    const part = child(props, tag) || xml.createElementNS(ns, 'w:' + tag)
-    for (const field of [key, ...aliases]) part.removeAttributeNS(ns, field)
-    const value = child(desired, tag)?.getAttributeNS(ns, key)
-    if (value != null) part.setAttributeNS(ns, 'w:' + key, value)
+  for (const tag of new Set([...changed].map(key => TAGS[key]).filter(Boolean)))
+    setProperty(props, tag, child(desired, tag))
+  // Replace only the edited dimension, leaving the others as they were.
+  for (const attr of changed) {
+    if (!SIZES[attr]) continue
+    const [tag, keys, aliases] = SIZES[attr],
+      part = child(props, tag) || xml.createElementNS(ns, 'w:' + tag)
+    for (const field of [...keys, ...aliases]) part.removeAttributeNS(ns, field)
+    for (const key of keys) {
+      const value = child(desired, tag)?.getAttributeNS(ns, key)
+      if (value) part.setAttributeNS(ns, 'w:' + key, value)
+    }
     if (!part.parentNode && part.attributes.length) setProperty(props, tag, part)
     if (!part.attributes.length && !part.hasChildNodes()) part.remove()
   }
   const serializer = new XMLSerializer()
-  if (original.content === current.content) return serializer.serializeToString(p)
+  if (original.content === digest(slimJSON(node.content.toJSON()))) return serializer.serializeToString(p)
   return '<w:p>' + serializer.serializeToString(props) + renderRuns(node) + '</w:p>'
 }
