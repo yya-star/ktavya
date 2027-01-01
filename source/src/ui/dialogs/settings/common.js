@@ -1,3 +1,4 @@
+import { saveRows } from './saverows.js'
 import { fileAsScreen } from '../../shell/backstage.js'
 import { pageSizePicker, marginButtons } from './pageControls.js'
 // הגדרות › נפוץ: גוף החיבור, עמוד ושוליים, פתיחה ושמירה
@@ -239,25 +240,7 @@ export function tCommon(c, redraw, ctx) {
       ...basics,
       el('h4', { class: 'frm-sec' }, 'פתיחה ושמירה'),
       ...row('בפתיחת התוכנה', startChoice(), 'me'),
-      ...row(
-        'שמירה אוטומטית לקובץ',
-        sel(
-          [
-            ['0', 'כבויה (רק טיוטה במחשב)'],
-            ['1', 'כל דקה'],
-            ['2', 'כל 2 דקות'],
-            ['5', 'כל 5 דקות'],
-            ['10', 'כל 10 דקות'],
-            ['15', 'כל 15 דקות']
-          ],
-          String(p.autosaveMin ?? 5),
-          v => {
-            p.autosaveMin = +v
-            userPrefs.savePrefs()
-          }
-        ),
-        'me'
-      ),
+      ...saveRows(),
       ...row(
         'פתיחת מסמכי Word',
         sel(
