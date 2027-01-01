@@ -424,7 +424,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const rels = []
   const media = []
   const placeObject = objectPlacer({ doc, pkg: P, files, documentElement, text, freeRel, freeDrawing, rels, noteParts })
-  const formats = tableFormats(P.tables)
+  const formats = tableFormats(P.tables),
+    looks = text('word/styles.xml') ? new Set() : null // סגנונות הטבלה שצריכים הגדרה בקובץ
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
     const original = P.orig?.[n.attrs.id]
@@ -450,7 +451,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
-    if (t === 'table') return writeTable(n, block, formats(n))
+    if (t === 'table') return writeTable(n, block, formats(n), false, looks)
     if (t === 'image') return image(n)
     if (t === 'page_break') return signedBlock(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
     if (t === 'column_break') return signedBlock(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
@@ -489,7 +490,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   }
   const body = renumberNotes(closeFields(blocks.join('')), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
-  finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   // לפני סימן המים, שנכתב בתוך הכותרות
