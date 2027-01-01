@@ -1,6 +1,6 @@
 // תבניות העימוד האישיות בממשק: שמירת העימוד של החיבור כתבנית, בחירה, ייצוא, ייבוא ומחיקה
 import { el } from '../../util.js'
-import { Transform } from 'prosemirror-transform'
+import { EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
@@ -45,7 +45,7 @@ export function useLayoutRecord(meta, key) {
 export function recordLook(doc, key) {
   const style = coverOfRecord(myLayoutById(key.slice(MINE.length))),
     page = style && findCover(doc, docState.view.state.selection.$from)
-  return page ? new Transform(doc).setNodeMarkup(page.pos, null, coverAttrs(page, style)).doc : doc
+  return page ? EditorState.create({ doc }).tr.setNodeMarkup(page.pos, null, coverAttrs(page, style)).doc : doc
 }
 
 const cover = () => {

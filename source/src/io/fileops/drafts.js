@@ -195,6 +195,7 @@ async function writeDraft(tab, record, revision) {
       tab.lastAutoVersion = Date.now()
       tab.backupError = false
       services.clearAlert?.('backup:' + tab.docId)
+      events.emit('auto-version', tab)
     } catch (error) {
       reportFailure(tab, 'backup', error)
     }

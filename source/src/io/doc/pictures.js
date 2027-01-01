@@ -1,6 +1,5 @@
 // @ts-check
 // התמונות והצורות של הקובץ הישן (Office Art): תמונה בתוך השורה שמורה בזרם הנתונים, ותמונה צפה – במאגר של המסמך
-import { unzlibSync } from 'fflate'
 import { Bytes } from './bytes.js'
 import { TABLES } from './file.js'
 
@@ -18,23 +17,18 @@ function* records(b, from = 0, to = b.length, group = 0) {
   }
 }
 
-/** @typedef {{ ext: string, data: Uint8Array }} Picture */
+/** packed – הנתונים מכווצים (zlib); head – מה שכותבים לפניהם אחרי הפריסה. הפריסה ב־unpack.js, כי היא לא מיידית
+ * @typedef {{ ext: string, data: Uint8Array, packed?: boolean, head?: Uint8Array }} Picture */
 
 /** @param {Bytes} b @param {{ type: number, inst: number, at: number, size: number }} r @returns {Picture | null} */
 function blip(b, { type, inst, at, size }) {
   let skip = inst & 1 ? 32 : 16
   if ([0xf01a, 0xf01b, 0xf01c].includes(type)) {
     const head = b.slice(at + skip, 34),
-      packed = b.slice(at + skip + 34, Math.min(head.u32(28), size - skip - 34)).data
-    let data = packed
-    if (head.u8(32) === 0)
-      try {
-        data = unzlibSync(packed)
-      } catch {
-        return null
-      }
-    if (type === 0xf01a) return { ext: 'emf', data }
-    return type === 0xf01b ? { ext: 'wmf', data: placeable(data, head) } : null
+      data = b.slice(at + skip + 34, Math.min(head.u32(28), size - skip - 34)).data,
+      packed = head.u8(32) === 0
+    if (type === 0xf01a) return { ext: 'emf', data, packed }
+    return type === 0xf01b ? { ext: 'wmf', data, packed, head: placeable(head) } : null
   }
   skip += 1
   const data = b.slice(at + skip, size - skip).data
@@ -45,8 +39,8 @@ function blip(b, { type, inst, at, size }) {
 }
 
 // ב־WMF שבתוך קובץ חסר הראש שאומר מה גודל התמונה
-function placeable(data, head) {
-  const out = new Uint8Array(22 + data.length),
+function placeable(head) {
+  const out = new Uint8Array(22),
     v = new DataView(out.buffer),
     twips = emu => Math.max(1, Math.min(32000, Math.round(emu / 635)))
   v.setUint32(0, 0x9ac6cdd7, true)
@@ -56,7 +50,6 @@ function placeable(data, head) {
   let sum = 0
   for (let i = 0; i < 20; i += 2) sum ^= v.getUint16(i, true)
   v.setUint16(20, sum, true)
-  out.set(data, 22)
   return out
 }
 
