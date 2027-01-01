@@ -83,7 +83,8 @@ function fragmentOnSheet(source, copy, top) {
     }
   }
   copy.replaceChildren(piecesOf(range, source))
-  if (continuation) copy.style.textIndent = '0'
+  // ההזחה התלויה לפי הטקסט נקבעת בכלל שגובר על העיצוב של הפסקה (layout/typography.js)
+  if (continuation) copy.style.setProperty('text-indent', '0', 'important')
   // השורה האחרונה בגיליון של פסקה שממשיכה אינה השורה האחרונה של הפסקה – מיושרת לשני הצדדים כמו בדף הכתיבה
   if (cut && getComputedStyle(source).textAlign === 'justify') copy.style.textAlignLast = 'justify'
   if (continuation && source.matches('ol,ul,blockquote')) continueItem(source, copy, after)

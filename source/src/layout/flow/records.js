@@ -1,6 +1,7 @@
 // הפיכת המסמך לקבוצות של רשומות זרימה: גוף כל פסקה וביאוריה לפי נתיב (ימין, שמאל, תחתון, שוליים, סוף)
 import { bookColsFor } from '../../doc/sections.js'
-import { leadRange } from '../../editor/plugins.js'
+import { leadRange, styleOf } from '../../editor/plugins.js'
+import { hangOf } from '../../doc/hangindent.js'
 import { dressItem, listLabels } from '../../doc/listlabels.js'
 import { elem, boundaries, isNested } from './stream.js'
 import { Bidi } from '../../editor/bidi.js'
@@ -130,6 +131,7 @@ export class FlowRecords {
   renderBlock(n, absolute, max, from, to, part) {
     if (n.type.name === 'table') n = frozenTable(n)
     const a = { ...n.attrs }
+    const hang = a.indent2 ?? styleOf(this.meta, n)?.indent2
     if (from) {
       a.indent2 = false
       a.lead = 0
@@ -164,6 +166,8 @@ export class FlowRecords {
       el.classList.add('smart-indent')
       el.querySelectorAll(':scope > .i2a,:scope > .i2b').forEach(x => x.remove())
     }
+    // המשך של פסקה עם הזחה תלויה לפי הטקסט: כל השורות שבו מוזחות (typography.js)
+    if (from && hangOf(hang) && !n.attrs.dropcap) el.classList.add('hang-rest')
     if (to < max) {
       if (!nested) el.style.textAlignLast = 'justify'
       el.style.marginBottom = 0

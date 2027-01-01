@@ -7,7 +7,7 @@ import { fillArea } from './notes.js'
 import { fillPair, tilted } from './pair.js'
 import { stretchPage, stretchRoom } from './fill.js'
 import { makeSides, colsTo, endsOf, under } from './sidecols.js'
-import { secondIndent } from './shape.js'
+import { secondAt, secondIndent } from './shape.js'
 import { notSupported } from './support.js'
 
 const FIT = 0.05,
@@ -130,7 +130,7 @@ export class Around extends Flow {
       [before, after] = near.some(Boolean) && it.style ? it.style.room : [0, 0],
       over = Math.max(0, -before - (st.l ? 0 : it.style?.indent || 0)),
       own = letter ? it.cap.w : over,
-      start = own + (st.k === 1 ? st.second || 0 : 0) + (beside && fig.atStart ? fig.w : 0),
+      start = own + (secondAt(it.shape, st.k) ? st.second || 0 : 0) + (beside && fig.atStart ? fig.w : 0),
       end = (beside && !fig.atStart ? fig.w : 0) + Math.max(0, -after)
     let line = this.line(it, st.l, near, start, end)
     const closes = line.next === it.seg.length,

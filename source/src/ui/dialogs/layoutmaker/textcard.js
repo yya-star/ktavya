@@ -87,7 +87,7 @@ export function bodyCard(ctx) {
       setBody(P, 'firstIndent', ch.firstIndent || null)
       // בהזחה תלויה שאר השורות נכנסות פנימה, והראשונה נשארת בתחילת הטור
       if (ch.hang && !st.indent) setBody(P, 'indent', ch.hang)
-      setBody(P, 'indent2', !!ch.indent2)
+      setBody(P, 'indent2', ch.indent2 || false)
       ctx.changed()
     },
     false

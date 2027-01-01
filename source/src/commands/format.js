@@ -15,6 +15,7 @@ import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { events } from '../ctx/events.js'
 import { BOOK_SPACING, applyBookSpacing } from '../doc/model.js'
+import { hangOf } from '../doc/hangindent.js'
 import { centerLast, HEADING_LH } from '../doc/docstyles.js'
 import { lhToWord, lineUnit, wordToLh } from '../doc/spacing.js'
 import { V, def, markActive, run } from './registry.js'
@@ -312,7 +313,7 @@ def(
   'פסקה',
   () => {
     const b = curBlock()
-    const on = !(b && effective(b, 'indent2'))
+    const on = !(b && effective(b, 'indent2') === true)
     return setParaAttrs(on ? { indent2: true, firstIndent: 0 } : { indent2: false })
   },
   {
@@ -320,7 +321,7 @@ def(
     icon: INDENT2_ICON,
     active: () => {
       const b = curBlock()
-      return !!(b && effective(b, 'indent2'))
+      return !!(b && effective(b, 'indent2') === true)
     }
   }
 )
@@ -555,6 +556,8 @@ def(
   'פסקה',
   () => {
     const b = curBlock()
+    // הזחה תלויה לפי הטקסט (doc/hangindent.js) נבחרת בחלון הפסקה, ומכאן היא רק מתבטלת
+    if (b && hangOf(effective(b, 'indent2'))) return setParaAttrs({ indent2: false })
     const on = b && b.attrs.firstIndent < 0
     return setParaAttrs(
       on
@@ -571,7 +574,7 @@ def(
     ]),
     active: () => {
       const b = curBlock()
-      return !!b && b.attrs.firstIndent < 0
+      return !!b && (b.attrs.firstIndent < 0 || !!hangOf(effective(b, 'indent2')))
     }
   }
 )

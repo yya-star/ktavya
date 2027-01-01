@@ -3,6 +3,7 @@
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { commands, runCommand, setParaAttrs, effective, curBlock } from '../../../commands.js'
+import { hangOf } from '../../../doc/hangindent.js'
 import { cmdIcon } from '../../icons.js'
 import { splitButton } from './splitbutton.js'
 
@@ -27,7 +28,8 @@ const INDENTS = [
   { value: 'hang', label: 'הזחה תלויה' }
 ]
 const indentOf = b => {
-  if (effective(b, 'indent2')) return 'indent2'
+  const second = effective(b, 'indent2')
+  if (second) return hangOf(second) ? 'hang' : 'indent2'
   const first = effective(b, 'firstIndent') || 0
   return first > 0 ? 'first' : first < 0 ? 'hang' : ''
 }

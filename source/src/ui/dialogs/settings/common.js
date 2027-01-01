@@ -156,7 +156,7 @@ export function tCommon(c, redraw, ctx) {
       specialIndentCtl(
         { firstIndent: B.firstIndent, indent2: B.indent2 },
         ch => {
-          B.indent2 = !!ch.indent2
+          B.indent2 = ch.indent2 || false
           if (ch.firstIndent) B.firstIndent = ch.firstIndent
           else delete B.firstIndent
           if (ch.hang && !B.indent) B.indent = ch.hang

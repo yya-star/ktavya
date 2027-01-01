@@ -1,6 +1,7 @@
 // @ts-check
 // סגנונות שמגיעים מקובץ אחר או מההעדפות: נשארים רק ערכים פשוטים שמותר להם להיכנס ל־CSS ול־XML
 import { parseTabs, formatTabs } from './paraframe.js'
+import { hangOf } from './hangindent.js'
 import { formatEdges, parseEdges } from './paraborders.js'
 
 const FREE = new Set(['name', 'numBefore', 'numAfter', 'leadEnd']) // טקסט שהמשתמש כותב, ולא נכנס ל־CSS
@@ -16,6 +17,7 @@ function value(key, v) {
   if (COLORS.has(key)) return COLOR.test(v) ? v : null
   if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= 1000 ? v : null
   if (typeof v === 'boolean') return v
+  if (key === 'indent2' && hangOf(v)) return v // התווים נשמרים בתכונה של הפסקה, ולא ב־CSS
   if (typeof v === 'string') return v.length <= 120 && (FREE.has(key) || !UNSAFE.test(v)) ? v : null
   if (key === 'leadFmt' && v && typeof v === 'object') return cleanStyleRecord(v)
   return null

@@ -46,7 +46,7 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
     spaceAfter: st.spaceAfter ?? (para ? 0 : null),
     ctxSpace: !!(st.ctxSpace || st.ctx),
     firstIndent: st.firstIndent ?? null,
-    indent2: !!st.indent2,
+    indent2: st.indent2 || false,
     lastCenter: !!st.lastCenter,
     lead: st.leadEnd ? 'until' : String(st.lead || ''),
     leadEnd: st.leadEnd || '.',
@@ -187,7 +187,7 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
       ch => {
         d.firstIndent = ch.firstIndent ?? null
         if (ch.hang && !d.indent) d.indent = ch.hang
-        d.indent2 = !!ch.indent2
+        d.indent2 = ch.indent2 || false
         paint()
       },
       false
