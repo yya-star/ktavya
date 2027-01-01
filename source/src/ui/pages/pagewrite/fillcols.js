@@ -197,11 +197,14 @@ export class PWFill {
         acc = new NotesAcc(heights)
       if (carry) {
         const max = Math.floor((room * 0.6 - heights.pad - heights.rowPad) / (heights.lh || 1))
-        acc.addPart(carry.n, carry.from, acc.lines(carry.n) - carry.from > max ? Math.max(2, max) : null)
+        acc.resume(carry, Math.max(2, max), room * 0.6)
       }
       const res = acc.fit(here, est + 0.5)
-      acc.add(here, res)
-      return { ...made, acc, est: acc.h, whole: !!res && !res.split, ok: !!res, gap: est - acc.h }
+      acc.add(here, res || acc.defer(here, est + 0.5))
+      // יחידה שלא נכנסת גם בעמוד ריק נלקחת כולה, ואז הטקסט גבוה ממה שנשאר לו
+      const fits = bodyOf(made) <= room - est + 0.5,
+        whole = fits && !!res && !res.split
+      return { ...made, acc, est: acc.h, whole, ok: fits && !!res, held: fits && here.length > 0, gap: est - acc.h }
     }
     const least = good => {
       let lo = 0,
@@ -219,7 +222,9 @@ export class PWFill {
       return best
     }
     let made = least('whole')
-    if (!made || made.gap > 3 * heights.lh) made = least('ok') || made || at(0)
+    if (!made || made.gap > 3 * heights.lh) made = least('ok') || made
+    // כמה הערות ארוכות באותה שורה: בלי לדחות חלק מהן השורה הייתה עוברת לעמוד הבא
+    if (!made || made.gap > 3 * heights.lh) made = this.fillHeld(at, room, made)
     const carryOut = made.acc.carryOut()
     made.cols.forEach((p, k) => (p.notes = k ? [] : made.acc.list))
     const last = made.cols.at(-1)
@@ -227,6 +232,21 @@ export class PWFill {
     if (!carryOut) return made
     if (made.brk) return { ...made, next: { ...made.next, carry: carryOut } }
     return { ...made, ...this.afterRun(ctx, run, last.endY, carryOut) }
+  }
+  /** המקום הגדול ביותר להערות שעוד משאיר בעמוד שורה עם ציון. מה שלא נכנס מתחיל בעמוד הבא @param {any} made מה שנמצא בלי לדחות */
+  fillHeld(at, room, made) {
+    let lo = 0,
+      hi = room,
+      best = null
+    for (let t = 0; t < TRIES && hi - lo > 1; t++) {
+      const est = (lo + hi) / 2,
+        next = at(est)
+      if (next.held) {
+        best = next
+        lo = est
+      } else hi = est
+    }
+    return made && !(best?.gap < made.gap) ? made : best || at(0)
   }
   /** הטקסט של המקטע נגמר וההערה האחרונה שלו ממשיכה בעמוד הבא */
   afterRun(ctx, run, endY, carry) {
