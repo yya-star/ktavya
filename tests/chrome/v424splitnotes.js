@@ -144,5 +144,13 @@ await ask()
 by('font')
 out.ktavFont = rows()
 await press('ביטול')
+// הערה שסומנה כמחוקה במעקב השינויים לא נספרת
+const [gone] = notes(),
+  dead = schema.marks.del.create({ by: 'א', at: 1 })
+v.dispatch(v.state.tr.setMeta('trackSettled', true).addMark(gone.pos, gone.pos + gone.n.nodeSize, dead))
+await ask()
+by('style')
+out.withoutDeleted = rows()
+await press('ביטול')
 out.opening = notes().map(x => byOpening(['עץ', 'עץ גבוה'])({ node: x.n }))
 return out

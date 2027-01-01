@@ -4,6 +4,7 @@ import { docState } from '../../ctx/doc.js'
 import { editDocument } from '../../commands/metaedit.js'
 import { usableSystems } from '../../doc/notetypes.js'
 import { allNotes, closeNote } from '../../editor/notes.js'
+import { inlineChange } from '../../editor/track/marks.js'
 import { el } from '../../util.js'
 import { newSystem } from '../../word/foreignnotes.js'
 import {
@@ -28,14 +29,14 @@ const WAYS = [
   ['style', 'הסגנון או הסוג של עכשיו']
 ]
 
-/** ההערות שאפשר לפצל: לא הערות סיום, כותרות צד והערות פנימיות */
+/** ההערות שאפשר לפצל: לא הערות סיום, כותרות צד, הערות פנימיות והערות שסומנו כמחוקות במעקב השינויים */
 function notesHere() {
   const types = new Set(
     usableSystems(docState.meta)
       .filter(s => !['end', 'side', 'review'].includes(s.role))
       .map(s => s.id)
   )
-  return allNotes(docState.view.state.doc).filter(n => types.has(n.sys))
+  return allNotes(docState.view.state.doc).filter(n => types.has(n.sys) && !inlineChange(n.node, 'del'))
 }
 
 /** כל ההעברות, וסוגי ההערות החדשים, בצעד ביטול אחד @param {Move[]} moves @returns {number} כמה הערות עברו */
