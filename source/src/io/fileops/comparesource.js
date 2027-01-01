@@ -13,7 +13,7 @@ import { readRtf } from '../rtf/read.js'
 import { parseFile, store } from '../storage.js'
 import { selectedVersion } from '../versionHistory.js'
 import { unlockFile } from './filepassword.js'
-import { decodeText, extOf, foreignAdvice, kindOf, plainDoc } from './foreign.js'
+import { decodeText, extOf, foreignAdvice, fromOldWord, kindOf, plainDoc } from './foreign.js'
 import { metaFromDocx } from './open.js'
 
 /** @typedef {{ title: string, doc: any, meta: any, orphans: any[] }} Document */
@@ -44,6 +44,10 @@ export async function readDocument(file) {
     name = file.name.replace(/\.\w+$/, '')
   if (foreignAdvice(kind, file.name)) return null
   if (kind === 'docx') return fromDocx(name, await file.arrayBuffer())
+  if (kind === 'doc') {
+    const made = await fromOldWord(file)
+    return made && fromDocx(name, await made.file.arrayBuffer())
+  }
   if (kind === 'ktav') {
     const opened = await unlockFile(await file.text(), file.name)
     return opened && fromText(opened.text)

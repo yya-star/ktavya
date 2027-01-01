@@ -38,7 +38,7 @@ import { readDocx } from '../docx.js'
 import { mergeDecor } from '../docx/decor.js'
 import { setZones } from '../../doc/headers.js'
 import { unlockFile } from './filepassword.js'
-import { OPENABLE, decodeText, extOf, foreignAdvice, fromTemplate, kindOf, plainDoc } from './foreign.js'
+import { OPENABLE, decodeText, extOf, foreignAdvice, fromOldWord, fromTemplate, kindOf, plainDoc } from './foreign.js'
 import { readRtf } from '../rtf/read.js'
 import { keepDecor } from '../../doc/pagedecor.js'
 import { takeProps } from '../../doc/docprops.js'
@@ -73,7 +73,7 @@ function replaceable(match) {
   )
 }
 
-export async function openWord(file, handle = null, buffer = null) {
+export async function openWord(file, handle = null, buffer = null, quiet = false) {
   buffer = buffer || (await file.arrayBuffer())
   const bytes = new Uint8Array(buffer.slice(0))
   const result = await readDocx(buffer, { word: true })
@@ -108,7 +108,7 @@ export async function openWord(file, handle = null, buffer = null) {
     switchTab(tab)
     await saveDraft(tab)
   } else addTab(tab)
-  if (!away) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
+  if (!away && !quiet) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
   return tab
 }
 
@@ -166,7 +166,7 @@ export async function open() {
               'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
               'application/vnd.openxmlformats-officedocument.wordprocessingml.template': ['.dotx'],
               'application/rtf': ['.rtf'],
-              'application/msword': ['.doc'],
+              'application/msword': ['.doc', '.dot'],
               'application/vnd.oasis.opendocument.text': ['.odt']
             }
           }
@@ -200,7 +200,14 @@ export async function openFile(file, handle = null) {
   if (foreignAdvice(kind, file.name)) return
   if (kind === 'rtf') return openRtf(file)
   if (kind === 'plain') return importPlain(decodeText(await file.arrayBuffer()), file.name, extOf(file.name))
-  if (kind !== 'docx') return openText(await file.text(), file.name, handle)
+  /** @type {{ file: File, lost: string[] } | null} */
+  let old = null
+  if (kind === 'doc') {
+    old = await fromOldWord(file)
+    if (!old) return
+    file = old.file
+    handle = null
+  } else if (kind !== 'docx') return openText(await file.text(), file.name, handle)
   if (extOf(file.name) === 'dotx') {
     file = await fromTemplate(file)
     handle = null
@@ -209,10 +216,25 @@ export async function openFile(file, handle = null) {
     if (file.size > 32 * 1024 * 1024) throw new Error('גודל הקובץ עולה על 32 מגה־בייט.')
     const buffer = await file.arrayBuffer()
     const result = await readDocx(buffer)
+    if (old) result.warnings = [...old.lost, ...result.warnings]
     // מסמך Word רגיל נפתח במצב תאימות; מסמך שיוצא מרושם (עם הגדרות רושם שמורות) – כמו קודם
     if (result.ktMeta || userPrefs.prefs.docxOpen === 'convert')
       previewDocx(file.name, result, () => openWord(file, handle, buffer))
-    else await openWord(file, handle, buffer)
+    else {
+      const tab = await openWord(file, handle, buffer, !!old)
+      if (old && tab) {
+        tab.meta.word.warnings = [...old.lost, ...tab.meta.word.warnings]
+        events.emit('tabs')
+        toast(
+          [
+            'קובץ ה־‎.doc נפתח כעותק בפורמט החדש של Word. הקובץ הישן לא ישתנה; בשמירה בוחרים איפה לשמור.',
+            ...old.lost
+          ].join(' '),
+          [],
+          12000
+        )
+      }
+    }
     // גופנים חסרים – בדיקה אחרי שהמסמך נפתח (בתצוגה המקדימה: אחרי האישור)
     afterImportFonts()
   } catch (error) {
