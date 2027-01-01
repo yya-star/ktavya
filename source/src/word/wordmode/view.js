@@ -4,7 +4,8 @@ import { Plugin, EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { cssFont } from '../../doc/schema.js'
-import { lineCss } from '../../doc/spacing.js'
+import { isOpen, lineCss } from '../../doc/spacing.js'
+import { fontLine } from '../../doc/fontline.js'
 import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
@@ -268,12 +269,16 @@ export function wordCSS(meta, scope) {
   for (const [id, st] of Object.entries(P)) {
     if (!st.word) continue
     const sel = `${scope} :is(p,h1,h2,h3,h4).st-${id}`
+    // ריווח שהסגנון לא קובע בעצמו – בתוך טבלה הוא לפי סגנון הטבלה (gaps, doc/tableattrs.js)
+    const gap = (name, value) => (isOpen(st, name) ? `var(--gap-${name}, ${value || 0}pt)` : `${value || 0}pt`)
     const r = [
       `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${st.size}pt`,
-      st.lineExact ? `line-height:${st.lineExact}pt` : lineCss(st.size, st.lh, meta),
+      st.lineExact
+        ? `line-height:${st.lineExact}pt`
+        : lineCss(st.size, st.lh, meta, fontLine(st.font), isOpen(st, 'line')),
       `text-align:${st.align || 'justify'}`,
-      `margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`,
+      `margin:${gap('before', st.spaceBefore)} 0 ${gap('after', st.spaceAfter)} 0`,
       `font-weight:${st.bold ? 700 : 400}`,
       `font-style:${st.italic ? 'italic' : 'normal'}`
     ]

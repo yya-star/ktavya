@@ -64,6 +64,8 @@ view().state.doc.descendants((n, pos) => {
   if (at >= 0) tr.delete(tr.mapping.map(pos + at), tr.mapping.map(pos + at + MARK.length))
   else if (n.type.name === 'word_object') tr.delete(tr.mapping.map(pos), tr.mapping.map(pos + n.nodeSize))
 })
+// הפסקה האחרונה נמשכת לעמוד שלישי
+tr.insertText(' מלה'.repeat(450), TextSelection.atEnd(tr.doc).from)
 view().dispatch(tr)
 await w(600)
 out.clean = { usual: await through(() => services.ui.print()), template: await through(options('mb')) }

@@ -502,12 +502,18 @@ export class PWMeasure {
         break
       }
       // כותרת, ופסקה עם "שמור עם הפסקה הבאה", לא נשארות אחרונות בעמוד. רצף של פסקאות כאלה עובר יחד
+      const all = { i, endY, snap: notesAcc.snap() }
       for (let held = !!leaves[i - 1]?.heading; li === 0 && hist.length > 1 && hist.at(-1).i === i - 1; held = false) {
         if (!held && !leaves[i - 1].keepNext) break
         const last = hist.pop()
         i = last.i
         notesAcc.restore(last.snap)
         endY = last.endY
+      }
+      // רצף שתופס את כל העמוד לא יכול לעבור יחד, ו־Word מתעלם בו מההוראה. אחרת היתה נשארת בעמוד פסקה אחת
+      if (docState.meta.word && i < all.i && hist.length === 1 && leaves[i - 1].keepNext) {
+        notesAcc.restore(all.snap)
+        ;({ i, endY } = all)
       }
       // שורות שתא ממוזג מחבר ביניהן עוברות יחד, אלא אם הן פותחות את העמוד
       let group = i

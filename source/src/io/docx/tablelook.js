@@ -71,6 +71,23 @@ function chain(styles, id) {
   return list
 }
 
+/** ריווח הפסקאות שקובע סגנון הטבלה. בסגנון הנפוץ של Word אין בטבלה רווח אחרי פסקה, גם כשיש במסמך
+ * @param {Element[]} list @returns {Record<string, number> | null} */
+function readGaps(list) {
+  /** @type {Record<string, number>} */
+  const gaps = {}
+  for (const style of list) {
+    const node = child(child(style, 'pPr'), 'spacing')
+    for (const name of ['before', 'after']) {
+      const value = Number(attr(node, name) ?? NaN)
+      if (value >= 0) gaps[name] = value / 20
+    }
+    const line = Number(attr(node, 'line'))
+    if (line > 0 && (attr(node, 'lineRule') || 'auto') === 'auto') gaps.line = Math.round((line / 240) * 1000) / 1000
+  }
+  return Object.keys(gaps).length ? gaps : null
+}
+
 /** @param {Element} table @param {Element[][]} grid התאים בכל שורה @param {number} columns
  * @param {{ styles: Map<string, Element>, plain: boolean }} options plain – רק הקווים של הטבלה כולה והתאים עצמם,
  * בלי אזורים מעוצבים (במסמך תאימות הטקסט נשאר כמו במקור, ורקע בלי צבע האותיות שלו עלול להסתיר אותו)
@@ -132,7 +149,8 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
       dir: ltr ? 'ltr' : null,
       look: look || null,
       indent: ltr ? null : cleanIndent(Number(attr(child(props, 'tblInd'), 'w')) / TWIPS_PER_MM),
-      pad: tablePad(pad)
+      pad: tablePad(pad),
+      gaps: plain ? readGaps(list) : null
     },
     declared: direct ? SHAPE_KINDS.find(kind => sameShape(whole, kind)) || null : null,
     native,

@@ -167,6 +167,7 @@ const SUITE = [
   S('v429wordcomments', null, {}, { node: true, timeout: 120 }),
   S('v429notecomments', null, {}, { node: true, timeout: 120 }),
   S('v434enterword', null, {}, { node: true, timeout: 120 }),
+  S('v439wordlines', null, {}, { node: true, timeout: 120 }),
   S('v436booktab', null, {}, { node: true, timeout: 120 }),
   S('v430wordtrack', null, {}, { node: true, timeout: 120 }),
   S('v430trackpages', null, {}, { node: true, timeout: 180 }),
