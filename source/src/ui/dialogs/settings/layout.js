@@ -26,6 +26,7 @@ import {
 import { sideHeadsDialog } from '../../notes/sideheads.js'
 import { layoutKey, setBottomColumns } from '../../../doc/model.js'
 import { mbLayoutLook, mbLookOn, mbPrint, mbStyles } from '../../../doc/mblook.js'
+import { isBasicLayout } from '../../../doc/basiclayout.js'
 import { docState } from '../../../ctx/doc.js'
 import { events } from '../../../ctx/events.js'
 import { chk, num, row, sel } from '../controls.js'
@@ -72,6 +73,14 @@ export function enginePicker(changed, redraw) {
 
 // הנושא והתבניות של כל שורה רשומים בקטלוג (layoutitems.js), שגם יוצר התבניות קורא ממנו
 const at = (id, ...nodes) => ({ id, topic: LAYOUT_ITEMS[id].topic, only: LAYOUT_ITEMS[id].only || null, nodes })
+
+function lastLineRow(title, at, key, label, changed) {
+  const set = v => {
+    at[key] = v
+    changed()
+  }
+  return row(title, chk(!!at[key], set, label), 'doc')
+}
 
 function dafInput(P, changed) {
   const i = num(
@@ -305,18 +314,12 @@ export function layoutRows({ meta, changed, draft = false }, redraw) {
     ),
     at(
       'lastCenter',
-      ...row(
-        'שורה אחרונה של פסקה',
-        chk(
-          !!L.body.lastCenter,
-          v => {
-            L.body.lastCenter = v
-            changed()
-          },
-          'במרכז, בכל פסקאות הפנים'
-        ),
-        'doc'
-      )
+      ...(!draft && isBasicLayout(meta)
+        ? lastLineRow('שורה אחרונה של פסקה', meta.settings, 'basicLast', 'במרכז, בטקסט, בכותרות ובהערות', changed)
+        : [
+            ...lastLineRow('שורה אחרונה של פסקה', L.body, 'lastCenter', 'במרכז, בכל פסקאות הפנים', changed),
+            ...lastLineRow('שורה אחרונה של כותרת', L.body, 'lastHeads', 'במרכז, גם בכותרת של שורה אחת', changed)
+          ])
     ),
     ...(userPrefs.prefs.layoutEngine === 'lines' && userPrefs.prefs.noteGaps !== 'off'
       ? [

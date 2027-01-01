@@ -6,6 +6,7 @@ import { el, clone } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { PAGE_SIZES, ensureSystemsAssigned, readyLayout, templateList } from '../../doc/model.js'
+import { centerLastLines } from '../../doc/lastlines.js'
 import { COMMON_SIZES } from '../../doc/papersizes.js'
 import { mbLayoutLook } from '../../doc/mblook.js'
 import { MINE, layoutFromRecord } from '../../doc/mylayout.js'
@@ -53,6 +54,7 @@ export function layoutWizard(editId = null) {
     else if (key.startsWith(MINE)) draft = layoutFromRecord(myLayoutById(key.slice(MINE.length)), systems)
     else {
       draft = mbLayoutLook(readyLayout(key, systems))
+      if (key !== 'mb') centerLastLines(draft)
       draft.page = { ...draft.page, ...pick(meta.layout.page, ['size', 'w', 'h']) }
     }
     const m = { systems, layout: draft }

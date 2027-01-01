@@ -499,6 +499,7 @@ const SUITE = [
   S('v394onpagespace', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v409templates'),
+  S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v404leafletturn')
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------

@@ -14,8 +14,9 @@ export const HEADING_LH = 1.35
 
 /** התבנית ממרכזת את השורה האחרונה בכל פסקאות הפנים (layout.body.lastCenter). בפריסת הדפסה – רק בעימוד ('.pv'),
  *  כי דפי הכתיבה לא לפי התבנית */
-export const centerLast = (meta, scope = '.ky-doc') =>
-  !!meta.layout?.body?.lastCenter && (scope === '.pv' || !meta.settings?.printLayout)
+export const centerLast = (meta, scope = '.ky-doc') => !!meta.layout?.body?.lastCenter && byLayout(meta, scope)
+/** העיצוב של עמודי העימוד, או של דפי כתיבה שהולכים לפי התבנית */
+const byLayout = (meta, scope) => scope === '.pv' || !meta.settings?.printLayout
 
 /** עיצוב האותיות והמסגרת שבסגנון פסקה או כותרת. בסגנון שבא מ־Word – wordCSS @param {any} st */
 export function styleLookCSS(st) {
@@ -73,6 +74,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
       lineCss(h.size, h.lh || HEADING_LH, meta),
       `text-align:${h.align || 'center'}`
     ]
+    if (meta.layout?.body?.lastHeads && byLayout(meta, scope)) r.push('text-align-last:center')
     if (h.spaceBefore != null) r.push(`margin-top:${h.spaceBefore}pt`)
     if (h.spaceAfter != null) r.push(`margin-bottom:${h.spaceAfter}pt`)
     if (h.indent) r.push(`margin-inline-start:${h.indent}em`)

@@ -6,6 +6,7 @@ import { PAGE_SIZES } from './papersizes.js'
 import { TAB_GAP } from './tabplan.js'
 import { enterLook, leaveLook } from './looks.js'
 import { PRINTED_PAGES } from './readypages.js'
+import { centerLastLines } from './lastlines.js'
 import { mbLayoutLook, mbStyles, startMbLook } from './mblook.js'
 
 export { PAGE_SIZES }
@@ -653,6 +654,8 @@ export function switchTemplate(meta, tpl) {
   const kept = meta.layouts[tpl],
     printed = PRINTED_PAGES[tpl]
   meta.layout = kept ? clone(kept) : readyLayout(tpl, meta.systems)
+  // משנה ברורה קובעת את שלה (doc/mblook.js)
+  if (!kept && tpl !== 'mb') centerLastLines(meta.layout)
   // הדף, הריווח והגודל הם חלק מהתבנית, ולא של החיבור
   if (printed) {
     if (kept) printed.renew?.(meta.layout)
