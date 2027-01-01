@@ -6,7 +6,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { officeRibbon } from '../shell/ribbon/places.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { templateList } from '../../doc/model.js'
+import { shownTemplates } from './templatelist.js'
 import { MINE } from '../../doc/mylayout.js'
 import { lookOf } from '../../doc/looks.js'
 import { exportMyLayout, myLayouts } from '../../io/layoutstore.js'
@@ -119,7 +119,7 @@ export function layoutMaker(editId = null) {
 
   function startTopic() {
     const cards = [['doc', 'העימוד של החיבור הזה', 'כמו שהוא עכשיו']]
-    for (const [k, t] of templateList()) cards.push([k, t.name, t.desc])
+    for (const [k, t] of shownTemplates()) cards.push([k, t.name, t.desc])
     for (const r of myLayouts()) cards.push([MINE + r.id, r.name, 'מהתבניות שלי'])
     const go = async key => {
       const ask = 'השינויים שעשיתם יוחלפו בעימוד שבחרתם. אפשר לחזור אליהם בכפתור "ביטול שינוי".'
