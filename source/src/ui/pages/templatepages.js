@@ -80,6 +80,10 @@ export class TemplatePages {
     this.measure = el('div')
     this.wrap = el('div')
     this.host = el('div', { class: 'wl-measure', 'aria-hidden': 'true' }, this.measure, this.wrap)
+    /** @type {any} ההגדרות של העותק */
+    this.meta = null
+    /** הגרסה של החיבור שהעמודים נבנו ממנה @type {any} */
+    this.revision = null
     /** @type {any} */
     this.state = { running: false, result: null, laidDoc: null, partial: false }
     /** מה שבמסמך ה־Word ולא יוצא במלואו בתבנית @type {string[]} */
