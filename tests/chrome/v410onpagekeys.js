@@ -105,7 +105,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   await p.mouse.click(at.x, at.y)
   await wait(300)
   const start = await now()
-  o.click = start.line === at.line
+  // כשהלחיצה לא הגיעה לשורה, הדיווח אומר מה עמד שם ומה היה מצב העמודים
+  o.click =
+    start.line === at.line ||
+    (await p.evaluate(
+      async q => {
+        const { services } = await import('ky/src/ctx/services.js'),
+          { docState } = await import('ky/src/ctx/doc.js')
+        const t = document.elementFromPoint(q.x, q.y),
+          lines = [...document.querySelectorAll('.pages-wrap .ln')].map(l => Math.round(l.getBoundingClientRect().top))
+        return {
+          ...q,
+          under: t && t.tagName + '.' + t.className + ' ' + t.textContent.slice(0, 60),
+          focus: document.activeElement?.className,
+          window: document.hasFocus(),
+          shown: services.pv?.onPage?.shown === docState.view.state.doc,
+          scroll: document.querySelector('.pages-wrap').parentElement.scrollTop,
+          lines: lines.slice(0, 6).join()
+        }
+      },
+      { ...at, start }
+    ))
   const down = [await press('ArrowDown'), await press('ArrowDown')],
     up = [await press('ArrowUp'), await press('ArrowUp')]
   o.arrows = {

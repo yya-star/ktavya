@@ -2,6 +2,7 @@
 // פסקה של Word שתמונה או מעבר עמוד שבתוכה חילקו אותה בפתיחה לכמה בלוקים (io/docx/wordpara.js). כשלא נגעו באף אחד מהם
 // היא נשמרת כמו שהייתה בקובץ, עם כל מה שרושם לא מציג: צורות, SmartArt והמקום המדויק של התמונה
 import { nodeSig } from '../wordimport.js'
+import { elementText } from '../../io/docx/xmltext.js'
 
 // מעבר עמוד שבתוך תיבת טקסט אינו מחלק את הפסקה
 const INNER = /<(w:drawing|w:pict|w:object|mc:AlternateContent)\b[\s\S]*?<\/\1>/g,
@@ -64,6 +65,7 @@ export function partedTargets({ xml, nodes }, head, around) {
 /** סימניות לא עומדות בתוך run, ולכן הוא נסגר לפניהן ונפתח אחריהן @param {string} xml @param {number} at @param {string} marks */
 function splitRun(xml, at, marks) {
   const start = Math.max(xml.lastIndexOf('<w:r>', at), xml.lastIndexOf('<w:r ', at)),
-    run = /^<w:r\b[^>]*>(?:<w:rPr>[\s\S]*?<\/w:rPr>)?/.exec(xml.slice(start, at))
-  return '</w:r>' + marks + (run ? run[0] : '<w:r>')
+    open = /^<w:r\b[^>]*>/.exec(xml.slice(start, at))?.[0] || '<w:r>',
+    rest = xml.slice(start + open.length, at)
+  return '</w:r>' + marks + open + (/^<w:rPr[\s/>]/.test(rest) ? elementText(rest, 'w:rPr') : '')
 }
