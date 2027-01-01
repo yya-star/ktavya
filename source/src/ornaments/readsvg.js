@@ -2,10 +2,10 @@
 // קובץ SVG של המשתמש → ציור של עיטור (format.js): צורות בלבד, במקום מוחלט ובשני גוונים. מה שאינו צורה – סקריפט, קישור,
 // תמונה, טקסט – לא נקרא, והקובץ נדחה עם הסיבה. מהקובץ עוברים רק מספרים, ולכן שום דבר אחר ממנו לא מגיע לחיבור
 import { hexColor } from '../doc/colors.js'
-import { movePath, pathBounds, readPath, writePath } from './path.js'
+import { movePath, pathBounds, readPath, writePath } from '../shared/ornaments/path.js'
 
-/** @typedef {import('./path.js').Seg} Seg */
-/** @typedef {import('./path.js').Matrix} Matrix */
+/** @typedef {import('../shared/ornaments/path.js').Seg} Seg */
+/** @typedef {import('../shared/ornaments/path.js').Matrix} Matrix */
 /** @typedef {{ segs: Seg[], color: string, w: number, round: boolean }} Ink w – עובי קו, או 0 לשטח מלא */
 
 const MAX_FILE = 1_000_000
@@ -30,7 +30,7 @@ const NAMES = {
 const refuse = what => Error(what)
 const has = what => refuse('יש בו ' + what)
 
-/** @param {string} text @returns {{ box: [number, number], paths: import('./format.js').Stroke[] }} זורק Error עם הסיבה */
+/** @param {string} text @returns {{ box: [number, number], paths: import('../shared/ornaments/format.js').Stroke[] }} זורק Error עם הסיבה */
 export function readSvg(text) {
   if (text.length > MAX_FILE) throw refuse('הוא גדול מדי')
   if (/<!(?:ENTITY|ELEMENT|ATTLIST)/i.test(text)) throw has('הגדרות שאינן ציור')
@@ -337,7 +337,7 @@ function withoutPaper(inks) {
   return a[0] <= b[0] + slack && a[1] <= b[1] + slack && a[2] >= b[2] - slack && a[3] >= b[3] - slack ? rest : inks
 }
 
-/** @param {Ink[]} inks @returns {{ box: [number, number], paths: import('./format.js').Stroke[] }} */
+/** @param {Ink[]} inks @returns {{ box: [number, number], paths: import('../shared/ornaments/format.js').Stroke[] }} */
 function drawingOf(inks) {
   const [x0, y0, x1, y1] = boundsOf(inks),
     long = Math.max(x1 - x0, y1 - y0)

@@ -1,11 +1,11 @@
 // ספריית העיטורים: כל הרשומות תקינות, ומכל רשומה יוצאים ציור SVG וציור Word תקינים שלא חורגים מהמקום שלהם
-const { ORNAMENTS, ornament, ornamentsOf, borderFrames } = await import('ky/src/ornaments/registry.js')
-const { KINDS, ornamentProblems } = await import('ky/src/ornaments/format.js')
-const { openingOf, ornamentShapes, pieceSize } = await import('ky/src/ornaments/compose.js')
-const { pathBounds, readPath, writePath } = await import('ky/src/ornaments/path.js')
-const { inks, shapesMarkup, svgOf } = await import('ky/src/ornaments/svg.js')
+const { ORNAMENTS, ornament, ornamentsOf, borderFrames } = await import('ky/src/shared/ornaments/registry.js')
+const { KINDS, ornamentProblems } = await import('ky/src/shared/ornaments/format.js')
+const { openingOf, ornamentShapes, pieceSize } = await import('ky/src/shared/ornaments/compose.js')
+const { pathBounds, readPath, writePath } = await import('ky/src/shared/ornaments/path.js')
+const { inks, shapesMarkup, svgOf } = await import('ky/src/shared/ornaments/svg.js')
 const { artBehind, artInline } = await import('ky/src/io/export/docxart.js')
-const { cleanArt, titlePlan } = await import('ky/src/ornaments/titleart.js')
+const { cleanArt, titlePlan } = await import('ky/src/shared/ornaments/titleart.js')
 const { BORDER_ORNAMENTS } = await import('ky/src/doc/pagedecor.js')
 const o = {}
 const parses = xml => !new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror')

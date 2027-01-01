@@ -7,6 +7,8 @@ const ATOM = '\ufffc'
 const ADDED = '.hnum, .sl, .page-num-tag'
 // צומת אחד במסמך שמצויר כאלמנט: ציון של ביאור, הפניה, תמונה בשורה
 const OBJECT = '.nmark, .nhid, .xref, .capno, .fl-mark, .cite, .ixe, .inl-note, .pw-nested-text, .word-object, .inpic'
+/** הטקסט של ביאור בעמוד, ולא הציון שלו */
+export const NOTE = '.flow-note[data-nid], .sn[data-nid]'
 // רווח, מקף אופציונלי וניקוד יכולים להיות במסמך ולא בעמוד
 const MAY_MISS = /[\s\u00ad\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/
 const LTR = /[A-Za-z0-9\u00c0-\u024f]/
@@ -102,10 +104,15 @@ export class PageText {
     this.parts = new WeakMap()
   }
 
-  /** האלמנטים שבהם מצוירת הפסקה (כשהיא נחלקת בין עמודים – יותר מאחד) @param {string} id @returns {HTMLElement[]} */
+  /** האלמנטים שבהם מצוירת הפסקה או הביאור (כשהיא נחלקת בין עמודים – יותר מאחד) @param {string} id @returns {HTMLElement[]} */
   hosts(id) {
-    const key = CSS.escape(id)
-    return /** @type {HTMLElement[]} */ ([...this.wrap.querySelectorAll(`.page [data-bid="${key}"]`)])
+    const key = CSS.escape(id),
+      find = (/** @type {string} */ name) =>
+        /** @type {HTMLElement[]} */ ([...this.wrap.querySelectorAll(`[${name}="${key}"]`)]).filter(e =>
+          e.closest('.page')
+        ),
+      blocks = find('data-bid')
+    return blocks.length ? blocks : find('data-nid').filter(e => e.matches(NOTE))
   }
 
   /** @param {HTMLElement} host @param {import('prosemirror-model').Node} node @returns {Part[]} */
@@ -217,7 +224,7 @@ export class PageText {
         ltr = ltrAt(next.n, next.k)
       start = { x: ltr ? next.box.left : next.box.right, top, bottom, line }
       // מספר או מילה לועזית בתחילת השורה: הסמן בקצה של השורה לפי כיוון הפסקה
-      if (line && ltr === (getComputedStyle(line).direction === 'rtl')) {
+      if (line && !line.matches('.run') && ltr === (getComputedStyle(line).direction === 'rtl')) {
         const first = this.ends(id, node, line, top, bottom)[0],
           all = textBox(line)
         if (index <= first) start.x = ltr ? all.right : all.left
@@ -239,7 +246,7 @@ export class PageText {
             .chars.slice(last.index + 1, index)
             .some(c => /\s/.test(c))
       // בסוף השורה הסמן בקצה שלה לפי כיוון הפסקה, גם אחרי מספר או מילה לועזית
-      if (!sameLine && ltr === rtl) {
+      if (!sameLine && ltr === rtl && !line?.matches('.run')) {
         const all = textBox(line || last.host)
         x = rtl ? all.left : all.right
       }
@@ -261,7 +268,17 @@ export class PageText {
       style = getComputedStyle(line || host),
       rtl = style.direction === 'rtl',
       middle = style.textAlign === 'center',
-      edge = middle ? (frame.left + frame.right) / 2 : rtl ? frame.right : frame.left,
+      // ביאור ריק: אחרי התווית שלו
+      label = host.querySelector('.sl')?.getBoundingClientRect(),
+      edge = label
+        ? rtl
+          ? label.left
+          : label.right
+        : middle
+          ? (frame.left + frame.right) / 2
+          : rtl
+            ? frame.right
+            : frame.left,
       x = edge + index * (frame.height || 16) * 0.18 * (rtl ? -1 : 1)
     return { x: Math.max(frame.left, Math.min(frame.right, x)), top: frame.top, bottom: frame.bottom, line }
   }

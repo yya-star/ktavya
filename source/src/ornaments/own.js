@@ -2,11 +2,11 @@
 // עיטורים של המשתמש (readsvg.js). הם נשמרים ברשימה שלו (io/useritems.js), והציור נכתב גם בקובץ של כל חיבור שמשתמש בו,
 // ולכן החיבור נראה אותו דבר בכל מחשב. המזהה נגזר מהציור: אותו מזהה הוא תמיד אותו ציור
 import { hashString } from '../util.js'
-import { ornamentProblems } from './format.js'
-import { addOwn, ornament } from './registry.js'
+import { ornamentProblems } from '../shared/ornaments/format.js'
+import { addOwn, ornament } from '../shared/ornaments/registry.js'
 
-/** @typedef {import('./format.js').Piece} Piece */
-/** @typedef {{ box: [number, number], paths: import('./format.js').Stroke[] }} Drawing */
+/** @typedef {import('../shared/ornaments/format.js').Piece} Piece */
+/** @typedef {{ box: [number, number], paths: import('../shared/ornaments/format.js').Stroke[] }} Drawing */
 
 const isOwn = id => /^own-[0-9a-f]+-[0-9a-f]+$/.test(id || '')
 /** @param {Drawing} drawing */
@@ -35,7 +35,7 @@ export function useOwn(name, data) {
   return rec
 }
 /** העיטורים של המשתמש שבחיבור, לכתיבה בקובץ שלו @param {import('prosemirror-model').Node} doc
- * @returns {{ name: string, box: [number, number], paths: import('./format.js').Stroke[] }[] | null} */
+ * @returns {{ name: string, box: [number, number], paths: import('../shared/ornaments/format.js').Stroke[] }[] | null} */
 export function ownIn(doc) {
   const ids = new Set()
   doc.descendants(n => {

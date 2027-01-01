@@ -1,5 +1,5 @@
 {
- "n": 722,
+ "n": 723,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -551,6 +551,7 @@
   "style_set_torani": "-",
   "style_source": "doc",
   "style_summary": "doc",
+  "style_to_notes": "-",
   "style_to_side": "dlg:סגנון ← כותרות צד",
   "style_update": "doc",
   "styles_organizer": "dlg:העתקת סגנונות מחיבור אחר",

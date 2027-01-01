@@ -10,7 +10,9 @@
 /** @typedef {{ format: string, v: number, sections: string[], pages: Record<string, string[]>, links: SavedLink[] }} Order */
 
 const FORMAT = 'roshem-notebook'
-const byName = new Intl.Collator('he', { numeric: true }).compare
+const { compare } = new Intl.Collator('he', { numeric: true })
+// בלי הסיומת, אחרת "דף 2.docx" בא לפני "דף.docx"
+const byName = (a, b) => compare(a.replace(/\.(docx|ktav)$/i, ''), b.replace(/\.(docx|ktav)$/i, ''))
 const slashes = s => s.replace(/\\/g, '/')
 export const samePath = (a, b) => slashes(String(a)).toLowerCase() === slashes(String(b)).toLowerCase()
 export const titleOf = name => name.replace(/^.*[\\/]/, '').replace(/\.(docx|ktav)$/i, '')
@@ -118,4 +120,27 @@ export function addLink(order, root, section, path) {
 /** @param {Order} order @param {string} root @param {string} section @param {string} path */
 export function dropLink(order, root, section, path) {
   order.links = order.links.filter(l => l.section !== section || !samePath(realPath(root, l.path), path))
+}
+
+/** קובץ או תיקייה עברו ממקום למקום: כל קישור אליהם מצביע למקום החדש
+ * @param {Order} order @param {string} root @param {string} from @param {string} to @returns {boolean} האם השתנה משהו */
+export function followMove(order, root, from, to) {
+  let changed = false
+  for (const l of order.links) {
+    const path = realPath(root, l.path),
+      rest = samePath(path, from) ? '' : inside(from, path)
+    if (rest == null) continue
+    const sep = to.includes('\\') ? '\\' : '/'
+    l.path = savedPath(root, rest ? to + sep + rest.replace(/\//g, sep) : to)
+    changed = true
+  }
+  return changed
+}
+
+/** @param {Order} order @param {string} from @param {string} to */
+export function renameSection(order, from, to) {
+  const next = id => (id === from ? to : id.startsWith(from + '/') ? to + id.slice(from.length) : id)
+  order.sections = order.sections.map(next)
+  order.pages = Object.fromEntries(Object.entries(order.pages).map(([k, v]) => [next(k), v]))
+  for (const l of order.links) l.section = next(l.section)
 }

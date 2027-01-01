@@ -20,7 +20,7 @@ import { INLINE_PICTURE } from './inlinepicture.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
-import { cleanArt } from '../ornaments/titleart.js'
+import { cleanArt } from '../shared/ornaments/titleart.js'
 import { cellAttributes, parseTableLook, tableLookDOM, TABLE_ATTRS } from './tableattrs.js'
 
 /** מאפיין שנשמר כ־JSON @param {HTMLElement} d @param {string} name */
