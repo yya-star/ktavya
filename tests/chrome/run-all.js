@@ -41,6 +41,9 @@ const SUITE = [
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
+  // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
+  S('layout-rules', null, {}, { node: true }),
+  S('v421rules', null, {}, { defaults: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
