@@ -48,6 +48,7 @@ const SUITE = [
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
+  S('exeversion', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
