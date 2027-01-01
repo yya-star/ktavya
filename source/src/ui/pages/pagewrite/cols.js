@@ -73,7 +73,13 @@ const ownCss = o =>
 const infoCache = new WeakMap()
 export function currentCols(doc) {
   const pw = services.pageWrite
-  if (!pw?.active || !docState.meta || (!docState.meta.word && !colsActive(docState.meta)) || userPrefs.prefs?.view === 'notes') return null
+  if (
+    !pw?.active ||
+    !docState.meta ||
+    (!docState.meta.word && !colsActive(docState.meta)) ||
+    userPrefs.prefs?.view === 'notes'
+  )
+    return null
   const m = docState.meta,
     B = m.layout.body
   if (m.word) return wordColumns(doc, docState.tab?.wordPkg) // כמו בקובץ, בלי איזון

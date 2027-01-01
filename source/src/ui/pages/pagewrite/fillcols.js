@@ -57,8 +57,7 @@ export class PWFill {
       const part = this.fillBand(ctx, st, run, page, cap)
       const { cols, brk, next } = part
       // מקטע שלא נכנסה ממנו אף שורה: העמוד נגמר לפניו
-      const empty =
-        page.bodyH > 0 && brk && brk.pos <= (leaves[st.i]?.blockPos ?? 0) && !cols.some(p => p.notes.length)
+      const empty = page.bodyH > 0 && brk && brk.pos <= (leaves[st.i]?.blockPos ?? 0) && !cols.some(p => p.notes.length)
       if (!empty) {
         this.addBand(page, run, part, g.contentH)
         page.endY = cols.at(-1).endY

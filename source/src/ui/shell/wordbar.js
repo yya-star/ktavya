@@ -51,7 +51,13 @@ export class WordBar {
         'המרה לחיבור רושם'
       )),
       el('button', { class: 'btn wb-never', onclick: () => this.never() }, 'אל תציג שוב'),
-      el('button', { class: 'wb-close', title: 'הסרת הפס', 'aria-label': 'הסרת הפס', html: icon('<path d="M6 6l12 12M18 6L6 18"/>'), onclick: () => this.close() })
+      el('button', {
+        class: 'wb-close',
+        title: 'הסרת הפס',
+        'aria-label': 'הסרת הפס',
+        html: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+        onclick: () => this.close()
+      })
     )
     this.style = el(
       'style',
@@ -74,7 +80,8 @@ export class WordBar {
     this.toWord.hidden = word
     this.syncLayout()
     if (bar === 'ktav')
-      this.msg.textContent = 'חיבור רושם (‎.ktav) – הפורמט הזה לא נתמך ב־Word. אפשר להמיר את החיבור לקובץ Word (‎.docx).'
+      this.msg.textContent =
+        'חיבור רושם (‎.ktav) – הפורמט הזה לא נתמך ב־Word. אפשר להמיר את החיבור לקובץ Word (‎.docx).'
     if (word)
       this.msg.textContent =
         'מסמך Word – מצב תאימות. המסמך מוצג בצורתו ובתבניתו, וחלק מהיכולות של רושם אינן זמינות בפורמט הזה. השמירה (Ctrl+S) היא לקובץ ‎.docx' +

@@ -458,7 +458,12 @@ export class PWRender {
     // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
     const upToDate = aligned && this.alignedDoc === view.state.doc
     const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(this.balEl, docState.view?.dom, colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, kept }, ratio)
+    balanceCols(
+      this.balEl,
+      docState.view?.dom,
+      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, kept },
+      ratio
+    )
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
     alignHeights(this, pages, g, true)

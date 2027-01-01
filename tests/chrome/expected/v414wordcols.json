@@ -95,6 +95,52 @@
   "rewritten": 4,
   "sections": true
  },
+ "hard": {
+  "open": {
+   "pages": 8,
+   "overflow": 0,
+   "covered": 0,
+   "cut": 0
+  },
+  "blank": 1,
+  "edits": [
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   }
+  ]
+ },
  "bars": {
   "word": [
    "מסמך Word – מצב תאימות. המסמך מוצג בצורת",

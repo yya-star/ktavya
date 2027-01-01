@@ -168,7 +168,10 @@ export class ColFlow {
   }
 
   copy(node) {
-    if (node.nodeType === 1 && (node.classList.contains('pw-w') || node.matches('.pw-cspc, .pw-cb, .pw-c0, .pw-cspan'))) {
+    if (
+      node.nodeType === 1 &&
+      (node.classList.contains('pw-w') || node.matches('.pw-cspc, .pw-cb, .pw-c0, .pw-cspan'))
+    ) {
       // מקום ריק, כדי שמספרי הצמתים בפסקה יישארו כמו בדפי הכתיבה
       const hole = el('span', { class: 'pw-w', hidden: true })
       hole.style.setProperty('display', 'none', 'important')
