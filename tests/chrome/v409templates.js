@@ -17,7 +17,7 @@ const fresh = (print = false) => {
 const cards = () => {
   newDocDialog()
   const dialog = [...document.querySelectorAll('.dlg')].at(-1),
-    names = [...dialog.querySelectorAll('.newdoc-grid > .newdoc-card strong')].map(e => e.textContent)
+    names = [...dialog.querySelectorAll('.newdoc-grid > .newdoc-card > strong')].map(e => e.textContent)
   dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   return names
 }

@@ -282,6 +282,7 @@ const SUITE = [
   S('v379c'),
   S('v379d'),
   S('v379e'),
+  S('v412pagesketch'),
   S('v379f'),
   S('v379g'),
   S('v379h'),

@@ -129,7 +129,7 @@
     background: var(--v-hover, var(--acc-soft));
     border-color: var(--v-accent, var(--ink));
   }
-  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) strong {
+  body.visual-file-dialogs .dlg :is(.newdoc-card, .example-card) > strong {
     color: var(--v-ink, var(--ink));
     font: 600 15px/1.4 var(--ui-font);
   }
