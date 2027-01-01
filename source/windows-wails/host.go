@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -99,13 +100,17 @@ func (h *host) closePending() bool {
 	defer h.muClose.Unlock()
 	return h.approved || h.ticket != ""
 }
+
+// The kinds that the editor reads or explains: OPENABLE in src/io/fileops/foreign.js (compared in tests/chrome/openkinds.js).
+var openKinds = []string{".ktav", ".alon", ".json", ".docx", ".dotx", ".doc", ".dot", ".rtf", ".txt", ".md", ".html", ".htm", ".odt"}
+
+// The kinds that the editor saves through the dialog: Save, and "שמירה בסוג אחר" (src/io/fileops/export.js).
+var saveKinds = []string{".ktav", ".alon", ".docx", ".pdf", ".rtf", ".txt", ".html", ".md"}
+
 func documentPath(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".ktav", ".alon", ".docx", ".txt", ".md", ".html", ".htm", ".json":
-		return true
-	}
-	return false
+	return slices.Contains(openKinds, strings.ToLower(filepath.Ext(path)))
 }
+func openFilter() string { return "*" + strings.Join(openKinds, ";*") }
 func fileArg(args []string, cwd string) (string, bool) {
 	word := false
 	for _, a := range args {
@@ -263,14 +268,15 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 		return
 	case "open":
 		q.Name = ""
-	case ".ktav", ".alon", ".docx", ".pdf":
+	default:
+		if !slices.Contains(saveKinds, q.Kind) {
+			fail(w, 400, "invalid format")
+			return
+		}
 		q.Name = filepath.Base(q.Name)
 		if strings.ContainsAny(q.Name, ":/\\\x00") || !strings.EqualFold(filepath.Ext(q.Name), q.Kind) {
 			q.Name = "רושם" + q.Kind
 		}
-	default:
-		fail(w, 400, "invalid format")
-		return
 	}
 	p, err := h.picker(q.Kind, q.Name)
 	if err != nil {

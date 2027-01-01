@@ -205,6 +205,28 @@ func TestWriteExpected(t *testing.T) {
 	if c := post(hex.EncodeToString(sum[:])); c != 409 {
 		t.Fatal("unreadable file was replaced", c)
 	}
+	// שמירה ראשונה: העורך מצפה לקובץ ריק, והקובץ עוד לא קיים
+	os.Remove(f)
+	if c := post(emptyHash); c != 200 {
+		t.Fatal("new file not created", c)
+	}
+	if b, _ := os.ReadFile(f); string(b) != "new" {
+		t.Fatal("new file content", string(b))
+	}
+	// קובץ שנוצר שם בינתיים לא נדרס
+	os.WriteFile(f, []byte("other"), 0600)
+	if c := post(emptyHash); c != 409 {
+		t.Fatal("existing file was overwritten", c)
+	}
+	if err := createDocument(f, []byte("new")); err != errChanged {
+		t.Fatal("create over a file", err)
+	}
+	if b, _ := os.ReadFile(f); string(b) != "other" {
+		t.Fatal("existing content changed", string(b))
+	}
+	if l, _ := os.ReadDir(filepath.Dir(f)); len(l) != 1 {
+		t.Fatal("leftovers", l)
+	}
 	// שתי שמירות במקביל עם אותה חתימה – רק אחת מצליחה, השנייה רואה שהקובץ השתנה
 	os.Remove(f)
 	os.WriteFile(f, []byte("old"), 0600)
