@@ -373,6 +373,7 @@ const SUITE = [
   S('v413typed', null, {}, { defaults: true }),
   S('v414refs', null, {}, { defaults: true }),
   S('v415locks', null, {}, { defaults: true, fallback: true }),
+  S('v416latenotes', null, {}, { defaults: true, fallback: true }),
   S('v391'),
   S('v392'),
   S('v392b', null, {}, { defaults: true }),

@@ -185,6 +185,7 @@ export async function collect(ctx, kept, pause) {
   const collectNotes = (node, item, got) => {
     const last = new Map() // אזור ← הסוף של ההערה האחרונה שלו
     const open = [] // הביאורים שהסריקה נמצאת בתוכם
+    let ended = 0 // הסוף של הערת הסיום שהסריקה נמצאת בתוכה
     node.descendants((n, off) => {
       if (n.type.name !== 'note') return true
       if (ctx.sys(n.attrs.sys).nestedOnly) return false
@@ -203,6 +204,7 @@ export async function collect(ctx, kept, pause) {
           nudge: 0,
           notes: []
         })
+        ended = Math.max(ended, off + n.nodeSize)
         return true
       }
       const lane = laneOf.get(n.attrs.sys)
@@ -220,7 +222,7 @@ export async function collect(ctx, kept, pause) {
       block.inside = around ? { note: around.block, at: off - around.off - 1 } : null
       open.push({ block, off, end: off + n.nodeSize })
       got.notes.push({ lane: lane.index, block })
-      item.notes.push({ lane: lane.index, off, id: n.attrs.id })
+      item.notes.push({ lane: lane.index, off, id: n.attrs.id, inner: !!around || off < ended })
       return true
     })
   }

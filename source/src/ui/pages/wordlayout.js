@@ -172,7 +172,7 @@ class WordLayoutView {
       this.lacks = [
         ...lackLines(missing(doc), pageSizes, heads),
         ...copy.left.map(name => 'הגדרה שבקובץ ולא הוחלה: ' + name),
-        ...new Set(r.issues.map(i => i.msg))
+        ...new Set(r.issues.filter(i => i.kind !== 'late').map(i => i.msg))
       ]
       this.gaps.hidden = !this.lacks.length
       this.gaps.textContent = 'לא מוצג במלואו: ' + this.lacks.length

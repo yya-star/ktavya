@@ -567,7 +567,7 @@ export function createPageView(pane) {
       issuesEl.onclick = () =>
         menu(
           issuesEl,
-          iss.map(i => ({ label: `עמוד ${i.page + 1}: ${i.msg}`, run: () => gotoPage(i.page) }))
+          iss.map(i => ({ label: `עמוד ${i.page + 1}: ${i.msg}`, run: () => gotoPage(i.to ?? i.page) }))
         )
       r.els.forEach((p, i) => {
         if (!lines && !same(i)) p.append(el('div', { class: 'page-num-tag', style: { right: '0' } }, 'עמ׳ ' + (i + 1)))

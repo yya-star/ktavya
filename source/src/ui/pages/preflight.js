@@ -290,7 +290,7 @@ export async function collect({ book = false } = {}) {
       seen.add(k)
       add(i.kind === 'clip' ? 'error' : 'warn', 'עימוד', `עמוד ${i.page + 1}: ${i.msg}`, {
         page: i.page,
-        go: () => goPage(i.page)
+        go: () => goPage(i.to ?? i.page)
       })
     }
     r.els?.forEach((pg, i) => {
