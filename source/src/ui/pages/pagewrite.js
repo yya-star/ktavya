@@ -43,6 +43,7 @@ export class PageWrite {
     this.pageEls = new Map() // אלמנט קבוע לכל עמוד (לפי זהות העמוד)
     this.uidSeq = 0
     this.needFull = true
+    this.imagesWait = false // נמדדה תמונה שעוד לא נטענה
     this.rows = new Map() // nid -> { el, lab, txt, node, live }
     this.hcache = new WeakMap() // צומת ביאור -> { key, h }
     this.indentCache = new WeakMap() // צומת ביאור -> רוחב הזחת השורה השנייה (מהמדידה, כדי שהציור יהיה זהה לה)
@@ -106,7 +107,8 @@ export class PageWrite {
     this.paper.addEventListener(
       'load',
       e => {
-        if (e.target.tagName === 'IMG') {
+        // פסקה שנחתכה מחדש נטענת שוב עם התמונות שלה, והמידות שלהן כבר ידועות
+        if (e.target.tagName === 'IMG' && !(this.near.on && !this.imagesWait)) {
           this.needFull = true
           this.schedule(60)
         }
@@ -433,6 +435,7 @@ export class PageWrite {
     if (!full && !pst.dirty && redo == null) return
     if (this.near.on && (full || !this.near.fits)) this.near.release()
     if (full) {
+      this.imagesWait = false
       this.fontsSeen = loadedFonts()
       forgetLines()
     }

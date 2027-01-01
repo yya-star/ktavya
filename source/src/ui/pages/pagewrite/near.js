@@ -74,7 +74,6 @@ export class NearPages {
       !pw.needFull &&
       !decorOf(docState.meta).lines &&
       !pw.raised &&
-
       // בתבנית "דפי הכתיבה" החלונית בונה את הגיליונות שלה מדפי הכתיבה אחרי כל עימוד
       !(userPrefs.prefs.view === 'split' && pw.ws.pv?.sheets.count) &&
       !docState.view.composing &&

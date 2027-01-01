@@ -9,7 +9,7 @@ import { colsFor, colsActive } from '../../../doc/sections.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { services } from '../../../ctx/services.js'
-import { wideTable } from './coltables.js'
+import { keepWide, wideTable } from './coltables.js'
 import { wordColumns } from './wordcols.js'
 
 const SPAN_ALWAYS = new Set(['title_page', 'page_break', 'section_break'])
@@ -104,6 +104,13 @@ export function refreshCols(view) {
   view.updateState(view.state)
 }
 export const plColsPlugin = new Plugin({
+  state: {
+    init: () => null,
+    apply: tr => {
+      if (tr.docChanged) keepWide(tr)
+      return null
+    }
+  },
   props: {
     decorations: state => {
       try {

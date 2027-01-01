@@ -23,6 +23,9 @@ function edgeRects(dom) {
   return [rs[0], rs[rs.length - 1]]
 }
 
+/** גובה הכותרת שחוזרת בראש כל עמוד של טבלה @type {WeakMap<Element, { sig: any, height: number }>} */
+const repeated = new WeakMap()
+
 export class PWMeasure {
   markWidth(pos, ratio) {
     const d = docState.view.nodeDOM(pos)
@@ -289,9 +292,16 @@ export class PWMeasure {
     const tbl = docState.view.nodeDOM(info.tablePos)
     const table = tbl?.matches?.('table') ? tbl : tbl?.querySelector?.('table')
     if (!table) return 0
-    if (!table.getClientRects().length) this.near.release()
-    const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count)
-    return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
+    if (!table.getClientRects().length) {
+      // בכתיבה בחיבור גדול עמודים רחוקים מוסתרים (near.js), והכותרת שלהם לא השתנתה
+      const known = repeated.get(table)
+      if (known?.sig === info.sig) return known.height
+      this.near.release()
+    }
+    const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count),
+      height = rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
+    repeated.set(table, { sig: info.sig, height })
+    return height
   }
 
   colPen(ctx) {

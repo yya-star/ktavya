@@ -42,9 +42,13 @@ export function moveCaps(caps, old, mapped, dirty) {
   return out
 }
 
+/** המידות של תמונות, כפי שהיו בפעם האחרונה שעמדו בסידור @type {WeakMap<Node, { width: string, height: string }>} */
+const imageSizes = new WeakMap()
+
 export class ColFlow {
   /** @param {any} pw @param {any} view @param {any} info הטורים של החיבור (cols.js) @param {number} pos המקום שממנו מודדים */
   constructor(pw, view, info, pos) {
+    this.pw = pw
     this.view = view
     this.info = info
     this.ratio = pw.ratio()
@@ -167,6 +171,19 @@ export class ColFlow {
     this.placed = this.runs.length
   }
 
+  imageSize(node) {
+    if (!node.complete) this.pw.imagesWait = true
+    if (!node.getClientRects().length) {
+      // בכתיבה בחיבור גדול עמודים רחוקים מוסתרים (near.js)
+      const known = imageSizes.get(node)
+      if (known) return known
+      this.pw.near.release()
+    }
+    const { width, height } = getComputedStyle(node),
+      size = { width, height }
+    imageSizes.set(node, size)
+    return size
+  }
   copy(node) {
     if (
       node.nodeType === 1 &&
@@ -183,8 +200,7 @@ export class ColFlow {
     if (node.pmViewDesc) c.pmViewDesc = node.pmViewDesc
     if (node.nodeName === 'IMG') {
       // עותק של תמונה עוד לא נטען, ולכן הגודל שלו נקבע מראש
-      const cs = getComputedStyle(node)
-      Object.assign(c.style, { width: cs.width, height: cs.height })
+      Object.assign(c.style, this.imageSize(node))
     }
     for (let k = node.firstChild; k; k = k.nextSibling) c.append(this.copy(k))
     return c

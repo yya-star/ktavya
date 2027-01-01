@@ -155,6 +155,7 @@ const SUITE = [
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v423nearpages', null, {}, { node: true, timeout: 300 }),
+  S('v423nearmixed', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
