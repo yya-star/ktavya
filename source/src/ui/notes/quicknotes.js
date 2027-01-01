@@ -1,5 +1,5 @@
 import { showSystemNotes } from '../shell/notelist.js'
-import { addNoteType, showSystem, shownSystems } from '../../doc/notetypes.js'
+import { addNoteType, showSystem, usableSystems } from '../../doc/notetypes.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { familiarUi } from '../shell/visual-flags.js'
 import { docState } from '../../ctx/doc.js'
@@ -10,8 +10,8 @@ import { el } from '../../util.js'
 import { runCommand, officeKeyOf, shortcutMap } from '../../commands.js'
 import { keyName, canNest } from '../../editor/notes.js'
 import { menu, promptDlg } from '../dom.js'
+import { newKind } from '../../word/wordmode/notekinds.js'
 import { selectNoteSystem } from '../dialogs/settings/systems.js'
-import { WORD_SYSTEMS } from '../../word/wordmode.js'
 
 const PLACES = [
   ['bottom', 'סוג חדש בתחתית הדף…', 'הערה בתחתית הדף'],
@@ -21,6 +21,7 @@ const PLACES = [
 // מה אפשר להוסיף לכפתורים: סוגים מוכנים שעוד לא בשימוש, או סוג חדש
 export function noteTypeItems() {
   const { meta } = docState
+  if (meta.word) return [wordTypeItem(meta)]
   const ready = meta.systems.filter(s => s.spare && !['main', 'ext', 'source'].includes(s.role))
   return [
     ...ready.map(s => ({
@@ -44,6 +45,20 @@ export function noteTypeItems() {
     { label: 'כל סוגי ההערות…', run: () => services.ui.settings('systems') }
   ].filter(Boolean)
 }
+
+// במסמך Word סוג הערות הוא סגנון, ולכן אין לו מקום משלו בעמוד
+const wordTypeItem = meta => ({
+  label: 'סוג הערות חדש…',
+  run: async () => {
+    const text = await promptDlg('סוג הערות חדש', 'השם שיופיע על הכפתור, ובשם הסגנון ב־Word', '')
+    if (!text?.trim() || docState.meta !== meta) return
+    const { system, made } = newKind(meta, text)
+    if (!system) return
+    docState.tab.lastNote = system.id
+    if (made) editorHooks.metaChanged()
+    else services.toast(`כבר יש במסמך סוג הערות בשם "${system.name}".`)
+  }
+})
 
 export function systemMenuItems(s) {
   return [
@@ -146,7 +161,6 @@ export function quickNotesBar() {
     {
       type: 'button',
       class: 'note-tool note-add',
-      title: 'הוספת סוג הערות בשם שלכם: בתחתית הדף, בצד ימין או בצד שמאל',
       'aria-haspopup': 'menu',
       onmousedown: e => e.preventDefault(),
       onclick: () => menu(add, noteTypeItems())
@@ -174,7 +188,11 @@ export function quickNotesBar() {
     const enabled = !!inner?.innerView && !inner.innerView.isDestroyed && docState.activeView() === inner.innerView
     child.hidden = !enabled || !!docState.meta?.word
     back.hidden = !enabled
-    add.hidden = !familiarUi() || !!docState.meta?.word || enabled
+    // טיוטת Word מגרסה קודמת לא זוכרת את הסגנון של ההערות, ולא נוספים בה סוגים
+    add.hidden = !familiarUi() || (!!docState.meta?.word && !docState.meta.word.noteKinds) || enabled
+    add.title = docState.meta?.word
+      ? 'הוספת סוג הערות'
+      : 'הוספת סוג הערות בשם שלכם: בתחתית הדף, בצד ימין או בצד שמאל'
     chooser.hidden = !buttons.children.length && !enabled
     // בחלון צר משאירים בחוץ את הסוג שבעריכה או את האחרון בחיבור זה.
     const recent = enabled ? inner.node.attrs.sys : docState.tab?.lastNote
@@ -232,7 +250,7 @@ export function quickNotesBar() {
     place()
     bar.hidden = !docState.meta || !!docState.meta.leaflet || userPrefs.prefs.noteStrip === 'off'
     if (bar.hidden) return
-    const systems = shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id))
+    const systems = usableSystems(docState.meta)
     const map = userPrefs.prefs.uxNotes === false ? null : shortcutMap()
     if (map) {
       const key = Object.keys(map).find(k => map[k] === 'note_nested')

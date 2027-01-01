@@ -3,6 +3,7 @@
 import { patchParagraph } from './paragraphPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
+import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
@@ -180,7 +181,8 @@ export async function writeWordDocx(doc, meta, P) {
     const o = P.notes?.[n.attrs.id]
     if (o && o[0] === nodeSig(n)) return o[1]
     const kind = sysKind(n.attrs.sys),
-      part = noteParts[kind]
+      part = noteParts[kind],
+      own = kindStyles(meta, n.attrs.sys, P)
     const id = part.next++
     // הערה שהייתה בקובץ: בסגנון ובמאפיינים שלה
     const kept =
@@ -193,15 +195,17 @@ export async function writeWordDocx(doc, meta, P) {
         items: part.items,
         roots: [documentElement, notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
-        seenShade: P.runShade
+        seenShade: P.runShade,
+        // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
+        restyle: o[3] && o[3] !== n.attrs.sys ? own : null
       })
     report.newNotes++
     if (kept?.note) {
       part.added.push(kept.note)
       return kept.ref
     }
-    const ref = kind === 'endnote' ? P.endRef : P.footRef,
-      txtStyle = kind === 'endnote' ? P.endText : P.footText
+    const ref = kind === 'endnote' ? P.endRef : own.mark,
+      txtStyle = kind === 'endnote' ? P.endText : own.text
     const refPr = `<w:rPr>${ref ? `<w:rStyle w:val="${X(ref)}"/>` : '<w:vertAlign w:val="superscript"/>'}<w:rtl/></w:rPr>`
     const pp = kept?.pPr || `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
     const head =
@@ -393,6 +397,7 @@ export async function writeWordDocx(doc, meta, P) {
   body = renumberNotes(closeFields(body), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  patchKindStyles({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })

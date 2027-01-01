@@ -1,0 +1,223 @@
+{
+ "types": [
+  "הערות שוליים",
+  "הערות אלון",
+  "My Notes",
+  "ציון ברוש",
+  "ענפים",
+  "עלים",
+  "הערות סוף"
+ ],
+ "buttons": [
+  "הערות שוליים",
+  "הערות אלון",
+  "My Notes",
+  "ציון ברוש",
+  "ענפים",
+  "עלים",
+  "הערות סוף"
+ ],
+ "add": [
+  true,
+  [
+   "סוג הערות חדש…"
+  ]
+ ],
+ "moves": [
+  {
+   "from": "הערות אלון",
+   "to": "My Notes",
+   "count": 2,
+   "notes": [
+    [
+     "שוליים | ציון אלון |  | הערות אלון | ציון אלון | מפתח טירה עץ דלת דלת",
+     "שוליים | footnote reference |  | My Notes | footnote reference | מפתח טירה עץ דלת דלת"
+    ],
+    [
+     "שוליים | ציון אלון |  | הערות אלון + הערות אלון | ציון אלון | חלון תמר פרח נחל סולם / מפתח דלת אבן תמר",
+     "שוליים | footnote reference |  | My Notes + My Notes | footnote reference | חלון תמר פרח נחל סולם / מפתח דלת אבן תמר"
+    ]
+   ],
+   "parts": [
+    "word/document.xml",
+    "word/footnotes.xml"
+   ],
+   "only": true,
+   "undone": true
+  },
+  {
+   "from": "My Notes",
+   "to": "הערות שוליים",
+   "count": 2,
+   "notes": [
+    [
+     "שוליים | footnote reference |  | My Notes | footnote reference | צוק קשת חלון צוק חלון עץ",
+     "שוליים | footnote reference |  | footnote text | footnote reference | צוק קשת חלון צוק חלון עץ"
+    ],
+    [
+     "שוליים | footnote reference | 00B050 | My Notes | footnote reference | מפתח מפתח שדה עץ דלת",
+     "שוליים | footnote reference | 00B050 | footnote text | footnote reference | מפתח מפתח שדה עץ דלת"
+    ]
+   ],
+   "parts": [
+    "word/footnotes.xml"
+   ],
+   "only": true,
+   "undone": true
+  },
+  {
+   "from": "הערות שוליים",
+   "to": "ציון ברוש",
+   "count": 1,
+   "notes": [
+    [
+     "שוליים | footnote reference |  | footnote text | footnote reference | צוק גשר צוק שדה נחל",
+     "שוליים | ציון ברוש |  | footnote text | ציון ברוש | צוק גשר צוק שדה נחל"
+    ]
+   ],
+   "parts": [
+    "word/document.xml",
+    "word/footnotes.xml"
+   ],
+   "only": true,
+   "undone": true
+  },
+  {
+   "from": "ציון ברוש",
+   "to": "הערות אלון",
+   "count": 1,
+   "notes": [
+    [
+     "שוליים | ציון ברוש |  | footnote text | ציון ברוש | ענן טירה ורד צוק פרח",
+     "שוליים | ציון אלון |  | הערות אלון | ציון אלון | ענן טירה ורד צוק פרח"
+    ]
+   ],
+   "parts": [
+    "word/document.xml",
+    "word/footnotes.xml"
+   ],
+   "only": true,
+   "undone": true
+  },
+  {
+   "from": "הערות אלון",
+   "to": "הערות סוף",
+   "count": 2,
+   "notes": [
+    [
+     "שוליים | ציון אלון |  | הערות אלון | ציון אלון | מפתח טירה עץ דלת דלת",
+     "סוף | endnote reference |  | endnote text | endnote reference | מפתח טירה עץ דלת דלת"
+    ],
+    [
+     "שוליים | ציון אלון |  | הערות אלון + הערות אלון | ציון אלון | חלון תמר פרח נחל סולם / מפתח דלת אבן תמר",
+     "סוף | endnote reference |  | endnote text + endnote text | endnote reference | חלון תמר פרח נחל סולם / מפתח דלת אבן תמר"
+    ]
+   ],
+   "parts": [
+    "word/document.xml",
+    "word/footnotes.xml",
+    "word/endnotes.xml"
+   ],
+   "only": false,
+   "undone": true
+  }
+ ],
+ "dialog": [
+  "הערות שוליים",
+  "הערות אלון",
+  "My Notes",
+  "ציון ברוש",
+  "ענפים",
+  "עלים",
+  "הערות סוף"
+ ],
+ "one": [
+  [
+   "שוליים | ציון אלון |  | הערות אלון | ציון אלון | מפתח טירה עץ דלת דלת",
+   "שוליים | footnote reference |  | My Notes | footnote reference | מפתח טירה עץ דלת דלת"
+  ]
+ ],
+ "oneUndone": true,
+ "made": [
+  true,
+  "גשם ענן",
+  "#1d5e8c",
+  false
+ ],
+ "regular": "s4",
+ "madeButton": [
+  "הערות שוליים",
+  "הערות אלון",
+  "My Notes",
+  "ציון ברוש",
+  "ענפים",
+  "עלים",
+  "גשם ענן",
+  "הערות סוף"
+ ],
+ "unused": [
+  "word/styles.xml"
+ ],
+ "madeNotes": [
+  "שוליים | רושם – גשם ענן – ציון |  | רושם – גשם ענן | רושם – גשם ענן – ציון | רוח ושלג",
+  "שוליים | רושם – גשם ענן – ציון |  | רושם – גשם ענן | רושם – גשם ענן – ציון | מפתח טירה עץ דלת דלת קשת",
+  "שוליים | footnote reference |  | My Notes | footnote reference | צוק קשת חלון צוק חלון עץ",
+  "שוליים | ציון ברוש |  | footnote text | ציון ברוש | ענן טירה ורד צוק פרח",
+  "שוליים | footnote reference |  | footnote text | footnote reference | צוק גשר צוק שדה נחל",
+  "שוליים | רושם – גשם ענן – ציון |  | רושם – גשם ענן + רושם – גשם ענן | רושם – גשם ענן – ציון | חלון תמר פרח נחל סולם / מפתח דלת אבן תמר",
+  "שוליים | footnote reference | 00B050 | My Notes | footnote reference | מפתח מפתח שדה עץ דלת"
+ ],
+ "madeStyles": [
+  [
+   "רושם – ענפים",
+   "FootText",
+   null
+  ],
+  [
+   "רושם – ענפים – ציון",
+   "RefPlain",
+   "7A1F1F"
+  ],
+  [
+   "רושם – גשם ענן",
+   "FootText",
+   null
+  ],
+  [
+   "רושם – גשם ענן – ציון",
+   "RefPlain",
+   "1D5E8C"
+  ]
+ ],
+ "again": [
+  [
+   "הערות שוליים",
+   "גשם ענן",
+   "My Notes",
+   "ציון ברוש",
+   "ענפים",
+   "עלים",
+   "הערות סוף"
+  ],
+  [
+   "גשם ענן",
+   "גשם ענן",
+   "My Notes",
+   "ציון ברוש",
+   "הערות שוליים",
+   "גשם ענן",
+   "My Notes"
+  ],
+  "#1d5e8c"
+ ],
+ "stable": [],
+ "converted": [
+  "גשם ענן",
+  "גשם ענן",
+  "הערות שוליים",
+  "הערות שוליים",
+  "הערות שוליים",
+  "גשם ענן",
+  "הערות שוליים"
+ ]
+}

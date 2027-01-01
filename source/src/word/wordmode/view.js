@@ -196,7 +196,6 @@ export const WORD_OFF = new Set([
   'track_view_original',
   'track_print_final'
 ])
-export const WORD_SYSTEMS = new Set(['s4', 's5'])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 
 // ---------- מטא של מסמך Word ----------

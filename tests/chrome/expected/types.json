@@ -16,6 +16,7 @@
   "findwords.js",
   "shared.js",
   "notesacc.js",
+  "notekinds.js",
   "outlinelevel.js",
   "hfedges.js",
   "indexdata.js",
