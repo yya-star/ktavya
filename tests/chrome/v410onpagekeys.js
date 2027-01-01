@@ -18,7 +18,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   p.on('pageerror', e => errors.push(String(e).slice(0, 160)))
   await p.setViewport({ width: 1400, height: 1000 })
   await p.goto('file://' + html, { waitUntil: 'domcontentloaded' })
-  await wait(2500)
+  await p.waitForSelector('.ProseMirror', { timeout: 60000 })
+  await wait(1500)
   const text = fs.readFileSync(path.join(__dirname, '../../examples/writing.ktav'), 'utf8')
   await p.evaluate(async t => {
     const F = await import('ky/src/io/fileops.js')
@@ -29,7 +30,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     const { runCommand } = await import('ky/src/commands.js')
     runCommand('view_onpage')
   })
-  await wait(2500)
+  // העימוד הראשון נמשך יותר במחשב עמוס: ממתינים לשורות עצמן, ולזה שהן נשארות במקומן
+  await p.waitForFunction(
+    () => {
+      const lines = [...document.querySelectorAll('.pages-wrap .ln')].map(l => l.getBoundingClientRect()),
+        seen = lines.map(r => Math.round(r.top)).join(),
+        ready = lines.filter(r => r.width > 300 && r.height > 5).length > 5 && seen === window.linesSeen
+      window.linesSeen = seen
+      return ready
+    },
+    { polling: 700, timeout: 60000 }
+  )
 
   // הסמן: באיזו שורה בעמוד הוא עומד, וכמה הוא רחוק מהקצוות של הטקסט שלה
   const now = () =>
