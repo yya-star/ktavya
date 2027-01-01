@@ -56,24 +56,15 @@ export class LVInput {
       this.grab(fe, e)
     }
   }
-  // הידיות נקשרות למסגרת מעט אחרי הלחיצה, ולכן הגרירה מתחילה רק אז, ורק אם העכבר עדיין לחוץ
+  // בפעם הראשונה הידיות נטענות רק אחרי הלחיצה, ולכן הגרירה מתחילה רק אם העכבר עדיין לחוץ
   async grab(node, e) {
     if (e.button !== 0) return
     let down = true
     const up = () => (down = false)
     window.addEventListener('mouseup', up, { once: true, capture: true })
-    // ציור שממתין אחרי הקלדה מחליף את המסגרת, ולכן הוא נדחה כבר מהלחיצה ולא רק מתחילת הגרירה
-    this.busy = true
-    let mv
-    try {
-      mv = await this.ensureMoveable()
-      await this.setTarget(node)
-      // Moveable מחליף מסגרת רק בציור הבא, וגרירה שמתחילה לפני כן מתבטלת
-      for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r))
-    } finally {
-      this.busy = false
-      window.removeEventListener('mouseup', up, { capture: true })
-    }
+    const mv = await this.ensureMoveable()
+    await this.setTarget(node)
+    window.removeEventListener('mouseup', up, { capture: true })
     if (down && node.isConnected) mv.dragStart(e)
     else if (this.editing) this.endGrab()
   }
