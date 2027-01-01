@@ -53,14 +53,16 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const para = (sel, st) => {
     const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
-    r.push(
-      `text-align-last:${st.lastCenter || (center && st !== P.note && st.align === 'justify') ? 'center' : 'auto'}`
-    )
+    const byRule = center && !st.lastCenter && st !== P.note && st.align === 'justify'
+    r.push(`text-align-last:${st.lastCenter || byRule ? 'center' : 'auto'}`)
     if (st.spaceAfter != null || st.spaceBefore) r.push(`margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`)
     if (st.indent) r.push(`margin-inline-start:${st.indent}em`)
     if (st.firstIndent) r.push(`text-indent:${st.firstIndent}em`)
     r.push(...styleLookCSS(st))
     out.push(`${sel}{${r.join(';')}}`)
+    // פריט ברשימה ותא בטבלה הם לרוב שורה אחת, ובמרכז הם היו מתרחקים מהמספר ומהעמודה. lastHeads – רק בפריסה חדשה
+    if (byRule && meta.layout.body.lastHeads)
+      out.push(`${scope} :is(li,td,th) ${sel.slice(scope.length + 1)}{text-align-last:auto}`)
   }
   para(`${scope} p`, def)
   for (const [id, st] of Object.entries(P)) para(`${scope} p.st-${id}`, st)

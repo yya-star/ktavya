@@ -90,6 +90,23 @@ try {
   o.basic.push(lasts(basicMeta(chosen).layout))
   const headRule = css => /h3\{[^}]*text-align-last:center/.test(css)
   o.css = [headRule(docCSS(plain)), headRule(docCSS(plain, '.pv')), headRule(docCSS(basicMeta(plain), '.pv'))]
+  // פריט ברשימה ותא בטבלה נשארים בתחילת השורה, אלא אם הסגנון שלהם עצמו ממרכז
+  const box = host('position:absolute;left:-30000px;top:0;width:400px')
+  box.className = 'll-test'
+  const listed = meta => {
+    box.innerHTML =
+      '<style>' +
+      docCSS(meta, '.ll-test') +
+      '</style><ol><li><p class="st-body">א</p></li></ol>' +
+      '<table><tr><td><p class="st-body">א</p></td></tr></table><p class="st-body">א</p>'
+    return [...box.querySelectorAll('p')].map(p => getComputedStyle(p).textAlignLast)
+  }
+  const list = fresh()
+  model.switchTemplate(list, 'regular')
+  o.list = [listed(list)]
+  list.styles.para.body.lastCenter = true
+  o.list.push(listed(list))
+  box.remove()
   // תבנית אישית שומרת את הבחירה
   const mine = layoutFromRecord(layoutToRecord(old, 'שלי'), old.systems)
   o.mine = lasts(mine).slice(0, 2)

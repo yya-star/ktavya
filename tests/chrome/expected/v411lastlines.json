@@ -172,6 +172,18 @@
   true,
   false
  ],
+ "list": [
+  [
+   "auto",
+   "auto",
+   "center"
+  ],
+  [
+   "center",
+   "center",
+   "center"
+  ]
+ ],
  "mine": [
   false,
   false
