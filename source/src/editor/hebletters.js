@@ -5,6 +5,7 @@ import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { schema } from '../doc/schema.js'
+import { finalText } from './track/resolve.js'
 
 const LETTER = { big: 160, small: 65, hang: 80 }
 const NIKUD = /[֑-ׇ]/
@@ -81,7 +82,7 @@ export function autoDibur() {
     if (node.type.name === 'note') return false
     if (node.type.name !== 'paragraph') return true
     if (node.attrs.lead) return false
-    const k = detectLead(node.textContent)
+    const k = detectLead(finalText(node))
     if (k) {
       tr.setNodeMarkup(pos, null, { ...node.attrs, lead: k })
       n++
