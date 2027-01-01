@@ -385,6 +385,7 @@ async function paginate(items, lanes, { kept, stage, meta, opts, pause, range = 
     full: opts.fullPages && L.fillPage !== false,
     spare: gap - least,
     align: opts.alignCols,
+    respace: !!opts.respace,
     pitches,
     vertical: stage.around ? null : verticalOf(L),
     measureOf: band => kept.measures.get(band)?.m

@@ -55,6 +55,22 @@ function keep(key, parsed, size) {
   }
 }
 
+/** @param {string} name @param {Uint8Array<ArrayBuffer>} bytes @returns {Promise<Parsed>} */
+export async function parseBytes(name, bytes) {
+  try {
+    if (/\.docx$/i.test(name)) {
+      // כמו בפתיחה במצב Word, כדי שמקום התוצאה יהיה אותו מקום אחרי הפתיחה
+      const result = await readDocx(bytes.buffer, { word: true }),
+        meta = wordMeta(result.title || name.replace(/\.docx$/i, ''), result)
+      return { doc: labelDoc(result.doc, meta), meta }
+    }
+    const { doc, meta } = parseFile(new TextDecoder().decode(bytes))
+    return { doc, meta }
+  } catch (e) {
+    return { doc: null, meta: null, problem: e instanceof FileError ? e.message : 'הקובץ פגום' }
+  }
+}
+
 /** @param {string} from @param {FolderFile} file @returns {Promise<Parsed>} */
 async function readOne(from, file) {
   if (file.skip) return { doc: null, meta: null, problem: SKIPPED[file.skip] || 'אין גישה' }
@@ -69,21 +85,7 @@ async function readOne(from, file) {
   } catch {
     return { doc: null, meta: null, problem: 'אין גישה לקובץ' } // לא נשמר: בחיפוש הבא ייתכן שיש
   }
-  /** @type {Parsed} */
-  let parsed
-  try {
-    if (/\.docx$/i.test(file.name)) {
-      // כמו בפתיחה במצב Word, כדי שמקום התוצאה יהיה אותו מקום אחרי הפתיחה
-      const result = await readDocx(bytes.buffer, { word: true }),
-        meta = wordMeta(result.title || file.name.replace(/\.docx$/i, ''), result)
-      parsed = { doc: labelDoc(result.doc, meta), meta }
-    } else {
-      const { doc, meta } = parseFile(new TextDecoder().decode(bytes))
-      parsed = { doc, meta }
-    }
-  } catch (e) {
-    parsed = { doc: null, meta: null, problem: e instanceof FileError ? e.message : 'הקובץ פגום' }
-  }
+  const parsed = await parseBytes(file.name, bytes)
   keep(key, parsed, file.size)
   return parsed
 }
