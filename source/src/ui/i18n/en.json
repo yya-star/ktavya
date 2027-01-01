@@ -24,7 +24,7 @@
   "הגרסה שנבחרה אינה זמינה.": "The selected version is unavailable.",
   "פתיחת הגרסה נכשלה: ": "Failed to open version: ",
   "נפח תוכן הגרסאות (MiB)": "Version content (MiB)",
-  "נשמרים עד 15 גיבויים אוטומטיים. יתר הגרסאות נשמרות עד למחיקה ידנית.": "Up to 15 automatic backups are kept. Other versions are retained until manually deleted.",
+  "מהגיבויים האוטומטיים נשמרים 15 האחרונים, אחד ליום ב־30 הימים האחרונים שעבדתם, אחד לכל חודש והראשון. יתר הגרסאות נשמרות עד למחיקה ידנית.": "Of the automatic backups, the last 15 are kept, one a day for the last 30 days you worked, one for every month, and the first. Other versions are retained until manually deleted.",
   "חריגה מהנפח המומלץ. כדאי לגבות לפני מחיקה.": "Recommended size exceeded. Back up before deleting.",
   "לא ניתן לזהות את קובץ הגיבוי בבטחה.": "Unable to identify the backup safely.",
   "יומן השחזור אינו תקין.": "Invalid restore log.",

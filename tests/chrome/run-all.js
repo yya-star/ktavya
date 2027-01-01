@@ -352,6 +352,8 @@ const SUITE = [
   S('v386wordpaste', null, {}, { defaults: true }),
   S('v386fitpage', null, {}, { defaults: true }),
   S('v386history', null, {}, { defaults: true }),
+  S('v419backups', null, {}, { defaults: true }),
+  S('v419typing', null, {}, { defaults: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
   S('v387leak', null, {}, { defaults: true }),
