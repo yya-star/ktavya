@@ -26,8 +26,13 @@ export const ORNAMENTS = [
 ]
 const byId = new Map(ORNAMENTS.map(o => [o.id, o]))
 
+/** העיטורים של המשתמש (own.js) @type {Map<string, import('./format.js').Piece>} */
+const own = new Map()
+/** @param {import('./format.js').Piece} rec */
+export const addOwn = rec => void own.set(rec.id, rec)
+
 /** @param {string | null | undefined} id @returns {import('./format.js').Ornament | null} */
-export const ornament = id => byId.get(id || '') || null
+export const ornament = id => byId.get(id || '') || own.get(id || '') || null
 
 /** העיטורים שמוצעים לבחירה, לפי סוג @param {...import('./format.js').Kind} kinds */
 export const ornamentsOf = (...kinds) => ORNAMENTS.filter(o => !o.hidden && kinds.includes(o.kind))

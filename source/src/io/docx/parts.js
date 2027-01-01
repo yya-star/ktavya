@@ -1,6 +1,7 @@
 // @ts-check
 // קריאת חבילת docx: zip, גיאומטריית עמוד, תמונות, מטא־נתונים של רושם, כותרת
 import { HINTS_NS } from '../../doc/wordhints.js'
+import { useAllOwn } from '../../ornaments/own.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { PAGE_SIZES } from '../../doc/model.js'
 import { twipsToMm } from '../ooxml.js'
@@ -191,7 +192,10 @@ export async function readKtavyaMeta(read) {
       const root = await read(name)
       if (root?.localName !== 'ktavya' || root.namespaceURI !== 'urn:ktavya:meta') continue
       const m = JSON.parse(root.textContent)
-      if (m && Array.isArray(m.systems) && m.systems.every(s => s && typeof s.id === 'string')) return m
+      if (m && Array.isArray(m.systems) && m.systems.every(s => s && typeof s.id === 'string')) {
+        useAllOwn(m.ornaments)
+        return m
+      }
     } catch {}
   }
   return null
