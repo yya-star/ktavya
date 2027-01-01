@@ -72,21 +72,24 @@ function startDrag(view, hit, e) {
     guide.remove()
     const delta = (hit.rtl ? startX - ev.clientX : ev.clientX - startX) / zoomOf(hit.cell)
     if (Math.abs(delta) < 2) return
-    // קו בין שתי עמודות – הרוחב עובר מהשכנה (הטבלה שומרת על רוחבה, כמו ב־Word); הקו האחרון משנה את רוחב הטבלה
-    const next = column + 1 < widths.length ? column + 1 : -1
-    let d = Math.max(MIN - widths[column], delta)
-    if (next >= 0) d = Math.min(widths[next] - MIN, d)
-    widths[column] += d
-    if (next >= 0) widths[next] -= d
-    setWidths(view, where.table, widths)
+    setWidths(view, where.table, movedEdge(widths, column, delta))
   }
   document.addEventListener('mousemove', move, true)
   document.addEventListener('mouseup', up, true)
   return true
 }
 
-/** הרוחב של כל עמודה כמו שהיא מוצגת עכשיו, בפיקסלים של הדף (בלי הגדלת התצוגה) */
-export function shownWidths(view, tablePos) {
+/** רוחב העמודות אחרי הזזת הקו שבסוף העמודה. קו בין שתי עמודות – הרוחב עובר מהשכנה (הטבלה שומרת על רוחבה, כמו ב־Word);
+ * הקו האחרון משנה את רוחב הטבלה */
+export function movedEdge(widths, column, delta) {
+  const next = column + 1 < widths.length ? column + 1 : -1
+  let d = Math.max(MIN - widths[column], delta)
+  if (next >= 0) d = Math.min(widths[next] - MIN, d)
+  return widths.map((w, i) => (i === column ? w + d : i === next ? w - d : w))
+}
+
+/** הרוחב של כל עמודה כמו שהיא מוצגת עכשיו, בפיקסלים של הדף (בלי הגדלת התצוגה). sizeOf – הרוחב של תא, לפי המקום שלו במסמך */
+export function shownWidths(view, tablePos, sizeOf = pos => view.nodeDOM(pos).offsetWidth) {
   const grid = new TableGrid(view.state.doc.nodeAt(tablePos))
   if (allWidths(grid.widths) && grid.table.attrs.fit !== 'window') return grid.widths
   const widths = Array(grid.width).fill(null)
@@ -95,7 +98,7 @@ export function shownWidths(view, tablePos) {
     const own = Array.from({ length: cell.colspan }, (_, i) => cell.col + i),
       open = own.filter(i => widths[i] === null)
     if (!open.length) continue
-    const size = view.nodeDOM(tablePos + 1 + cell.pos).offsetWidth
+    const size = sizeOf(tablePos + 1 + cell.pos)
     const rest = size - own.reduce((sum, i) => sum + (widths[i] || 0), 0)
     for (const i of open) widths[i] = Math.max(1, Math.round(rest / open.length))
   }
@@ -119,7 +122,7 @@ export function setWidths(view, tablePos, widths) {
   const tr = widthsStep(view.state.tr, tablePos, widths)
   const table = tr.doc.nodeAt(tablePos)
   if (table.attrs.fit === 'contents') tr.setNodeMarkup(tablePos, null, { ...table.attrs, fit: null })
-  if (tr.docChanged) view.dispatch(tr)
+  if (tr.docChanged) view.dispatch(tr.setMeta('closeHistory$', true))
   return tr.docChanged
 }
 

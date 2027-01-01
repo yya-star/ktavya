@@ -41,13 +41,22 @@ const SUITE = [
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
+  // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
+  S('layout-rules', null, {}, { node: true }),
+  S('v421rules', null, {}, { defaults: true }),
+  // מה המשתמש רואה, בכל מנוע (docs/layout-look.md). טקסט מקביל עובר למנוע הקודם
+  S('v422look', null, {}, { defaults: true, fallback: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
+  S('v418pagedrag', null, {}, { defaults: true }),
+  S('v419deskmove', null, {}, { defaults: true }),
+  S('v420ownart', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
+  S('exeversion', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
@@ -136,6 +145,8 @@ const SUITE = [
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
+  S('v420wordpages', null, {}, { node: true, timeout: 300 }),
+  S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
@@ -163,6 +174,7 @@ const SUITE = [
   S('v335'),
   S('v336'),
   S('v337'),
+  S('v420lone', null, {}, { defaults: true }),
   S('v338'),
   S('v338n'),
   S('v338x'),
@@ -357,6 +369,7 @@ const SUITE = [
   S('v419backups', null, {}, { defaults: true }),
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
+  S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
   S('v387leak', null, {}, { defaults: true }),
@@ -494,6 +507,8 @@ const SUITE = [
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
+  S('v419wordnumbers', null, {}, { defaults: true }),
+  S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

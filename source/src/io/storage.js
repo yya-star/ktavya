@@ -5,8 +5,10 @@ import { acceptPref, persistentPrefs } from '../ctx/prefs.js'
 import { schema } from '../doc/schema.js'
 import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
+import { ownIn, useAllOwn } from '../ornaments/own.js'
 import { clone, hashString } from '../util.js'
 import { LOCKED_FORMAT } from './filelock.js'
+import { rescueNotes } from './lostsystems.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { surplusVersions } from './versionKeep.js'
@@ -18,7 +20,8 @@ export const GENERATOR = 'רושם 0.4.0'
 export function serializeTab(tab, state) {
   const { orphanKey } = tab._keys
   const st = state || tab.state
-  const meta = { ...tab.meta }
+  const meta = { ...tab.meta },
+    ornaments = ownIn(st.doc)
   return {
     format: 'ktav-yad',
     version: FORMAT_VERSION,
@@ -27,6 +30,7 @@ export function serializeTab(tab, state) {
     saved: new Date().toISOString(),
     meta,
     doc: slimJSON(st.doc.toJSON()),
+    ...(ornaments ? { ornaments } : {}),
     orphans: (orphanKey.getState(st) || { bin: [] }).bin,
     // מסמך Word – החבילה המקורית (לשמירה נאמנה חזרה ל־‎.docx)
     ...(tab.wordPkg && tab.meta.word ? { wordPkg: tab.wordPkg, wordFile: tab.wordFile || null } : {})
@@ -49,6 +53,7 @@ const fileFields = new Set([
   'saved',
   'meta',
   'doc',
+  'ornaments',
   'orphans',
   'wordPkg',
   'wordFile'
@@ -83,6 +88,7 @@ export function parseFile(text) {
   if (data.version > FORMAT_VERSION)
     throw new FileError('הקובץ נוצר בגרסה חדשה יותר של התוכנה (' + data.version + '). ייתכן שחלק מהמידע לא יוצג.')
   data = migrate(data, warnings)
+  const ownRead = useAllOwn(data.ornaments)
   let doc
   try {
     doc = PMNode.fromJSON(schema, data.doc)
@@ -102,6 +108,7 @@ export function parseFile(text) {
       ? { wordPkg: data.wordPkg, wordFile: data.wordFile || null }
       : {}
   const copyOnly =
+    !ownRead ||
     Object.keys(data).some(k => !fileFields.has(k)) ||
     Object.keys(data.meta || {}).some(k => !Object.hasOwn(meta, k) && !['word', 'wnum', 'leaflet'].includes(k)) ||
     !!unknownAttrs(data.doc)
@@ -122,7 +129,7 @@ export function parseFile(text) {
 }
 
 function migrate(data, warnings) {
-  // גרסה 1 היא הראשונה – כאן יתווספו המרות בעתיד
+  rescueNotes(data)
   return data
 }
 
@@ -502,6 +509,8 @@ export const PREF_DEFAULTS = {
   wordBar: true, // הפס הצהוב "מצב תאימות" מעל מסמך Word
   ktavBar: true, // הפס הצהוב מעל חיבור ‎.ktav: הפורמט לא נתמך ב־Word
   leafletBar: true, // הפס הצהוב "מצב ניסיוני" מעל עלון
+  hugePages: false, // חיבור גדול נפתח בתצוגת דפים בלי אזהרה
+  wordPages: false, // "עמודי Word" נבחרה בחלון הכתיבה
   wordLayout: false // ניסיוני: עימוד תורני של מסמך Word פתוח (docs/word-layout.md) – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -610,6 +619,8 @@ const PREF_CHECKS = {
   wordBar: v => typeof v === 'boolean',
   ktavBar: v => typeof v === 'boolean',
   leafletBar: v => typeof v === 'boolean',
+  hugePages: v => typeof v === 'boolean',
+  wordPages: v => typeof v === 'boolean',
   wordLayout: v => typeof v === 'boolean',
   ruler: v => typeof v === 'boolean',
   viewGrid: v => typeof v === 'boolean',

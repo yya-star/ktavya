@@ -58,8 +58,11 @@ const pick = (label, options, value) => {
   return s
 }
 
+/** הסוגים שאפשר להעביר אליהם הערה */
+export const noteTypes = () => shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id))
+
 export function noteTypeDialog() {
-  const types = shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id)),
+  const types = noteTypes(),
     { doc } = docState.view.state,
     count = id => {
       let n = 0

@@ -742,10 +742,94 @@ section.titlepage.tp-full {
 .op-caret.blink2 {
   animation: opblink2 1.05s steps(1) infinite;
 }
+/* התמונה המסומנת בעמוד (ui/pages/pagedrag.js) */
+.op-frame {
+  position: absolute;
+  outline: 2px solid var(--acc, #8a5a1c);
+  pointer-events: none;
+}
+.op-frame[data-size] {
+  background: rgba(80, 130, 220, 0.16);
+}
+.op-frame[data-size]::after {
+  content: attr(data-size);
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 12px system-ui;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.op-frame .ih {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 1.5px solid var(--acc, #8a5a1c);
+  border-radius: 2px;
+  pointer-events: auto;
+  cursor: nwse-resize;
+}
+.op-frame :is(.ih-ne, .ih-sw) {
+  cursor: nesw-resize;
+}
+.op-frame :is(.ih-e, .ih-w) {
+  top: calc(50% - 5px);
+  cursor: ew-resize;
+}
+.op-frame :is(.ih-ne, .ih-nw) {
+  top: -6px;
+}
+.op-frame :is(.ih-se, .ih-sw) {
+  bottom: -6px;
+}
+.op-frame :is(.ih-ne, .ih-se, .ih-e) {
+  right: -6px;
+}
+.op-frame :is(.ih-nw, .ih-sw, .ih-w) {
+  left: -6px;
+}
+body.onpage .pages-wrap.col-resize-hover :is(td, th, td *, th *) {
+  cursor: col-resize;
+}
+body.onpage .pages-wrap :is(.inpic, figure.img) {
+  cursor: pointer;
+}
 .op-sel {
   position: absolute;
   background: rgba(80, 130, 220, 0.28);
   border-radius: 1px;
+}
+/* "עמודי Word" (ui/wordpages): עמודים מצוירים במקום חלון הכתיבה */
+.wp-pane {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+  direction: ltr;
+  background: #f1ece3;
+}
+.wp-sheets {
+  position: relative;
+  margin-inline: auto;
+}
+.wp-sheet {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 1px 6px #0003;
+  cursor: text;
+}
+.wp-shell {
+  background: #fff;
+  box-shadow: 0 1px 4px #0003;
+}
+.wp-shell canvas,
+.wp-sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* דפי הקדשה, לעילוי נשמת, שער פנימי, עמוד ריק */
 section.titlepage.tp-dedication {

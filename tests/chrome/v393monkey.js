@@ -275,7 +275,7 @@ async function run(kind, { track = false } = {}) {
   await wait(700)
   view = app.view
   fails = []
-  systems = kind === 'word' ? ['foot'] : app.meta.systems.map(s => s.id)
+  systems = kind === 'word' ? ['s4'] : app.meta.systems.map(s => s.id)
   if (track) app.meta.settings.track = true
   app.metaChanged()
   const old = view.state.doc,

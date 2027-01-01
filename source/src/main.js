@@ -26,6 +26,7 @@ import { Workspace } from './ui/shell/workspace.js'
 import { NotePanel } from './ui/notes/notepanel.js'
 import { FootnoteArea } from './ui/notes/footarea.js'
 import { PageWrite } from './ui/pages/pagewrite.js'
+import { WordPagesHost } from './ui/wordpages/index.js'
 import { watchBookHeads, watchWritingHeads } from './ui/pages/headclick.js'
 import { watchAutoAlign } from './ui/pages/colalign.js'
 import { Ruler } from './ui/pages/ruler.js'
@@ -84,6 +85,7 @@ import { printCurrent, printWriting, writingPrintSelected } from './ui/pages/pri
 import { installContextMenus } from './ui/contextmenu.js'
 import { installMiniBar } from './ui/minibar/bar.js'
 import { GlobalEvents } from './app/globalevents.js'
+import { setWordPane } from './ui/wordpages/pane.js'
 import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
 import { applyTemplate } from './ui/dialogs/settemplate.js'
@@ -227,6 +229,7 @@ class KtavYadApp {
     this.desk = app.desk = createNotesDesk(ws.deskPane)
     app.footArea = new FootnoteArea(ws.paper)
     app.pageWrite = new PageWrite(ws)
+    app.wordPages = new WordPagesHost(ws)
     watchWritingHeads(app.pageWrite)
     watchBookHeads(ws.pagesPane)
     watchAutoAlign()
@@ -320,6 +323,7 @@ class KtavYadApp {
           ? app.ui.setTemplate('regular', { plain: true })
           : app.ui.setTemplate(shapeTemplate(id, app.meta)),
       setTemplate: (t, opts = {}) => {
+        setWordPane(false)
         if (t === BASIC_TPL) {
           if (!printLayoutOn()) setPrintLayout(true)
           basicChosen(app.meta)
@@ -332,7 +336,7 @@ class KtavYadApp {
           if (printLayoutOn()) {
             delete app.meta.settings.plPaginate
             app.metaChanged()
-            toast('העימוד: פריסת Word – דפי הכתיבה הם מה שיודפס.')
+            toast('העימוד: דפי הכתיבה הם מה שיודפס.')
           } else setPrintLayout(true)
           return
         }

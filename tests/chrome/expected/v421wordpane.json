@@ -1,0 +1,13 @@
+{
+ "listed": "Word",
+ "drawn": true,
+ "notesBelow": true,
+ "documentSame": true,
+ "follows": true,
+ "back": true,
+ "backSame": true,
+ "printsBook": true,
+ "fellBack": true,
+ "told": true,
+ "errors": []
+}

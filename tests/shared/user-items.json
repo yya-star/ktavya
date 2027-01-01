@@ -124,6 +124,58 @@
       }
     },
     {
+      "folder": "ornaments",
+      "name": "ענף-own-1a-2b.json",
+      "state": "ok",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "ornament",
+        "id": "own-1a-2b",
+        "name": "ענף",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "box": [
+            1000,
+            200
+          ],
+          "paths": [
+            {
+              "d": "M0 100C300 0 700 200 1000 100",
+              "w": 12,
+              "round": true
+            },
+            {
+              "d": "M460 100L500 60L540 100L500 140Z",
+              "fill": true,
+              "tone": "light"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "folder": "ornaments",
+      "name": "ריק-own-3c-4d.json",
+      "state": "skip",
+      "why": "אין בעיטור צורות",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "ornament",
+        "id": "own-3c-4d",
+        "name": "ריק",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "box": [
+            1000,
+            200
+          ],
+          "paths": []
+        }
+      }
+    },
+    {
       "folder": "searches",
       "name": "סוג אחר-x1.json",
       "state": "skip",

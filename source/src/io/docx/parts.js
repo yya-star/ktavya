@@ -1,6 +1,7 @@
 // @ts-check
 // קריאת חבילת docx: zip, גיאומטריית עמוד, תמונות, מטא־נתונים של רושם, כותרת
 import { HINTS_NS } from '../../doc/wordhints.js'
+import { useAllOwn } from '../../ornaments/own.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { PAGE_SIZES } from '../../doc/model.js'
 import { twipsToMm } from '../ooxml.js'
@@ -154,7 +155,7 @@ export function pageGeometry(sect, warnings, mirror) {
 }
 
 export const imageSizes = new Map()
-/** @param {any} read @param {() => void} [missing] נקראת כשתמונה, או חלק ממנה, לא תוצג */
+/** @param {any} read @param {() => void} [missing] נקראת כשמוצג רק חלק מתמונה */
 export async function readImages(read, missing) {
   const rels = await read('word/_rels/document.xml.rels').catch(() => null)
   const out = new Map()
@@ -166,10 +167,8 @@ export async function readImages(read, missing) {
       const bytes = await read(path, true)
       if (!bytes) continue
       const src = await pictureData(bytes, path, missing)
-      if (!src) {
-        missing?.()
-        continue
-      }
+      // בלי אזהרה: במקום התמונה יעמוד ציון, והוא שמזהיר (lostpicture.js)
+      if (!src) continue
       out.set(r.getAttribute('Id'), src)
       // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
       const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null
@@ -191,7 +190,10 @@ export async function readKtavyaMeta(read) {
       const root = await read(name)
       if (root?.localName !== 'ktavya' || root.namespaceURI !== 'urn:ktavya:meta') continue
       const m = JSON.parse(root.textContent)
-      if (m && Array.isArray(m.systems) && m.systems.every(s => s && typeof s.id === 'string')) return m
+      if (m && Array.isArray(m.systems) && m.systems.every(s => s && typeof s.id === 'string')) {
+        useAllOwn(m.ornaments)
+        return m
+      }
     } catch {}
   }
   return null
