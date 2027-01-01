@@ -1,6 +1,7 @@
 // @ts-check
 // שמירה נאמנה ל־docx (writeWordDocx)
 import { patchParagraph } from './paragraphPatch.js'
+import { partedParagraphs, partedTargets } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
@@ -14,6 +15,7 @@ import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
+import { objectPlacer } from './objectPlace.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/docxpara.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -53,6 +55,12 @@ function leadingPPr(pxml) {
     if (depth === 0) return pxml.slice(i, re.lastIndex)
   }
   return ''
+}
+
+/** איפה נגמרים המאפיינים של הפסקה, או 0 @param {string} xml */
+const headEnd = xml => {
+  const ppr = leadingPPr(xml)
+  return ppr ? xml.indexOf(ppr) + ppr.length : 0
 }
 
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
@@ -170,7 +178,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        s += writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement)
+        s += placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
       } else if (c.type.name === 'inline_image') {
         report.images++
         s += images.inline(c)
@@ -311,8 +319,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       const [open, close] = refs.around(n.attrs.id)
       return open + xml + close
     }
-    const ppr = leadingPPr(xml)
-    return refs.wrapPara(xml, n.attrs.id, ppr ? xml.indexOf(ppr) + ppr.length : 0)
+    return refs.wrapPara(xml, n.attrs.id, headEnd(xml))
   }
   function para(n) {
     if (n.children.some(isRow)) return aroundTables(n)
@@ -352,6 +359,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   }
   const rels = []
   const media = []
+  const placeObject = objectPlacer({ doc, pkg: P, files, documentElement, text, freeRel, freeDrawing, rels, noteParts })
   const formats = tableFormats(P.tables)
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
@@ -363,7 +371,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     report.images++
     return images.image(n)
   }
+  const parted = partedParagraphs(doc, P.parted)
   function block(n) {
+    if (parted.has(n)) {
+      report.kept++
+      const paragraph = parted.get(n)
+      return paragraph ? partedTargets(paragraph, headEnd(paragraph.xml), refs.around) : ''
+    }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
     if (t === 'table') return writeTable(n, block, formats(n))

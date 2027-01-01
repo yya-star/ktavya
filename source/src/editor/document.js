@@ -129,7 +129,7 @@ export class DocumentEditor {
       attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false' }),
       handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
       transformPasted: editorHooks.transformPasted,
-      transformPastedHTML: html => editorHooks.transformPastedHTML(html),
+      transformPastedHTML: (html, view) => editorHooks.transformPastedHTML(html, view),
       transformCopied: slice => editorHooks.transformCopied(slice),
       ...clipboardProps,
       handlePaste: editorHooks.handlePaste,

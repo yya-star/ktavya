@@ -6386,5 +6386,7 @@
   "עבר שבוע בלי עותק בתיקייה שבחרתם. לחיצה פותחת את ההגדרות": "A week has passed without a copy in the folder you chose. Click to open Settings",
   "⚠ אין עותק בתיקייה": "⚠ No folder copy",
   "מתיקייה של עותקים": "From a copies folder",
-  "מאיפה לשחזר?": "Restore from where?"
+  "מאיפה לשחזר?": "Restore from where?",
+  "ציור או אובייקט שהיה בטקסט לא הודבק, כי אי אפשר להעביר אותו לכאן. אפשר להעתיק אותו ב־Word.": "A drawing or object in the text was not pasted, because it cannot be moved here. You can copy it in Word.",
+  "תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.": "A text box or a complex table was pasted as plain text."
 }
