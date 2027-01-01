@@ -2,17 +2,16 @@
 // הסגנון של כל הערה במסמך Word פתוח. בעורך כל הערות השוליים הן מערכת אחת, והסגנון נקרא מהקובץ המקורי שנשמר עם הלשונית
 import { zipParts } from '../../io/docx/parts.js'
 import { LAYOUT_NS } from './record.js'
+import { decidingStyle, noteStyles, shownName } from '../wordmode/notesystems.js'
+
+export { shownName }
 
 const REF = /<\w+:(foot|end)noteReference\b[^>]*?\b\w+:id="(-?\d+)"/
 const RUN_STYLE = /<\w+:rStyle\b[^>]*?\b\w+:val="([^"]*)"/
-const OWN = /^(?:כתביא|רושם)\s*[–-]\s*(.+?)(?:\s*[–-]\s*ציון)?$/
 
 const attr = (el, name) => (el && [...el.attributes].find(a => a.localName === name)?.value) || ''
 const child = (el, name) => el && [...el.children].find(c => c.localName === name)
 const styleOf = p => attr(child(child(p, 'pPr'), 'pStyle'), 'val')
-
-/** השם שמוצג: "רושם – …" ו"כתביא – …" בלי הקידומת @param {string} name */
-export const shownName = name => OWN.exec(name.trim())?.[1].trim() || name.trim()
 
 /** @typedef {{ name: string, color: string }} NoteStyle name – השם המלא בקובץ */
 /** @typedef {{ styles: Map<string, string>, known: Map<string, NoteStyle>, own: string[], record: string, pageSizes: number, heads: boolean }} WordFacts
@@ -62,19 +61,10 @@ function stylesOfNotes(pkg, footnotes, styles) {
     /** @type {string[]} */
     own = []
   if (!footnotes || !styles) return NONE
-  /** @type {Map<string, NoteStyle>} */
-  const all = new Map(),
-    plain = new Set(['', pkg.footText, pkg.footRef])
-  for (const s of styles.children) {
-    if (s.localName !== 'style') continue
-    const id = attr(s, 'styleId'),
-      name = attr(child(s, 'name'), 'val').trim(),
-      color = attr(child(child(s, 'rPr'), 'color'), 'val')
-    all.set(id, { name, color: /^[0-9a-f]{6}$/i.test(color) ? '#' + color.toLowerCase() : '' })
-    if (attr(s, 'type') === 'paragraph' && /^רושם – /.test(name)) own.push(shownName(name))
-    // פסקה בסגנון ברירת המחדל של המסמך היא פסקה שלא נבחר לה סגנון
-    if (['1', 'true', 'on'].includes(attr(s, 'default'))) plain.add(id)
-  }
+  const found = noteStyles(styles.children, [pkg.footText, pkg.footRef]),
+    { all } = found
+  for (const { name, type } of all.values())
+    if (type === 'paragraph' && /^רושם – /.test(name)) own.push(shownName(name))
   const text = new Map()
   for (const note of footnotes.children) text.set(attr(note, 'id'), styleOf(child(note, 'p')))
   for (const [id, record] of Object.entries(pkg.notes)) {
@@ -82,12 +72,12 @@ function stylesOfNotes(pkg, footnotes, styles) {
       ref = REF.exec(run)
     if (ref?.[1] !== 'foot') continue
     const mark = RUN_STYLE.exec(run)?.[1] || '',
-      style = [text.get(ref[2]) || '', mark].find(s => !plain.has(s) && all.get(s)?.name)
+      style = decidingStyle(found, text.get(ref[2]) || '', mark)
     if (!style) continue
-    const found = /** @type {NoteStyle} */ (all.get(style)),
-      shown = shownName(found.name)
+    const { name, color } = /** @type {NoteStyle} */ (all.get(style)),
+      shown = shownName(name)
     out.set(id, shown)
-    if (!used.has(shown)) used.set(shown, { name: found.name, color: found.color || all.get(mark)?.color || '' })
+    if (!used.has(shown)) used.set(shown, { name, color: color || all.get(mark)?.color || '' })
   }
   return { styles: out, known: used, own }
 }

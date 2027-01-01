@@ -6,7 +6,9 @@ import { selectedVersion } from './versionHistory.js'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { newId, el } from '../util.js'
-import { store, serializeTab, parseFile, downloadText, pickFileInput } from './storage.js'
+import { store, serializeTab, parseFile, canFS, downloadBlob, downloadText, pickFileInput } from './storage.js'
+import { FSA } from './fileops/picker.js'
+import { LibraryWriter, readLibrary, readable } from './libraryfile.js'
 import { makeTab, addTab } from './fileops.js'
 import { READABLE, kindOf, readContent } from './fileops/foreign.js'
 import { unlockFile } from './fileops/filepassword.js'
@@ -14,22 +16,72 @@ import { TextSelection } from 'prosemirror-state'
 import { matchBlocks } from '../doc/matchblocks.js'
 import { openNoteById } from '../editor/notes.js'
 import { dialog, confirmDlg } from '../ui/dom.js'
+/** הגרסאות של חיבור, אחת אחת @param {string} id */
+async function* versionsOf(id) {
+  for (const { vid } of await store.versionIndex(id)) {
+    const v = await store.getVersion(vid)
+    if (v) yield v
+  }
+}
+/** כל החיבורים והגרסאות לתוך library @returns {Promise<number>} כמה טיוטות לא נקראו */
+async function writeAll(library) {
+  const open = new Map(
+    docState.tabs.map(t => [
+      t.docId,
+      JSON.stringify(serializeTab(t, t === docState.tab ? docState.view.state : t.state))
+    ])
+  )
+  let unread = 0
+  await library.start()
+  for (const id of new Set([...(await store.draftIds()), ...open.keys()])) {
+    let json = open.get(id)
+    try {
+      json ??= (await store.getDraft(id))?.json
+    } catch (e) {
+      console.warn('backup draft', id, e)
+      unread++
+    }
+    if (json !== undefined) await library.add(json, versionsOf(id))
+  }
+  await library.end()
+  return unread
+}
+/** גיבוי שגדול מכדי לרדת מהדפדפן נכתב ישר לקובץ, חלק אחר חלק @returns {Promise<boolean>} */
+async function backupToFile(name) {
+  const tooBig = 'הגיבוי גדול מכדי לרדת מהדפדפן.'
+  if (!canFS() || !FSA.showSaveFilePicker) throw Error(tooBig)
+  if (!(await confirmDlg('גיבוי גדול', tooBig + ' אפשר לבחור מקום במחשב, והוא ייכתב ישר לשם.', 'בחירת מקום')))
+    return false
+  let out
+  try {
+    const target = await FSA.showSaveFilePicker({
+      suggestedName: name,
+      types: [{ description: 'גיבוי של רושם', accept: { 'application/json': ['.kybackup'] } }]
+    })
+    out = await target.createWritable()
+    services.toast('כותב את הגיבוי. השאירו את החלון פתוח עד להודעה שהסתיים.')
+    const library = new LibraryWriter(part => out.write(part))
+    const unread = await writeAll(library)
+    await out.close()
+    services.toast('נשמר: ' + target.name + '. ' + library.count + ' חיבורים, כולל גרסאות.' + unreadNote(unread))
+    return true
+  } catch (e) {
+    await out?.abort?.().catch(() => {})
+    if (e.name === 'AbortError') return false
+    throw e
+  }
+}
+const unreadNote = n => (n ? ' טיוטות שלא נקראו ואינן בגיבוי: ' + n + '.' : '')
 export async function backup() {
   try {
-    const drafts = new Map((await store.allDrafts()).map(d => [d.docId, d.json]))
-    for (const t of docState.tabs)
-      drafts.set(t.docId, JSON.stringify(serializeTab(t, t === docState.tab ? docState.view.state : t.state)))
-    const books = []
-    for (const [id, json] of drafts) {
-      const versions = await store.versions(id)
-      books.push({ json, versions: versions.map(v => ({ json: v.json, label: v.label, time: v.time })) })
-    }
-    const date = new Date().toISOString()
-    downloadText(
-      'רושם — גיבוי ' + date.slice(0, 10) + '.kybackup',
-      JSON.stringify({ format: 'ktav-library', version: 1, date, books })
+    const library = new LibraryWriter()
+    const unread = await writeAll(library)
+    const name = 'רושם — גיבוי ' + library.date.slice(0, 10) + '.kybackup'
+    if (!(await readable(library.result))) return void (await backupToFile(name))
+    downloadBlob(name, library.result)
+    services.toast(
+      'נשלח להורדה גיבוי של ' + library.count + ' חיבורים, כולל גרסאות. בדקו את תיקיית ההורדות.' + unreadNote(unread)
     )
-    services.toast('נשלח להורדה גיבוי של ' + books.length + ' חיבורים, כולל גרסאות. בדקו את תיקיית ההורדות.')
   } catch (e) {
     services.toast('יצירת הגיבוי נכשלה: ' + e.message)
   }
@@ -40,8 +92,7 @@ export async function restore() {
   if (!f || restoring) return
   restoring = true
   try {
-    const text = await f.text()
-    const a = JSON.parse(text)
+    const a = await readLibrary(f)
     if (a.format !== 'ktav-library' || a.version !== 1 || !Array.isArray(a.books)) throw Error('פורמט גיבוי לא מוכר')
     const staged = a.books.map(b => ({
       p: parseFile(b.json),
@@ -51,7 +102,9 @@ export async function restore() {
       })
     }))
     const journal =
-      disk.on && userPrefs.prefs.resumeRestore !== false ? await prepareRestore(diskApi, text, staged.length) : null
+      disk.on && userPrefs.prefs.resumeRestore !== false
+        ? await prepareRestore(diskApi, await f.arrayBuffer(), staged.length)
+        : null
     if (
       !(await confirmDlg(
         'שחזור גיבוי',

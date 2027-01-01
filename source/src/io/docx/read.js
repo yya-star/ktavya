@@ -53,6 +53,7 @@ import { lostPictures } from './lostpicture.js'
 import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
+import { NoteKinds } from '../../word/wordmode/notesystems.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
@@ -97,7 +98,9 @@ export async function readDocx(buffer, opts = {}) {
   const systems = (ktMeta?.systems || defaultSystems()).map(s => ({ ...s }))
   const addedSystems = []
   const sysKey = sid => String(sid).replace(/[^A-Za-z0-9]/g, '') || 'x'
+  const WN = WM ? new NoteKinds(WM) : null // סוגי ההערות של מסמך Word, לפי הסגנונות שלו
   function systemOf(styleIds, fallback) {
+    if (WN) return fallback === 's4' ? WN.of(styleIds[0], styleIds[1]) : fallback
     for (const sid of styleIds.filter(Boolean)) {
       const byId = /^Ktavya(?:Note|Ref)_(\w+)$/.exec(sid)
       if (byId) {
@@ -715,6 +718,7 @@ export async function readDocx(buffer, opts = {}) {
   const revisions = child(settings, 'trackRevisions')
   if (W) {
     WR.finish()
+    W.noteKinds = WN.finish()
     W.sect = sect && word(sect.parentNode, 'body') ? xmlOf(sect) : ''
   }
   return {

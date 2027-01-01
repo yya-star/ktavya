@@ -45,13 +45,20 @@ export function missing(doc) {
   return out
 }
 
+/** הסגנון של הערה. טיוטה מגרסה קודמת לא זוכרת אותו במסמך, והוא נקרא מהקובץ
+ * @param {Node} note @param {any} meta @param {Map<string, string>} styles */
+const nameOf = (note, meta, styles) =>
+  meta.word?.noteKinds
+    ? meta.systems.find(s => s.id === note.attrs.sys && s.word)?.name || ''
+    : styles.get(note.attrs.id) || ''
+
 /** המערכות של המסמך: הסגנונות "רושם – …" לפי הסדר בקובץ, סגנונות אחרים לפי סדר ההופעה, ואחריהם הערות השוליים הרגילות
  * והערות הסיום. order – המקום ברשימה שכוללת גם סגנון בלי הערות: כך רשומת העימוד מונה אותן
  * @param {Node} doc @param {any} meta @param {import('./notestyles.js').WordFacts} facts */
 function systemsOf(doc, meta, { styles, known, own }) {
   const names = new Set()
   doc.descendants(n => {
-    if (n.type.name === 'note' && n.attrs.sys !== END) names.add(styles.get(n.attrs.id) || '')
+    if (n.type.name === 'note' && n.attrs.sys !== END) names.add(nameOf(n, meta, styles))
   })
   names.delete('')
   const base = defaultSystems(),
@@ -126,8 +133,7 @@ export class LayoutCopy {
     const key = JSON.stringify([[...ids], from.wnum, from.styles, from.settings.defaultStyle])
     if (key !== this.#key) this.#blocks = new WeakMap()
     this.#key = key
-    const sysOf = note =>
-      note.attrs.sys === END ? PLAIN[END] : ids.get(styles.get(note.attrs.id) || '') || PLAIN[FOOT]
+    const sysOf = note => (note.attrs.sys === END ? PLAIN[END] : ids.get(nameOf(note, from, styles)) || PLAIN[FOOT])
     /** @type {Node[]} */
     const blocks = []
     doc.forEach(block => {
