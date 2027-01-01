@@ -11,6 +11,7 @@ import { Lists, Styles, strings } from './styles.js'
 import { rowLook, tableXml } from './table.js'
 import { sections, sectionXml, settings } from './section.js'
 import { floatingShapes, inlinePicture } from './pictures.js'
+import { unpacked } from './unpack.js'
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
   R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
@@ -51,6 +52,8 @@ class Converter {
     this.toggles = new Map()
     /** מה שלא הומר @type {Record<string, number>} */
     this.lost = { shapes: 0, pictures: 0 }
+    /** @type {Map<string, import('./pictures.js').Picture>} ציורים שנשאר לפרוס */
+    this.drawings = new Map()
     const { stories } = this.file
     this.refs = {
       foot: this.noteRefs(TABLES.footRefs, 2),
@@ -329,6 +332,7 @@ class Converter {
       name = `media/image${this.media.size + 1}.${picture.ext}`
       this.media.set(key, name)
       this.parts['word/' + name] = picture.data
+      if (picture.packed || picture.head) this.drawings.set('word/' + name, picture)
     }
     return this.link(part, 'image', name)
   }
@@ -497,7 +501,7 @@ class Converter {
     this.parts['_rels/.rels'] =
       `${HEAD}<Relationships xmlns="${RELS}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`
     this.parts['[Content_Types].xml'] = this.types()
-    return { parts: this.parts, lost: this.lost }
+    return { parts: this.parts, lost: this.lost, drawings: this.drawings }
   }
 
   types() {
@@ -520,5 +524,17 @@ class Converter {
 }
 
 /** @param {Uint8Array} bytes קובץ ‎.doc
- * @returns {{ parts: Record<string, Uint8Array | string>, lost: Record<string, number> }} חלקי ה־docx, וכמה דברים לא הומרו */
-export const convertDoc = bytes => new Converter(bytes).convert()
+ * @returns {Promise<{ parts: Record<string, Uint8Array | string>, lost: Record<string, number> }>} חלקי ה־docx, וכמה דברים לא הומרו */
+export async function convertDoc(bytes) {
+  const { parts, lost, drawings } = new Converter(bytes).convert()
+  for (const [name, picture] of drawings) {
+    const data = await unpacked(picture)
+    if (data) parts[name] = data
+    else {
+      // ההפניה נשארת, והקורא של Word מציג במקומה ציון של תמונה חסרה
+      delete parts[name]
+      lost.pictures++
+    }
+  }
+  return { parts, lost }
+}

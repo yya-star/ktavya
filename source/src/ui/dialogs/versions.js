@@ -6,6 +6,7 @@ import { services } from '../../ctx/services.js'
 import { dialog, confirmDlg } from '../dom.js'
 import { selectedVersion } from '../../io/versionHistory.js'
 import { store } from '../../io/storage.js'
+import { copiesSection } from '../folderbackup.js'
 
 // ===================== גרסאות =====================
 export async function versionsDialog() {
@@ -132,7 +133,7 @@ export async function versionsDialog() {
           )
         )
       }
-      b.append(t)
+      b.append(t, copiesSection(close))
     },
     buttons: [
       {
