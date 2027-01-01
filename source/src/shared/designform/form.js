@@ -290,33 +290,35 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       settings.setHead(level, k, x)
       changed(again)
     }
+    const nums = h.num === 'custom' ? [...HEAD_NUMS, ['custom', parts.CUSTOM_NUM || 'מהתבנית']] : HEAD_NUMS,
+      // direct – כל רמה היא סגנון שלם, ואין ממה לקחת מה שלא נקבע בה
+      orElse = (name, list) => (parts.direct ? list : [['', name], ...list])
+    const levels = [
+      pick(
+        'רמת כותרת',
+        [1, 2, 3, 4].map(n => [n, 'כותרת ' + n]),
+        level,
+        n => (level = n)
+      ),
+      field('גופן', font(h.font, parts.direct ? null : 'כמו בתבנית', own('font'))),
+      field('גודל', number(h.size || '', 6, 60, 0.5, own('size'))),
+      field('מספור', select(h.num, nums, own('num')), 'headNum'),
+      field('עיטור', select(h.deco, orElse('כמו בכולן', DECOS), own('deco'))),
+      more(
+        field('יישור', select(h.align, parts.HEAD_ALIGNS || ALIGNS, own('align'))),
+        field('מתחילה', select(h.start, orElse('בהמשך העמוד', STARTS), own('start', true))),
+        (parts.direct ? h.start !== 'none' : h.start) &&
+          field('נמוך מראש העמוד במ״מ', number(h.drop, 0, 150, parts.direct ? 0.5 : 5, own('drop')))
+      )
+    ]
+    if (parts.direct) return levels
     return [
       part(
         'כל הכותרות',
         field('עיטור', select(v.deco, [['', 'כמו בתבנית'], ...DECOS], set('deco'))),
         field('גופן, גודל ויישור כמו במסמך', check(v.docHeads, set('docHeads')))
       ),
-      part(
-        'רמה אחת',
-        pick(
-          'רמת כותרת',
-          [1, 2, 3, 4].map(n => [n, 'כותרת ' + n]),
-          level,
-          n => (level = n)
-        ),
-        field('גופן', font(h.font, 'כמו בתבנית', own('font'))),
-        field('גודל', number(h.size || '', 6, 60, 0.5, own('size'))),
-        field(
-          'מספור',
-          select(h.num, h.num === 'custom' ? [...HEAD_NUMS, ['custom', 'מהתבנית']] : HEAD_NUMS, own('num'))
-        ),
-        field('עיטור', select(h.deco, [['', 'כמו בכולן'], ...DECOS], own('deco'))),
-        more(
-          field('יישור', select(h.align, ALIGNS, own('align'))),
-          field('מתחילה', select(h.start, [['', 'בהמשך העמוד'], ...STARTS], own('start', true))),
-          h.start && field('נמוך מראש העמוד במ״מ', number(h.drop, 0, 150, 5, own('drop')))
-        )
-      )
+      part('רמה אחת', ...levels)
     ]
   }
 

@@ -7,6 +7,7 @@ import { services } from '../../ctx/services.js'
 import { fontSelect } from '../../doc/fonts.js'
 import { buildForm } from '../../shared/designform/form.js'
 import { dialog } from '../dom.js'
+import { headsTab } from './designform/heads.js'
 import { pageTab } from './designform/page.js'
 import { textTab } from './designform/text.js'
 import { settingsRollback } from './settings.js'
@@ -19,7 +20,8 @@ export function designFormDialog() {
     return null
   }
   const rollback = settingsRollback(meta, true),
-    tabs = [pageTab(meta, services.toast), textTab(meta)],
+    heads = headsTab(meta),
+    tabs = [pageTab(meta, services.toast), textTab(meta), heads],
     root = el('div', { class: 'design-form' })
   /** @param {Record<string, any>} values כל לשונית לוקחת מהם את השדות שלה */
   const assign = values => tabs.forEach(t => t.assign(values))
@@ -29,12 +31,13 @@ export function designFormDialog() {
     },
     paper: () => [meta.layout.page.w, meta.layout.page.h],
     assign,
-    set: (k, x) => assign({ [k]: x })
+    set: (k, x) => assign({ [k]: x }),
+    setHead: heads.setHead
   }
   // נבנה מחדש בכל ציור: הרשימות, וגם מה שמוסתר, תלויים בחיבור
   const parts = () => {
     const own = tabs.map(t => t.parts)
-    return Object.assign({ direct: true, TABS: ['page', 'text'] }, ...own, {
+    return Object.assign({ direct: true, TABS: ['page', 'text', 'heads'] }, ...own, {
       hidden: own.flatMap(p => p.hidden || []),
       locked: k => own.map(p => p.locked?.(k)).find(Boolean) || ''
     })

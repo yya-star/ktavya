@@ -101,6 +101,7 @@
   "fields.js",
   "form.js",
   "places.js",
+  "heads.js",
   "page.js",
   "text.js",
   "compose.js",

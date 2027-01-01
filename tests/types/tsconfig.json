@@ -129,6 +129,7 @@
     "../../source/src/shared/designform/fields.js",
     "../../source/src/shared/designform/form.js",
     "../../source/src/shared/designform/places.js",
+    "../../source/src/ui/dialogs/designform/heads.js",
     "../../source/src/ui/dialogs/designform/page.js",
     "../../source/src/ui/dialogs/designform/text.js",
     "../../source/src/shared/ornaments/compose.js",

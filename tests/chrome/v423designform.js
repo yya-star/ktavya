@@ -1,4 +1,4 @@
-// "עיצוב החיבור" (ui/dialogs/designform.js), הלשוניות "דף" ו"טקסט": פתיחה וסגירה לא משנות דבר באף תבנית, שינוי אחד נוגע רק בשדה
+// "עיצוב החיבור" (ui/dialogs/designform.js), הלשוניות "דף", "טקסט" ו"כותרות": פתיחה וסגירה לא משנות דבר באף תבנית, שינוי אחד נוגע רק בשדה
 // שלו, וביטול ו"שחזור המצב בפתיחה" מחזירים
 const { app } = await import('ky/src/ctx.js'),
   { runCommand } = await import('ky/src/commands.js'),
@@ -43,6 +43,8 @@ for (const [t] of templateList()) {
   const fields = [box().querySelectorAll('#fields label').length]
   tab('text')
   fields.push([...box().querySelectorAll('#fields label')].map(l => l.firstChild.textContent).join(', '))
+  tab('heads')
+  fields.push(box().querySelectorAll('#fields label').length)
   await close('סיום')
   o.opened[t] = [fields, diff(was, now())]
 }
@@ -84,6 +86,45 @@ for (const [at, name, value] of [
   await w(60)
   if (diff(first, now()).length) o.undone.push([name, diff(first, now())])
 }
+
+// כל רמה של כותרת לחוד. "כרגיל" מסיר את מה שנקבע ברמה
+const level = n => [...box().querySelectorAll('.pick button')][n - 1].click()
+o.heads = {}
+for (const [n, name, value] of [
+  [1, 'גופן', 'David'],
+  [2, 'גודל', '20'],
+  [3, 'מספור', 'perek'],
+  [4, 'עיטור', 'scroll'],
+  [1, 'יישור', 'justify'],
+  [2, 'מתחילה', 'odd'],
+  [3, 'נמוך מראש העמוד במ״מ', '25']
+]) {
+  await open()
+  tab('heads')
+  level(n)
+  const was = now()
+  change(name, value)
+  await w(60)
+  o.heads[name + ' ' + value] = diff(was, now())
+  if (name === 'מתחילה') {
+    change(name, 'none')
+    o.noDrop = !control('נמוך מראש העמוד במ״מ')
+    change(name, '')
+    o.usual = diff(was, now())
+    await close('שחזור המצב בפתיחה')
+  } else {
+    await close('סיום')
+    undo()
+  }
+  await w(60)
+  if (diff(first, now()).length) o.undone.push([name, diff(first, now())])
+}
+app.meta.styles.headingNumbering.hier = true
+await open()
+tab('heads')
+o.hier = [control('מספור').disabled, control('מספור').closest('label').title]
+await close('שחזור המצב בפתיחה')
+app.meta.styles.headingNumbering.hier = false
 
 // שני טורים: נפתחים השדות של הטורים
 await open()

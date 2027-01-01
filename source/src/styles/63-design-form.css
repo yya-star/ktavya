@@ -59,3 +59,23 @@
   padding: 6px 0;
   cursor: pointer;
 }
+.design-form .pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.design-form .pick button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.design-form .pick button[aria-pressed='true'] {
+  border-color: var(--v-accent, var(--acc));
+  background: var(--v-hover, var(--acc-soft));
+  font-weight: 600;
+}

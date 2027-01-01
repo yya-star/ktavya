@@ -6270,5 +6270,12 @@
   "מספור הפסקאות": "Paragraph numbering",
   "סוף הטורים באותו גובה": "Columns end at the same height",
   "כותרות בתוך הטור": "Headings inside the column",
-  "הגופן, הגודל והרווחים הם של הסגנון \"גוף\". סגנון אחר משנים בסגנונות.": "The font, size and spacing belong to the Body style. Change other styles under Styles."
+  "הגופן, הגודל והרווחים הם של הסגנון \"גוף\". סגנון אחר משנים בסגנונות.": "The font, size and spacing belong to the Body style. Change other styles under Styles.",
+  "רמת כותרת": "Heading level",
+  "מתחילה": "Starts",
+  "נמוך מראש העמוד במ״מ": "Drop from top of page, in mm",
+  "כרגיל (לפי \"פתיחת פרק\")": "As usual (by Chapter opening)",
+  "בעמוד אי־זוגי (כמו פתיחת ספר)": "On an odd page (like a book opening)",
+  "במרכז": "Centered",
+  "בחיבור נבחר מספור היררכי לכל הכותרות": "Hierarchical numbering is on for all headings in this work"
 }
