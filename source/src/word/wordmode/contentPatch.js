@@ -212,7 +212,8 @@ export function readUnits(paragraph, items, tracked = false) {
         add(el, 1, whole)
       } else {
         const bound = is(el, 'sdt') && [...el.children].some(c => is(c, 'sdtPr') && [...c.children].some(isBinding))
-        const sealed = bound || is(el, 'fldSimple', 'ruby') || (MATH.test(el.namespaceURI) && /^oMath/.test(name))
+        const computed = is(el, 'fldSimple') && !LINK.test(attr(el, 'instr') || '')
+        const sealed = bound || computed || is(el, 'ruby') || (MATH.test(el.namespaceURI) && /^oMath/.test(name))
         if (!walk(el, whole || (sealed ? el : null))) return false
       }
     }
@@ -221,6 +222,7 @@ export function readUnits(paragraph, items, tracked = false) {
   return walk(paragraph, null) && at === items.length ? units : null
 }
 const isBinding = node => node.localName === 'dataBinding'
+const LINK = /^\s*HYPERLINK\b/i // קישור שכתוב כשדה: בשונה משאר השדות, Word לא מחשב מחדש את מה שהוא מציג
 
 // סוף של דבר שהתחיל קודם: טקסט שנכתב אחרי קטע כזה נכנס אחריו
 const CLOSING = ['bookmarkEnd', 'commentRangeEnd', 'moveFromRangeEnd', 'moveToRangeEnd', 'permEnd', 'proofErr']
@@ -463,9 +465,19 @@ export class ParagraphPatch {
     }
   }
 
-  finish(gone) {
+  /** @param {{ parts: Element[] }} field */
+  isLink(field) {
+    const code = field.parts.filter(el => is(el, 'instrText')).map(el => el.textContent)
+    return LINK.test(code.join(''))
+  }
+
+  /** @param {(from: number, to: number) => boolean} gone @param {(from: number, to: number) => boolean} retyped בדיוק במקום הזה נכתב טקסט אחר */
+  finish(gone, retyped) {
     // שדה שכל מה שהוא מציג נמחק – נמחק, אחרת Word היה מחזיר את הטקסט בעדכון השדות
-    for (const f of this.fields) if (gone(f.from, f.to)) for (const el of f.parts) if (el.parentElement) this.remove(el)
+    // קישור של מילה אחת נחשב כולו מוחלף גם כשתיקנו בו אות, והטקסט החדש עומד בתוכו
+    for (const f of this.fields)
+      if (gone(f.from, f.to) && !(this.isLink(f) && retyped(f.from, f.to)))
+        for (const el of f.parts) if (el.parentElement) this.remove(el)
     for (const el of this.containers()) {
       if (this.empty.has(el) || !el.isConnected || !isHollow(el)) continue
       const content = is(el, 'sdt') ? [...el.children].find(c => is(c, 'sdtContent')) : el
@@ -572,7 +584,11 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
     }
     patch.replace(h, parts)
   }
-  patch.finish((from, to) => map.subarray(from, to).every(x => x < 0))
+  patch.finish(
+    (from, to) => map.subarray(from, to).every(x => x < 0),
+    (from, to) =>
+      changes.some(h => h.a === from && h.b === to && h.d > h.c && !after.links.slice(h.c, h.d).some(Boolean))
+  )
   return patch.split().map(content => content.map(el => serialize(el, root)).join(''))
 }
 

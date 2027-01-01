@@ -2,6 +2,7 @@
 // הכותרות העליונות והתחתונות שנערכו (headParts.js), בשמירה של מסמך Word
 import { strToU8 } from 'fflate'
 import { relsXml } from '../../io/export/docxdecor.js'
+import { addLinks } from './headLinks.js'
 import { eachSection } from './sections.js'
 
 const DOC = 'word/document.xml',
@@ -11,9 +12,10 @@ const DOC = 'word/document.xml',
 // מה שבא אחרי titlePg במאפייני המקטע
 const AFTER_TITLE = /<w:(?:textDirection|bidi|rtlGutter|docGrid|printerSettings|sectPrChange)\b|<\/w:sectPr>/
 
-/** הכותרות שנערכו, בקובץ שנשמר @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, meta: any }} o */
-export function patchHeads({ files, text, meta }) {
-  const { heads = {}, firstHead } = meta.word,
+/** הכותרות שנערכו, בקובץ שנשמר
+ * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, meta: any, pkg: any }} o */
+export function patchHeads({ files, text, meta, pkg }) {
+  const { heads = {}, headRels = {}, firstHead } = meta.word,
     fresh = []
   for (const [path, xml] of Object.entries(heads)) {
     const own = /^word\/(header|footer)Roshem-(default|first|even)\.xml$/.exec(path)
@@ -22,6 +24,7 @@ export function patchHeads({ files, text, meta }) {
     // כותרת של רושם שכבר נשמרה בקובץ היא כמו כל כותרת שבו
     if (own && !files[path]) fresh.push({ path, part: own[1], type: own[2] })
     files[path] = strToU8(xml)
+    if (headRels[path]) addLinks(path, headRels[path], pkg.headFiles || {}, files, text)
   }
   if (!fresh.length && firstHead == null) return
   let rels = (text(DOC_RELS) || relsXml('')).replace(

@@ -218,6 +218,7 @@ export function wordPackage(bytes, W) {
     b64: btoa(bin),
     orig: W.orig,
     parted: W.parted || {},
+    around: W.around, // פקדי תוכן וסימונים שסביב הפסקאות (around.js)
     comments: W.comments || {}, // הערות המגיה שבקובץ (commentPatch.js)
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},

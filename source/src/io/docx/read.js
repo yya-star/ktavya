@@ -14,6 +14,7 @@ import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
 import { marksIntoParagraphs } from './rangemarks.js'
+import { readAround } from '../../word/wordmode/around.js'
 import { RefReader, readLinkRels, normalizeFields } from './refs.js'
 import { readComments } from './comments.js'
 import { readCore } from '../docxcore.js'
@@ -490,7 +491,8 @@ export async function readDocx(buffer, opts = {}) {
         LR.cellItems.gap()
         const paragraphs = inner
           .filter(n => n.isTextblock)
-          .map(n => (WR ? WR.cellParagraph(n) : schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content)))
+          .map(n => schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content))
+        if (WM) WR.inCell(inner, paragraphs)
         const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
         const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
         const colwidth = widths && widths.slice(column, column + span(cell))
@@ -552,8 +554,8 @@ export async function readDocx(buffer, opts = {}) {
             pads: nodes[i].content.content.map(cell => cell.attrs.pad),
             turns: nodes[i].content.content.map(cell => cell.attrs.turn),
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
+            ex: child(r, 'tblPrEx') ? xmlOf(child(r, 'tblPrEx')) : '',
             tc: changeSig(nodes[i]),
-            exceptions: child(r, 'tblPrEx') ? xmlOf(child(r, 'tblPrEx')) : '',
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
             cells: joined[i].map(c => tcPrOf(grid[i][c.index])),
             conts: contsOf(i)
@@ -574,10 +576,14 @@ export async function readDocx(buffer, opts = {}) {
     if (own) return Math.max(2, Math.min(4, parseInt(own.slice(CAP_MARK.length)) || 3))
     return d && d !== 'none' ? Math.max(2, Math.min(4, +attr(fp, 'lines') || 3)) : 0
   }
+  /** @type {Map<Element, any[]>} הבלוקים שנקראו מכל אלמנט */
+  const made = new Map()
   const blocks = parent =>
-    Array.from(parent.children).flatMap(node =>
-      titles?.any && parent === body ? titles.block(node, () => blockOf(node)) : blockOf(node)
-    )
+    Array.from(parent.children).flatMap(node => {
+      const nodes = titles?.any && parent === body ? titles.block(node, () => blockOf(node)) : blockOf(node)
+      if (WM) made.set(node, nodes)
+      return nodes
+    })
   function blockOf(node) {
     if (word(node, 'p') && WM) return wordParagraph(node)
     const rule = readDivider?.(node)
@@ -732,6 +738,7 @@ export async function readDocx(buffer, opts = {}) {
   const revisions = child(settings, 'trackRevisions')
   if (W) {
     WR.finish()
+    W.around = readAround(body, made, xmlOf)
     W.noteKinds = WN.finish()
     W.sect = sect && word(sect.parentNode, 'body') ? xmlOf(sect) : ''
   }

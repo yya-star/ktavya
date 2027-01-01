@@ -2,11 +2,14 @@
 // הכותרות העליונות והתחתונות של מסמך Word פתוח. כל כותרת היא קובץ משלה בתוך ה־docx, והיא נקראת ונכתבת כמו מסמך Word קטן:
 // התוכן שלה מחליף את גוף המסמך, והשאר (סגנונות, תמונות) אותו דבר. כך גם כאן משתנה בקובץ רק מה שנערך.
 // מה שנערך שמור ב־meta.word.heads (שם הקובץ ← xml), ונכתב בשמירה. המקור נשאר בחבילה.
+// לקישור ולתמונה שנוספו יש גם קשר (meta.word.headRels) וקובץ (wordPkg.headFiles): כל כותרת מפנה דרך קובץ קשרים משלה.
 import { strToU8, zipSync } from 'fflate'
 import { emptyHeader, relsXml } from '../../io/export/docxdecor.js'
 import { readDocx } from '../../io/docx/read.js'
 import { zipParts } from '../../io/docx/parts.js'
 import { newId } from '../../util.js'
+import { fingerprint } from '../../io/pictures/origin.js'
+import { fromBase64, relsOf, sameLinks, targetsOf } from './headLinks.js'
 import { eachSection } from './sections.js'
 import { wordMeta, wordPackage } from './view.js'
 import { writeWordDocx } from './write.js'
@@ -14,7 +17,6 @@ import { writeWordDocx } from './write.js'
 const DOC = 'word/document.xml',
   DOC_RELS = 'word/_rels/document.xml.rels'
 const NEW = { header: 'word/headerRoshem', footer: 'word/footerRoshem' }
-const relsOf = path => path.replace(/([^/]+)$/, '_rels/$1.rels')
 const isOn = tag => !!tag && !/w:val="(?:0|false|off)"/.test(tag)
 const decode = bytes => new TextDecoder().decode(bytes)
 
@@ -25,7 +27,7 @@ const decode = bytes => new TextDecoder().decode(bytes)
 
 /** @param {any} pkg */
 async function reader(pkg) {
-  const read = zipParts(Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)).buffer)
+  const read = zipParts(fromBase64(pkg.b64).buffer)
   return {
     names: read.names(),
     /** @param {string} name */
@@ -37,15 +39,6 @@ async function reader(pkg) {
     bytes: async name => /** @type {Uint8Array | null} */ (await read(name, true))
   }
 }
-
-/** הקבצים שהמסמך מפנה אליהם, לפי המזהה @param {string} rels @returns {Map<string, string>} */
-const targetsOf = rels =>
-  new Map(
-    [...rels.matchAll(/<Relationship\b[^>]*>/g)].map(([rel]) => {
-      const to = (/\bTarget="([^"]*)"/.exec(rel)?.[1] || '').replace(/^\//, '')
-      return [/\bId="([^"]*)"/.exec(rel)?.[1] || '', to.startsWith('word/') ? to : 'word/' + to.replace(/^\.\//, '')]
-    })
-  )
 
 /** הכותרות של המסמך, וגם אלה שעוד אפשר להוסיף. כותרת שמקטע מקבל מהמקטע שלפניו מופיעה פעם אחת
  * @param {{ meta: any, wordPkg: any }} tab @returns {Promise<{ slots: Slot[], sections: number, first: boolean }>} */
@@ -132,8 +125,9 @@ export async function openHead({ meta, wordPkg }, slot) {
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${xml.slice(xml.indexOf(open) + open.length, end)}</w:body></w:document>`
     )
   }
-  const rels = slot.isNew ? '' : await io.text(relsOf(slot.path)),
+  const rels = meta.word.headRels?.[slot.path] || (slot.isNew ? '' : await io.text(relsOf(slot.path))),
     wanted = new Set(targetsOf(rels).values())
+  for (const [name, b64] of Object.entries(wordPkg.headFiles || {})) if (wanted.has(name)) files[name] = fromBase64(b64)
   files[DOC_RELS] = strToU8(rels || relsXml(''))
   for (const name of io.names)
     if (
@@ -153,18 +147,35 @@ export async function openHead({ meta, wordPkg }, slot) {
     spare = newId()
     doc = doc.copy(doc.content.addToEnd(doc.type.schema.nodes.paragraph.create({ id: spare })))
   }
-  return { xml, spare, doc, meta: headMeta, pkg: wordPackage(bytes, result.word), root: open, tag }
+  const names0 = new Set(Object.keys(files))
+  return { xml, rels, spare, doc, meta: headMeta, pkg: wordPackage(bytes, result.word), names: names0, root: open, tag }
 }
 
 /** @param {Awaited<ReturnType<typeof openHead>>} head @param {import('prosemirror-model').Node} doc
- * @returns {Promise<string>} הקובץ של הכותרת */
-export async function headXml({ xml: before, meta, pkg, root, tag, spare }, doc) {
+ * @returns {Promise<{ xml: string, rels: string, media: Record<string, Uint8Array> }>} הקובץ של הכותרת; rels ריק – בלי שינוי */
+export async function writeHead({ xml: before, rels: links, meta, pkg, names, root, tag, spare }, doc) {
   const last = doc.lastChild
   if (spare && last?.attrs.id === spare && !last.content.size && doc.childCount > 1)
     doc = doc.copy(doc.content.cut(0, doc.content.size - last.nodeSize))
   const { bytes } = await writeWordDocx(doc, meta, pkg, { quick: true }),
-    xml = decode(/** @type {Uint8Array} */ (await zipParts(bytes.slice().buffer)(DOC, true))),
+    read = zipParts(bytes.slice().buffer),
+    xml = decode(/** @type {Uint8Array} */ (await read(DOC, true))),
     from = /<w:body\b[^>]*>/.exec(xml),
     body = from ? xml.slice(from.index + from[0].length, xml.lastIndexOf('</w:body>')) : ''
-  return rewrap(before, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${root}${body || '<w:p/>'}</w:${tag}>`)
+  let rels = decode(/** @type {Uint8Array} */ (await read(DOC_RELS, true)))
+  /** @type {Record<string, Uint8Array>} */
+  const media = {}
+  for (const name of read.names()) {
+    if (!name.startsWith('word/media/') || name.endsWith('/') || names.has(name)) continue
+    // השם לפי התוכן, כדי שתמונות של כותרות שונות ושל גוף המסמך לא ידרסו זו את זו
+    const data = /** @type {Uint8Array} */ (await read(name, true)),
+      made = `media/head-${fingerprint(data)}.${name.split('.').pop()}`
+    media['word/' + made] = data
+    rels = rels.replaceAll(`"${name.slice(5)}"`, `"${made}"`)
+  }
+  return {
+    xml: rewrap(before, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${root}${body || '<w:p/>'}</w:${tag}>`),
+    rels: sameLinks(rels, links) ? '' : rels,
+    media
+  }
 }
