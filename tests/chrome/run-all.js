@@ -488,6 +488,7 @@ const SUITE = [
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v419wordnumbers', null, {}, { defaults: true }),
+  S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),

@@ -39,6 +39,7 @@ export function missing(doc) {
   doc.descendants(n => {
     if (n.isText) out.drawings += (n.text || '').split(OBJECT).length - 1
     else if (n.type.name === 'word_object' && n.attrs.grid) out.rows++
+    else if (n.type.name === 'word_object' && n.attrs.lost) out.drawings++
     else if (n.type.name === 'word_object' && !n.attrs.src) out.boxes++
   })
   return out

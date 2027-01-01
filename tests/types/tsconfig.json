@@ -46,6 +46,7 @@
     "../../source/src/ui/pages/pagewrite/notesacc.js",
     "../../source/src/doc/wordcount.js",
     "../../source/src/word/wordnumbers.js",
+    "../../source/src/io/docx/lostpicture.js",
     "../../source/src/doc/outlinelevel.js",
     "../../source/src/doc/hfedges.js",
     "../../source/src/doc/indexdata.js",

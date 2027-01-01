@@ -48,6 +48,7 @@ import { readNoteProps } from '../export/docxnoteprops.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
+import { lostPictures } from './lostpicture.js'
 import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
@@ -61,6 +62,7 @@ export async function readDocx(buffer, opts = {}) {
   )
   imageSizes.clear()
   const images = await readImages(read),
+    lost = await lostPictures(read, images),
     { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
@@ -265,7 +267,7 @@ export async function readDocx(buffer, opts = {}) {
     // שומרים את הציור ואת שני ענפי התאימות כשעורכים טקסט סמוך.
     // תמונה שעומדת לבד היא עדיין צומת תמונה רגיל שאפשר לערוך.
     if (WM && !inNote && ['AlternateContent', 'drawing', 'pict'].includes(node.localName)) {
-      const o = wordObjectInline(node, { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text })
+      const o = wordObjectInline(node, { W, images, lost, counts, warnings, textW, xmlOf, inline, line, text })
       if (o) return o
     }
     // mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
@@ -314,6 +316,7 @@ export async function readDocx(buffer, opts = {}) {
         WM,
         W,
         images,
+        lost,
         counts,
         warnings,
         textW,
