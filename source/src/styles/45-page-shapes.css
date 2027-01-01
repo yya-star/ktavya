@@ -271,3 +271,6 @@ button.psh-named:is(:hover, :focus-visible) polygon {
     color: var(--ui-accent, #25568b);
   }
 }
+.bs-content > .ss-mine {
+  margin-top: 12px;
+}
