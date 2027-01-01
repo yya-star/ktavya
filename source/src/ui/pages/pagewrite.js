@@ -44,6 +44,7 @@ export class PageWrite {
     this.pageEls = new Map() // אלמנט קבוע לכל עמוד (לפי זהות העמוד)
     this.uidSeq = 0
     this.needFull = true
+    this.imagesWait = false // נמדדה תמונה שעוד לא נטענה
     this.rows = new Map() // nid -> { el, lab, txt, node, live }
     this.hcache = new WeakMap() // צומת ביאור -> { key, h }
     this.indentCache = new WeakMap() // צומת ביאור -> רוחב הזחת השורה השנייה (מהמדידה, כדי שהציור יהיה זהה לה)
@@ -107,7 +108,8 @@ export class PageWrite {
     this.paper.addEventListener(
       'load',
       e => {
-        if (e.target.tagName === 'IMG') {
+        // פסקה שנחתכה מחדש נטענת שוב עם התמונות שלה, והמידות שלהן כבר ידועות
+        if (e.target.tagName === 'IMG' && !(this.near.on && !this.imagesWait)) {
           this.needFull = true
           this.schedule(60)
         }
@@ -191,7 +193,11 @@ export class PageWrite {
   // מעבר לעמוד (פריסת הדפסה). עמוד k מתחיל אחרי הרווח שבסוף העמוד הקודם
   pageTop(k) {
     if (k <= 0) return this.paper.getBoundingClientRect().top
-    if (this.near.on) return this.near.top(k)
+    return this.near.on ? this.near.top(k) : this.realTop(k)
+  }
+  /** מהמסך עצמו, גם בזמן שרק חלק מהעמודים בסידור @param {number} k */
+  realTop(k) {
+    if (k <= 0) return this.paper.getBoundingClientRect().top
     const prev = this.pages[k - 1] && this.pageEls.get(this.pages[k - 1].uid)
     return prev ? prev.gap.getBoundingClientRect().bottom : null
   }
@@ -343,6 +349,7 @@ export class PageWrite {
   }
   ratio() {
     const h = this.probe.getBoundingClientRect().height
+    this.shown = h > 0
     return h > 0 ? h / 100 : 1
   }
 
@@ -361,6 +368,14 @@ export class PageWrite {
         ? { ...this.noteById.get(n.id), from: n.from, count: n.count, band: n.band, col: n.col }
         : n
     )
+  }
+  /** מצב ההתחלה של העמוד שאחרי prev, או null @param {any} ctx @param {any} prev @param {Map<any, number>} mapped */
+  stateAfter(ctx, prev, mapped) {
+    const state = this.stateAt(ctx, prev.brk.kind, mapped.get(prev.uid)),
+      co = prev.carryOut
+    if (!state || !co) return state
+    const [n, ...more] = [co.n, ...(co.more || [])].map(x => this.noteById.get(x.id))
+    return n && more.every(Boolean) ? { ...state, carry: { n, from: co.from, ...(more.length && { more }) } } : null
   }
   paginate(force = false) {
     clearTimeout(this.timer)
@@ -431,6 +446,7 @@ export class PageWrite {
     if (!full && !pst.dirty && redo == null) return
     if (this.near.on && (full || !this.near.fits)) this.near.release()
     if (full) {
+      this.imagesWait = false
       this.fontsSeen = loadedFonts()
       forgetLines()
     }
@@ -543,6 +559,7 @@ export class PageWrite {
     if (side && !full && pst.dirty) this.capCut = moveCaps(this.capCut, old, mapped, dirty)
     const pane = this.ws.editorPane,
       st = pane.scrollTop
+    const reused = new Set()
     let fresh,
       tail = []
     const win = { from: full ? 0 : Math.max(0, startPage - 1), to: full ? old.length : startPage - 1, all: full }
@@ -563,13 +580,7 @@ export class PageWrite {
       if (side) measureFrom(full || !startPage ? 0 : mapped.get(old[startPage - 1].uid))
       else ctx.Y = colInfo ? makeEffY(rows, b0, ratio) : v => (v - b0) / ratio
       if (!full && startPage > 0) {
-        state = this.stateAt(ctx, old[startPage - 1].brk.kind, mapped.get(old[startPage - 1].uid))
-        const co = old[startPage - 1].carryOut
-        if (state && co) {
-          const [n, ...more] = [co.n, ...(co.more || [])].map(x => this.noteById.get(x.id))
-          if (n && more.every(Boolean)) state.carry = { n, from: co.from, ...(more.length && { more }) }
-          else state = null
-        }
+        state = this.stateAfter(ctx, old[startPage - 1], mapped)
         if (!state) {
           goFull()
           win.all = true
@@ -596,6 +607,33 @@ export class PageWrite {
             if (b != null) oldIdx.set(brkKey(p, b), j)
           }
         })
+      // אחרי תיקון של עמודים שגלשו: עמוד שמתחיל במקום שבו התחיל, והתיקון שלו לא השתנה, הוא אותו עמוד. קופצים ישר
+      // לעמוד הבא שהשתנה, ולא מחשבים שוב את כל מה שביניהם
+      const starts = new Map(!full && redo && !pst.dirty ? old.map((_, j) => [startKey(old[j - 1], mapped), j]) : [])
+      const skip = key => {
+        const k = startPage + fresh.length
+        if (starts.get(key) !== k) return false
+        let to = k
+        while (to < old.length && !redo.keys.has(startKey(old[to - 1], mapped))) to++
+        if (to - k < FAR || to === old.length) return false
+        const was = { flow: ctx.flow, rects: ctx.rects, lineCache: ctx.lineCache, Y: ctx.Y }
+        Object.assign(ctx, { flow: null, rects: new Map(), lineCache: new Map() })
+        measureFrom(mapped.get(old[to - 1].uid))
+        const then = this.stateAfter(ctx, old[to - 1], mapped)
+        if (!then) {
+          ctx.flow.close()
+          Object.assign(ctx, was)
+          return false
+        }
+        was.flow?.close()
+        state = then
+        for (const p of old.slice(k, to)) {
+          fresh.push(p)
+          reused.add(p)
+        }
+        from = mapped.get(old[to - 1].uid)
+        return true
+      }
       const dirtyTo = full ? Infinity : dirty.to
       fresh = []
       let guard = 0,
@@ -605,6 +643,7 @@ export class PageWrite {
         if (side) {
           const prev = fresh.at(-1) || (startPage ? old[startPage - 1] : null)
           capKey = startKey(prev, fresh.length ? null : mapped)
+          if (skip(capKey)) continue
           ctx.cap = this.capCut.get(capKey) ?? (fills ? 0 : startCap(this, ctx))
         }
         for (let tries = 0; ; tries++) {
@@ -632,7 +671,10 @@ export class PageWrite {
           ctx.capAdj = 0
           from = page.brk?.pos ?? from
         } else if (side && !fills) {
-          ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey))
+          const was = redo?.keys.has(capKey) && old[starts.get(capKey)],
+            // cap – התיקון שהעמוד חושב איתו: כשהוא לא השתנה מאז, העמוד לא גלש
+            stuck = was && was.cap !== ctx.cap ? { end: mapped.get(was.uid), pads: was.pads } : null
+          ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey, stuck))
           from = page.brk?.pos ?? from
         }
         fresh.push(page)
@@ -655,18 +697,21 @@ export class PageWrite {
     }
     tail.forEach(carried)
     old.slice(0, startPage).forEach(carried)
+    reused.forEach(carried)
     const pages = [...old.slice(0, startPage), ...fresh, ...tail]
+    const made = fresh.filter(p => !reused.has(p))
     this.needFull = false
     this.doc0 = doc
     this.recordMarks(all, ratio, full)
-    this.render(pages, g, sides, settings, new Set(fresh))
+    this.render(pages, g, sides, settings, new Set(made))
     this.restoreAnchor(anchor)
     this.lastMs = performance.now() - t0
-    this.lastInfo = { full, from: startPage, fresh: fresh.length, reused: pages.length - fresh.length }
+    this.lastInfo = { full, from: startPage, fresh: made.length, reused: pages.length - made.length }
     events.emit('pagewrite', { pages: pages.length, ms: this.lastMs })
   }
 }
 
+const FAR = 4 // עמודים: קפיצה קצרה מזה לא חוסכת, כי העותק למדידה נבנה מחדש
 const CUT_WAIT = 120, // אלפיות שנייה בין ההקלדה לעימוד, כשהיא בפסקה שנחתכת בין עמודים
   CUT_MOST = 500
 

@@ -1,7 +1,7 @@
 // חלונית הערה תחתונה (מצב עריכה "panel"): עורך הביאור נפתח בתחתית חלון הכתיבה
 import { docState } from '../../ctx/doc.js'
 import { el } from '../../util.js'
-import { closeNote, keyName } from '../../editor/notes.js'
+import { closeNote, leaveKeys } from '../../editor/notes.js'
 import { groupBadge } from '../../editor/notes/groups.js'
 import { makeSysNameEditable } from '../../editor/notes/rename.js'
 
@@ -35,11 +35,7 @@ export class NotePanel {
         },
         l ? l.label : ''
       ),
-      el(
-        'span',
-        { class: 'hint', style: { margin: 0, marginInlineStart: 'auto' } },
-        'Esc או ' + keyName(sys.key) + ' לחזרה לטקסט'
-      ),
+      el('span', { class: 'hint', style: { margin: 0, marginInlineStart: 'auto' } }, leaveKeys(sys) + ' לחזרה לטקסט'),
       el(
         'button',
         {

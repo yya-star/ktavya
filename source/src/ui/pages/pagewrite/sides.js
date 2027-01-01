@@ -4,11 +4,35 @@ import { docState } from '../../../ctx/doc.js'
 import { noteSide, sideConf, sideIsLeft, styleSide } from '../../../doc/notelook.js'
 import { printLayoutOn } from '../printlayout.js'
 import { mirrorShift, spineRight } from './mirror.js'
+import { lowerBound } from './shared.js'
+
+/** העמוד שבו נמצא מקום בחיבור @param {any[]} pages */
+const pageFinder = pages => {
+  const ends = pages.map(pg => ({ pos: pg.brk?.pos ?? Infinity }))
+  return pos => Math.max(0, Math.min(pages.length - 1, lowerBound(ends, pos + 1)))
+}
 
 export class PWSides {
+  /** הגובה של כל ציון בתוך העמוד שלו. עמוד שלא השתנה נשאר עם מה שנמדד, גם כשהוא מחוץ לסידור (near.js) */
+  measureSides(sides, from = 0, to = Infinity) {
+    const at = pageFinder(this.pages),
+      ratio = this.ratio(),
+      tops = new Map(),
+      known = (this.sideAt ||= new Map())
+    for (const n of sides) {
+      const k = at(n.pos)
+      if (k < from || k > to) continue
+      if (!tops.has(k)) tops.set(k, this.realTop(k))
+      let y = 0
+      try {
+        y = (docState.view.coordsAtPos(n.pos).top - tops.get(k)) / ratio
+      } catch (e) {}
+      known.set(n.id, { uid: this.pages[k]?.uid, y })
+    }
+  }
+
   // כותרות צד בשוליים החיצוניים, מול השורה של הציון
   renderSides(sides, g) {
-    const view = docState.view
     const keep = new Set([this.ghost])
     this.placeMargin()
     const items = []
@@ -25,13 +49,12 @@ export class PWSides {
     if (!items.length) return
     const ratio = this.ratio(),
       pr = this.paper.getBoundingClientRect()
-    const ys = items.map(({ n }) => {
-      try {
-        return (view.coordsAtPos(n.pos).top - pr.top) / ratio
-      } catch (e) {
-        return 0
-      }
-    })
+    const at = pageFinder(this.pages)
+    if (!this.near.on || sides.some(n => this.sideAt.get(n.id)?.uid !== this.pages[at(n.pos)]?.uid)) {
+      this.near.release()
+      this.measureSides(sides)
+    }
+    const ys = sides.map(n => (this.pageTop(at(n.pos)) - pr.top) / ratio + this.sideAt.get(n.id).y)
     // שוליים מראה בפריסת הדפסה – כותרת הצד בצד שלה לפי זוגיות העמוד שבו היא נמצאת (חיצוני מתחלף), ובגיליון המוזז
     const mir = printLayoutOn() && !!docState.meta.layout.page.mirror && this.pages?.length
     if (mir) {

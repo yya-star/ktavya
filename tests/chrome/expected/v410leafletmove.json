@@ -35,6 +35,11 @@
   "[13.7,30]"
  ],
  "image": true,
+ "busy": [
+  true,
+  true,
+  true
+ ],
  "line": true,
  "nearLine": true,
  "grip": true,
@@ -52,6 +57,14 @@
   ]
  ],
  "writingLine": [
+  true,
+  [
+   "b",
+   true,
+   false
+  ]
+ ],
+ "redrawAfterPress": [
   true,
   [
    "b",

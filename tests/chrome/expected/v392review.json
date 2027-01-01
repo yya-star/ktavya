@@ -224,9 +224,9 @@
  ],
  "wordButtons": [
   3,
-  0
+  3
  ],
- "wordOff": true,
+ "wordAdd": true,
  "ask": "הערות מגיה בחיבור: 2. למחוק את כולן? הטקסט עצמו לא משתנה.",
  "leftOpen": [
   [

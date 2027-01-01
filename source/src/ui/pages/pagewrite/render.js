@@ -21,7 +21,7 @@ import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
 import { zoneSig, zoneSpans } from '../../../layout/hfzones.js'
 import { sideMeasure, startKey } from './colflow.js'
-import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
+import { balanceCols, knownRules, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
 
@@ -213,7 +213,6 @@ export class PWRender {
   render(pages, g, sides, settings, fresh) {
     const view = docState.view
     const hadFocus = this.live?.innerView?.hasFocus()
-    if (sides.length) this.near.release()
     // בפריסת הדפסה הערות השוליים תמיד הכי למטה
     const sysOrder = printLayoutOn() ? bottomOrder(docState.meta.systems) : docState.meta.systems.map(s => s.id)
     const seen = new Set()
@@ -385,6 +384,15 @@ export class PWRender {
         pwUid: null
       })
     )
+    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
+    const upToDate = aligned && this.alignedDoc === view.state.doc,
+      kept = aligned ? this.alignCss.get(docState.tab) : null,
+      colRules = colInfo &&
+        !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
+      balance = ratio => balanceCols(this.balEl, docState.view?.dom, colRules, ratio, pages)
+    // כללים שכבר ידועים נכתבים יחד עם הגבולות: אחריהם הדפדפן היה מסדר את כל הדפים פעם נוספת
+    const early = knownRules(colRules)
+    if (early && this.shown) balance(1)
     view.dispatch(
       view.state.tr.setMeta(pwKey, { set: DecorationSet.create(view.state.doc, decos) }).setMeta('addToHistory', false)
     )
@@ -403,16 +411,7 @@ export class PWRender {
     const near = this.near.on,
       ends = { heights: [], spans: new Map() }
     if (!near) fix(0, pages.length - 1)
-    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
-    const upToDate = aligned && this.alignedDoc === view.state.doc
-    const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(
-      this.balEl,
-      docState.view?.dom,
-      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
-      ratio,
-      pages
-    )
+    if (!early) balance(ratio)
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     if (near)
       this.near.each(
@@ -421,6 +420,7 @@ export class PWRender {
         (from, to) => {
           fix(from, to)
           this.measureEnds(pages, from, to, ratio, ends)
+          this.measureSides(sides, from, to)
         }
       )
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
@@ -792,6 +792,7 @@ export class PWRender {
     let over = false,
       first = -1,
       last = -1
+    const keys = new Set() // תחילות העמודים שהתיקון שלהם השתנה
     pages.forEach((pg, k) => {
       const p = this.pageEls.get(pg.uid)
       if (heights[k] == null) return
@@ -803,6 +804,7 @@ export class PWRender {
         // גלישה של פחות מחצי פיקסל לא נראית, ועימוד חוזר בגללה לא משנה את העמוד
         if (fill < least - (pg.over || 0) - 0.5) {
           const key = part ? startKey(pages[k - 1]) : k
+          keys.add(key)
           this.capCut.set(key, (this.capCut.get(key) || 0) - (fill - least) + 1)
           over = true
           if (first < 0) first = k
@@ -820,7 +822,7 @@ export class PWRender {
     if (over && (this.colFixes = (this.colFixes || 0) + 1) <= rounds) {
       this.capFix = true
       // במדידה בצד – רק העמודים שגלשו ומה שזז אחריהם
-      if (part) this.redo = { first, last }
+      if (part) this.redo = { first, last, keys }
       setTimeout(() => this.paginate(!part), 0)
     } else if (!over) this.colFixes = 0
   }

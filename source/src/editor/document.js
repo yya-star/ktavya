@@ -188,7 +188,7 @@ export class DocumentEditor {
     installMarginSelect(this.paper)
     paintDisplay()
     editorHooks.makeState = DocumentEditor.makeState
-    editorHooks.refreshNodeViews = () => this.refreshNodeViews()
+    editorHooks.refreshNodeViews = state => this.refreshNodeViews(state)
     editorHooks.applyDocCSS = () => this.applyDocCSS()
     editorHooks.metaChanged = options => this.metaChanged(options)
     return this
@@ -246,8 +246,9 @@ export class DocumentEditor {
     if (r) this.paper.querySelectorAll(`.ky-anchor[data-anchor="${r.dataset.nid}"]`).forEach(x => x.classList.add('hl'))
   }
 
-  refreshNodeViews() {
-    this.view.setProps({ nodeViews: DocumentEditor.nodeViews() })
+  /** @param {any} [state] מצב חדש לעורך, שמצויר באותה פעם */
+  refreshNodeViews(state = this.view.state) {
+    this.view.setProps({ state, nodeViews: DocumentEditor.nodeViews() })
   }
   applyDocCSS() {
     this.styleEl.textContent = docCSS(docState.meta, '.ky-doc') + doneCommentsCSS(docState.meta)

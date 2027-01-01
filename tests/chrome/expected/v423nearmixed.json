@@ -1,0 +1,40 @@
+{
+ "paragraph": {
+  "near": [
+   true,
+   true
+  ],
+  "likeOpen": {
+   "breaks": true,
+   "places": true,
+   "sides": true
+  },
+  "likeFull": {
+   "breaks": true,
+   "places": true,
+   "sides": true
+  }
+ },
+ "cell": {
+  "near": [
+   true,
+   true
+  ],
+  "likeOpen": {
+   "breaks": true,
+   "places": true,
+   "sides": true
+  },
+  "likeFull": {
+   "breaks": true,
+   "places": true,
+   "sides": true
+  }
+ },
+ "holds": {
+  "manyPages": true,
+  "repeatedHeads": true,
+  "sides": true
+ },
+ "errors": []
+}
