@@ -9,6 +9,7 @@ import { ruleStyle } from '../../../doc/notelook.js'
 import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, NOTE_COL_GAP } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
+import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
 
 // בטורים בלוק נחתך לכמה מלבנים (אחד בכל טור) – הראשון והאחרון; x באמצע המלבן (לזיהוי הטור, pagewrite/cols.js)
@@ -148,7 +149,20 @@ export class PWMeasure {
       })
     }
     doc.forEach((node, off) => visit(node, off, off, 1))
+    if (docState.meta.word) this.wordLeaves(doc, out)
     return out
+  }
+  // מסמך Word: מקטע שמתחיל בעמוד חדש, ומעבר טור בתוך פסקה
+  wordLeaves(doc, out) {
+    const pkg = docState.tab?.wordPkg
+    for (const leaf of out) leaf.colAt = leaf.text ? columnBreaks(leaf.node, leaf.pos, pkg) : []
+    for (const run of wordRuns(doc, pkg)) {
+      if (!/^(page|odd|even)$/.test(run.next)) continue
+      const i = out.findIndex(leaf => leaf.blockPos >= run.to)
+      if (i < 1) continue
+      out[i - 1].forceAfter = true
+      if (run.next !== 'page') out[i].parity = run.next
+    }
   }
   // מדידת יחידה (בעצלות, רק כשצריך)
   rect(ctx, leaf) {
@@ -282,42 +296,25 @@ export class PWMeasure {
   // עמוד אחד: מוסיפים כל עוד הגוף והביאורים שעוגנו בו נכנסים
   /** @param {any} ctx @param {{i: number, li: number, y0: number, carry?: {n: any, from: number}}} st */
   onePage(ctx, state) {
-    let { i, li, y0, carry, ei = 0, endOnly = false, flushPos = Infinity } = state
-    const { leaves, notes, heights, g } = ctx
+    let { i, li, y0, carry, ei = 0, endOnly = false, flushPos = Infinity, skip = 0 } = state
+    const { leaves, notes, heights, g, slot } = ctx
+    // slot – טור אחד במסמך Word (fillcols.js): room – המקום לטקסט ולהערות, body – גובה הטקסט לכל היותר, end – סוף המקטע
+    const stop = slot?.end ?? leaves.length,
+      tall = slot?.body ?? Infinity
     const endNotes = ctx.endNotes || []
     // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור.
     // בהערכה המדויקת (exactfit.js) אין מרווח ביטחון: כל עמוד נבדק מיד, ו־capAdj – כמה מקום להוריד בחישוב החוזר
     const colPen = ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
     // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
     const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
-    const capacity = g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - colPen - headH - (ctx.capAdj || 0)
+    const capacity = slot
+      ? slot.room
+      : g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - colPen - headH - (ctx.capAdj || 0)
     const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
     const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
-    const L0 = leaves[i]
-    if (
-      !endOnly &&
-      li === 0 &&
-      L0?.parity &&
-      ctx.k > 0 &&
-      !state.blankDone &&
-      (L0.parity === 'odd') !== pageIsOdd(docState.meta, ctx.k)
-    ) {
-      const page = {
-        uid: ++this.uidSeq,
-        y0,
-        endY: y0,
-        notes: [],
-        est: 0,
-        brk: { kind: 'block', pos: L0.blockPos, forced: true, blank: true },
-        carryIn: carry || null,
-        carryOut: carry || null,
-        endList: [],
-        endH: 0,
-        headH: 0
-      }
-      return { page, next: { ...state, blankDone: true } }
-    }
+    const blank = slot ? null : this.blankBefore(ctx, state)
+    if (blank) return blank
     const notesAcc = new NotesAcc(heights)
     // המשך ביאור מהעמוד הקודם: עד 60% מהעמוד, והשאר ממשיך הלאה
     if (carry && heights.lh) {
@@ -330,7 +327,7 @@ export class PWMeasure {
     }
     let endY = y0,
       pageBreak = null,
-      placedAny = false,
+      placedAny = !!slot?.placed,
       nextY0 = null,
       floatEnd = y0 // תחתית תמונה שהטקסט עוטף: היא יכולה לרדת מתחת לפסקה האחרונה שלידה
     const hist = []
@@ -377,7 +374,7 @@ export class PWMeasure {
         nextY0 = e.top
       }
     }
-    while (!endOnly && i < leaves.length) {
+    while (!endOnly && i < stop) {
       const leaf = leaves[i],
         leafRect = this.rect(ctx, leaf)
       if (leafRect.missing) {
@@ -390,10 +387,29 @@ export class PWMeasure {
         pageBreak.forced = true
         break
       } // forced – עמוד חדש מכוון (כותרת 'עמוד ראשון שונה')
-      const from = li ? (leaf.lineStarts?.[li] ?? leaf.pos) : leaf.pos
+      const from = skip || (li ? (leaf.lineStarts?.[li] ?? leaf.pos) : leaf.pos)
+      // "מעבר טור" של Word בתוך הפסקה: מה שאחריו עובר לטור הבא, ובטור אחד – לעמוד הבא
+      const colPos = leaf.colAt?.find(p => p > from)
+      if (colPos) {
+        const cut = this.columnCut(ctx, leaf, li, colPos),
+          before = cut && notesIn(from, colPos),
+          fits = cut && cut.y - y0 <= tall + 0.5 && notesAcc.fit(before, capacity + 0.5 - (cut.y - y0))
+        if (fits) {
+          notesAcc.add(before, fits)
+          endY = Math.max(endY, cut.y)
+          pageBreak = { kind: 'inline', pos: colPos, col: true, lh: this.lineH(ctx, leaf) }
+          li = cut.li
+          nextY0 = cut.y
+          placedAny = true
+          skip = colPos
+          break
+        }
+      }
+      skip = 0
       const notesHere = notesIn(from, leaf.end)
       const whole = leafRect.bottom + leafRect.mb
-      let fitW = notesAcc.fit(notesHere, capacity + 0.5 - (whole - y0))
+      const over = whole - y0 > tall + 0.5
+      let fitW = over ? null : notesAcc.fit(notesHere, capacity + 0.5 - (whole - y0))
       // הפסקה נכנסת רק אם ביאור נחתך: קודם חיתוך בתוך הפסקה שבו כל הביאורים נשלמים בעמוד
       // "שמור את שורות הפסקה יחד": נחתכת רק פסקה שלא נכנסת גם בעמוד ריק
       const cuttable = leaf.text && !(leaf.keep && placedAny)
@@ -402,7 +418,7 @@ export class PWMeasure {
         if (done) {
           notesAcc.add(done.notes, done.res)
           endY = done.endY
-          pageBreak = { kind: 'inline', pos: done.pos }
+          pageBreak = { kind: 'inline', pos: done.pos, ...(slot && { lh: this.lineH(ctx, leaf) }) }
           li = done.next
           nextY0 = done.nextTop
           placedAny = true
@@ -418,11 +434,11 @@ export class PWMeasure {
         i++
         li = 0
         // ביאור נחתך בעמוד: עוד גוף רק היה מקצר אותו (עד שתי שורות) – העמוד נגמר כאן
-        if (fitW.split && i < leaves.length) {
+        if (fitW.split && i < stop) {
           blockBreak(i)
           break
         }
-        if (leaf.forceAfter && i < leaves.length) {
+        if (leaf.forceAfter && i < stop) {
           if (endNotes.length && leaf.node.type.name === 'section_break' && !flushEnd(leaf.pos)) {
             endPage(leaves[i].blockPos, leaf.pos)
             break
@@ -437,7 +453,10 @@ export class PWMeasure {
       const cn = ctx.colLh && !aligned ? colsAt(ctx.colInfo, leaf.pos, true) : 0 // גם בלוק עם טורים משלו
       const cut = cn ? capacity - ctx.colLh / cn : capacity
       let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
-      if (!split && !placedAny && leaf.text) split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
+      if (!split && !placedAny && leaf.text) {
+        split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
+        if (slot && carry && !split?.res) split = null
+      }
       // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
       const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
       if (split && keepN && split.next < keepN) {
@@ -451,10 +470,17 @@ export class PWMeasure {
       if (split) {
         notesAcc.add(split.notes, split.res)
         endY = split.endY
-        pageBreak = { kind: 'inline', pos: split.pos }
+        pageBreak = { kind: 'inline', pos: split.pos, ...(slot && { lh: this.lineH(ctx, leaf) }) }
         li = split.next
         nextY0 = split.nextTop
         placedAny = true
+        break
+      }
+      // טור של Word שעוד לא נכנס אליו טקסט: אם הוא מתחיל בהמשך של הערה או באמצע פסקה, הטקסט מחכה לטור או לעמוד הבא
+      if (slot && !hist.length && (carry || (li && placedAny))) {
+        if (li) pageBreak = { kind: 'inline', pos: from }
+        else blockBreak(i)
+        endY = nextY0 = y0
         break
       }
       if (!placedAny) {
@@ -464,7 +490,7 @@ export class PWMeasure {
         placedAny = true
         i++
         li = 0
-        if (i < leaves.length) blockBreak(i)
+        if (i < stop) blockBreak(i)
         break
       }
       // כותרת, ופסקה עם "שמור עם הפסקה הבאה", לא נשארות אחרונות בעמוד. רצף של פסקאות כאלה עובר יחד
@@ -488,9 +514,9 @@ export class PWMeasure {
       break
     }
     if (!pageBreak && ei < endNotes.length && !flushEnd(Infinity)) endPage(ctx.doc.content.size, Infinity)
-    if (!pageBreak) notesAcc.unsplit()
+    if (!pageBreak && !slot) notesAcc.unsplit() // בטור של Word ההמשך עובר לטור הבא
     endY = Math.max(endY, floatEnd)
-    const carryOut = pageBreak ? notesAcc.carryOut() : null
+    const carryOut = pageBreak || slot ? notesAcc.carryOut() : null
     const page = {
       uid: ++this.uidSeq,
       y0,
@@ -522,11 +548,58 @@ export class PWMeasure {
       const leafRect = leaves[i] && this.rect(ctx, leaves[i])
       nextY0 = leafRect ? leafRect.top - leafRect.mt : endY
     }
-    return { page, next: { i, li, y0: nextY0, carry: carryOut, ei } }
+    return { page, next: { i, li, y0: nextY0, carry: carryOut, ei, ...(pageBreak.col && { skip }) } }
+  }
+  blankBefore(ctx, state) {
+    const { i, li, y0, carry, endOnly } = state,
+      L0 = ctx.leaves[i]
+    if (
+      endOnly ||
+      li !== 0 ||
+      !L0?.parity ||
+      !(ctx.k > 0) ||
+      state.blankDone ||
+      (L0.parity === 'odd') === pageIsOdd(docState.meta, ctx.k)
+    )
+      return null
+    const page = {
+      uid: ++this.uidSeq,
+      y0,
+      endY: y0,
+      notes: [],
+      est: 0,
+      brk: { kind: 'block', pos: L0.blockPos, forced: true, blank: true },
+      carryIn: carry || null,
+      carryOut: carry || null,
+      endList: [],
+      endH: 0,
+      headH: 0
+    }
+    return { page, next: { ...state, blankDone: true } }
   }
   blockTop(ctx, L, dflt) {
     const R = this.rect(ctx, L)
     return R && !R.missing ? R.top - R.mt : dflt
+  }
+
+  // גובה השורה של הפסקה כפי שנמדדה, לשורה שלפני מעבר (render.js lineEnd)
+  lineH(ctx, leaf) {
+    const { dom } = this.rect(ctx, leaf)
+    return (dom && parseFloat(getComputedStyle(dom).lineHeight)) || 0
+  }
+  // השורה שמתחילה במקום pos (אחרי מעבר טור), והגובה שבו היא מתחילה
+  columnCut(ctx, leaf, li, pos) {
+    const lines = this.linesOf(ctx, leaf)
+    for (let k = li; k < lines.length; k++) {
+      const s = this.lineStart(ctx, leaf, lines, k)
+      if (s === pos) {
+        leaf.lineStarts = leaf.lineStarts || []
+        leaf.lineStarts[k] = s
+        return { li: k, y: lines[k].t - Math.max(0, (this.lineH(ctx, leaf) - (lines[k].b - lines[k].t)) / 2) }
+      }
+      if (s != null && s > pos) break
+    }
+    return null
   }
 
   // החיתוך הגדול ביותר בתוך פסקה שנכנס עם הביאורים שלו. strict: כללי אלמנה ויתומה וביאורים.
@@ -547,7 +620,7 @@ export class PWMeasure {
       if (pairs && rest < WIDOWS && lineCount > WIDOWS) continue
       // גבול תיבת השורה: באמצע בין המלבנים של שתי השורות (המלבן של הטקסט קטן מגובה השורה)
       const mid = (lines[k].b + lines[k + 1].t) / 2
-      if (mid - y0 + acc.minH() > cap + 0.5) continue
+      if (mid - y0 + acc.minH() > cap + 0.5 || mid - y0 > (ctx.slot?.body ?? Infinity) + 0.5) continue
       let pos = leaf.lineStarts[k + 1]
       if (pos == null) {
         pos = this.lineStart(ctx, leaf, lines, k + 1)
@@ -559,7 +632,12 @@ export class PWMeasure {
       const room = cap + 0.5 - (mid - y0)
       const res = acc.fit(notesHere, room)
       const cutHere = { pos, endY: mid, notes: notesHere, res: res || null, next: k + 1, nextTop: mid }
-      if (!strict) return cutHere
+      // בטור של Word, שורה אחת עם הציון שלה עדיפה על כמה הערות ארוכות שגולשות מהעמוד
+      if (!strict && (res || !ctx.slot)) return cutHere
+      if (!strict) {
+        splitCut = cutHere
+        continue
+      }
       if (!res) continue
       if (!res.split) {
         // כל הביאורים נשלמים; מתקבל אם הרווח הריק שנשאר קטן משורה וחצי של גוף
@@ -602,10 +680,13 @@ export class PWMeasure {
       heads = new Map()
     const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map() }
     for (const n of notes) {
-      const key = n.sys + '|' + this.labelOf(n) + '|' + this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width
+      const fill = noteColumns(this.colInfo, n.pos)
+      const key =
+        [n.sys, this.labelOf(n), this.sysSig(n.sys, settings), this.mnotes.style.width].join('|') +
+        (fill > 1 ? '|' + fill + '|' + this.colInfo.gap : '')
       const cached = this.hcache.get(n.node)
       if (cached && cached.key === key) res.row.set(n.id, cached.h)
-      else todo.push({ n, key })
+      else todo.push({ n, key, fill })
       if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width)
     }
     const headTodo = [...heads].filter(([s, k]) => this.headCache.get(s)?.key !== k)
@@ -620,6 +701,8 @@ export class PWMeasure {
         // מערכת בטורים: הביאור נמדד ברוחב טור
         const c = noteCols(t.n.sys)
         if (c > 1) group.style.width = `calc((100% - ${(c - 1) * NOTE_COL_GAP}px) / ${c})`
+        // מסמך Word: ההערה בתחתית הטור של הציון, וברוחב שלו
+        else if (t.fill > 1) group.style.width = `calc((100% - ${(t.fill - 1) * this.colInfo.gap}mm) / ${t.fill})`
         box.append(group)
         els.push([t, row.el])
       }

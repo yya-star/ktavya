@@ -981,9 +981,9 @@ body.side-resizing .outline {
   align-items: center;
   gap: 10px;
   padding: 5px 12px;
-  background: #e8eef8;
-  border-bottom: 1px solid #b9c7df;
-  color: #1f3a63;
+  background: #fff3c4;
+  border-bottom: 1px solid #e3cf86;
+  color: #4a3b0a;
   font-size: 13px;
 }
 .word-bar .wb-ic {
@@ -1002,10 +1002,26 @@ body.side-resizing .outline {
   flex: 1;
   line-height: 1.35;
 }
+.word-bar [hidden] {
+  display: none;
+}
+.word-bar .wb-close {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.word-bar .wb-close:hover {
+  background: rgba(74, 59, 10, 0.12);
+}
 .theme-dark .word-bar {
-  background: #1f2a3a;
-  color: #cfe0ff;
-  border-color: #34445e;
+  background: #4a3f16;
+  color: #fbeebb;
+  border-color: #6b5c25;
 }
 /* עלון בעימוד חופשי */
 .leaf-pane {

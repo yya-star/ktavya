@@ -485,6 +485,8 @@ export const PREF_DEFAULTS = {
   printVia: 'browser', // הדפסה דרך PDF עם תצוגה מקדימה ('pdf') או חלון ההדפסה של הדפדפן ('browser') – הגדרות › כתיבה
   paneExtras: false, // בחלונית הצד גם "הערות" (הערות מגיה) ו"משוב" – הגדרות › ממשק; פתיחה מפקודה מציגה אותן בכל מקרה
   plPane: 'sheets', // חלונית העימוד בפריסת הדפסה: העמודים כמו שיודפסו ('sheets') או הסבר בלבד ('note') – הגדרות › למפתחים
+  wordBar: true, // הפס הצהוב "מצב תאימות" מעל מסמך Word
+  ktavBar: true, // הפס הצהוב מעל חיבור ‎.ktav: הפורמט לא נתמך ב־Word
   wordLayout: false // ניסיוני: עימוד תורני של מסמך Word פתוח (docs/word-layout.md) – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -589,6 +591,8 @@ const PREF_CHECKS = {
   colAlign: v => v === 'button' || v === 'typing',
   colAutoAlign: v => typeof v === 'boolean',
   plPane: v => v === 'sheets' || v === 'note',
+  wordBar: v => typeof v === 'boolean',
+  ktavBar: v => typeof v === 'boolean',
   wordLayout: v => typeof v === 'boolean',
   ruler: v => typeof v === 'boolean',
   viewGrid: v => typeof v === 'boolean',

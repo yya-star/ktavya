@@ -11,6 +11,7 @@ import { templateName } from '../../../doc/mylayout.js'
 import { commands } from '../../../commands.js'
 import { chk, fontOptsReq, num, row, sel } from '../controls.js'
 import { startChoice } from './startchoice.js'
+import { formatBars } from './formatbars.js'
 import { specialIndentCtl } from '../paragraph.js'
 
 export function tCommon(c, redraw, ctx) {
@@ -270,6 +271,7 @@ export function tCommon(c, redraw, ctx) {
         ),
         'me'
       ),
+      ...row('פס צהוב מעל המסמך', formatBars(), 'me'),
       ctx.ux && el('h4', { class: 'frm-sec' }, 'מראה וסרגלים'),
       ...strip(),
       ...row(

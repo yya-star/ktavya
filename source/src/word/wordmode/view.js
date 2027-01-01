@@ -242,6 +242,7 @@ export function wordPackage(bytes, W) {
     orig: W.orig,
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},
+    sect: W.sect || '', // מאפייני המקטע האחרון, לטורים שבתצוגה (ui/pages/pagewrite/wordcols.js)
     notes: W.notes,
     tables: W.tables,
     footText: W.footText,
