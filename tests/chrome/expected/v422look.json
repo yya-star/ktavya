@@ -49,15 +49,11 @@
  },
  "classic, דף קטן": {
   "lines": {
-   "wrong": [
-    "בלי רווח ריק"
-   ],
+   "wrong": [],
    "seen": true
   },
   "book": {
-   "wrong": [
-    "בלי רווח ריק"
-   ],
+   "wrong": [],
    "seen": true
   }
  },
@@ -157,7 +153,7 @@
    "wrong": []
   },
   "book": {
-   "stopped": "ביאור אינו נכנס לעמוד במידות שנבחרו"
+   "wrong": []
   }
  },
  "nehardea, שש שורות פתיחה": {
@@ -166,20 +162,30 @@
    "seen": true
   },
   "book": {
-   "stopped": "ביאור אינו נכנס לעמוד במידות שנבחרו"
+   "wrong": [
+    "שורות הפתיחה"
+   ],
+   "seen": true
   }
  },
  "parallel": {
   "lines": {
-   "wrong": [
-    "בלי רווח ריק"
-   ],
+   "wrong": [],
    "fallback": "התבנית הזו"
   },
   "book": {
-   "wrong": [
-    "בלי רווח ריק"
-   ]
+   "wrong": []
+  }
+ },
+ "parallel, חיבור ארוך": {
+  "lines": {
+   "wrong": [],
+   "fallback": "התבנית הזו",
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
   }
  }
 }
