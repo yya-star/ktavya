@@ -1,0 +1,20 @@
+{
+ "browser": {
+  "made": 246,
+  "kept": 79,
+  "last15": true,
+  "lastOf30Days": true,
+  "everyMonth": true,
+  "first": true,
+  "manual": 1
+ },
+ "server": {
+  "made": 246,
+  "kept": 79,
+  "last15": true,
+  "lastOf30Days": true,
+  "everyMonth": true,
+  "first": true,
+  "manual": 1
+ }
+}
