@@ -13,19 +13,24 @@ import { attr, child, imageSizes, word } from './parts.js'
 import { alignOf } from '../../word/wordimport.js'
 import { pictureLook, readCrop } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
+import { pictureOf } from './lostpicture.js'
 import { cleanCap, isNumbered } from '../../doc/captions.js'
+
+const LOST = 'יש במסמך תמונה שאין אפשרות להציג. במקומה כתוב ציון'
 
 // מצב Word – ציור או תיבת טקסט ליד טקסט נשמרים כמו שהם (word_object), כדי שעריכת הטקסט שלידם לא תפגע בהם.
 // מחזיר null כשהאובייקט לא מהסוג הזה (והקריאה ממשיכה כרגיל)
 export function wordObjectInline(node, c) {
-  const { W, images, counts, xmlOf } = c
+  const { W, images, counts, warnings, lost, xmlOf } = c
 
   const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]
-  const pic = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
+  const pic = pictureOf(node)
   const rns = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
   const src = pic && images.get(pic.getAttributeNS(rns, 'embed') || pic.getAttributeNS(rns, 'id'))
   // תא בטבלה מכיל רק פסקאות, ולכן תמונה בתוכו נשארת אובייקט בשורה
-  if (box || (src && (aroundText(node) || closest(node, 'tc')))) {
+  const note = pic && !src && !box ? lost(pic) : ''
+  if (note) warnings.add(LOST + ', והתמונה עצמה נשארת בקובץ.')
+  if (box || note || (src && (aroundText(node) || closest(node, 'tc')))) {
     const key = newId('obj'),
       extent = node.getElementsByTagNameNS('*', 'extent')[0]
     const paras = box
@@ -35,7 +40,7 @@ export function wordObjectInline(node, c) {
       : []
     const label = box
       ? paras.join('\n')
-      : node.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr') || 'תמונה'
+      : note || node.getElementsByTagNameNS('*', 'docPr')[0]?.getAttribute('descr') || 'תמונה'
     if (box) {
       const first = boxLayers(node)[0]
       if (first) W.boxTexts[key] = first.map(row => row.map(t => t.textContent))
@@ -48,7 +53,8 @@ export function wordObjectInline(node, c) {
       schema.nodes.word_object.create({
         key,
         label,
-        src: box ? '' : src,
+        src: box || note ? '' : src,
+        lost: !!note,
         w: Number(extent?.getAttribute('cx') || 0) / EMU_PER_MM,
         h: Number(extent?.getAttribute('cy') || 0) / EMU_PER_MM
       })
@@ -75,7 +81,7 @@ export function lineAlign(node) {
 
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, textW, roomAt, objects, shapes, caps, own, inline, line, text } = c
+  const { images, counts, warnings, lost, textW, roomAt, objects, shapes, caps, own, inline, line, text } = c
 
   const drawn = shapes?.get(node)
   if (drawn && !inNote) {
@@ -83,7 +89,7 @@ export function drawingInline(node, marks, inNote, c) {
     if (drawn.w) return [schema.nodes.inline_image.create(inlinePictureAttrs({ ...drawn.attrs, w: drawn.w }))]
     return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), ...drawn.attrs }), ahead: drawn.ahead }]
   }
-  const blip = node.getElementsByTagNameNS('*', 'blip')[0] || node.getElementsByTagNameNS('*', 'imagedata')[0]
+  const blip = pictureOf(node)
   const rid =
     blip &&
     (blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') ||
@@ -159,6 +165,10 @@ export function drawingInline(node, marks, inNote, c) {
     warnings.add('הטקסט של תיבות טקסט יובא במקומן כטקסט רגיל.')
     const paras = Array.from(box.getElementsByTagNameNS(box.namespaceURI, 'p'))
     return paras.flatMap((p, i) => [...(i ? [line()] : []), ...inline(p, marks, inNote)])
+  }
+  if (blip && !src && !inNote) {
+    warnings.add(LOST + '.')
+    return [text(lost(blip))]
   }
   warnings.add(
     inNote

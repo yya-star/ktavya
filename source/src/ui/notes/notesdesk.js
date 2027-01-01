@@ -21,6 +21,7 @@ import { clipboardProps } from '../../editor/clipattrs.js'
 import { isReadOnly, refusesEdit } from '../../editor/finaldoc.js'
 import { trackComposePlugin } from '../../editor/track/compose.js'
 import { noteEdit, tracked } from '../../editor/track/dispatch.js'
+import { DeskMove } from './deskmove.js'
 
 const CTX_WORDS = 14
 
@@ -138,13 +139,13 @@ class Card {
       dispatchTransaction: tr => this.dispatchInner(tr),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
       editable: () => !isReadOnly(),
-      attributes: {
+      attributes: () => ({
         class: 'note-editor ky-doc',
         dir: 'rtl',
         spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false',
-        'data-sys': node.attrs.sys,
+        'data-sys': this.node.attrs.sys,
         'data-note-id': this.id
-      },
+      }),
       handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
       handleDOMEvents: {
         focus: () => {
@@ -272,6 +273,7 @@ class Card {
     const c = context(docState.view.state.doc, pos)
     this.headEl.innerHTML = ''
     this.headEl.append(
+      this.desk.moving.check(this),
       el(
         'span',
         { class: 'desk-grip', draggable: 'true', title: 'גרירה לשינוי הסדר בתוך המערכת (או Alt+חץ למעלה/למטה)' },
@@ -279,8 +281,9 @@ class Card {
       ),
       el('span', { class: 'desk-sys' }, s.name),
       el('span', { class: 'desk-lab' }, lab ? lab.label : ''),
-      c.heading ? el('span', { class: 'desk-h' }, c.heading) : null,
-      el('span', { class: 'desk-n' }, node.textContent.trim() ? '' : 'ריק')
+      el('span', { class: 'desk-h' }, c.heading || ''),
+      el('span', { class: 'desk-n' }, node.textContent.trim() ? '' : 'ריק'),
+      this.desk.moving.placeButton(this)
     )
     this.ctxEl.innerHTML = ''
     this.ctxEl.append(
@@ -339,10 +342,11 @@ export class NotesDesk {
     this.list = el('div', { class: 'desk-list' })
     this.side = el('div', { class: 'desk-body', 'aria-label': 'גוף החיבור' })
     this.main = el('div', { class: 'desk-main' }, this.list, this.side)
-    pane.append(this.head, this.main)
     this.dragId = null
     this.filt = { sys: userPrefs.prefs.deskSys || '', q: '', empty: false }
     this.cards = new Map() // id -> card
+    this.moving = new DeskMove(this)
+    pane.append(this.head, this.moving.bar, this.main)
     this.selfChange = false
     this._active = false
     this.bodyOn = userPrefs.prefs.deskBody !== false
@@ -360,6 +364,7 @@ export class NotesDesk {
       if (this._active) this.render()
     })
     events.on('tab', () => {
+      this.moving.clear()
       this.destroyCards()
       if (this._active) this.render()
     })
@@ -692,12 +697,14 @@ export class NotesDesk {
       c.dom.classList.toggle('hidden', !ok)
       if (ok) n++
     }
+    this.moving.show()
     if (this.countEl) this.countEl.textContent = n === total ? total + ' ביאורים' : n + ' מתוך ' + total
   }
 
   // ---------- בנייה ועדכון ----------
   render() {
     if (!this._active) return
+    this.moving.closePlace()
     this.renderHead()
     const doc = docState.view.state.doc,
       filt = this.filt,

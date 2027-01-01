@@ -1,0 +1,16 @@
+{
+ "offered": true,
+ "offByDefault": true,
+ "drawn": true,
+ "sameFile": true,
+ "typed": true,
+ "inDocument": true,
+ "deleted": true,
+ "sameAsWhole": true,
+ "zoom": true,
+ "greyInBook": true,
+ "back": true,
+ "fellBack": true,
+ "kept": true,
+ "errors": []
+}

@@ -8,6 +8,7 @@ import { writingLast } from '../../doc/lastlines.js'
 import { DecorationSet } from 'prosemirror-view'
 import { cssFont } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
+import { wordPagesOn } from '../wordpages/index.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
@@ -69,6 +70,7 @@ export class PageWrite {
     this.balEl = el('style', { id: 'pw-colbal-css' }) // איזון מדויק של הטורים (pagewrite/colbal.js)
     this.aligning = false // "יישור טורים" רץ עכשיו
     this.alignedDoc = null // החיבור כפי שהיה ב"יישור טורים" האחרון – כדי לשאול לפני הדפסה אם השתנה מאז (ui/pages/colalign.js)
+    this.alignTight = false // היישור האחרון מנסה גם בלי שורה בודדת בקצה טור
     // לשונית -> כללי היישור האחרון שלה. אחרי שינוי בחיבור הם נשארים כמו שהם: לא מבוטלים ולא מחושבים מחדש
     this.alignCss = new WeakMap()
     document.head.append(this.balEl)
@@ -114,7 +116,7 @@ export class PageWrite {
 
   get wanted() {
     if (docState.meta?.leaflet) return false
-    if (docState.meta?.word) return true
+    if (docState.meta?.word) return !wordPagesOn()
     return userPrefs.prefs.writeLayout === 'pages' && ['write', 'split'].includes(userPrefs.prefs.view)
   }
   // האם ביאור זה נערך בתחתית העמוד (ולא בצורת העריכה הרגילה)

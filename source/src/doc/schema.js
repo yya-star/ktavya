@@ -364,6 +364,7 @@ export const schema = new Schema({
         src: { default: '' },
         w: { default: 0 },
         h: { default: 0 },
+        lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null } // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
       },
       leafText: n => n.attrs.label || 'תמונה',
@@ -373,6 +374,19 @@ export const schema = new Schema({
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
+        if (a.lost) {
+          const height = Math.min(200, Number(a.h) || 0)
+          return [
+            'span',
+            {
+              class: 'word-object wo-lost',
+              contenteditable: 'false',
+              title: 'התמונה נשארת בקובץ כמו שהיא. הציון אינו נכתב במסמך.',
+              style: style + (height ? ';min-height:' + height + 'mm' : '')
+            },
+            a.label
+          ]
+        }
         return img
           ? [
               'span',

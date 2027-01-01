@@ -1,0 +1,48 @@
+{
+ "start": [
+  "ענף ועלה[a:s1] בגינה ליד שער.",
+  "פרח[b:s2] קטן על אבן[c:s1] לבנה",
+  "בדרך אל[e:s1] הנחל"
+ ],
+ "hiddenBar": true,
+ "range": "מסומנות: 3",
+ "together": [
+  "ענף ועלה[a:s2] בגינה ליד שער.",
+  "פרח[b:s2] קטן על אבן[c:s2] לבנה",
+  "בדרך אל[e:s1] הנחל"
+ ],
+ "editor": "s2",
+ "sameText": true,
+ "pickFocus": true,
+ "cleared": [
+  true,
+  0
+ ],
+ "oneUndo": true,
+ "filtered": "מסומנות: 1, מהן מוסתרות בסינון: 1",
+ "none": true,
+ "words": [
+  "ענף",
+  "ועלה",
+  "●",
+  "בגינה",
+  "ליד",
+  "שער",
+  "."
+ ],
+ "sameBlock": "ענף ועלה בגינה ליד[a:s1] שער.",
+ "focus": true,
+ "placeUndo": true,
+ "nextBlock": [
+  "ענף ועלה[a:s1] בגינה ליד שער.",
+  "פרח[b:s2] קטן על אבן לבנה",
+  "בדרך אל[c:s1][e:s1] הנחל"
+ ],
+ "inner": true,
+ "order": "abce",
+ "own": [
+  true,
+  true
+ ],
+ "closed": true
+}

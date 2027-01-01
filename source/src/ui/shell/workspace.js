@@ -11,6 +11,7 @@ import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { SideBars } from './sidebars.js'
 import { PluginDock } from './plugindock.js'
 import { confirmHugePages, hasColumns, isHugeDoc } from '../../io/fileops/tabs.js'
+import { wordPagesOn } from '../wordpages/index.js'
 import { clampZoom } from '../view/zoomscale.js'
 import { fitBook, fitWriting, followsWindow, writingFit } from '../view/zoomfit.js'
 
@@ -409,13 +410,14 @@ export class Workspace {
       view: onpage ? 'onpage' : word && wordLayoutOpen() ? 'split' : v,
       zoom: v === 'pages' ? this.pv.state.zoom : zoom,
       outline,
-      writeLayout: word ? 'pages' : userPrefs.prefs.writeLayout
+      writeLayout: word ? (wordPagesOn() ? 'word' : 'pages') : userPrefs.prefs.writeLayout
     })
     if (v !== 'split' || !userPrefs.prefs.fitWriting) this.paper.style.zoom = zoom
     this.queueWritingFit()
     if (outline) this.outline.render()
     this.sideBars?.sync()
     services.pageWrite?.sync()
+    services.wordPages?.sync()
     services.leaflet?.sync()
     events.emit('view-changed')
   }
