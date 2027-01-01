@@ -59,14 +59,14 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     return result
   }
-  /** הפסקה כפי שנקראה, כדי לדעת בשמירה מה נערך @param {any} node @param {string} xml */
-  function keepOriginal(node, xml) {
+  /** הפסקה כפי שנקראה, כדי לדעת בשמירה מה נערך @param {any} node @param {string} xml @param {boolean} [rtl] */
+  function keepOriginal(node, xml, rtl) {
     const text = node.isTextblock
     W.orig[node.attrs.id] = [
       nodeSig(node),
       xml,
       attrSig(node),
-      text ? paragraphSnapshot(node) : null,
+      text ? paragraphSnapshot(node, rtl) : null,
       text ? contentRecord(node) : null,
       changeSig(node)
     ]
@@ -75,7 +75,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
   function cellParagraph(node) {
     const own = schema.nodes.paragraph.create(node.attrs, node.content),
       original = W.orig[own.attrs.id]
-    if (original && node.type !== own.type) keepOriginal(own, original[1])
+    if (original && node.type !== own.type) keepOriginal(own, original[1], original[3]?.rtl)
     return own
   }
   function wordParagraph(node) {
@@ -91,7 +91,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     const size = R.r.size || R.r.sizeA || 11
     const em = tw => tw / (20 * size)
-    const bidi = p.bidi !== false
+    const bidi = p.bidi === true
+    // היישור של הסגנון נרשם לפסקה מימין לשמאל (wordimport.js). בפסקה משמאל לימין אותו jc הוא הצד השני
+    const jc = d.jc || (!bidi && /^(left|right|start|end)$/.test(R.p.jc || '') ? R.p.jc : null)
     // רמת חלוקה של הסגנון → כותרת; ישירה על הפסקה → פסקה עם רמת חלוקה
     const level = R.p.outline != null && R.p.outline < 9 ? Math.min(4, R.p.outline + 1) : 0
     const outline = !level && d.outline != null && d.outline < 9 ? Math.min(4, d.outline + 1) : null
@@ -99,7 +101,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const attrs = {
       id: newId(),
       style: key,
-      align: d.jc ? alignOf(d.jc, bidi) : null,
+      align: jc ? alignOf(jc, bidi) : null,
       // כיוון שנקבע בפסקה עצמה חל גם על עברית
       dir: !bidi && (d.bidi === false || (/[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt))) ? 'ltr' : null,
       ...readFrame(props, bidi, 240, true),
@@ -157,7 +159,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     // פסקה ריקה שכל תפקידה סוף מקטע: Word לא מונה אותה (word/wordnumbers.js)
     if (out.length === 1 && !out[0].content.size && child(props, 'sectPr')) W.ends.push(out[0].attrs.id)
-    if (out.length === 1) keepOriginal(out[0], xmlOf(node))
+    if (out.length === 1) keepOriginal(out[0], xmlOf(node), bidi)
     else {
       // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
       W.parted ||= {}
