@@ -334,6 +334,9 @@ button.psh-named:is(:hover, :focus-visible) polygon {
     color: var(--ui-accent, #25568b);
   }
 }
+.bs-content > .ss-mine {
+  margin-top: 12px;
+}
 
 /* "מי עומד איפה" בלחיצה (ui/dialogs/layoutmaker/placemap.js) */
 .pm {

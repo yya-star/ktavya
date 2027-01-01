@@ -86,6 +86,14 @@ func TestPickerAuthority(t *testing.T) {
 	if _, ok := h.isAllowed("/forged"); ok {
 		t.Fatal("forged")
 	}
+	leaflet := filepath.Join(t.TempDir(), "דף")
+	h.picker = func(string, string) (string, error) { return leaflet, nil }
+	if !strings.Contains(call(h, "/_shell/pick", `{"kind":".alon","name":"דף.alon"}`, h.token).Body.String(), `דף.alon`) {
+		t.Fatal("leaflet")
+	}
+	if !documentPath("דף.ALON") {
+		t.Fatal("leaflet path")
+	}
 	h.picker = func(string, string) (string, error) { return "", nil }
 	if !strings.Contains(call(h, "/_shell/pick", `{"kind":"open"}`, h.token).Body.String(), "cancelled") {
 		t.Fatal("cancel")
@@ -94,7 +102,7 @@ func TestPickerAuthority(t *testing.T) {
 func TestSecondLaunch(t *testing.T) {
 	h := testHost(t)
 	dir := t.TempDir()
-	for _, n := range []string{"דף א.ktav", "דף ב.docx"} {
+	for _, n := range []string{"דף א.ktav", "דף ב.docx", "דף ג.alon"} {
 		p, word := fileArg([]string{n}, dir)
 		if word || p != filepath.Join(dir, n) {
 			t.Fatal("relative path")

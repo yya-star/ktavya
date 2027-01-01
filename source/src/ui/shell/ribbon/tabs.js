@@ -1,6 +1,5 @@
 // הגדרת הלשוניות, הקבוצות והכפתורים של הסרגל (RIBBON)
 import { docState } from '../../../ctx/doc.js'
-import { moduleOn } from '../../../app/modules.js'
 import { def } from '../../../commands/registry.js'
 import { DECOR_ICONS } from '../../decoricons.js'
 import { REF_ICONS } from '../../reficons.js'
@@ -934,11 +933,11 @@ export const RIBBON = [
       }
     ]
   },
-  // עלון בעימוד חופשי. הלשונית מופיעה כשמודול העלונים מופעל בהגדרות, או כשהמסמך הפעיל הוא עלון (ואז נבחרת לבד)
+  // עלון בעימוד חופשי. הלשונית מופיעה רק כשהמסמך הפעיל הוא עלון, ואז היא נבחרת לבד
   {
     id: 'leaflet',
     name: 'עלון (ניסיוני)',
-    when: () => !!docState.meta?.leaflet || moduleOn('leaflet'),
+    when: () => !!docState.meta?.leaflet,
     groups: [
       { id: 'ly_newg', name: 'חדש', items: ['new_leaflet:big', 'new_ad:lbl'] },
       {

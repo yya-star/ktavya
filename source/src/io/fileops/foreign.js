@@ -12,7 +12,7 @@ import { readRtf } from '../rtf/read.js'
 import { unlockFile } from './filepassword.js'
 
 /** הסוגים שאפשר לקרוא, לחלונות הבחירה */
-export const READABLE = '.ktav,.json,.docx,.dotx,.rtf,.txt,.md,.html,.htm'
+export const READABLE = '.ktav,.alon,.json,.docx,.dotx,.rtf,.txt,.md,.html,.htm'
 /** וגם מה שמקבל הסבר */
 export const OPENABLE = READABLE + ',.doc,.odt'
 

@@ -69,10 +69,12 @@ Section
  WriteRegStr HKCU "${CL}\${REG}" "" "${PRODUCT}"
  WriteRegStr HKCU "${CL}\${REG}\shell\open\command" "" '"$INSTDIR\Ktavya-Wails3.exe" "%1"'
  WriteRegStr HKCU "${CL}\.ktav\OpenWithProgids" "${REG}" ""
+ WriteRegStr HKCU "${CL}\.alon\OpenWithProgids" "${REG}" ""
  WriteRegStr HKCU "${CL}\.docx\OpenWithProgids" "${REG}" ""
  WriteRegStr HKCU "${CL}\Applications\Ktavya-Wails3.exe" "FriendlyAppName" "${PRODUCT}"
  WriteRegStr HKCU "${CL}\Applications\Ktavya-Wails3.exe\shell\open\command" "" '"$INSTDIR\Ktavya-Wails3.exe" "%1"'
  WriteRegStr HKCU "${CL}\Applications\Ktavya-Wails3.exe\SupportedTypes" ".ktav" ""
+ WriteRegStr HKCU "${CL}\Applications\Ktavya-Wails3.exe\SupportedTypes" ".alon" ""
  WriteRegStr HKCU "${CL}\Applications\Ktavya-Wails3.exe\SupportedTypes" ".docx" ""
  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
@@ -84,6 +86,7 @@ Section "Uninstall"
   Abort
  ${EndIf}
  DeleteRegValue HKCU "${CL}\.ktav\OpenWithProgids" "${REG}"
+ DeleteRegValue HKCU "${CL}\.alon\OpenWithProgids" "${REG}"
  DeleteRegValue HKCU "${CL}\.docx\OpenWithProgids" "${REG}"
  DeleteRegKey HKCU "${CL}\${REG}"
  DeleteRegKey HKCU "${CL}\Applications\Ktavya-Wails3.exe"

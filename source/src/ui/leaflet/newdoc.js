@@ -7,16 +7,12 @@ import { dialog, confirmDlg } from '../dom.js'
 import { templateFigure } from '../shell/pageshapes.js'
 import { CATEGORIES, TEMPLATES, PAGE_SIZES, newLeaflet } from '../../leaflet/model.js'
 import { BOOK_PRESETS, OLD_TEMPLATES } from '../../doc/model.js'
-import { newDocCategoryHidden } from '../../app/modules.js'
 import { userTemplates, newFromTemplate, deleteTemplate } from '../../io/fileops/templates.js'
 import { oldTemplatesOn } from '../dialogs/templatelist.js'
 import { myLayouts } from '../../io/layoutstore.js'
 import { TEMPLATES as LAYOUTS } from '../../doc/model.js'
 
 export function newDocDialog(cat = 'book') {
-  // סוגים של מודול כבוי לא מוצגים; כשנשאר רק ספר – בלי שורת הסוגים
-  const CATS = CATEGORIES.filter(c => !newDocCategoryHidden(c.id))
-  if (!CATS.some(c => c.id === cat)) cat = 'book'
   dialog({
     title: 'מסמך חדש',
     size: 'wide',
@@ -25,9 +21,8 @@ export function newDocDialog(cat = 'book') {
       const grid = el('div', { class: 'newdoc-grid' })
       const hint = el('div', { class: 'hint', style: { margin: '0 0 8px' } })
       const draw = () => {
-        cats.hidden = CATS.length < 2
         cats.replaceChildren(
-          ...CATS.map(c =>
+          ...CATEGORIES.map(c =>
             el(
               'button',
               {

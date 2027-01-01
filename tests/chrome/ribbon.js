@@ -1,11 +1,10 @@
 // מלאי הסרגל: כל פריט בכל לשונית, וכל פריט שמפנה לפקודה שלא קיימת
-// העלון מודול כבוי כברירת מחדל – כאן בודקים את כל הפקודות, כולל העלון
+// הפקודות של העלון מוסתרות בחיבור רגיל, ולכן בודקים ברישום עצמו ולא ברשימה המסוננת
 {
   const { app } = await import('ky/src/ctx.js')
   // בדיקת התאימות שומרת על תמונת הסרגל הישן. ברירת המחדל החדשה נבדקת ב־ux-navigation.
   app.prefs.uxNavigation = false
   app.emit('ribbon')
-  app.prefs.modules = { leaflet: true }
 }
 const R = await import('ky/src/ui/shell/ribbon.js')
 const { commands } = await import('ky/src/commands.js')
@@ -16,7 +15,7 @@ const walk = (tab, g, it) => {
     if (it === '|' || it === '-') return
     const id = it.split(':')[0]
     items.push(tab + '/' + g + '/' + id)
-    if (!id.startsWith('@') && !commands.has(id)) missing.push(id)
+    if (!id.startsWith('@') && !commands.raw(id)) missing.push(id)
   } else if (it && it.items) {
     items.push(tab + '/' + g + '/▾' + it.menu)
     for (const x of it.items) walk(tab, g + '▾' + it.menu, x)

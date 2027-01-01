@@ -96,6 +96,23 @@ export function openBackstage(tab, showRibbon) {
         services.file.newDoc(shapeTemplate(id))
       })
     ),
+    el(
+      'div',
+      { class: 'ss-mine' },
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'btn sm',
+          'data-new': 'leaflet',
+          onclick: () => {
+            close()
+            services.ui.newDoc('leaflet')
+          }
+        },
+        'עלון או מודעה…'
+      )
+    ),
     el('h3', {}, 'קבצים אחרונים'),
     el(
       'div',

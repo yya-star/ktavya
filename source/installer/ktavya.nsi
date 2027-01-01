@@ -18,6 +18,7 @@ Unicode true
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ktavya"
 !define PROGID "Ktavya.Document"
 !define PROGID_DOCX "Ktavya.Docx"
+!define PROGID_ALON "Ktavya.Leaflet"
 
 Name "${APPNAME} ${VERSION}"
 OutFile "${OUTFILE}"
@@ -214,6 +215,7 @@ Section "${APPNAME} (חובה)" SecMain
   WriteRegStr HKCU "Software\Ktavya\Capabilities" "ApplicationDescription" "מעבד תמלילים תורני"
   WriteRegStr HKCU "Software\Ktavya\Capabilities\FileAssociations" ".docx" "${PROGID_DOCX}"
   WriteRegStr HKCU "Software\Ktavya\Capabilities\FileAssociations" ".ktav" "${PROGID}"
+  WriteRegStr HKCU "Software\Ktavya\Capabilities\FileAssociations" ".alon" "${PROGID_ALON}"
   WriteRegStr HKCU "Software\RegisteredApplications" "Ktavya" "Software\Ktavya\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; תפריט התחל
@@ -226,7 +228,7 @@ Section "קיצור דרך בשולחן העבודה" SecDesktop
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\Ktavya.exe" "" "$INSTDIR\Ktavya.exe" 0
 SectionEnd
 
-Section "פתיחת קובצי ‎.ktav בלחיצה כפולה" SecAssoc
+Section "פתיחת קובצי ‎.ktav ו־‎.alon בלחיצה כפולה" SecAssoc
   WriteRegStr HKCU "Software\Classes\.ktav" "" "${PROGID}"
   ; 2.4: גם ברשימת "פתח באמצעות", כדי שאפשר יהיה לבחור ברושם אם Windows שמר בחירה אחרת
   WriteRegStr HKCU "Software\Classes\.ktav\OpenWithProgids" "${PROGID}" ""
@@ -234,9 +236,16 @@ Section "פתיחת קובצי ‎.ktav בלחיצה כפולה" SecAssoc
   WriteRegStr HKCU "Software\Classes\${PROGID}" "" "חיבור ${APPNAME}"
   WriteRegStr HKCU "Software\Classes\${PROGID}\DefaultIcon" "" "$INSTDIR\Ktavya.ico"
   WriteRegStr HKCU "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\.alon" "" "${PROGID_ALON}"
+  WriteRegStr HKCU "Software\Classes\.alon\OpenWithProgids" "${PROGID_ALON}" ""
+  WriteRegStr HKCU "Software\Classes\${PROGID_ALON}" "FriendlyTypeName" "עלון ${APPNAME}"
+  WriteRegStr HKCU "Software\Classes\${PROGID_ALON}" "" "עלון ${APPNAME}"
+  WriteRegStr HKCU "Software\Classes\${PROGID_ALON}\DefaultIcon" "" "$INSTDIR\Ktavya.ico"
+  WriteRegStr HKCU "Software\Classes\${PROGID_ALON}\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
   WriteRegStr HKCU "Software\Ktavya" "Assoc" "1"
   WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\shell\open\command" "" '"$INSTDIR\Ktavya.exe" "%1"'
   WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\SupportedTypes" ".ktav" ""
+  WriteRegStr HKCU "Software\Classes\Applications\Ktavya.exe\SupportedTypes" ".alon" ""
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -256,7 +265,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "קובצי התוכנה, קיצור דרך בתפריט התחל ורישום להסרה."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "סמל ${APPNAME} על שולחן העבודה."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} "חיבורים שנשמרו (גם בגרסאות 'כתב יד' הקודמות) ייפתחו ב־${APPNAME} בלחיצה כפולה."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} "חיבורים ועלונים שנשמרו (גם בגרסאות 'כתב יד' הקודמות) ייפתחו ב־${APPNAME} בלחיצה כפולה."
   !ifdef WORDDLL
     !insertmacro MUI_DESCRIPTION_TEXT ${SecWord} "תוסף ל־Word: חלונית עימוד עברי, פתיחה ברושם ועימוד מלא ברושם. נדרשים Word ו־‎.NET Framework 4.8. אם Word פתוח – יש לסגור אותו."
   !endif
@@ -467,6 +476,14 @@ Section "un.${APPNAME} – קובצי התוכנה" UnSecMain
   ${EndIf}
   DeleteRegKey /ifempty HKCU "Software\Classes\.ktav"
   DeleteRegKey HKCU "Software\Classes\${PROGID}"
+  DeleteRegValue HKCU "Software\Classes\.alon\OpenWithProgids" "${PROGID_ALON}"
+  DeleteRegKey /ifempty HKCU "Software\Classes\.alon\OpenWithProgids"
+  ReadRegStr $0 HKCU "Software\Classes\.alon" ""
+  ${If} $0 == "${PROGID_ALON}"
+    DeleteRegValue HKCU "Software\Classes\.alon" ""
+  ${EndIf}
+  DeleteRegKey /ifempty HKCU "Software\Classes\.alon"
+  DeleteRegKey HKCU "Software\Classes\${PROGID_ALON}"
   ; 2.12: מועמדות ל־‎.docx (ברירת המחדל של ‎.docx לא נגעה)
   DeleteRegValue HKCU "Software\Classes\.docx\OpenWithProgids" "${PROGID_DOCX}"
   DeleteRegKey HKCU "Software\Classes\${PROGID_DOCX}"

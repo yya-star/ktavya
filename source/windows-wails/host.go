@@ -100,7 +100,7 @@ func (h *host) closePending() bool {
 }
 func documentPath(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".ktav", ".docx", ".txt", ".md", ".html", ".htm", ".json":
+	case ".ktav", ".alon", ".docx", ".txt", ".md", ".html", ".htm", ".json":
 		return true
 	}
 	return false
@@ -246,7 +246,7 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 	switch q.Kind {
 	case "open":
 		q.Name = ""
-	case ".ktav", ".docx", ".pdf":
+	case ".ktav", ".alon", ".docx", ".pdf":
 		q.Name = filepath.Base(q.Name)
 		if strings.ContainsAny(q.Name, ":/\\\x00") || !strings.EqualFold(filepath.Ext(q.Name), q.Kind) {
 			q.Name = "רושם" + q.Kind

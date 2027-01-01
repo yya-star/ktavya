@@ -2,7 +2,7 @@
  "byDefault": [
   true,
   {
-   "tab": true,
+   "tab": false,
    "cmdNew": true
   }
  ],
@@ -11,7 +11,7 @@
   "cmdNew": false
  },
  "on": {
-  "tab": true,
+  "tab": false,
   "cmdNew": true
  },
  "errors": 0
