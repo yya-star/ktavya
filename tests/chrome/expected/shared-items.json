@@ -1,0 +1,26 @@
+{
+ "states": {
+  "ok": 4,
+  "newer": 1,
+  "skip": 4
+ },
+ "wrong": [],
+ "lost": [],
+ "dropped": [
+  "find"
+ ],
+ "options": [
+  {
+   "nikud": true
+  },
+  null
+ ],
+ "bad": [
+  "skip",
+  "skip",
+  "skip",
+  "skip",
+  "skip",
+  "skip"
+ ]
+}

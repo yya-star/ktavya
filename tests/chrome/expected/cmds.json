@@ -1,5 +1,5 @@
 {
- "n": 719,
+ "n": 721,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -486,6 +486,7 @@
   "redo": "-",
   "repeat_last": "doc",
   "replace": "-",
+  "replace_lists": "dlg:רשימות החלפה",
   "restore": "-",
   "rule_style": "dlg:עיצוב כותרות צד ומפריד ההערות",
   "sample": "dlg:חיבורים לדוגמה",
@@ -685,6 +686,7 @@
   "track_view_final": "-",
   "track_view_original": "-",
   "transfer": "dlg:העברת הערות לסוג אחר",
+  "typed_to_notes": "-",
   "underline_double": "doc",
   "undo": "doc",
   "undo_list": "-",

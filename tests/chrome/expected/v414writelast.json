@@ -1,0 +1,37 @@
+{
+ "made": {
+  "text": "center",
+  "heading": "center",
+  "list": "auto",
+  "note": "center"
+ },
+ "typing": [
+  "auto",
+  0,
+  "center"
+ ],
+ "off": {
+  "text": "auto",
+  "heading": "auto",
+  "list": "auto",
+  "note": "auto"
+ },
+ "old": {
+  "text": "auto",
+  "heading": "auto",
+  "list": "auto",
+  "note": "auto"
+ },
+ "word": {
+  "text": "auto",
+  "heading": "auto",
+  "list": "auto",
+  "note": "auto"
+ },
+ "template": {
+  "text": "center",
+  "heading": "center",
+  "list": "auto",
+  "note": "center"
+ }
+}

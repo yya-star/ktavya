@@ -77,7 +77,8 @@ const env = {
     document.addEventListener('securitypolicyviolation', e => blocked.push(e.violatedDirective))
     app.ui.printBook()
     let f = null
-    for (let i = 0; i < 80 && !(f = document.querySelector('.pdf-preview iframe.pdf-frame[src]')); i++) await w(250)
+    // המפעיל נותן לדפדפן הנסתר עד 90 שניות (windows-exe-go/pdf.go), ובשרת עמוס ההפעלה הראשונה שלו ארוכה
+    for (let i = 0; i < 380 && !(f = document.querySelector('.pdf-preview iframe.pdf-frame[src]')); i++) await w(250)
     o.preview = !!f
     if (!f) return o
     o.buttons = [...document.querySelectorAll('.pdf-preview .dlg-foot button')].map(b => b.textContent)

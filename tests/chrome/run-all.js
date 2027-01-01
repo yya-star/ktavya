@@ -37,6 +37,8 @@ const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, 
 const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
+  S('shared-items', null, {}, { node: true }),
+  S('shared-typed', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
@@ -365,6 +367,8 @@ const SUITE = [
   S('v390n'),
   S('v390p'),
   S('v411sidemarks', null, {}, { defaults: true }),
+  S('v412saved', null, {}, { defaults: true }),
+  S('v413typed', null, {}, { defaults: true }),
   S('v391'),
   S('v392'),
   S('v392b', null, {}, { defaults: true }),
@@ -519,6 +523,7 @@ const SUITE = [
   S('v412foldedgroups', null, {}, { defaults: true }),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v414writelast', null, {}, { defaults: true }),
   S('v404leafletturn'),
   S('v413hangtext', null, {}, { defaults: true }),
   S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),

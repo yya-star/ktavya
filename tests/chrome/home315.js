@@ -90,6 +90,9 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     await click(id)
     res[id] = (await a()).align
   }
+  // בחיבור חדש השורה האחרונה כבר במרכז: הלחיצה הראשונה מבטלת, והשנייה מחזירה
+  await click('last_center')
+  res.lastOff = (await a()).lastCenter
   await click('last_center')
   res.last = (await a()).lastCenter
   await click('indent_more')
@@ -176,7 +179,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       C.align_center === 'center' &&
       C.align_left === 'left' &&
       C.align_justify === 'justify',
-    last: C.last === true,
+    last: C.lastOff === false && C.last === true,
     ind: C.ind.indent > 0 && C.ind.firstIndent > 0,
     styleClears:
       C.afterStyle.style === 'source' &&

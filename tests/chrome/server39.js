@@ -164,6 +164,24 @@ const alive = pid => {
     .map(n => Buffer.from(n.replace(/\.json$/, ''), 'base64url').toString())
   out.kv = { drafts: kv.filter(k => k.startsWith('d/')).length >= 2, prefs: kv.includes('ls/ktav-studio-prefs') }
   // ---- 4. אבטחה מתוך הדף ומבחוץ
+  // פריט שמור: נכתב בתיקייה של הפרופיל, שינוי כפול נשמר לצידו, ופריט שהשתנה לא נמחק
+  out.items = await p.evaluate(async () => {
+    const { listItems, saveItem, removeItem } = await import('ky/src/io/useritems.js')
+    const { changeItem, newItem } = await import('ky/src/shared/useritems.js')
+    const first = await saveItem(null, newItem('search', 's1', 'ענף', { find: 'ענף' }))
+    await saveItem(first, changeItem(first.item, { name: 'עלה', data: { find: 'עלה' } }))
+    const copy = await saveItem(first, changeItem(first.item, { data: { find: 'אבן' } }))
+    const { entries, unread } = await listItems('search')
+    return [
+      copy.copied,
+      entries.map(e => [e.item.name, e.item.data.find]),
+      unread,
+      await removeItem(first),
+      await removeItem(entries[0])
+    ]
+  })
+  out.itemFiles = fs.readdirSync(path.join(home, 'Ktavya', 'searches')).map(n => n.replace(/-u\w+/, '-u'))
+
   out.security = await p.evaluate(async () => {
     const { disk } = await import('ky/src/io/disk.js')
     const st = async (u, h, b) => (await fetch(u, { method: 'POST', headers: h, body: JSON.stringify(b || {}) })).status

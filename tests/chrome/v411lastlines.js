@@ -1,5 +1,5 @@
 // השורה האחרונה במרכז בכל תבנית שנבחרת: בטקסט, בכותרות ובכל סוגי ההערות. ובעימוד הבסיסי כשבוחרים בו.
-// לא בפריסת הדפסה. פריסה שכבר שמורה לא משתנה, ומי שכיבה נשאר כבוי
+// דפי הכתיבה בפריסת הדפסה: v414writelast. פריסה שכבר שמורה לא משתנה, ומי שכיבה נשאר כבוי
 const { layoutDocument } = await import('ky/src/layout/layout.js')
 const model = await import('ky/src/doc/model.js')
 const { basicChosen } = await import('ky/src/doc/lastlines.js')
@@ -78,7 +78,7 @@ try {
   model.switchTemplate(regular, 'mb')
   model.switchTemplate(regular, 'regular')
   o.kept = lasts(regular.layout).slice(0, 2)
-  // העימוד הבסיסי: חיבור קיים (גם אחרי שעמד בתבנית), בחירה מחדש, וכיבוי. דפי הכתיבה בפריסת הדפסה בלי מרכוז
+  // העימוד הבסיסי: חיבור קיים (גם אחרי שעמד בתבנית), בחירה מחדש, וכיבוי. בחיבור קיים דפי הכתיבה בלי מרכוז
   const plain = fresh(true)
   model.switchTemplate(plain, 'friedman')
   o.basic = [lasts(basicMeta(plain).layout)]

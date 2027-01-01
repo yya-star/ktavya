@@ -4,6 +4,7 @@
 // (כל מערכת בבלוק משלה, ביאור מתחת לביאור, הכול ניתן לעריכה), השוליים התחתונים, רווח בין עמודים והשוליים העליונים של הבא.
 // כותרות צד (תפקיד side) מוצגות בשוליים החיצוניים מול השורה שלהן.
 import { spacingCss } from '../../doc/spacing.js'
+import { writingLast } from '../../doc/lastlines.js'
 import { DecorationSet } from 'prosemirror-view'
 import { cssFont } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
@@ -295,11 +296,12 @@ export class PageWrite {
     const out = [
       `.pw-row{font-family:${cssFont(N.font)}, "Noto Serif Hebrew", serif;font-size:${size}pt;line-height:calc(${size}pt * 1.4)}`
     ]
-    const gaps = noteGapsPx()
+    const gaps = noteGapsPx(),
+      last = writingLast(docState.meta || {})
     for (const s of docState.meta?.systems || []) {
       out.push(`.pw-sys[data-sys="${s.id}"],.pw-side[data-sys="${s.id}"]{--nc:${s.color || '#777'}}`)
       // שורה אחרונה במרכז גם בביאור שלא בעריכה (כמו בעורך הביאור); לא משנה את הגובה
-      if (s.lastCenter) out.push(`.pw-sys[data-sys="${s.id}"] .pw-txt p{text-align-last:center}`)
+      if (s.lastCenter || last) out.push(`:is(.pw-sys,.pw-side)[data-sys="${s.id}"] .pw-txt{text-align-last:center}`)
       // ביאורים בטורים מאוזנים (רק בבלוק שבתחתית העמוד); הכותרת והמפריד מעל כל הטורים
       const c = noteCols(s.id)
       if (c > 1)
