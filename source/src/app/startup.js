@@ -180,6 +180,8 @@ export class Startup {
     if (disk.on && userPrefs.prefs.notebook)
       setTimeout(() => import('../notebooks/autosave.js').catch(e => services.logError?.(e, 'notebooks')), 3000)
     safe('caret', () => {
+      // מי שכבר פתח קובץ אחר, כשמאגר הטיוטות ענה לאט, נשאר במקום שלו בקובץ
+      if (docState.tab !== active) return
       if (!this.restored || this.fresh) this.caretToEnd()
       else if (active?.hasPlace) docState.view.dispatch(docState.view.state.tr.scrollIntoView())
     })
