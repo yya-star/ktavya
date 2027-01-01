@@ -24,6 +24,7 @@ export const credits = () =>
     'p',
     { class: 'hint', style: { marginTop: '12px' } },
     'אייקונים: Fluent System Icons ‏© Microsoft Corporation (רישיון MIT), Lucide ‏(רישיון ISC). ',
+    'מנוע העמודים של "עמודי Word": WordCraft ‏(רישיון MIT או Apache 2.0). ',
     'גופנים: Frank Ruhl Libre, David Libre, Noto Hebrew, Mekorot (רישיון SIL OFL), Taamey Frank CLM ‏(רישיון GPL 2 עם חריג לגופנים). ',
     'הנוסחים המלאים – בקובץ THIRD-PARTY.txt שבתיקיית ההתקנה, ובתיקייה vendor שבקוד המקור.'
   )

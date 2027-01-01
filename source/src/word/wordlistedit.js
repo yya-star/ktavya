@@ -3,8 +3,8 @@
 // לרשימה נוצרים abstractNum ו־num חדשים (wordlists.js), והפסקאות שלה עוברות אליהם. המקבילה ברושם – editor/listedit.js
 import { docState } from '../ctx/doc.js'
 import { bulletLevel, cleanLevels, labelText, sameFormat, shiftLevel, toWord } from '../doc/listformat.js'
-import { computeLabels } from './wordmode/view.js'
-import { commitNumbering, effNum, newList, newNum, selectedBlocks, withoutNumber } from './wordlists.js'
+import { computeLabels } from './wordnumbers.js'
+import { commitNumbering, effNum, newList, restartedNum, selectedBlocks, withoutNumber } from './wordlists.js'
 
 /** @typedef {import('../doc/listformat.js').ListLevel} ListLevel */
 /** @typedef {import('../editor/listedit.js').ListFormat} ListFormat */
@@ -121,7 +121,7 @@ function moveFrom(from, numId, target) {
 export function wordSetValue(value) {
   const e = wordCurrent()
   if (!e || e.spec.fmt === 'bullet') return NO_LIST
-  return moveFrom(e.pos, e.numId, newNum(e.num.abs, { [e.ilvl]: value }))
+  return moveFrom(e.pos, e.numId, restartedNum(e, { [e.ilvl]: value }))
 }
 /** המשך הרשימה הממוספרת הקודמת @returns {boolean | string} */
 export function wordContinueList() {
