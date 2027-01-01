@@ -163,6 +163,8 @@ const out = {}
       button('אישור').click()
     }, choice)
     await until(() => !document.querySelector('.dlg-back'))
+    // הלשונית החדשה נפתחת אחרי שהחלון נסגר, ובשרת עמוס זה נמשך
+    if (choice) await until(async mode => (await import('ky/src/ctx.js')).app.tab.away?.mode === mode, choice)
     await w(400)
     return seen
   }
@@ -192,6 +194,12 @@ const out = {}
       label
     )
   const bar = text => until(t => document.querySelector('.alert-bar').textContent.includes(t), text)
+  // העותק לקריאה נסגר רק אחרי שהקובץ נפתח ונשמרה לו טיוטה, ובשרת עמוס זה נמשך יותר מהפתיחה עצמה
+  const moved = () =>
+    until(async () => {
+      const { app } = await import('ky/src/ctx.js')
+      return !!app.tab.handle && !document.querySelector('.alert-bar').textContent.includes('פנוי עכשיו')
+    })
   const closeDialogs = () => p.evaluate(() => document.querySelectorAll('.dlg-back .dlg-x').forEach(b => b.click()))
   const disk = file => JSON.parse(fs.readFileSync(file, 'utf8')).doc.content.map(x => x.content?.[0]?.text || '')
 
@@ -216,11 +224,7 @@ const out = {}
   out.freed = await bar('פנוי עכשיו')
   out.freedBar = (await look()).bar
   await press('מעבר לעריכה')
-  // העותק לקריאה נסגר רק אחרי שהקובץ נפתח ונשמרה לו טיוטה, ובשרת עמוס זה נמשך יותר מהפתיחה עצמה
-  await until(async () => {
-    const { app } = await import('ky/src/ctx.js')
-    return !!app.tab.handle && !document.querySelector('.alert-bar').textContent.includes('פנוי עכשיו')
-  })
+  await moved()
   await w(400)
   out.editing = await look()
 
@@ -289,7 +293,7 @@ const out = {}
   await unlock(d)
   await bar('פנוי עכשיו')
   await press('מעבר לעריכה')
-  await until(async () => !!(await import('ky/src/ctx.js')).app.tab.handle)
+  await moved()
   await w(400)
   const edit = await look()
   out.wordEditing = { editable: edit.editable, bound: edit.bound, mode: edit.mode }
