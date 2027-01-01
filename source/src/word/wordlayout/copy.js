@@ -5,6 +5,7 @@ import { Fragment } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { defaultSystems, namedTitles, newDocMeta, readyLayout, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
+import { numLevels } from '../wordnumbers.js'
 import { wordFacts } from './notestyles.js'
 import { applyRecord, parseRecord, recordable } from './record.js'
 
@@ -38,6 +39,7 @@ export function missing(doc) {
   doc.descendants(n => {
     if (n.isText) out.drawings += (n.text || '').split(OBJECT).length - 1
     else if (n.type.name === 'word_object' && n.attrs.grid) out.rows++
+    else if (n.type.name === 'word_object' && n.attrs.lost) out.drawings++
     else if (n.type.name === 'word_object' && !n.attrs.src) out.boxes++
   })
   return out
@@ -149,7 +151,7 @@ export class LayoutCopy {
       if (!wl) return kids.every((k, i) => k === n.child(i)) ? n : n.copy(Fragment.from(kids))
       const [at, label] = wl.split('|'),
         [numId, ilvl] = at.split(':'),
-        level = meta.wnum?.abs[meta.wnum.nums[numId]?.abs]?.[ilvl],
+        level = numLevels(meta.wnum, numId)?.[ilvl],
         style = meta.styles.para[n.attrs.style || meta.settings.defaultStyle] || meta.styles.para.body,
         look = { fmt: 'none', text: '', bold: level?.bold ?? !!style.bold, color: level?.color || '' }
       if (label) kids.unshift(schema.nodes.list_mark.create({ li: { level: 0, levels: [look], label } }))

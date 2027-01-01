@@ -3,7 +3,6 @@
 import { Plugin, EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { labelText } from '../../doc/listformat.js'
 import { cssFont } from '../../doc/schema.js'
 import { lineCss } from '../../doc/spacing.js'
 import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
@@ -13,6 +12,7 @@ import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
 import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
 import { takeProps } from '../../doc/docprops.js'
+import { computeLabels, numLevels } from '../wordnumbers.js'
 
 // מצב תאימות Word.
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
@@ -254,43 +254,7 @@ export function wordPackage(bytes, W) {
 }
 
 // ---------- מספור Word ----------
-/** see – מקבל את המספרים של כל פסקה ממוספרת @param {any} doc @param {any} meta @param {(pos: number, counts: number[]) => void} [see] */
-export function computeLabels(doc, meta, see) {
-  const wn = meta.wnum
-  const out = []
-  if (!wn) return out
-  const counters = {},
-    latest = {},
-    seen = new Set()
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true
-    const eff = node.attrs.wnum || wn.styleNum?.[node.attrs.style || meta.settings.defaultStyle] || null
-    let wl = null
-    if (eff && eff !== '0') {
-      const [numId, l] = eff.split(':'),
-        ilvl = +l || 0
-      const num = wn.nums[numId],
-        lv = num && wn.abs[num.abs]
-      const lvl = lv?.[ilvl]
-      if (lvl) {
-        const key = num.starts && Object.keys(num.starts).length ? 'n' + numId : 'a' + num.abs
-        // מופע שמתחיל ממספר משלו לוקח את המספרים של הרמות שמעליו מהמקום שבו הרשימה עומדת
-        const cnt = counters[key] || (counters[key] = key[0] === 'n' ? (latest[num.abs] || []).slice(0, ilvl) : [])
-        latest[num.abs] = cnt
-        if (num.starts?.[ilvl] != null && !seen.has(numId + ':' + ilvl)) cnt[ilvl] = num.starts[ilvl] - 1
-        seen.add(numId + ':' + ilvl)
-        cnt[ilvl] = (cnt[ilvl] ?? (lvl.start ?? 1) - 1) + 1
-        for (let d = ilvl + 1; d < 9; d++) if (lv[d] && lv[d].restart !== '0') cnt[d] = undefined
-        see?.(pos, cnt)
-        const label = labelText(lv, ilvl, cnt)
-        wl = numId + ':' + ilvl + '|' + label.replace(/\|/g, '/') + '|' + (label ? lvl.suff || 'tab' : 'nothing')
-      }
-    }
-    if (node.attrs.wl !== wl) out.push([pos, node, wl])
-    return false
-  })
-  return out
-}
+export { computeLabels }
 // תוויות המספור נשמרות במאפיין wl של הפסקה, כך שגם העימוד, ההדפסה והייצוא רואים אותן
 export function labelDoc(doc, meta) {
   const ch = computeLabels(doc, meta)
@@ -369,8 +333,8 @@ export function wordCSS(meta, scope) {
   }
   const wn = meta.wnum
   if (wn) {
-    for (const [numId, num] of Object.entries(wn.nums)) {
-      const lv = wn.abs[num.abs]
+    for (const numId of Object.keys(wn.nums)) {
+      const lv = numLevels(wn, numId)
       if (!lv) continue
       for (const [ilvl, L] of Object.entries(lv)) {
         const sel = `${scope} :is(p,h1,h2,h3,h4)[data-wn="${numId}:${ilvl}"]`

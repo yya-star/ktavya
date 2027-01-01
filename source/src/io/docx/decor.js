@@ -3,7 +3,7 @@
 import { BORDER, MARK_SIDE, cleanDecor, isOrnament } from '../../doc/pagedecor.js'
 import { bordersXml, lineNumbersXml } from '../export/docxdecor.js'
 import { ImageFigure } from '../../editor/figure.js'
-import { attr, child, imageData, isOn, word } from './parts.js'
+import { attr, child, isOn, pictureData, word } from './parts.js'
 import { R_NS, W_NS, twipsToMm } from '../ooxml.js'
 import { fromWordColor } from '../../doc/colors.js'
 
@@ -166,7 +166,7 @@ const relations = async (read, name) =>
   new Map([...((await read(name).catch(() => null))?.children || [])].map(r => [r.getAttribute('Id'), r]))
 
 async function picture(bytes, path) {
-  const src = imageData(bytes, path),
+  const src = await pictureData(bytes, path),
     got = src && (await ImageFigure.fromSrc(src, MARK_SIDE).catch(() => null))
   return got ? { src: got.src, w: got.natW, h: got.natH } : null
 }

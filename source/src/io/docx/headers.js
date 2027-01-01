@@ -27,8 +27,9 @@ async function relations(read, path) {
 /** @param {any} read zipParts @param {Element} main @param {Element[]} sects @param {Element | null} settings
  * @param {any} saved layout.page שרושם שמר בקובץ, או null
  * @param {(sect: Element) => boolean} bare דף שער: הכותרות הריקות שלו אינן של החיבור
+ * @param {() => void} [missing] נקראת כשתמונה בכותרת לא תוצג
  * @returns {Promise<{ page: any, sections: any[] }>} page – null כשאין מה לשנות; sections – מאפיינים לכל מקטע, לפי הסדר */
-export async function readHeads(read, main, sects, settings, saved, bare = () => false) {
+export async function readHeads(read, main, sects, settings, saved, bare = () => false, missing = undefined) {
   const rels = await relations(read, 'word/_rels/document.xml.rels'),
     diff = isOn(child(settings, 'evenAndOddHeaders')),
     /** @type {Map<string, any>} */
@@ -41,7 +42,7 @@ export async function readHeads(read, main, sects, settings, saved, bare = () =>
         const file = own.get(rid)
         return file && read.has(file) ? { bytes: await read(file, true), path: file } : null
       }
-      parts.set(path, await readZones(await read(path), bytes))
+      parts.set(path, await readZones(await read(path), bytes, missing))
     }
     return parts.get(path)
   }
