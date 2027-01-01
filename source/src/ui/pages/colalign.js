@@ -315,6 +315,7 @@ export async function offerAlign(what = 'ההדפסה') {
   if (!pw?.active || !printLayoutOn() || !pw.colInfo || !view) return true
   if (pw.alignedDoc === view.state.doc || docState.meta?.settings?.colExact === false) return true
   if (userPrefs.prefs.colAlign === 'typing') return true // האיזון הקודם כבר פועל בזמן הכתיבה
+  pw.near.release()
   if (!colSegments(view.dom, pw.colInfo.n || 2).some(s => s.spread > 1)) return true
   const choice = await new Promise(resolve => {
     dialog({

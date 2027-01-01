@@ -1,6 +1,7 @@
 // @ts-check
 // השורות בגוף כפי שהן מצוירות בעורך: כמה שורות בטווח, איפה הסמן, ותחילת שורה לפי מספר
 import { docState } from '../../ctx/doc.js'
+import { services } from '../../ctx/services.js'
 import { UNNUMBERED, textLines } from '../../layout/decor/linecount.js'
 
 /** @typedef {import('prosemirror-view').EditorView} EditorView */
@@ -45,6 +46,7 @@ export function caretLine(view) {
 function eachBlock(from, to, read) {
   const view = docState.view
   let on = true
+  services.pageWrite?.near.release()
   view.state.doc.nodesBetween(from, to, (node, pos) => {
     if (!on) return false
     if (!node.isTextblock) return true

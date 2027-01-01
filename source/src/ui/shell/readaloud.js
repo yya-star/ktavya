@@ -3,6 +3,7 @@
 // סרגל קטן צף: השהיה והמשך, המשפט הקודם והבא, מהירות וקול. המשפט שמוקרא מסומן בטקסט בלי לשנות את המסמך.
 // בלי קול עברי במחשב – הסבר איך מתקינים, ולא הקראה שמדלגת על כל הטקסט.
 import { docState } from '../../ctx/doc.js'
+import { services } from '../../ctx/services.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
@@ -89,6 +90,7 @@ function showSentence() {
   if (!marks || !now || now.view.isDestroyed) return
   const { from, to } = now.list[now.at]
   try {
+    services.pageWrite?.near.reveal(from)
     const a = now.view.domAtPos(from, 1),
       b = now.view.domAtPos(to, -1),
       range = new Range()
