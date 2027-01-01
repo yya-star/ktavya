@@ -7,6 +7,7 @@ import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
 import { clone, hashString } from '../util.js'
 import { LOCKED_FORMAT } from './filelock.js'
+import { rescueNotes } from './lostsystems.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { surplusVersions } from './versionKeep.js'
@@ -122,7 +123,7 @@ export function parseFile(text) {
 }
 
 function migrate(data, warnings) {
-  // גרסה 1 היא הראשונה – כאן יתווספו המרות בעתיד
+  rescueNotes(data)
   return data
 }
 
