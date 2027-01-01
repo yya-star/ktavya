@@ -1,19 +1,29 @@
 // @ts-check
 // כתיבה על הדף – עורכים ישירות בעמודי הספר המעומדים (עימוד אמיתי, כמו שיודפס).
 // איך זה עובד: העורך הרגיל ממשיך להחזיק את הטקסט, אבל מוסתר מחוץ למסך (לא display:none, כדי שיקבל הקלדה, IME והעתקה).
-// לחיצה על טקסט בעמוד מציבה את הסמן במקום המקביל בעורך; הסמן והסימון מצוירים מעל העמוד.
+// לחיצה על טקסט בעמוד מציבה את הסמן במקום המקביל בעורך; הסמן והסימון מצוירים מעל העמוד (ui/pages/pagetext.js).
+// חצים למעלה ולמטה, Home, End ודפדוף הולכים לפי השורות של העמוד, ולא לפי אלה של העורך המוסתר.
 // כל הקלדה מופיעה מיד בעמוד (תיקון זמני של הטקסט בשורה), והעימוד המלא מתעדכן ברקע תוך רגע.
 // ביאורים: לחיצה על ציון או על טקסט ביאור בעמוד פותחת את הביאור בחלונית צפה.
-import { blockPosition } from './blockPosition.js'
 import { TextSelection } from 'prosemirror-state'
-import { ReplaceStep } from 'prosemirror-transform'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
-import { openNoteById } from '../../editor/notes.js'
+import { findNote, openNoteById } from '../../editor/notes.js'
+import { goInNote } from './innote.js'
+import { drawNear } from './linepages.js'
+import { PageText, indexAt, lettersOf, offsetAt, textBox, wordAround } from './pagetext.js'
 
-const SKIP = '.nmark,.hnum,.sl'
+const KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
+// כמה מגובה החלונית עוברים בדפדוף, וכמה גוללים בכל צעד של גרירה אל מחוץ לחלונית
+const PAGE_STEP = 0.85,
+  DRAG_STEP = 30
+
+/**
+ * @typedef {import('prosemirror-model').Node} PMNode
+ * @typedef {{ id: string, node: PMNode, start: number, index: number, lineEnd?: boolean }} Place מקום בפסקה: start – תחילת התוכן שלה במסמך
+ */
 
 export const onPageActive = () =>
   userPrefs.prefs.view === 'pages' &&
@@ -22,31 +32,94 @@ export const onPageActive = () =>
   !docState.meta.word &&
   !docState.meta.leaflet
 
+/** @type {WeakMap<PMNode, Map<string, { node: PMNode, start: number }>>} */
+const blocks = new WeakMap()
+/** הפסקאות של המסמך לפי מזהה @param {PMNode} doc */
+function blocksOf(doc) {
+  let all = blocks.get(doc)
+  if (all) return all
+  all = new Map()
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true
+    if (node.attrs.id) all.set(node.attrs.id, { node, start: pos + 1 })
+    return false
+  })
+  blocks.set(doc, all)
+  return all
+}
+
+/** @param {PMNode} doc @param {number} pos @returns {Place | null} */
+function placeAt(doc, pos) {
+  if (pos < 0 || pos > doc.content.size) return null
+  const $p = doc.resolve(pos)
+  for (let d = 1; d <= $p.depth; d++) {
+    const node = $p.node(d)
+    if (!node.isTextblock) continue
+    const start = $p.start(d)
+    return node.attrs.id ? { id: node.attrs.id, node, start, index: indexAt(lettersOf(node), pos - start) } : null
+  }
+  return null
+}
+/** @param {Place} p */
+const posOf = p => p.start + offsetAt(lettersOf(p.node), p.index)
+
+/** הפסקה היחידה שהשתנתה בין שני מסמכים, או null @param {PMNode} a @param {PMNode} b @returns {[PMNode, PMNode] | null} */
+function changedBlock(a, b) {
+  while (!a.isTextblock) {
+    if (a.childCount !== b.childCount) return null
+    let first = 0,
+      last = a.childCount - 1
+    while (first <= last && a.child(first) === b.child(first)) first++
+    while (last > first && a.child(last) === b.child(last)) last--
+    if (first !== last) return null
+    a = a.child(first)
+    b = b.child(first)
+    if (a.type !== b.type || a.attrs.id !== b.attrs.id || a.isLeaf) return null
+  }
+  return b.isTextblock && a.attrs.id ? [a, b] : null
+}
+
 export class OnPage {
+  /** @param {{ wrap: HTMLElement }} pv @param {HTMLElement} pane */
   constructor(pv, pane) {
-    this.pv = pv
     this.pane = pane
     this.wrap = pv.wrap
+    this.text = new PageText(this.wrap)
     this.layer = el('div', { class: 'op-layer', 'aria-hidden': 'true' })
     this.caret = el('div', { class: 'op-caret' })
     this.layer.append(this.caret)
     this.wrap.append(this.layer)
+    /** העימוד המוצג @type {any} */
+    this.result = null
+    // המסמך שהעמודים מציגים, והשינויים מאז שעוד לא נראים בהם: כל המידות בעמוד נעשות לפי המסמך הזה
+    /** @type {PMNode | null} */
+    this.shown = null
+    /** @type {import('prosemirror-transform').StepMap[]} */
+    this.since = []
+    /** @type {{ anchor: number } | null} */
     this.drag = null
+    /** המקום לרוחב בתנועה בין שורות @type {number | null} */
+    this.goal = null
+    /** הסמן בסוף שורה, כשאותו מקום במסמך הוא גם תחילת השורה הבאה @type {number | null} */
+    this.lineEnd = null
+    this.follow = false
     this.wrap.addEventListener('mousedown', e => this.down(e), true)
     window.addEventListener('mousemove', e => this.move(e))
-    window.addEventListener('mouseup', () => {
-      this.drag = null
+    window.addEventListener('mouseup', () => (this.drag = null))
+    document.addEventListener('keydown', e => this.key(e))
+    pane.addEventListener('scroll', () => this.drawSoon(), { passive: true })
+    events.on('selection', () => {
+      this.follow = true
+      this.drawSoon()
     })
-    events.on('selection', () => this.drawSoon())
-    // shownDoc = המסמך שהעמודים מציגים עכשיו. עדכון ישיר רק כשהוא בדיוק המסמך שלפני השינוי;
-    // אחרי שינוי שלא עודכן ישירות – מחכים לעימוד הבא (אחרת היסטי התווים זזים ומופיעים תווים משובשים)
-    this.shownDoc = null
-    events.on('layout', () => {
-      this.shownDoc = docState.view?.state.doc || null
+    events.on('layout', r => {
+      this.result = r
+      this.shown = docState.view?.state.doc || null
+      this.since = []
       this.ensureLayer()
       this.draw()
     })
-    events.on('doc', tr => this.patch(tr))
+    events.on('doc', tr => this.changed(tr))
     events.on('tab', () => this.clear())
     window.addEventListener('focus', () => this.drawSoon())
   }
@@ -59,303 +132,304 @@ export class OnPage {
     if (this.layer.parentNode !== this.wrap) this.wrap.append(this.layer)
   }
   clear() {
+    this.result = this.shown = this.goal = this.lineEnd = null
+    this.since = []
+    this.wipe()
+  }
+  wipe() {
     this.layer.querySelectorAll('.op-sel').forEach(x => x.remove())
     this.caret.style.display = 'none'
   }
 
-  // ---------- מיקום בעמוד ← מקום בטקסט ----------
-  pieceAt(e) {
-    const t = document.elementFromPoint(e.clientX, e.clientY)
-    return t && this.wrap.contains(t) ? t : null
+  // ---------- בין המסמך לעמוד ----------
+  /** @param {number} pos @returns {Place | null} */
+  toPage(pos) {
+    return (
+      this.shown &&
+      placeAt(
+        this.shown,
+        this.since.reduceRight((at, step) => step.invert().map(at), pos)
+      )
+    )
   }
-  posFromPoint(x, y) {
-    const t = document.elementFromPoint(x, y)
-    if (!t || !this.wrap.contains(t)) return null
-    const bEl = /** @type {HTMLElement|null} */ (t.closest('[data-bid]'))
-    if (!bEl) return null
-    const piece = /** @type {HTMLElement|null} */ (bEl.closest('.flow-piece'))
-    let off = 0
-    const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null
-    if (r && bEl.contains(r.startContainer)) off = textOffset(bEl, r.startContainer, r.startOffset)
-    else off = textLength(bEl)
-    return docPos(bEl.dataset.bid, off, +(piece?.dataset.from || 0))
+  /** @param {Place} place */
+  toDoc(place) {
+    return this.since.reduce((at, step) => step.map(at), posOf(place))
   }
 
+  /** הפסקאות של הגוף שמצוירות בתוך האלמנט */
+  drawnIn(root) {
+    const all = this.shown ? blocksOf(this.shown) : new Map(),
+      found = []
+    const hosts = [root.closest('[data-bid]'), ...root.querySelectorAll('[data-bid]')]
+    for (const host of hosts) {
+      const block = host && all.get(host.dataset.bid)
+      if (block)
+        found.push({ host, id: host.dataset.bid, node: block.node, within: root.contains(host) ? undefined : root })
+    }
+    return found
+  }
+
+  /** המקום בגוף הקרוב לנקודה: בשורה שתחתיה, או הקרובה ביותר באותו עמוד @returns {Place | null} */
+  hit(x, y) {
+    const t = document.elementFromPoint(x, y),
+      page = t && this.wrap.contains(t) && t.closest('.page')
+    if (!page) return null
+    const line = t.closest('.ln') || t.closest('[data-bid]')
+    return this.pastEdge(this.near((line && this.drawnIn(line)) || [], x, y) || this.near(this.drawnIn(page), x, y), x)
+  }
+  /** לחיצה בשוליים שליד השורה: בתחילת השורה או בסופה, גם כשיש שם מספר או מילה לועזית @returns {Place | null} */
+  pastEdge(at, x) {
+    const c = at && this.text.caret(at.id, at.node, at.index)
+    if (!c?.line) return at
+    const box = textBox(c.line),
+      rtl = getComputedStyle(c.line).direction === 'rtl'
+    if (x >= box.left && x <= box.right) return at
+    const [a, z] = this.text.ends(at.id, at.node, c.line, c.top, c.bottom)
+    return x < box.left === rtl ? { ...at, index: z, lineEnd: true } : { ...at, index: a }
+  }
+  near(among, x, y) {
+    const at = this.text.nearest(among, x, y),
+      block = at && this.shown && blocksOf(this.shown).get(at.id)
+    return at && block ? { id: at.id, index: at.index, ...block } : null
+  }
+
+  // ---------- לחיצה וגרירה ----------
+  /** @param {MouseEvent} e */
   down(e) {
-    if (!this.active || e.button !== 0) return
-    const t = e.target
-    if (t.closest('.pages-head,.page-num-tag')) return
-    const n = t.closest('[data-nid]')
-    if (n) {
+    const t = /** @type {HTMLElement} */ (e.target)
+    if (!this.active || e.button !== 0 || t.closest('.pages-head,.page-num-tag')) return
+    const note = /** @type {HTMLElement | null} */ (t.closest('[data-nid]'))
+    if (note) {
       e.preventDefault()
       e.stopPropagation()
-      openNoteById(n.dataset.nid)
-      return
+      return this.openNote(note, e)
     }
-    const pos = this.posFromPoint(e.clientX, e.clientY)
-    if (pos == null) return
+    const at = this.hit(e.clientX, e.clientY)
+    if (!at) return
     e.preventDefault()
     e.stopPropagation()
-    const v = docState.view
-    const anchor = e.shiftKey ? v.state.selection.anchor : pos
-    v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, anchor, pos)))
-    v.focus({ preventScroll: true })
+    if (e.detail > 1) {
+      const letters = lettersOf(at.node),
+        [a, z] = e.detail === 2 ? wordAround(letters, at.index) : [0, letters.chars.length]
+      return this.select(this.toDoc({ ...at, index: a }), this.toDoc({ ...at, index: z }))
+    }
+    const pos = this.toDoc(at),
+      anchor = e.shiftKey ? docState.view.state.selection.anchor : pos
+    this.select(anchor, pos, { lineEnd: at.lineEnd })
     this.drag = { anchor }
-    this.draw()
   }
+  /** @param {MouseEvent} e */
   move(e) {
     if (!this.drag || !this.active || !(e.buttons & 1)) return
-    const pos = this.posFromPoint(e.clientX, e.clientY)
-    if (pos == null) return
-    const v = docState.view
-    if (v.state.selection.head === pos) return
-    v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, this.drag.anchor, pos)))
+    const box = this.pane.getBoundingClientRect()
+    if (e.clientY < box.top + 10) this.pane.scrollTop -= DRAG_STEP
+    else if (e.clientY > box.bottom - 10) this.pane.scrollTop += DRAG_STEP
+    const at = this.hit(e.clientX, Math.max(box.top + 2, Math.min(box.bottom - 2, e.clientY))),
+      pos = at && this.toDoc(at)
+    if (pos != null && docState.view.state.selection.head !== pos) this.select(this.drag.anchor, pos)
   }
 
-  // ---------- מקום בטקסט ← מיקום בעמוד ----------
-  // מחזיר [צומת טקסט, היסט] בעמוד עבור מקום במסמך, או null אם הקטע לא מוצג
-  domAt(pos, doc = docState.view.state.doc) {
-    if (pos < 0 || pos > doc.content.size) return null
-    const $p = doc.resolve(pos)
-    let depth = $p.depth
-    while (depth > 0 && !$p.node(depth).attrs.id) depth--
-    if (depth <= 0 || !$p.node(depth).isTextblock) return null
-    const block = $p.node(depth),
-      id = block.attrs.id,
-      inner = pos - $p.start(depth)
-    const pieces = [...this.wrap.querySelectorAll('.flow-piece[data-flow-id="' + CSS.escape(String(id)) + '"]')]
-    if (!pieces.length) return null
-    let piece =
-      pieces.find(p => +p.dataset.from <= inner && inner < +p.dataset.to) ||
-      (inner >= +(pieces.at(-1).dataset.to || 0) ? pieces.at(-1) : pieces[0])
-    const from = +(piece.dataset.from || 0)
-    // מספר התווים (טקסט בלבד) מתחילת הקטע ועד המקום
-    let chars = 0
-    block.forEach((child, off) => {
-      if (!child.isText) return
-      const lo = Math.max(off, from),
-        hi = Math.min(off + child.nodeSize, inner)
-      if (hi > lo) chars += hi - lo
-    })
-    const bEl = piece.querySelector('[data-bid="' + CSS.escape(String(id)) + '"]') || piece
-    return nodeAtChars(bEl, chars)
+  /** ציון פותח את הביאור; לחיצה בתוך הטקסט של הביאור – במקום שלחצו בו @param {HTMLElement} e @param {MouseEvent} at */
+  openNote(e, at) {
+    const id = e.dataset.nid || '',
+      node = findNote(docState.view.state.doc, id)?.node,
+      host = /** @type {HTMLElement} */ (e.closest('.flow-piece') || e)
+    if (!node || e.matches('.nmark') || (host !== e && host.dataset.flowId !== id)) return void openNoteById(id)
+    const line = /** @type {HTMLElement} */ (at.target).closest('.ln') || host,
+      spot = this.text.nearest([{ host, id, node, within: line }], at.clientX, at.clientY)
+    void goInNote(id, spot ? offsetAt(lettersOf(node), spot.index) : 0)
+  }
+
+  /** @param {number} anchor @param {number} head @param {{ goal?: number | null, lineEnd?: boolean }} [keep] */
+  select(anchor, head, { goal = null, lineEnd = false } = {}) {
+    const { view } = docState,
+      { doc, tr } = view.state
+    this.goal = goal
+    this.lineEnd = lineEnd ? head : null
+    const a = doc.resolve(Math.min(anchor, doc.content.size)),
+      h = doc.resolve(Math.min(head, doc.content.size))
+    view.dispatch(tr.setSelection(a.parent.inlineContent ? TextSelection.between(a, h) : TextSelection.near(h)))
+    view.focus({ preventScroll: true })
+    this.follow = true
+    this.draw()
+  }
+
+  // ---------- תנועה לפי השורות של העמוד ----------
+  /** @param {KeyboardEvent} e */
+  key(e) {
+    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt') return
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing
+    if (!plain || !KEYS.includes(e.key)) {
+      this.goal = this.lineEnd = null
+      return
+    }
+    // מקש שהעורך או תפריט פתוח כבר טיפלו בו
+    if (e.defaultPrevented || !this.active || !docState.view.hasFocus() || !this.shown) return
+    if (this.go(e.key, e.shiftKey)) e.preventDefault()
+  }
+
+  /** @param {string} key @param {boolean} extend */
+  go(key, extend) {
+    const sel = docState.view.state.selection,
+      head = this.toPage(sel.head)
+    if (!head) return false
+    const c = this.caretAt(head, sel.head === this.lineEnd)
+    if (!c) return false
+    const to = (/** @type {Place | null} */ at, keep = {}) => {
+      if (!at) return true
+      const pos = this.toDoc(at)
+      this.select(extend ? sel.anchor : pos, pos, keep)
+      return true
+    }
+    if (key === 'Home' || key === 'End') {
+      const [a, z] = this.text.ends(head.id, head.node, c.line, c.top, c.bottom)
+      return to({ ...head, index: key === 'Home' ? a : z }, { lineEnd: key === 'End' })
+    }
+    const left = this.pane.getBoundingClientRect().left - this.pane.scrollLeft,
+      goal = this.goal ?? c.x - left,
+      x = left + goal,
+      y = (c.top + c.bottom) / 2
+    if (key === 'PageUp' || key === 'PageDown') {
+      const step = this.pane.clientHeight * PAGE_STEP * (key === 'PageUp' ? -1 : 1),
+        was = this.pane.scrollTop
+      this.pane.scrollTop += step
+      drawNear(this.pane, this.wrap, this.result)
+      return to(this.hit(x, Math.abs(this.pane.scrollTop - was) > 1 ? y : y + step), { goal })
+    }
+    return to(this.nextLine(head, c, key === 'ArrowDown', x), { goal })
+  }
+
+  /** המקום בשורה הבאה (או הקודמת) של הטקסט, גם כשהיא בטור או בעמוד אחר @returns {Place} */
+  nextLine(head, c, down, x) {
+    const { text } = this,
+      letters = lettersOf(head.node),
+      [a, z] = text.ends(head.id, head.node, c.line, c.top, c.bottom)
+    let place = head,
+      index = down ? z : a - 1
+    while (index > 0 && index < letters.chars.length && /\s/.test(letters.chars[index])) index += down ? 1 : -1
+    if (index < 0 || index >= letters.chars.length) {
+      const edge = down ? head.start + head.node.content.size + 1 : head.start - 1,
+        found = this.shown && TextSelection.findFrom(this.shown.resolve(edge), down ? 1 : -1, true),
+        next = found && this.shown && placeAt(this.shown, found.head)
+      if (!next) return { ...head, index: down ? z : a }
+      place = next
+      index = down ? 0 : Math.max(0, lettersOf(next.node).chars.length - 1)
+    }
+    this.reveal({ ...place, index })
+    const there = text.drawn(place.id, place.node, index, !down) || text.drawn(place.id, place.node, index, down),
+      n = there?.n,
+      line = n && (n instanceof HTMLElement ? n : n.parentElement)?.closest('.ln'),
+      host = there?.host || text.hosts(place.id)[0]
+    if (!host) return { ...place, index }
+    // בטבלה ממשיכים לתא שמתחת (או מעל) הסמן, ולא לתא הבא בסדר הטקסט
+    if (host.closest('td, th') && place !== head) {
+      const r = (there?.n instanceof HTMLElement ? there.n : host).getBoundingClientRect(),
+        cell = this.hit(x, (r.top + r.bottom) / 2)
+      if (cell) return cell
+    }
+    const box = line ? line.getBoundingClientRect() : there ? there.box : host.getBoundingClientRect(),
+      at = text.nearest(
+        [{ host, id: place.id, node: place.node, within: line || undefined }],
+        x,
+        (box.top + box.bottom) / 2
+      )
+    return { ...place, index: at ? at.index : index }
+  }
+
+  // ---------- ציור ----------
+  /** עמוד רחוק מהמסך אינו מצויר: מציירים אותו כדי למדוד בו @param {Place} place */
+  reveal(place) {
+    const page = this.result?.pageOf?.(place.id, offsetAt(lettersOf(place.node), place.index))
+    if (page != null) this.result.draw?.(page)
+  }
+  /** @param {Place} place @param {boolean} [atEnd] */
+  caretAt(place, atEnd) {
+    this.reveal(place)
+    return this.text.caret(place.id, place.node, place.index, atEnd)
   }
 
   drawSoon() {
-    if (this.raf) return
+    if (this.raf || !this.active) return
     this.raf = requestAnimationFrame(() => {
       this.raf = 0
       this.draw()
     })
   }
   draw() {
-    this.layer.querySelectorAll('.op-sel').forEach(x => x.remove())
-    if (!this.active) {
-      this.caret.style.display = 'none'
-      return
-    }
+    this.wipe()
+    if (!this.active || !this.shown) return
     this.ensureLayer()
-    const sel = docState.view.state.selection
+    const { view } = docState,
+      sel = view.state.selection,
+      head = this.toPage(sel.head)
+    if (!sel.empty) this.drawSelection(this.toPage(sel.from), this.toPage(sel.to))
+    const follow = this.follow
+    this.follow = false
+    if (!head || !view.hasFocus()) return
+    const atEnd = sel.head === this.lineEnd
+    let c = follow ? this.caretAt(head, atEnd) : this.text.caret(head.id, head.node, head.index, atEnd)
+    if (!c) return
+    const pane = this.pane.getBoundingClientRect()
+    if (follow && (c.top < pane.top + 40 || c.bottom > pane.bottom - 20)) {
+      this.pane.scrollTop += c.top - (pane.top + pane.height / 2)
+      drawNear(this.pane, this.wrap, this.result)
+      c = this.text.caret(head.id, head.node, head.index, atEnd) || c
+    }
     const base = this.wrap.getBoundingClientRect()
-    const focused = docState.view.hasFocus()
-    if (!sel.empty) {
-      const a = this.domAt(sel.from),
-        b = this.domAt(sel.to)
-      if (a && b) {
-        const r = document.createRange()
-        try {
-          r.setStart(a[0], a[1])
-          r.setEnd(b[0], b[1])
-        } catch {}
-        for (const q of r.getClientRects()) {
-          if (q.width < 1) continue
-          this.layer.append(
-            el('div', {
-              class: 'op-sel',
-              style: {
-                left: q.left - base.left + 'px',
-                top: q.top - base.top + 'px',
-                width: q.width + 'px',
-                height: q.height + 'px'
-              }
-            })
-          )
-        }
-      }
-    }
-    const h = this.domAt(sel.head)
-    if (!h || !focused) {
-      this.caret.style.display = 'none'
-      return
-    }
-    const q = trailingSpaceRect(sel.$head, h[0]) || caretRect(h[0], h[1])
-    if (!q) {
-      this.caret.style.display = 'none'
-      return
-    }
     Object.assign(this.caret.style, {
       display: 'block',
-      left: q.left - base.left + 'px',
-      top: q.top - base.top + 'px',
-      height: q.height + 'px'
+      left: c.x - base.left + 'px',
+      top: c.top - base.top + 'px',
+      height: c.bottom - c.top + 'px'
     })
     // התחלת ההבהוב מחדש בלי לאלץ חישוב פריסה – החלפה בין שתי אנימציות זהות בשמות שונים
     this.blinkAlt = !this.blinkAlt
     this.caret.classList.toggle('blink', !this.blinkAlt)
     this.caret.classList.toggle('blink2', this.blinkAlt)
-    // הסמן נשאר בתוך החלון בזמן הקלדה
-    const pr = this.pane.getBoundingClientRect()
-    if (q.top < pr.top + 40 || q.bottom > pr.bottom - 20) this.pane.scrollTop += q.top - (pr.top + pr.height / 2)
+  }
+  /** הסימון מצויר רק ליד המסך, ומצויר שוב בגלילה @param {Place | null} from @param {Place | null} to */
+  drawSelection(from, to) {
+    if (!from || !to) return
+    const base = this.wrap.getBoundingClientRect(),
+      pane = this.pane.getBoundingClientRect(),
+      near = r => r.bottom > pane.top - pane.height && r.top < pane.bottom + pane.height,
+      seen = new Set(),
+      found = []
+    const mark = ({ id, node }, a, z) => {
+      if (!seen.has(id)) found.push(...this.text.rects(id, node, a, z).filter(near))
+      seen.add(id)
+    }
+    if (from.id === to.id) mark(from, from.index, to.index)
+    else
+      for (const { host, id, node } of this.drawnIn(this.wrap)) {
+        const start = blocksOf(/** @type {PMNode} */ (this.shown)).get(id)?.start ?? -1
+        if (start < from.start || start > to.start || !near(host.getBoundingClientRect())) continue
+        mark({ id, node }, id === from.id ? from.index : 0, id === to.id ? to.index : Infinity)
+      }
+    this.layer.append(
+      ...found.map(q =>
+        el('div', {
+          class: 'op-sel',
+          style: {
+            left: q.left - base.left + 'px',
+            top: q.top - base.top + 'px',
+            width: q.width + 'px',
+            height: q.height + 'px'
+          }
+        })
+      )
+    )
   }
 
   // ---------- הקלדה מיידית ----------
-  // עד שהעימוד המלא מתעדכן: מכניסים/מוחקים את התווים ישירות בשורה שבעמוד, כדי שההקלדה תיראה מיד
-  patch(tr) {
-    if (!tr || !tr.docChanged) return
-    const shown = this.shownDoc
-    this.shownDoc = null
-    if (!this.active || shown !== tr.before || tr.steps.length !== 1) return
-    if (this.patchStep(tr)) this.shownDoc = tr.doc
+  /** שינוי בתוך פסקה אחת נראה מיד בשורה שבעמוד. שינוי אחר נראה בעימוד הבא @param {any} tr */
+  changed(tr) {
+    if (!tr?.docChanged || !this.shown) return
+    this.follow = true
+    const pair = !this.since.length && this.shown === tr.before && this.active && changedBlock(tr.before, tr.doc)
+    if (pair && this.text.patch(pair[0].attrs.id, pair[0], pair[1])) this.shown = tr.doc
+    else this.since.push(...tr.mapping.maps)
+    this.drawSoon()
   }
-  patchStep(tr) {
-    const step = tr.steps[0]
-    if (!(step instanceof ReplaceStep)) return false
-    const before = tr.before
-    const $a = before.resolve(step.from),
-      $b = before.resolve(step.to)
-    if ($a.parent !== $b.parent || !$a.parent.isTextblock) return false
-    const slice = step.slice
-    if (slice.openStart || slice.openEnd) return false
-    let text = ''
-    let ok = true
-    slice.content.forEach(n => {
-      if (n.isText) text += n.text
-      else ok = false
-    })
-    if (!ok) return false
-    // מיקום בעמוד לפי המסמך הקודם (העמוד עדיין מציג אותו)
-    try {
-      const a = this.domAt(step.from, before),
-        b = step.to > step.from ? this.domAt(step.to, before) : a
-      if (!a || !b) return false
-      if (b[0] === a[0]) {
-        a[0].data = a[0].data.slice(0, a[1]) + text + a[0].data.slice(b[1])
-      } else {
-        const r = document.createRange()
-        r.setStart(a[0], a[1])
-        r.setEnd(b[0], b[1])
-        r.deleteContents()
-        a[0].data = a[0].data.slice(0, a[1]) + text + a[0].data.slice(a[1])
-      }
-      return true
-    } catch {
-      return false
-    }
-  }
-}
-
-// ---------- עזרים: ספירת תווים כמו בתצוגת העמודים (בלי סימני ביאור ומספור) ----------
-/** @returns {Text[]} */
-function textNodes(root) {
-  /** @type {Text[]} */
-  const out = [],
-    w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  let n
-  while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP)) out.push(/** @type {Text} */ (n))
-  return out
-}
-export function textOffset(root, node, off) {
-  let count = 0
-  for (const n of textNodes(root)) {
-    if (n === node) return count + off
-    count += n.data.length
-  }
-  return count
-}
-function textLength(root) {
-  return textNodes(root).reduce((s, n) => s + n.data.length, 0)
-}
-function nodeAtChars(root, chars) {
-  const list = textNodes(root)
-  for (const n of list) {
-    if (chars <= n.data.length) return [n, chars]
-    chars -= n.data.length
-  }
-  const last = list.at(-1)
-  return last ? [last, last.data.length] : null
-}
-/**
- * הדפדפן לא מציג רווח בסוף הפסקה, ולכן אין לו מקום בעמוד: הסמן מוזז ברוחב רווח אחד מסוף מה שמוצג.
- * אחד גם כשהוקלדו כמה, כי בעמוד רווחים רצופים מוצגים כרווח אחד
- * @param {any} $pos המקום במסמך
- * @param {Text} node צומת טקסט בשורה שבעמוד
- */
-function trailingSpaceRect($pos, node) {
-  const block = $pos.parent,
-    bEl = node.parentElement.closest('[data-bid]')
-  if (!bEl || !block.isTextblock) return null
-  // ביאור או תמונה אחרי המקום – הרווח אינו בסוף
-  if (/\S/.test(block.textBetween($pos.parentOffset, block.content.size, '', '￼'))) return null
-  if (!/\s$/.test(block.textBetween(0, $pos.parentOffset, '', '￼'))) return null
-  const style = getComputedStyle(node.parentElement)
-  if (style.whiteSpace.startsWith('pre')) return null
-  // רק הטקסט עצמו (גם של ציוני הביאורים): מלבן של שורה שלמה מגיע עד השוליים
-  const r = document.createRange(),
-    walk = document.createTreeWalker(bEl, NodeFilter.SHOW_TEXT),
-    shown = []
-  let t
-  while ((t = /** @type {Text} */ (walk.nextNode()))) {
-    const last = t.data.trimEnd().length
-    if (!last) continue
-    r.setStart(t, 0)
-    r.setEnd(t, last)
-    shown.push(...[...r.getClientRects()].filter(q => q.width >= 1))
-  }
-  // פסקה שיש בה רק רווחים: מתחילים מהשוליים שבהם השורה מתחילה
-  if (!shown.length) {
-    const b = bEl.getBoundingClientRect()
-    shown.push({ left: b.right, right: b.left, top: b.top, bottom: b.bottom, height: b.height })
-  }
-  const bottom = Math.max(...shown.map(q => q.bottom)),
-    line = shown.filter(q => q.bottom > bottom - q.height / 2),
-    rtl = getComputedStyle(bEl).direction === 'rtl',
-    end = rtl ? Math.min(...line.map(q => q.left)) : Math.max(...line.map(q => q.right))
-  const context = document.createElement('canvas').getContext('2d')
-  context.font = style.font
-  const width = context.measureText(' ').width
-  // הגובה והמקום האנכי – של הטקסט, לא של ציון מוגבה
-  const text = caretRect(node, 0) || line[0]
-  return { left: rtl ? end - width : end + width, top: text.top, height: text.height, bottom: text.bottom }
-}
-/**
- * מלבן הסמן לפני התו off בצומת הטקסט
- * @param {Text} node
- * @param {number} off
- * @returns {{left: number, top: number, height: number, bottom: number} | null}
- */
-function caretRect(node, off) {
-  const r = document.createRange()
-  try {
-    r.setStart(node, off)
-    r.setEnd(node, off)
-    /** @type {{left: number, top: number, height: number, bottom: number} | undefined} */
-    let q = r.getClientRects()[0]
-    if (!q && off > 0) {
-      r.setStart(node, off - 1)
-      const a = r.getClientRects(),
-        z = a[a.length - 1]
-      if (z) q = { left: z.left, top: z.top, height: z.height, bottom: z.bottom }
-    }
-    if (!q && off < node.data.length) {
-      r.setEnd(node, off + 1)
-      const z = r.getClientRects()[0]
-      if (z) q = { left: z.right, top: z.top, height: z.height, bottom: z.bottom }
-    }
-    return q || null
-  } catch {
-    return null
-  }
-}
-function docPos(bid, textOff, start) {
-  return blockPosition(docState.view.state.doc, bid, textOff, start, 'end')?.cursor ?? null
 }
