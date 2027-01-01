@@ -83,6 +83,11 @@ export function layoutMaker(editId = null) {
       const M = { ...meta.layout.marks }
       if (value === undefined) delete M[key]
       else M[key] = value
+      // העיצוב הנפרד לעמודים זוגיים ואי־זוגיים לא מוצג ביוצר, והיה מסתיר את מה שנבחר כאן
+      if (key === 'sideHead') {
+        delete M.sideHeadOdd
+        delete M.sideHeadEven
+      }
       if (Object.keys(M).length) meta.layout.marks = M
       else delete meta.layout.marks
     }
