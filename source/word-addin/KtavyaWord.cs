@@ -1,5 +1,5 @@
 // כתביא – תוסף קלאסי (COM) ל־Word 2010 ומעלה, Windows, בלי אינטרנט.
-// לשונית "כתביא" ברצועת הכלים וחלונית צד: הוספת הערה לפי מערכת ביאורים (הערת שוליים של Word בסגנון "כתביא – <שם המערכת>"),
+// לשונית "כתביא" ברצועת הכלים וחלונית צד: הוספת הערה לפי מערכת ביאורים (הערת שוליים של Word בסגנון "רושם – <שם המערכת>"),
 // רשימת ההערות לפי מערכות, ופתיחת המסמך בכתביא לעימוד (Ktavya.exe --word <קובץ>).
 // נבנה בלי ספריות Office (קישור מאוחר) כדי שיעבוד בכל גרסה וב־32/64 סיביות. בנייה: build.sh. רישום: installer/word-addin.nsi.
 using System;
@@ -49,8 +49,9 @@ namespace Ktavya.Word
     {
         public string Id, Name, Color;
         public bool Endnote;
-        public string ParaStyle { get { return "כתביא – " + Name; } }
-        public string RefStyle { get { return "כתביא – " + Name + " – ציון"; } }
+        public string Prefix = "רושם – "; // במסמך שכבר יש בו סגנונות בשם הקודם – "כתביא – " (EnsureStyles)
+        public string ParaStyle { get { return Prefix + Name; } }
+        public string RefStyle { get { return Prefix + Name + " – ציון"; } }
     }
 
     // ---------- התוסף ----------
@@ -147,7 +148,7 @@ namespace Ktavya.Word
             new NoteSystem { Id = "s5", Name = "הערות סוף", Color = "#8f3d3d", Endnote = true },
         };
 
-        // המערכות: מההגדרות ששמר כתביא בקובץ, מסגנונות "כתביא – …" שבמסמך, ואם אין – ברירת המחדל של כתביא
+        // המערכות: מההגדרות ששמר כתביא בקובץ, מסגנונות "רושם – …" ו"כתביא – …" שבמסמך, ואם אין – ברירת המחדל של כתביא
         public static List<NoteSystem> Systems(dynamic doc)
         {
             var list = new List<NoteSystem>();
@@ -174,7 +175,7 @@ namespace Ktavya.Word
                 {
                     string n;
                     try { n = st.NameLocal; } catch { continue; }
-                    var m = Regex.Match(n ?? "", "^כתביא\\s*[–-]\\s*(.+?)$");
+                    var m = Regex.Match(n ?? "", "^(?:כתביא|רושם)\\s*[–-]\\s*(.+?)$");
                     if (!m.Success || n.EndsWith("– ציון")) continue;
                     string name = m.Groups[1].Value.Trim();
                     if (!list.Any(s => s.Name == name)) list.Add(new NoteSystem { Id = "", Name = name, Color = null });
@@ -199,6 +200,7 @@ namespace Ktavya.Word
 
         public static void EnsureStyles(dynamic doc, NoteSystem sys)
         {
+            if (!HasStyle(doc, sys.ParaStyle) && HasStyle(doc, "כתביא – " + sys.Name)) sys.Prefix = "כתביא – ";
             if (!HasStyle(doc, sys.ParaStyle))
             {
                 dynamic p = doc.Styles.Add(sys.ParaStyle, wdStyleTypeParagraph);
@@ -239,7 +241,7 @@ namespace Ktavya.Word
             try
             {
                 string n = note.Range.Paragraphs.Item(1).Style.NameLocal;
-                var m = Regex.Match(n ?? "", "^כתביא\\s*[–-]\\s*(.+?)$");
+                var m = Regex.Match(n ?? "", "^(?:כתביא|רושם)\\s*[–-]\\s*(.+?)$");
                 if (m.Success) return m.Groups[1].Value.Trim();
             }
             catch { }
