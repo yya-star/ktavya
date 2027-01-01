@@ -57,13 +57,7 @@ function textOf(box) {
   return out
 }
 // שורה ריקה בסוף היא המקום של הסמן, ולא תוכן
-const clean = text =>
-  text
-    .replace(/\u00a0/g, ' ')
-    .split('\n')
-    .slice(0, ZONE_LINES)
-    .join('\n')
-    .trim()
+const clean = text => text.replace(/\u00a0/g, ' ').trim()
 
 /** @param {any} pw PageWrite @param {{ part: Part, page: number, side: number }} at side – 0 ימין, 1 מרכז, 2 שמאל
  * @returns {boolean} false – אין כאן כותרת שאפשר לכתוב בה */
