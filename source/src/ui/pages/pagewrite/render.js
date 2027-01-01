@@ -792,6 +792,7 @@ export class PWRender {
     let over = false,
       first = -1,
       last = -1
+    const keys = new Set() // תחילות העמודים שהתיקון שלהם השתנה
     pages.forEach((pg, k) => {
       const p = this.pageEls.get(pg.uid)
       if (heights[k] == null) return
@@ -803,6 +804,7 @@ export class PWRender {
         // גלישה של פחות מחצי פיקסל לא נראית, ועימוד חוזר בגללה לא משנה את העמוד
         if (fill < least - (pg.over || 0) - 0.5) {
           const key = part ? startKey(pages[k - 1]) : k
+          keys.add(key)
           this.capCut.set(key, (this.capCut.get(key) || 0) - (fill - least) + 1)
           over = true
           if (first < 0) first = k
@@ -820,7 +822,7 @@ export class PWRender {
     if (over && (this.colFixes = (this.colFixes || 0) + 1) <= rounds) {
       this.capFix = true
       // במדידה בצד – רק העמודים שגלשו ומה שזז אחריהם
-      if (part) this.redo = { first, last }
+      if (part) this.redo = { first, last, keys }
       setTimeout(() => this.paginate(!part), 0)
     } else if (!over) this.colFixes = 0
   }
