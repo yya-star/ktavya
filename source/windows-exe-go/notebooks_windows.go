@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"syscall"
@@ -157,6 +159,23 @@ func wideLen(p *uint16) int {
 		n++
 	}
 	return n
+}
+
+// moveNew: MoveFile לא דורסת קובץ קיים, ומעבירה גם בין כוננים
+func moveNew(from, to string) error {
+	a, err := syscall.UTF16PtrFromString(from)
+	if err != nil {
+		return err
+	}
+	b, err := syscall.UTF16PtrFromString(to)
+	if err != nil {
+		return err
+	}
+	err = syscall.MoveFile(a, b)
+	if errors.Is(err, fs.ErrExist) {
+		return errExists
+	}
+	return err
 }
 
 func documentsDir() (string, error) {

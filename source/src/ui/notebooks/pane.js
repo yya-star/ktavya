@@ -15,6 +15,7 @@ import { blankPage } from '../../notebooks/blankpage.js'
 import { setRoots } from '../../notebooks/autosave.js'
 import { openPage } from '../../notebooks/pages.js'
 import { searchPages, showHit } from '../../notebooks/search.js'
+import { bringFile, draggable, orderTarget, pageMenu, renameFolder, sectionMenu, sectionTarget } from './moving.js'
 
 const COLORS = 8, // --nbc של לשונית, לפי מקומה (styles/64-notebooks.css)
   HITS_PER_PAGE = 6
@@ -184,19 +185,26 @@ export class NotebookPane {
   }
 
   drawStrip() {
-    const tabs = this.sections.map((s, i) =>
-      el(
+    const tabs = this.sections.map((s, i) => {
+      const tab = el(
         'button',
         {
           type: 'button',
           class: 'nb-tab nbc' + (i % COLORS),
           'aria-pressed': String(s.id === this.section),
           title: s.title,
-          onclick: () => this.select(s.id)
+          onclick: () => this.select(s.id),
+          oncontextmenu: e => {
+            e.preventDefault()
+            sectionMenu(this, tab, s)
+          }
         },
         s.title
       )
-    )
+      draggable(tab, { section: s, from: s })
+      sectionTarget(this, tab, s)
+      return tab
+    })
     this.strip.replaceChildren(
       el(
         'button',
@@ -235,17 +243,24 @@ export class NotebookPane {
 
   /** @param {model.Page} page */
   pageRow(page) {
-    return el(
+    const row = el(
       'button',
       {
         type: 'button',
         class: 'nb-row',
         'data-path': page.path,
         title: page.path,
-        onclick: () => this.open(page.path)
+        onclick: () => this.open(page.path),
+        oncontextmenu: e => {
+          e.preventDefault()
+          pageMenu(this, row, page)
+        }
       },
       el('span', { class: 'nb-t' }, page.title)
     )
+    draggable(row, { page, from: this.current })
+    orderTarget(this, row, page)
+    return row
   }
 
   /** @param {model.Link} link */
@@ -267,6 +282,7 @@ export class NotebookPane {
       el('span', { class: 'nb-t' }, link.title),
       link.state ? el('small', {}, link.state === 'missing' ? 'לא נמצא' : 'צריך לבחור שוב') : folderOf(link.path)
     )
+    draggable(row, { link, from: this.current })
     return row
   }
 
@@ -394,6 +410,7 @@ export class NotebookPane {
     menu(row, [
       !link.state && { label: 'פתיחה', run: () => this.open(link.path) },
       link.state && { label: 'איתור הקובץ…', run: () => this.relink(link) },
+      !link.state && { label: 'העברת הקובץ עצמו לכאן…', run: () => bringFile(this, link) },
       '-',
       {
         label: link.state === 'missing' ? 'הסרת הקישור' : 'הסרה מהמחברת (הקובץ נשאר במקומו)',
@@ -454,6 +471,7 @@ export class NotebookPane {
       { label: 'מחברת חדשה…', run: () => this.create() },
       { label: 'פתיחת תיקייה קיימת כמחברת…', run: () => this.pickFolder() },
       '-',
+      { label: 'שינוי שם המחברת…', run: () => renameFolder(this, '') },
       { label: 'הסרת המחברת מהרשימה (התיקייה נשארת במקומה)', run: () => this.forget() }
     ])
   }
