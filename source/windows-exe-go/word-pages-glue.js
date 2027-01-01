@@ -114,20 +114,25 @@ let wasm_bindgen = (function(exports) {
             return ret === 0 ? undefined : Drawn.__wrap(ret);
         }
         /**
-         * Put `text` in place of the `del` units at `off`, in the look of the text beside it.
-         * False when it cannot be done here: an object stands in what is deleted.
+         * Put `text` in place of the `del` units at `off`, in the look of the letter that ends at
+         * `like_off` of the paragraph `like`. False when it cannot be done here: an object stands in
+         * what is deleted.
          * @param {Uint32Array} path
          * @param {number} off
          * @param {number} del
          * @param {string} text
+         * @param {Uint32Array} like
+         * @param {number} like_off
          * @returns {boolean}
          */
-        edit(path, off, del, text) {
+        edit(path, off, del, text, like, like_off) {
             const ptr0 = passArray32ToWasm0(path, wasm.__wbindgen_malloc);
             const len0 = WASM_VECTOR_LEN;
             const ptr1 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             const len1 = WASM_VECTOR_LEN;
-            const ret = wasm.engine_edit(this.__wbg_ptr, ptr0, len0, off, del, ptr1, len1);
+            const ptr2 = passArray32ToWasm0(like, wasm.__wbindgen_malloc);
+            const len2 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_edit(this.__wbg_ptr, ptr0, len0, off, del, ptr1, len1, ptr2, len2, like_off);
             return ret !== 0;
         }
         /**
@@ -152,6 +157,18 @@ let wasm_bindgen = (function(exports) {
                 wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
             }
             return v1;
+        }
+        /**
+         * The paragraph after this one continues it, in the look of this one. False when it cannot be
+         * done here.
+         * @param {Uint32Array} path
+         * @returns {boolean}
+         */
+        join(path) {
+            const ptr0 = passArray32ToWasm0(path, wasm.__wbindgen_malloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_join(this.__wbg_ptr, ptr0, len0);
+            return ret !== 0;
         }
         /**
          * Lay out, and return the width, height and shown number of every page.
@@ -316,6 +333,19 @@ let wasm_bindgen = (function(exports) {
             var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
             wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
             return v2;
+        }
+        /**
+         * Enter: the paragraph ends at `off`, and the rest of it is a new one after it. False when it
+         * cannot be done here.
+         * @param {Uint32Array} path
+         * @param {number} off
+         * @returns {boolean}
+         */
+        split(path, off) {
+            const ptr0 = passArray32ToWasm0(path, wasm.__wbindgen_malloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_split(this.__wbg_ptr, ptr0, len0, off);
+            return ret !== 0;
         }
     }
     if (Symbol.dispose) Engine.prototype[Symbol.dispose] = Engine.prototype.free;
