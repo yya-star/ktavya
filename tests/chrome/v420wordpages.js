@@ -133,6 +133,35 @@ const start = args =>
     await v.settled()
     return quick === (await look())
   })
+  // הערה חדשה נפתחת בחלון שכולו על המסך, ולא ליד הציון שבעורך המוסתר
+  await p.keyboard.down('Control')
+  await p.keyboard.down('Alt')
+  await p.keyboard.press('KeyF')
+  await p.keyboard.up('Alt')
+  await p.keyboard.up('Control')
+  await p.waitForSelector('.note-editor.ProseMirror-focused')
+  await p.keyboard.type('הערה חדשה')
+  out.noteInView = await p.evaluate(() => {
+    const note = document.querySelector('.note-editor'),
+      r = note.getBoundingClientRect(),
+      hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return note.textContent === 'הערה חדשה' && !!hit && note.contains(hit)
+  })
+  await p.keyboard.press('Escape')
+  out.noteClosed = await until(() => !document.querySelector('.note-editor'))
+  await engineText()
+  // הערה שכבר במסמך, מסוג בלי מקש משלו
+  out.noteHint = await p.evaluate(async () => {
+    const { app } = await import('ky/src/ctx.js'),
+      { goInNote } = await import('ky/src/ui/pages/innote.js'),
+      bare = app.meta.systems.filter(s => !s.key).map(s => s.id),
+      found = []
+    app.view.state.doc.descendants(n => void (bare.includes(n.attrs.sys) && found.push(n.attrs.id)))
+    await goInNote(found[0], 0)
+    return document.querySelector('.note-panel.open .hint').textContent
+  })
+  await p.keyboard.press('Escape')
+  await until(() => !document.querySelector('.note-editor'))
   out.zoom = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js'),
       sheet = document.querySelector('.wp-sheet'),
