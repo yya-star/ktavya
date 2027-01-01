@@ -29,6 +29,8 @@ const puppeteer = require('puppeteer-core'),
       for (const name of read.names()) files[name] = await read(name, true)
       const para = (ppr, text, inside = '') => `<w:p>${ppr}<w:r>${inside}<w:t>${text}</w:t></w:r></w:p>`,
         change = 'w:id="70" w:author="a" w:date="2026-01-01T00:00:00Z"',
+        page = '<w:pgSz w:w="11906" w:h="16838"/>',
+        sectionChange = `<w:sectPrChange ${change}><w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:sectPrChange>`,
         body =
           para('', 'plain english text') +
           para(
@@ -45,10 +47,15 @@ const puppeteer = require('puppeteer-core'),
             '<w:pPr><w:rPr><w:b/></w:rPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:cols w:space="708"/></w:sectPr></w:pPr>',
             'section english text'
           ) +
+          para('', 'tail english text') +
+          para(`<w:pPr><w:sectPr>${page}${sectionChange}</w:sectPr></w:pPr>`, 'tracked english text') +
           para('', 'last english text')
       const xml = new TextDecoder().decode(files['word/document.xml'])
       files['word/document.xml'] = strToU8(
-        xml.replace(/(<w:body>)[\s\S]*?(<w:sectPr\b(?:(?!<w:sectPr\b)[\s\S])*<\/w:body>)/, (_, a, z) => a + body + z)
+        xml.replace(
+          /(<w:body>)[\s\S]*?(<w:sectPr\b(?:(?!<w:sectPr\b)[\s\S])*<\/w:body>)/,
+          (_, a, z) => a + body + z.replace('</w:sectPr>', sectionChange + '</w:sectPr>')
+        )
       )
       const bytes = zipSync(files)
       const xmlOf = (/** @type {Element | null} */ el) =>
@@ -58,6 +65,10 @@ const puppeteer = require('puppeteer-core'),
         const made = (await writeWordDocx(app.view.state.doc, app.tab.meta, app.tab.wordPkg)).bytes,
           text = new TextDecoder().decode(await zipParts(made.slice().buffer)('word/document.xml', true)),
           doc = new DOMParser().parseFromString(text, 'application/xml')
+        if (doc.getElementsByTagName('parsererror').length) throw Error('קובץ פגום')
+        // המקטע האחרון של המסמך נשמר, עם הגרסה הקודמת שלו
+        const last = doc.getElementsByTagName('w:body')[0].lastElementChild
+        if (last?.nodeName !== 'w:sectPr' || !last.querySelector('sectPrChange')) throw Error('המקטע האחרון אבד')
         return [...doc.getElementsByTagName('w:body')[0].children]
           .filter(el => el.nodeName === 'w:p')
           .map(el => {
@@ -91,7 +102,37 @@ const puppeteer = require('puppeteer-core'),
         const { $from } = view.state.selection
         view.dispatch(view.state.tr.setNodeMarkup($from.before(), null, { ...$from.parent.attrs, align: 'center' }))
       }
+      /** Backspace בתחילת הפסקה שמסיימת מקטע: היא מתחברת לזו שלפניה, והמקטע נגמר בפסקה המחוברת */
+      const joined = async () => {
+        await F.openWord(new File([bytes], 'מסמך.docx'))
+        const { view } = app
+        let at = -1
+        view.state.doc.descendants((n, pos) => {
+          if (n.isTextblock && n.textContent === 'tracked english text') at = pos
+        })
+        view.dispatch(view.state.tr.join(at))
+        const all = await saved()
+        return all.filter(([t]) => t.startsWith('tail'))
+      }
+      // שינוי עיצוב במעקב בסגנון ובכותרת של הדף: גם בהם יש אלמנט בתוך אלמנט באותו שם
+      const { patchWordStyles } = await import('ky/src/word/wordmode/styles.js'),
+        { intoHeader } = await import('ky/src/io/export/docxdecor.js'),
+        ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',
+        ppr = `<w:pPr><w:jc w:val="left"/><w:pPrChange ${change}><w:pPr><w:jc w:val="right"/></w:pPr></w:pPrChange></w:pPr>`,
+        rpr = `<w:rPr><w:b/><w:rPrChange ${change}><w:rPr><w:i/></w:rPr></w:rPrChange></w:rPr>`,
+        whole = (/** @type {string} */ xml) =>
+          xmlOf(new DOMParser().parseFromString(xml, 'application/xml').documentElement)
+      const nested = {
+        style: whole(
+          patchWordStyles(
+            `<w:styles ${ns}><w:style w:type="paragraph" w:styleId="A"><w:name w:val="A"/>${ppr}${rpr}</w:style></w:styles>`,
+            { a: { word: 'A', wordDirty: true, name: 'A', size: 14, align: 'center', bold: true } }
+          )
+        ),
+        header: whole(intoHeader(`<w:hdr ${ns}><w:p>${ppr}</w:p></w:hdr>`, '<w:r><w:t>x</w:t></w:r>'))
+      }
       return {
+        nested,
         end: await enter('plain english text'),
         middle: await enter('plain english text', 5),
         start: await enter('plain english text', 0),
@@ -101,6 +142,9 @@ const puppeteer = require('puppeteer-core'),
         hebrew: await enter('פסקה בעברית כאן'),
         changed: await enter('changed english text'),
         section: await enter('section english text'),
+        trackedSection: await enter('tracked english text'),
+        trackedSectionMiddle: await enter('tracked english text', 7),
+        trackedSectionJoined: await joined(),
         otherLook: await enter('plain english text', null, align),
         hebrewOtherLook: await enter('plain english text', null, view => {
           view.dispatch(view.state.tr.insertText('שלום'))
