@@ -1,14 +1,14 @@
 {
  "word": true,
  "untouched": true,
- "heading": "<w:style w:type=\"paragraph\" w:styleId=\"KyHead\"><w:name w:val=\"heading 2\"/><w:basedOn w:val=\"a\"/><w:next w:val=\"a\"/><w:qFormat/><w:pPr><w:keepNext/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"0\"/></w:numPr><w:bidi/><w:spacing w:before=\"120\" w:after=\"60\" w:line=\"259\" w:lineRule=\"auto\"/><w:jc w:val=\"center\"/><w:outlineLvl w:val=\"1\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"Cambria\" w:hAnsi=\"Cambria\" w:cs=\"David\"/><w:b/><w:bCs/><w:color w:val=\"7B2036\"/><w:sz w:val=\"30\"/><w:szCs w:val=\"32\"/><w:lang w:bidi=\"he-IL\"/></w:rPr></w:style>",
+ "heading": "<w:style w:type=\"paragraph\" w:styleId=\"KyHead\"><w:name w:val=\"heading 2\"/><w:basedOn w:val=\"a\"/><w:next w:val=\"a\"/><w:qFormat/><w:pPr><w:keepNext/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"0\"/></w:numPr><w:bidi/><w:spacing w:before=\"120\" w:after=\"60\"/><w:jc w:val=\"center\"/><w:outlineLvl w:val=\"1\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"Cambria\" w:hAnsi=\"Cambria\" w:cs=\"David\"/><w:b/><w:bCs/><w:color w:val=\"7B2036\"/><w:sz w:val=\"30\"/><w:szCs w:val=\"32\"/><w:lang w:bidi=\"he-IL\"/></w:rPr></w:style>",
  "headingBlocks": [
   4,
   false
  ],
  "shown": "rgb(123, 32, 54)",
- "keptBorder": "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"KyBox\"><w:name w:val=\"מסגרת\"/><w:basedOn w:val=\"a\"/><w:pPr><w:pBdr><w:top w:val=\"triple\" w:sz=\"4\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr><w:shd w:val=\"pct20\" w:color=\"auto\" w:fill=\"DDEEFF\"/><w:bidi/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"259\" w:lineRule=\"auto\"/><w:jc w:val=\"both\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"David\" w:hAnsi=\"David\" w:cs=\"David\"/><w:i/><w:iCs/><w:emboss/><w:sz w:val=\"34\"/><w:szCs w:val=\"34\"/></w:rPr></w:style>",
- "newBorder": "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"2\" w:color=\"0000FF\"/></w:pBdr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEECC\"/><w:bidi/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"259\" w:lineRule=\"auto\"/><w:jc w:val=\"both\"/></w:pPr>",
+ "keptBorder": "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"KyBox\"><w:name w:val=\"מסגרת\"/><w:basedOn w:val=\"a\"/><w:pPr><w:pBdr><w:top w:val=\"triple\" w:sz=\"4\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr><w:shd w:val=\"pct20\" w:color=\"auto\" w:fill=\"DDEEFF\"/><w:spacing w:after=\"0\"/><w:jc w:val=\"both\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"David\" w:hAnsi=\"David\" w:cs=\"David\"/><w:i/><w:iCs/><w:emboss/><w:sz w:val=\"34\"/><w:szCs w:val=\"34\"/></w:rPr></w:style>",
+ "newBorder": "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"2\" w:color=\"0000FF\"/></w:pBdr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEECC\"/><w:spacing w:after=\"0\"/><w:jc w:val=\"both\"/></w:pPr>",
  "made": [
   "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Ktavya*\"><w:name w:val=\"סגנון שלי\"/><w:basedOn w:val=\"a\"/><w:next w:val=\"Ktavya*\"/><w:qFormat/><w:pPr><w:bidi/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"259\" w:lineRule=\"auto\"/><w:jc w:val=\"center\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"David\" w:hAnsi=\"David\" w:cs=\"David\"/><w:b/><w:bCs/><w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/></w:rPr></w:style>",
   true

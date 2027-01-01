@@ -4,7 +4,8 @@ import { Plugin, EditorState } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { cssFont } from '../../doc/schema.js'
-import { lineCss } from '../../doc/spacing.js'
+import { isOpen, lineCss } from '../../doc/spacing.js'
+import { fontLine } from '../../doc/fontline.js'
 import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
@@ -130,15 +131,6 @@ export const WORD_OFF = new Set([
   'lang_none',
   'lang_clear',
   'image_wrap',
-  'table_delcells',
-  'table_styles',
-  'table_look_clear',
-  'table_opt_header',
-  'table_opt_total',
-  'table_opt_rows',
-  'table_opt_first',
-  'table_opt_last',
-  'table_opt_cols',
   // הסגנונות והכותרות במסמך Word הם של הקובץ
   ...STYLE_SETS.map(s => 'style_set_' + s.id),
   'style_set_save',
@@ -174,20 +166,7 @@ export const WORD_OFF = new Set([
   'section_odd',
   'doc_cols_1',
   'doc_cols_2',
-  'doc_cols_3',
-  // השינויים שבקובץ נשמרים כמו שהם (contentPatch.js), ולא נערכים כאן
-  'track_changes',
-  'change_next',
-  'change_prev',
-  'change_accept',
-  'change_reject',
-  'change_accept_all',
-  'change_reject_all',
-  'changes_pane',
-  'track_view_all',
-  'track_view_final',
-  'track_view_original',
-  'track_print_final'
+  'doc_cols_3'
 ])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 
@@ -217,7 +196,14 @@ export function wordMeta(name, result) {
   meta.settings.defaultStyle = W.defaultPara && para[W.defaultPara] ? W.defaultPara : 'body'
   Object.assign(meta.settings, { pwSep: 'short', pwTitles: false })
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
-  meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor), noteKinds: true }
+  meta.word = {
+    v: 1,
+    canResizePage: result.canResizePage === true,
+    decor: decorMarks(result.decor),
+    noteKinds: true,
+    tracked: true
+  }
+  if (result.track) meta.settings.track = true
   keepDecor(meta, result.decor)
   if (result.noteProps) applyNoteProps(meta, result.noteProps)
   addKinds(meta, W.noteKinds || [])
@@ -235,6 +221,7 @@ export function wordPackage(bytes, W) {
     b64: btoa(bin),
     orig: W.orig,
     parted: W.parted || {},
+    around: W.around, // פקדי תוכן וסימונים שסביב הפסקאות (around.js)
     comments: W.comments || {}, // הערות המגיה שבקובץ (commentPatch.js)
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},
@@ -286,12 +273,16 @@ export function wordCSS(meta, scope) {
   for (const [id, st] of Object.entries(P)) {
     if (!st.word) continue
     const sel = `${scope} :is(p,h1,h2,h3,h4).st-${id}`
+    // ריווח שהסגנון לא קובע בעצמו – בתוך טבלה הוא לפי סגנון הטבלה (gaps, doc/tableattrs.js)
+    const gap = (name, value) => (isOpen(st, name) ? `var(--gap-${name}, ${value || 0}pt)` : `${value || 0}pt`)
     const r = [
       `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${st.size}pt`,
-      st.lineExact ? `line-height:${st.lineExact}pt` : lineCss(st.size, st.lh, meta),
+      st.lineExact
+        ? `line-height:${st.lineExact}pt`
+        : lineCss(st.size, st.lh, meta, fontLine(st.font), isOpen(st, 'line')),
       `text-align:${st.align || 'justify'}`,
-      `margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`,
+      `margin:${gap('before', st.spaceBefore)} 0 ${gap('after', st.spaceAfter)} 0`,
       `font-weight:${st.bold ? 700 : 400}`,
       `font-style:${st.italic ? 'italic' : 'normal'}`
     ]

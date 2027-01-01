@@ -7,6 +7,7 @@ import { flatCSS } from './flatlist.js'
 import { wordCSS } from '../word/wordmode/view.js' // ישירות מהמקור, בלי מעגל עם write.js
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
+import { fontLine } from './fontline.js'
 import { lineCss, spacingCss } from './spacing.js'
 import { writingLast } from './lastlines.js'
 
@@ -51,6 +52,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const P = meta.styles.para
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
+  const single = font => (meta.word ? fontLine(font) : undefined)
   const center = centerLast(meta, scope),
     heads = centerHeads(meta, scope),
     // גם דפי הספר נושאים ky-doc, והמרכוז של דפי הכתיבה לא שייך להם. ‎:where – בלי להעלות את הקדימות
@@ -58,7 +60,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const onPages = own => out.push(`${writing} ${own}{text-align-last:center}`)
   const letters = st =>
     `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif;font-size:${st.size}pt;` +
-    lineCss(st.size, st.lh, meta)
+    lineCss(st.size, st.lh, meta, single(st.font))
   const para = (sel, st) => {
     const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
@@ -86,7 +88,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
     const r = [
       `font-family:${cssFont(h.font)}, "Noto Serif Hebrew", serif`,
       `font-size:${h.size}pt`,
-      lineCss(h.size, h.lh || HEADING_LH, meta),
+      lineCss(h.size, h.lh || HEADING_LH, meta, single(h.font)),
       `text-align:${h.align || 'center'}`
     ]
     if (heads && !writing) r.push('text-align-last:center')

@@ -6,8 +6,9 @@ import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { readFrame } from './frame.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
-import { alignOf, styleKey, nodeSig, attrSig } from '../../word/wordimport.js'
-import { closest, tableParts } from '../../word/tableobject.js'
+import { alignOf, styleKey, nodeSig, attrSig, changeSig } from '../../word/wordimport.js'
+import { paragraphChange, rowsChange } from './track.js'
+import { closest, rowsIn, tableParts } from '../../word/tableobject.js'
 import { attr, child } from './parts.js'
 
 // inline – קריאת התוכן של פסקה (מ־read.js); curPara – הסגנון של הפסקה שבקריאה (לעיצוב הריצות)
@@ -52,12 +53,21 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       if (raw && !prev.attrs.caption && plainCaptions.has(node) && node.textContent) {
         const image = prev.type.create({ ...prev.attrs, caption: node.textContent })
         const caption = W.orig[node.attrs.id]
-        W.orig[image.attrs.id] = [nodeSig(image), raw[1] + caption[1], attrSig(image)]
+        W.orig[image.attrs.id] = [nodeSig(image), raw[1] + caption[1], attrSig(image), null, null, changeSig(image)]
         result[result.length - 1] = image
       } else result.push(node)
     }
     return result
   }
+  /** הפסקה כמו שהייתה בקובץ, ומה שלפיו יודעים אם נערכה @param {any} n @param {string} xml @param {boolean} bidi */
+  const recordOf = (n, xml, bidi) => [
+    nodeSig(n),
+    xml,
+    attrSig(n),
+    n.isTextblock ? paragraphSnapshot(n, bidi) : null,
+    n.isTextblock ? contentRecord(n) : null,
+    changeSig(n)
+  ]
   function wordParagraph(node) {
     const props = child(node, 'pPr')
     const sid = attr(child(props, 'pStyle'), 'val') || WM.defaultParaId
@@ -71,7 +81,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     const size = R.r.size || R.r.sizeA || 11
     const em = tw => tw / (20 * size)
-    const bidi = p.bidi !== false
+    const bidi = p.bidi === true
+    // היישור של הסגנון נרשם לפסקה מימין לשמאל (wordimport.js). בפסקה משמאל לימין אותו jc הוא הצד השני
+    const jc = d.jc || (!bidi && /^(left|right|start|end)$/.test(R.p.jc || '') ? R.p.jc : null)
     // רמת חלוקה של הסגנון → כותרת; ישירה על הפסקה → פסקה עם רמת חלוקה
     const level = R.p.outline != null && R.p.outline < 9 ? Math.min(4, R.p.outline + 1) : 0
     const outline = !level && d.outline != null && d.outline < 9 ? Math.min(4, d.outline + 1) : null
@@ -79,7 +91,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const attrs = {
       id: newId(),
       style: key,
-      align: d.jc ? alignOf(d.jc, bidi) : null,
+      align: jc ? alignOf(jc, bidi) : null,
       // כיוון שנקבע בפסקה עצמה חל גם על עברית
       dir: !bidi && (d.bidi === false || (/[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt))) ? 'ltr' : null,
       ...readFrame(props, bidi, 240, true),
@@ -104,10 +116,12 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     curPara = R
     const parts = inline(node)
     curPara = null
+    // סוף הפסקה במעקב שייך לחלק האחרון שלה
+    let tc = null
     const make = content =>
       level
-        ? schema.nodes.heading.create({ ...attrs, id: newId(), level, numbered: false }, content)
-        : schema.nodes.paragraph.create({ ...attrs, id: newId() }, content)
+        ? schema.nodes.heading.create({ ...attrs, tc, id: newId(), level, numbered: false }, content)
+        : schema.nodes.paragraph.create({ ...attrs, tc, id: newId() }, content)
     const out = []
     let run = []
     const flush = force => {
@@ -121,6 +135,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
       } else run.push(x)
     }
+    tc = paragraphChange(node)
     flush(!out.length)
     if (
       sid === 'Caption' &&
@@ -132,31 +147,51 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     ) {
       plainCaptions.add(out[0])
     }
-    if (out.length === 1)
-      W.orig[out[0].attrs.id] = [
-        nodeSig(out[0]),
-        xmlOf(node),
-        attrSig(out[0]),
-        out[0].isTextblock ? paragraphSnapshot(out[0]) : null,
-        out[0].isTextblock ? contentRecord(out[0]) : null
-      ]
+    if (out.length === 1) W.orig[out[0].attrs.id] = recordOf(out[0], xmlOf(node), bidi)
     else {
       // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
       W.parted ||= {}
-      W.parted[out[0].attrs.id] = { ids: out.map(n => n.attrs.id), sigs: out.map(nodeSig), xml: xmlOf(node) }
+      W.parted[out[0].attrs.id] = {
+        ids: out.map(n => n.attrs.id),
+        sigs: out.map(nodeSig),
+        tcs: out.map(changeSig),
+        xml: xmlOf(node)
+      }
     }
     return out
+  }
+  /** בתא יש רק פסקאות: כותרת נעשית פסקה, ומעבר עמוד לא מוצג. הרשומה של הפסקה המקורית מתאימה למה שנשאר
+   * @param {any[]} read מה שנקרא מהתא @param {any[]} kept הפסקאות שבתא; פסקה שהיה בה רק מעבר עמוד נוספת להן */
+  function inCell(read, kept) {
+    const left = new Map(kept.map(n => [n.attrs.id, n]))
+    read.forEach((n, i) => {
+      const { id } = n.attrs,
+        record = W.orig[id],
+        now = left.get(id)
+      if (record && now && now.type !== n.type) W.orig[id] = recordOf(now, record[1], record[3]?.rtl)
+      if (record && n.type.name === 'page_break') {
+        const empty = schema.nodes.paragraph.create({ id, tc: n.attrs.tc })
+        W.orig[id] = recordOf(empty, record[1], false)
+        const next = kept.findIndex(x => read.findIndex(r => r.attrs.id === x.attrs.id) > i)
+        kept.splice(next < 0 ? kept.length : next, 0, empty)
+      }
+    })
+    for (const n of read) {
+      const parts = W.parted?.[n.attrs.id]
+      if (!parts || parts.ids.every(id => left.has(id))) continue
+      const ids = parts.ids.filter(id => left.has(id))
+      delete W.parted[n.attrs.id]
+      const rest = ids.map(id => left.get(id))
+      if (ids.length) W.parted[ids[0]] = { ...parts, ids, sigs: rest.map(nodeSig), tcs: rest.map(changeSig) }
+    }
   }
   // הערות על מה שלא מוצג ברושם
   function warnAbout(body, main, read) {
     const top = Array.from(body.children).map(n => n.localName)
-    if (top.some(n => n === 'sdt' || n === 'customXml')) warnings.add('פקדי תוכן של Word נפתחים כטקסט רגיל.')
+    if (top.some(n => n === 'sdt' || n === 'customXml'))
+      warnings.add('פקדי תוכן של Word מוצגים כטקסט רגיל, ונשמרים בקובץ.')
     const hf = read.names().filter(n => /^word\/(header|footer)\d*\.xml$/.test(n))
     const has = tag => main.getElementsByTagNameNS(main.namespaceURI, tag).length > 0
-    if (has('ins') || has('del'))
-      warnings.add(
-        'במסמך יש שינויים במעקב: הם מוצגים כאילו התקבלו, ונשמרים בקובץ כמו שהם. מה שתכתבו כאן לא נרשם במעקב.'
-      )
     if (main.getElementsByTagNameNS('*', 'txbxContent').length)
       warnings.add(
         'תיבות טקסט בגוף הפסקה מוצגות בתצוגה מקורבת. מבנה התיבה נשמר גם כשעורכים טקסט סמוך באותה פסקה. לחיצה כפולה מאפשרת עריכת טקסט בתיבה בעלת פסקה אחת וריצת טקסט אחת. תיבות מעוצבות מורכבות ניתנות לעריכה ב־Word.'
@@ -214,7 +249,12 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       // בתיבת טקסט אותו טקסט כתוב פעמיים (מבנה חדש ומבנה ישן), ולכן שם אין עריכה
       const boxed = nodes.some(n => n.getElementsByTagNameNS('*', 'txbxContent').length)
       if (!boxed && texts.some(row => row.length)) W.boxTexts[key] = texts
-      return schema.nodes.word_object.create({ key, label, grid: { ...grid, table: id } })
+      const signs = Object.entries(rowsChange(nodes.flatMap(n => rowsIn(n, table))) || {})
+      return schema.nodes.word_object.create(
+        { key, label, grid: { ...grid, table: id } },
+        null,
+        signs.map(([kind, stamp]) => schema.marks[kind].create(stamp))
+      )
     })
     counts.tables++
     warnings.add(
@@ -226,5 +266,5 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       warnings.add('הערות שוליים שבתוך טבלה כזו אינן מוצגות, אבל נשמרות בקובץ.')
     return schema.nodes.paragraph.create({ id: newId(), spaceBefore: 0, spaceAfter: 0, firstIndent: 0 }, rows)
   }
-  return { tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
+  return { inCell, tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
 }

@@ -1,18 +1,18 @@
 {
  "tall-notes.docx": {
   "open": {
-   "pages": 8,
+   "pages": 9,
    "tall": [],
    "whole": true,
    "inOrder": true,
-   "continued": 5
+   "continued": 6
   },
   "typed": {
-   "pages": 8,
+   "pages": 9,
    "tall": [],
    "whole": true,
    "inOrder": true,
-   "continued": 5
+   "continued": 6
   },
   "same": true
  },
@@ -22,14 +22,14 @@
    "tall": [],
    "whole": true,
    "inOrder": true,
-   "continued": 4
+   "continued": 3
   },
   "typed": {
    "pages": 6,
    "tall": [],
    "whole": true,
    "inOrder": true,
-   "continued": 4
+   "continued": 3
   },
   "same": true
  }

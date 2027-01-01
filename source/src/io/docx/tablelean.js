@@ -29,21 +29,29 @@ function baseOf(table, grid, declared, differs) {
   return tried.reduce((best, next) => (next.count < best.count ? next : best))
 }
 
-/** @param {any} table לכל תא יש edges עם קו לכל צד @param {string | null} declared צורת הגבולות שכתובה בטבלה עצמה
+/** @param {any} table לכל תא יש edges עם קו לכל צד
+ * @param {{ declared: string | null, native: boolean }} look declared – צורת הגבולות שכתובה בטבלה עצמה; native – בתאים
+ * כתוב רק מה ששונה מהסגנון (tablelook.js)
  * @param {boolean} asIs הטקסט נשאר כמו בקובץ (מסמך תאימות: פסקה שלא נערכה נכתבת חזרה כמו במקור) */
-export function lean(table, declared, asIs) {
+export function lean(table, { declared, native }, asIs) {
   const grid = new TableGrid(table)
-  const differs = (i, face) => SIDES.filter(side => grid.cells[i].node.attrs.edges[side] !== face.lines[side])
+  const differs = (i, face) =>
+    SIDES.filter(side => {
+      const line = grid.cells[i].node.attrs.edges?.[side]
+      return line !== face.lines[side] && !(native && !line)
+    })
   const { borders, faces } = baseOf(table, grid, declared, differs)
   const cells = new Map(
     grid.cells.map(({ node }, i) => {
-      const { edges, background } = node.attrs,
+      const { background } = node.attrs,
+        edges = node.attrs.edges || {},
         face = faces[i],
         own = differs(i, face).map(side => [side, edges[side]])
       const attrs = {
         ...node.attrs,
         edges: cleanEdges({ ...Object.fromEntries(own), down: edges.down, up: edges.up }),
-        background: fillOf(background, face.fill)
+        background:
+          native && (!background || (background === 'transparent' && !face.fill)) ? null : fillOf(background, face.fill)
       }
       return [
         node,

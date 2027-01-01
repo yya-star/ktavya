@@ -21,7 +21,7 @@ import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
 import { zoneSig, zoneSpans } from '../../../layout/hfzones.js'
 import { sideMeasure, startKey } from './colflow.js'
-import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
+import { balanceCols, knownRules, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
 
@@ -384,6 +384,15 @@ export class PWRender {
         pwUid: null
       })
     )
+    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
+    const upToDate = aligned && this.alignedDoc === view.state.doc,
+      kept = aligned ? this.alignCss.get(docState.tab) : null,
+      colRules = colInfo &&
+        !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
+      balance = ratio => balanceCols(this.balEl, docState.view?.dom, colRules, ratio, pages)
+    // כללים שכבר ידועים נכתבים יחד עם הגבולות: אחריהם הדפדפן היה מסדר את כל הדפים פעם נוספת
+    const early = knownRules(colRules)
+    if (early && this.shown) balance(1)
     view.dispatch(
       view.state.tr.setMeta(pwKey, { set: DecorationSet.create(view.state.doc, decos) }).setMeta('addToHistory', false)
     )
@@ -402,16 +411,7 @@ export class PWRender {
     const near = this.near.on,
       ends = { heights: [], spans: new Map() }
     if (!near) fix(0, pages.length - 1)
-    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
-    const upToDate = aligned && this.alignedDoc === view.state.doc
-    const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(
-      this.balEl,
-      docState.view?.dom,
-      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
-      ratio,
-      pages
-    )
+    if (!early) balance(ratio)
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     if (near)
       this.near.each(
@@ -599,8 +599,7 @@ export class PWRender {
     c.style.marginTop = -(from * (this.lhPx || 0)) + 'px'
     return c
   }
-  setHome(row, clip) {
-    const clips = this.clipsOf(row.id)
+  setHome(row, clip, clips = this.clipsOf(row.id)) {
     if (!clips.includes(clip)) return
     const had = row.live?.innerView?.hasFocus()
     if (row.el.parentElement !== clip) {
@@ -617,14 +616,20 @@ export class PWRender {
     if (had) row.live.innerView.focus()
   }
   assignHomes() {
-    const ids = new Set([...this.paper.querySelectorAll('.pw-clip')].map(c => c.dataset.nid))
-    for (const id of ids) {
-      const row = this.rows.get(id),
-        clips = this.clipsOf(id)
-      if (!row || !clips.length) continue
+    // חיפוש אחד לכל הביאורים: חיפוש לכל ביאור עובר בכל פעם על כל הדפים
+    const byNote = new Map()
+    for (const c of this.paper.querySelectorAll('.pw-clip')) {
+      const id = c.dataset.nid
+      if (!byNote.has(id)) byNote.set(id, [])
+      byNote.get(id).push(c)
+    }
+    for (const [id, clips] of byNote) {
+      const row = this.rows.get(id)
+      if (!row) continue
+      clips.sort((a, b) => a.dataset.from - b.dataset.from)
       const home =
         (row.live && row.homeClip && clips.find(c => c.dataset.from === row.homeClip.dataset.from)) || clips[0]
-      this.setHome(row, home)
+      this.setHome(row, home, clips)
     }
   }
   relocateLive() {

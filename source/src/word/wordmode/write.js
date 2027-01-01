@@ -1,5 +1,7 @@
 // @ts-check
 // שמירה נאמנה ל־docx (writeWordDocx)
+import { elementAt, elementText, withoutElement } from '../../io/docx/xmltext.js'
+import { lastSection } from './sections.js'
 import { patchParagraph } from './paragraphPatch.js'
 import { partedParagraphs, partedTargets } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
@@ -9,8 +11,12 @@ import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
 import { CommentPatch } from './commentPatch.js'
+import { TrackPatch, patchTrackSetting } from './trackPatch.js'
+import { blockChange } from '../../editor/track/marks.js'
+import { startChanges, trackObjectRun, trackRuns } from '../../io/export/docxtrack.js'
 import { patchLayoutRecord } from './layoutPart.js'
 import { patchProps } from './corePatch.js'
+import { writeAround } from './around.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
@@ -27,12 +33,12 @@ import { measurePt } from '../../io/export/textwidth.js'
 import { dividerWriter } from '../../io/export/docxdivider.js'
 import { columnRoom } from '../../io/export/docxsection.js'
 import { wordRuns } from '../../io/export/docxRuns.js'
-import { nodeSig, attrSig } from '../wordimport.js'
+import { nodeSig, noteSig, attrSig, changeSig } from '../wordimport.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
-import { renumberNotes, finishParts } from './parts.js'
+import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
@@ -45,23 +51,32 @@ function leadingPPr(pxml) {
   if (!m) return ''
   let i = m[0].length
   while (/\s/.test(pxml[i])) i++
-  if (!pxml.startsWith('<w:pPr', i) || /[\w]/.test(pxml[i + 6])) return ''
-  const re = /<(\/?)w:pPr\b[^>]*?(\/?)>/g
-  re.lastIndex = i
-  let depth = 0,
-    mm
-  while ((mm = re.exec(pxml))) {
-    if (mm[1]) depth--
-    else if (!mm[2]) depth++
-    if (depth === 0) return pxml.slice(i, re.lastIndex)
-  }
-  return ''
+  return /^<w:pPr(?=[\s/>])/.test(pxml.slice(i, i + 7)) ? elementText(pxml.slice(i), 'w:pPr') : ''
 }
 
 /** איפה נגמרים המאפיינים של הפסקה, או 0 @param {string} xml */
 const headEnd = xml => {
   const ppr = leadingPPr(xml)
   return ppr ? xml.indexOf(ppr) + ppr.length : 0
+}
+
+const SECTION = 'w:sectPr'
+/** מאפיינים של פסקה, לפסקה חדשה שנפתחה אחריה: בלי מה ששייך רק לה (סוף מקטע, שינוי במעקב) @param {string} ppr */
+const carriedPPr = ppr =>
+  withoutElement(ppr.replace(/<w:pPrChange\b[\s\S]*<\/w:pPrChange>/, ''), SECTION).replace(
+    /<w:(ins|del|moveFrom|moveTo)\b(?:[^>]*\/>|[\s\S]*?<\/w:\1>)/g,
+    ''
+  )
+
+/** סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה @param {string[]} xml @param {string} section */
+function sectionLast(xml, section) {
+  const plain = xml.map(x => withoutElement(x, SECTION))
+  plain.push(
+    /** @type {string} */ (plain.pop())
+      .replace(/^(<w:p\b[^>]*>)(?:<w:pPr\/>|(?!<w:pPr\b))/, '$1<w:pPr></w:pPr>')
+      .replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)
+  )
+  return plain
 }
 
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
@@ -81,12 +96,9 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const head = docXml.slice(0, bodyOpen.index + bodyOpen[0].length)
   const bodyEnd = docXml.lastIndexOf('</w:body>')
   let sect = ''
-  const sIdx = docXml.lastIndexOf('<w:sectPr', bodyEnd)
-  if (sIdx > 0) {
-    const gt = docXml.indexOf('>', sIdx)
-    const end = docXml[gt - 1] === '/' ? gt + 1 : docXml.indexOf('</w:sectPr>', sIdx) + 11
-    if (end > sIdx && /^\s*$/.test(docXml.slice(end, bodyEnd))) sect = docXml.slice(sIdx, end)
-  }
+  const sIdx = lastSection(docXml, bodyEnd),
+    sEnd = sIdx < 0 ? 0 : elementAt(docXml, SECTION, sIdx)?.end
+  if (sEnd && /^\s*$/.test(docXml.slice(sEnd, bodyEnd))) sect = docXml.slice(sIdx, sEnd)
   const tail = docXml.slice(bodyEnd)
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
@@ -96,6 +108,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       0
     ),
     refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true })
+
+  // במסמך שנפתח בגרסה שלא קראה את השינויים במעקב הם נשארים כמו שהם בקובץ
+  const track = meta.word.tracked ? new TrackPatch(documentElement, docXml) : null
+  startChanges()
 
   const comments = await new CommentPatch(doc, meta, P, { files, text, root: documentElement, read }).ready()
 
@@ -168,30 +184,48 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     )
     return `<w:hyperlink xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rid}" w:history="1">${xml}</w:hyperlink>`
   }
-  function runs(node) {
+  /** signed – עם השינויים במעקב; בלעדיהם הם נכתבים אחר כך (trackPatch.js) */
+  function runs(node, signed = false) {
     let s = ''
+    const own = (c, xml) => (signed ? trackRuns(c, xml) : xml)
     const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
-      if (c.isText) s += linkWrap(c, textRuns(c.text, c.marks))
-      else if (c.type.name === 'hard_break') s += '<w:r><w:br/></w:r>'
-      else if (c.type.name === 'xref') s += refs.xref(c, t => textRuns(t, c.marks))
-      else if (c.type.name === 'seq') s = caption.number(s + seqField(c.attrs, t => textRuns(t, c.marks)))
-      else if (c.type.name === 'cite') s += citeField(c.attrs, t => textRuns(t, c.marks))
-      else if (c.type.name === 'index_entry') s += xeField(c.attrs)
+      if (c.isText) s += linkWrap(c, own(c, textRuns(c.text, c.marks)))
+      else if (c.type.name === 'hard_break') s += own(c, '<w:r><w:br/></w:r>')
+      else if (c.type.name === 'xref')
+        s += own(
+          c,
+          refs.xref(c, t => textRuns(t, c.marks))
+        )
+      else if (c.type.name === 'seq')
+        s = caption.number(
+          s +
+            own(
+              c,
+              seqField(c.attrs, t => textRuns(t, c.marks))
+            )
+        )
+      else if (c.type.name === 'cite')
+        s += own(
+          c,
+          citeField(c.attrs, t => textRuns(t, c.marks))
+        )
+      else if (c.type.name === 'index_entry') s += own(c, xeField(c.attrs))
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        s += placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        const xml = placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        s += track && isRow(c) ? track.row(xml, c) : signed && /^<w:r[ >]/.test(xml) ? trackObjectRun(c, xml) : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += images.inline(c)
-      } else if (c.type.name === 'note') s += noteRun(c)
+        s += own(c, images.inline(c))
+      } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
   }
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
-    if (o && o[0] === nodeSig(n)) return o[1]
+    if (o && o[0] === noteSig(n)) return o[1]
     const kind = sysKind(n.attrs.sys),
       part = noteParts[kind],
       own = kindStyles(meta, n.attrs.sys, P)
@@ -209,6 +243,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
+        track,
         restyle: o[3] && o[3] !== n.attrs.sys ? own : null
       })
     report.newNotes++
@@ -225,14 +260,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
-      .map(
-        (ks, i) =>
-          `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
-      )
+      .map((ks, i) => `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? signedText(k) : '')).join('')}</w:p>`)
+      .map((p, i) => (track ? track.noteLine(p, n, i, documentElement) : p))
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
     return kept?.ref || `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
   }
+  const signedText = k => (track ? trackRuns(k, textRuns(k.text, k.marks)) : textRuns(k.text, k.marks))
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
   function noteRuns(node, br) {
     let s = ''
@@ -243,7 +277,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return s
   }
   const pageW = meta.layout.page
-  function pPr(n) {
+  /** @param {import('prosemirror-model').Node} n @param {boolean} [rtl] הכיוון ב־Word */
+  function pPr(n, rtl = n.attrs.dir !== 'ltr') {
     const a = n.attrs,
       r = []
     const st = a.style ? styles.para[a.style] : null
@@ -258,8 +293,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     if (a.noLineNum) r.push('<w:suppressLineNumbers/>')
     r.push(frameXml(a, null))
-    const ltr = a.dir === 'ltr'
-    r.push(ltr ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
+    if (rtl || a.dir === 'ltr') r.push(rtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>')
     const sp = []
     if (a.spaceBefore != null) sp.push(`w:before="${Math.round(a.spaceBefore * 20)}"`)
     if (a.spaceAfter != null) sp.push(`w:after="${Math.round(a.spaceAfter * 20)}"`)
@@ -280,7 +314,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
           ? 'both'
           : a.align === 'center'
             ? 'center'
-            : (a.align === 'right') !== ltr
+            : (a.align === 'right') === rtl
               ? 'left'
               : 'right'
       r.push(`<w:jc w:val="${v}"/>`)
@@ -324,57 +358,82 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     return refs.wrapPara(xml, n.attrs.id, headEnd(xml))
   }
+  /** הפסקה האחרונה שנכתבה, כי פסקה חדשה ממשיכה אותה @type {{ node: import('prosemirror-model').Node, xml: string } | null} */
+  let before = null
+  const wrote = (/** @type {import('prosemirror-model').Node} */ node, /** @type {string} */ xml) => {
+    before = { node, xml }
+    return xml
+  }
+  /** המאפיינים של פסקה חדשה: כמו ב־Word, מה שהיה בפסקה שלפניה, גם מה שהעורך אינו מחזיק (הכיוון של הקובץ, הגודל של סוף
+   * הפסקה). כשהעיצוב שונה נכתב מה שבעורך, ופסקה בלי עברית אינה נעשית מימין לשמאל ליד פסקאות שאינן כאלה
+   * @param {import('prosemirror-model').Node} n */
+  function newPPr(n) {
+    const last = before && leadingPPr(before.xml)
+    if (!before || last == null) return pPr(n)
+    if (attrSig(before.node) === attrSig(n)) return carriedPPr(last)
+    return pPr(n, n.attrs.dir !== 'ltr' && (/<w:bidi\b/.test(last) || /[\u0590-\u05ff]/.test(n.textContent)))
+  }
   function para(n) {
     if (n.children.some(isRow)) return aroundTables(n)
     if (inGroup.has(n) && !apart.has(n)) return ''
     const o = P.orig?.[n.attrs.id]
-    if (o && o[0] === nodeSig(n)) {
+    if (o && o[0] === nodeSig(n) && (o[5] || '') === changeSig(n)) {
       report.kept++
-      return asTarget(o[1], n)
+      return wrote(n, asTarget(o[1], n))
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, runs, P.runShade)
+    const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
-      const made = editedPara(node, i ? null : o, group.records, parts?.[i])
-      return asTarget(comments.place(made, node, headEnd(made)), node)
+      const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))
+      return wrote(node, asTarget(comments.place(made, node, headEnd(made)), node))
     })
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
   }
+  /** הפסקה עם השינויים במעקב שבמסמך. תוכן שנכתב כולו מחדש נכתב כבר איתם */
+  function signedPara(n, content, make) {
+    if (!track) return make(content)
+    const done = content == null ? null : track.paragraph(make(content), n)
+    return done ?? track.ending(make(runs(n, true)), n)
+  }
+  /** פסקה שאין לה כיוון בקובץ היא ב־Word משמאל לימין, גם כשהעורך מציג אותה לפי האותיות. כיוון שהמשתמש בחר קובע */
+  const rtlInWord = (/** @type {any} */ n, /** @type {any} */ snapshot) =>
+    n.attrs.dir !== 'ltr' && (snapshot?.rtl !== false || (snapshot.attrs.dir ?? null) !== n.attrs.dir)
   function editedPara(n, o, records, content) {
     report.rewritten++
     const like = records.find(r => r && r[2] === attrSig(n))
-    const ppr = (like && leadingPPr(like[1])) || pPr(n)
+    const ppr = like ? leadingPPr(like[1]) : o ? pPr(n, rtlInWord(n, o[3])) : newPPr(n)
     if (!like && o?.[3]) {
       const updated = patchParagraph(n, o, documentElement, ppr, node => content ?? runs(node))
       if (updated) return updated
     }
     return `<w:p>${ppr}${content ?? runs(n)}</w:p>`
   }
-  // סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה
+  /** @param {string[]} xml @param {any[]} records */
   function keepSection(xml, records) {
-    const pattern = /<w:sectPr\b(?:[^>]*\/>|[\s\S]*?<\/w:sectPr>)/
-    const section = records.map(r => pattern.exec(leadingPPr(r[1]))?.[0]).findLast(Boolean)
-    if (!section) return xml.join('')
-    const plain = xml.map(x => x.replace(pattern, ''))
-    return plain
-      .map((x, i) => (i < plain.length - 1 ? x : x.replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)))
-      .join('')
+    const section = records
+      .map(r => elementText(leadingPPr(r[1]), SECTION))
+      .filter(Boolean)
+      .at(-1)
+    return (section ? sectionLast(xml, section) : xml).join('')
   }
   const rels = []
   const media = []
   const placeObject = objectPlacer({ doc, pkg: P, files, documentElement, text, freeRel, freeDrawing, rels, noteParts })
-  const formats = tableFormats(P.tables)
+  const formats = tableFormats(P.tables),
+    looks = text('word/styles.xml') ? new Set() : null // סגנונות הטבלה שצריכים הגדרה בקובץ
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
     const original = P.orig?.[n.attrs.id]
     if (original && original[0] === nodeSig(n)) {
       report.kept++
-      return original[1]
+      return track && (original[5] || '') !== changeSig(n) ? track.block(original[1], n) : original[1]
     }
     report.images++
-    return images.image(n)
+    return signedBlock(n, images.image(n))
   }
+  /** תמונה, מעבר או קו שנוספו או נמחקו */
+  const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)
   const parted = partedParagraphs(doc, P.parted)
   function block(n) {
     if (parted.has(n)) {
@@ -384,15 +443,21 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
-    if (t === 'table') return writeTable(n, block, formats(n))
+    if (t === 'table') return writeTable(n, block, formats(n), false, looks)
     if (t === 'image') return image(n)
-    if (t === 'page_break') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
-    if (t === 'column_break') return '<w:p><w:r><w:br w:type="column"/></w:r></w:p>'
-    // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים
+    if (t === 'page_break' && P.orig?.[n.attrs.id]?.[0] === nodeSig(n)) {
+      const was = P.orig[n.attrs.id]
+      report.kept++
+      return track && (was[5] || '') !== changeSig(n) ? track.block(was[1], n) : was[1]
+    }
+    if (t === 'page_break') return signedBlock(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    if (t === 'column_break') return signedBlock(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
+    // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים. הם אינם נושאים שינוי ב־Word, ומה שנמחק יורד
+    if (['toc', 'index_block', 'bib_block'].includes(t) && blockChange(n, 'del')) return ''
     if (t === 'toc') return refs.blocks.toc(n, t => textRuns(t, []))
     if (t === 'index_block') return refs.blocks.index(n, t => textRuns(t, []))
     if (t === 'bib_block') return refs.blocks.bibliography(n, t => textRuns(t, []))
-    if (t === 'divider') return rules.divider(n, columnRoom({}, meta.layout.page))
+    if (t === 'divider') return signedBlock(n, rules.divider(n, columnRoom({}, meta.layout.page)))
     let s = ''
     n.forEach(c => {
       if (c.isBlock)
@@ -409,18 +474,48 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     })
     return s
   }
-  let body = ''
-  doc.forEach(n => {
-    body += block(n)
-  })
-  body = renumberNotes(closeFields(body), noteParts)
+  const blocks = doc.children.map(block)
+  // Enter בסוף פסקה שמסיימת מקטע: הפסקאות החדשות שייכות עוד למקטע הזה, וסופו עובר לאחרונה שבהן
+  const fromFile = new Set(Object.values(P.parted || {}).flatMap(part => part.ids))
+  const isNew = (/** @type {number} */ i) => {
+    const n = doc.children[i]
+    // שורות של טבלה ששמורה כאובייקט באות מהקובץ
+    if (!n?.isTextblock || n.children.some(isRow)) return false
+    return !P.orig?.[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
+  }
+  for (let i = 0; i < blocks.length - 1; i++) {
+    const section = isNew(i + 1) && !isNew(i) && elementText(leadingPPr(blocks[i]), SECTION)
+    if (!section) continue
+    let last = i + 1
+    while (isNew(last + 1)) last++
+    blocks.splice(i, last - i + 1, ...sectionLast(blocks.slice(i, last + 1), section))
+  }
+  // פסקה שחולקה לחלקים ונערכה: סוף המקטע שהיה בה עובר לחלק האחרון שנשאר
+  for (const part of Object.values(P.parted || {})) {
+    const section = elementText(leadingPPr(part.xml), SECTION),
+      last = section ? doc.children.findLastIndex(n => part.ids.includes(n.attrs.id)) : -1
+    if (last >= 0 && !parted.has(doc.children[last]) && !elementText(leadingPPr(blocks[last]), SECTION))
+      blocks[last] = sectionLast([blocks[last]], section)[0]
+  }
+  /** הבלוק נשאר כמו שנקרא @param {any} n @returns {boolean} */
+  const untouched = n => {
+    if (parted.has(n)) return true
+    if (!n.isTextblock && !n.isLeaf) return n.children.every(untouched)
+    const o = P.orig?.[n.attrs.id]
+    return o?.[0] === nodeSig(n) && (o[5] || '') === changeSig(n)
+  }
+  const body = renumberNotes(closeFields(writeAround(blocks, doc.children, P.around, untouched).join('')), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
-  finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
+  const tracking = meta.settings.track === true
+  if (track && tracking) addSettings({ files, text })
+  const settings = text('word/settings.xml')
+  if (track && settings) files['word/settings.xml'] = strToU8(patchTrackSetting(settings, tracking))
   const out = zipSync(files, { level: quick ? 0 : 6 })
   return { bytes: out, report }
 }

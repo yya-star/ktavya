@@ -3,6 +3,7 @@
 import { strToU8 } from 'fflate'
 import { numberingAdditions, patchNumbering } from '../wordlists.js'
 import { patchWordStyles } from './styles.js'
+import { putTableStyles } from '../../io/export/docxtablestyle.js'
 
 /** קו הפרדה או קו המשך, ולא הערה של הכותב. רק בתג הפותח: גם בתוך הערה יש w:type (מעבר שורה, רוחב טבלה) */
 const isLine = xml => /^<[^>]*\bw:type="(?!normal")/.test(xml)
@@ -48,9 +49,9 @@ export function renumberNotes(body, noteParts) {
 
 /**
  * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, body: string,
- *   noteParts: Record<string, any>, rels: string[], media: any[], meta: any, styles: any }} o
+ *   noteParts: Record<string, any>, rels: string[], media: any[], meta: any, styles: any, looks: Set<string> | null }} o
  */
-export function finishParts({ files, text, body, noteParts, rels, media, meta, styles }) {
+export function finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks }) {
   // חלקי ההערות: נשארות ההפרדות וההערות שיש להן ציון במסמך, ומתווספות החדשות
   const ct = { xml: text('[Content_Types].xml') }
   let docRels = text('word/_rels/document.xml.rels')
@@ -113,7 +114,34 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
   // סגנונות שנוצרו ברושם (סגנון חדש מהפסקה) או שעודכנו לפי פסקה – נכתבים ל־styles.xml
   const stx = text('word/styles.xml')
   if (stx) {
-    const nx = patchWordStyles(stx, styles.para)
+    const nx = putTableStyles(patchWordStyles(stx, styles.para), looks)
     if (nx !== stx) files['word/styles.xml'] = strToU8(nx)
   }
+}
+
+/** קובץ בלי settings.xml (לא נכתב ב־Word) מקבל אחד ריק, כדי שיהיה איפה לרשום הגדרה
+ * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null }} o files משתנה במקום */
+export function addSettings({ files, text }) {
+  if (files['word/settings.xml']) return
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    schemas = 'http://schemas.openxmlformats.org/',
+    path = 'word/_rels/document.xml.rels',
+    rels = text(path) || `${head}<Relationships xmlns="${schemas}package/2006/relationships"></Relationships>`
+  files['word/settings.xml'] = strToU8(
+    `${head}<w:settings xmlns:w="${schemas}wordprocessingml/2006/main"></w:settings>`
+  )
+  files[path] = strToU8(
+    rels
+      .replace(/<Relationships\b([^>]*?)\s*\/>/, '<Relationships$1></Relationships>')
+      .replace(
+        '</Relationships>',
+        `<Relationship Id="rIdKtavyaSettings" Type="${schemas}officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>`
+      )
+  )
+  files['[Content_Types].xml'] = strToU8(
+    (text('[Content_Types].xml') || '').replace(
+      '</Types>',
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>'
+    )
+  )
 }

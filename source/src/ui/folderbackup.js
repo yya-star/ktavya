@@ -8,8 +8,11 @@ import {
   changeFolder,
   checkFolder,
   copyAllNow,
+  dropOpenCopies,
   folderCopy,
+  openCopies,
   retryCopies,
+  sortCopies,
   waitingCopies,
   stopCopies
 } from '../io/foldercopy.js'
@@ -162,8 +165,80 @@ const copiesLate = () =>
 export function startFolderNotices() {
   if (!host()) return
   events.on('folder-copy', tell)
+  events.on('password-set', tellOpenCopies)
   tell()
   remindOnce()
+}
+
+// ---------- עותקים מלפני הסיסמה ----------
+/** @param {any} tab */
+async function removeOpenCopies(tab) {
+  let done
+  try {
+    done = await dropOpenCopies(tab)
+  } catch (e) {
+    console.warn('folder copies', e)
+  }
+  if (!done)
+    return toast('העותקים לא נמחקו, כי לא נכתב עותק חדש עם הסיסמה. אפשר לנסות שוב בהיסטוריית החיבור.', [], 9000)
+  if (!done.left) return toast('נכתב עותק עם הסיסמה, והעותקים שבלי סיסמה נמחקו.')
+  toast(
+    'חלק מהעותקים שבלי סיסמה לא נמחקו: הם נעולים, או שונו, או נכתבו במחשב אחר. אפשר למחוק אותם בתיקייה.',
+    [{ label: 'פתיחת התיקייה', run: () => host()?.show() }],
+    15000
+  )
+}
+
+/** @param {number} unknown עותקים שאינם נמחקים עם האחרים */
+const unknownText = unknown =>
+  unknown === 1
+    ? 'עותק אחד עוד לא ירד מהענן, ולא ידוע אם הוא מוגן. הוא יישאר בתיקייה.'
+    : unknown + ' עותקים עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים. הם יישארו בתיקייה.'
+
+/** @param {any} tab @param {number} count @param {number} unknown */
+function askOpenCopies(tab, count, unknown) {
+  /** @type {HTMLElement[]} */
+  const keep = []
+  const d = dialog({
+    title: 'עותקים בלי סיסמה',
+    size: 'small',
+    focus: () => keep[0],
+    body: el(
+      'div',
+      { style: { lineHeight: 1.6 } },
+      el(
+        'p',
+        {},
+        count === 1
+          ? 'בתיקייה של העותקים יש עותק אחד של החיבור שנפתח בלי סיסמה.'
+          : 'בתיקייה של העותקים יש ' + count + ' עותקים של החיבור שנפתחים בלי סיסמה.'
+      ),
+      ...(unknown ? [el('p', {}, unknownText(unknown))] : []),
+      el('p', {}, 'אפשר להשאיר אותם, או למחוק אותם. לפני המחיקה ייכתב עותק חדש עם הסיסמה. אי אפשר לבטל את המחיקה.')
+    ),
+    buttons: [
+      { label: 'השארת העותקים', cls: 'pri' },
+      { label: 'מחיקת העותקים', cls: 'danger', click: () => void removeOpenCopies(tab) }
+    ]
+  })
+  keep.push(.../** @type {NodeListOf<HTMLElement>} */ (d.box.querySelectorAll('.dlg-foot .pri')))
+}
+
+/** נקבעה סיסמה: העותקים הקודמים נשארים כמו שהם, ורק המשתמש בוחר אם למחוק אותם @param {any} tab */
+async function tellOpenCopies(tab) {
+  if (folderCopy.state === 'off') return
+  try {
+    const { open, unknown } = await openCopies(tab.docId)
+    if (open.length) askOpenCopies(tab, open.length, unknown)
+    else if (unknown) toast(unknownText(unknown), [], 15000)
+  } catch (e) {
+    console.warn('folder copies', e)
+    toast(
+      'התיקייה של העותקים לא מחוברת. אם יש בה עותקים קודמים של החיבור, הם נשארו בלי סיסמה. כשהיא תחובר אפשר למחוק אותם בהיסטוריית החיבור.',
+      [],
+      15000
+    )
+  }
 }
 
 // ---------- שחזור ----------
@@ -210,7 +285,8 @@ const sizeText = size => Math.max(1, Math.round(size / 1024)) + 'KB'
 export function copiesSection(close) {
   const box = el('div')
   if (!disk.on || folderCopy.state === 'off') return box
-  diskApi('/api/backup/list', { doc: docState.tab.docId }).then(
+  const tab = docState.tab
+  diskApi('/api/backup/list', { doc: tab.docId }).then(
     ({ files }) => {
       if (!files.length) return
       box.append(
@@ -229,6 +305,27 @@ export function copiesSection(close) {
                 el('td', {}, openButton(f, false, close))
               )
             )
+        )
+      )
+      const {
+        open: { length: open },
+        unknown
+      } = sortCopies(files)
+      if (!tab.lock) return
+      if (unknown) box.append(el('div', { class: 'hint' }, unknownText(unknown)))
+      if (!open) return
+      box.append(
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn sm',
+            onclick: () => {
+              close()
+              askOpenCopies(tab, open, unknown)
+            }
+          },
+          'מחיקת עותקים בלי סיסמה…'
         )
       )
     },

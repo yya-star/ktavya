@@ -1,6 +1,7 @@
 // @ts-check
 // שמירה: שמירה, שמירה בשם, שמירה אוטומטית, שמירה ל־docx
 import { docState } from '../../ctx/doc.js'
+import { editorHooks } from '../../ctx/editor.js'
 import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { serializeTab, parseFile, store, canFS, writeHandle, writeVerified, downloadBlob } from '../storage.js'
@@ -60,6 +61,7 @@ export async function saveCurrent(tab, opts = {}) {
     if (!opts.quiet) toast('שמירה כבר מתבצעת בחיבור הזה')
     return null
   }
+  if (tab === docState.tab) editorHooks.openBox?.write()
   saving.add(tab)
   try {
     return await saveDocument(tab, opts)

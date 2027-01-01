@@ -73,6 +73,7 @@ type server struct {
 	marks          openMarks   // הקבצים שפתוחים כאן, כדי שרושם במחשב אחר יידע (inuse.go)
 	plugins        *pluginHost // החלקים המקומיים של תוספים (plugins.go)
 	notes          notebooks   // המחברות של המשתמש (notebooks.go)
+	big            bigWrites   // קבצים גדולים שנכתבים עכשיו בחלקים (bigwrite.go)
 	backupView     string      // תיקייה שנבחרה רק לשחזור ממנה, עד הסגירה (backup.go)
 }
 
@@ -260,17 +261,12 @@ func (e *recoveryError) Error() string {
 
 func writeWithCheck(path string, data []byte, check func() error, replace func(string, string) error) error {
 	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".ktavya-tmp-*")
+	tmp, err := os.CreateTemp(dir, tempName(path))
 	if err != nil {
 		return err
 	}
 	name := tmp.Name()
-	ok := false
-	defer func() {
-		if !ok {
-			os.Remove(name)
-		}
-	}()
+	defer os.Remove(name) // אחרי החלפה אין מה למחוק
 	if _, err := tmp.Write(data); err != nil {
 		tmp.Close()
 		return err
@@ -282,10 +278,15 @@ func writeWithCheck(path string, data []byte, check func() error, replace func(s
 	if err := tmp.Close(); err != nil {
 		return err
 	}
+	return putInPlace(name, path, check, replace)
+}
+
+// putInPlace: קובץ זמני שנכתב כולו מקבל את שם היעד
+func putInPlace(name, path string, check func() error, replace func(string, string) error) error {
 	// ב־Windows ‏os.Rename מחליף קובץ קיים (MoveFileEx עם REPLACE_EXISTING)
 	// אנטי־וירוס או אינדקס החיפוש של Windows נועלים לפעמים קובץ לרגע – כמה ניסיונות קצרים לפני כישלון
 	// כשהקובץ פתוח בתוכנה אחרת (למשל Word) ההחלפה נכשלת – מחזירים ErrLocked (הדף מציג הודעה ברורה),
-	// והקובץ הזמני נמחק (defer למעלה). הקובץ המקורי לא נוגע.
+	// ומי שכתב את הקובץ הזמני מוחק אותו. הקובץ המקורי לא נוגע.
 	var rerr error
 	for i := 0; i < 8; i++ {
 		// Recheck after syncing and each backoff, as close as possible to replacement.
@@ -295,7 +296,6 @@ func writeWithCheck(path string, data []byte, check func() error, replace func(s
 			}
 		}
 		if rerr = replace(name, path); rerr == nil {
-			ok = true
 			return nil
 		}
 		if _, terminal := rerr.(*recoveryError); terminal {
@@ -686,6 +686,7 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 		mt, sz := statInfo(p)
 		writeJSON(w, map[string]any{"name": filepath.Base(p), "b64": base64.StdEncoding.EncodeToString(b), "mtime": mt, "size": sz})
 	}))
+	s.bigRoutes(m)
 	m.HandleFunc("/api/file/write", s.guard(func(w http.ResponseWriter, r *http.Request) {
 		// Expected – גיבוב SHA-256 של הקובץ כפי שהעורך מכיר אותו. אם הקובץ השתנה בינתיים (תוכנה אחרת, חלון אחר) – לא דורסים
 		var q struct{ Path, B64, Expected string }

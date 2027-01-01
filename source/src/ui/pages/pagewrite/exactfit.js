@@ -169,6 +169,8 @@ function straighten(ctx, room) {
     if (!isRun(e) || isRun(e.nextElementSibling)) continue
     const cols = columnsOf(ctx, e)
     if (cols.length < 2 || spread(cols) <= EVEN) continue
+    // הרווחים נשארים בעותק, ולכן הוא כבר לא העמוד כפי שנמדד
+    for (const c of copies(ctx)) if (c.flow === flow) c.key = ''
     for (const list of paddings(cols, ctx.colLh)) {
       const was = list.map(([p, key, px]) => {
         const old = p.style[key]
@@ -189,6 +191,53 @@ function straighten(ctx, room) {
 /** עמוד חדש מתחיל בלי מרווח הביטחון (measure.js colPen), כי settlePage בודקת אותו מיד @param {any} pw @param {any} ctx */
 export const startCap = (pw, ctx) => (ctx.exact ? 0 : -pw.colPen(ctx))
 
+// עמוד שגלש אחרי הציור: תיקון קטן משורה לא מקצר אותו, ולכן הוא גדל עד שהעמוד קצר יותר, ולא בעוד סבב של ציור
+const SHORTER = 2 // פיקסלים
+function shorten(pw, ctx, state, got, key, end) {
+  const cap = ctx.cap,
+    // אותו סוף, ואותן שורות של הערות
+    same = page => page.brk?.pos === end && page.est === got.page.est
+  let next = got
+  while (same(next.page) && ctx.cap < cap + ctx.colLh / 4) {
+    ctx.cap += SHORTER
+    next = pw.onePage(ctx, state)
+  }
+  // גבול קבוע לא זז גם עם פחות מקום, וכשחסר הרבה הציור הבא יראה אם העמוד עוד גולש
+  if (same(next.page)) {
+    ctx.cap = cap
+    return got
+  }
+  pw.capCut.set(key, ctx.cap)
+  return next
+}
+
+// גובה השורה שעובר לטקסט (lineInText) חל בעותק גם על ציוני ההערות, ושורה עם ציון בפסקה שנחתכת גבוהה בו בכמה פיקסלים
+// מבדפים. כאן העותק נמדד בלי זה: האם העמוד גולש באמת
+function reallyOver(ctx, over) {
+  const flow = ctx.exactFlow,
+    height = () => flow.getBoundingClientRect().height / ctx.ratio,
+    was = height()
+  for (const e of flow.querySelectorAll('.nref span[style]')) e.style.lineHeight = ''
+  return over + height() - was > 0.5
+}
+
+// העמוד שנבחר עדיין גולש. הוא מתקצר כבר כאן באותו תיקון שהיה מקבל אחרי הציור, וכך נחסך ציור נוסף של כל הדפים
+function fitted(pw, ctx, state, best, key, even) {
+  const end = best.page.brk.pos
+  ctx.measured = null // העותק אולי כבר מיושר, או של עמוד אחר
+  even(best.page)
+  const { pads } = best.page
+  ctx.cap = best.cap
+  if (!reallyOver(ctx, best.over)) return best
+  ctx.cap = best.cap + best.over + 1
+  let next = pw.onePage(ctx, state)
+  even(next.page)
+  if (JSON.stringify(next.page.pads) !== JSON.stringify(pads)) return next
+  const shorter = shorten(pw, ctx, state, next, key, end)
+  if (shorter !== next) even(shorter.page)
+  return shorter
+}
+
 const CROOKED = 0.2 // שורות: הפרש קטן מזה בין הטורים נשאר
 const HOLE = 1.6 // ולכל היותר כך נשאר ריק מעל ההערות
 const TRIES = 4
@@ -200,8 +249,9 @@ const FULL_LINE = 0.7 // גם שורה באות קטנה מאות הגוף
  * עמוד שלא השתנה לא נבדק שוב; גלישה שמתגלה רק אחרי הציור מתווספת לו (render.js colFix)
  * @param {any} pw @param {any} ctx @param {any} state מצב ההתחלה של העמוד @param {{ page: any, next: any }} got
  * @param {number} from @param {string} key
+ * @param {{ end: number, pads: any[] } | null} stuck העמוד שגלש אחרי הציור
  */
-export function settlePage(pw, ctx, state, got, from, key) {
+export function settlePage(pw, ctx, state, got, from, key, stuck = null) {
   const open = page => page.brk && !page.brk.forced && page.brk.kind !== 'endpage'
   if (got.page.brk?.blank) return got
   if (hasTable(ctx, from, got.page)) {
@@ -220,7 +270,14 @@ export function settlePage(pw, ctx, state, got, from, key) {
   }
   if (pw.capCut.has(key)) {
     even(got.page)
-    return got
+    got.page.cap = ctx.cap
+    // הרווחים של היישור השתנו: אולי זה מספיק, והציור יראה
+    if (!stuck || JSON.stringify(got.page.pads) !== JSON.stringify(stuck.pads)) return got
+    const next = shorten(pw, ctx, state, got, key, stuck.end)
+    if (next === got) return got
+    even(next.page)
+    next.page.cap = ctx.cap
+    return next
   }
   // wanted – איזה עמוד שווה בדיקה; אחר לא נמדד, והעמוד שנמדד אחרון נשאר בעותק
   const at = (cap, wanted = _ => true) => {
@@ -262,8 +319,46 @@ export function settlePage(pw, ctx, state, got, from, key) {
     if (now < bad - 0.1) [best, bad] = [less, now]
   }
   ctx.cap = best.cap
-  pw.capCut.set(key, best.cap)
+  if (best.over > 0.5 && open(best.page)) best = fitted(pw, ctx, state, best, key, even)
+  pw.capCut.set(key, ctx.cap)
+  best.page.cap = ctx.cap
   return { page: best.page, next: best.next }
+}
+
+// ניסיון שלא הצליח לא מוחק את העמוד שלפניו: חוזרים אליו בלי לסדר אותו שוב
+const COPIES = 2
+const copies = ctx => (ctx.exactCopies ||= [])
+
+/** הבלוק לניסיון הבא: לא זה של העמוד שנמדד אחרון */
+function nextCopy(pw, ctx, host) {
+  const list = copies(ctx)
+  if (list.length === COPIES) return list.find(c => c.flow !== ctx.exactFlow)
+  const { view } = ctx
+  // אותו רוחב ואותם משתנים כמו דפי הכתיבה; הטורים – כמו בעותק להדפסה (pagewrite/cols.js colsCss), אבל בלי
+  // הכללים של "יישור טורים" (colbal.js – הם רק לתצוגה): העימוד לא תלוי ביישור, והתצוגה הרגילה היא הזהירה יותר
+  const flow = view.dom.cloneNode(false)
+  flow.removeAttribute('contenteditable')
+  flow.removeAttribute('id')
+  flow.classList.add('pw-pane-cols')
+  Object.assign(flow.style, {
+    position: 'absolute',
+    top: '0',
+    margin: '0',
+    minHeight: '0',
+    height: 'auto',
+    boxSizing: 'content-box',
+    paddingLeft: '0',
+    paddingRight: '0',
+    width: contentWidth(view.dom, ctx.ratio) + 'px'
+  })
+  const box = el('div', {}, flow)
+  for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
+    box.style.setProperty(v, pw.paper.style.getPropertyValue(v))
+  if (!list.length) host.replaceChildren()
+  host.append(box)
+  const copy = { flow, key: '', need: 0 }
+  list.push(copy)
+  return copy
 }
 
 /**
@@ -273,7 +368,14 @@ export function settlePage(pw, ctx, state, got, from, key) {
 export function exactOver(pw, ctx, from, page) {
   const to = page.brk ? page.brk.pos : ctx.doc.content.size
   if (to <= from || page.brk?.blank) return 0
-  const view = ctx.view
+  const view = ctx.view,
+    key = from + '-' + to,
+    room = ctx.g.contentH - (page.headH || 0) - (page.est || 0) - (page.endH || 0)
+  const known = copies(ctx).find(c => c.key === key)
+  if (known) {
+    ctx.exactFlow = known.flow
+    return known.need - room
+  }
   if (!pw.exactHost) pw.exactHost = el('div', { class: 'pl-sheets-build', 'aria-hidden': 'true' })
   const host = pw.exactHost
   if (!host.isConnected) document.body.append(host)
@@ -307,34 +409,11 @@ export function exactOver(pw, ctx, from, page) {
       if (cuts[0]?.[0] !== e) cuts.push([e, $to.parent])
     }
   }
-  if (!ctx.exactFlow) {
-    // אותו רוחב ואותם משתנים כמו דפי הכתיבה; הטורים – כמו בעותק להדפסה (pagewrite/cols.js colsCss), אבל בלי
-    // הכללים של "יישור טורים" (colbal.js – הם רק לתצוגה): העימוד לא תלוי ביישור, והתצוגה הרגילה היא הזהירה יותר
-    const flow = view.dom.cloneNode(false)
-    flow.removeAttribute('contenteditable')
-    flow.removeAttribute('id')
-    flow.classList.add('pw-pane-cols')
-    Object.assign(flow.style, {
-      position: 'absolute',
-      top: '0',
-      margin: '0',
-      minHeight: '0',
-      height: 'auto',
-      boxSizing: 'content-box',
-      paddingLeft: '0',
-      paddingRight: '0',
-      width: contentWidth(view.dom, ctx.ratio) + 'px'
-    })
-    const box = el('div', {}, flow)
-    for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
-      box.style.setProperty(v, pw.paper.style.getPropertyValue(v))
-    host.replaceChildren(box)
-    ctx.exactFlow = flow
-  }
-  const flow = ctx.exactFlow
+  const copy = nextCopy(pw, ctx, host),
+    { flow } = copy
   flow.replaceChildren(frag)
   for (const [e, node] of cuts) lineInText(ctx, e, node)
-  const need = flow.getBoundingClientRect().height
-  const allowed = ctx.g.contentH - (page.headH || 0) - (page.est || 0) - (page.endH || 0)
-  return need - allowed
+  ctx.exactFlow = flow
+  Object.assign(copy, { key, need: flow.getBoundingClientRect().height })
+  return copy.need - room
 }

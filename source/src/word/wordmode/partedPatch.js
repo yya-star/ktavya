@@ -1,7 +1,8 @@
 // @ts-check
 // פסקה של Word שתמונה או מעבר עמוד שבתוכה חילקו אותה בפתיחה לכמה בלוקים (io/docx/wordpara.js). כשלא נגעו באף אחד מהם
 // היא נשמרת כמו שהייתה בקובץ, עם כל מה שרושם לא מציג: צורות, SmartArt והמקום המדויק של התמונה
-import { nodeSig } from '../wordimport.js'
+import { changeSig, nodeSig } from '../wordimport.js'
+import { elementText } from '../../io/docx/xmltext.js'
 
 // מעבר עמוד שבתוך תיבת טקסט אינו מחלק את הפסקה
 const INNER = /<(w:drawing|w:pict|w:object|mc:AlternateContent)\b[\s\S]*?<\/\1>/g,
@@ -9,7 +10,11 @@ const INNER = /<(w:drawing|w:pict|w:object|mc:AlternateContent)\b[\s\S]*?<\/\1>/
 
 const isBreak = n => n.type.name === 'page_break'
 
-/** @typedef {{ ids: string[], sigs: string[], xml: string }} Parted
+/** @param {any} x @param {Parted} rec @param {number} k */
+const same = (x, rec, k) =>
+  x.attrs.id === rec.ids[k] && nodeSig(x) === rec.sigs[k] && changeSig(x) === (rec.tcs?.[k] || '')
+
+/** @typedef {{ ids: string[], sigs: string[], tcs?: string[], xml: string }} Parted
  * @param {import('prosemirror-model').Node} doc @param {Record<string, Parted>} [parted]
  * @returns {Map<any, { xml: string, nodes: any[] } | null>} מה לכתוב במקום כל בלוק כזה: הראשון בשם כולם, והשאר כלום */
 export function partedParagraphs(doc, parted = {}) {
@@ -20,7 +25,7 @@ export function partedParagraphs(doc, parted = {}) {
       const rec = parted[n.attrs.id]
       if (!rec) return n.isTextblock ? undefined : visit(n)
       const now = parent.children.slice(i, i + rec.ids.length)
-      if (now.length === rec.ids.length && now.every((x, k) => x.attrs.id === rec.ids[k] && nodeSig(x) === rec.sigs[k]))
+      if (now.length === rec.ids.length && now.every((x, k) => same(x, rec, k)))
         now.forEach((x, k) => whole.set(x, k ? null : { xml: rec.xml, nodes: now }))
     })
   if (Object.keys(parted).length) visit(doc)
@@ -64,6 +69,7 @@ export function partedTargets({ xml, nodes }, head, around) {
 /** סימניות לא עומדות בתוך run, ולכן הוא נסגר לפניהן ונפתח אחריהן @param {string} xml @param {number} at @param {string} marks */
 function splitRun(xml, at, marks) {
   const start = Math.max(xml.lastIndexOf('<w:r>', at), xml.lastIndexOf('<w:r ', at)),
-    run = /^<w:r\b[^>]*>(?:<w:rPr>[\s\S]*?<\/w:rPr>)?/.exec(xml.slice(start, at))
-  return '</w:r>' + marks + (run ? run[0] : '<w:r>')
+    open = /^<w:r\b[^>]*>/.exec(xml.slice(start, at))?.[0] || '<w:r>',
+    rest = xml.slice(start + open.length, at)
+  return '</w:r>' + marks + open + (/^<w:rPr[\s/>]/.test(rest) ? elementText(rest, 'w:rPr') : '')
 }

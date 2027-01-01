@@ -48,6 +48,7 @@ import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
 import { TableView } from './tableview.js'
+import { tableRowsPlugin } from './tablerows.js'
 import { borderPainterPlugin } from './borderpainter.js'
 import { rowHeightPlugin } from './rowheight.js'
 import { commentsPlugin } from './comments.js'
@@ -92,6 +93,7 @@ export class DocumentEditor {
       plColsPlugin,
       colsTagPlugin,
       wordNumPlugin(),
+      tableRowsPlugin,
       flatListPlugin, // רשימות בתאים ובביאורים
       leafletPlugin,
       new Plugin({ props: ImageView.props() }),
@@ -122,6 +124,8 @@ export class DocumentEditor {
     this.paper = paper
     this.styleEl = el('style', { id: 'doc-css' })
     document.head.append(this.styleEl)
+    // במסמך Word גובה השורה נמדד מהגופן (doc/fontline.js), ולכן נקבע שוב כשהוא נטען
+    document.fonts?.addEventListener?.('loadingdone', () => docState.tab && docState.meta?.word && this.applyDocCSS())
     this.view = new EditorView(paper, {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),

@@ -1,0 +1,57 @@
+{
+ "was": [
+  "{HYPERLINK:ענן}",
+  "לפני {HYPERLINK:גשם} אחרי",
+  "לפני {HYPERLINK:שלג עמוק} אחרי",
+  "לפני {HYPERLINK:ברד}",
+  "לפני {REF:רוח} אחרי",
+  "{HYPERLINK:נחל {PAGEREF:7}}",
+  "{+HYPERLINK:-HYPERLINK:עץ גבוה} עלה"
+ ],
+ "alone": [
+  "{HYPERLINK:ע־קר־נן}"
+ ],
+ "letter": [
+  "לפני {HYPERLINK:גקשם} אחרי"
+ ],
+ "inside": [
+  "לפני {HYPERLINK:ג־קר־שם} אחרי"
+ ],
+ "swapped": [
+  "לפני {HYPERLINK:חול} אחרי"
+ ],
+ "erased": [
+  "לפני  אחרי"
+ ],
+ "part": [
+  "לפני {HYPERLINK:שלג חול} אחרי"
+ ],
+ "simple": [
+  "לפני {HYPERLINK:ב־קר־רד}"
+ ],
+ "simpleErased": [
+  "לפני "
+ ],
+ "split": [
+  "{HYPERLINK:ע}",
+  "נן"
+ ],
+ "computed": [
+  "לפני חול אחרי"
+ ],
+ "toc": [
+  "{HYPERLINK:חול {PAGEREF:7}}"
+ ],
+ "tocAll": [
+  "{HYPERLINK:חול}"
+ ],
+ "tracked": [
+  "לפני {HYPERLINK:גקשם} אחרי"
+ ],
+ "readdressed": [
+  "{+HYPERLINK:-HYPERLINK:עץ גקבוה} עלה"
+ ],
+ "besideReaddressed": [
+  "{+HYPERLINK:-HYPERLINK:עץ גבוה} חול"
+ ]
+}
