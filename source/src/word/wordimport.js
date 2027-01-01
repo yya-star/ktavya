@@ -360,5 +360,14 @@ export async function wordContext(read, styles, numbering) {
 const h = s => hashString(s) + ':' + s.length
 // grid ריק לא נכנס לחתימה, כדי שטיוטות שנשמרו לפני שהיה קיים יישארו זהות למקור
 export const nodeSig = n =>
-  h(JSON.stringify(slimJSON(n.toJSON()), (k, v) => (k === 'wl' || (k === 'grid' && v === null) ? undefined : v)))
-export const attrSig = n => h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, n.attrs), id: 0, wl: 0 }))
+  h(
+    JSON.stringify(slimJSON(n.toJSON()), (k, v) =>
+      k === 'wl' || k === 'tc' || (k === 'grid' && v === null) ? undefined : v
+    )
+  )
+export const attrSig = n =>
+  h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, { ...n.attrs, tc: null }), id: 0, wl: 0 }))
+/** שינוי במעקב על סוף הפסקה או על הבלוק כולו. הוא אינו חלק מ־nodeSig */
+export const changeSig = n => (n.attrs.tc ? JSON.stringify(n.attrs.tc) : '')
+/** ציון הערה: שינוי במעקב על הציון עצמו אינו שינוי בהערה */
+export const noteSig = n => nodeSig(n.mark(n.marks.filter(m => m.type.name !== 'ins' && m.type.name !== 'del')))

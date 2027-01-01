@@ -14,9 +14,10 @@ const LIMIT = 3e6 // גודל הטבלה בהשוואה; מעבר לזה כל מ
 const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ובצירוף
 
 // ---------- התוכן כרצף: תו לכל אות, ופריט אחד לכל הערה, מעבר שורה או אובייקט ----------
-// סימון של הערת מגיה אינו עיצוב: ההערות של Word נשארות ב־XML המקורי
+// הערת מגיה ושינוי במעקב אינם עיצוב: הם עומדים ב־XML סביב הריצות (commentPatch.js, trackPatch.js)
+const BESIDE = ['comment', 'ins', 'del']
 const marksKey = all => {
-  const marks = all.filter(m => m.type.name !== 'comment')
+  const marks = all.filter(m => !BESIDE.includes(m.type.name))
   return marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : ''
 }
 const atomKey = node => node.type.name + ':' + nodeSig(node.mark([]))
@@ -42,7 +43,7 @@ function oldItems(records) {
   return { items, marks }
 }
 
-function newItems(nodes) {
+export function newItems(nodes) {
   const items = [],
     marks = [],
     where = [],
@@ -145,22 +146,24 @@ function hunks(map, size) {
 
 // ---------- ה־XML המקורי ----------
 const isWord = node => !!node.namespaceURI && /wordprocessingml/.test(node.namespaceURI)
-const is = (node, ...names) => !!node && isWord(node) && names.includes(node.localName)
+export const is = (node, ...names) => !!node && isWord(node) && names.includes(node.localName)
 const attr = (node, name) => node.getAttributeNS(node.namespaceURI, name)
 const up = (node, test) => {
   let at = node
   while (at && !test(at)) at = at.parentElement
   return at
 }
-const inside = (node, name) => up(node, n => is(n, name))
-const HIDDEN = ['pPr', 'rPr', 'sdtPr', 'instrText', 'del', 'moveFrom', 'delText']
+export const inside = (node, name) => up(node, n => is(n, name))
+const HIDDEN = ['pPr', 'rPr', 'sdtPr', 'instrText', 'delInstrText'],
+  ERASED = ['del', 'moveFrom', 'delText']
 const DRAWN = ['AlternateContent', 'drawing', 'pict', 'object']
 
 /**
  * החלקים שמציגים תוכן, לפי הסדר, כמו שהקריאה מפרקת אותם (inline ב־io/docx/read.js).
+ * tracked – גם טקסט שנמחק במעקב הוא חלק מהתוכן; בטיוטה מגרסה קודמת הוא לא נקרא.
  * whole – אלמנט שעריכה בתוכו מחליפה אותו כולו: נוסחה, שדה פשוט, פקד שקשור לנתונים.
  */
-function readUnits(paragraph, items) {
+export function readUnits(paragraph, items, tracked = false) {
   const units = []
   let at = 0
   const add = (el, size, whole) => {
@@ -175,7 +178,9 @@ function readUnits(paragraph, items) {
   }
   const walk = (parent, whole) => {
     for (const el of parent.children) {
-      if (is(el, ...HIDDEN)) continue
+      if (is(el, ...HIDDEN) || (!tracked && is(el, ...ERASED))) continue
+      // מעבר עמוד שנמחק אינו נקרא
+      if (is(el, 'br') && attr(el, 'type') === 'page' && (inside(el, 'del') || inside(el, 'moveFrom'))) continue
       const name = el.localName
       if (DRAWN.includes(name)) {
         if (/^(word_object|inline_image):/.test(items[at] || '')) add(el, 1, whole)
@@ -187,7 +192,7 @@ function readUnits(paragraph, items) {
         continue
       }
       let text = null
-      if (name === 't' && (isWord(el) || MATH.test(el.namespaceURI))) text = el.textContent
+      if ((name === 't' && (isWord(el) || MATH.test(el.namespaceURI))) || is(el, 'delText')) text = el.textContent
       else if (is(el, 'tab')) text = '\t'
       else if (is(el, 'noBreakHyphen')) text = '\u2011'
       // בטיוטה שנפתחה לפני שהמקף האופציונלי נקרא, הוא חסר בתוכן
@@ -228,7 +233,19 @@ const isClosing = node =>
     [...node.children].some(c => !is(c, 'rPr')))
 
 const isEmptyRun = run => is(run, 'r') && [...run.children].every(c => is(c, 'rPr'))
-const CONTAINERS = ['hyperlink', 'ins', 'moveTo', 'smartTag', 'customXml', 'fldSimple', 'sdt', 'dir', 'bdo']
+const CONTAINERS = [
+  'hyperlink',
+  'ins',
+  'moveTo',
+  'del',
+  'moveFrom',
+  'smartTag',
+  'customXml',
+  'fldSimple',
+  'sdt',
+  'dir',
+  'bdo'
+]
 
 const HEBREW = /[\u0590-\u05ff]/
 const isHollow = el => ![...el.getElementsByTagName('*')].some(c => is(c, 'r') || MATH.test(c.namespaceURI))
@@ -255,7 +272,7 @@ function unseenProps(old, made, seenShade, hidden) {
   return [...old.children].filter(kept)
 }
 
-class ParagraphPatch {
+export class ParagraphPatch {
   constructor(paragraph, units, parse, seenShade, hidden) {
     this.seenShade = seenShade
     this.hidden = hidden
@@ -275,7 +292,7 @@ class ParagraphPatch {
   readFields() {
     const open = [],
       fields = []
-    const parts = [...this.p.getElementsByTagName('*')].filter(el => is(el, 'fldChar', 'instrText'))
+    const parts = [...this.p.getElementsByTagName('*')].filter(el => is(el, 'fldChar', 'instrText', 'delInstrText'))
     for (const el of parts) {
       for (const f of open) f.parts.push(el)
       const type = is(el, 'fldChar') ? attr(el, 'fldCharType') : ''
@@ -484,9 +501,10 @@ class ParagraphPatch {
  * @param {(node: any) => string} render כתיבת תוכן חדש
  * @param {boolean} [seenShade] המסמך נפתח בגרסה שמציגה הצללת תווים (w:shd) כצבע רקע
  * @param {string[]} [hidden] מאפייני ריצה נוספים שהעורך לא מציג כאן, ולכן נשארים גם כשהעיצוב מוחלף
+ * @param {boolean} [tracked] כמו ב־readUnits
  * @returns {string[] | null} התוכן של כל פסקה, בלי מאפייני הפסקה; null כשהמבנה לא מוכר
  */
-export function patchContent(records, nodes, root, render, seenShade = false, hidden = []) {
+export function patchContent(records, nodes, root, render, seenShade = false, hidden = [], tracked = false) {
   if (!root || records.some(r => !r?.[4])) return null
   const xml = new DOMParser().parseFromString(
     root + records.map(r => r[1]).join('') + '</w:document>',
@@ -497,7 +515,7 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
   for (const other of joined) p.append(...[...other.childNodes].filter(n => !is(/** @type {Element} */ (n), 'pPr')))
   const before = oldItems(records.map(r => r[4])),
     after = newItems(nodes)
-  const units = readUnits(p, before.items)
+  const units = readUnits(p, before.items, tracked)
   if (!units) return null
   const map = match(before.items, after.items)
   // קישור שנוסף ברושם נכתב כתוכן חדש
@@ -559,7 +577,7 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
 }
 
 /** בלי ההגדרות של הקידומות, שכבר כתובות בתג הפתיחה @param {Node} el @param {string} root */
-function serialize(el, root) {
+export function serialize(el, root) {
   let text = new XMLSerializer().serializeToString(el)
   for (const [ns] of root.matchAll(/\sxmlns(?::\w+)?="[^"]*"/g)) text = text.split(' ' + ns.trim()).join('')
   return text
@@ -569,14 +587,15 @@ function serialize(el, root) {
  * סימונים שאינם תוכן (טווח של הערת מגיה), במקום מסוים בטקסט של פסקה כתובה. שאר הפסקה לא משתנה.
  * @param {string} xml הפסקה כמו שהיא נכתבת @param {any} node אותה פסקה במסמך @param {string} root תג הפתיחה של document.xml
  * @param {{ at: number, xml: string, end: boolean }[]} marks at – המקום בתוכן של הפסקה; end – אחרי מה שלפניו, ולא לפני מה שאחריו
+ * @param {boolean} tracked כמו ב־readUnits
  * @returns {string | null} null כשהמבנה לא מוכר */
-export function insertInContent(xml, node, root, marks) {
+export function insertInContent(xml, node, root, marks, tracked) {
   const parse = text => new DOMParser().parseFromString(root + text + '</w:document>', 'application/xml')
   const doc = parse(xml),
     [p, ...more] = doc.documentElement.children
   if (!is(p, 'p') || more.length || doc.getElementsByTagName('parsererror').length) return null
   const { items, where } = newItems([node]),
-    units = readUnits(p, items)
+    units = readUnits(p, items, tracked)
   if (!units?.length) return null
   const patch = new ParagraphPatch(p, units, null, false, [])
   for (const mark of marks) {
