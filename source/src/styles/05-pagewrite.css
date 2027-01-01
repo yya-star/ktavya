@@ -259,6 +259,9 @@ span.pw-w.pw-inline {
   position: absolute;
   top: 0;
   left: 0;
+  width: 0;
+  height: 0;
+  contain: strict;
   visibility: hidden;
   pointer-events: none;
   direction: rtl;

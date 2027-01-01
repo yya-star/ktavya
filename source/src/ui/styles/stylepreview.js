@@ -2,6 +2,7 @@
 import { el, headingNumber } from '../../util.js'
 import { cssFont, schema } from '../../doc/schema.js'
 import { leadRange } from '../../editor/plugins.js'
+import { hangStart } from '../../doc/hangindent.js'
 import { frameCss } from '../../doc/paraframe.js'
 import { spacingCss } from '../../doc/spacing.js'
 import { headInk, headLookCss } from '../../ornaments/looks.js'
@@ -28,13 +29,18 @@ function typography(sample, d) {
   })
   sample.style.cssText += ';' + spacingCss(d).join(';')
 }
-function indent(p, first, second, text, sample) {
+// hang – איפה מתחילות שאר השורות בהזחה תלויה לפי הטקסט
+function indent(p, first, second, text, sample, hang = 0) {
   let n = first || 0
   if (second) {
     const ctx = document.createElement('canvas').getContext('2d')
     if (ctx) {
       ctx.font = (sample.style.fontWeight || '400') + ' ' + sample.style.fontSize + ' ' + sample.style.fontFamily
-      n = -Math.min(8, ctx.measureText(text.split(' ')[0] + ' ').width / ((parseFloat(sample.style.fontSize) * 4) / 3))
+      n = -Math.min(
+        hang ? 12 : 8,
+        ctx.measureText(hang ? text.slice(0, hang) : text.split(' ')[0] + ' ').width /
+          ((parseFloat(sample.style.fontSize) * 4) / 3)
+      )
     } else n = -3
   }
   p.style.textIndent = n + 'em'
@@ -54,8 +60,8 @@ export function renderParagraphPreview(sample, d, extra = {}) {
   } else {
     const text = extra.text || TEXT
     const previewNode = schema.nodes.paragraph.create(null, schema.text(text))
-    indent(p, d.firstIndent, d.indent2, text, sample)
     const range = leadRange(previewNode, +d.lead || 0, d.lead === 'until' ? d.leadEnd || '.' : '')
+    indent(p, d.firstIndent, d.indent2, text, sample, Math.max(0, hangStart(text, d.indent2, range?.to || 0)))
     if (range) {
       const own = d.leadFmt || {},
         base = extra.leadBase || {}

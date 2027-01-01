@@ -136,8 +136,11 @@ const changeGallery = (id, off) => {
 const paraToggles = (id, st) => [
   {
     label: 'הזחת שורה שנייה',
-    checked: !!st?.indent2,
-    run: () => changeStyle(id, s => Object.assign(s, { indent2: !s.indent2 }, s.indent2 ? {} : { firstIndent: 0 }))
+    checked: st?.indent2 === true,
+    run: () =>
+      changeStyle(id, s =>
+        Object.assign(s, { indent2: s.indent2 !== true }, s.indent2 === true ? {} : { firstIndent: 0 })
+      )
   },
   {
     label: 'שורה אחרונה במרכז',

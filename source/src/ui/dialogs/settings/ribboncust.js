@@ -5,12 +5,12 @@ import { moveRibbonItem } from './ribbonMove.js'
 // (גרירה בין קבוצות ותפריטים, שם, סמל, גודל, פירוק תפריט), איפוס, ייצוא וייבוא, וערכות עיצוב שמורות.
 // המודל – ui/shell/ribbon/custom.js. ערכות העיצוב – ribbonsets.js.
 import { el } from '../../../util.js'
+import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { makeSortable, makeShared, moveItem } from '../../sortable.js'
 import { commands } from '../../../commands.js'
 import { cmdIcon } from '../../icons.js'
 import { scope } from '../controls.js'
-import { moduleOn } from '../../../app/modules.js'
 import { confirmDlg, promptDlg, toast } from '../../dom.js'
 import * as C from '../../shell/ribbon/custom.js'
 import { cmdName, editCommandDlg, editMenuDlg, moveDlg, pickCommand } from '../uicust.js'
@@ -75,7 +75,7 @@ export function ribbonCustomizer(c, redraw) {
     save()
   }
   const cu = C.custom()
-  const tabs = C.effectiveTabs().filter(t => t.id !== 'leaflet' || moduleOn('leaflet')) // לשונית העלון רק כשהמודול פעיל
+  const tabs = C.effectiveTabs().filter(t => t.id !== 'leaflet' || docState.meta?.leaflet) // לשונית העלון רק בעלון
   if (!tabs.some(t => t.id === curTab)) curTab = tabs[0]?.id
 
   c.append(el('h4', { style: { margin: '12px 0 6px' } }, 'התאמת הסרגל ', scope('me')))

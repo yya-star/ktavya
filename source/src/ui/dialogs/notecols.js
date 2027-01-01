@@ -40,13 +40,13 @@ export function noteColsPanel(meta) {
   const body = el('tbody')
   for (const r of rows) {
     const shared = r.sec && r.sec.systems.length > 1
-    const same = el('button', { type: 'button', class: 'btn sm', title: 'מספר הטורים בפריסת הדפסה כמו בעימוד הספר' })
+    const same = el('button', { type: 'button', class: 'btn sm', title: 'מספר הטורים בפריסת Word כמו בעימוד הספר' })
     same.textContent = 'השווה'
     const printSel = pick(r.print, PRINT_MAX, v => {
       r.print = v
       sync()
     })
-    printSel.setAttribute('aria-label', 'טורים בפריסת הדפסה – ' + r.sys.name)
+    printSel.setAttribute('aria-label', 'טורים בפריסת Word – ' + r.sys.name)
     const bookCell = r.sec
       ? pick(r.book, BOOK_MAX, v => {
           r.book = v
@@ -95,9 +95,9 @@ export function noteColsPanel(meta) {
         'p',
         { class: 'hint' },
         plBasic(meta)
-          ? 'בעימוד בסיסי ההדפסה משתמשת בטורים של פריסת ההדפסה.'
+          ? 'בעימוד בסיסי ההדפסה משתמשת בטורים של פריסת Word.'
           : usesWritingPages(meta)
-            ? 'דפי הכתיבה יודפסו לפי הטורים של פריסת ההדפסה.'
+            ? 'דפי הכתיבה יודפסו לפי הטורים של פריסת Word.'
             : 'ההדפסה תשתמש בטורים של עימוד הספר.'
       ),
     kinds.length
@@ -111,7 +111,7 @@ export function noteColsPanel(meta) {
               'tr',
               {},
               el('th', {}, 'סוג ההערה'),
-              el('th', {}, 'פריסת הדפסה'),
+              el('th', {}, 'פריסת Word'),
               el('th', {}, 'עימוד הספר'),
               el('th', {}, '')
             )
@@ -123,7 +123,7 @@ export function noteColsPanel(meta) {
     el(
       'div',
       { class: 'hint' },
-      'הערות של כל סוג בתחתית העמוד מתחלקות לטורים מאוזנים. בפריסת הדפסה עד 3 טורים, בעימוד הספר עד 4. ' +
+      'הערות של כל סוג בתחתית העמוד מתחלקות לטורים מאוזנים. בפריסת Word עד 3 טורים, בעימוד הספר עד 4. ' +
         'בקובץ Word נשמר מספר הטורים של הערות השוליים.'
     )
   )

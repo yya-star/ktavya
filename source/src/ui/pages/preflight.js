@@ -317,7 +317,7 @@ export async function collect({ book = false } = {}) {
     add(
       'info',
       'עימוד',
-      (plPrintPages(meta) ? 'בפריסת הדפסה' : 'בדפי הכתיבה') +
+      (plPrintPages(meta) ? 'בפריסת Word' : 'בדפי הכתיבה') +
         ' לא נבדקו כאן חיתוך בעמוד וטבלאות או תמונות רחבות משטח הכתיבה. כדאי לעבור על הדפים לפני ההדפסה.'
     )
   out.sort((a, b) => SEV[a.sev] - SEV[b.sev])

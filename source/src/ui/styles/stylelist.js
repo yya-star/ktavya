@@ -2,6 +2,7 @@
 // קודם הסגנונות שבשימוש במסמך, אחריהם השאר; שמות מוכרים של Word בעברית; תיאור קצר לכל סגנון (גופן, גודל, יישור, הזחה);
 // "סגנון חדש מהפסקה" – stylenew.js
 import { shownChars } from '../../doc/leadto.js'
+import { hangName } from './styleparts.js'
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { cssFont } from '../../doc/schema.js'
@@ -81,7 +82,7 @@ export function describe(st) {
   if (st.indent) a.push('הזחה ' + st.indent)
   if (st.firstIndent > 0) a.push('הזחת שורה ראשונה')
   if (st.firstIndent < 0) a.push('הזחה תלויה')
-  if (st.indent2) a.push('הזחת שורה שנייה')
+  if (st.indent2) a.push(hangName(st.indent2) || 'הזחת שורה שנייה')
   if (st.leadEnd) a.push('דיבור המתחיל עד ' + shownChars(st.leadEnd))
   else if (st.lead) a.push('מילה פותחת מודגשת')
   if (st.lineExact) a.push('שורה ' + st.lineExact + ' נק׳')

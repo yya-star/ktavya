@@ -2,6 +2,7 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { leadRange, leadOf, leadCss, styleOf } from '../../editor/plugins.js'
+import { hangOf } from '../../doc/hangindent.js'
 import { applyJoin } from '../../doc/borderjoin.js'
 import { wrapTabs } from '../../doc/paraframe.js'
 import { tabPlan } from '../../doc/tabplan.js'
@@ -32,7 +33,13 @@ export function makeSerializer(ctx) {
       const st = styleOf(ctx.meta, node) || {}
       const { n, until } = leadOf(ctx.meta, node)
       const r = leadRange(node, n, until)
-      if (node.attrs.indent2 != null ? node.attrs.indent2 : st.indent2) {
+      const indent2 = node.attrs.indent2 != null ? node.attrs.indent2 : st.indent2
+      if (hangOf(indent2)) {
+        if (!node.attrs.dropcap) {
+          dom.classList.add('hang-indent')
+          dom.dataset.hang = indent2
+        }
+      } else if (indent2) {
         dom.classList.add('i2')
         const f1 = document.createElement('span')
         f1.className = 'i2a'

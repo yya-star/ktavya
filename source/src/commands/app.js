@@ -352,7 +352,7 @@ def(
   () => services.ui.setView(userPrefs.prefs.view === 'notes' ? userPrefs.prefs.prevView || 'write' : 'notes'),
   { key: 'F8', icon: '❖' }
 )
-def('view_write', 'תצוגת כתיבה', 'תצוגה', () => services.ui.setView('write'), { key: 'F5', icon: '✎' })
+def('view_write', 'תצוגת Word (כתיבה)', 'תצוגה', () => services.ui.setView('write'), { key: 'F5', icon: '✎' })
 def('view_split', 'כתיבה לצד העימוד', 'תצוגה', () => services.ui.setView('split'), { key: 'F6', icon: '✎▯' })
 def(
   'view_pages',
@@ -366,7 +366,7 @@ def(
   },
   { key: 'F7', icon: '▯▯' }
 )
-def('view_onpage', 'כתיבה על הדף (עריכה בעימוד)', 'תצוגה', () => services.ui.setView('onpage'), {
+def('view_onpage', 'תצוגת רושם (כתיבה על הדף)', 'תצוגה', () => services.ui.setView('onpage'), {
   key: 'Shift-F7',
   icon: '✍',
   desc: 'כותבים ומתקנים ישירות בעמודי הספר המעומדים'

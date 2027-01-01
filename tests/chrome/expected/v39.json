@@ -8,16 +8,18 @@
     "מודעה / הזמנה (ניסיוני)"
    ]
   },
-  "tabs": true,
-  "lyCmds": 40,
+  "tabs": false,
+  "lyCmds": 2,
   "lyKeys": 0
  },
  "off": {
   "palette": 0,
   "newdoc": {
-   "shown": false,
+   "shown": true,
    "cats": [
-    "ספר תורני"
+    "ספר תורני",
+    "עלון (ניסיוני)",
+    "מודעה / הזמנה (ניסיוני)"
    ]
   },
   "tabs": false,
@@ -36,7 +38,7 @@
    ]
   },
   "tabs": false,
-  "lyCmds": 40,
+  "lyCmds": 2,
   "lyKeys": 0,
   "saved": true
  },

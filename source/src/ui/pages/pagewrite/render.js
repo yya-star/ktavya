@@ -757,9 +757,10 @@ export class PWRender {
       const d = heights[k] - g.H
       if (Math.abs(d) > 0.5) {
         const fill = (pg.fill || 0) - d,
-          least = -(pg.slack || 0) - (pg.slack ? 0.5 : 0)
-        // over – גלישה ידועה (שורה אחת שההערות שלה ארוכות מעמוד): פחות מקום לא יעזור לה
-        if (fill < least - (pg.over || 0)) {
+          least = -(pg.slack || 0)
+        // over – גלישה ידועה (שורה אחת שההערות שלה ארוכות מעמוד): פחות מקום לא יעזור לה.
+        // גלישה של פחות מחצי פיקסל לא נראית, ועימוד חוזר בגללה לא משנה את העמוד
+        if (fill < least - (pg.over || 0) - 0.5) {
           const key = part ? startKey(pages[k - 1]) : k
           this.capCut.set(key, (this.capCut.get(key) || 0) - (fill - least) + 1)
           over = true

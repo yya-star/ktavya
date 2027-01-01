@@ -8,7 +8,7 @@ import { askChoice } from './choice.js'
 import { textStamp } from '../../util.js'
 import { toast } from '../../ui/dom.js'
 import { writeWordDocx } from '../../word/wordmode.js'
-import { FSA, safeName } from './picker.js'
+import { FSA, ownExt, safeName } from './picker.js'
 import { saveDraft } from './drafts.js'
 import { noteRecent } from './recent.js'
 
@@ -85,12 +85,13 @@ function conflict(tab, before, word) {
   return textStamp(before.text) === tab.textSig ? null : changedMessage
 }
 
-async function chooseTarget(name, word, copy) {
+async function chooseTarget(name, ext, copy) {
   return FSA.showSaveFilePicker({
-    suggestedName: copy ? name.replace(/\.(docx|ktav)$/i, ' - עותק.$1') : name,
-    types: word
-      ? [{ description: 'מסמך Word', accept: { [DOCX_TYPE]: ['.docx'] } }]
-      : [{ description: 'חיבור רושם', accept: { 'application/json': ['.ktav'] } }]
+    suggestedName: copy ? name.replace(/\.(docx|ktav|alon)$/i, ' - עותק.$1') : name,
+    types:
+      ext === '.docx'
+        ? [{ description: 'מסמך Word', accept: { [DOCX_TYPE]: [ext] } }]
+        : [{ description: ext === '.alon' ? 'עלון רושם' : 'חיבור רושם', accept: { 'application/json': [ext] } }]
   })
 }
 
@@ -139,9 +140,11 @@ async function saveDocument(tab, opts) {
   const tracked = docState.tabs.includes(tab)
   const current = () =>
     tab.docId === id && tab.handle === source && (!tracked || docState.tabs.includes(tab)) && !!tab.meta.word === word
+  // עלון ישן שנפתח מקובץ ‎.ktav נשאר בו בשמירה רגילה; רק "שמירה בשם" מציעה לו ‎.alon
+  const ext = word ? '.docx' : !opts.as && /\.ktav$/i.test(tab.fileName || '') ? '.ktav' : ownExt(tab.meta)
   const name = word
-    ? tab.wordFile || safeName(tab.meta.title) + '.docx'
-    : tab.fileName || safeName(tab.meta.title) + '.ktav'
+    ? tab.wordFile || safeName(tab.meta.title) + ext
+    : tab.fileName?.replace(/\.ktav$/i, ext) || safeName(tab.meta.title) + ext
   let target = !opts.as && (!word || /\.docx$/i.test(source?.name || '')) ? source : null
   if (!target && opts.quiet) return null
   // לשונית ששוחזרה: הסיסמה אינה בטיוטה, ובלעדיה הקובץ היה נשמר בלי ההצפנה שלו
@@ -188,7 +191,7 @@ async function saveDocument(tab, opts) {
       const picked = !target
       if (picked) {
         if (!canFS() || !FSA.showSaveFilePicker) return await downloadCopy(tab, name, payload)
-        target = await chooseTarget(name, word, copy)
+        target = await chooseTarget(name, ext, copy)
         if (!target || !current()) return null
       }
       const same = target === source ? true : await sameTarget(target, source)

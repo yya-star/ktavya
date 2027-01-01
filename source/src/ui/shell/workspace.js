@@ -319,7 +319,7 @@ export class Workspace {
 
   setView(v) {
     // בפריסת הדפסה דפי הכתיבה הם העימוד. חלונית העימוד נפתחת גם בפריסת הדפסה (ובה הבחירה בין פריסת ההדפסה לתבנית);
-    // "על הדף" – רק כשהעימוד לפי תבנית
+    // "רושם" – רק כשהעימוד לפי תבנית
     if (v === 'onpage' && plPrintPages()) return this.printLayoutView(v)
     if (v === 'onpage') return this.setOnPage(true)
     if (v !== 'pages' && userPrefs.prefs.onPage && v !== userPrefs.prefs.view) {
@@ -368,7 +368,7 @@ export class Workspace {
     if (userPrefs.prefs.writeLayout !== 'pages') return this.setWriteLayout('pages', { ask: true })
     this.applyLayout()
     services.toast(
-      'העימוד של החיבור הוא פריסת ההדפסה. לכתיבה על הדף בוחרים תבנית עימוד ברשימה של חלונית העימוד.',
+      'העימוד של החיבור הוא פריסת Word. לכתיבה בתצוגת "רושם" בוחרים תבנית עימוד ברשימה של חלונית העימוד.',
       [],
       6000
     )

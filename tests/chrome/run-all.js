@@ -116,6 +116,7 @@ const SUITE = [
   S('v214', 'v214.js', {}, { node: true }),
   S('v215', 'v215.js', {}, { node: true }),
   S('leaflet30', 'leaflet30.js', {}, { node: true }),
+  S('v414leafletfile', null, {}, { defaults: true }),
   S('libs30', 'libs30.js', {}, { node: true }),
   S('v31', 'v31.js', {}, { node: true, timeout: 600 }),
   S('v32', null, {}, { defaults: true, fixv32: true }),
@@ -284,6 +285,7 @@ const SUITE = [
   S('v379d'),
   S('v379e'),
   S('v412pagesketch'),
+  S('v413places'),
   S('v379f'),
   S('v379g'),
   S('v379h'),
@@ -474,6 +476,8 @@ const SUITE = [
   S('v409panespeed', null, {}, { defaults: true }),
   S('v410findscope', null, {}, { defaults: true }),
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
+  // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
+  S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
@@ -507,6 +511,7 @@ const SUITE = [
   S('v410pagegaps', null, {}, { defaults: true }),
   S('v410noteslines', null, {}, { defaults: true }),
   S('v410bodygap', null, {}, { defaults: true }),
+  S('v414firstopen'),
   S('v410aligntpl', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v409notegap', null, {}, { defaults: true }),
@@ -515,11 +520,10 @@ const SUITE = [
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
+  S('v413hangtext', null, {}, { defaults: true }),
   S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
-  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 }),
-  // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
-  S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true })
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])

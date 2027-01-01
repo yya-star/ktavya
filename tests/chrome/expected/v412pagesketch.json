@@ -247,6 +247,16 @@
    "apart": true
   }
  },
+ "single": {
+  "parts": [
+   "פירוש פנימי",
+   "הטקסט"
+  ],
+  "wide": true,
+  "middle": true,
+  "names": true,
+  "apart": true
+ },
  "mb": {
   "fresh": {
    "beside": true,
