@@ -7,6 +7,7 @@ import { fillArea } from './notes.js'
 import { fillPair, tilted } from './pair.js'
 import { stretchPage, stretchRoom } from './fill.js'
 import { makeSides, colsTo, endsOf, under } from './sidecols.js'
+import { hangOf } from '../../doc/hangindent.js'
 import { secondAt, secondIndent } from './shape.js'
 import { notSupported } from './support.js'
 
@@ -144,7 +145,13 @@ export class Around extends Flow {
       Object.assign(e, { glued: true, low: Math.max(e.low, y + line.h + under) }).next.near = near
     if (!e.closes && letter) e.next.held = near
     if (!st.l && it.shape?.second && !e.closes)
-      e.next.second = secondIndent(this.measure(it), it, line, this.C.around.cw - this.taken(near))
+      e.next.second = secondIndent(
+        this.measure(it),
+        it,
+        // הרוחב כבר בלי הפירושים, ולכן גם הכניסות של השורה נמדדות מהטור
+        hangOf(it.shape.second) ? { ...line, start, end } : line,
+        this.C.around.cw - this.taken(near)
+      )
     return e
   }
   measure(it) {

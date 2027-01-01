@@ -118,6 +118,27 @@ o.previous = await book('book', 1)
 const two = await book('lines', 2)
 o.columns = { colon: two.colon, long: two.long, split: two.split }
 
+// בדף גמרא, בין הפירושים: ההזחה נמדדת מהטור של הגוף ולא מקצה הדף
+{
+  const { example } = await import('ky/src/doc/examples.js')
+  const e = example('gemara'),
+    m = document.createElement('div'),
+    out = document.createElement('div'),
+    kids = []
+  e.doc.forEach(n =>
+    kids.push(n.type.name === 'paragraph' ? n.type.create({ ...n.attrs, indent2: 'lead', lead: 2 }, n.content) : n)
+  )
+  m.style.cssText = 'position:absolute;left:-30000px;top:0'
+  document.body.append(m, out)
+  await layoutDocument(S.nodes.doc.create(null, kids), e.meta, m, out)
+  const starts = [...out.querySelector('p.hang-indent').querySelectorAll('.ln')].map(l =>
+    parseFloat(l.style.paddingInlineStart)
+  )
+  o.gemara = starts[1] - starts[0] > 20 && starts.slice(1, 8).every(x => x === starts[1])
+  m.remove()
+  out.remove()
+}
+
 // חלון הפסקה: הבחירה, התו והחזרה ל"ללא"
 const indentOf = id => v.state.doc.nodeAt(at(id, 0)).attrs.indent2
 const openDialog = async id => {
