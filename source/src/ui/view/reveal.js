@@ -19,6 +19,7 @@ export function revealPos(pos, { focus = true, block = 'center' } = {}) {
   view.dispatch(view.state.tr.setSelection(TextSelection.near(doc.resolve(at))))
   if (page >= 0) return services.pv.gotoPage(page)
   if (focus) view.focus()
+  services.pageWrite?.near.reveal(view.state.selection.from)
   const { node, offset } = view.domAtPos(view.state.selection.from),
     dom = node.nodeType === 1 ? node.childNodes[offset] || node : node.parentElement
   ;(dom instanceof Element ? dom : dom?.parentElement)?.scrollIntoView({ block })

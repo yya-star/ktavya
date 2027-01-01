@@ -34,6 +34,11 @@ export const pageWritePlugin = new Plugin({
   },
   props: {
     decorations: state => pwKey.getState(state).set,
+    // בחיבור גדול המקום יכול להיות מחוץ לסידור (near.js)
+    handleScrollToSelection: view => {
+      if (view === docState.view) services.pageWrite?.near.reveal(view.state.selection.head)
+      return false
+    },
     handleKeyDown: (view, e) => {
       try {
         return !!services.pageWrite?.vertical(view, e)

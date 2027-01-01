@@ -90,6 +90,8 @@ const puppeteer = require('puppeteer-core')
       )
     )
   const press = async sel => {
+    // במחשב עמוס הסרגל מופיע אחרי ההמתנה הקבועה שלפני הלחיצה
+    await p.waitForSelector('.minibar ' + sel, { timeout: 5000 })
     await p.click('.minibar ' + sel)
     await w(250)
   }

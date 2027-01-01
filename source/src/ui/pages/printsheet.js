@@ -133,6 +133,7 @@ function keepLines(source, copy, ratio) {
 
 /** מה שמשותף לכל הגיליונות של עימוד אחד (נקרא אחרי שהעימוד של דפי הכתיבה הסתיים) */
 export function sheetContext(pw) {
+  pw.near.release()
   const paper = pw.paper,
     editor = docState.view.dom
   return {
