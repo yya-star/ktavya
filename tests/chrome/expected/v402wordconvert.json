@@ -12,7 +12,7 @@
    "table_cell": 2
   },
   "doc": "64-55-da-46-a5-b7-23-4b",
-  "meta": "62-5e-30-bd-f6-2c-83-53"
+  "meta": "6e-2d-9c-13-b1-85-b0-bd"
  },
  "notes4.docx": {
   "word": false,
@@ -34,6 +34,7 @@
   "word": false,
   "dirty": true,
   "types": {
+   "section_break": 2,
    "heading": 3,
    "text": 19,
    "paragraph": 11,
@@ -42,8 +43,8 @@
    "table_row": 1,
    "table_cell": 2
   },
-  "doc": "a9-59-de-af-fd-eb-70-2c",
-  "meta": "8f-37-8d-79-82-68-ae-0a"
+  "doc": "da-4a-84-b5-a0-4d-87-25",
+  "meta": "e7-5e-69-e7-b5-8c-c4-7e"
  },
  "cols2.docx": {
   "word": false,
@@ -53,6 +54,6 @@
    "text": 14
   },
   "doc": "0a-d2-4a-25-25-2c-45-62",
-  "meta": "77-98-1a-c1-05-8d-57-71"
+  "meta": "02-11-8e-05-b0-e8-de-7a"
  }
 }

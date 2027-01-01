@@ -5,14 +5,14 @@ import { Fragment } from 'prosemirror-model'
 import { services } from '../../ctx/services.js'
 import { schema } from '../../doc/schema.js'
 import { ownPage } from '../../doc/sections.js'
-import { HEAD_CUT, readHeads } from '../../io/docx/headers.js'
-import { PICTURE_LOST, attr, child, isOn, zipParts } from '../../io/docx/parts.js'
+import { readHeads } from '../../io/docx/headers.js'
+import { attr, child, isOn, zipParts } from '../../io/docx/parts.js'
 import { sectionReader } from '../../io/docx/sections.js'
 import { loadLast, sectionsOf } from '../wordmode/sectionList.js'
 import { writeWordDocx } from '../wordmode/write.js'
 
-/** breaks – מעבר מקטע, והמקום שלו במסמך; heads – הגדרות העמוד; lost – מה שלא יעבור, במילים
- * @typedef {{ doc: import('prosemirror-model').Node, breaks: [number, import('prosemirror-model').Node][], heads: any,
+/** breaks – מעבר מקטע, והמקום שלו במסמך; columns – טורי המקטע הראשון; heads – הגדרות העמוד; lost – מה שלא יעבור, במילים
+ * @typedef {{ doc: import('prosemirror-model').Node, breaks: [number, import('prosemirror-model').Node][], columns: any, heads: any,
  *   vAlign: string, lost: string[] }} Converted */
 
 /** @param {import('prosemirror-model').Node} doc @param {any} meta @param {any} pkg @returns {Promise<Converted>} */
@@ -22,7 +22,7 @@ export async function readSections(doc, meta, pkg) {
   } catch (e) {
     // הטקסט עובר גם כשהמקטעים לא נקראו
     services.logError?.(e, 'convert sections')
-    return { doc, breaks: [], heads: null, vAlign: '', lost: [UNREAD] }
+    return { doc, breaks: [], columns: null, heads: null, vAlign: '', lost: [UNREAD] }
   }
 }
 const UNREAD = 'מעברי המקטע, הכותרות ומספרי העמודים.'
@@ -39,7 +39,14 @@ async function sectionsNow(doc, meta, pkg) {
     sects = reader.allSects,
     lost = new Set(missing(sects))
   /** @type {Converted} */
-  const out = { doc, breaks: [], heads: null, vAlign: attr(child(sects.at(-1), 'vAlign'), 'val') || '', lost: [] }
+  const out = {
+    doc,
+    breaks: [],
+    columns: null,
+    heads: null,
+    vAlign: attr(child(sects.at(-1), 'vAlign'), 'val') || '',
+    lost: []
+  }
   const heads = await readHeads(
     read,
     main,
@@ -47,18 +54,23 @@ async function sectionsNow(doc, meta, pkg) {
     settings,
     null,
     undefined,
-    () => lost.add(PICTURE_LOST),
-    () => lost.add(HEAD_CUT)
+    () => lost.add('תמונה בכותרת העמוד, מסוג שרושם לא מציג.'),
+    () => lost.add('בכותרת העמוד יותר משלוש שורות, או כמה תמונות באותו מקום. הנוספות לא יעברו.')
   )
   out.heads = heads.page
   reader.setMore(heads.sections)
   if (sects.length === list.length) {
     // הטורים של המקטע הראשון הם של החיבור. מעבר בתחילתו צריך רק כשהדף שלו שונה
-    const first = sects.length > 1 && ownPage({ ...reader.sectAttrs(sects[0]), start: 'page' }) && reader.firstBreak()
+    const { cols, colGap, colRule = false, ...look } = reader.sectAttrs(sects[0]),
+      first = sects.length > 1 && ownPage({ ...look, start: 'page' }) && reader.firstBreak()
+    if (cols > 1) out.columns = { columns: cols, ...(colGap != null && { colGap }), colRule }
     if (first) out.breaks.push([0, first])
     for (const [i, sect] of sects.entries()) {
-      const node = reader.sectionAfter(sect)
+      let node = reader.sectionAfter(sect)
       if (!node) continue
+      // בלי קו בין הטורים נכתב במפורש כשיש קו בחיבור
+      if (out.columns?.colRule && node.attrs.cols > 1 && !node.attrs.colRule)
+        node = node.type.create({ ...node.attrs, colRule: false })
       out.breaks.push([list[i].to, node])
       if (node.attrs.start === 'continuous' && changesPage(sects, i + 1, heads.sections[i + 1]))
         lost.add('כותרות, שוליים או מספור עמודים שמשתנים במקטע רציף. בחיבור הם משתנים רק במקטע שמתחיל בעמוד חדש.')

@@ -129,6 +129,7 @@ export async function convertWord(tab = docState.tab, choice = null, read = null
   delete meta.word
   for (const st of Object.values(meta.styles.para)) delete st.open
   meta.settings.pwTitles = true
+  if (sections.columns) Object.assign(meta.layout.body, sections.columns)
   if (sections.heads) keepHeads(meta, sections.heads)
   if (VALIGN[sections.vAlign]) meta.layout.body.vAlign = VALIGN[sections.vAlign]
   await loadPictures(tab.state.doc)
