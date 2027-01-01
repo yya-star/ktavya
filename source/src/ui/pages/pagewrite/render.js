@@ -425,10 +425,7 @@ export class PWRender {
       )
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
     alignHeights(this, pages, g, true)
-    if (colInfo || this.noteColsOn) {
-      if (!near) this.measureEnds(pages, 0, pages.length - 1, ratio, ends)
-      this.colFix(pages, g, ends)
-    }
+    if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio, near ? ends : undefined)
     alignHeights(this, pages, g) // הטקסט באמצע העמוד או בתחתיתו
     mirrorIndents(this) // הזחות מראה לפסקה
     drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
@@ -770,7 +767,8 @@ export class PWRender {
   }
 
   // גובה העמודים from עד to, ו־spans: מראש כל אחד מהם עד ראש העמוד הבא
-  measureEnds(pages, from, to, ratio, { heights, spans }) {
+  measureEnds(pages, from, to, ratio, ends = { heights: [], spans: new Map() }) {
+    const { heights, spans } = ends
     let top = from
       ? this.pageEls.get(pages[from - 1].uid).gap.getBoundingClientRect().bottom
       : this.paper.getBoundingClientRect().top
@@ -782,13 +780,15 @@ export class PWRender {
       spans.set(pages[k].uid, (next - top) / ratio)
       top = next
     }
+    return ends
   }
 
   // בטורים הגובה האמיתי של עמוד ידוע רק אחרי האיזון: מתקנים את המילוי, ועמוד שחרג מקבל capCut ועימוד חוזר אחד
   // קודם מודדים את כל העמודים ורק אחר כך כותבים: מדידה אחרי כל כתיבה מחשבת מחדש את פריסת החיבור כולו
   // בכל עמוד, ובחיבור של מאות עמודים זה נמשך דקות. גובה העמוד תלוי רק במילוי שלו, לא בעמודים שלפניו.
-  colFix(pages, g, { heights, spans }) {
-    const part = !!this.colInfo && (this.colInfo.fill || sideMeasure())
+  colFix(pages, g, ratio, ends = this.measureEnds(pages, 0, pages.length - 1, ratio)) {
+    const { heights, spans } = ends,
+      part = !!this.colInfo && (this.colInfo.fill || sideMeasure())
     let over = false,
       first = -1,
       last = -1

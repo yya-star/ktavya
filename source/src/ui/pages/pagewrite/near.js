@@ -225,8 +225,9 @@ export class NearPages {
   each(pages, changed, read) {
     if (!this.on) return read(0, pages.length - 1)
     this.place(pages)
-    const first = pages.findIndex(changed),
-      last = pages.findLastIndex(changed)
+    const first = pages.findIndex(changed)
+    let last = pages.length - 1
+    while (last > first && !changed(pages[last])) last--
     if (first < 0) return
     if (first >= this.from && last <= this.to) {
       this.show(this.from, this.to, true)
