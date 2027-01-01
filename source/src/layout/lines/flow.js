@@ -386,7 +386,7 @@ export class Flow {
       it = this.items[b],
       measure = it && !it.brk && !it.float && this.C.measureOf(it.band)
     let got = null
-    for (const part of measure ? partLines(it, l, measure) : []) {
+    for (const part of measure ? partLines(it, l, measure, b === this.at.b ? this.at.l : 0) : []) {
       this.items[b] = part
       got = this.cuts().find(c => c.b === b && c.l === l + 1 && c.free < free - this.lineHeight())
       if (got) break

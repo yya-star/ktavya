@@ -41,7 +41,8 @@ const bottom = (root, side) => {
   return side === 'top' ? Math.min(...edges.map(r => r.top)) : Math.max(...edges.map(r => r.bottom))
 }
 let pages = 0
-const gaps = []
+const gaps = [],
+  ends = []
 for (let k = 0; k < 8; k++) {
   seed = 7919 * (k + 1)
   const r = await layoutDocument(make(), meta, measure, out, { reuse: {} })
@@ -54,9 +55,19 @@ for (let k = 0; k < 8; k++) {
       gap = (notes.getBoundingClientRect().top - bottom(body)) / line
     // המרווח הקבוע שמעל הביאורים הוא פחות משורה
     if (gap > 2) gaps.push(+gap.toFixed(1))
+    // פסקה שממשיכה בעמוד הבא: השורה האחרונה שלה בעמוד מלאה
+    const last = [...body.querySelectorAll('.ln')].at(-1)
+    const own = e => e?.closest('[data-flow-id]')?.dataset.flowId,
+      next = r.pages[r.pages.indexOf(page) + 1].querySelector('.flow-bodybox .ln')
+    if (!own(last)) throw Error('אין מזהה פסקה')
+    if (own(next) !== own(last) || getComputedStyle(last).textAlignLast === 'justify') continue
+    const range = document.createRange()
+    range.selectNodeContents(last)
+    ends.push(+(range.getBoundingClientRect().width / last.getBoundingClientRect().width).toFixed(2))
   }
 }
 Object.assign(app.prefs, was)
 measure.remove()
 out.remove()
-return { pages: pages > 20, gaps }
+// פסקה שרק מתחילה בסוף העמוד: אין לפני השורה שנחתכה שורות שיכולות למלא אותה
+return { pages: pages > 20, gaps, short: ends.filter(x => x < 0.7).length <= 1 }
