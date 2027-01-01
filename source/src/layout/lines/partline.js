@@ -3,7 +3,7 @@
 const LEAST = 1 / 4, // החלק הקטן ביותר של שורה שנחתכה
   SHORT = 0.75 // שורה קצרה מזה לא נמתחת לכל הרוחב
 
-/** הפסקה עם שורה l חתוכה, מהארוכה לקצרה @param {any} it @param {number} l @param {any} measure */
+/** הפסקה עם שורה l חתוכה, מהארוכה לקצרה. whole – הפסקה כמו שנמדדה, לפני החיתוך @param {any} it @param {number} l @param {any} measure */
 export function* partLines(it, l, measure) {
   const line = it.lines[l]
   if (!it.seg?.length || it.rows || it.solid || it.heading || it.float || it.band.cols > 1) return
@@ -21,6 +21,6 @@ export function* partLines(it, l, measure) {
     const lines = [...it.lines.slice(0, l), part]
     for (let i = k; i < it.seg.length; i = lines.at(-1).next)
       lines.push(measure.sized(it, measure.lineFrom(it, i, measure.width)))
-    yield { ...it, lines }
+    yield { ...it, lines, whole: it.whole || it }
   }
 }
