@@ -3,7 +3,7 @@
 // יושבים ב־XML השמור של הפסקה האחרונה בכל מקטע. הכול לתצוגה בלבד – הקובץ נשמר כמו שהיה.
 import { services } from '../../../ctx/services.js'
 import { zipParts } from '../../../io/docx/parts.js'
-import { eachSection } from '../../../word/wordmode/sections.js'
+import { eachSection, lastSection } from '../../../word/wordmode/sections.js'
 
 /** @typedef {{ n: number, gap: number, rule: boolean, type: string, notes: number }} Section */
 
@@ -65,7 +65,7 @@ async function readLast(pkg) {
   try {
     const bytes = Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)),
       xml = new TextDecoder().decode(await zipParts(bytes.buffer)('word/document.xml', true)),
-      at = xml.lastIndexOf('<w:sectPr')
+      at = lastSection(xml)
     if (at < 0) return
     pkg.sect = xml.slice(at, xml.indexOf('</w:body>', at))
     files.delete(pkg)
