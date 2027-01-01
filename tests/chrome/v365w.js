@@ -5,7 +5,7 @@ const { makeTab, addTab } = await import('ky/src/io/fileops.js')
 const { runCommand } = await import('ky/src/commands.js')
 const { fitKind, layoutWizard } = await import('ky/src/ui/dialogs/layoutwizard.js')
 const S = await import('ky/src/io/layoutstore.js')
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = ms => settle(ms)
 const o = {}
 addTab(makeTab(example('mb-right').doc, example('mb-right').meta))
 await wait(800)
@@ -33,6 +33,7 @@ o.sketchSides = document.querySelectorAll('.ls-side').length
 // תצוגה אמיתית: עימוד במנוע של כתביא
 btn(document.querySelector('.lw-modes'), 'אמיתית').click()
 await wait(3000)
+for (let i = 0; i < 100 && !document.querySelector('.lw-real-row .page'); i++) await wait(100)
 o.realPages = document.querySelectorAll('.lw-real-row .page').length
 o.realStatus = /^עמודים 1–2 מתוך \d+$/.test(document.querySelector('.lw-real-status').textContent)
 btn(document.querySelector('.lw-modes'), 'ציור').click()

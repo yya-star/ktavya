@@ -18,7 +18,7 @@ const { DOMSerializer, DOMParser: PMParser } = await import('prosemirror-model')
 const { NodeSelection, TextSelection } = await import('prosemirror-state')
 const { undo } = await import('prosemirror-history')
 const { zipSync } = await import('fflate')
-const w = ms => new Promise(r => setTimeout(r, ms))
+const w = ms => settle(ms)
 const o = {}
 const r1 = n => Math.round(n * 10) / 10
 const c = document.createElement('canvas')

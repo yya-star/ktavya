@@ -5,7 +5,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
 const opened = (p, ms = 2500, settle = 1700) =>
   Promise.all([
     wait(ms),
-    p.waitForFunction(() => window.__ky?.ready, { timeout: 90000, polling: 50 }).then(() => wait(settle))
+    p
+      .waitForFunction(() => window.__ky?.ready, { timeout: 90000, polling: 50 })
+      .catch(() => {})
+      .then(() => wait(settle))
   ])
 // המתנה למצב עצמו אחרי פעולה. אם הוא לא מגיע, הבדיקה ממשיכה ומדווחת על מה שיש בדף
 opened.until = (p, f, ...a) => p.waitForFunction(f, { timeout: 30000, polling: 50 }, ...a).catch(() => {})

@@ -6,7 +6,7 @@ const F = await import('ky/src/io/fileops.js')
 const { runCommand } = await import('ky/src/commands.js')
 const { newDocMeta } = await import('ky/src/doc/model.js')
 const { serializeTab, parseFile } = await import('ky/src/io/storage.js')
-const w = ms => new Promise(r => setTimeout(r, ms)),
+const w = ms => settle(ms),
   dlg = () => [...document.querySelectorAll('.dlg')].at(-1),
   closeDlg = () => {
     dlg()?.querySelector('.dlg-x')?.click()
