@@ -1,0 +1,67 @@
+{
+ "notes-foreign.docx": {
+  "file": true,
+  "word": true,
+  "body": true,
+  "notes": true,
+  "systems": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "changedParts": [],
+  "edited": true,
+  "stylesKept": true
+ },
+ "notes-own.docx": {
+  "file": true,
+  "word": true,
+  "body": true,
+  "notes": true,
+  "systems": [
+   true,
+   true,
+   true,
+   "הערת סיום",
+   true,
+   true
+  ],
+  "changedParts": [],
+  "edited": true,
+  "stylesKept": true
+ },
+ "notes-inner.docx": {
+  "file": true,
+  "word": true,
+  "body": true,
+  "notes": true,
+  "systems": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "changedParts": [],
+  "edited": true,
+  "stylesKept": true
+ },
+ "notes-layout.docx": {
+  "file": true,
+  "word": true,
+  "body": true,
+  "notes": true,
+  "systems": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "changedParts": [],
+  "edited": true,
+  "stylesKept": true
+ }
+}
