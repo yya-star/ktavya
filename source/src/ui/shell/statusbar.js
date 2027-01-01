@@ -7,7 +7,7 @@ import { el, debounce } from '../../util.js'
 import { menu } from '../dom.js'
 import { svg } from '../icons.js'
 import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
-import { usesWritingPages } from '../pages/printmode.js'
+import { printsWord, usesWritingPages } from '../pages/printmode.js'
 import { services } from '../../ctx/services.js'
 import { chooseWordPages, wordPagesOffered } from '../wordpages/index.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
@@ -243,6 +243,7 @@ export class StatusBar {
       }
     })
     events.on('meta', () => this.syncPrintSource())
+    events.on('word-pane', () => this.syncPrintSource())
     events.on('view-changed', () => this.syncPrintSource())
     events.on('ribbon', () => {
       this.arrange()
@@ -343,11 +344,13 @@ export class StatusBar {
         parallel: 'טקסט מקביל'
       }[meta.layout?.template] ||
       'עימוד הספר'
-    const source = writing
-      ? 'דפי הכתיבה'
-      : printLayoutOn() && meta.settings.plPaginate === 'basic'
-        ? 'עימוד בסיסי'
-        : bookName
+    const source = printsWord()
+      ? 'Word'
+      : writing
+        ? 'דפי הכתיבה'
+        : printLayoutOn() && meta.settings.plPaginate === 'basic'
+          ? 'עימוד בסיסי'
+          : bookName
     const label = 'להדפסה: ' + source
     if (this.printSource.textContent !== label) this.printSource.textContent = label
     const oldPreview = userPrefs.prefs?.uxPrint === false && writing && !plPrintPages()

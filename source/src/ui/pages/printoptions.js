@@ -12,7 +12,7 @@ import { PER_SHEET, pickPages, sheetGrid, sheetsOf } from './pagepick.js'
 import { beforeNextPrint } from './pdfprint.js'
 import { printCurrent, printWriting, usesWritingPages } from './printmode.js'
 import { PRINT_TPL } from './printlayout.js'
-import { TemplatePages, currentPrintKey, templateSelect } from './templatepages.js'
+import { currentPrintKey, needsPages, pagesBy, templateSelect } from './templatepages.js'
 
 const PAPER_NAMES = [
   ['', 'כגודל העמוד'],
@@ -69,7 +69,7 @@ export function printOptions() {
   const plan = fresh(),
     { tab } = docState,
     usual = currentPrintKey()
-  /** העמודים לפי תבנית שנבחרה כאן; null – מה שמודפס בחיבור הזה תמיד @type {TemplatePages | null} */
+  /** העמודים לפי תבנית שנבחרה כאן; null – מה שמודפס בחיבור הזה תמיד @type {ReturnType<typeof pagesBy> | null} */
   let chosen = null
   // דפי הכתיבה נבחרו כאן, בחיבור שמודפס לפי תבנית
   let writing = false
@@ -108,8 +108,10 @@ export function printOptions() {
     draw()
   }
   const copies = num(1, v => set('copies')(Math.max(1, Math.min(99, Math.round(v || 1)))), 1, 1, 99)
-  const template = templateSelect(usual, async key => {
-    const pages = key === usual || key === PRINT_TPL ? null : new TemplatePages(key)
+  const template = templateSelect(usual, take)
+  /** @param {string} key */
+  async function take(key) {
+    const pages = !needsPages(key) && (key === usual || key === PRINT_TPL) ? null : pagesBy(key)
     chosen = pages
     writing = key !== usual && key === PRINT_TPL
     failed = ''
@@ -127,7 +129,7 @@ export function printOptions() {
     total = pages.total
     plan.current = pages.currentPage() + 1
     draw()
-  })
+  }
   const status = el('p', { class: 'po-status', role: 'status' }),
     drawing = el('div', { class: 'po-drawing', 'aria-hidden': 'true' })
   const paged = el(
@@ -247,6 +249,7 @@ export function printOptions() {
       draw()
     })
   }
-  if (!total) count()
+  if (needsPages(usual)) void take(usual)
+  else if (!total) count()
   return d
 }

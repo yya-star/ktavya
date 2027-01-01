@@ -1,5 +1,5 @@
 // הדפסה ו־PDF של תצוגת העימוד של מסמך Word: ה־PDF של הדפדפן נבנה מהעמודים שבתצוגה – אותו מספר עמודים, אותה מידה, וכל שורה
-// באותו מקום ובאותו טקסט; ההדפסה הרגילה של מסמך Word זהה עם התצוגה ובלעדיה
+// באותו מקום ובאותו טקסט; כשהתצוגה פתוחה גם ההדפסה הרגילה מדפיסה אותה, וכשנסגרה המסמך מודפס כמו קודם
 // usage: node v406wordprint.js <KtavYad.html>
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
@@ -116,8 +116,11 @@ const docx = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/notes4.d
     await p.evaluate(() => window.dispatchEvent(new Event('afterprint')))
     if (process.env.PDF_OUT) fs.writeFileSync(path.join(process.env.PDF_OUT, template + '.pdf'), pdf, 'latin1')
   }
-  out.usualSame = (await call(usual)) === plain
+  // כשהתצוגה פתוחה גם ההדפסה הרגילה מדפיסה אותה, ואחרי שנסגרה – את המסמך כמו קודם
+  out.usualFollowsView = (await call(usual)) !== plain
   out.viewStays = await p.evaluate(() => !!document.querySelector('.wl-pane .page'))
+  await p.evaluate(async () => (await import('ky/src/ui/pages/wordlayout.js')).close())
+  out.usualSame = (await call(usual)) === plain
   if (errs.length) out.errs = errs
   console.log(JSON.stringify(out))
   await b.close()

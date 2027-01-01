@@ -35,7 +35,8 @@ const does = {
     const out = { width: d.width, height: d.height, pixels: d.take() }
     d.free()
     return out
-  }
+  },
+  pdf: title => engine.pdf(title)
 }
 let turn = Promise.resolve()
 self.onmessage = e => {
