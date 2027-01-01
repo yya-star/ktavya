@@ -1,11 +1,21 @@
 {
  "head": "<w:tblPr><w:tblStyle w:val=\"RoshemTable_band-blue\"/><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblLayout w:type=\"fixed\"/><w:tblLook w:val=\"0420\" w:firstRow=\"1\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr>",
  "cell": "<w:tcPr><w:tcW w:w=\"1667\" w:type=\"pct\"/></w:tcPr>",
- "style": "<w:style w:type=\"table\" w:customStyle=\"1\" w:styleId=\"RoshemTable_band-blue\"><w:name w:val=\"רושם – כותרת כחולה\"/><w:uiPriority w:val=\"99\"/><w:tblPr><w:tblStyleRowBandSize w:val=\"1\"/><w:tblStyleColBandSize w:val=\"1\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:insideV w:val=\"nil\"/></w:tblBorders><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type=\"firstRow\"><w:rPr><w:b/><w:bCs/><w:color w:val=\"FFFFFF\"/></w:rPr><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"1F4E79\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"lastRow\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr><w:tcBorders><w:top w:val=\"double\" w:sz=\"4\" w:space=\"0\" w:color=\"1F4E79\"/></w:tcBorders><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"firstCol\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"lastCol\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"band1Vert\"><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DEEBF7\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"band1Horz\"><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DEEBF7\"/></w:tcPr></w:tblStylePr></w:style>",
+ "style": "<w:style w:type=\"table\" w:customStyle=\"1\" w:styleId=\"RoshemTable_band-blue\"><w:name w:val=\"רושם – כותרת כחולה\"/><w:uiPriority w:val=\"99\"/><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:tblPr><w:tblStyleRowBandSize w:val=\"1\"/><w:tblStyleColBandSize w:val=\"1\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9DC3E6\"/><w:insideV w:val=\"nil\"/></w:tblBorders><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type=\"firstRow\"><w:rPr><w:b/><w:bCs/><w:color w:val=\"FFFFFF\"/></w:rPr><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"1F4E79\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"lastRow\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr><w:tcBorders><w:top w:val=\"double\" w:sz=\"4\" w:space=\"0\" w:color=\"1F4E79\"/></w:tcBorders><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"auto\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"firstCol\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"lastCol\"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"band1Vert\"><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DEEBF7\"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type=\"band1Horz\"><w:tcPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DEEBF7\"/></w:tcPr></w:tblStylePr></w:style>",
  "valid": true,
  "first": [
   true,
   true
+ ],
+ "gaps": [
+  {
+   "after": 0,
+   "line": 1
+  },
+  {
+   "after": 0,
+   "line": 1
+  }
  ],
  "untouched": [
   true,
