@@ -2,7 +2,8 @@
 // מאפייני העיצוב של טבלה ושל תא, ואיך הם עוברים ב־DOM (העתקה והדבקה, ייצוא). איך הם נראים – doc/tableface.js
 //   בטבלה: borders – צורת הגבולות (all / outer / inner / horiz / none; null – כל הגבולות, או לפי הסגנון) ·
 //     align – המקום בעמוד: null לימין, center, end לשמאל · look – סגנון הטבלה (tablelooks.js) ·
-//     dir 'ltr' – העמודה הראשונה משמאל · indent – הזחה מימין במ״מ · pad – שוליים לכל התאים
+//     dir 'ltr' – העמודה הראשונה משמאל · indent – הזחה מימין במ״מ · pad – שוליים לכל התאים ·
+//     gaps – ריווח הפסקאות שקובע סגנון הטבלה של Word: לפני, אחרי (נקודות) ומכפיל שורה. רק במסמך Word
 //   בתא: background · valign · edges – קווים · pad – שוליים · turn – כיוון הטקסט
 import { hexColor } from './colors.js'
 import { late } from './lateattrs.js'
@@ -15,7 +16,8 @@ export const TABLE_ATTRS = {
     look: { default: null },
     dir: { default: null },
     indent: { default: null },
-    pad: { default: null }
+    pad: { default: null },
+    gaps: { default: null }
   })
 }
 
@@ -26,6 +28,22 @@ export const cleanIndent = value => {
   return mm > 0 && mm <= MOST_INDENT ? mm : null
 }
 
+const GAPS = ['before', 'after', 'line']
+/** @param {string | undefined} text @returns {Record<string, number> | null} */
+const parseGaps = text => {
+  const list = (text || '')
+    .split(' ')
+    .map((v, i) => ({ name: GAPS[i], v: parseFloat(v) }))
+    .filter(({ name, v }) => name && v >= 0)
+  return list.length ? Object.fromEntries(list.map(({ name, v }) => [name, v])) : null
+}
+const GAP_VARS = { before: ['--gap-before', 'pt'], after: ['--gap-after', 'pt'], line: ['--gap-line', ''] }
+/** @param {Record<string, number>} gaps */
+const gapStyle = gaps =>
+  GAPS.filter(name => gaps[name] != null)
+    .map(name => `${GAP_VARS[name][0]}:${gaps[name]}${GAP_VARS[name][1]}`)
+    .join(';')
+
 /** @param {HTMLElement} dom */
 export const parseTableLook = ({ dataset }) => ({
   borders: dataset.borders || null,
@@ -33,15 +51,17 @@ export const parseTableLook = ({ dataset }) => ({
   look: dataset.look || null,
   dir: dataset.dir === 'ltr' ? 'ltr' : null,
   indent: cleanIndent(dataset.indent),
-  pad: parsePad(dataset.pad)
+  pad: parsePad(dataset.pad),
+  gaps: parseGaps(dataset.gaps)
 })
-export const tableLookDOM = ({ borders, align, look, dir, indent, pad }) => ({
+export const tableLookDOM = ({ borders, align, look, dir, indent, pad, gaps }) => ({
   'data-borders': borders,
   'data-align': align,
   'data-look': look,
   'data-dir': dir,
   'data-indent': indent,
-  'data-pad': cleanPad(pad)?.join(' ')
+  'data-pad': cleanPad(pad)?.join(' '),
+  ...(gaps && { 'data-gaps': GAPS.map(name => gaps[name] ?? '-').join(' '), style: gapStyle(gaps) })
 })
 
 const style = name => (value, attrs) => {

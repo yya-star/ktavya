@@ -29,7 +29,7 @@ export function zipParts(buffer) {
   const data = new DataView(buffer)
   let end = buffer.byteLength - 22
   for (; end >= Math.max(0, buffer.byteLength - 65557); end--) {
-    if (data.getUint32(end, true) === 0x06054b50 && end + 22 + data.getUint16(end + 20, true) === buffer.byteLength)
+    if (data.getUint32(end, true) === 0x06054b50 && end + 22 + data.getUint16(end + 20, true) <= buffer.byteLength)
       break
   }
   if (end < 0 || end < buffer.byteLength - 65557 || data.getUint16(end + 4, true) || data.getUint16(end + 6, true)) {

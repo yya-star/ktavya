@@ -124,6 +124,8 @@ export class DocumentEditor {
     this.paper = paper
     this.styleEl = el('style', { id: 'doc-css' })
     document.head.append(this.styleEl)
+    // במסמך Word גובה השורה נמדד מהגופן (doc/fontline.js), ולכן נקבע שוב כשהוא נטען
+    document.fonts?.addEventListener?.('loadingdone', () => docState.tab && docState.meta?.word && this.applyDocCSS())
     this.view = new EditorView(paper, {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),

@@ -1,5 +1,6 @@
 // @ts-check
 import { hashString } from '../util.js'
+import { OPEN_GAPS } from '../doc/spacing.js'
 import { slimAttrs, slimJSON } from '../doc/lateattrs.js'
 import { bulletChar } from './bulletchars.js'
 export { bulletChar }
@@ -211,12 +212,16 @@ export async function wordContext(read, styles, numbering) {
   function resolve(id) {
     if (resolved.has(id)) return resolved.get(id)
     const c = chain(id)
-    const p = { ...dP },
-      r = { ...dR }
+    const p = /** @type {any} */ ({ ...dP }),
+      r = { ...dR },
+      set = {}
     for (const s of c) {
       pProps(kid(s, 'pPr'), p)
+      pProps(kid(s, 'pPr'), set)
       rProps(kid(s, 'rPr'), r)
     }
+    // ריווח שהסגנון לא קובע בעצמו: בתוך טבלה הוא לפי סגנון הטבלה
+    p.open = ['before', 'after', 'line'].filter(key => set[key] == null)
     const out = { p, r, style: styleMap.get(id) }
     resolved.set(id, out)
     return out
@@ -266,6 +271,8 @@ export async function wordContext(read, styles, numbering) {
     if (p.border && Object.keys(p.border).length) st.border = p.border
     if (p.bg) st.bg = p.bg
     if (r.box || r.bg) st.runBox = { box: !!r.box, bg: r.bg || null }
+    if (p.open?.length)
+      st.open = Object.fromEntries(p.open.map(name => [name, st[OPEN_GAPS[name]]]).filter(([, value]) => value != null))
     if (p.ctx) st.ctx = true
     if (p.outline != null && p.outline < 9) st.outline = p.outline
     return Object.assign(st, extra)

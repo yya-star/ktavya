@@ -149,6 +149,89 @@ const fixture = name => fs.readFileSync(path.join(__dirname, '../fixtures/wordmo
       again.parts['word/_rels/document.xml.rels'].split('<Relationship ').length - 1
   ]
 
+  // הדבקה: קישור ותמונה נכנסים עם הקשר והקובץ שלהם, וגם אחרי עריכה שנייה בלי שמירה; מה שאסור בכותרת נשאר בחוץ
+  const paste = html =>
+    p.evaluate(html => {
+      const data = new DataTransfer()
+      data.setData('text/html', html)
+      document.activeElement.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+      )
+    }, html)
+  const picture = color =>
+    p.evaluate(color => {
+      const c = document.createElement('canvas'),
+        g = c.getContext('2d')
+      c.width = c.height = 12
+      g.fillStyle = color
+      g.fillRect(0, 0, 12, 12)
+      return `<img src="${c.toDataURL()}">`
+    }, color)
+  await open(fixture('heads.docx'))
+  await dialog('header_edit')
+  await paste('<p>לפני <a href="https://example.com/?a=1&b=2">קישור</a></p>')
+  await press('אישור')
+  await dialog('header_edit')
+  await paste(await picture('red'))
+  await choose('מקטע 2')
+  await paste(await picture('blue'))
+  await press('אישור')
+  const notes = await p.evaluate(async () => {
+    const { schema } = await import('ky/src/doc/schema.js'),
+      { DOMSerializer } = await import('prosemirror-model'),
+      { paragraph, note, table, table_row, table_cell } = schema.nodes,
+      box = document.createElement('div'),
+      text = (t, ...marks) => schema.text(t, marks),
+      cell = t => table_cell.createAndFill(null, paragraph.create(null, text(t)))
+    box.append(
+      DOMSerializer.fromSchema(schema).serializeFragment(
+        schema.nodes.doc.create(null, [
+          paragraph.create({ style: 'zz' }, [
+            text('גוף'),
+            note.create({ id: 'n1', sys: 's4' }, text('הערה')),
+            text(' סוף')
+          ]),
+          table.create(null, table_row.create(null, [cell('תא'), cell('ועוד')]))
+        ]).content
+      )
+    )
+    return box.innerHTML
+  })
+  await dialog('footer_edit')
+  await paste(notes)
+  out.pasted = (await shown()).text
+  out.toast = await p.evaluate(() => [...document.querySelectorAll('.toast')].at(-1)?.textContent)
+  await press('אישור')
+  const linked = await save()
+  /** כל קשר שכותרת מפנה אליו מוגדר, וכל קובץ שהקשר מפנה אליו קיים ומוכר */
+  const linksOf = parts =>
+    ['header1', 'header2', 'footer1'].map(n => {
+      const rels = parts[`word/_rels/${n}.xml.rels`] || '',
+        used = [...parts[`word/${n}.xml`].matchAll(/\br:(?:id|embed)="([^"]*)"/g)].map(m => m[1])
+      return [
+        ...used.map(id => {
+          const to = new RegExp(`Id="${id}"[^>]*Target="([^"]*)"`).exec(rels)?.[1] || 'חסר'
+          return to.startsWith('media/') ? 'תמונה ' + ('word/' + to in parts) : to
+        }),
+        /footnoteReference|<w:tbl>|w:val="zz"/.test(parts[`word/${n}.xml`])
+      ]
+    })
+  out.links = linksOf(linked.parts)
+  out.linkFiles = [
+    Object.keys(linked.parts).filter(n => n.startsWith('word/media/')).length,
+    linked.parts['[Content_Types].xml'].includes('Extension="png"'),
+    linked.parts['word/_rels/document.xml.rels'] === before['word/_rels/document.xml.rels'],
+    await p.evaluate(
+      list => list.every(x => !new DOMParser().parseFromString(x, 'application/xml').querySelector('parsererror')),
+      Object.entries(linked.parts).flatMap(([n, x]) => (/\.(xml|rels)$/.test(n) ? [x] : []))
+    )
+  ]
+  await open(linked.data)
+  await dialog('header_edit')
+  await type('End', '!')
+  await press('אישור')
+  out.linksAgain = JSON.stringify(linksOf((await save()).parts)) === JSON.stringify(out.links)
+
   // מסמך בלי כותרות
   await open(fixture('comments.docx'))
   await dialog('footer_edit')
