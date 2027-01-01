@@ -45,6 +45,7 @@
     "../../source/src/ui/pages/pagewrite/shared.js",
     "../../source/src/ui/pages/pagewrite/notesacc.js",
     "../../source/src/word/wordmode/notekinds.js",
+    "../../source/src/word/foreignnotes.js",
     "../../source/src/doc/outlinelevel.js",
     "../../source/src/doc/hfedges.js",
     "../../source/src/doc/indexdata.js",

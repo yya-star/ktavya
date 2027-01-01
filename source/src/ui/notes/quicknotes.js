@@ -190,9 +190,7 @@ export function quickNotesBar() {
     back.hidden = !enabled
     // טיוטת Word מגרסה קודמת לא זוכרת את הסגנון של ההערות, ולא נוספים בה סוגים
     add.hidden = !familiarUi() || (!!docState.meta?.word && !docState.meta.word.noteKinds) || enabled
-    add.title = docState.meta?.word
-      ? 'הוספת סוג הערות'
-      : 'הוספת סוג הערות בשם שלכם: בתחתית הדף, בצד ימין או בצד שמאל'
+    add.title = docState.meta?.word ? 'הוספת סוג הערות' : 'הוספת סוג הערות בשם שלכם: בתחתית הדף, בצד ימין או בצד שמאל'
     chooser.hidden = !buttons.children.length && !enabled
     // בחלון צר משאירים בחוץ את הסוג שבעריכה או את האחרון בחיבור זה.
     const recent = enabled ? inner.node.attrs.sys : docState.tab?.lastNote

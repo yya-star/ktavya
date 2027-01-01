@@ -17,6 +17,7 @@
   "shared.js",
   "notesacc.js",
   "notekinds.js",
+  "foreignnotes.js",
   "outlinelevel.js",
   "hfedges.js",
   "indexdata.js",

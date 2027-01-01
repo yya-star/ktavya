@@ -52,6 +52,7 @@ import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
 import { NoteKinds } from '../../word/wordmode/notesystems.js'
+import { ForeignNotes } from '../../word/foreignnotes.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
@@ -150,6 +151,7 @@ export async function readDocx(buffer, opts = {}) {
       .filter(n => word(n, 'style'))
       .map(n => [attr(n, 'styleId'), n])
   )
+  const foreign = WM ? null : new ForeignNotes(styleMap)
   const TS = WM ? null : textStyleReader(styleMap, ktMeta) // סגנונות תו
   const noteParts = { footnoteReference: footnotes, endnoteReference: endnotes }
   const notes = new Map()
@@ -402,6 +404,7 @@ export async function readDocx(buffer, opts = {}) {
       const sys = systemOf([pStyle, rStyle], foot ? 's4' : 's5')
       bySys[sys] = (bySys[sys] || 0) + 1
       const nn = schema.nodes.note.create({ id: newId(), sys, mark }, content)
+      if (sys === 's4') foreign?.see(nn.attrs.id, pStyle, rStyle)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
       if (W && word(node.parentNode, 'r'))
         W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode), contentRecord(nn), sys]
@@ -730,6 +733,7 @@ export async function readDocx(buffer, opts = {}) {
     heads: heads?.page || null,
     vAlign: attr(child(sect, 'vAlign'), 'val') || '',
     systems,
+    foreignNotes: foreign?.list,
     ktMeta,
     word: W,
     // טורי המקטע הראשון – במצב Word אין מעבר מקטע בתחילת המסמך, ולכן הטורים עוברים להגדרת הגוף (רק לתצוגה)

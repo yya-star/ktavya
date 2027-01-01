@@ -49,6 +49,7 @@ import { openPalette } from './ui/shell/palette.js'
 import { layoutTrial } from './ui/pages/layoutTrial.js'
 import { proofReview } from './ui/pages/proofReview.js'
 import { bookmarks } from './ui/bookmarks.js'
+import { askForeign } from './ui/notes/foreignnotes.js'
 import { openNotesForm } from './ui/notes/notesform.js'
 import { LeafletView } from './ui/leaflet/leafview.js'
 import { newDocDialog } from './ui/leaflet/newdoc.js'
@@ -360,7 +361,11 @@ class KtavYadApp {
       errorReport
     }
     app.file = {
-      convertWord: () => F.convertWord(),
+      convertWord: async () => {
+        const tab = app.tab,
+          choice = tab?.meta.word && (await askForeign())
+        if (choice && app.tab === tab) await F.convertWord(tab, choice)
+      },
       save: F.save,
       saveAs: F.saveAs,
       open: F.open,
