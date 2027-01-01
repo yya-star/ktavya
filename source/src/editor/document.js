@@ -17,7 +17,7 @@ import { schema } from '../doc/schema.js'
 import { gapPlugin } from './linebox.js'
 import { schedulePlace } from './place.js'
 import { MetadataStep, adoptMeta } from './metastep.js'
-import { isFinal, refusesEdit } from './finaldoc.js'
+import { isReadOnly, refusesEdit } from './finaldoc.js'
 import { exactMarkUndo } from './markundo.js'
 import { undoNames } from './undolist.js'
 import { sameFlow } from '../doc/pagedecor.js'
@@ -125,7 +125,7 @@ export class DocumentEditor {
       state: EditorState.create({ schema, plugins: DocumentEditor.plugins() }),
       dispatchTransaction: tr => this.dispatch(tr),
       nodeViews: DocumentEditor.nodeViews(),
-      editable: () => !isFinal(),
+      editable: () => !isReadOnly(),
       attributes: () => ({ class: 'ky-doc', dir: 'rtl', spellcheck: userPrefs.prefs?.spellcheck ? 'true' : 'false' }),
       handleTextInput: (view, from, to, text) => editorHooks.triggerInput(view, text),
       transformPasted: editorHooks.transformPasted,

@@ -18,7 +18,7 @@ import { events } from '../../ctx/events.js'
 import { NoteView, keyName } from '../../editor/notes.js'
 import { refreshNoteLabels } from '../../editor/plugins.js'
 import { clipboardProps } from '../../editor/clipattrs.js'
-import { isFinal, refusesEdit } from '../../editor/finaldoc.js'
+import { isReadOnly, refusesEdit } from '../../editor/finaldoc.js'
 import { trackComposePlugin } from '../../editor/track/compose.js'
 import { noteEdit, tracked } from '../../editor/track/dispatch.js'
 
@@ -137,7 +137,7 @@ class Card {
       }),
       dispatchTransaction: tr => this.dispatchInner(tr),
       nodeViews: { note: (n, v, g) => new NoteView(n, v, g) },
-      editable: () => !isFinal(),
+      editable: () => !isReadOnly(),
       attributes: {
         class: 'note-editor ky-doc',
         dir: 'rtl',

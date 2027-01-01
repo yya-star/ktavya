@@ -1,7 +1,8 @@
 {
- "auto": 15,
+ "auto": 16,
  "manual": 10,
- "oldestAutoGone": true,
+ "extraAutoGone": true,
+ "firstAutoKept": true,
  "newestKept": true,
  "indexUpgraded": true,
  "firstPruneSmall": true,

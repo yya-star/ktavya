@@ -37,6 +37,8 @@ import { installFontPicker } from './ui/fontpicker.js'
 import { WordBar } from './ui/shell/wordbar.js'
 import { AlertBar } from './ui/shell/alertbar.js'
 import { installFinalBar } from './ui/shell/finalbar.js'
+import { installInUseBar } from './ui/shell/inusebar.js'
+import { installFileHold } from './io/fileops/inuse.js'
 import { installGapBar } from './ui/shell/gapbar.js'
 import { installErrorLog, errorReport } from './ui/shell/errreport.js'
 import { createPageView } from './ui/pages/pageview.js'
@@ -197,6 +199,8 @@ class KtavYadApp {
     app.alert = (key, msg, actions, opts) => this.alertBar.show(key, msg, actions, opts)
     app.clearAlert = key => this.alertBar.clear(key)
     installFinalBar()
+    installInUseBar()
+    installFileHold()
     installGapBar()
     document.body.append(
       this.titlebar.el,

@@ -70,6 +70,7 @@ type server struct {
 	kvmu           sync.Mutex
 	quit           chan struct{}
 	quitOnce       sync.Once   // שני טיימרים של armIdle לא יסגרו את הערוץ פעמיים
+	marks          openMarks   // הקבצים שפתוחים כאן, כדי שרושם במחשב אחר יידע (inuse.go)
 	plugins        *pluginHost // החלקים המקומיים של תוספים (plugins.go)
 }
 
@@ -813,6 +814,7 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 	s.printRoutes(m) // PDF דרך Edge נסתר (pdf.go)
 	s.itemRoutes(m)  // חיפושים שמורים ורשימות החלפה (useritems.go)
 	s.templateRoutes(m)
+	s.useRoutes(m)    // קובץ שפתוח במקום אחר (inuse.go)
 	s.folderRoutes(m) // חיפוש בתיקייה של החיבור (folder.go)
 	s.pluginRoutes(m) // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
 	return m

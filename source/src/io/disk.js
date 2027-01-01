@@ -7,6 +7,7 @@
 //     כך שכל קוד השמירה הקיים כותב ישר לקובץ המקורי (בשרת: קובץ זמני ואז החלפה).
 // כשהתוכנה נפתחת מקובץ HTML מקומי (המצב הישן, או כשהשרת לא עלה) – הכול כמו קודם (localStorage + IndexedDB).
 import { versionSummary } from './versionHistory.js'
+import { surplusVersions } from './versionKeep.js'
 import { hashString } from '../util.js'
 
 export const disk = { on: false, token: null, error: null, writeError: null, migrated: null }
@@ -205,9 +206,9 @@ export const driveStore = {
     }
     return list.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.vid - b.vid))
   },
-  async pruneAuto(docId, keep = 15) {
+  async pruneAuto(docId) {
     const auto = (await this.versionIndex(docId)).filter(e => e.kind === 'auto')
-    for (const e of auto.slice(0, Math.max(0, auto.length - keep)))
+    for (const e of surplusVersions(auto))
       await api('/api/kv/del', { keys: ['v/' + e.vid, 'vi/' + docId + '/' + e.vid] })
   },
   async versions(docId) {

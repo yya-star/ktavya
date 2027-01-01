@@ -100,7 +100,8 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     return {
       auto: auto.length,
       manual: manual.length,
-      oldestAutoGone: !auto.some(v => v.vid < 1007),
+      extraAutoGone: !auto.some(v => v.vid > 1000 && v.vid < 1007),
+      firstAutoKept: auto.some(v => v.vid === 1000),
       newestKept: auto.some(v => v.json === '{"x":2}'),
       indexUpgraded: Object.values(idx).every(v => v !== '1'),
       firstPruneSmall: firstKB < 100,
