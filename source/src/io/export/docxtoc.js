@@ -1,6 +1,7 @@
 // @ts-check
 // תוכן עניינים, רשימת איורים, מפתח ורשימת מקורות ב־Word: שדות TOC, INDEX ו־ADDIN עם השורות שיש עכשיו; מספרי העמודים
 // מתעדכנים ב־Word. מה שאין לו מתג בשדה נשמר בהגדרות החיבור, וסימנייה נסתרת בכותרת של הבלוק מצביעה אליו.
+import { bodyStyle } from '../../doc/bodylook.js'
 import { collectIndex, uniq } from '../../doc/indexdata.js'
 import { letterOf } from '../../doc/indexdom.js'
 import { slimAttrs } from '../../doc/lateattrs.js'
@@ -70,7 +71,7 @@ export function wordBlocks(doc, meta, num, { bookmarkId, anchor }) {
     const pg = meta.layout.page,
       width = twips(pg.w - pg.inner - pg.outer - (pg.gutter || 0)),
       looks = cleanLevelLooks(styled.levels) || [],
-      body = meta.styles.para.body?.size || 12
+      body = bodyStyle(meta)?.size || 12
     return Array.from({ length: MAX_LEVEL }, (_, i) => {
       const { indent = usualIndent(i + 1), bold, italic, size } = looks[i] || {},
         tab = `<w:tabs><w:tab w:val="right" w:leader="${LEADER[leaderOf(styled)]}" w:pos="${width}"/></w:tabs>`,
