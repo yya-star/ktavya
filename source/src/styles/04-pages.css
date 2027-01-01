@@ -802,6 +802,30 @@ body.onpage .pages-wrap :is(.inpic, figure.img) {
   background: rgba(80, 130, 220, 0.28);
   border-radius: 1px;
 }
+/* "עמודי Word" (ui/wordpages): עמודים מצוירים במקום חלון הכתיבה */
+.wp-pane {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+  direction: ltr;
+  background: #f1ece3;
+}
+.wp-sheets {
+  position: relative;
+  margin-inline: auto;
+}
+.wp-sheet {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 1px 6px #0003;
+  cursor: text;
+}
+.wp-sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 /* דפי הקדשה, לעילוי נשמת, שער פנימי, עמוד ריק */
 section.titlepage.tp-dedication {
   border: 1px solid #8a6a3a;

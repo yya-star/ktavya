@@ -155,7 +155,7 @@ export function pageGeometry(sect, warnings, mirror) {
 }
 
 export const imageSizes = new Map()
-/** @param {any} read @param {() => void} [missing] נקראת כשתמונה, או חלק ממנה, לא תוצג */
+/** @param {any} read @param {() => void} [missing] נקראת כשמוצג רק חלק מתמונה */
 export async function readImages(read, missing) {
   const rels = await read('word/_rels/document.xml.rels').catch(() => null)
   const out = new Map()
@@ -167,10 +167,8 @@ export async function readImages(read, missing) {
       const bytes = await read(path, true)
       if (!bytes) continue
       const src = await pictureData(bytes, path, missing)
-      if (!src) {
-        missing?.()
-        continue
-      }
+      // בלי אזהרה: במקום התמונה יעמוד ציון, והוא שמזהיר (lostpicture.js)
+      if (!src) continue
       out.set(r.getAttribute('Id'), src)
       // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
       const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null

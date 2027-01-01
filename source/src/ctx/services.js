@@ -6,6 +6,7 @@ export const services = {
   desk: null, // שולחן ההערות
   pv: null, // חלונית העימוד
   pageWrite: null, // דפי הכתיבה
+  wordPages: null, // "עמודי Word" (ui/wordpages)
   leaflet: null, // עורך העלון
   footArea: null,
   schema: null,
@@ -26,7 +27,7 @@ export const services = {
       where:
         String(where)
           .split(/[.: ]/)[0]
-          .match(/^(window|promise|command|startup|dispatch|pdf|print|fonts|docx|pagewrite|boot|find|wordnum)$/)?.[0] ||
+          .match(/^(window|promise|command|startup|dispatch|pdf|print|fonts|docx|pagewrite|wordpages|boot|find|wordnum)$/)?.[0] ||
         'app',
       msg: [
         'TypeError',

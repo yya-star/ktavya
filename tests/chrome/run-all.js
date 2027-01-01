@@ -41,6 +41,11 @@ const SUITE = [
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
+  // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
+  S('layout-rules', null, {}, { node: true }),
+  S('v421rules', null, {}, { defaults: true }),
+  // מה המשתמש רואה, בכל מנוע (docs/layout-look.md). טקסט מקביל עובר למנוע הקודם
+  S('v422look', null, {}, { defaults: true, fallback: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
@@ -139,6 +144,7 @@ const SUITE = [
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
+  S('v420wordpages', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
@@ -496,6 +502,8 @@ const SUITE = [
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
+  S('v419wordnumbers', null, {}, { defaults: true }),
+  S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
