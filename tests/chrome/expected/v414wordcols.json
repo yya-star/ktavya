@@ -1,0 +1,169 @@
+{
+ "errors": [],
+ "words": {
+  "1.2": [
+   "ראשון5",
+   "ראשון6",
+   "ראשון7"
+  ],
+  "1.1": [
+   "סוףפתיחה",
+   "ראשון1",
+   "ראשון2",
+   "ראשון3",
+   "ראשון4"
+  ],
+  "2.1": [
+   "ראשון8",
+   "ראשון9",
+   "ראשון10",
+   "ביניים",
+   "שני1",
+   "שני2"
+  ],
+  "2.2": [
+   "שני",
+   "ראשון11",
+   "סוףראשון",
+   "שני3",
+   "סוףשני"
+  ],
+  "3.1": [
+   "שלישי1",
+   "שלישי2"
+  ],
+  "3.2": [
+   "אחרימעבר",
+   "רביעי1"
+  ]
+ },
+ "fill": {
+  "first": true,
+  "overflow": 0
+ },
+ "notes": [
+  [
+   [
+    "1"
+   ],
+   [
+    "2"
+   ]
+  ],
+  [
+   [
+    "3"
+   ],
+   [
+    "4"
+   ]
+  ],
+  [
+   [
+    "5"
+   ],
+   []
+  ]
+ ],
+ "typed": [
+  {
+   "same": true,
+   "kept": true,
+   "overflow": 0
+  },
+  {
+   "same": true,
+   "kept": true,
+   "overflow": 0
+  },
+  {
+   "same": true,
+   "kept": true,
+   "overflow": 0
+  },
+  {
+   "same": true,
+   "kept": true,
+   "overflow": 0
+  }
+ ],
+ "print": {
+  "same": true,
+  "pages": true
+ },
+ "file": {
+  "rewritten": 4,
+  "sections": true
+ },
+ "hard": {
+  "open": {
+   "pages": 8,
+   "overflow": 0,
+   "covered": 0,
+   "cut": 0
+  },
+  "blank": 1,
+  "edits": [
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   },
+   {
+    "same": true,
+    "pages": 8,
+    "overflow": 0,
+    "covered": 0,
+    "cut": 0
+   }
+  ]
+ },
+ "bars": {
+  "word": [
+   "מסמך Word – מצב תאימות. המסמך מוצג בצורת",
+   "מה לא זמין?",
+   "המרה לחיבור רושם",
+   "אל תציג שוב",
+   "הסרת הפס"
+  ],
+  "closed": null,
+  "nextFile": true,
+  "never": [
+   null,
+   false
+  ],
+  "ktav": [
+   "חיבור רושם (‎.ktav) – הפורמט הזה לא נתמך",
+   "המרה ל־Word",
+   "אל תציג שוב",
+   "הסרת הפס"
+  ],
+  "ktavNever": [
+   null,
+   false
+  ]
+ }
+}

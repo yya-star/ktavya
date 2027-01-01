@@ -596,6 +596,35 @@ tr.pw-w.pw-row > td {
 .pw-print-cols .pw-cinl {
   line-height: max(var(--pw-lh), var(--pw-lr)) !important;
 }
+/* מסמך Word בטורים: מעבר לטור הבא במקום שחושב, ורצועה בין שני מקטעים בטורים (pagewrite/fillcols.js) */
+.pw-c0 {
+  display: block;
+  height: 0;
+}
+.pw-cb {
+  display: block;
+  height: 0;
+  break-before: column;
+}
+.pw-cspan {
+  height: 0;
+}
+.pw-ncols {
+  display: flex;
+  align-items: flex-end;
+}
+.pw-ncol {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* הערות שעומדות לצד הטקסט של טור אחר לא מכסות אותו */
+.pw-notes.pw-over,
+.pw-over .pw-ncols {
+  pointer-events: none;
+}
+.pw-over .pw-sys {
+  pointer-events: auto;
+}
 .pw-sheets {
   position: absolute;
   inset: 0;

@@ -705,7 +705,10 @@ export async function readDocx(buffer, opts = {}) {
     warnings.add('נוספו מערכות ביאורים לפי סגנונות ההערות במסמך: ' + addedSystems.join(', ') + '.')
   const decor = await readDecor(read, main, settings, warnings)
   const revisions = child(settings, 'trackRevisions')
-  if (W) WR.finish()
+  if (W) {
+    WR.finish()
+    W.sect = sect && word(sect.parentNode, 'body') ? xmlOf(sect) : ''
+  }
   return {
     // המעקב פועל במסמך
     track: !!revisions && !['0', 'false', 'off'].includes(attr(revisions, 'val')),

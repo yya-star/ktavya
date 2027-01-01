@@ -15,7 +15,7 @@ export function sameKinds(before, now, dirty) {
   const a = before?.blocks,
     b = now?.blocks
   if (!a || !b) return false
-  const same = (x, y) => !!x && x.c === y.c && x.gap === y.gap && x.rule === y.rule
+  const same = (x, y) => !!x && x.c === y.c && x.gap === y.gap && x.rule === y.rule && x.end === y.end
   for (let i = 0; i < b.length && b[i].pos + b[i].size <= dirty.from; i++) if (!same(a[i], b[i])) return false
   for (let i = 1; i <= b.length && b[b.length - i].pos >= dirty.to; i++)
     if (!same(a[a.length - i], b[b.length - i])) return false
@@ -135,13 +135,14 @@ export class ColFlow {
     const last = this.runs[this.runs.length - 1],
       own = b.c > 1 && b.c !== this.info.n
     // בלוק עם מספר טורים משלו מתאזן לבדו
-    if (last && last.n === b.c && !own) return last.el
+    if (last && last.c === b.c && !own) return last.el
     const run = this.view.dom.cloneNode(false)
     for (const a of ['contenteditable', 'id', 'style']) run.removeAttribute(a)
     const gap = own ? b.ownGap : this.info.gap
     run.style.width = this.colWidth(b.c, gap * MM) + 'px'
     this.host.append(run)
-    this.runs.push({ el: run, n: b.c, top: null, base: 0 })
+    // בטורים שמתמלאים לפי הסדר כל טור נמדד בגובה האמיתי שלו (fillcols.js)
+    this.runs.push({ el: run, c: b.c, n: this.info.fill && !own ? 1 : b.c, top: null, base: 0 })
     return run
   }
   // הדפדפן מעגל את רוחב הטור כלפי מטה ל־1/64 פיקסל על המסך; רוחב אחר, ולו מעט, שובר שורות אחרת
@@ -167,7 +168,10 @@ export class ColFlow {
   }
 
   copy(node) {
-    if (node.nodeType === 1 && (node.classList.contains('pw-w') || node.classList.contains('pw-cspc'))) {
+    if (
+      node.nodeType === 1 &&
+      (node.classList.contains('pw-w') || node.matches('.pw-cspc, .pw-cb, .pw-c0, .pw-cspan'))
+    ) {
       // מקום ריק, כדי שמספרי הצמתים בפסקה יישארו כמו בדפי הכתיבה
       const hole = el('span', { class: 'pw-w', hidden: true })
       hole.style.setProperty('display', 'none', 'important')

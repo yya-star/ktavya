@@ -12,6 +12,7 @@ import { commands } from '../../../commands.js'
 import { ribbonCustomizer } from './ribboncust.js'
 import { chk, row, scope, sel } from '../controls.js'
 import { startChoice } from './startchoice.js'
+import { formatBars } from './formatbars.js'
 import { autoCorrectDialog } from '../autocorrect.js'
 import { familiarUi, rowCount } from '../../shell/visual-flags.js'
 import { windowHost } from '../../shell/windowframe.js'
@@ -231,6 +232,7 @@ export function tUI(c, redraw, ctx) {
       ),
       'me'
     ),
+    ...row('פס צהוב מעל המסמך', formatBars(), 'me'),
     ...row('בפתיחת התוכנה', startChoice(), 'me'),
     ...row(
       'שמירה אוטומטית לקובץ',

@@ -285,6 +285,7 @@ export class PWRender {
               .map(
                 n =>
                   n.id +
+                  (pg.bands ? '#' + n.band + '.' + n.col + '/' + pg.bands[n.band].c : '') +
                   (isPart(n)
                     ? '@' +
                       (n.from || 0) +
@@ -301,15 +302,19 @@ export class PWRender {
         .join(';')
       if (sig !== p.sig) {
         p.sig = sig
-        const blocks = order.map(s =>
-          el(
-            'div',
-            { class: 'pw-sys', 'data-sys': s },
-            this.buildHead(s, settings),
-            ...bySys.get(s).map(n => (isPart(n) ? this.clipEl(n, acc0) : this.wholeEl(n)))
-          )
-        )
-        p.notesBox.replaceChildren(...blocks)
+        const blocks = keep =>
+          order
+            .map(s => [s, bySys.get(s).filter(keep)])
+            .filter(([, list]) => list.length)
+            .map(([s, list]) =>
+              el(
+                'div',
+                { class: 'pw-sys', 'data-sys': s },
+                this.buildHead(s, settings),
+                ...list.map(n => (isPart(n) ? this.clipEl(n, acc0) : this.wholeEl(n)))
+              )
+            )
+        p.notesBox.replaceChildren(...(pg.bands ? this.noteBands(pg, blocks) : blocks(() => true)))
       }
       p.notesBox.hidden = !pg.notes.length
     })
@@ -339,10 +344,11 @@ export class PWRender {
     const colInfo = this.colInfo,
       inCols = pos => colsAt(colInfo, pos) > 0, // גם בלוק עם טורים משלו
       aligned = !!colInfo && this.alignCss.has(docState.tab)
+    if (colInfo?.fill) this.fillDecos(decos, pages, sideOf, view)
     for (const page of pages)
       if (page.brk) {
         const cin = page.brk.kind === 'inline' && inCols(page.brk.pos)
-        if (cin && page.brk.line) freeLine(decos, view, page.brk)
+        if (cin && page.brk.line && !colInfo.fill) freeLine(decos, view, page.brk)
         if (cin)
           decos.push(
             Decoration.widget(page.brk.pos, () => el('span', { class: 'pw-cspc', contenteditable: 'false' }), {
@@ -429,14 +435,23 @@ export class PWRender {
       }
       f.w.dataset.fixed = '1'
       if (f.recalc || f.pg.fill == null)
-        f.pg.fill = Math.max(0, g.contentH - (f.pg.endY - f.pg.y0) - f.nh - (f.pg.headH || 0))
-      f.p.fill.style.height = f.pg.fill + 'px'
+        f.pg.fill = Math.max(
+          -(f.pg.slack || 0),
+          g.contentH - (f.pg.bodyH ?? f.pg.endY - f.pg.y0) - f.nh - (f.pg.headH || 0)
+        )
+      this.setFill(f.p, f.pg)
     }
     this.splitIndents(ratio)
     // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
     const upToDate = aligned && this.alignedDoc === view.state.doc
     const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(this.balEl, docState.view?.dom, colInfo && { ...colInfo, aligned: upToDate, kept }, ratio, pages)
+    balanceCols(
+      this.balEl,
+      docState.view?.dom,
+      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, kept },
+      ratio,
+      pages
+    )
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
     alignHeights(this, pages, g, true)
@@ -454,6 +469,54 @@ export class PWRender {
     this.assignHomes()
     this.renderSides(sides, g)
     if (hadFocus && this.live?.innerView && !this.live.innerView.hasFocus()) this.live.innerView.focus()
+  }
+
+  // ---------- מסמך Word בטורים (fillcols.js) ----------
+  // הערות של מקטע בטורים: כל הערה בתחתית הטור של הציון שלה
+  noteBands(pg, blocks) {
+    return pg.bands.flatMap(({ c: cols }, band) => {
+      if (cols < 2) return blocks(n => n.band === band)
+      const each = Array.from({ length: cols }, (_, k) =>
+        el('div', { class: 'pw-ncol' }, ...blocks(n => n.band === band && n.col === k))
+      )
+      return [el('div', { class: 'pw-ncols', style: { columnGap: this.colInfo.gap + 'mm' } }, ...each)]
+    })
+  }
+  // המעברים בין הטורים: הדפדפן מאזן את הטורים שלפני כל גבול עמוד, ולכן כל מעבר נכפה במקום שחושב
+  fillDecos(decos, pages, sideOf, view) {
+    const add = (b, cls, side) =>
+      decos.push(
+        Decoration.widget(b.pos, () => el(b.inline ? 'span' : 'div', { class: cls, contenteditable: 'false' }), {
+          key: cls + b.id + (b.inline ? 'i' : ''),
+          pwUid: cls === 'pw-cb' || cls === 'pw-cspan' ? b.id : null,
+          side,
+          marks: [],
+          ignoreSelection: true
+        })
+      )
+    for (const pg of pages) {
+      const side = (b, k) => sideOf.get(pg.uid) - 0.95 + b.seq / 1000 + k / 10000
+      for (const b of pg.colBreaks || []) {
+        if (b.line) add(b, 'pw-cspc', side(b, 0))
+        // הדפדפן מתעלם ממעבר טור שאין לפניו כלום
+        if (b.lead) add(b, 'pw-c0', side(b, 1))
+        add(b, 'pw-cb', side(b, 2))
+      }
+      for (const b of pg.spans || []) add(b, 'pw-cspan', side(b, 0))
+    }
+    // השורה שלפני מעבר באמצע פסקה אינה סופה, ולכן היא מיושרת לשני הצדדים. פסקה שנחתכת פעמיים מסומנת פעם אחת
+    const cut = new Map()
+    for (const b of pages.flatMap(pg => [...(pg.colBreaks || []), ...(pg.brk?.kind === 'inline' ? [pg.brk] : [])]))
+      if (b.line) cut.set(view.state.doc.resolve(b.pos).start(), b)
+    for (const b of cut.values()) freeLine(decos, view, b)
+  }
+  // המקום הפנוי בעמוד; מתחת לאפס – הערות של טור אחד עולות לצד הטקסט של טור אחר
+  setFill(p, pg) {
+    p.fill.style.height = Math.max(0, pg.fill) + 'px'
+    if (!pg.slack && !p.raised) return
+    p.raised = pg.fill < 0
+    p.notesBox.style.marginTop = p.raised ? pg.fill + 'px' : ''
+    p.notesBox.classList.toggle('pw-over', p.raised)
   }
 
   // ---------- ביאור שמתחלק בין עמודים ----------
@@ -676,7 +739,7 @@ export class PWRender {
   // קודם מודדים את כל העמודים ורק אחר כך כותבים: מדידה אחרי כל כתיבה מחשבת מחדש את פריסת החיבור כולו
   // בכל עמוד, ובחיבור של מאות עמודים זה נמשך דקות. גובה העמוד תלוי רק במילוי שלו, לא בעמודים שלפניו.
   colFix(pages, g, ratio) {
-    const part = !!this.colInfo && sideMeasure()
+    const part = !!this.colInfo && (this.colInfo.fill || sideMeasure())
     let top = this.paper.getBoundingClientRect().top,
       over = false,
       first = -1,
@@ -693,17 +756,19 @@ export class PWRender {
       if (heights[k] == null) return
       const d = heights[k] - g.H
       if (Math.abs(d) > 0.5) {
-        const fill = (pg.fill || 0) - d
+        const fill = (pg.fill || 0) - d,
+          least = -(pg.slack || 0)
+        // over – גלישה ידועה (שורה אחת שההערות שלה ארוכות מעמוד): פחות מקום לא יעזור לה.
         // גלישה של פחות מחצי פיקסל לא נראית, ועימוד חוזר בגללה לא משנה את העמוד
-        if (fill < -0.5) {
+        if (fill < least - (pg.over || 0) - 0.5) {
           const key = part ? startKey(pages[k - 1]) : k
-          this.capCut.set(key, (this.capCut.get(key) || 0) - fill + 1)
+          this.capCut.set(key, (this.capCut.get(key) || 0) - (fill - least) + 1)
           over = true
           if (first < 0) first = k
           last = k
         }
-        pg.fill = Math.max(0, fill)
-        p.fill.style.height = pg.fill + 'px'
+        pg.fill = Math.max(least, fill)
+        this.setFill(p, pg)
       }
     })
     const big = pages.length > BIG_DOC_PAGES,
