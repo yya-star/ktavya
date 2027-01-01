@@ -1,5 +1,6 @@
 // פתיחה על ריק – הסמן במסמך, הקלדה של כמה אותיות נשמרת (רציף ודפים); פקודות כותרת בלי שגיאה
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 ;(async () => {
   const html = process.argv[2]
   const b = await puppeteer.launch({
@@ -44,7 +45,7 @@ const puppeteer = require('puppeteer-core')
       })
     }
     await p.goto('file://' + html)
-    await w(2500)
+    await opened(p, 2500)
     const o = { start: await st() }
     await p.keyboard.type('שלום עולם', { delay: 30 })
     await w(300)
@@ -137,7 +138,7 @@ const puppeteer = require('puppeteer-core')
   put('a2', 'מסמך ב.docx')
   fs.writeFileSync(dir + '/open/inbox.js', 'window.__kyInbox=[];')
   await p.goto(require('url').pathToFileURL(path.resolve(dir, 'KtavYad.html')).href + '?open=a1')
-  await w(3500)
+  await opened(p, 3500)
   const tabs = () =>
     p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')

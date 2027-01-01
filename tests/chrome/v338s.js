@@ -4,6 +4,7 @@
 // הפעלה 2 – בלי קובץ, החיבור משוחזר מהטיוטה. "kept" = המילה שהוקלדה נמצאת בחיבור המשוחזר.
 // usage: node v338s.js <KtavYad.html>
 const puppeteer = require('puppeteer-core'),
+  opened = require('./opened.js'),
   fs = require('fs'),
   path = require('path'),
   { spawn, execFileSync } = require('child_process')
@@ -93,7 +94,7 @@ async function trial(delay, rbu = true) {
   let p = await b.newPage()
   p.on('dialog', d => d.accept().catch(() => {}))
   await p.goto(s.url, { waitUntil: 'domcontentloaded' })
-  await w(5000)
+  await opened(p, 5000)
   await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const { TextSelection } = await import('prosemirror-state')
@@ -112,7 +113,7 @@ async function trial(delay, rbu = true) {
   p = await b.newPage()
   p.on('dialog', d => d.accept().catch(() => {}))
   await p.goto(s.url, { waitUntil: 'domcontentloaded' })
-  await w(5000)
+  await opened(p, 5000)
   const st = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const t = app.tabs.find(t => t.meta.title === 'ספר גדול')

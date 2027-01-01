@@ -1,6 +1,7 @@
 // מסך הפתיחה מול השרת המקומי של המפעיל (שרת מדומה, בלי הבינארי): לחיצה כפולה על קובץ פותחת אותו ישר ומודיעה על
 // טיוטה שלא נשמרה; פתיחה מ"אחרונים", וקובץ שמגיע מהפעלה נוספת, סוגרים את המסך ולא משאירים לשונית ריקה
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const http = require('http'),
   fs = require('fs')
 const kv = {},
@@ -46,7 +47,7 @@ srv.listen(0, '127.0.0.1', async () => {
     p.on('dialog', d => d.accept())
     p.on('pageerror', e => errors.push(String(e)))
     await p.goto(`http://127.0.0.1:${srv.address().port}/${query}#t=x`, { waitUntil: 'domcontentloaded' })
-    await w(3500)
+    await opened(p, 3500)
     return p
   }
   const close = async p => {
@@ -82,6 +83,7 @@ srv.listen(0, '127.0.0.1', async () => {
     await p.keyboard.type('שלום')
     await close(p)
     p = await open('?open=a1')
+    await opened.until(p, () => [...document.querySelectorAll('.toast')].some(t => /לא נשמר לקובץ/.test(t.textContent)))
     out.doubleClick = await state(p)
     await close(p)
     p = await open('')
