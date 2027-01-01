@@ -19,6 +19,7 @@
   "notesacc.js",
   "notekinds.js",
   "foreignnotes.js",
+  "notetraits.js",
   "matrix.js",
   "dib.js",
   "gditext.js",
