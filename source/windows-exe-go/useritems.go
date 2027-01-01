@@ -1,6 +1,6 @@
 package main
 
-// הפריטים של המשתמש בתיקייה שמשותפת לתוכנות של רושם: חיפושים שמורים ורשימות החלפה, קובץ JSON לכל פריט.
+// הפריטים של המשתמש בתיקייה שמשותפת לתוכנות של רושם: חיפושים שמורים, רשימות החלפה ועיטורים, קובץ JSON לכל פריט.
 // המבנה: docs/shared-libs.md. העורך בודק את התוכן; כאן נבדק רק שלא דורסים קובץ שהשתנה מאז שנקרא.
 
 import (
@@ -23,7 +23,7 @@ const (
 )
 
 // סוג הפריט והתיקייה שלו
-var itemFolders = map[string]string{"search": "searches", "replacements": "replacements"}
+var itemFolders = map[string]string{"search": "searches", "replacements": "replacements", "ornament": "ornaments"}
 
 var (
 	itemsMu    sync.Mutex

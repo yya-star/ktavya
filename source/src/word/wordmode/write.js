@@ -54,7 +54,8 @@ function leadingPPr(pxml) {
   return ''
 }
 
-export async function writeWordDocx(doc, meta, P) {
+/** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
+export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   await prepareImages(doc)
   const src = b64u8(P.b64)
   const read = zipParts(src.buffer)
@@ -396,6 +397,6 @@ export async function writeWordDocx(doc, meta, P) {
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
-  const out = zipSync(files, { level: 6 })
+  const out = zipSync(files, { level: quick ? 0 : 6 })
   return { bytes: out, report }
 }

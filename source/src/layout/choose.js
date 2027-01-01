@@ -7,7 +7,7 @@ import { pageNumText, pageLabel } from '../doc/pagenumbers.js'
 import { writePageRef, writeRefPages } from './refpages.js'
 import { typeset } from './typography.js'
 import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
-import { userPrefs } from '../ctx/prefs.js'
+import { lookRules, engineOptions } from './rules.js'
 import { dressBook } from './decor/book.js'
 import { withHeadRoom } from './hfzones.js'
 import { notSupported } from './lines/support.js'
@@ -28,7 +28,7 @@ const serializer = ctx => {
 /** כמה עימודים נעשו בכל מנוע מאז הפתיחה, ולמה חיבור עבר למנוע הקודם. הבדיקות קוראות מכאן */
 export const engineLog = { lines: 0, book: 0, why: [] }
 
-export const linesEngineOn = () => userPrefs.prefs?.layoutEngine === 'lines'
+export const linesEngineOn = () => engineOptions().engine === 'lines'
 
 /** @param {import('prosemirror-model').Node} source @param {any} meta
  * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
@@ -57,37 +57,28 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
     if (parted && opts.range) throw notSupported('מקטע עם דף משלו')
     const { PageFinish } = await import('./flow/pagefinish.js')
     const { loadImages } = await import('./adaptive.js')
+    const look = lookRules(m),
+      tech = engineOptions()
     const settings = {
       stale: opts.stale,
       progress: opts.progress,
-      runIn: userPrefs.prefs?.notesRunIn !== 'off',
-      // אותה הגדרה כמו ביישור הטורים של המנוע הקודם (ui/pages/bookalign.js), אבל תמיד ולא רק בלחיצה
-      // 'more' – אחרי לחיצה על "יישור טורים": מותר גם שינוי גדול יותר ברווחים
-      alignCols:
-        userPrefs.prefs?.bookColAlign !== false &&
-        (m.layout.body.alignCols ?? true) !== false &&
-        (meta.settings?.colsFull ? 'more' : true),
-      // טורי גוף עם מספר שורות אי־זוגי: בעימוד הבסיסי, כמו בגיליונות של פריסת ההדפסה
-      respace: isBasicLayout(meta),
-      // השורות בטורי הגוף זו מול זו. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם הרווחים מדויקים
-      colGrid: userPrefs.prefs?.colGrid !== 'off' && !isBasicLayout(meta),
-      // בטורי הגוף: שבירת שורות שמשווה את הרווחים בין המילים. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם השורות כמו בכתיבה
-      evenLines: userPrefs.prefs?.colLines !== 'off' && !isBasicLayout(meta),
-      // מדור אחד בלבד בעמוד במשנה ברורה: בשני טורים, או לרוחב העמוד
-      solo: userPrefs.prefs?.soloNotes === 'wide' ? 'wide' : 'cols',
-      // בלי רווח ריק בין הגוף לביאורים; אותו מתג בשני המנועים
-      fullPages: userPrefs.prefs?.bookFill !== 'off',
-      // מרווח בין הביאורים. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם אין
-      noteGaps: userPrefs.prefs?.noteGaps !== 'off' && !isBasicLayout(meta),
-      // מילה שכמעט נכנסת בשורה מיושרת נכנסת, והרווחים בשורה קטנים מעט
-      isolateMeasure: userPrefs.prefs?.isolateMeasure !== false,
-      shrink: userPrefs.prefs?.spaceShrink === 'on',
-      printedParity: userPrefs.prefs?.printedParity !== false,
-      longBlocks: userPrefs.prefs?.longBlocks !== false,
-      lineAtoms: userPrefs.prefs?.lineAtoms !== false,
+      // מה המשתמש צריך לראות (rules.js), בשמות של המנוע הזה
+      runIn: look.notesRunOn,
+      alignCols: look.alignColumns,
+      respace: look.respaceOdd,
+      colGrid: look.facingLines,
+      evenLines: look.evenSpaces,
+      solo: look.loneNotes,
+      fullPages: look.noBlank,
+      noteGaps: look.noteGaps,
+      shrink: look.tightSpaces,
+      printedParity: look.numberedSides,
+      sideTitles: look.sideTitles,
+      isolateMeasure: tech.isolateMeasure,
+      longBlocks: tech.longBlocks,
+      lineAtoms: tech.lineAtoms,
       // גמרא ושולחן ערוך במנוע הזה (הגדרות › למפתחים)
-      sides: userPrefs.prefs?.linesSides === 'on',
-      sideTitles: m.layout.template === 'sa' && userPrefs.prefs?.bookSides !== 'off',
+      sides: tech.linesSides,
       reuse: opts.reuse,
       lazy: opts.lazy,
       range: opts.range,

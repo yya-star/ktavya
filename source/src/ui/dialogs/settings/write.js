@@ -206,6 +206,18 @@ export function tWrite(c, redraw, ctx) {
           chk(!!userPrefs.prefs.spellcheck, setSpellcheck, 'סימון שגיאות כתיב של הדפדפן (לפי מילון השפה במחשב)'),
           ux ? 'me' : null
         ),
+        ...row(
+          'תצוגת דפים בחיבור גדול',
+          chk(
+            userPrefs.prefs.hugePages === true,
+            v => {
+              userPrefs.prefs.hugePages = v
+              userPrefs.savePrefs()
+            },
+            'נפתחת בלי לשאול, אף שהכתיבה בה איטית'
+          ),
+          'me'
+        ),
         ...(ux ? [] : printing)
       ]
     ],
