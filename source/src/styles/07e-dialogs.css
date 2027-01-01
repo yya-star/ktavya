@@ -1005,7 +1005,8 @@ body.focus .side-resizer {
   background: color-mix(in srgb, var(--acc) 14%, var(--paper));
   box-shadow: inset -3px 0 0 var(--acc);
 }
-body.onpage .editor-pane.hidden {
+body.onpage .editor-pane.hidden,
+body.wordpages .editor-pane {
   display: flex !important;
   position: fixed !important;
   left: -30000px;
