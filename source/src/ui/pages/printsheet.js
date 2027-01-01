@@ -5,6 +5,8 @@ import { docState } from '../../ctx/doc.js'
 import { hideMarks } from '../../doc/objectmark.js'
 import { el } from '../../util.js'
 import { mirrorShift } from './pagewrite/mirror.js'
+import { setSize } from './pagewrite/pagesizes.js'
+import { MM } from './pagewrite/shared.js'
 import { keepFloats } from './sheetfloats.js'
 import { dressSheet } from './pagewrite/sheets.js'
 
@@ -132,6 +134,14 @@ function keepLines(source, copy, ratio) {
     'px'
 }
 
+/** השם של כלל ‎@page לדף בגודל אחר @param {any} size */
+const sheetPage = size => 'size' + Math.round(size.W) + 'x' + Math.round(size.H)
+/** כללי ‎@page לדפים שגודלם שונה משל המסמך @param {any[]} pages */
+export const sizedPages = pages =>
+  [...new Map(pages.filter(pg => pg.g).map(({ g }) => [sheetPage(g), g]))]
+    .map(([name, g]) => `@page ${name}{size:${g.W / MM}mm ${g.H / MM}mm;margin:0}`)
+    .join('')
+
 /** מה שמשותף לכל הגיליונות של עימוד אחד (נקרא אחרי שהעימוד של דפי הכתיבה הסתיים) */
 export function sheetContext(pw) {
   pw.near.release()
@@ -172,9 +182,14 @@ export function sheetTop(ctx, index) {
  * 'pw-pane-cols' בחלונית העימוד (שמיישרת כל גיליון בעצמה).
  */
 function planSheet(ctx, index, flowClass) {
-  const { pw, paper, ratio, bounds, box, geom, P, cols, sides } = ctx
+  const { pw, paper, ratio, box, cols, sides } = ctx
   const top = sheetTop(ctx, index)
-  const pg = pw.pages[index]
+  const pg = pw.pages[index],
+    // מקטע של Word שהדף שלו בגודל אחר (pagewrite/pagesizes.js) יוצא משני צדי הדף באותה מידה
+    size = pg.g,
+    geom = size || ctx.geom,
+    P = size ? { w: size.W / MM, h: size.H / MM } : ctx.P,
+    bounds = { left: ctx.bounds.left - ((geom.W - ctx.geom.W) / 2) * ratio }
   const end = pw.pageEls.get(pg.uid)
   const bottom = end.foot.getBoundingClientRect().bottom
   // The standard editor deliberately expands an indivisible oversized
@@ -187,6 +202,7 @@ function planSheet(ctx, index, flowClass) {
   const sheet = el('article', { class: 'standard-sheet', style: { width: P.w + 'mm', height: P.h + 'mm' } })
   for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
     sheet.style.setProperty(v, paper.style.getPropertyValue(v))
+  if (size) setSize(sheet.style, size)
   // A CSS page may be rounded to whole printer points. Reserve the exact
   // canvas inside a slightly shorter flow box to avoid an empty trailing sheet.
   const shell = el(
@@ -194,6 +210,7 @@ function planSheet(ctx, index, flowClass) {
     { class: 'standard-print-shell', style: { width: P.w + 'mm', height: P.h - 0.25 + 'mm' } },
     sheet
   )
+  if (size) shell.style.setProperty('page', sheetPage(size))
   // מה שנמדד בעותק אחרי שהוא בדף: מחזיר פונקציה שמזיזה אותו למקומו
   let measure = () => () => {}
   // הבלוקים לפי הסדר: חיפוש מהמקום שבו נעצר העמוד הקודם (בהדפסה – כל העמודים ברצף)
