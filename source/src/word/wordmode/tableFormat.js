@@ -132,7 +132,7 @@ function rebuild(source, node, grid, hits) {
     widths = gridWidths(source, grid, fromColumn),
     total = sum(widths)
   const made = fromRow.map(r => ({
-    exceptions: source.rows[r].exceptions,
+    ex: source.rows[r].ex,
     trPr: source.rows[r].trPr,
     tc: source.rows[r].tc,
     header: source.rows[r].header,

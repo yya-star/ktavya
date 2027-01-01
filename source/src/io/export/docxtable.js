@@ -39,7 +39,7 @@ const span = cell => Math.max(1, cell.attrs.colspan || 1)
 // מאפייני הטבלה ששונים בשורה הזאת (w:tblPrEx). מה שהמשתמש שינה בטבלה כולה חל גם על השורה
 function rowExceptions(original, reset, resized) {
   const stale = [...(reset ? ['tblBorders'] : []), ...(resized ? ['tblW', 'tblInd', 'tblLayout'] : [])]
-  let xml = original?.exceptions || ''
+  let xml = original?.ex || ''
   for (const tag of stale) xml = xml.replace(new RegExp(`<w:${tag}\\b(?:[^>]*/>|[\\s\\S]*?</w:${tag}>)`), '')
   return xml
 }

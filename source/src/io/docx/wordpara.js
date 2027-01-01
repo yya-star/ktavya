@@ -59,25 +59,15 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     return result
   }
-  /** הפסקה כפי שנקראה, כדי לדעת בשמירה מה נערך @param {any} node @param {string} xml @param {boolean} [rtl] */
-  function keepOriginal(node, xml, rtl) {
-    const text = node.isTextblock
-    W.orig[node.attrs.id] = [
-      nodeSig(node),
-      xml,
-      attrSig(node),
-      text ? paragraphSnapshot(node, rtl) : null,
-      text ? contentRecord(node) : null,
-      changeSig(node)
-    ]
-  }
-  /** בתא אין כותרות: כותרת נעשית פסקה בסגנון שלה, וזה עדיין לא שינוי של המשתמש @param {any} node */
-  function cellParagraph(node) {
-    const own = schema.nodes.paragraph.create(node.attrs, node.content),
-      original = W.orig[own.attrs.id]
-    if (original && node.type !== own.type) keepOriginal(own, original[1], original[3]?.rtl)
-    return own
-  }
+  /** הפסקה כמו שהייתה בקובץ, ומה שלפיו יודעים אם נערכה @param {any} n @param {string} xml @param {boolean} bidi */
+  const recordOf = (n, xml, bidi) => [
+    nodeSig(n),
+    xml,
+    attrSig(n),
+    n.isTextblock ? paragraphSnapshot(n, bidi) : null,
+    n.isTextblock ? contentRecord(n) : null,
+    changeSig(n)
+  ]
   function wordParagraph(node) {
     const props = child(node, 'pPr')
     const sid = attr(child(props, 'pStyle'), 'val') || WM.defaultParaId
@@ -157,7 +147,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     ) {
       plainCaptions.add(out[0])
     }
-    if (out.length === 1) keepOriginal(out[0], xmlOf(node), bidi)
+    if (out.length === 1) W.orig[out[0].attrs.id] = recordOf(out[0], xmlOf(node), bidi)
     else {
       // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
       W.parted ||= {}
@@ -170,10 +160,36 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     return out
   }
+  /** בתא יש רק פסקאות: כותרת נעשית פסקה, ומעבר עמוד לא מוצג. הרשומה של הפסקה המקורית מתאימה למה שנשאר
+   * @param {any[]} read מה שנקרא מהתא @param {any[]} kept הפסקאות שבתא; פסקה שהיה בה רק מעבר עמוד נוספת להן */
+  function inCell(read, kept) {
+    const left = new Map(kept.map(n => [n.attrs.id, n]))
+    read.forEach((n, i) => {
+      const { id } = n.attrs,
+        record = W.orig[id],
+        now = left.get(id)
+      if (record && now && now.type !== n.type) W.orig[id] = recordOf(now, record[1], record[3]?.rtl)
+      if (record && n.type.name === 'page_break') {
+        const empty = schema.nodes.paragraph.create({ id, tc: n.attrs.tc })
+        W.orig[id] = recordOf(empty, record[1], false)
+        const next = kept.findIndex(x => read.findIndex(r => r.attrs.id === x.attrs.id) > i)
+        kept.splice(next < 0 ? kept.length : next, 0, empty)
+      }
+    })
+    for (const n of read) {
+      const parts = W.parted?.[n.attrs.id]
+      if (!parts || parts.ids.every(id => left.has(id))) continue
+      const ids = parts.ids.filter(id => left.has(id))
+      delete W.parted[n.attrs.id]
+      const rest = ids.map(id => left.get(id))
+      if (ids.length) W.parted[ids[0]] = { ...parts, ids, sigs: rest.map(nodeSig), tcs: rest.map(changeSig) }
+    }
+  }
   // הערות על מה שלא מוצג ברושם
   function warnAbout(body, main, read) {
     const top = Array.from(body.children).map(n => n.localName)
-    if (top.some(n => n === 'sdt' || n === 'customXml')) warnings.add('פקדי תוכן של Word נפתחים כטקסט רגיל.')
+    if (top.some(n => n === 'sdt' || n === 'customXml'))
+      warnings.add('פקדי תוכן של Word מוצגים כטקסט רגיל, ונשמרים בקובץ.')
     const hf = read.names().filter(n => /^word\/(header|footer)\d*\.xml$/.test(n))
     const has = tag => main.getElementsByTagNameNS(main.namespaceURI, tag).length > 0
     if (main.getElementsByTagNameNS('*', 'txbxContent').length)
@@ -250,5 +266,5 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       warnings.add('הערות שוליים שבתוך טבלה כזו אינן מוצגות, אבל נשמרות בקובץ.')
     return schema.nodes.paragraph.create({ id: newId(), spaceBefore: 0, spaceAfter: 0, firstIndent: 0 }, rows)
   }
-  return { tableObject, joinImageCaptions, wordRunMarks, wordParagraph, cellParagraph, warnAbout, finish }
+  return { inCell, tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
 }
