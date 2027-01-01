@@ -7,6 +7,7 @@ import { MM } from '../../util.js'
 import { NOTE_GAP, PAIR_BELOW, PAIR_GAP } from '../../doc/notelook.js'
 import { groupsOf } from '../../doc/notegroups.js'
 import { flowMeta } from '../../doc/pagedecor.js'
+import { noteGaps } from '../../doc/notecolgap.js'
 import { collect, make } from './content.js'
 import { rowsOf } from './blocks.js'
 import { Kept } from './kept.js'
@@ -55,8 +56,15 @@ export async function layoutLines(doc, meta, root, opts) {
 
   const pause = breather(opts)
   await loadFonts()
+  const range = opts.range ? new PageWindow(opts.range) : null,
+    part = opts.part || null,
+    span = range || part,
+    offset = part?.offset || 0, // כמה עמודים לפני הקטע
+    gapOf = noteGaps(doc, meta, part || {}),
+    noteGap = [2, 3].map(gapOf)
   const sig = JSON.stringify([
       flowMeta(meta),
+      noteGap,
       opts.runIn,
       opts.solo,
       opts.alignCols,
@@ -76,10 +84,6 @@ export async function layoutLines(doc, meta, root, opts) {
     reuse = opts.reuse || {},
     /** @type {any} */
     kept = reuse.lines?.sig === sig ? reuse.lines : (reuse.lines = new Kept(sig))
-  const range = opts.range ? new PageWindow(opts.range) : null,
-    part = opts.part || null,
-    span = range || part,
-    offset = part?.offset || 0 // כמה עמודים לפני הקטע
   await loadImages(span ? doc.copy(Fragment.from(doc.children.slice(span.from, span.to))) : doc, kept, opts)
 
   const num = computeNumbering(doc, meta),
@@ -91,6 +95,7 @@ export async function layoutLines(doc, meta, root, opts) {
     doc,
     range: span,
     meta,
+    noteGap: gapOf,
     num,
     sys,
     sections,

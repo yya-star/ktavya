@@ -6,8 +6,9 @@ import { events } from '../../ctx/events.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { runCommand } from '../../commands.js'
 import { familiarUi } from './visual-flags.js'
+import { currentTemplateKey } from '../dialogs/mylayouts.js'
 import { currentShape } from './ribbon/shapetools.js'
-import { PAGE_SHAPES, pageFigure } from './pageshapes.js'
+import { PAGE_SHAPES, templateFigure } from './pageshapes.js'
 
 const isBlank = doc => doc.childCount === 1 && doc.firstChild.type.name === 'paragraph' && !doc.firstChild.content.size
 
@@ -48,7 +49,7 @@ function guide(tab, shape, toggle) {
       ),
       toggle
     ),
-    pageFigure(shape, area)
+    templateFigure(currentTemplateKey(tab.meta), area)
   )
 }
 

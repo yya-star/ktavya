@@ -256,6 +256,8 @@ export function metaFromDocx(
   // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
   if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
   else if (tabStop) meta.settings.tabStop = tabStop
+  // גם הרווח בין טורי ההערות: בחיבור ישן הפתיחה מודיעה על השינוי (ui/shell/gapbar.js)
+  if (ktMeta?.settings && !('noteGapSync' in ktMeta.settings)) delete meta.settings.noteGapSync
   if (track) meta.settings.track = true
   else delete meta.settings.track // כובה ב־Word
   if (decor) keepDecor(meta, ktMeta ? mergeDecor(meta.settings.decor, decor) : decor)

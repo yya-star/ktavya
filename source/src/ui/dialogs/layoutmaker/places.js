@@ -2,23 +2,16 @@
 import { el } from '../../../util.js'
 import { assign, outOf, setShape, slotsOf } from '../../../doc/notegroups.js'
 import { sel } from '../controls.js'
+import { templateFigure, unnamed } from '../../shell/pageshapes.js'
 import { SECTION_PLACES } from '../settings/sectiongroups.js'
 import { choice, question } from './parts.js'
 
-const page = (...boxes) =>
-  '<svg viewBox="0 0 26 34" width="39" height="51" aria-hidden="true"><rect x=".5" y=".5" width="25" height="33" rx="1.5" fill="none" stroke="currentColor" opacity=".5"/>' +
-  boxes
-    .map(
-      ([x, y, w, h, text]) =>
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${text ? 'fill="currentColor" opacity=".55"' : 'fill="var(--acc)" opacity=".75"'}/>`
-    )
-    .join('') +
-  '</svg>'
+const shapePic = id => templateFigure(id, unnamed).outerHTML
 const SHAPES = [
-  ['gemara', 'דף גמרא', page([9, 7, 8, 14, true], [3, 3, 9.5, 3], [13.5, 3, 9.5, 3], [3, 7, 5, 17], [18, 7, 5, 17])],
-  ['sa', 'שולחן ערוך', page([9, 3, 8, 16, true], [3, 3, 5, 19], [18, 3, 5, 19], [3, 25, 9.5, 5], [13.5, 25, 9.5, 5])],
-  ['mb', 'משנה ברורה', page([3, 3, 20, 10, true], [3, 15, 9.5, 10], [13.5, 15, 9.5, 10], [3, 27, 20, 3])],
-  ['regular', 'הערות בתחתית', page([3, 3, 20, 16, true], [3, 21, 20, 4], [3, 27, 20, 3])]
+  ['gemara', 'דף גמרא', shapePic('gemara')],
+  ['sa', 'שולחן ערוך', shapePic('sa')],
+  ['mb', 'משנה ברורה', shapePic('mb')],
+  ['regular', 'הערות בתחתית', shapePic('regular')]
 ]
 const AREAS = {
   side: 'בצדי הטקסט',

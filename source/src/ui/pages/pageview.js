@@ -712,6 +712,7 @@ export function createPageView(pane) {
 
   // לחיצה כפולה: מעבר לנקודת העריכה המקבילה
   wrap.addEventListener('dblclick', e => {
+    if (onPageActive()) return // בכתיבה על הדף לחיצה כפולה מסמנת מילה
     const t = e.target
     const piece = t.closest('.flow-piece[data-flow-id]')
     if (piece && direct.getAttribute('aria-pressed') === 'true' && !t.closest('.nmark') && editPrintedFragment(piece))

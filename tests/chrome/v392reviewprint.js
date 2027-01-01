@@ -113,7 +113,7 @@ o.a3 = (
 )[1]
 runCommand('print_options')
 await until(box)
-o.fields = [...box().querySelectorAll('select')][0].options.length
+o.fields = control('מה להדפיס').options.length
 set('עמודים', '99')
 o.bad = [status(), box().querySelector('.dlg-foot .pri').disabled]
 set('עמודים', '3')

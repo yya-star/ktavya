@@ -256,7 +256,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     const { runCommand } = await import('ky/src/commands.js')
     runCommand('new')
     await w(300)
-    res.gallery = [...document.querySelectorAll('.dlg .newdoc-card strong')].map(x => x.textContent)
+    res.gallery = [...document.querySelectorAll('.dlg .newdoc-card > strong')].map(x => x.textContent)
     ;[...document.querySelectorAll('.dlg')].at(-1).querySelector('.dlg-x').click()
     return res
   })

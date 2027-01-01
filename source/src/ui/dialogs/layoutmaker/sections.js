@@ -1,6 +1,7 @@
 // נושא "ההערות" ביוצר התבניות: לכל סוג הערות – איפה הוא עומד ואיך הוא נראה, ובמצב המלא כל שדות המדור
 import { el } from '../../../util.js'
 import { RULE_STYLES } from '../../../doc/notelook.js'
+import { gapSyncRow, templateGap } from '../gapsync.js'
 import { linkGrid, sel } from '../controls.js'
 import { sectionAccordion } from '../settings/sectiongroups.js'
 import { noteSections } from '../settings/noteSections.js'
@@ -40,7 +41,8 @@ function bottomColumns(ctx) {
         ctx.changed()
         ctx.redraw()
       }
-    )
+    ),
+    el('div', { class: 'frm' }, ...gapSyncRow(templateGap(ctx.meta), () => ctx.changed()))
   )
 }
 

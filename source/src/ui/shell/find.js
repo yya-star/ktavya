@@ -18,6 +18,7 @@ import { patternProblem } from './findwords.js'
 import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
 import { emptyLook, applyLook } from './findlook.js'
 import { lookForm } from './findlookform.js'
+import { keptTicks, keepTicks, ticksChanged, fillScopes, inNotes, inScope } from './findscope.js'
 export { search }
 
 const fullFind = () => userPrefs.prefs?.wordFind !== false
@@ -85,7 +86,10 @@ export class FindBar {
     }, 150)
     this.setup(pane)
     events.on('doc', this.refresh)
-    events.on('tab', () => this.dropSelectionScope())
+    events.on('tab', () => {
+      this.dropSelectionScope()
+      this.listScopes()
+    })
     events.on('tab', this.refresh)
     for (const name of ['view-changed', 'ribbon']) events.on(name, () => this.follow())
   }
@@ -94,13 +98,14 @@ export class FindBar {
   setup(pane) {
     this.box?.remove()
     this.o = { nikud: true, punct: false, cs: false, word: false, regex: false, notes: true, finals: false }
-    if (fullFind()) Object.assign(this.o, { full: true, controls: false })
+    if (fullFind()) Object.assign(this.o, keptTicks(), { full: true })
     this.dir = 'all' // כיוון החיפוש: הכול, מהסמן והלאה, או מהסמן ואחורה
     // עיצוב לחיפוש ולהחלפה (שורת "עיצוב ▾"); o.fmt מצביע על עיצוב החיפוש
     this.fmt = this.o.full ? emptyLook() : emptyFormat()
     this.o.fmt = this.fmt.find
     this.scope = 'doc'
     this.build(pane)
+    this.syncChecks()
     this.box.classList.toggle('full', !!this.o.full)
     this.q.addEventListener('input', this.refresh)
     // Esc סוגר מכל מקום בחלון: גם מתיבת סימון, מרשימה או מכפתור. רשימה שנפתחה בתוכו סוגרת קודם את עצמה
@@ -132,6 +137,8 @@ export class FindBar {
       {
         class: 'rsel',
         title: 'היקף החיפוש',
+        // סוג ביאור שנוסף מאז שהחלון נפתח
+        onfocus: () => this.listScopes(),
         onchange: e => {
           this.scope = e.target.value
           if (this.scope === 'sel') this.keepSelection()
@@ -139,8 +146,6 @@ export class FindBar {
         }
       },
       el('option', { value: 'doc' }, 'בחיבור הנוכחי'),
-      o.full && el('option', { value: 'sel' }, 'בקטע המסומן'),
-      o.full && el('option', { value: 'notes' }, 'רק בביאורים'),
       el('option', { value: 'tabs' }, 'בכל החיבורים הפתוחים'),
       el('option', { value: 'all' }, 'גם בטיוטות השמורות במחשב')
     ))
@@ -153,6 +158,7 @@ export class FindBar {
           o[k] = e.target.checked
           if (o[k] && (k === 'wild' || k === 'regex')) o[k === 'wild' ? 'regex' : 'wild'] = false
           this.syncChecks()
+          if (o.full) keepTicks(o)
           this.doSearch()
         }
       })
@@ -182,6 +188,7 @@ export class FindBar {
         if (wildKeys.has(k)) {
           Object.assign(o, { wild: true, regex: false })
           this.syncChecks()
+          keepTicks(o)
         }
         input.dispatchEvent(new Event('input'))
       }
@@ -302,7 +309,7 @@ export class FindBar {
           'איפה לחפש',
           el('label', { class: 'fscope' }, scopeSel),
           o.full && el('label', { class: 'fscope' }, this.directionSelect()),
-          opt('notes', 'גם בביאורים'),
+          !o.full && opt('notes', 'גם בביאורים'),
           this.fmtBtn
         )
       ),
@@ -355,6 +362,10 @@ export class FindBar {
     for (const k of ['forms', 'sounds', 'space']) checks[k].disabled ||= !!o.regex
   }
 
+  listScopes() {
+    if (this.o.full && docState.view) this.scope = fillScopes(this.scopeSel, this.scope)
+  }
+
   keepSelection() {
     const { from, to, empty } = docState.view.state.selection
     if (empty) {
@@ -387,9 +398,8 @@ export class FindBar {
 
   // החיפוש בחיבור הנוכחי, לפי ההיקף שנבחר
   findHere(doc = docState.view.state.doc) {
-    const o = this.scope === 'notes' ? { ...this.o, notes: true } : this.o
-    const hits = this.trySearch(doc, this.q.value, o)
-    if (this.scope === 'notes') return hits.filter(h => h.nid)
+    const o = this.o.full ? { ...this.o, notes: inNotes(this.scope) } : this.o
+    const hits = inScope(doc, this.trySearch(doc, this.q.value, o), this.scope)
     if (this.scope !== 'sel') return hits
     const r = findKey.getState(docState.view.state)?.range
     return r ? hits.filter(h => h.from >= r[0] && h.to <= r[1]) : []
@@ -417,7 +427,14 @@ export class FindBar {
   showOptions(show) {
     this.box.classList.toggle('with-options', show)
     this.moreBtn.setAttribute('aria-expanded', String(show))
-    this.moreBtn.textContent = show ? 'אפשרויות ▴' : 'אפשרויות ▾'
+    this.markOptions()
+  }
+
+  // בחלונית הצרה האפשרויות מקופלות: הסימן אומר שמשהו מהן, או היקף החיפוש, אינו כרגיל
+  markOptions() {
+    const open = this.box.classList.contains('with-options'),
+      on = this.o.full && (ticksChanged(this.o) || this.scope !== 'doc')
+    this.moreBtn.textContent = (open ? 'אפשרויות ▴' : 'אפשרויות ▾') + (on ? ' ●' : '')
   }
 
   ensureCurrent() {
@@ -502,6 +519,7 @@ export class FindBar {
   doSearch() {
     const q = this.q
     this.multiToken++
+    this.markOptions()
     if (this.inMany()) {
       this.remember()
       this.hits = []
@@ -895,6 +913,7 @@ export class FindBar {
       this.q.value = text
     }
     const wasOpen = this.box.classList.contains('open')
+    this.listScopes()
     this.box.classList.add('open')
     this.place(this.canDock())
     if (withReplace || !wasOpen) this.showReplacement(!!withReplace)
@@ -960,6 +979,7 @@ export class FindBar {
     const shown = this.canDock() && this.side.visible() === 'find',
       open = this.box.classList.contains('open')
     if (shown && !open) {
+      this.listScopes()
       this.box.classList.add('open')
       this.place(true)
       this.doSearch()
