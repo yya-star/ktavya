@@ -11,12 +11,13 @@ import { services } from '../../../ctx/services.js'
 import { editorHooks } from '../../../ctx/editor.js'
 import { events } from '../../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../../dialogs/mylayouts.js'
+import { shownTemplates } from '../../dialogs/templatelist.js'
 import { commands, runCommand, setMarkAttr, removeMarkType, setStyle } from '../../../commands.js'
 import { schema } from '../../../doc/schema.js'
 import { fontSelect } from '../../../doc/fonts.js'
 import { PAGE_FORMATS } from '../../../doc/pagenumbers.js'
 import { fillStyleSelect } from '../../styles/stylelist.js'
-import { pageSizes, templateList, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
+import { pageSizes, BOOK_SPACING, bookSpacingOf } from '../../../doc/model.js'
 import { menu } from '../../dom.js'
 import { notesSideItem } from './notes-side.js'
 import { officeLook, uiIcon } from '../../icons.js'
@@ -199,7 +200,7 @@ export function special(kind, g) {
           el('option', { value: PRINT_TPL }, PRINT_TPL_NAME),
           el('option', { value: BASIC_TPL }, BASIC_TPL_NAME)
         )
-      for (const [id, name] of templateList().map(([k, v]) => [k, v.name]))
+      for (const [id, name] of shownTemplates().map(([k, v]) => [k, v.name]))
         select.append(el('option', { value: id }, name))
       fillMyOptions(select)
       select.value = plPrintPages() ? PRINT_TPL : plBasic() ? BASIC_TPL : currentTemplateKey(docState.meta) || 'mb'

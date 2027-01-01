@@ -15,7 +15,12 @@ export const LAYOUT_ITEMS = {
   crownLines: { topic: 'shape', only: ['gemara'], keys: ['body.crownLines'] },
   notesPlace: { topic: 'shape', only: ['gemara', 'sa', 'parallel', 'regular'], keys: ['body.notesPlace'] },
   columns: { topic: 'text', only: ['regular', 'mb'], keys: ['body.columns'] },
-  lastCenter: { topic: 'text', only: ['regular', 'mb', 'sa', 'gemara'], keys: ['body.lastCenter'], classic: true },
+  lastCenter: {
+    topic: 'text',
+    only: ['regular', 'mb', 'sa', 'gemara', 'parallel'],
+    keys: ['body.lastCenter', 'body.lastHeads'],
+    classic: true
+  },
   noteGap: { topic: 'shape', make: 'gaps', only: ['mb', 'sa', 'gemara', 'regular'], keys: ['body.noteGap'] },
   mbPrint: { topic: 'shape', only: ['mb'], keys: ['body.print', 'body.titleSize', 'body.pairLines'] },
   mbNew: { topic: 'text', make: 'shape', only: ['mb'], keys: ['look'] },

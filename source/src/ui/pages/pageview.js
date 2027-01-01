@@ -10,6 +10,7 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../dialogs/mylayouts.js'
+import { shownTemplates } from '../dialogs/templatelist.js'
 import { templateName } from '../../doc/mylayout.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { dressBook, numberBook } from '../../layout/decor/book.js'
@@ -106,7 +107,8 @@ export function createPageView(pane) {
 
   const info = el('span', { class: 'info' })
   const tplSel = el('select', { class: 'rsel', title: 'תבנית עימוד' })
-  for (const [k, t] of templateList()) tplSel.append(el('option', { value: k }, t.name))
+  const tplOpts = templateList().map(([k, t]) => el('option', { value: k }, t.name))
+  tplSel.append(...tplOpts)
   // "פריסת הדפסה" ברשימה – מוצגת כשהחיבור בפריסת הדפסה, או לבחירה כדי לעבור אליה
   const plOpt = el('option', { value: PRINT_TPL }, PRINT_TPL_NAME)
   // "עימוד בסיסי": העימוד התורני לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
@@ -443,6 +445,8 @@ export function createPageView(pane) {
     try {
       const meta = docState.meta
       plOpt.hidden = basicOpt.hidden = !!(meta.word || meta.leaflet)
+      const shown = new Set(shownTemplates(meta).map(t => t[0]))
+      for (const opt of tplOpts) opt.hidden = !shown.has(opt.value)
       fillMyOptions(tplSel)
       addOpt.hidden = plOpt.hidden
       tplSel.append(onpageOpt, addOpt)

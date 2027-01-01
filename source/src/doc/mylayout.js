@@ -7,7 +7,7 @@ import { clone } from '../util.js'
 import { appLook, cleanApp, cleanStyle, lookOfRecord, styleFromLook } from './layoutstyle.js'
 import { enterLook, leaveLook, roleIndex } from './looks.js'
 import { cleanPageFields } from './pagefields.js'
-import { READY_TEMPLATES, TEMPLATES, ensureSystemsAssigned, layoutKey, namedTitles } from './model.js'
+import { OLD_NAMES, READY_TEMPLATES, TEMPLATES, ensureSystemsAssigned, layoutKey, namedTitles } from './model.js'
 import { SIDE_ALIGN, SIDE_COLORS, SIDE_LOOKS, SIDE_PLACES, TORANI_RULES } from './notelook.js'
 
 export { layoutKey }
@@ -17,7 +17,14 @@ const POSITIONS = new Set(['bottom', 'inner', 'outer', 'right', 'left', 'margin'
 
 export function templateName(meta) {
   const L = meta?.layout
-  return L?.mine?.name || READY_TEMPLATES[L?.preset]?.name || TEMPLATES[L?.template]?.name || L?.template || ''
+  return (
+    L?.mine?.name ||
+    READY_TEMPLATES[L?.preset]?.name ||
+    OLD_NAMES[L?.template] ||
+    TEMPLATES[L?.template]?.name ||
+    L?.template ||
+    ''
+  )
 }
 
 /** העימוד של החיבור כתבנית. look – המראה שנשמר איתה (doc/layoutstyle.js); null – בלי מראה, והוא נשאר של החיבור;

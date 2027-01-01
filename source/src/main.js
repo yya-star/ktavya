@@ -5,7 +5,8 @@ import { newId, setNumberReorderSource } from './util.js'
 import { schema } from './doc/schema.js'
 import { loadPrefs, savePrefs, markRunning, useDiskStore, prefsFixed } from './io/storage.js'
 import { initDisk, disk } from './io/disk.js'
-import { shapeTemplate, switchTemplate } from './doc/model.js'
+import { basicChosen } from './doc/lastlines.js'
+import { OLD_NAMES, shapeTemplate, switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
 import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
@@ -98,8 +99,8 @@ const TEMPLATE_NAMES = {
   regular: 'רגיל',
   classic: 'ספר קלאסי',
   mb: 'משנה ברורה',
-  sa: 'שולחן ערוך',
-  gemara: 'דף גמרא, פשוט',
+  sa: OLD_NAMES.sa,
+  gemara: OLD_NAMES.gemara,
   ...Object.fromEntries(Object.entries(PRINTED_PAGES).map(([k, t]) => [k, t.name]))
 }
 
@@ -316,7 +317,7 @@ class KtavYadApp {
       setTemplate: (t, opts = {}) => {
         if (t === BASIC_TPL) {
           if (!printLayoutOn()) setPrintLayout(true)
-          app.meta.settings.plPaginate = 'basic'
+          basicChosen(app.meta)
           app.metaChanged()
           toast('העימוד: עימוד בסיסי – לפי מה שנקבע בפריסת ההדפסה, במנוע העימוד התורני.')
           if (app.prefs.view === 'write') setView('split')
@@ -346,7 +347,7 @@ class KtavYadApp {
             if (v == null) delete body[k]
             else body[k] = v
         }
-        if (plain) app.meta.settings.plPaginate = 'basic'
+        if (plain) basicChosen(app.meta)
         else if (printLayoutOn()) app.meta.settings.plPaginate = 'template'
         if (familiarUi()) templateNames(app.meta)
         app.metaChanged()
