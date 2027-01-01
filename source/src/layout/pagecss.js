@@ -3,10 +3,10 @@
 // בעיצוב הקודם. בלי הפרדה, תכונה שיש רק בעיצוב הקודם (למשל ריווח אותיות שהוסר מהסגנון) הייתה חלה גם על המדידה.
 // התיחום ב־@scope ולא בסלקטור: הקדימות של הכללים חייבת להישאר שווה במדידה ובציור
 import { docCSS } from '../doc/docstyles.js'
-import { userPrefs } from '../ctx/prefs.js'
+import { engineOptions } from './rules.js'
 
 const MARK = 'data-measure-id'
-const isolated = () => 'CSSScopeRule' in globalThis && userPrefs.prefs?.isolateMeasure !== false
+const isolated = () => 'CSSScopeRule' in globalThis && engineOptions().isolateMeasure
 let count = 0
 
 /** לעמודים שמוצגים: בכל מקום חוץ משטחי המדידה @param {any} meta */
