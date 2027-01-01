@@ -36,7 +36,11 @@ export class LVBar {
     }
     if (this.editing) {
       bar.append(
-        el('span', { class: 'ly-state' }, '✎ עריכת טקסט במסגרת – כל כלי העיצוב בסרגל פועלים כרגיל'),
+        el(
+          'span',
+          { class: 'ly-state' },
+          '✎ עריכת טקסט במסגרת – כל כלי העיצוב בסרגל פועלים כרגיל · להזזה גוררים את שולי המסגרת'
+        ),
         btn('סיום עריכה (Esc)', () => this.exitEdit())
       )
       return
@@ -64,7 +68,7 @@ export class LVBar {
         ),
         btn('+ עמוד', () => this.addPage()),
         btn('מחיקת עמוד', () => this.deletePage()),
-        el('span', { class: 'ly-hint' }, 'לחיצה על מסגרת בוחרת אותה · לחיצה כפולה על טקסט לעריכה')
+        el('span', { class: 'ly-hint' }, 'גרירה מזיזה מסגרת · לחיצה בוחרת אותה · לחיצה כפולה על טקסט לעריכה')
       )
       return
     }
@@ -352,7 +356,7 @@ export class LVBar {
     root.append(el('style', {}, `@page{size:${this.L.w}mm ${this.L.h}mm;margin:0}`), this.styleEl.cloneNode(true))
     for (const p of this.canvas.querySelectorAll('.ly-page')) {
       const c = p.cloneNode(true)
-      c.querySelectorAll('.ly-pnum,.ly-chain,.ly-ph').forEach(x => x.remove())
+      c.querySelectorAll('.ly-pnum,.ly-chain,.ly-ph,.ly-ring,.ly-grip').forEach(x => x.remove())
       c.querySelectorAll('.ly-sel,.ly-overflow').forEach(x => x.classList.remove('ly-sel', 'ly-overflow'))
       c.style.height = this.L.h - 1.5 + 'mm'
       c.style.width = this.L.w + 'mm'

@@ -1,12 +1,12 @@
 {
  "buttons": [
-  "כתיבה",
-  "על הדף",
+  "Word",
+  "רושם",
   "זה לצד זה"
  ],
  "click": {
   "onpage": {
-   "on": "על הדף",
+   "on": "רושם",
    "pressed": "onpage",
    "onpage": true,
    "pages": true,
@@ -22,7 +22,7 @@
    "more": "עוד ▾"
   },
   "back": {
-   "on": "על הדף",
+   "on": "רושם",
    "pressed": "onpage",
    "onpage": true,
    "pages": true,
@@ -30,7 +30,7 @@
    "more": "עוד ▾"
   },
   "write": {
-   "on": "כתיבה",
+   "on": "Word",
    "pressed": "write",
    "onpage": false,
    "pages": false,
@@ -48,7 +48,7 @@
    "more": "עוד ▾"
   },
   "onpage": {
-   "on": "על הדף",
+   "on": "רושם",
    "pressed": "onpage",
    "onpage": true,
    "pages": true,
@@ -64,7 +64,7 @@
    "more": "עמודים ▾"
   },
   "F5": {
-   "on": "כתיבה",
+   "on": "Word",
    "pressed": "write",
    "onpage": false,
    "pages": false,
@@ -92,7 +92,7 @@
  "word": {
   "hidden": true,
   "shown": {
-   "on": "כתיבה",
+   "on": "Word",
    "pressed": "write",
    "onpage": false,
    "pages": false,
@@ -110,7 +110,7 @@
    "pane": true
   },
   "write": {
-   "on": "כתיבה",
+   "on": "Word",
    "pressed": "write",
    "onpage": false,
    "pages": false,
@@ -129,7 +129,7 @@
  },
  "book": {
   "hidden": false,
-  "on": "על הדף",
+  "on": "רושם",
   "pressed": "onpage",
   "onpage": true,
   "pages": true,
@@ -137,7 +137,7 @@
   "more": "עוד ▾"
  },
  "print": {
-  "on": "כתיבה",
+  "on": "Word",
   "pressed": "write",
   "onpage": false,
   "pages": false,

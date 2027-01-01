@@ -58,7 +58,7 @@ o.applied = {
 }
 o.closed = !document.querySelector('.lw')
 o.stored = S.myLayouts().map(r => r.name)
-// עריכה: מתחילה מהתבנית, ושמירה באותו שם מעדכנת
+// תבנית חדשה מתוך שמורה: מתחילה ממנה, ושמירה מוסיפה לידה ולא משנה אותה
 const id = L.mine.id
 layoutWizard(id)
 await wait(300)

@@ -19,7 +19,7 @@ export function describeSystem(sys) {
   if (sys.smartIndent) parts.push('הזחת שורה שנייה')
   if (sys.lastCenter) parts.push('שורה אחרונה במרכז')
   const c = noteColsOf(docState.meta, sys)
-  if (c > 1) parts.push(c + ' טורים בפריסת הדפסה')
+  if (c > 1) parts.push(c + ' טורים בפריסת Word')
   return parts.join(', ')
 }
 
@@ -69,7 +69,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
       d.cols,
       set('cols')
     )
-    cols.setAttribute('aria-label', 'טורים בפריסת הדפסה')
+    cols.setAttribute('aria-label', 'טורים בפריסת Word')
     // בעימוד הספר מספר הטורים בא מהמדור – שתי הגדרות נפרדות; כשהן שונות, מראים ומציעים להשוות (לא משנים לבד)
     const sec = meta.layout.sections.find(s => s.position === 'bottom' && s.systems?.includes(sys.id))
     const bookCols = String(Math.min(3, Math.max(1, sec?.columns || 1)))
@@ -104,7 +104,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
     pages.push([
       'עימוד',
       [
-        ...row('טורים בפריסת הדפסה', cols),
+        ...row('טורים בפריסת Word', cols),
         ...gapSyncRow(gap),
         el('div', { class: 'hint' }, 'הביאורים של המערכת בתחתית העמוד מתחלקים לטורים מאוזנים.'),
         same

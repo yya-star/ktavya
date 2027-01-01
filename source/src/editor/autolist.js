@@ -9,7 +9,7 @@ import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { readGematria } from '../shared/gematria.js'
-import { numberFix } from '../util.js'
+import { gematria } from '../util.js'
 import { cellOf } from '../doc/flatlines.js'
 import { wordToggleList } from '../word/wordlists.js'
 
@@ -19,8 +19,10 @@ export function autoListKind(prefix) {
   if (m) return { kind: 'decimal', order: +m[1] }
   m = /^\(?([א-ת]{1,3})[.)]$/.exec(prefix)
   if (m) {
-    const n = readGematria(m[1], numberFix())
-    // רק מספר עברי בכתיב הרגיל (א, ב, יא, טו...). "אב." או מילה כמו "על." אינם מספר
+    const n = readGematria(m[1])
+    // רק מספר עברי כמו שהחיבור כותב אותו (א, ב, יא, טו...). "אב." או מילה כמו "על." אינם מספר, וגם לא "ערב."
+    // כשהחלפת הצירופים כבויה
+    if (gematria(n) !== m[1]) return null
     // "(א)" / "א)" – רשימה בסוגר (א), ולא בנקודה
     return n > 0 && n < 400 ? { kind: prefix.endsWith(')') ? 'heb-paren' : 'heb', order: n } : null
   }

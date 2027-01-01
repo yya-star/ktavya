@@ -348,7 +348,7 @@ export function systemForm(meta, s, changed, redraw, organized = false) {
       ? []
       : field(
           'columns',
-          'טורים בפריסת הדפסה',
+          'טורים בפריסת Word',
           sel(
             [
               ['1', 'טור אחד'],

@@ -3,8 +3,8 @@
 import { el } from '../../../util.js'
 import { TEMPLATES } from '../../../doc/model.js'
 import { layoutToRecord } from '../../../doc/mylayout.js'
-import { myLayouts, myLayoutById, saveMyLayout, deleteMyLayout } from '../../../io/layoutstore.js'
-import { confirmDlg, toast } from '../../dom.js'
+import { freeName, saveMyLayout } from '../../../io/layoutstore.js'
+import { toast } from '../../dom.js'
 
 export const SIDE = new Set(['inner', 'outer', 'right', 'left'])
 export const MARGINS = [
@@ -70,24 +70,17 @@ export function choice(items, value, onPick, cls = '') {
 }
 export const question = (text, ...rest) => el('div', { class: 'lw-q' }, el('div', { class: 'lw-qt' }, text), ...rest)
 
-/** שמירת הטיוטה כתבנית בשם. אותו שם כמו התבנית שממנה התחילו – עדכון שלה; שם אחר – תבנית חדשה.
- * look – המראה שנשמר איתה, כמו ב־layoutToRecord
+/** שמירת הטיוטה כתבנית חדשה. תבנית שכבר שמורה לא משתנה: שם תפוס מקבל מספר. look – המראה שנשמר איתה, כמו ב־layoutToRecord
  * @returns {Promise<any>} התבנית שנשמרה, או null כשלא נשמרה (עם הודעה) */
 export async function saveDraft(systems, draft, name, look, cover) {
   const n = name.trim()
   if (!n) return (toast('צריך שם לתבנית.'), null)
   const L = { ...draft, template: fitKind(draft) }
-  if (L.mine && (L.mine.name !== n || myLayoutById(L.mine.id)?.plugin)) delete L.mine
-  const clash = myLayouts().find(r => r.name === n && !r.plugin && r.id !== L.mine?.id)
-  if (clash && !(await confirmDlg('שמירת תבנית', 'כבר יש תבנית בשם "' + n + '". להחליף אותה?', 'החלפה', true)))
-    return null
+  delete L.mine
   const about = 'מבוססת על ' + (TEMPLATES[L.template]?.name || '')
-  const rec = layoutToRecord({ systems, layout: L }, n, about, look, cover)
+  const rec = layoutToRecord({ systems, layout: L }, freeName(n), about, look, cover)
   try {
-    // התבנית שמוחלפת נמחקת רק אחרי שהחדשה נשמרה
-    const saved = saveMyLayout(rec)
-    if (clash) deleteMyLayout(clash.id)
-    return saved
+    return saveMyLayout(rec)
   } catch (e) {
     toast(e.message)
     return null

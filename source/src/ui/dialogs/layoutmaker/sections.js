@@ -303,7 +303,7 @@ export function sideWidth(ctx) {
 }
 
 export function simpleNotes(ctx) {
-  const sections = shown(ctx.meta.layout)
+  const sections = shown(ctx.meta.layout).filter(ctx.asks)
   if (!ctx.organized || sections.length < 2)
     return [
       allNotes(ctx),

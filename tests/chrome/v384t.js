@@ -41,6 +41,7 @@ o.missing = [...missing]
 
 // כל פקד במצב המלא: השינוי נכנס לטיוטה, נשמר בתבנית וחוזר ממנה זהה
 const makeCtx = d => ({
+  asks: () => true,
   meta: d.meta,
   nameOf: s => s.title,
   colorOf: () => '',

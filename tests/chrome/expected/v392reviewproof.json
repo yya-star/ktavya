@@ -8,6 +8,10 @@
   "true"
  ],
  "explained": true,
+ "inBrowser": [
+  true,
+  false
+ ],
  "active": true,
  "ours": true,
  "entry": "הצעות איותShift+לחיצה ימנית",
@@ -110,6 +114,10 @@
   [
    "דבי"
   ],
+  true
+ ],
+ "inWindow": [
+  false,
   true
  ]
 }

@@ -12,8 +12,14 @@ import { round } from './shared.js'
 export class LVInput {
   // ---------- עכבר ומקלדת ----------
   onDown(e) {
-    if (e.target.closest('.moveable-control-box')) return
     const fe = e.target.closest('.ly-frame')
+    // השוליים והידית מזיזים את המסגרת, גם בזמן כתיבה בתוכה
+    if (e.target.closest('.ly-ring,.ly-grip') && !this.linkFrom) {
+      e.preventDefault()
+      this.grab(fe, e)
+      return
+    }
+    if (e.target.closest('.moveable-control-box')) return
     if (this.editing) {
       if (fe && fe.dataset.id === this.editing.id) return
       this.exitEdit()
@@ -45,12 +51,32 @@ export class LVInput {
     if (!this.group.has(fe.dataset.id)) this.group.clear()
     this.markGroup()
     if (this.sel !== fe.dataset.id) {
-      this.select(fe.dataset.id)
+      this.select(fe.dataset.id, false)
       // גרירה מיד בלחיצה הראשונה
-      if (this.moveable) this.moveable.dragStart(e)
+      this.grab(fe, e)
     }
   }
+  // הידיות נקשרות למסגרת מעט אחרי הלחיצה, ולכן הגרירה מתחילה רק אז, ורק אם העכבר עדיין לחוץ
+  async grab(node, e) {
+    if (e.button !== 0) return
+    let down = true
+    const up = () => (down = false)
+    window.addEventListener('mouseup', up, { once: true, capture: true })
+    const mv = await this.ensureMoveable()
+    await this.setTarget(node)
+    // Moveable מחליף מסגרת רק בציור הבא, וגרירה שמתחילה לפני כן מתבטלת
+    for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r))
+    window.removeEventListener('mouseup', up, { capture: true })
+    if (down && node.isConnected) mv.dragStart(e)
+    else if (this.editing) this.endGrab()
+  }
+  // בזמן כתיבה הידיות מוצגות רק במהלך ההזזה, ואחריה הסמן חוזר לטקסט
+  endGrab() {
+    this.setTarget(null)
+    docState.view.focus()
+  }
   onDbl(e) {
+    if (this.editing && e.target.closest('.ly-ring,.ly-grip')) return
     const fe = e.target.closest('.ly-frame')
     if (!fe) return
     const f = this.frame(fe.dataset.id)
@@ -98,10 +124,11 @@ export class LVInput {
       })
     }
   }
-  select(id) {
+  select(id, target = true) {
     this.sel = id
     for (const n of this.canvas.querySelectorAll('.ly-frame')) n.classList.toggle('ly-sel', n.dataset.id === id)
-    this.setTarget(id ? this.frameEl(id) : null)
+    if (target) this.setTarget(id ? this.frameEl(id) : null)
+    this.placeGrip()
     this.drawBar()
     events.emit('selection')
   }

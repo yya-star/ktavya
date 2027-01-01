@@ -19,11 +19,11 @@
  "seg": [
   "דפים",
   "רציפה",
-  "כתיבה",
-  "על הדף",
+  "Word",
+  "רושם",
   "זה לצד זה"
  ],
- "viewOnpage": "על הדף",
+ "viewOnpage": "רושם",
  "layoutBtnHidden": true,
  "layoutBtnBack": true,
  "errors": 0
