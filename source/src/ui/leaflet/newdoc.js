@@ -6,9 +6,10 @@ import { el } from '../../util.js'
 import { dialog, confirmDlg } from '../dom.js'
 import { templateFigure } from '../shell/pageshapes.js'
 import { CATEGORIES, TEMPLATES, PAGE_SIZES, newLeaflet } from '../../leaflet/model.js'
-import { BOOK_PRESETS } from '../../doc/model.js'
+import { BOOK_PRESETS, OLD_TEMPLATES } from '../../doc/model.js'
 import { newDocCategoryHidden } from '../../app/modules.js'
 import { userTemplates, newFromTemplate, deleteTemplate } from '../../io/fileops/templates.js'
+import { oldTemplatesOn } from '../dialogs/templatelist.js'
 import { myLayouts } from '../../io/layoutstore.js'
 import { TEMPLATES as LAYOUTS } from '../../doc/model.js'
 
@@ -46,7 +47,7 @@ export function newDocDialog(cat = 'book') {
         grid.replaceChildren()
         if (cat === 'book') {
           // תבניות ספר מוכנות (אפשר להחליף תבנית גם אחר כך)
-          for (const pr of BOOK_PRESETS)
+          for (const pr of BOOK_PRESETS.filter(p => oldTemplatesOn() || !OLD_TEMPLATES.has(p.id)))
             grid.append(
               card(pr.name, pr.desc, pr.id === 'default' ? null : templateFigure(pr.id), () => {
                 close()

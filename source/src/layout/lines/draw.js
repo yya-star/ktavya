@@ -219,7 +219,9 @@ function around({ wrap, body }, { sides, outer, swap, pair, heads }) {
   }
   if (wrap.crown)
     out.push(
-      area({ kind: 'flow-crown', widths: [1, 1], gap: pair.gap, cols: turn(wrap.crown.map(c => c?.cols[0] || [])) })
+      wrap.solo < 0
+        ? area({ kind: 'flow-crown', widths: [1, 1], gap: pair.gap, cols: turn(wrap.crown.map(c => c?.cols[0] || [])) })
+        : area({ kind: 'flow-crown', widths: [1], cols: wrap.crown[wrap.solo].cols })
     )
   box.style.height = px(wrap.below ? wrap.base : wrap.h)
   if (wrap.lead) box.style.marginTop = px(wrap.lead)

@@ -1,7 +1,7 @@
 // ההמחשות של הדף: בכל מקום אזורים עם שם וצבע, לפי המקום שבו העימוד מציב כל חלק.
 // "שני עמודים זה מול זה" (ui/dialogs/layoutsketch.js), והכרטיסים ומפת המדורים (ui/shell/pageshapes.js)
 const { layoutSketch } = await import('ky/src/ui/dialogs/layoutsketch.js')
-const { PAGE_SHAPES, pageFigure, templateFigure } = await import('ky/src/ui/shell/pageshapes.js')
+const { PAGE_SHAPES, pageFigure, templateFigure, unnamed } = await import('ky/src/ui/shell/pageshapes.js')
 const { newDocMeta, templateLayout, applyBookPreset } = await import('ky/src/doc/model.js')
 const { startGroups, splitPair } = await import('ky/src/doc/notegroups.js')
 const host = document.createElement('div')
@@ -100,7 +100,7 @@ for (const shape of PAGE_SHAPES) {
   out.cards[shape.id] = { parts: list.map(a => a.name), ...check(list) }
 }
 out.templates = {}
-for (const id of ['regular', 'classic', 'nehardea', 'friedman', 'mb']) {
+for (const id of ['regular', 'classic', 'nehardea', 'friedman', 'mb', 'sa', 'gemara']) {
   host.replaceChildren(templateFigure(id))
   const list = areas(host)
   out.templates[id] = {
@@ -108,6 +108,9 @@ for (const id of ['regular', 'classic', 'nehardea', 'friedman', 'mb']) {
     ...check(list)
   }
 }
+
+// בציור הקטן אין שמות, ומה שמבדיל בין שולחן ערוך לדף גמרא הוא השורה שמעל כל פירוש
+out.titles = ['friedman', 'nehardea', 'sa'].map(id => templateFigure(id, unnamed).querySelectorAll('.psh-title').length)
 
 // מפת המדורים: לחיצה על ההמשך היא של הארוך
 const cells = {}

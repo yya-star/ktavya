@@ -20,10 +20,10 @@
   "דפים",
   "רציפה",
   "כתיבה",
-  "כתיבה ועימוד",
-  "עמודים"
+  "על הדף",
+  "זה לצד זה"
  ],
- "viewOnpage": "  על הדף ▾",
+ "viewOnpage": "על הדף",
  "layoutBtnHidden": true,
  "layoutBtnBack": true,
  "errors": 0

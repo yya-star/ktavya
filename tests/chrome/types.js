@@ -28,6 +28,7 @@ const checked = files.filter(f => {
     dir,
     JSON.parse(fs.readFileSync(path.join(dir, 'tsconfig.json'), 'utf8')).files.find(x => x.endsWith(f))
   )
-  return fs.readFileSync(p, 'utf8').startsWith('// @ts-check')
+  // בספרייה המשותפת השורה הראשונה היא שורת הזכויות
+  return /^(\/\/ ©.*\r?\n)?\/\/ @ts-check/.test(fs.readFileSync(p, 'utf8'))
 })
 console.log(JSON.stringify({ files, checked, errors: errs.length, list: errs.slice(0, 20) }, null, 1))

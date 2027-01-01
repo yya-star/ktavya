@@ -11,10 +11,12 @@ def module_url(source):
     return 'data:text/javascript;base64,' + base64.b64encode(source.encode()).decode()
 modules = {}
 needs = {}
+wanted = []
 def imports(path, matches):
     name = matches.group(2)
     if name.startswith('.'):
         name = 'ky/' + posixpath.normpath(posixpath.join(path.parent.as_posix(),name))
+    wanted.append((name,path.as_posix()))
     return matches.group(1) + "'" + name + "'"
 for path in sorted((ROOT / 'src').rglob('*.js')):
     rel = path.relative_to(ROOT)
@@ -41,6 +43,11 @@ modules['floating-ui'] = module_url('const __c={};(function(exports,module){' + 
 srt = (ROOT / 'vendor/Sortable.min.js').read_text(encoding='utf-8')
 modules['sortablejs'] = module_url('var module={exports:{}},exports=module.exports;\n' + srt + '\nexport default module.exports;')
 modules['fuse'] = module_url((ROOT / 'vendor/fuse.basic.min.mjs').read_text(encoding='utf-8'))
+# ייבוא של קובץ שאינו קיים נכשל בדפדפן רק כשהמודול נטען, ולפעמים רק בלחיצה. לכן הבנייה נעצרת עליו
+lost = sorted({f'{path}: אין {name}' for name, path in wanted if name not in modules})
+if lost:
+    sys.stderr.reconfigure(encoding='utf-8')
+    sys.exit('\n'.join(lost))
 # כל המודולים שנטענים בפתיחה, ברשימה אחת אחרי main.js: הדפדפן מבקש את כולם יחד במקום לגלות אותם שכבה אחרי שכבה,
 # והפתיחה קצרה יותר. סדר ההרצה נשאר לפי main.js, כי הוא הראשון
 startup = ['ky/src/main.js']

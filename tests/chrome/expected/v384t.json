@@ -8,7 +8,7 @@
   "mb": "crownLines openGap gapUnit catchBody notesPlace bodyCols sideWidth sideGap",
   "sa": "mbExpand pairRatio pairGaps crownLines notesPlace columns bodyCols mbPrint sideGap vAlign",
   "gemara": "mbExpand pairRatio pairGaps notesPlace columns bodyCols mbPrint sideGap vAlign",
-  "parallel": "mbExpand pairRatio pairGaps crownLines openGap gapUnit catchBody columns bodyCols lastCenter noteGap mbPrint sideWidth sideGap vAlign",
+  "parallel": "mbExpand pairRatio pairGaps crownLines openGap gapUnit catchBody columns bodyCols noteGap mbPrint sideWidth sideGap vAlign",
   "nehardea": "mbExpand pairRatio pairGaps notesPlace columns bodyCols mbPrint sideGap vAlign",
   "friedman": "mbExpand pairRatio pairGaps crownLines notesPlace columns bodyCols mbPrint sideGap vAlign"
  },

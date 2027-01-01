@@ -1,4 +1,5 @@
 import { setZones } from './headerzones.js'
+import { centerLastLines } from './lastlines.js'
 // תבניות מוכנות שהמידות שלהן נלקחו מספרים מודפסים. המידות באחוזים מרוחב הטקסט, ולכן הן נשמרות גם בדף אחר.
 // look – הגודל והריווח של הטקסט; הם חוזרים למה שהיה כשעוברים לתבנית אחרת (doc/looks.js)
 const body = (size, lh) =>
@@ -32,6 +33,12 @@ export const PRINTED_PAGES = {
     desc: 'שני פירושים סביב הגוף בלי ציונים, מדורים בשוליים, שומרי דף ומספור דף ועמוד',
     base: 'gemara',
     look: GEMARA_LOOK,
+    // השוליים שהתבנית קבעה בהתחלה: מוחלפים כשבוחרים אותה שוב
+    renew(L) {
+      const P = L.page
+      if (P.inner === 37 && P.outer === 37) Object.assign(P, { inner: 20, outer: 20 })
+      centerLastLines(L)
+    },
     layout(L) {
       const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.4, lh: 1.255 },
         margin = {
@@ -48,7 +55,7 @@ export const PRINTED_PAGES = {
         L,
         {
           // הטקסט במרכז הדף: שול פנימי שונה (לכריכה) קובע מי שרוצה
-          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 37, outer: 37, mirror: true },
+          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 20, outer: 20, mirror: true },
           ...{ headerRule: false, pageNumFmt: 'daf', firstDaf: 2, hfSize: 14, hdrDiffOddEven: true }
         },
         {
@@ -67,6 +74,7 @@ export const PRINTED_PAGES = {
           x2: { ...side, catchword: true, lead: 'words', leadN: 1, leadFont: SQUARE, leadSize: 125 },
           x3: { ...margin, marginSide: 'inner' },
           x4: { ...margin, marginSide: 'inner' },
+          x5: { lastCenter: 'run' },
           x6: { ...margin, marginSide: 'outer', title: 'גיליון' }
         }
       )
@@ -80,13 +88,15 @@ export const PRINTED_PAGES = {
   // נמדד מדף אחד (יורה דעה קפט): טור צר 24.9%, רווח 2.65%, ושני זוגות של פירושים. השוליים שוויונים כמעט, ולא לפי
   // אותו דף: שם השול החיצוני היה רחב בגלל ההגהות שבו
   friedman: {
-    name: 'שולחן ערוך, פריעדמאן',
+    name: 'שולחן ערוך',
     desc: 'שמות מעל הפירושים, שורות פתיחה, וזוג פירושים נוסף בתחתית',
     base: 'sa',
     look: body(11, 1.15),
-    // שול חיצוני כפול מהפנימי, כמו שהתבנית קבעה בגרסאות 0.3.88–0.3.90: מוחלף כשבוחרים שוב את התבנית
-    renew({ page: P }) {
+    // מוחלף כשבוחרים שוב את התבנית: שול חיצוני כפול מהפנימי, כמו שהיא קבעה בגרסאות 0.3.88–0.3.90, והשורה האחרונה
+    renew(L) {
+      const P = L.page
       if (P.inner === 19.3 && P.outer === 44.5) Object.assign(P, { inner: 20, outer: 22 })
+      centerLastLines(L)
     },
     layout(L) {
       const side = {

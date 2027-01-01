@@ -1,0 +1,50 @@
+{
+ "roshem": {
+  "ran": 120,
+  "wrong": [],
+  "field": [
+   true,
+   ""
+  ]
+ },
+ "office": {
+  "ran": 111,
+  "wrong": [],
+  "field": [
+   false,
+   "הקוד ^d לא מוכר"
+  ]
+ },
+ "untested": [],
+ "replace": {
+  "א^p\\1": [
+   {
+    "text": "א"
+   },
+   {
+    "code": "p"
+   },
+   {
+    "group": 1
+   }
+  ],
+  "^&^t": [
+   {
+    "group": 0
+   },
+   {
+    "text": "\t"
+   }
+  ],
+  "^c": [
+   {
+    "code": "c"
+   }
+  ],
+  "^^": [
+   {
+    "text": "^"
+   }
+  ]
+ }
+}

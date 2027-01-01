@@ -208,6 +208,12 @@ body .start-screen .ss-open {
   justify-content: flex-start;
   padding-top: 4px;
 }
+.psh-title {
+  flex: none;
+  width: 30%;
+  height: 2px;
+  background: var(--nc, #59626c);
+}
 button.psh-named {
   cursor: pointer;
 }
@@ -252,6 +258,10 @@ button.psh-named:is(:hover, :focus-visible) polygon {
 .psh-named.psh-source {
   flex-direction: row;
   gap: 8px;
+}
+/* שניים זה לצד זה בתחתית: אין מקום גם להסבר, והוא נשאר בתיאור של הכפתור */
+.psh:has(.psh-foot) :is(.psh-source, .psh-foot) small {
+  display: none;
 }
 
 @media screen {

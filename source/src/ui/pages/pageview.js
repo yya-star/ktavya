@@ -10,6 +10,7 @@ import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { fillMyOptions, currentTemplateKey } from '../dialogs/mylayouts.js'
+import { shownTemplates } from '../dialogs/templatelist.js'
 import { templateName } from '../../doc/mylayout.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { dressBook, numberBook } from '../../layout/decor/book.js'
@@ -30,6 +31,7 @@ import { linesEngineOn } from '../../layout/choose.js'
 
 const ADD_TPL = '__add' // השורה האחרונה בבורר התבניות: פותחת את יוצר התבניות
 const HUG_MIN = 256 // הבורר וכפתורי הזום, בלי מה שמוסתר בחלונית צרה (07b-pages.css)
+const ONPAGE_ZOOM = 1.25
 const ONPAGE_OPT = '__onpage' // אפשרות "כתיבה על הדף" בבורר התבניות – לא תבנית
 
 // חיבור גדול בחלונית העימוד: מעל מספר העמודים או הגודל – העימוד מתעדכן אחרי הפסקה ארוכה בכתיבה
@@ -105,7 +107,8 @@ export function createPageView(pane) {
 
   const info = el('span', { class: 'info' })
   const tplSel = el('select', { class: 'rsel', title: 'תבנית עימוד' })
-  for (const [k, t] of templateList()) tplSel.append(el('option', { value: k }, t.name))
+  const tplOpts = templateList().map(([k, t]) => el('option', { value: k }, t.name))
+  tplSel.append(...tplOpts)
   // "פריסת הדפסה" ברשימה – מוצגת כשהחיבור בפריסת הדפסה, או לבחירה כדי לעבור אליה
   const plOpt = el('option', { value: PRINT_TPL }, PRINT_TPL_NAME)
   // "עימוד בסיסי": העימוד התורני לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
@@ -128,7 +131,7 @@ export function createPageView(pane) {
   const zoomOut = el('button', { class: 'tb-btn', title: 'הקטנה', onclick: () => setZoom(state.zoom - 0.1) }, '−')
   const zoomIn = el('button', { class: 'tb-btn', title: 'הגדלה', onclick: () => setZoom(state.zoom + 0.1) }, '+')
   const zoomV = el('span', { class: 'zoomv' })
-  const fitB = el('button', { class: 'tb-btn', title: 'התאמה לרוחב', onclick: () => fitWidth() }, '↔')
+  const fitB = el('button', { class: 'tb-btn', title: 'התאמה לרוחב', onclick: () => fillWidth() }, '↔')
   const spread = el(
     'button',
     {
@@ -264,7 +267,7 @@ export function createPageView(pane) {
   }
   for (const event of ['tab', 'meta']) events.on(event, syncColumns)
   syncColumns()
-  // "כתיבה על הדף" – אפשרות בסוף בורר התבניות, רק כשהיא מופעלת בהגדרות (הגדרות › נפוץ)
+  // "כתיבה על הדף" – אפשרות בסוף בורר התבניות, רק כשהיא מופעלת בהגדרות
   const syncOnpage = () => {
     onpageOpt.hidden = !userPrefs.prefs.onPageUI || plPrintPages()
     onpageOpt.textContent = (onPageActive() ? '✓ ' : '') + '✎ כתיבה על הדף'
@@ -314,6 +317,7 @@ export function createPageView(pane) {
     lastSig: '',
     reuse: {},
     partial: false,
+    wait: BIG_PANE_WAIT, // כמה לחכות בכתיבה אחרי עימוד שלא היה מהיר
     total: 0,
     ahead: 0,
     laidDoc: null,
@@ -370,12 +374,18 @@ export function createPageView(pane) {
     sizeShells()
     if (changed) userPrefs.savePrefs()
   }
-  function fitWidth() {
+  /** @param {number} most כשכותבים על הדף, עמוד שממלא חלון רחב גדול מדי לכתיבה */
+  function fitWidth(most = onPageActive() ? ONPAGE_ZOOM : Infinity) {
     if (!docState.meta || pane.clientWidth < 60) return
     const gap = pagesWidth(0)
     // כלפי מטה: עיגול כלפי מעלה היה מוסיף פס גלילה לרוחב
     const zoom = (pane.offsetWidth - aroundPages() - gap) / (pagesWidth(1) - gap)
-    setZoom(Math.floor(zoom * 100) / 100, true)
+    setZoom(Math.min(most, Math.floor(zoom * 100) / 100), true)
+  }
+  // בקשה מפורשת ממלאת את הרוחב גם בכתיבה על הדף, ונשארת כמו הגדלה ידנית
+  function fillWidth() {
+    fitWidth(Infinity)
+    if (onPageActive()) setZoom(state.zoom)
   }
   let refit = 0
   new ResizeObserver(() => {
@@ -435,6 +445,8 @@ export function createPageView(pane) {
     try {
       const meta = docState.meta
       plOpt.hidden = basicOpt.hidden = !!(meta.word || meta.leaflet)
+      const shown = new Set(shownTemplates(meta).map(t => t[0]))
+      for (const opt of tplOpts) opt.hidden = !shown.has(opt.value)
       fillMyOptions(tplSel)
       addOpt.hidden = plOpt.hidden
       tplSel.append(onpageOpt, addOpt)
@@ -564,7 +576,9 @@ export function createPageView(pane) {
       pane.scrollTop = scroll
       drawNear(pane, wrap, r)
       // העימוד הראשון של חיבור תמיד ארוך, והבאים אחריו כבר לא
-      state.quick = lines && (first || performance.now() - started < QUICK_LAYOUT)
+      const ms = performance.now() - started
+      state.quick = lines && (first || ms < QUICK_LAYOUT)
+      state.wait = !lines ? BIG_PANE_WAIT : ms < PAUSE_WAIT ? QUICK_WAIT : PAUSE_WAIT
       events.emit('layout', r)
       if (state.sync) revealCaret()
     } catch (e) {
@@ -623,7 +637,9 @@ export function createPageView(pane) {
       return true
     }
     if (mode === 'change' || quick) return false
-    if (bigDoc()) pause()
+    // מנוע השורות: עימוד אחד ארוך (ביאור חדש באמצע ספר) לא אומר שגם הבא ארוך, והוא לא עוצר את הכתיבה
+    if (linesEngineOn() && state.wait < BIG_PANE_WAIT) state.wait === QUICK_WAIT ? shortPause() : afterPause()
+    else if (bigDoc()) pause()
     else if (longDoc()) afterPause()
     else return false
     return true

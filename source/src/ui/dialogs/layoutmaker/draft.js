@@ -1,6 +1,7 @@
 // הטיוטה של יוצר התבניות: עותק של עימוד, נפרד מהחיבור הפתוח, עם ביטול וחזרה.
 // meta היא מעטפת שנראית כמו נתוני חיבור, כדי ששורות ההגדרה של חלון "הגדרות עימוד" יפעלו גם על הטיוטה.
 import { clone } from '../../../util.js'
+import { centerLastLines } from '../../../doc/lastlines.js'
 import { ensureSystemsAssigned, namedTitles, readyLayout, templateList } from '../../../doc/model.js'
 import { PRINTED_PAGES } from '../../../doc/readypages.js'
 import { mbLayoutLook } from '../../../doc/mblook.js'
@@ -33,6 +34,7 @@ export function makeDraft(source, editId) {
     }
     if (key.startsWith(MINE)) return layoutFromRecord(myLayoutById(key.slice(MINE.length)), systems)
     const L = mbLayoutLook(readyLayout(key, systems))
+    if (key !== 'mb') centerLastLines(L)
     delete L.ready
     // גודל הדף של החיבור, חוץ מתבנית שהמידות שלה נלקחו מספר מודפס
     if (PRINTED_PAGES[key]) return L

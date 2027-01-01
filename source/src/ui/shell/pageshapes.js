@@ -41,8 +41,16 @@ const gemara = open => [
   { role: 'body', at: box(29, TOP + open + 4, 71, 117) },
   source
 ]
-// הפירושים בצדדים מתחילת הדף. במקום שפירוש נגמר הטקסט מתרחב
-const sa = () => [
+// כמו בדף גמרא, והשם של כל פירוש כתוב מעל שורות הפתיחה שלו. בתחתית זוג נוסף, זה לצד זה
+const sa = open => [
+  ...gemara(open)
+    .filter(part => part !== source)
+    .map(part => (part.role === 'body' ? part : { ...part, title: true })),
+  { role: 'source', at: box(51.5, 123, W, H) },
+  { role: 'foot', at: box(0, 123, 48.5, H) }
+]
+// "שולחן ערוך (הישן)": הפירושים בצדדים מתחילת הדף. במקום שפירוש נגמר הטקסט מתרחב
+const oldSa = () => [
   { role: 'main', at: box(69, TOP, W, 117) },
   { role: 'ext', at: box(0, TOP, 31, 80) },
   { role: 'body', at: [[33, TOP], [67, TOP], [67, 117], [0, 117], [0, 82], [33, 82]], name: box(33, TOP, 67, 80) }, // prettier-ignore
@@ -81,7 +89,7 @@ export const PAGE_SHAPES = [
   {
     id: 'sa',
     name: 'שולחן ערוך',
-    desc: 'הטקסט באמצע, פירושים בצדדים וציונים למטה',
+    desc: 'הטקסט באמצע, ופירושים עם שמות מסביב לו',
     areas: sa,
     head: true,
     names: { main: 'ביאור', ext: 'הרחבה', source: 'ציונים' }
@@ -170,7 +178,10 @@ export function pageFigure(shape, area) {
     cells = []
   for (const part of shape.areas(32)) {
     const cell = area ? area(part.role) : label(part.text || names[part.role])
-    if (cell) cells.push(named(cell, part))
+    if (!cell) continue
+    // בציור הקטן, שאין בו שמות, שורה קצרה במקום השם שמעל הפירוש
+    if (part.title && !cell.textContent) cell.append(el('i', { class: 'psh-title' }))
+    cells.push(named(cell, part))
   }
   const figure = el(
     'span',
@@ -183,12 +194,14 @@ export function pageFigure(shape, area) {
 }
 
 const shapeOf = id => PAGE_SHAPES.find(s => s.id === id)
-// תבניות שאין להן כרטיס משלהן
-const MORE = {
+// תבניות שהציור שלהן אינו כרטיס: המלאות, שהכרטיס של הצורה הוא שלהן, והישנות, שמופיעות רק בחיבור שעומד בהן
+const TEMPLATE_FIGURES = {
   nehardea: shapeOf('gemara'),
-  classic: { ...shapeOf('plain'), areas: () => plain().map(a => (a === foot ? { ...a, cols: 2 } : a)) },
-  friedman: { ...shapeOf('sa'), areas: gemara }
+  friedman: shapeOf('sa'),
+  sa: { ...shapeOf('sa'), areas: oldSa },
+  classic: { ...shapeOf('plain'), areas: () => plain().map(a => (a === foot ? { ...a, cols: 2 } : a)) }
 }
+/** הצורה של תבנית עימוד, לפי המפתח שלה @param {string} template */
+export const templateShape = template => TEMPLATE_FIGURES[template] || shapeOf(template) || shapeOf('plain')
 /** הציור של תבנית עימוד @param {string} template @param {(role: string) => HTMLElement | null} [area] */
-export const templateFigure = (template, area) =>
-  pageFigure(shapeOf(template) || MORE[template] || shapeOf('plain'), area)
+export const templateFigure = (template, area) => pageFigure(templateShape(template), area)

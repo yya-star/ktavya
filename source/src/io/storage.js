@@ -413,7 +413,7 @@ export const PREF_DEFAULTS = {
   lookLab: false, // המראה הניסיוני (11-office-lab.css) במקום 11-office.css – הגדרות › עיצוב הממשק
   fileScreen: 'auto', // "קובץ" כמסך מלא: 'auto' – בממשק המוכר כן; 'on' / 'off' – בחירת המשתמש
   fileWindow: false, // במראה אופיס: לשונית "קובץ" נפתחת כחלון מלא
-  onPageUI: false, // "כתיבה על הדף" בממשק (בבורר התבניות, בשורת המצב וברצועה) – עדיין לא יציבה, מוצגת רק לפי בחירה
+  onPageUI: false, // "כתיבה על הדף" גם בסוף בורר התבניות. במתג שבשורת המצב היא מוצגת תמיד
   ribbonTab: 'home',
   ribbonArrangement: 'previous', // סידור הרצועה (previous | studio); לא חלק מהחיבור
   ribbonRows: 0, // גובה הרצועה: שתיים או שלוש שורות כפתורים, אותו גובה בכל הלשוניות; 0 – לפי הסידור (rowCount ב־visual-flags.js)
@@ -452,6 +452,7 @@ export const PREF_DEFAULTS = {
   trackView: 'all', // מעקב אחר שינויים: כל הסימונים ('all'), הנוסח הסופי ('final') או המקור ('original') – editor/track
   trackPrint: 'view', // הדפסה עם שינויים: כמו בתצוגה ('view') או תמיד הנוסח הסופי ('final')
   userTemplates: [],
+  oldTemplates: false, // תבניות העימוד הישנות מוצעות גם בחיבור שלא משתמש בהן (הגדרות › עימוד ומדורים)
   newDocLayout: 'print', // חיבור חדש נפתח בפריסת הדפסה ('print') או בעימוד תורני ('torani')
   colAlign: 'button', // יישור טורים: בלחיצה ('button') או האיזון הקודם בזמן הכתיבה ('typing') – הגדרות › למפתחים
   colAutoAlign: false, // יישור טורים שקט כמה שניות אחרי שמפסיקים להקליד (חלון "טורים")
@@ -595,6 +596,7 @@ const PREF_CHECKS = {
   tableGridlines: v => typeof v === 'boolean',
   printVia: v => v === 'pdf' || v === 'browser',
   paneExtras: v => typeof v === 'boolean',
+  oldTemplates: v => typeof v === 'boolean',
   notesRunIn: v => v === 'on' || v === 'off',
   noteInNote: v => v === 'on' || v === 'off',
   colFinish: v => v === 'on' || v === 'off',
