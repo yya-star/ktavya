@@ -10,6 +10,7 @@ import { keyWarning } from './keys.js'
 import { keyName } from '../../../editor/notes.js'
 import { MARK_POSITIONS, MARK_GAPS } from '../../../doc/docstyles.js'
 import { chk, fontOpts, num, sel, txt, row, recordKey } from '../controls.js'
+import { docGap, gapSyncRow } from '../gapsync.js'
 
 // "כמו הסטנדרט" = איפה הביאורים נפתחים שנבחר בשורת המצב (לא חל בתצוגת דפים – שם הביאורים תמיד בתחתית העמוד)
 export const EDIT_MODES = [
@@ -32,11 +33,11 @@ const sec = name => el('h4', { class: 'frm-sec' }, name)
 
 // s = המערכת; changed = שינוי במסמך; redraw = ציור מחדש של הלשונית (כשמשתנה שם/צבע שמופיע ברשימה)
 export function systemForm(meta, s, changed, redraw, organized = false) {
-  const field = (id, ...args) => {
-    const nodes = row(...args)
+  const tagged = (id, nodes) => {
     if (organized) nodes.forEach(n => (n.dataset.systemField = id))
     return nodes
   }
+  const field = (id, ...args) => tagged(id, row(...args))
   const fmtOpts = Object.entries(MARK_FORMATS).map(([k, f]) => [k, f.name])
   const keyIn = el('input', {
     type: 'text',
@@ -367,6 +368,7 @@ export function systemForm(meta, s, changed, redraw, organized = false) {
             }
           )
         )),
+    ...(s.role === 'end' || s.role === 'side' ? [] : tagged('colGap', gapSyncRow(docGap(meta), changed))),
     // בפריסת הדפסה כל ביאור בשורה משלו; ב"עימוד בסיסי" (doc/basiclayout.js) אפשר ברצף
     ...(s.role === 'end' || s.role === 'side'
       ? []
