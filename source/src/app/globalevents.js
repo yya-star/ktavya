@@ -9,7 +9,7 @@ import { toast } from '../ui/dom.js'
 import * as F from '../io/fileops.js'
 import { installDirectionKeys } from '../editor/bidi.js'
 
-const OPENABLE = /\.(ktav|alon|json|txt|md|html?|docx?|dotx|docm|rtf|odt|pdf)$/i
+const OPENABLE = /\.(ktav|alon|json|txt|md|html?|docx?|dot|dotx|docm|rtf|odt|pdf)$/i
 
 export class GlobalEvents {
   static install() {
@@ -68,6 +68,7 @@ export class GlobalEvents {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flush()
     })
+    window.addEventListener('blur', () => F.saveDraftsAway())
     window.addEventListener('pagehide', flush)
     // X / Alt+F4 בחלון היישום – אם יש מסמך שלא נשמר לקובץ, הדפדפן שואל לפני סגירה
     window.addEventListener('beforeunload', e => {

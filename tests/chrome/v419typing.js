@@ -5,6 +5,8 @@ const { store } = await import('ky/src/io/storage.js')
 const { newDocMeta } = await import('ky/src/doc/model.js')
 const { schema: S } = await import('ky/src/doc/schema.js')
 const wait = ms => new Promise(r => setTimeout(r, ms))
+// זמנים קצרים במקום חצי דקה ועשר דקות
+Object.assign(F.draftTiming, { pause: 1200, minute: 350 })
 const doc = S.nodes.doc.create(null, [S.nodes.paragraph.create({ id: 'p' }, S.text('המחבר'))])
 F.addTab(F.makeTab(doc, newDocMeta('בדיקה')))
 await wait(1500)

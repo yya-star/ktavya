@@ -10,6 +10,7 @@ import { toast } from '../../ui/dom.js'
 import { writeWordDocx } from '../../word/wordmode.js'
 import { FSA, ownExt, safeName } from './picker.js'
 import { saveDraft } from './drafts.js'
+import { tabJSONLater } from './draftjson.js'
 import { noteRecent } from './recent.js'
 
 import { sameTarget, reserveTarget } from './target.js'
@@ -107,9 +108,9 @@ function askOverwrite(target, reason) {
   )
 }
 
-async function payloadFor(tab, word) {
+async function payloadFor(tab, word, gentle = false) {
   if (!word) {
-    const plain = JSON.stringify(serializeTab(tab), null, 1)
+    const plain = gentle ? await tabJSONLater(tab, tab.state, 1) : JSON.stringify(serializeTab(tab), null, 1)
     const text = tab.locked ? await lockText(plain, tab.lock) : plain // קובץ מוגן בסיסמה (filepassword.js)
     return { text, blob: new Blob([text], { type: 'application/json' }), detail: '', hash: null, bytes: null }
   }
@@ -184,7 +185,8 @@ async function saveDocument(tab, opts) {
     return null
   }
   try {
-    payload = await payloadFor(tab, word)
+    // שמירה אוטומטית רצה בזמן ההקלדה
+    payload = await payloadFor(tab, word, opts.quiet)
     if (!current()) return null
     // חיבור שנפתח כשהקובץ היה בשימוש מוצע לשמירה בשם אחר
     let copy = !!opts.copy || (!!tab.away && !source)
@@ -281,7 +283,7 @@ async function saveDocument(tab, opts) {
           : (word ? 'נשמר כמסמך Word: ' : 'נשמר ואומת: ') + target.name + payload.detail
         toast(status, [], 7000)
       }
-      await saveDraft(tab)
+      await saveDraft(tab, opts.quiet)
       events.emit('tabs')
       events.emit('saved')
       return 'file'

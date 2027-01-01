@@ -2,8 +2,7 @@
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
-import { shownSystems } from '../../doc/notetypes.js'
-import { WORD_SYSTEMS } from '../../word/wordmode.js'
+import { usableSystems } from '../../doc/notetypes.js'
 import { bracketPrefs } from '../../editor/bracketlive.js'
 import {
   bracketsToNotes,
@@ -27,7 +26,7 @@ const line = (label, ...items) => el('div', { class: 'br-row' }, el('span', { cl
 
 /** @param {boolean} toNotes הכיוון: סוגריים להערות, או הערות לסוגריים */
 export function bracketNotesDialog(toNotes) {
-  const types = shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id))
+  const types = usableSystems(docState.meta)
   const range = selected()
   const saved = userPrefs.prefs.bracketNotes || {}
   const pick = (label, options, value) => {

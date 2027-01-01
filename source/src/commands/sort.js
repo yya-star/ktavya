@@ -8,10 +8,14 @@ import { el } from '../util.js'
 import { wordCommandLimit } from './availability.js'
 import { V, def } from './registry.js'
 import { compareBy, sortable } from './sortkeys.js'
+import { recording } from '../editor/track/dispatch.js'
+import { finalBlocks } from '../editor/track/resolve.js'
 import { canWrite, commit, stillSelected } from './transaction.js'
 
 const SHOWN = 6
 const text = node => node.textContent.trim()
+// כשהמעקב פועל ממיינים את הנוסח הסופי: מה שכבר נמחק נשאר מחוק, ולא חוזר עם הסדר החדש
+const standing = nodes => (recording() ? finalBlocks(nodes) : nodes)
 
 /** מה ממיינים: הצמתים ברצף, המקום שלהם, והטקסט של כל עמודה
  * @typedef {{ title: string, what: string, nodes: any[], from: number, to: number, fields: (n: any) => string[],
@@ -41,13 +45,15 @@ function tableTarget(state) {
     if (ends[1] > ends[0]) [first, last] = [ends[0], ends[1] + 1]
     const heads = Math.max(0, tableHeaderCount(table) - first)
     const start = $from.start(d) + rows.slice(0, first).reduce((sum, r) => sum + r.nodeSize, 0),
-      nodes = rows.slice(first, last)
+      all = rows.slice(first, last),
+      nodes = standing(all)
+    if (!nodes.length) return 'השורות האלה כבר סומנו כמחוקות.'
     return {
       title: 'מיון טבלה',
       what: 'שורות שלמות',
       nodes,
       from: start,
-      to: start + nodes.reduce((sum, r) => sum + r.nodeSize, 0),
+      to: start + all.reduce((sum, r) => sum + r.nodeSize, 0),
       fields: r => r.content.content.map(text),
       names: rows[0].content.content.map((c, i) => (tableHeaderCount(table) && text(c)) || 'עמודה ' + (i + 1)),
       fixed: heads,
@@ -62,7 +68,7 @@ function blocksTarget(state) {
   if (!(selection instanceof TextSelection) || selection.empty) return 'סמנו לפחות שתי פסקאות או שני פריטי רשימה.'
   const range = selection.$from.blockRange(selection.$to)
   if (!range) return 'סמנו לפחות שתי פסקאות או שני פריטי רשימה.'
-  const nodes = range.parent.content.content.slice(range.startIndex, range.endIndex)
+  const nodes = standing(range.parent.content.content.slice(range.startIndex, range.endIndex))
   if (nodes.length < 2 || !nodes.every(n => ['paragraph', 'list_item'].includes(n.type.name)))
     return 'המיון זמין לרצף פסקאות רגילות או פריטים באותה רשימה.'
   const split = n => n.textContent.split('\t').map(t => t.trim()),
@@ -167,7 +173,7 @@ function sortBlocks() {
       if (!list || !stillSelected(v, state)) return false
       const tr = state.tr.replaceWith(target.from, target.to, list)
       const $start = tr.doc.resolve(target.from),
-        $end = tr.doc.resolve(target.to)
+        $end = tr.doc.resolve(target.from + list.reduce((sum, n) => sum + n.nodeSize, 0))
       tr.setSelection(target.table ? TextSelection.near($start, 1) : TextSelection.between($start, $end, 1))
       return commit(v, tr)
     }

@@ -1,9 +1,8 @@
 // "העברת הערות לסוג אחר" ו"סגנון ← כותרות צד": מראים כמה נמצאו, ורק אז משנים
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
-import { shownSystems } from '../../doc/notetypes.js'
+import { usableSystems } from '../../doc/notetypes.js'
 import { isSideHead } from '../../doc/notelook.js'
-import { WORD_SYSTEMS } from '../../word/wordmode.js'
 import { changeNoteType, notesOfType, sideSources, styleKey, styleToSide } from '../../editor/notes/convert.js'
 import { dialog, toast } from '../dom.js'
 
@@ -59,7 +58,7 @@ const pick = (label, options, value) => {
 }
 
 /** הסוגים שאפשר להעביר אליהם הערה */
-export const noteTypes = () => shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id))
+export const noteTypes = () => usableSystems(docState.meta)
 
 export function noteTypeDialog() {
   const types = noteTypes(),

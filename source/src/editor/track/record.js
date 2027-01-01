@@ -97,6 +97,16 @@ function recordRange(tr, { fromA, toA, fromB, toB }, stamp, typed, taken) {
   return { size, end: tr.mapping.slice(steps).map(toB + size) }
 }
 
+/** עד סוף הפסקה ועד בכלל: מה שנמחק לא תמיד יכול לחזור לפני בלוק שבא במקומו, כשהסוף של הפסקה נשאר מחוץ לטווח
+ * @param {any} tr @param {import('./diff.js').Range} range */
+function wholeEnd(tr, range) {
+  const { toA, toB } = range,
+    ends = [tr.docs[0].resolve(toA), tr.doc.resolve(toB)].every(
+      p => paragraphAt(p) && p.parentOffset === p.parent.content.size
+    )
+  return ends ? { ...range, toA: toA + 1, toB: toB + 1 } : range
+}
+
 /** סוף הפסקה שאחרי השינוי נשאר מה שהיה: חלוקה וצירוף מעתיקים מאפיינים מהפסקה הלא נכונה. הסוג והעיצוב שייכים לסוף
  * הפסקה, כמו ב־Word: פסקאות שנוספו לפני המשך של פסקה, או שהתחברו אליה, לא משנות אותם
  * @param {any} tr @param {{ fromA: number, toA: number }} range @param {number} start @param {number} pos סוף מה שנוסף */
@@ -160,7 +170,8 @@ export function record(state, tr, stamp) {
     erased = ranges.length === 1 && selection.empty && last.toB === last.fromB ? last : null
   let missed = false
   for (const range of [...ranges].reverse()) {
-    const done = recordRange(tr, range, stamp, typed && range === last, taken)
+    const own = typed && range === last,
+      done = recordRange(tr, range, stamp, own, taken) || recordRange(tr, wholeEnd(tr, range), stamp, own, taken)
     if (!done) {
       missed = true
       continue
