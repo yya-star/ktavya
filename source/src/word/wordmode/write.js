@@ -8,6 +8,7 @@ import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
+import { CommentPatch } from './commentPatch.js'
 import { patchLayoutRecord } from './layoutPart.js'
 import { patchProps } from './corePatch.js'
 import { writeTable } from '../../io/export/docxtable.js'
@@ -95,6 +96,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       0
     ),
     refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true })
+
+  const comments = await new CommentPatch(doc, meta, P, { files, text, root: documentElement, read }).ready()
 
   // הערות שוליים וסיום: חלקים קיימים, מזהה פנוי הבא
   const noteParts = {}
@@ -332,9 +335,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const group = groups.get(n) || { records: [o], nodes: [n] }
     const parts = o && patchContent(group.records, group.nodes, documentElement, runs, P.runShade)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
-    const xml = (parts ? group.nodes : [n]).map((node, i) =>
-      asTarget(editedPara(node, i ? null : o, group.records, parts?.[i]), node)
-    )
+    const xml = (parts ? group.nodes : [n]).map((node, i) => {
+      const made = editedPara(node, i ? null : o, group.records, parts?.[i])
+      return asTarget(comments.place(made, node, headEnd(made)), node)
+    })
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
   }
   function editedPara(n, o, records, content) {
@@ -412,6 +416,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   body = renumberNotes(closeFields(body), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
+  comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })

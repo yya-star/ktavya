@@ -81,7 +81,7 @@ export async function readDocx(buffer, opts = {}) {
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)
   const RR = WM ? null : new RefReader(await readLinkRels(read), ktMeta, { title, author: props.author })
   if (RR) for (const part of [main, footnotes, endnotes]) normalizeFields(part?.documentElement || part)
-  // הערות מגיה (comments.xml). במצב Word הן לקריאה בלבד, וה־XML שלהן נשאר כמו שהוא
+  // הערות מגיה (comments.xml)
   const CR = await readComments(read, WM ? null : ktMeta)
   if (CR) for (const part of [main, footnotes, endnotes]) CR.tag(part)
   const rootNs =
@@ -725,6 +725,7 @@ export async function readDocx(buffer, opts = {}) {
     W.noteKinds = WN.finish()
     W.sect = sect && word(sect.parentNode, 'body') ? xmlOf(sect) : ''
   }
+  if (W) W.comments = CR?.origin() || {}
   return {
     // המעקב פועל במסמך
     track: !!revisions && !['0', 'false', 'off'].includes(attr(revisions, 'val')),
@@ -757,6 +758,7 @@ export async function readDocx(buffer, opts = {}) {
     firstCols: WM && S.allSects.length ? S.sectAttrs(S.allSects[0]) : undefined,
     bookmarks: RR ? RR.bookmarks() : undefined,
     comments: CR ? CR.list() : undefined,
+
     wordStyles,
     textStyles: TS?.found
   }

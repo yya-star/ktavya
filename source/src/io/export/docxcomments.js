@@ -5,19 +5,19 @@
 import { commentsOf, commentEvents, initialsOf } from '../../doc/comments.js'
 
 import { X } from './xmlesc.js' // עותק אחד שמסנן גם תווי בקרה
-const NS =
+export const COMMENT_NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
   ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"' +
   ' xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"' +
   ' xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w14 w15"'
-const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+export const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 const TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.'
-const REF = '<w:rPr><w:rStyle w:val="CommentReference"/></w:rPr>'
+export const REF = '<w:rPr><w:rStyle w:val="CommentReference"/></w:rPr>'
 
 // מזהה הפסקה האחרונה של ההערה: 8 ספרות הקס, גדול מאפס וקטן מ־80000000
-const paraId = number => (0x4b540000 + number).toString(16).toUpperCase()
+export const paraId = number => (0x4b540000 + number).toString(16).toUpperCase()
 
-function commentXml(c, number) {
+export function commentXml(c, number) {
   const author = c.author || 'מגיה'
   const lines = String(c.text || '').split('\n')
   const paras = lines
@@ -58,8 +58,8 @@ export function wordComments(doc, meta) {
       ]
     })
     return {
-      'word/comments.xml': `${HEAD}<w:comments ${NS}>${all.map(c => commentXml(c, n(c.id))).join('')}</w:comments>`,
-      'word/commentsExtended.xml': `${HEAD}<w15:commentsEx ${NS}>${state.join('')}</w15:commentsEx>`
+      'word/comments.xml': `${HEAD}<w:comments ${COMMENT_NS}>${all.map(c => commentXml(c, n(c.id))).join('')}</w:comments>`,
+      'word/commentsExtended.xml': `${HEAD}<w15:commentsEx ${COMMENT_NS}>${state.join('')}</w15:commentsEx>`
     }
   }
   return {

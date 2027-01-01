@@ -30,7 +30,9 @@ export async function readComments(read, ktMeta) {
   /** @type {Map<string, string>} */
   const byPara = new Map(),
     /** @type {[string, string][]} */
-    parents = []
+    parents = [],
+    /** @type {Map<string, string>} מזהה של רושם ← המספר בקובץ */
+    numbers = new Map()
   const old = (Array.isArray(ktMeta?.settings?.comments) ? ktMeta.settings.comments : []).flatMap(c => [
     c,
     ...(c.replies || [])
@@ -65,6 +67,7 @@ export async function readComments(read, ktMeta) {
       text,
       done: thread ? thread.done : !!prev?.done
     })
+    numbers.set(byNum.get(attr(c, 'id')).id, attr(c, 'id'))
     if (para) byPara.set(para, attr(c, 'id'))
     if (thread?.parent) parents.push([attr(c, 'id'), thread.parent])
   }
@@ -76,12 +79,13 @@ export async function readComments(read, ktMeta) {
     ;(parent.replies ||= []).push(reply)
     byNum.set(number, parent)
   }
-  return new CommentReader(byNum)
+  return new CommentReader(byNum, numbers)
 }
 
 class CommentReader {
-  constructor(byNum) {
+  constructor(byNum, numbers) {
     this.byNum = byNum
+    this.numbers = numbers
     this.used = new Set()
     /** @type {WeakMap<Element, string[]>} */
     this.runs = new WeakMap()
@@ -109,6 +113,15 @@ class CommentReader {
       marks = schema.marks.comment.create({ id: c.id }).addToSet(marks)
     }
     return marks
+  }
+  /** ההערות כמו שהן בקובץ, כדי שבשמירה ייכתב רק מה שהשתנה (word/wordmode/commentPatch.js)
+   * @returns {Record<string, { num: string, text: string, done?: boolean }>} */
+  origin() {
+    return Object.fromEntries(
+      this.list()
+        .flatMap(c => [c, ...(c.replies || [])])
+        .map(c => [c.id, { num: this.numbers.get(c.id), text: c.text, done: c.done }])
+    )
   }
   list() {
     return [...new Set([...this.byNum].filter(([n]) => this.used.has(n)).map(([, c]) => c))]

@@ -10,7 +10,7 @@ import { shortDateTime } from './dateTime.js'
 
 let showDone = false
 /** במסמך Word ההערות לקריאה בלבד */
-const writable = () => docState.view.editable && !docState.meta.word
+const writable = () => docState.view.editable
 
 export const openComments = () => commentsOf(docState.meta || {}).filter(c => !c.done).length
 
