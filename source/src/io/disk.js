@@ -7,6 +7,7 @@
 //     כך שכל קוד השמירה הקיים כותב ישר לקובץ המקורי (בשרת: קובץ זמני ואז החלפה).
 // כשהתוכנה נפתחת מקובץ HTML מקומי (המצב הישן, או כשהשרת לא עלה) – הכול כמו קודם (localStorage + IndexedDB).
 import { versionSummary } from './versionHistory.js'
+import { surplusVersions } from './versionKeep.js'
 import { hashString } from '../util.js'
 
 export const disk = { on: false, token: null, error: null, writeError: null, migrated: null }
@@ -151,12 +152,25 @@ export const driveStore = {
     if (!rec || rec.docId !== id || typeof rec.json !== 'string') throw new Error('לא ניתן לקרוא את הטיוטה השמורה.')
     return rec
   },
-  async allDrafts() {
-    const r = await api('/api/kv/load', { prefix: 'd/' })
-    const drafts = []
-    for (const [key, raw] of Object.entries(r)) {
+  /** אילו טיוטות שמורות, בלי לקרוא אותן @returns {Promise<string[]>} */
+  async draftIds() {
+    return ((await api('/api/kv/keys', { prefix: 'd/' })) || []).map(k => k.slice(2))
+  },
+  /**
+   * אחת אחת: תשובה אחת עם כולן נכשלת כשיש טיוטות רבות עם תמונות, כי היא ארוכה ממחרוזת שהדפדפן מסוגל להחזיק
+   * @param {{ summary?: boolean, progress?: (done: number, all: number) => void }} [options] summary – בלי התוכן, לרשימות
+   */
+  async allDrafts({ summary, progress } = {}) {
+    const drafts = [],
+      ids = await this.draftIds()
+    for (const [i, id] of ids.entries()) {
+      progress?.(i, ids.length)
+      const key = 'd/' + id,
+        raw = (await api('/api/kv/get', { keys: [key] }))[key]
+      if (raw === undefined) continue // נמחקה בינתיים
       const rec = J(raw)
-      if (rec && key === 'd/' + rec.docId && typeof rec.json === 'string') drafts.push(rec)
+      if (rec && rec.docId === id && typeof rec.json === 'string')
+        drafts.push(summary ? { ...rec, json: undefined } : rec)
       else window.dispatchEvent(new Event('ky-draft-unreadable'))
     }
     return drafts
@@ -205,19 +219,20 @@ export const driveStore = {
     }
     return list.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.vid - b.vid))
   },
-  async pruneAuto(docId, keep = 15) {
+  async pruneAuto(docId) {
     const auto = (await this.versionIndex(docId)).filter(e => e.kind === 'auto')
-    for (const e of auto.slice(0, Math.max(0, auto.length - keep)))
+    for (const e of surplusVersions(auto))
       await api('/api/kv/del', { keys: ['v/' + e.vid, 'vi/' + docId + '/' + e.vid] })
   },
   async versions(docId) {
     const keys = await api('/api/kv/keys', { prefix: 'vi/' + docId + '/' })
     if (!keys?.length) return [] // שרת ישן מחזיר null כשאין גרסאות
-    const r = await api('/api/kv/get', { keys: keys.map(k => 'v/' + k.split('/').pop()) })
-    return Object.values(r)
-      .map(J)
-      .filter(Boolean)
-      .sort((x, y) => (x.time < y.time ? -1 : 1))
+    const list = []
+    for (const k of keys) {
+      const rec = await this.getVersion(k.split('/').pop())
+      if (rec) list.push(rec)
+    }
+    return list.sort((x, y) => (x.time < y.time ? -1 : 1))
   },
   async restoreBooks(entries) {
     let complete = 0,

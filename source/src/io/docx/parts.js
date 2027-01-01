@@ -110,6 +110,16 @@ export function imageData(bytes, path) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
   return 'data:' + mime + ';base64,' + btoa(bin)
 }
+export const PICTURE_LOST = 'יש במסמך תמונה מסוג שרושם לא מציג, או מציג רק חלק ממנה. התמונה עצמה נשמרת בקובץ.'
+/** כמו imageData, וגם סוגים שדפדפן לא מציג (EMF, ‏WMF, ‏TIFF) מצוירים ל־PNG. '' – אי אפשר להציג
+ * @param {Uint8Array} bytes @param {string} path @param {() => void} [missing] נקראת כשחלק מהציור לא נתמך */
+export async function pictureData(bytes, path, missing) {
+  if (imageType(path)) return imageData(bytes, path)
+  const { readablePicture } = await import('../pictures/readable.js')
+  const got = await readablePicture(bytes).catch(e => (console.warn('docx: תמונה לא צוירה', path, e), null))
+  if (got?.partial) missing?.()
+  return got?.src || ''
+}
 // מידות העמוד והשוליים של המקטע האחרון במסמך Word
 export function pageGeometry(sect, warnings, mirror) {
   const size = child(sect, 'pgSz'),
@@ -144,18 +154,22 @@ export function pageGeometry(sect, warnings, mirror) {
 }
 
 export const imageSizes = new Map()
-export async function readImages(read) {
+/** @param {any} read @param {() => void} [missing] נקראת כשתמונה, או חלק ממנה, לא תוצג */
+export async function readImages(read, missing) {
   const rels = await read('word/_rels/document.xml.rels').catch(() => null)
   const out = new Map()
   for (const r of rels?.children || []) {
     if (!/\/image$/.test(r.getAttribute('Type') || '') || r.getAttribute('TargetMode') === 'External') continue
     const target = (r.getAttribute('Target') || '').replace(/^\//, '')
     const path = target.startsWith('word/') ? target : 'word/' + target.replace(/^\.\//, '')
-    if (!imageType(path)) continue
     try {
       const bytes = await read(path, true)
       if (!bytes) continue
-      const src = imageData(bytes, path)
+      const src = await pictureData(bytes, path, missing)
+      if (!src) {
+        missing?.()
+        continue
+      }
       out.set(r.getAttribute('Id'), src)
       // מידות טבעיות (לחיתוך) ותמונות שלא יעברו חזרה ל־Word (WebP, BMP, SVG) הופכות ל־PNG
       const f = typeof document !== 'undefined' ? await ImageFigure.fromSrc(src).catch(() => null) : null

@@ -24,7 +24,7 @@
   "הגרסה שנבחרה אינה זמינה.": "The selected version is unavailable.",
   "פתיחת הגרסה נכשלה: ": "Failed to open version: ",
   "נפח תוכן הגרסאות (MiB)": "Version content (MiB)",
-  "נשמרים עד 15 גיבויים אוטומטיים. יתר הגרסאות נשמרות עד למחיקה ידנית.": "Up to 15 automatic backups are kept. Other versions are retained until manually deleted.",
+  "מהגיבויים האוטומטיים נשמרים 15 האחרונים, אחד ליום ב־30 הימים האחרונים שעבדתם, אחד לכל חודש והראשון. יתר הגרסאות נשמרות עד למחיקה ידנית.": "Of the automatic backups, the last 15 are kept, one a day for the last 30 days you worked, one for every month, and the first. Other versions are retained until manually deleted.",
   "חריגה מהנפח המומלץ. כדאי לגבות לפני מחיקה.": "Recommended size exceeded. Back up before deleting.",
   "לא ניתן לזהות את קובץ הגיבוי בבטחה.": "Unable to identify the backup safely.",
   "יומן השחזור אינו תקין.": "Invalid restore log.",
@@ -6130,5 +6130,12 @@
   "רק בגוף": "Only in the main text",
   "רק בסוג ביאור אחד": "Only in one kind of note",
   "אפשרויות ▾ ●": "Options ▾ ●",
-  "אפשרויות ▴ ●": "Options ▴ ●"
+  "אפשרויות ▴ ●": "Options ▴ ●",
+  "קורא את הטיוטות…": "Reading the drafts…",
+  "קורא את הטיוטות… {n} מתוך {m}": "Reading the drafts… {n} of {m}",
+  "הטיוטה לא נקראה ולכן לא ירדה.": "The draft could not be read, so it was not downloaded.",
+  "גיבוי גדול": "Large backup",
+  "בחירת מקום": "Choose a location",
+  "הגיבוי גדול מכדי לרדת מהדפדפן. אפשר לבחור מקום במחשב, והוא ייכתב ישר לשם.": "The backup is too large to download from the browser. You can choose a location on this computer, and it will be written straight there.",
+  "כותב את הגיבוי. השאירו את החלון פתוח עד להודעה שהסתיים.": "Writing the backup. Keep the window open until you are told it is finished."
 }

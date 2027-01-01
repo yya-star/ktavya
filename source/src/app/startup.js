@@ -167,7 +167,7 @@ export class Startup {
       this.restoreLater()
     } else {
       try {
-        await store.allDrafts()
+        await store.draftIds()
         store.available = true
       } catch (e) {
         store.available = false
@@ -184,6 +184,8 @@ export class Startup {
     safe('fonts', () => loadSystemFonts())
     safe('focus', () => this.ensureFocus())
     safe('launcher', () => this.openFromLauncher())
+    // הקריאה של כולן ארוכה כשיש טיוטות רבות, ולכן האזהרה על טיוטה פגומה באה אחרי הפתיחה ולא מעכבת אותה
+    if (disk.on) setTimeout(() => store.allDrafts({ summary: true }).catch(e => console.warn('drafts check', e)), 3000)
     // מה חדש / סיור היכרות
     const offer = () =>
       setTimeout(() => import('../ui/shell/whatsnew.js').then(m => m.offerOnStartup()).catch(() => {}), 1500)

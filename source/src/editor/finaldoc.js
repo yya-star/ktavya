@@ -8,6 +8,9 @@ import { editorHooks } from '../ctx/editor.js'
 import { MetadataStep, adoptMeta } from './metastep.js'
 
 export const isFinal = (meta = docState.meta) => !!meta?.settings?.final
+/** הקובץ בשימוש במקום אחר, והחיבור נפתח לקריאה בלבד (io/fileops/inuse.js) */
+const reading = () => !!docState.tab?.away && docState.tab.away.mode !== 'merge'
+export const isReadOnly = () => isFinal() || reading()
 const finalIn = json => isFinal(JSON.parse(json))
 
 export function setFinal(on) {
@@ -20,6 +23,11 @@ let told = 0
 function tell() {
   if (Date.now() - told < 1500) return
   told = Date.now()
+  if (reading()) {
+    const run = () => import('../ui/shell/inusebar.js').then(m => m.editCopy())
+    services.toast('הקובץ בשימוש במקום אחר, והחיבור פתוח לקריאה בלבד', [{ label: 'עריכה בעותק', run }], 6000)
+    return
+  }
   services.toast('המסמך סומן כסופי ואינו משתנה', [{ label: 'עריכה בכל זאת', run: () => setFinal(false) }], 6000)
 }
 
@@ -30,9 +38,9 @@ export function refusesEdit(tr) {
   if (settings.length) {
     const { before } = settings[0]
     // הסימון עצמו והסרתו מותרים, גם בביטול ובחזרה
-    if (!finalIn(before) || !finalIn(settings.at(-1).after)) return false
+    if (!reading() && (!finalIn(before) || !finalIn(settings.at(-1).after))) return false
     adoptMeta(docState.meta, before)
-  } else if (!isFinal() || tr.getMeta('addToHistory') === false) return false
+  } else if (!isReadOnly() || tr.getMeta('addToHistory') === false) return false
   tell()
   return true
 }
@@ -59,9 +67,9 @@ const READ_ONLY = new Set([
 // פקודות עריכה בקבוצות "סקירה", "הערות" ו"ביאורים"
 const ALSO =
   /^(comment_(add|reply|done|delete)|lang_|notes_(form|to_)|brackets_to_notes|typed_to_notes|footnote_dialog|side_heading|note_(nested|mark|delete)$)/
-/** פקודת עריכה במסמך סופי: הודעה מיד, ולא אחרי שממלאים את החלון שלה @param {{ id: string, group: string }} command */
+/** פקודת עריכה במסמך סופי או פתוח לקריאה: הודעה מיד, ולא אחרי שממלאים את החלון שלה @param {{ id: string, group: string }} command */
 export function finalBlocks({ id, group }) {
-  if (!isFinal()) return false
+  if (!isReadOnly()) return false
   const edits = ALSO.test(id) || (EDIT_GROUPS.has(group) && !READ_ONLY.has(id) && !id.startsWith('table_select_'))
   if (edits) tell()
   return edits
