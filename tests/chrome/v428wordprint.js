@@ -48,6 +48,8 @@ const visit = async (browser, file, run) => {
     errors = []
   p.on('dialog', d => d.accept().catch(() => {}))
   p.on('pageerror', e => errors.push(String(e).slice(0, 150)))
+  p.seenErrors = []
+  p.on('console', m => m.type() === 'error' && p.seenErrors.push(m.text().slice(0, 120)))
   const s = await start([file])
   await p.goto(s.url, { waitUntil: 'domcontentloaded' })
   await p.waitForSelector('.ProseMirror')
@@ -76,22 +78,39 @@ const bookPages = async (p, step) => {
   try {
     await p.waitForSelector('.pages-wrap .page')
   } catch {
-    const seen = await p.evaluate(async () => ({
-      state: await import('ky/src/ctx/services.js').then(({ services }) => {
-        const { running, again, partial, total, result, wait } = services.pv.state
-        return { running, again, partial, total, wait, result: !!result }
-      }),
-      fonts: [document.fonts.status, ...[...document.fonts].filter(f => f.status === 'loading').map(f => f.family)],
-      visible: document.visibilityState,
-      refresh: window.__app.prefs.paneRefresh,
-      view: window.__app.prefs.view,
-      template: document.querySelector('.tpl-sel')?.value,
-      busy: [...document.querySelectorAll('.layout-busy')].map(x => x.style.display + ' ' + x.textContent),
-      hidden: document.querySelector('.pages-wrap')?.closest('.hidden')?.className,
-      wrap: document.querySelector('.pages-wrap')?.innerHTML.slice(0, 150),
-      toasts: [...document.querySelectorAll('.toast, .alert-bar')].map(x => x.textContent.slice(0, 100))
-    }))
-    throw Error(step + ' ' + JSON.stringify(seen))
+    const look = () =>
+      p.evaluate(async () => {
+        const { services } = await import('ky/src/ctx/services.js'),
+          { running, again, partial, total, result, wait } = services.pv.state,
+          { view, outline, paneRefresh, writeLayout } = window.__app.prefs,
+          wrap = document.querySelector('.pages-wrap'),
+          texts = q => [...document.querySelectorAll(q)].map(x => x.textContent.slice(0, 50))
+        return {
+          state: { running, again, partial, total, wait, result: !!result },
+          prefs: { view, outline, paneRefresh, writeLayout, template: document.querySelector('.tpl-sel')?.value },
+          pane: {
+            hidden: !!wrap?.closest('.hidden'),
+            shells: wrap?.childElementCount,
+            text: wrap?.textContent.slice(0, 60)
+          },
+          page: {
+            visible: document.visibilityState,
+            fonts: document.fonts.status,
+            size: window.__app.view.state.doc.content.size,
+            tabs: window.__app.tabs.map(t => t.fileName)
+          },
+          busy: texts('.layout-busy, .pv-refresh.stale'),
+          toasts: texts('.toast, .alert-bar')
+        }
+      })
+    const seen = await look()
+    // עימוד שלא התחיל בכלל, או כזה שנכשל: האם בלחיצה על הרענון הוא עובד
+    await p.evaluate(() => document.querySelector('.pv-refresh').click())
+    await w(5000)
+    const again = await look()
+    // הדיווח של run-all מציג רק את תחילת כל שורה, ולכן כל פרט בשורה משלו
+    const lines = Object.entries({ errors: p.seenErrors, ...seen, refreshed: [again.state, again.pane] })
+    throw Object.assign(Error(step), { seen: Object.fromEntries(lines.map(([k, v]) => [k, JSON.stringify(v)])) })
   }
 }
 const print = async p => {
@@ -212,6 +231,6 @@ const preview = async p => {
   console.log(JSON.stringify(out, null, 1))
   process.exit(0)
 })().catch(e => {
-  console.log(JSON.stringify({ error: String(e).slice(0, 900) }))
+  console.log(JSON.stringify({ error: String(e).slice(0, 300), ...e.seen }, null, 1))
   process.exit(1)
 })

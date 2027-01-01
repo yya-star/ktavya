@@ -109,7 +109,10 @@ export class Workspace {
     this.sideBars = new SideBars(this, outline)
     events.on('tab', () => {
       this.heldFit = null
+      const closed = this.pagesPane.classList.contains('hidden')
       this.applyLayout()
+      // ממסמך Word, שבו חלונית העימוד סגורה, לחיבור: היא נפתחת רק עכשיו, והעימוד שהחלפת הלשונית ביקשה לא נעשה
+      if (closed && !this.pagesPane.classList.contains('hidden')) this.pv.run()
     })
     events.on('meta', () => this.queueWritingFit())
     // מעבר בין פריסת הדפסה לעימוד תורני (מההגדרות או מהפקודה) משנה את החלונות
