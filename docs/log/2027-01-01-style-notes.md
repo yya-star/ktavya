@@ -18,3 +18,5 @@
 **איך:** `editor/notes/styledplan.js` קובע מה הולך לאן, `editor/notes/styled.js` מחליף, `ui/notes/stylednotes.js` הוא החלון.
 
 **בדיקה:** `v421stylenotes`, גם עם 3,000 הערות ועם מעקב שינויים. הפקודה נוספה ל־`cmds` ול־`ribbon`.
+
+**תוצאות צפויות:** ב־`v379d` נוספה הפקודה החדשה לרשימת הפקודות.
