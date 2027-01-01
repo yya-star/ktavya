@@ -502,6 +502,8 @@ export const PREF_DEFAULTS = {
   wordBar: true, // הפס הצהוב "מצב תאימות" מעל מסמך Word
   ktavBar: true, // הפס הצהוב מעל חיבור ‎.ktav: הפורמט לא נתמך ב־Word
   leafletBar: true, // הפס הצהוב "מצב ניסיוני" מעל עלון
+  hugePages: false, // חיבור גדול נפתח בתצוגת דפים בלי אזהרה
+  wordPages: false, // "עמודי Word" נבחרה בחלון הכתיבה
   wordLayout: false // ניסיוני: עימוד תורני של מסמך Word פתוח (docs/word-layout.md) – הגדרות › למפתחים
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -609,6 +611,8 @@ const PREF_CHECKS = {
   wordBar: v => typeof v === 'boolean',
   ktavBar: v => typeof v === 'boolean',
   leafletBar: v => typeof v === 'boolean',
+  hugePages: v => typeof v === 'boolean',
+  wordPages: v => typeof v === 'boolean',
   wordLayout: v => typeof v === 'boolean',
   ruler: v => typeof v === 'boolean',
   viewGrid: v => typeof v === 'boolean',

@@ -345,7 +345,8 @@
     opacity: 0;
   }
 }
-body.onpage .editor-pane.hidden .note-panel.open {
+body.onpage .editor-pane.hidden .note-panel.open,
+body.wordpages .editor-pane .note-panel.open {
   position: fixed;
   left: auto;
   right: auto;
@@ -360,7 +361,8 @@ body.onpage .editor-pane.hidden .note-panel.open {
   box-shadow: 0 8px 30px #0003;
   border-radius: 8px;
 }
-body.onpage .editor-pane.hidden .note-panel.open * {
+body.onpage .editor-pane.hidden .note-panel.open *,
+body.wordpages .editor-pane .note-panel.open * {
   pointer-events: auto;
 }
 .rc-pin {

@@ -131,21 +131,32 @@ export function isHugeDoc(tab, doc = tab?.state?.doc) {
   return doc.content.size > HUGE_DOC_SIZE || hasColumns(doc, tab.meta)
 }
 
-/** מעבר לתצוגת הדפים בחיבור גדול – אזהרה ובחירה (פעם אחת לחיבור). מחזיר true אם להמשיך */
+/** הדפים של החיבור נפתחים בלי לשאול: כך נבחר לו, או לכל חיבור גדול */
+const pagesAllowed = tab => tab.pagesAnyway || userPrefs.prefs.hugePages === true
+function allowPages(tab, always) {
+  tab.pagesAnyway = true
+  if (!always) return
+  userPrefs.prefs.hugePages = true
+  userPrefs.savePrefs()
+}
+
+/** מעבר לתצוגת הדפים בחיבור גדול – אזהרה ובחירה (פעם אחת לחיבור, או תמיד). מחזיר true אם להמשיך */
 export async function confirmHugePages(tab = docState.tab) {
-  if (!tab || tab.pagesAnyway || !isHugeDoc(tab, tab === docState.tab ? docState.view.state.doc : undefined))
+  if (!tab || pagesAllowed(tab) || !isHugeDoc(tab, tab === docState.tab ? docState.view.state.doc : undefined))
     return true
   const v = await askChoice(
     'תצוגת דפים בחיבור גדול',
     'החיבור גדול מאוד. בתצוגת הדפים כל שינוי מעמד מחדש את הדפים, והכתיבה תהיה איטית מאוד. ' +
-      'מומלץ לכתוב בתצוגה הרציפה, ולראות את העמודים בחלונית העימוד או בתצוגה המקדימה להדפסה.',
+      'מומלץ לכתוב בתצוגה הרציפה, ולראות את העמודים בחלונית העימוד או בתצוגה המקדימה להדפסה. ' +
+      '״פתח תמיד״ חל על כל חיבור גדול, ואפשר לבטל אותו בהגדרות › כתיבה.',
     [
       { label: 'להישאר בתצוגה הרציפה', value: 'flow', cls: 'pri' },
-      { label: 'תצוגת דפים בכל זאת', value: 'pages' }
+      { label: 'פתח בפעם הזאת', value: 'once' },
+      { label: 'פתח תמיד', value: 'always' }
     ]
   )
-  if (v !== 'pages') return false
-  tab.pagesAnyway = true
+  if (v !== 'once' && v !== 'always') return false
+  allowPages(tab, v === 'always')
   return true
 }
 
@@ -154,19 +165,22 @@ function guardHugeDoc(tab) {
   const view = userPrefs.prefs.view
   const pane = view === 'pages' || view === 'split'
   const pages = userPrefs.prefs.writeLayout === 'pages' && !tab.meta?.word && !tab.meta?.leaflet
-  if (tab.pagesAnyway || (!pane && !pages)) return null
+  if (pagesAllowed(tab) || (!pane && !pages)) return null
   if (!isHugeDoc(tab)) return null
   if (pages) userPrefs.prefs.writeLayout = 'flow'
-  const back = () => {
-    tab.pagesAnyway = true
+  const back = always => {
+    allowPages(tab, always)
     if (pages) services.ui?.writeLayout?.('pages')
     if (pane) services.ui?.setView?.(view)
   }
   setTimeout(
     () =>
       toast(
-        'החיבור גדול מאוד, ולכן הוא נפתח בתצוגה הרציפה. בתצוגת הדפים העימוד שלו נמשך זמן רב.',
-        [{ label: 'תצוגת דפים בכל זאת', run: back }],
+        'החיבור גדול מאוד, ולכן הוא נפתח בתצוגה הרציפה. בתצוגת הדפים העימוד שלו נמשך זמן רב. לפתוח בתצוגת דפים?',
+        [
+          { label: 'פתח בפעם הזאת', run: () => back(false) },
+          { label: 'פתח תמיד', run: () => back(true) }
+        ],
         12000
       ),
     0

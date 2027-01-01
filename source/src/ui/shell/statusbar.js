@@ -8,6 +8,8 @@ import { menu } from '../dom.js'
 import { svg } from '../icons.js'
 import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
+import { services } from '../../ctx/services.js'
+import { chooseWordPages, wordPagesOffered } from '../wordpages/index.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
 import { canTrack, recording } from '../../editor/track/dispatch.js'
 import { overtypeOn, setOvertype } from '../../editor/typing/overtype.js'
@@ -29,6 +31,12 @@ const MORE_VIEWS = [
   ['pages', 'עמודים', 'F7', 'עמודי הספר לבדם, לצפייה', 'file'],
   ['notes', 'ביאורים ברצף', 'F8', 'עריכת כל הביאורים ברצף', 'layout-list']
 ]
+
+const MODE_TITLES = {
+  pages: 'תצוגת דפים: כותבים על דפים, וההערות בתחתית כל עמוד (Shift+F5)',
+  flow: 'תצוגה רציפה: כותבים בלי חלוקה לעמודים (Shift+F5)',
+  word: 'ניסיוני: כותבים על עמודים שמחולקים כמו ב־Word, במנוע עמודים אחר. הקובץ לא משתנה במעבר'
+}
 
 export class StatusBar {
   // actions: { setView(v), zoom(d), zoomTo(z), toggleSide }
@@ -84,9 +92,10 @@ export class StatusBar {
     )
     // בסידור החדש – שני כפתורים שתמיד בשורה, ורואים מה פעיל
     this.modeBtns = {}
-    for (const [mode, name, title] of [
-      ['pages', 'דפים', 'תצוגת דפים: כותבים על דפים, וההערות בתחתית כל עמוד (Shift+F5)'],
-      ['flow', 'רציפה', 'תצוגה רציפה: כותבים בלי חלוקה לעמודים (Shift+F5)']
+    for (const [mode, name] of [
+      ['flow', 'רציף'],
+      ['pages', 'עמודים'],
+      ['word', 'עמודי Word']
     ])
       this.modeBtns[mode] = el(
         'button',
@@ -94,8 +103,8 @@ export class StatusBar {
           class: 'seg',
           'data-write': mode,
           'aria-pressed': 'false',
-          title,
-          onclick: () => actions.writeLayout?.(mode)
+          title: MODE_TITLES[mode],
+          onclick: () => this.chooseMode(mode, actions)
         },
         name
       )
@@ -204,6 +213,10 @@ export class StatusBar {
     // בפריסת הדפסה מספר העמודים הוא מספר דפי הכתיבה
     events.on('pagewrite', r => {
       this.pwPages = r.pages
+      this.syncPrintSource()
+    })
+    events.on('word-pages', count => {
+      this.pwPages = count
       this.syncPrintSource()
     })
     events.on('pagewrite', r => {
@@ -375,6 +388,13 @@ export class StatusBar {
       pagesMode = writeLayout === 'pages',
       plain = !docState.meta?.word && !docState.meta?.leaflet
     this.noteSeg.hidden = this.modeSeg.hidden = this.layoutBtn.hidden || !plain
+    // במסמך Word: דפים, או עמודים של המנוע השני (ui/wordpages)
+    if (wordPagesOffered()) this.modeSeg.hidden = false
+    for (const mode of ['flow', 'word']) {
+      const why = this.notHere(mode)
+      this.modeBtns[mode].setAttribute('aria-disabled', String(!!why))
+      this.modeBtns[mode].title = why || MODE_TITLES[mode]
+    }
     this.noteSeg.classList.toggle('dim', pagesMode)
     this.noteSeg.title = pagesMode
       ? 'בתצוגת דפים הביאורים תמיד בתחתית העמוד. הבחירה כאן חלה בתצוגה הרציפה'
@@ -386,6 +406,19 @@ export class StatusBar {
     this.noteMore.classList.toggle('on', NOTE_MORE.includes(nm))
     this.noteMore.textContent = NOTE_MORE.includes(nm) ? NOTE_OPEN_NAMES[nm] + ' ▾' : '▾'
     this.syncWritingZoom(zoom)
+  }
+
+  /** למה צורת הכתיבה אינה אפשרית במסמך הפתוח @param {string} mode */
+  notHere(mode) {
+    if (mode === 'flow') return docState.meta?.word ? 'במסמך Word כותבים על עמודים, ואין בו תצוגה רציפה' : ''
+    return mode !== 'word' || docState.meta?.word ? '' : 'רק במסמך Word ‏(‎.docx). בחיבור רושם (KTAV) עוד אי אפשר'
+  }
+  /** @param {string} mode @param {any} actions */
+  chooseMode(mode, actions) {
+    const why = this.notHere(mode)
+    if (why) services.toast(why)
+    else if (docState.meta?.word) chooseWordPages(mode === 'word')
+    else actions.writeLayout?.(mode)
   }
 
   syncWritingZoom(zoom) {

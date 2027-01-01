@@ -8,6 +8,7 @@ import { writingLast } from '../../doc/lastlines.js'
 import { DecorationSet } from 'prosemirror-view'
 import { cssFont } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
+import { wordPagesOn } from '../wordpages/index.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
@@ -114,7 +115,7 @@ export class PageWrite {
 
   get wanted() {
     if (docState.meta?.leaflet) return false
-    if (docState.meta?.word) return true
+    if (docState.meta?.word) return !wordPagesOn()
     return userPrefs.prefs.writeLayout === 'pages' && ['write', 'split'].includes(userPrefs.prefs.view)
   }
   // האם ביאור זה נערך בתחתית העמוד (ולא בצורת העריכה הרגילה)
