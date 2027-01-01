@@ -256,7 +256,7 @@ export class FootLanes {
   fillCols(host, st, cols, cap, led) {
     const flow = this.flow
     const tryH = (h, commit) => {
-      const { row, hosts } = flow.band(host, Array(cols).fill(1), 'flow-bottom flow-ncols')
+      const { row, hosts } = flow.noteCols(host, cols)
       const stream = commit ? st : st.fork(),
         ledgerOut = commit ? led : [],
         at = ledgerOut.length
@@ -274,7 +274,7 @@ export class FootLanes {
     }
     // ביאורים ברצף נמדדים בלי מטמון, ולכן במקום חיפוש בינארי: הגובה בטור אחד מחולק במספר הטורים, ומשם שורה אחר שורה
     if (st.records[st.i]?.runIn) {
-      const { row, hosts } = flow.band(host, Array(cols).fill(1), 'flow-bottom flow-ncols')
+      const { row, hosts } = flow.noteCols(host, cols)
       this.measureLane(st.fork(), hosts[0], cap * cols, [])
       const one = hosts[0].getBoundingClientRect().height,
         t = hosts[0].querySelector('.flow-note'),

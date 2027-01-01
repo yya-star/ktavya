@@ -5,7 +5,7 @@ const GROUPS = [
   ['מספור וסימנים', ['mark', 'label', 'reset', 'start', 'affix']],
   ['עיצוב הציון', ['placement', 'size', 'gap', 'markSide', 'font', 'markColor', 'bold']],
   ['אופן הכתיבה', ['edit', 'triggers']],
-  ['פריסת הביאורים', ['indent', 'center', 'columns', 'runIn']],
+  ['פריסת הביאורים', ['indent', 'center', 'columns', 'colGap', 'runIn']],
   ['קו מפריד', ['separator', 'separatorText', 'ruleWidth', 'ruleThickness', 'ruleSpace', 'ruleColor']]
 ]
 

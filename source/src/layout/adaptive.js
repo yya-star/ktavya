@@ -22,6 +22,7 @@ import { fillRefPages } from './refpages.js'
 import { collectIndex } from '../doc/indexdata.js'
 import { borderJoins } from '../doc/borderjoin.js'
 import { flowMeta } from '../doc/pagedecor.js'
+import { noteGaps } from '../doc/notecolgap.js'
 import { isPicture } from '../doc/inlinepicture.js'
 
 const hasNode = (doc, name) => {
@@ -91,6 +92,7 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   FootLanes.solo = soloNotes()
   setFill(L)
   const flow = new PageFlow({ meta, stage, pageOff, lanes: byGroup ? cols : 1 })
+  flow.noteGap = noteGaps(doc, meta, { from: range[0], to: range[1] })
   let partial = false,
     converged = null
   const resume = byGroup ? null : Reuse.plan(opts.reuse, doc, meta, groups, pageOff, range, tocEntries)
@@ -226,6 +228,7 @@ const Reuse = {
       ix = hasNode(doc, 'index_block')
     return JSON.stringify([
       flowMeta(meta),
+      [2, 3].map(noteGaps(doc, meta, { from: range[0], to: range[1] })),
       pageOff,
       range,
       toc ? tocEntries : 0,

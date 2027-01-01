@@ -12,6 +12,7 @@ import { commands } from '../../../commands.js'
 import { chk, fontOptsReq, num, row, sel } from '../controls.js'
 import { startChoice } from './startchoice.js'
 import { formatBars } from './formatbars.js'
+import { docGap, gapSyncRow } from '../gapsync.js'
 import { specialIndentCtl } from '../paragraph.js'
 
 export function tCommon(c, redraw, ctx) {
@@ -205,6 +206,7 @@ export function tCommon(c, redraw, ctx) {
       ),
       'doc'
     ),
+    ...gapSyncRow(docGap(meta), changed, 'doc'),
     ...row('גודל עמוד', pageSizePicker(meta, changed, redraw), 'doc'),
     ...row('שוליים', marginButtons(P, changed, redraw), 'doc'),
     ...row(

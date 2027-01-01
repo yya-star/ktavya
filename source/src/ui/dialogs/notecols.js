@@ -6,6 +6,7 @@ import { plBasic } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
 import { el } from '../../util.js'
 import { noteColsOf } from '../../doc/model.js'
+import { draftGap, gapSyncRow } from './gapsync.js'
 
 const PRINT_MAX = 3,
   BOOK_MAX = 4
@@ -27,7 +28,8 @@ export function noteColsPanel(meta) {
     const sec = bookSectionOf(meta, sys)
     return { sys, sec, print: noteColsOf(meta, sys), book: sec ? clamp(sec.columns || 1, BOOK_MAX) : null }
   })
-  const start = rows.map(r => [r.print, r.book])
+  const start = rows.map(r => [r.print, r.book]),
+    gap = draftGap(meta)
   const pick = (value, max, on) => {
     const s = el('select', {})
     for (let k = 1; k <= max; k++) s.append(el('option', { value: String(k) }, String(k)))
@@ -117,6 +119,7 @@ export function noteColsPanel(meta) {
           body
         )
       : el('div', { class: 'hint' }, 'אין בחיבור סוגי הערות שמוצגים בתחתית העמוד.'),
+    kinds.length > 0 && el('div', { class: 'frm' }, ...gapSyncRow(gap)),
     el(
       'div',
       { class: 'hint' },
@@ -126,8 +129,10 @@ export function noteColsPanel(meta) {
   )
   return {
     el: panel,
-    dirty: () => rows.some((r, i) => r.print !== start[i][0] || r.book !== start[i][1]),
+    gap,
+    dirty: () => gap.dirty() || rows.some((r, i) => r.print !== start[i][0] || r.book !== start[i][1]),
     apply() {
+      gap.apply()
       rows.forEach((r, i) => {
         if (r.print !== start[i][0]) {
           // גם טור אחד נשמר: בעימוד הבסיסי ברירת המחדל שני טורים (doc/basiclayout.js)

@@ -10,6 +10,7 @@ import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { dressBook } from './decor/book.js'
 import { withHeadRoom } from './hfzones.js'
+import { notSupported } from './lines/support.js'
 import { shownDoc } from '../editor/track/display.js'
 
 // הפניה לעמוד נמדדת עם המספר שלה, כשהוא ידוע (ctx.refs)
@@ -51,7 +52,9 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
     // מקטע לרוחב או בשוליים משלו: כל רצף של דפים מאותו סוג מעומד לחוד
     const parts = await import('./lines/parts.js'),
       { layoutLines } = await import('./lines/api.js'),
-      run = parts.hasParts(doc) && !opts.range ? parts.layoutParts : layoutLines
+      parted = parts.hasParts(doc, m),
+      run = parted ? parts.layoutParts : layoutLines
+    if (parted && opts.range) throw notSupported('מקטע עם דף משלו')
     const { PageFinish } = await import('./flow/pagefinish.js')
     const { loadImages } = await import('./adaptive.js')
     const settings = {

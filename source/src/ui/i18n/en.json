@@ -1,4 +1,11 @@
 {
+  "רווח בין טורי ההערות": "Space between note columns",
+  "רווח בין טורי ההערות (מ״מ)": "Space between note columns (mm)",
+  "כמו בגוף, כשמספר הטורים שווה": "Same as the body, when the number of columns is equal",
+  "כמו בשאר ההערות": "Same as the other notes",
+  "הרווח בין טורי ההערות בחיבור הזה הושווה לרווח שבין טורי הגוף.": "In this document the space between note columns now matches the body columns.",
+  "החזרה למצב שהיה": "Restore the previous layout",
+  "להשאיר כך": "Keep it",
   "פותח את הקובץ…": "Opening the file…",
   "ביטול הפתיחה": "Cancel opening",
   "הפתיחה בוטלה: ": "Opening cancelled: ",
@@ -6053,5 +6060,9 @@
   "הפס לא יוצג שוב. אפשר להחזיר אותו בהגדרות, ליד \"פתיחת מסמכי Word\".": "The bar will not be shown again. You can bring it back in Settings, next to \"Opening Word documents\".",
   "פס צהוב מעל המסמך": "Yellow bar above the document",
   "במסמך Word: מצב תאימות": "In a Word document: compatibility mode",
-  "בחיבור ‎.ktav: לא נתמך ב־Word": "In a ‎.ktav document: not supported in Word"
+  "בחיבור ‎.ktav: לא נתמך ב־Word": "In a ‎.ktav document: not supported in Word",
+  "רק בגוף": "Only in the main text",
+  "רק בסוג ביאור אחד": "Only in one kind of note",
+  "אפשרויות ▾ ●": "Options ▾ ●",
+  "אפשרויות ▴ ●": "Options ▴ ●"
 }

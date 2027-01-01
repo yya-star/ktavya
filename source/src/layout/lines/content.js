@@ -318,8 +318,14 @@ function buildLanes(ctx) {
   const { meta, sections } = ctx,
     bottom = sections.filter(s => s.position === 'bottom' && s.systems?.length),
     cols = s => Math.max(1, Math.min(3, +s.columns || 1)),
-    systems = list => list.flatMap(s => s.systems)
-  const lane = (systems, columns, head, rules = null) => ({ systems, cols: columns, head, rules, notes: [], index: 0 })
+    systems = list => list.flatMap(s => s.systems),
+    gapIn = n => {
+      const gap = ctx.noteGap(n)
+      return gap && gap * MM
+    }
+  const lane = (systems, columns, head, rules = null) => ({
+    ...{ systems, cols: columns, gap: gapIn(columns), head, rules, notes: [], index: 0 }
+  })
   const groups = groupsOf(meta.layout),
     named = s => (s.showTitle && s.title) || ''
   // כל קבוצה היא אזור לעצמה, או שני אזורים זה לצד זה
@@ -332,7 +338,7 @@ function buildLanes(ctx) {
           }))
         : {
             ...lane(s.systems, cols(s), groupHead(meta, s, named(s)), ownRules(meta)),
-            ...{ gap: s.colGap ? s.colGap * MM : null, ruled: s.colRule === true }
+            ...{ gap: s.colGap ? s.colGap * MM : gapIn(cols(s)), ruled: s.colRule === true }
           }
     )
   let lanes

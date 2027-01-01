@@ -6,7 +6,7 @@ import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { measureIndent } from '../../../layout/typography.js'
 import { ruleStyle } from '../../../doc/notelook.js'
-import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, NOTE_COL_GAP } from './shared.js'
+import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
 import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
@@ -678,16 +678,18 @@ export class PWMeasure {
   measureNotes(notes, settings) {
     const todo = [],
       heads = new Map()
-    const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map() }
+    const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map(), gaps: new Map() }
+    const gaps = noteGapsPx(),
+      wide = this.mnotes.style.width + '|' + [2, 3].map(gaps)
     for (const n of notes) {
       const fill = noteColumns(this.colInfo, n.pos)
       const key =
-        [n.sys, this.labelOf(n), this.sysSig(n.sys, settings), this.mnotes.style.width].join('|') +
+        [n.sys, this.labelOf(n), this.sysSig(n.sys, settings), wide].join('|') +
         (fill > 1 ? '|' + fill + '|' + this.colInfo.gap : '')
       const cached = this.hcache.get(n.node)
       if (cached && cached.key === key) res.row.set(n.id, cached.h)
       else todo.push({ n, key, fill })
-      if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width)
+      if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + wide)
     }
     const headTodo = [...heads].filter(([s, k]) => this.headCache.get(s)?.key !== k)
     if (todo.length || headTodo.length || this.padH == null) {
@@ -700,7 +702,7 @@ export class PWMeasure {
         const group = el('div', { class: 'pw-sys', 'data-sys': t.n.sys }, row.el)
         // מערכת בטורים: הביאור נמדד ברוחב טור
         const c = noteCols(t.n.sys)
-        if (c > 1) group.style.width = `calc((100% - ${(c - 1) * NOTE_COL_GAP}px) / ${c})`
+        if (c > 1) group.style.width = `calc((100% - ${(c - 1) * gaps(c)}px) / ${c})`
         // מסמך Word: ההערה בתחתית הטור של הציון, וברוחב שלו
         else if (t.fill > 1) group.style.width = `calc((100% - ${(t.fill - 1) * this.colInfo.gap}mm) / ${t.fill})`
         box.append(group)
@@ -743,7 +745,11 @@ export class PWMeasure {
     }
     for (const s of heads.keys()) {
       res.head.set(s, this.headCache.get(s)?.h || 0)
-      if (noteCols(s) > 1) res.cols.set(s, noteCols(s))
+      const c = noteCols(s)
+      if (c > 1) {
+        res.cols.set(s, c)
+        res.gaps.set(s, gaps(c))
+      }
     }
     res.pad = this.padH || 0
     res.lh = this.lhPx || 0

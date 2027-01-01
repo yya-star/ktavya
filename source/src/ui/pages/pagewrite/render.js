@@ -8,7 +8,7 @@ import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { closeNote } from '../../../editor/notes.js'
 import { decorateRule, ruleStyle } from '../../../doc/notelook.js'
-import { pwKey, headRows, ownRow, NOTE_COL_GAP } from './shared.js'
+import { pwKey, headRows, ownRow } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { printLayoutOn, bottomOrder } from '../printlayout.js'
 import { runningHeads, bottomNumber, titlePages, writingNumbers } from './heads.js'
@@ -307,7 +307,9 @@ export class PWRender {
                       '+' +
                       n.count +
                       '/' +
-                      Math.round(acc0.partH(n, n.from || 0, n.count ?? null))
+                      Math.round(acc0.partH(n, n.from || 0, n.count ?? null)) +
+                      '/' +
+                      acc0.gap(n)
                     : '')
               )
               .join(',')
@@ -556,7 +558,7 @@ export class PWRender {
       clip.classList.add('pw-clip-cols')
       clip.style.height = acc0.colPartH(n, from, n.count ?? null) + 'px'
       clip.style.columnCount = String(c)
-      clip.style.columnGap = NOTE_COL_GAP + 'px'
+      clip.style.columnGap = acc0.gap(n) + 'px'
     }
     if (from) clip.classList.add('pw-cont')
     clip.addEventListener('mousedown', e => {

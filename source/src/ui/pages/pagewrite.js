@@ -11,7 +11,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { el, composeParts } from '../../util.js'
-import { pwKey, MM, topNotes, carrySig, noteCols, NOTE_COL_GAP } from './pagewrite/shared.js'
+import { pwKey, MM, topNotes, carrySig, noteCols, noteGapsPx } from './pagewrite/shared.js'
 import { PWMeasure } from './pagewrite/measure.js'
 import { PWFill } from './pagewrite/fillcols.js'
 import { PWSides } from './pagewrite/sides.js'
@@ -274,6 +274,7 @@ export class PageWrite {
     const out = [
       `.pw-row{font-family:${cssFont(N.font)}, "Noto Serif Hebrew", serif;font-size:${size}pt;line-height:calc(${size}pt * 1.4)}`
     ]
+    const gaps = noteGapsPx()
     for (const s of docState.meta?.systems || []) {
       out.push(`.pw-sys[data-sys="${s.id}"],.pw-side[data-sys="${s.id}"]{--nc:${s.color || '#777'}}`)
       // שורה אחרונה במרכז גם בביאור שלא בעריכה (כמו בעורך הביאור); לא משנה את הגובה
@@ -282,7 +283,7 @@ export class PageWrite {
       const c = noteCols(s.id)
       if (c > 1)
         out.push(
-          `.pw-notes>.pw-sys[data-sys="${s.id}"]{column-count:${c};column-gap:${NOTE_COL_GAP}px;orphans:1;widows:1}`,
+          `.pw-notes>.pw-sys[data-sys="${s.id}"]{column-count:${c};column-gap:${gaps(c)}px;orphans:1;widows:1}`,
           `.pw-notes>.pw-sys[data-sys="${s.id}"]>.pw-shead{column-span:all}`
         )
     }
