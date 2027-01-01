@@ -1,0 +1,227 @@
+/* מחברות: פס המקטעים ורשימת הדפים. צפוף, כדי שייכנסו הרבה דפים במסך אחד */
+.nb-strip {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 30px;
+  flex: none;
+  padding: 0 6px;
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  background: var(--v-raised, var(--panel));
+  border-bottom: 1px solid var(--v-line, var(--line));
+}
+.nb-strip[hidden],
+.ol-notebook[hidden],
+.nb-head[hidden] {
+  display: none;
+}
+.nb-strip button,
+.ol-notebook button:not(.btn) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nb-strip .nb-book {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  max-width: 200px;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.nb-book span:not(.nb-ic),
+.nb-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-ic {
+  display: inline-flex;
+  flex: none;
+  color: var(--v-muted, var(--muted));
+}
+.nb-ic svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.nb-book .nb-ic:last-child svg {
+  width: 10px;
+  height: 10px;
+}
+.nb-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nb-strip .nb-tab {
+  flex: none;
+  max-width: 170px;
+  height: 25px;
+  padding: 0 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 5px 5px 0 0;
+  border-top: 3px solid var(--nbc);
+  background: color-mix(in srgb, var(--nbc) 16%, transparent);
+}
+.nb-strip .nb-tab[aria-pressed='true'] {
+  height: 28px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--nbc) 42%, var(--v-raised, var(--panel)));
+}
+.nbc0 {
+  --nbc: #4a86c5;
+}
+.nbc1 {
+  --nbc: #5f9e57;
+}
+.nbc2 {
+  --nbc: #c98a2b;
+}
+.nbc3 {
+  --nbc: #9a6bb5;
+}
+.nbc4 {
+  --nbc: #c45f5f;
+}
+.nbc5 {
+  --nbc: #3c9a98;
+}
+.nbc6 {
+  --nbc: #a7843f;
+}
+.nbc7 {
+  --nbc: #73809a;
+}
+.nb-add {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 16px;
+  line-height: 1;
+}
+.nb-strip button:hover,
+.ol-notebook button:not(.btn):hover {
+  background-color: var(--v-hover, var(--acc-soft));
+}
+.nb-strip button:focus-visible,
+.ol-notebook button:focus-visible {
+  outline: 2px solid var(--v-accent, var(--acc));
+  outline-offset: -2px;
+}
+.ol-notebook {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+}
+.nb-head {
+  display: flex;
+  gap: 4px;
+  padding: 4px 5px;
+  border-bottom: 1px solid var(--v-line, var(--line));
+}
+.ol-notebook :is(.nb-q, .nb-name) {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  font: inherit;
+  color: var(--field-ink);
+  background: var(--field);
+  border: 1px solid var(--v-line, var(--line));
+  border-radius: 4px;
+}
+.ol-notebook .nb-name {
+  display: block;
+  width: 100%;
+  margin-bottom: 2px;
+}
+.nb-new {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.nb-body {
+  flex: 1;
+  overflow: auto;
+  padding: 3px;
+}
+.ol-notebook .nb-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 3px;
+  text-align: start;
+}
+.nb-t {
+  flex: 0 1 auto;
+  min-width: 40%;
+}
+.nb-row small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  font-size: 11px;
+  color: var(--v-muted, var(--muted));
+}
+.ol-notebook .nb-row[aria-current] {
+  font-weight: 600;
+  background: var(--v-selected, var(--sel));
+}
+.nb-row.off {
+  color: var(--v-muted, var(--muted));
+}
+.nb-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-inline-start: 7px;
+  font-size: 11.5px;
+  color: var(--v-muted, var(--muted));
+  border-top: 1px solid var(--v-line, var(--line));
+}
+.nb-none {
+  padding: 5px 7px;
+  color: var(--v-muted, var(--muted));
+}
+.ol-notebook .nb-hit {
+  display: block;
+  width: 100%;
+  padding: 2px 16px 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+  font-size: 12px;
+}
+.nb-start {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  line-height: 1.5;
+}
+.nb-start p {
+  margin: 0;
+}

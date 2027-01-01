@@ -1,0 +1,12 @@
+{
+ "lost": 0,
+ "even": true,
+ "off": true,
+ "long": true,
+ "pages": true,
+ "same": [
+  true,
+  true,
+  true
+ ]
+}

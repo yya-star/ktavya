@@ -23,6 +23,7 @@ import { showPluginPane, hidePluginPanes, pluginRoot } from '../../plugins/host.
 import { pluginsOnLeft } from './plugindock.js'
 import { headingList } from './outline/headings.js'
 import { pageList } from './outline/pages.js'
+import { disk } from '../../io/disk.js'
 
 export function createOutline(pane, dockBody) {
   const tabs = el('div', { class: 'ol-tabs' })
@@ -37,7 +38,9 @@ export function createOutline(pane, dockBody) {
   const findBody = el('div', { class: 'ol-find', hidden: true })
   // תמונות העמודים – מחוץ ל־body, כדי שהגיליונות שנבנו יישארו
   const pagesBody = el('div', { class: 'ol-pages', hidden: true })
-  pane.append(tabs, tools, body, pluginBody, findBody, pagesBody)
+  // המחברות – מחוץ ל־body, כדי שהרשימה ומקום הגלילה יישארו כשעוברים מדף לדף
+  const notebookBody = el('div', { class: 'ol-notebook', hidden: true })
+  pane.append(tabs, tools, body, pluginBody, findBody, pagesBody, notebookBody)
   /** @type {[string,string][]} */
   const T = [
     ['struct', 'מבנה'],
@@ -50,17 +53,19 @@ export function createOutline(pane, dockBody) {
     ['changes', 'שינויים'],
     ['clips', 'היסטוריית העתקות'],
     ['objects', 'אובייקטים'],
-    ['sources', 'מראי מקומות']
+    ['sources', 'מראי מקומות'],
+    ['notebook', 'מחברות']
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
   // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "שינויים", "העתקות", "אובייקטים" ו"מראי
   // מקומות" – רק מפקודה, ותמונות העמודים – רק מסרגל הצד
-  const FROM_COMMAND = ['changes', 'clips', 'objects', 'sources', 'thumbs']
+  const FROM_COMMAND = ['changes', 'clips', 'objects', 'sources', 'thumbs', 'notebook']
   const allTabs = () => [
     ...T.filter(
       ([k]) =>
         tab === k ||
+        (k === 'notebook' && disk.on) ||
         (!FROM_COMMAND.includes(k) && (!['comments', 'feedback'].includes(k) || userPrefs.prefs.paneExtras))
     ),
     ...installedPlugins()
@@ -73,6 +78,15 @@ export function createOutline(pane, dockBody) {
 
   const visible = () => !pane.classList.contains('hidden')
   const headings = headingList(body, () => tab === 'struct' && visible())
+  /** @type {Promise<import('../notebooks/pane.js').NotebookPane> | null} */
+  let notebook = null
+  // הקוד של המחברות נטען רק כשפותחים אותן
+  const showNotebook = () => {
+    notebook ??= import('../notebooks/pane.js').then(
+      m => new m.NotebookPane(notebookBody, () => tab === 'notebook' && visible())
+    )
+    notebook.then(n => n.shown()).catch(e => services.logError?.(e, 'notebooks'))
+  }
   const pages = pageList(pagesBody, () => tab === 'thumbs' && visible())
 
   function renderTabs() {
@@ -161,11 +175,13 @@ export function createOutline(pane, dockBody) {
     if (pane.classList.contains('hidden') || !docState.view || !docState.meta) return // לפני שחיבור נטען (בפתיחה) – אין מה להציג; בעבר נפל כאן ועצר את כל הטעינה
     if (tab.startsWith('plugin:') && !allTabs().some(([k]) => k === tab)) tab = 'struct'
     if (tab === 'find' && !sideBarsOn()) tab = userPrefs.prefs.outlineTab || 'struct'
+    if (tab === 'notebook' && !disk.on) tab = 'struct'
     renderTabs()
     tools.innerHTML = ''
     body.innerHTML = ''
     const plugin = tab.startsWith('plugin:')
-    body.hidden = plugin || tab === 'find' || tab === 'thumbs'
+    body.hidden = plugin || ['find', 'thumbs', 'notebook'].includes(tab)
+    notebookBody.hidden = tab !== 'notebook'
     pagesBody.hidden = tab !== 'thumbs'
     findBody.hidden = tab !== 'find'
     pluginBody.hidden = !plugin
@@ -175,9 +191,10 @@ export function createOutline(pane, dockBody) {
       return
     }
     if (!pluginsOnLeft()) hidePluginPanes()
-    if (tab === 'find' || tab === 'thumbs') {
+    if (body.hidden) {
       tools.style.display = 'none'
       if (tab === 'thumbs') pages.draw()
+      if (tab === 'notebook') showNotebook()
       return
     }
     if (tab === 'struct') {
@@ -252,7 +269,7 @@ export function createOutline(pane, dockBody) {
     }
     if (tab === 'properties') return updateProperties()
     if (tab === 'notes' && !pane.classList.contains('hidden') && noteList.system?.isConnected) return noteList.refresh()
-    if (['find', 'feedback', 'clips', 'thumbs'].includes(tab) || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
+    if (['find', 'feedback', 'clips', 'thumbs', 'notebook'].includes(tab) || tab.startsWith('plugin:')) return // לא תלוי בחיבור; רענון היה מוחק את מה שבתיבה
     if ((tab === 'styles' || tab === 'comments') && pane.contains(document.activeElement)) return
     render()
   }, 400)
