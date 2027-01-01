@@ -42,10 +42,11 @@ const innerOf = (style, tag) => new RegExp(`<w:${tag}>([\\s\\S]*?)</w:${tag}>`).
 const val = (xml, name = 'val') => new RegExp(`w:${name}="([^"]*)"`).exec(xml || '')?.[1]
 const isOn = xml => !!xml && !['0', 'false', 'off', 'none'].includes(val(xml) || '')
 
-/** @param {any} st @param {Map<string, string>} p */
-function paragraphProps(st, p) {
+/** @param {any} st @param {Map<string, string>} p @param {boolean} isNew */
+function paragraphProps(st, p, isNew) {
   const put = (name, xml) => (xml ? p.set(name, xml) : p.delete(name))
-  if (!p.has('bidi')) p.set('bidi', '<w:bidi/>')
+  // סגנון שהיה בקובץ בלי כיוון נשאר כך: אחרת כל הפסקאות שלו היו מתהפכות
+  if (isNew && !p.has('bidi')) p.set('bidi', '<w:bidi/>')
   const sp = []
   if (st.spaceBefore != null) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
   if (st.spaceAfter != null) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
@@ -99,7 +100,7 @@ function runProps(st, r) {
 function stylePropsXml(st, old = '') {
   const p = parts(innerOf(old.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, ''), 'pPr')),
     r = parts(innerOf(old.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ''), 'rPr'))
-  paragraphProps(st, p)
+  paragraphProps(st, p, !old)
   runProps(st, r)
   return `<w:pPr>${inOrder(p, P_ORDER)}</w:pPr>` + (r.size ? `<w:rPr>${inOrder(r, R_ORDER)}</w:rPr>` : '')
 }

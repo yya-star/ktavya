@@ -1,0 +1,155 @@
+{
+ "end": [
+  [
+   "plain english text",
+   "",
+   ""
+  ],
+  [
+   "",
+   "",
+   ""
+  ]
+ ],
+ "middle": [
+  [
+   "plain",
+   "",
+   ""
+  ],
+  [
+   " english text",
+   "",
+   ""
+  ]
+ ],
+ "start": [
+  [
+   "",
+   "",
+   ""
+  ],
+  [
+   "plain english text",
+   "",
+   ""
+  ]
+ ],
+ "twice": [
+  [
+   "big english text",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ],
+  [
+   "",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   ""
+  ],
+  [
+   "",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   ""
+  ]
+ ],
+ "big": [
+  [
+   "big english text",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ],
+  [
+   "",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   ""
+  ]
+ ],
+ "typed": [
+  [
+   "big english text",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ],
+  [
+   "more",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:bCs/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ],
+  [
+   "פסקה בעברית כאן",
+   "<w:pPr><w:bidi/><w:rPr><w:rtl/></w:rPr></w:pPr>",
+   "<w:rPr><w:rtl/></w:rPr>"
+  ]
+ ],
+ "hebrew": [
+  [
+   "פסקה בעברית כאן",
+   "<w:pPr><w:bidi/><w:rPr><w:rtl/></w:rPr></w:pPr>",
+   "<w:rPr><w:rtl/></w:rPr>"
+  ],
+  [
+   "",
+   "<w:pPr><w:bidi/><w:rPr><w:rtl/></w:rPr></w:pPr>",
+   ""
+  ]
+ ],
+ "changed": [
+  [
+   "changed english text",
+   "<w:pPr><w:jc w:val=\"center\"/><w:rPr><w:sz w:val=\"30\"/></w:rPr><w:pPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:pPr><w:jc w:val=\"left\"/></w:pPr></w:pPrChange></w:pPr>",
+   ""
+  ],
+  [
+   "",
+   "<w:pPr><w:jc w:val=\"center\"/><w:rPr><w:sz w:val=\"30\"/></w:rPr></w:pPr>",
+   ""
+  ]
+ ],
+ "section": [
+  [
+   "section english text",
+   "<w:pPr><w:rPr><w:b/></w:rPr></w:pPr>",
+   ""
+  ],
+  [
+   "",
+   "<w:pPr><w:rPr><w:b/></w:rPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:cols w:space=\"708\"/></w:sectPr></w:pPr>",
+   ""
+  ]
+ ],
+ "otherLook": [
+  [
+   "plain english text",
+   "",
+   ""
+  ],
+  [
+   "",
+   "<w:pPr><w:pStyle w:val=\"Normal\"/><w:jc w:val=\"center\"/></w:pPr>",
+   ""
+  ],
+  [
+   "big english text",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ]
+ ],
+ "hebrewOtherLook": [
+  [
+   "plain english text",
+   "",
+   ""
+  ],
+  [
+   "שלום",
+   "<w:pPr><w:pStyle w:val=\"Normal\"/><w:bidi/><w:jc w:val=\"center\"/></w:pPr>",
+   "<w:rPr><w:rtl/></w:rPr>"
+  ],
+  [
+   "big english text",
+   "<w:pPr><w:jc w:val=\"both\"/><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:pPr>",
+   "<w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr>"
+  ]
+ ],
+ "errors": []
+}
