@@ -119,7 +119,7 @@ export function patchNote({ node, kind, id, record, source: given, items, roots,
     now = node.attrs.mark || null,
     same = (was?.mark || null) === now
   if (now) reference.setAttributeNS(NS, 'w:customMarkFollows', '1')
-  else reference.removeAttributeNS(NS, 'customMarkFollows')
+  else if (was) reference.removeAttributeNS(NS, 'customMarkFollows')
   const sign = now ? (same && was ? was.parts.map(out).join('') : markXml(now)) : '',
     first = was && paragraphs[0] && takeMark(paragraphs[0], was.mark, kind)
   const refPr = kids(run, 'rPr').map(out).join('')
