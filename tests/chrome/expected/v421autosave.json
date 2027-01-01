@@ -5,6 +5,7 @@
  ],
  "sameDraft": true,
  "sameFile": true,
+ "first": true,
  "tenMinutes": 0,
  "status": true,
  "everyMinute": true,

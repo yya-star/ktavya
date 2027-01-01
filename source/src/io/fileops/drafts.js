@@ -203,7 +203,7 @@ async function writeDraft(tab, record, revision) {
 }
 // מתי נשמרת טיוטה מעצמה: בהפסקה בכתיבה, במעבר לחלון אחר, ובהקלדה רצופה – לפי ההגדרה (prefs.draftMin)
 // הטיוטה הראשונה מאז שהחיבור נפתח לא מחכה: בלעדיה חיבור חדש לא נמצא עדיין במחשב
-export const draftTiming = { first: 1200, pause: 30000, minute: 60000 }
+export const draftTiming = { first: 1200, firstTyping: 3500, pause: 30000, minute: 60000 }
 // Each tab has its own idle timer and a fixed deadline during continuous typing.
 // Wait for the previous write before serializing another automatic snapshot.
 const draftTimers = new WeakMap()
@@ -233,7 +233,10 @@ export function scheduleDraft(tab = docState.tab) {
   clearTimeout(timers.idle)
   timers.idle = setTimeout(flush, tab.lastDraftSave ? draftTiming.pause : draftTiming.first)
   if (userPrefs.prefs?.boundedDrafts !== false && !timers.deadline)
-    timers.deadline = setTimeout(flush, (userPrefs.prefs?.draftMin || 10) * draftTiming.minute)
+    timers.deadline = setTimeout(
+      flush,
+      tab.lastDraftSave ? (userPrefs.prefs?.draftMin || 10) * draftTiming.minute : draftTiming.firstTyping
+    )
 }
 
 /** ההגדרה השתנתה: הזמן נספר מחדש לפיה */

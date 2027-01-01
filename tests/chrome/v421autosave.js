@@ -39,8 +39,15 @@ try {
   out.sameDraft = await same(0)
   out.sameFile = await same(1)
 
+  // חיבור שעוד לא נשמרה לו טיוטה: היא נשמרת גם באמצע הקלדה רצופה, בלי לחכות לזמן שבהגדרה
   await F.newDoc('plain')
   const tab = app.tab
+  await F.saveDraft(tab)
+  timing.firstTyping = 300
+  tab.lastDraftSave = null
+  saves = 0
+  for (let n = 0; n < 20; n++, await wait(40)) type('א')
+  out.first = saves === 1
   await F.saveDraft(tab)
   type('א')
   await F.saveDraft(tab)
