@@ -124,6 +124,8 @@ export function writeTable(table, block, original = null, named = false) {
     const style = original?.rows[r]
     xml +=
       '<w:tr>' +
+      // חריגות של השורה ממראה הטבלה; גבולות חדשים לכל הטבלה מבטלים אותן
+      ((!reset && style?.ex) || '') +
       rowProperties(
         row,
         r < headings || !!(style?.header && row.firstChild?.type.name === 'table_header'),

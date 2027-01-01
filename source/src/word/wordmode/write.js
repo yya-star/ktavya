@@ -13,6 +13,7 @@ import { patchDecor } from './decorPatch.js'
 import { CommentPatch } from './commentPatch.js'
 import { patchLayoutRecord } from './layoutPart.js'
 import { patchProps } from './corePatch.js'
+import { writeAround } from './around.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
@@ -410,6 +411,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     if (t === 'paragraph' || t === 'heading') return para(n)
     if (t === 'table') return writeTable(n, block, formats(n))
     if (t === 'image') return image(n)
+    if (t === 'page_break' && P.orig?.[n.attrs.id]?.[0] === nodeSig(n)) {
+      report.kept++
+      return P.orig[n.attrs.id][1]
+    }
     if (t === 'page_break') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
     if (t === 'column_break') return '<w:p><w:r><w:br w:type="column"/></w:r></w:p>'
     // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים
@@ -435,8 +440,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   }
   const blocks = doc.children.map(block)
   // Enter בסוף פסקה שמסיימת מקטע: הפסקאות החדשות שייכות עוד למקטע הזה, וסופו עובר לאחרונה שבהן
-  const isNew = (/** @type {number} */ i) =>
-    !!doc.children[i]?.isTextblock && !P.orig?.[doc.children[i].attrs.id] && !inGroup.has(doc.children[i])
+  const fromFile = new Set(Object.values(P.parted || {}).flatMap(part => part.ids))
+  const isNew = (/** @type {number} */ i) => {
+    const n = doc.children[i]
+    // שורות של טבלה ששמורה כאובייקט באות מהקובץ
+    if (!n?.isTextblock || n.children.some(isRow)) return false
+    return !P.orig?.[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
+  }
   for (let i = 0; i < blocks.length - 1; i++) {
     const section = isNew(i + 1) && !isNew(i) && elementText(leadingPPr(blocks[i]), SECTION)
     if (!section) continue
@@ -444,7 +454,18 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     while (isNew(last + 1)) last++
     blocks.splice(i, last - i + 1, ...sectionLast(blocks.slice(i, last + 1), section))
   }
-  const body = renumberNotes(closeFields(blocks.join('')), noteParts)
+  // פסקה שחולקה לחלקים ונערכה: סוף המקטע שהיה בה עובר לחלק האחרון שנשאר
+  for (const part of Object.values(P.parted || {})) {
+    const section = elementText(leadingPPr(part.xml), SECTION),
+      last = section ? doc.children.findLastIndex(n => part.ids.includes(n.attrs.id)) : -1
+    if (last >= 0 && !parted.has(doc.children[last]) && !elementText(leadingPPr(blocks[last]), SECTION))
+      blocks[last] = sectionLast([blocks[last]], section)[0]
+  }
+  /** הבלוק נשאר כמו שנקרא @param {any} n @returns {boolean} */
+  const untouched = n =>
+    parted.has(n) ||
+    (n.isTextblock || n.isLeaf ? P.orig?.[n.attrs.id]?.[0] === nodeSig(n) : n.children.every(untouched))
+  const body = renumberNotes(closeFields(writeAround(blocks, doc.children, P.around, untouched).join('')), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
   comments.finish()
