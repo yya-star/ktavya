@@ -815,10 +815,11 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 	s.printRoutes(m) // PDF דרך Edge נסתר (pdf.go)
 	s.itemRoutes(m)  // חיפושים שמורים ורשימות החלפה (useritems.go)
 	s.templateRoutes(m)
-	s.useRoutes(m)    // קובץ שפתוח במקום אחר (inuse.go)
-	s.folderRoutes(m) // חיפוש בתיקייה של החיבור (folder.go)
-	s.notebookRoutes(m)
-	s.pluginRoutes(m) // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
+	s.wordPagesRoutes(m) // המנוע והגופנים של "עמודי Word" (word-pages.go)
+	s.useRoutes(m)       // קובץ שפתוח במקום אחר (inuse.go)
+	s.folderRoutes(m)    // חיפוש בתיקייה של החיבור (folder.go)
+	s.notebookRoutes(m)  // מחברות (notebooks.go)
+	s.pluginRoutes(m)    // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
 	return m
 }
 

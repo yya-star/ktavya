@@ -16,7 +16,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ky422-')),
 for (const d of [home, build, path.join(book, 'ברכות'), path.join(book, 'שבת')]) fs.mkdirSync(d, { recursive: true })
 const go = path.join(__dirname, '../../source/windows-exe-go')
 for (const n of fs.readdirSync(go))
-  if (/\.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
+  if (/.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
 fs.copyFileSync(process.argv[2], path.join(build, 'KtavYad.html'))
 try {
   execFileSync('go', ['build', '-o', bin, '.'], {
