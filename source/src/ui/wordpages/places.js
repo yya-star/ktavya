@@ -47,6 +47,12 @@ function spotsIn({ nodes, starts, start }) {
   }
 }
 
+/** שורות של טבלה שבתוך תא עומדות בעורך בפסקה אחת, אבל בקובץ אין שם פסקה @param {PMNode} node */
+export function holdsRows(node) {
+  for (let i = 0; i < node.childCount; i++) if (node.child(i).attrs.grid) return true
+  return false
+}
+
 /** הפסקאות של הגוף, בלי אלה שבתוך הערות @param {PMNode} doc */
 export function docParas(doc) {
   /** @type {DocPara[]} */
@@ -227,6 +233,11 @@ export class Places {
    * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */
   pairPart(a, b, i, ii, j, jj) {
     while (i < ii && j < jj) {
+      // השורות של טבלה שבתוך תא הן בעורך פסקה אחת. היא עומדת מול הפסקה הראשונה של הטבלה, והשאר בלי מקום במסמך
+      if (!a[i] && this.pages[j].path.length > 1 && !holdsRows(this.paras[i].nodes[0]) && this.inner(i, j)) {
+        j++
+        continue
+      }
       if (a[i] !== b[j]) {
         const step = this.nextSame(a, b, i, ii, j, jj)
         // אין המשך זהה בקרוב: אותה פסקה, והטקסט שלה נכתב בקובץ קצת אחרת
@@ -241,6 +252,14 @@ export class Places {
       i++
       j++
     }
+  }
+  /** הפסקה שבמנוע נמצאת בטבלה פנימית יותר מזו שבמסמך. בנתיב: מקום בגוף, ואז שורה, תא ומקום בתא לכל טבלה
+   * @param {number} i @param {number} j */
+  inner(i, j) {
+    const $p = /** @type {PMNode} */ (this.doc).resolve(this.paras[i].start)
+    let tables = 0
+    for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.spec.tableRole === 'table') tables++
+    return (this.pages[j].path.length - 1) / 3 > tables
   }
   /** הצעד הקצר ביותר לשתי פסקאות זהות. פסקה ריקה אינה סימן
    * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */

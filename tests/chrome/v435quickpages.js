@@ -139,6 +139,23 @@ const start = args =>
       return found
     })
   )
+  // פסקה ריקה שאחרי טבלה פנימית (בעורך השורות שלה הן פסקה אחת) לא נחשבת לפסקה שבתוך הטבלה, ו־Enter בה לא מפצל שם
+  out.innerTable = await p.evaluate(async () => {
+    const { Places } = await import('ky/src/ui/wordpages/places.js'),
+      { schema } = (await import('ky/src/ctx.js')).app.view.state,
+      n = schema.nodes,
+      row = text =>
+        n.word_object.create({ key: text, label: text, grid: { rtl: true, cols: [90], rows: [[[1, 1, 0]]] } }),
+      cell = n.table_cell.create(null, [n.paragraph.create(null, [row('א'), row('ב')]), n.paragraph.create()]),
+      doc = n.doc.create(null, [n.table.create(null, n.table_row.create(null, cell)), n.paragraph.create()]),
+      places = new Places(doc, [
+        [[0, 0, 0, 0, 0, 0, 0], 'א', []],
+        [[0, 0, 0, 0, 1, 0, 0], 'ב', []],
+        [[0, 0, 0, 1], '', []],
+        [[1], '', []]
+      ])
+    return places.paras.map(x => places.toPages(x.start).path.join())
+  })
   out.errors = errs
   console.log(JSON.stringify(out, null, 1))
   await browser.close()

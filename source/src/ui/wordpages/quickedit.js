@@ -2,7 +2,7 @@
 // "עמודי Word": הקלדה, מחיקה, Enter וחיבור פסקאות נכתבים ישר למסמך שבמנוע, והעמוד מתעדכן מיד גם בספר גדול.
 // כל שינוי אחר (עיצוב, הערה, טבלה) עובר דרך כתיבת הקובץ מחדש.
 import { ReplaceStep } from 'prosemirror-transform'
-import { THING } from './places.js'
+import { THING, holdsRows } from './places.js'
 
 /**
  * @typedef {import('prosemirror-model').Node} PMNode
@@ -77,7 +77,7 @@ export function plainEdit(tr) {
     { content, openStart, openEnd } = slice,
     $from = tr.before.resolve(from),
     { parent } = $from
-  if (!parent.isTextblock) return null
+  if (!parent.isTextblock || holdsRows(parent)) return null
   for (let d = $from.depth - 1; d > 0; d--) if ($from.node(d).isTextblock) return null // בתוך הערה
 
   if (from === to && openStart === 1 && openEnd === 1 && content.childCount === 2) {
@@ -88,7 +88,8 @@ export function plainEdit(tr) {
   if (openStart || openEnd || content.childCount > 1) return null
   if (to > $from.end()) {
     const $to = tr.before.resolve(to),
-      next = $from.depth === $to.depth && $from.after() === $to.before() && $to.parent.isTextblock,
+      next =
+        $from.depth === $to.depth && $from.after() === $to.before() && $to.parent.isTextblock && !holdsRows($to.parent),
       plain = next && !content.size && from === $from.end() && to === $to.start()
     return plain ? { does: 'join', from, to, text: '', like: from } : null
   }
