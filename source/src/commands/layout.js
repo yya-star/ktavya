@@ -637,6 +637,10 @@ def('layout_maker', 'יוצר תבניות – החלון החדש…', 'פרי�
   icon: '✎▦',
   desc: 'כל הגדרות העימוד של תבנית בחלון אחד: מצב פשוט, או כל ההגדרות'
 })
+def('layout_doc_template', 'תבנית למסמך הנוכחי…', 'פריסה', () => services.ui.docTemplate(), {
+  icon: '▤✓',
+  desc: 'המקום והמראה של סוגי ההערות שיש במסמך. התבנית חלה עליו, ונשמרת גם ברשימת תבניות העימוד'
+})
 def('layout_import_mine', 'ייבוא תבנית עימוד…', 'פריסה', () => services.ui.importLayoutTemplates(), { icon: '★↓' })
 for (const t of ['regular', 'mb', 'sa', 'gemara', 'parallel'])
   def(

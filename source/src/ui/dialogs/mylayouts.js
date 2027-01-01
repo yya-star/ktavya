@@ -15,8 +15,8 @@ import {
   saveMyLayout,
   deleteMyLayout,
   exportMyLayout,
+  freeName,
   importLayoutFile,
-  nameTaken,
   onMyLayoutsChanged
 } from '../../io/layoutstore.js'
 import { shownTemplates } from './templatelist.js'
@@ -76,19 +76,13 @@ export async function saveLayoutAsTemplate() {
   const meta = docState.meta
   if (!meta || meta.word || meta.leaflet) return toast('תבנית עימוד נשמרת מחיבור רושם רגיל.')
   const mine = meta.layout.mine
-  const suggested = mine?.name || templateName(meta) + ' – שלי'
-  const name = (await promptDlg('שמירת העימוד כתבנית', 'שם התבנית', suggested))?.trim()
-  if (!name) return
-  // אותו שם כמו התבנית שבשימוש – עדכון שלה; שם אחר – תבנית חדשה
-  // תבנית מתוסף לא משתנה: שמירה ממנה יוצרת תבנית משלך
-  const same = mine && mine.name === name && myLayoutById(mine.id) && !myLayoutById(mine.id).plugin
-  if (!same && nameTaken(name)) {
-    const ok = await confirmDlg('שמירת העימוד כתבנית', 'כבר יש תבנית בשם "' + name + '". להחליף אותה?', 'החלפה', true)
-    if (!ok) return
-    deleteMyLayout(myLayouts().find(r => r.name === name && !r.plugin).id)
-  }
+  const suggested = freeName(mine?.name || templateName(meta) + ' – שלי')
+  const asked = (await promptDlg('שמירת העימוד כתבנית', 'שם התבנית', suggested))?.trim()
+  if (!asked) return
+  // תבנית שמורה לא משתנה: כל שמירה מוסיפה תבנית חדשה
+  const name = freeName(asked)
   const look = lookOwner(meta.layout)?.look
-  const source = same ? meta : { ...meta, layout: { ...meta.layout, mine: undefined } }
+  const source = { ...meta, layout: { ...meta.layout, mine: undefined } }
   const rec = layoutToRecord(
     source,
     name,
@@ -163,10 +157,10 @@ export function myLayoutCards(meta, pick, redraw) {
               class: 'btn sm',
               onclick: e => {
                 e.stopPropagation()
-                services.ui.layoutWizard(r.id)
+                services.ui.layoutMaker(r.id)
               }
             },
-            'עריכה'
+            'תבנית חדשה מזו…'
           ),
           el(
             'button',
@@ -230,6 +224,7 @@ export function myLayoutCards(meta, pick, redraw) {
         { type: 'button', class: 'btn', onclick: () => services.ui.layoutMaker() },
         'יוצר תבניות – החלון החדש…'
       ),
+      el('button', { type: 'button', class: 'btn', onclick: () => services.ui.docTemplate() }, 'תבנית למסמך הנוכחי…'),
       el(
         'button',
         { type: 'button', class: 'btn', onclick: () => importLayoutTemplates().then(a => a.length && redraw()) },
