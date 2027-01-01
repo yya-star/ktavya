@@ -1,5 +1,6 @@
 // שורת כותרת של טבלה שחוזרת בראש כל עמוד בפריסת הדפסה – עותק של שורות הכותרת בתוך גבול העמוד (tr.pw-w.pw-row)
 import { docState } from '../../../ctx/doc.js'
+import { services } from '../../../ctx/services.js'
 import { el } from '../../../util.js'
 import { headRows } from './shared.js'
 
@@ -9,6 +10,7 @@ export function headCopy(pos) {
   const tbl = docState.view.nodeDOM(info.tablePos)
   const table = tbl?.matches?.('table') ? tbl : tbl?.querySelector?.('table')
   if (!table) return null
+  if (!table.getClientRects().length) services.pageWrite?.near.release()
   const original = [...table.rows].filter(r => !r.classList.contains('pw-w'))
   const rows = original.slice(0, info.count)
   if (rows.length !== info.count) return null

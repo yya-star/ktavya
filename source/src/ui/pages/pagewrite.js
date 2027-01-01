@@ -189,7 +189,11 @@ export class PageWrite {
   // מעבר לעמוד (פריסת הדפסה). עמוד k מתחיל אחרי הרווח שבסוף העמוד הקודם
   pageTop(k) {
     if (k <= 0) return this.paper.getBoundingClientRect().top
-    if (this.near.on) return this.near.top(k)
+    return this.near.on ? this.near.top(k) : this.realTop(k)
+  }
+  /** מהמסך עצמו, גם בזמן שרק חלק מהעמודים בסידור @param {number} k */
+  realTop(k) {
+    if (k <= 0) return this.paper.getBoundingClientRect().top
     const prev = this.pages[k - 1] && this.pageEls.get(this.pages[k - 1].uid)
     return prev ? prev.gap.getBoundingClientRect().bottom : null
   }

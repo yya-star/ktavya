@@ -7,6 +7,7 @@ import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { events } from '../../../ctx/events.js'
 import { userPrefs } from '../../../ctx/prefs.js'
+import { decorOf } from '../../../doc/pagedecor.js'
 import { sideMeasure } from './colflow.js'
 import { lowerBound, pwKey } from './shared.js'
 
@@ -71,14 +72,13 @@ export class NearPages {
       sideMeasure() &&
       pw.pages.length >= MANY_PAGES &&
       !pw.needFull &&
-      !pw.sheets &&
+      !decorOf(docState.meta).lines &&
       !pw.raised &&
-      !pw.pages.some(pg => pg.endList?.length) &&
-      pw.margin.childElementCount < 2 &&
+
       // בתבנית "דפי הכתיבה" החלונית בונה את הגיליונות שלה מדפי הכתיבה אחרי כל עימוד
       !(userPrefs.prefs.view === 'split' && pw.ws.pv?.sheets.count) &&
       !docState.view.composing &&
-      !dom.querySelector('img, table, [data-mirror]')
+      !dom.querySelector('[data-mirror]')
     )
   }
 

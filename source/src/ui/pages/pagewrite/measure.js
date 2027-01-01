@@ -289,6 +289,7 @@ export class PWMeasure {
     const tbl = docState.view.nodeDOM(info.tablePos)
     const table = tbl?.matches?.('table') ? tbl : tbl?.querySelector?.('table')
     if (!table) return 0
+    if (!table.getClientRects().length) this.near.release()
     const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count)
     return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
   }
