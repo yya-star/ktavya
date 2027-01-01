@@ -1,5 +1,6 @@
 // תצוגת דפים, מפרידים, כותרות צד, אותיות מיוחדות, סולם יישור, מספור סעיפים
 import { docState } from '../ctx/doc.js'
+import { shapeTemplate } from '../doc/model.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
@@ -643,7 +644,7 @@ for (const t of ['regular', 'mb', 'sa', 'gemara', 'parallel'])
     'תבנית עימוד: ' +
       { parallel: 'טקסט מקביל', regular: 'רגיל', mb: 'משנה ברורה', sa: 'שולחן ערוך', gemara: 'דף גמרא' }[t],
     'פריסה',
-    () => services.ui.setTemplate(t),
+    () => services.ui.setTemplate(shapeTemplate(t, docState.meta)),
     { icon: { parallel: '◧', regular: '▭', mb: '▤', sa: '▥', gemara: '▦' }[t] }
   )
 

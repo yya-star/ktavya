@@ -1,0 +1,108 @@
+{
+ "marks": [
+  "none/none",
+  "none/none",
+  "bracket-heb/bracket-heb",
+  "num/num"
+ ],
+ "engine": "lines",
+ "pages": true,
+ "labels": [
+  0,
+  0
+ ],
+ "leads": true,
+ "catches": [
+  2,
+  2,
+  0
+ ],
+ "folio": [
+  [
+   "",
+   "בדיקה",
+   "ב."
+  ],
+  [
+   "ב:",
+   "בדיקה",
+   ""
+  ],
+  [
+   "",
+   "בדיקה",
+   "ג."
+  ]
+ ],
+ "sections": [
+  [
+   "x1",
+   "run",
+   false
+  ],
+  [
+   "x2",
+   "run",
+   true
+  ],
+  [
+   "x3",
+   "run",
+   false
+  ],
+  [
+   "x4",
+   "run",
+   false
+  ],
+  [
+   "x6",
+   "run",
+   false
+  ]
+ ],
+ "body": [
+  true,
+  false
+ ],
+ "gap": 1,
+ "centered": [
+  true,
+  true
+ ],
+ "word": [
+  [
+   "TITLE"
+  ],
+  [
+   "STYLEREF"
+  ],
+  [
+   "",
+   "{פרק}",
+   "{עמוד}"
+  ]
+ ],
+ "shape": "gemara",
+ "back": [
+  true,
+  true
+ ],
+ "pick": [
+  "nehardea",
+  "nehardea",
+  "sa",
+  "gemara",
+  "gemara"
+ ],
+ "names": [
+  "parallel: טקסט מקביל",
+  "regular: עימוד רגיל",
+  "classic: ספר קלאסי",
+  "mb: משנה ברורה",
+  "sa: שולחן ערוך",
+  "nehardea: דף גמרא",
+  "gemara: דף גמרא, פשוט",
+  "friedman: שולחן ערוך, פריעדמאן"
+ ]
+}

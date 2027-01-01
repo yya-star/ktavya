@@ -2,6 +2,7 @@
 // נסגר מעצמו כשנפתח חיבור מכל דרך (תבנית, קובץ, לחיצה כפולה בסייר).
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
+import { shapeTemplate } from '../../doc/model.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
@@ -199,7 +200,11 @@ export function openStartScreen(session) {
       )
     ),
     el('h3', {}, 'מסמך חדש: איך ייראה הדף?'),
-    el('div', { class: 'ss-shapes' }, ...shapeCards(id => (id === 'plain' ? close() : services.file.newDoc(id)))),
+    el(
+      'div',
+      { class: 'ss-shapes' },
+      ...shapeCards(id => (id === 'plain' ? close() : services.file.newDoc(shapeTemplate(id))))
+    ),
     el(
       'div',
       { class: 'ss-mine' },

@@ -219,13 +219,14 @@ try {
     o.soloOn = meta.layout.sections.filter(s => s.soloWrap).map(s => s.id)
     const [main, ext] = ['x1', 'x2'].map(id => meta.layout.sections.find(s => s.id === id))
     main.soloWrap = ext.soloWrap = true
+    main.catchword = true // בתבנית יש שומר רק בגוף ובפירוש החיצוני
     for (const [name, s] of [
       ['first', main],
       ['second', ext]
     ]) {
       // הציון בראש העמוד, כדי שהפירוש יתחיל בו
-      const note = S.nodes.note.create({ id: 'n0', sys: s.systems[0] }, S.text(words(700, 'A'))),
-        text = S.nodes.paragraph.create({ id: 'p0' }, [S.text('פתיחה '), note, S.text(' ' + words(320, 'z'))]),
+      const note = S.nodes.note.create({ id: 'n0', sys: s.systems[0] }, S.text(words(1000, 'A'))),
+        text = S.nodes.paragraph.create({ id: 'p0' }, [S.text('פתיחה '), note, S.text(' ' + words(460, 'z'))]),
         r = await layoutDocument(S.nodes.doc.create(null, [text]), meta, measure, out, {}),
         page = r.pages[0],
         used = [...page.querySelectorAll('.flow-side')],

@@ -1,3 +1,4 @@
+import { setZones } from './headerzones.js'
 // תבניות מוכנות שהמידות שלהן נלקחו מספרים מודפסים. המידות באחוזים מרוחב הטקסט, ולכן הן נשמרות גם בדף אחר.
 // look – הגודל והריווח של הטקסט; הם חוזרים למה שהיה כשעוברים לתבנית אחרת (doc/looks.js)
 const body = (size, lh) =>
@@ -15,39 +16,65 @@ const put = (L, page, body, sections) => {
 const RASHI = 'Noto Rashi Hebrew',
   SQUARE = 'Frank Ruhl Libre'
 
+// בגמרא הגוף רציף ובלי הזחת שורה שנייה, והפירושים נפתחים בדיבור המתחיל בלי ציון – לא בגוף ולא בפירוש
+const GEMARA_LOOK = {
+  ...body(10.2, 1.03),
+  ...Object.fromEntries(['body', 'dibur', 'seif'].map(id => [`para.${id}.indent2`, false])),
+  ...Object.fromEntries(
+    ['main-0', 'ext-0'].flatMap(id => ['markFmt', 'labelFmt'].map(key => [`mark.${id}.${key}`, 'none']))
+  )
+}
+
 export const PRINTED_PAGES = {
   // נמדד משבעה עמודים (עבודה זרה ב.–ה.): פירוש 26.2%, רווח 3.5%, גוף 40.5%, ורווח של 2.9% בין שורות הפתיחה
   nehardea: {
-    name: 'גמרא, נהרדעא',
-    desc: 'שורות פתיחה, שומרי דף, מדורים בשוליים ומספור דף ועמוד',
+    name: 'דף גמרא',
+    desc: 'שני פירושים סביב הגוף בלי ציונים, מדורים בשוליים, שומרי דף ומספור דף ועמוד',
     base: 'gemara',
-    look: body(10, 1.03),
+    look: GEMARA_LOOK,
     layout(L) {
-      const side = { sideGap: 3.5, sideLine: false, soloWrap: true, catchword: true, fontSize: 7.25, lh: 1.255 },
+      const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.4, lh: 1.255 },
         margin = {
           position: 'margin',
           showTitle: true,
           sep: 'torah',
-          fontSize: 6.75,
+          fontSize: 6.9,
           lh: 1.25,
           runIn: true,
+          lastCenter: 'run',
           columns: 1
         }
       put(
         L,
         {
-          ...{ size: '210×280 מ״מ', w: 210, h: 280, top: 20, bottom: 18, inner: 38, outer: 39, mirror: true },
-          ...{ headerRule: false, pageNum: 'top-outer', pageNumFmt: 'daf', firstDaf: 2 }
+          // הטקסט במרכז הדף: שול פנימי שונה (לכריכה) קובע מי שרוצה
+          ...{ size: 'A4', w: 210, h: 297, top: 20, bottom: 18, inner: 37, outer: 37, mirror: true },
+          ...{ headerRule: false, pageNumFmt: 'daf', firstDaf: 2, hfSize: 14, hdrDiffOddEven: true }
         },
-        { sideWidth: 0.262, gapUnit: 'pct', crownLines: 4, crownGap: 2.9, crownAfter: 1, catchword: true },
+        {
+          sideWidth: 0.262,
+          gapUnit: 'pct',
+          crownLines: 4,
+          crownGap: 2.9,
+          // שורה ריקה אחת של הגוף, שהיא 1.13 משורה של הפירוש
+          crownAfter: 1.13,
+          catchword: true,
+          lastCenter: true
+        },
         {
           x1: { ...side, lead: 'until' },
-          x2: { ...side, lead: 'words', leadN: 1, leadFont: SQUARE, leadSize: 125 },
+          // שומר דף יש בגוף ובפירוש החיצוני, ובפנימי אין
+          x2: { ...side, catchword: true, lead: 'words', leadN: 1, leadFont: SQUARE, leadSize: 125 },
           x3: { ...margin, marginSide: 'inner' },
           x4: { ...margin, marginSide: 'inner' },
           x6: { ...margin, marginSide: 'outer', title: 'גיליון' }
         }
       )
+      // מספר הדף בשורה של הכותרת, מעל הפירוש החיצוני
+      setZones(L.page, {
+        top: { odd: ['', '{פרק}', '{עמוד}'], even: ['{עמוד}', '{פרק}', ''] },
+        bottom: { odd: ['', '', ''], even: ['', '', ''] }
+      })
     }
   },
   // נמדד מדף אחד (יורה דעה קפט): טור צר 24.9%, רווח 2.65%, ושני זוגות של פירושים. השוליים שוויונים כמעט, ולא לפי

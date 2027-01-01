@@ -129,7 +129,7 @@ const asPage = (h, saved) => {
   return { hfZones: zonesOf(h, size), ...variants(h), ...(size && size !== 10 ? { hfSize: size } : {}), heads: true }
 }
 
-/** אותן כותרות, בלי להבדיל בין שדות שנראים אותו דבר ב־Word @param {any} h @param {any} P */
+/** אותן כותרות, בלי להבדיל בין שדות שנראים אותו דבר ב־Word. במסמך בלי כותרת 1 {פרק} נכתב כשם החיבור (docxzones.js) @param {any} h @param {any} P */
 function sameText(h, P) {
   const plain = t =>
     String(t || '')
@@ -138,7 +138,10 @@ function sameText(h, P) {
       .trim()
   return ['top', 'bottom'].every(part =>
     Object.entries(h.zones[part]).every(([kind, zones]) =>
-      zones.every((t, i) => plain(t) === plain(P.hfZones[part]?.[kind]?.[i]))
+      zones.every((t, i) => {
+        const own = plain(P.hfZones[part]?.[kind]?.[i])
+        return plain(t) === own || plain(t) === own.replaceAll('{פרק}', '{שם}')
+      })
     )
   )
 }

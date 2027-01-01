@@ -5,6 +5,7 @@ import { commands, runCommand } from '../../commands.js'
 import { cmdIcon, uiIcon } from '../icons.js'
 import { labelOf } from './ribbon/custom.js'
 import { docState } from '../../ctx/doc.js'
+import { shapeTemplate } from '../../doc/model.js'
 import { userPrefs } from '../../ctx/prefs.js'
 
 import { services } from '../../ctx/services.js'
@@ -92,7 +93,7 @@ export function openBackstage(tab, showRibbon) {
       { class: 'ss-shapes' },
       ...shapeCards(id => {
         close()
-        services.file.newDoc(id)
+        services.file.newDoc(shapeTemplate(id))
       })
     ),
     el('h3', {}, 'קבצים אחרונים'),

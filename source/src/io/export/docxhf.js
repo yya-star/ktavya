@@ -5,8 +5,8 @@ import { customHeaders, headerTemplate, headerParts, zonesOn, zoneKind } from '.
 import { RULE, zoneParagraphs } from './docxzones.js'
 
 /** picture – שומר תמונה של כותרת בקובץ, ומחזיר את הקשר שלה (docxheads.js)
- * @param {any} meta @param {any} textRun0 @param {(src: string) => any} [picture] */
-export function wordHeadersFooters(meta, textRun0, picture = () => null) {
+ * @param {any} meta @param {any} textRun0 @param {(src: string) => any} [picture] @param {boolean} [chapters] יש במסמך כותרת 1 */
+export function wordHeadersFooters(meta, textRun0, picture = () => null, chapters = true) {
   const pg = meta.layout.page
   // גופן וגודל הכותרות (hfFont, hfSize) – גם לשדות
   const hfSize = pg.hfSize > 0 ? pg.hfSize : 10
@@ -29,7 +29,7 @@ export function wordHeadersFooters(meta, textRun0, picture = () => null) {
   const hfPart = (tag, inner) =>
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${tag} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${inner}</w:${tag}>`
   const numPara = jc => `<w:p><w:pPr><w:bidi/><w:jc w:val="${jc}"/></w:pPr>${pageField}</w:p>`
-  if (zonesOn(pg)) return zoneHeadersFooters(meta, pg, textRun, hfPart, picture)
+  if (zonesOn(pg)) return zoneHeadersFooters(meta, pg, textRun, hfPart, picture, chapters)
   const headParts = []
   const headerP = jcNum => {
     let inner = ''
@@ -47,7 +47,7 @@ export function wordHeadersFooters(meta, textRun0, picture = () => null) {
       .map(x =>
         x.kind === 'text'
           ? textRun(x.text, [], { size: true })
-          : x.kind === 'title'
+          : x.kind === 'title' || !chapters
             ? textRun(meta.title || '', [], { size: true })
             : `<w:fldSimple w:instr=" STYLEREF 1 \\* MERGEFORMAT ">${textRun(' ', [], { size: true })}</w:fldSimple>`
       )
@@ -92,7 +92,7 @@ export function wordHeadersFooters(meta, textRun0, picture = () => null) {
 }
 
 // שלושה אזורים (doc/headerzones.js). בכל סוג עמוד – גם זוגי וגם ראשון – הכותרות שנקבעו לו
-function zoneHeadersFooters(meta, pg, textRun, hfPart, picture) {
+function zoneHeadersFooters(meta, pg, textRun, hfPart, picture, chapters) {
   const parts = [],
     even = !!pg.hdrDiffOddEven,
     firstDiff = !!pg.hdrFirst,
@@ -111,7 +111,7 @@ function zoneHeadersFooters(meta, pg, textRun, hfPart, picture) {
     types.forEach(([type, zones, on], i) => {
       if (!on) return
       const rule = part === 'top' && !!pg.headerRule,
-        xml = shown(type) ? zoneParagraphs(pg, part, zones, { meta, textRun, picture, rule }) : '<w:p/>'
+        xml = shown(type) ? zoneParagraphs(pg, part, zones, { meta, textRun, picture, rule, chapters }) : '<w:p/>'
       parts.push([`${kind}${i + 1}.xml`, kind, hfPart(tag, xml), type])
     })
   }

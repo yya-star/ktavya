@@ -626,7 +626,7 @@ export async function newDoc(preset = null) {
     templateNames(meta)
   }
   const tab = makeTab(blank ? blankDoc() : emptyDoc(title.trim()), meta, { atEnd: true })
-  if (blank && TORANI_TEMPLATES.has(preset)) tab.guideOpen = 'start'
+  if (blank && (TORANI_TEMPLATES.has(preset) || preset === 'nehardea')) tab.guideOpen = 'start'
   addTab(tab)
   if (tab.guideOpen) services.ui.setView('split')
   const v = docState.view
