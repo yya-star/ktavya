@@ -1,5 +1,6 @@
-// הפס הצהוב שמעל חלון העבודה, לפי סוג הקובץ: מסמך Word – מצב תאימות; חיבור שנשמר כ־‎.ktav – לא נפתח ב־Word, עם המרה.
-// ✕ מסיר אותו מהחיבור הזה עד שייפתח שוב, ו"אל תציג שוב" – מכל הקבצים מהסוג הזה (ההעדפות wordBar ו־ktavBar).
+// הפס הצהוב שמעל חלון העבודה, לפי סוג הקובץ: מסמך Word – מצב תאימות; חיבור שנשמר כ־‎.ktav – לא נפתח ב־Word, עם המרה;
+// עלון – מצב ניסיוני.
+// ✕ מסיר אותו מהחיבור הזה עד שייפתח שוב, ו"אל תציג שוב" – מכל הקבצים מהסוג הזה (ההעדפות wordBar, ktavBar ו־leafletBar).
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -15,9 +16,10 @@ const conversionHint =
 
 const closed = new WeakSet() // לשוניות שהפס הוסר מהן
 
-/** סוג הפס של הלשונית, או '' כשאין @returns {'word' | 'ktav' | ''} */
+/** סוג הפס של הלשונית, או '' כשאין @returns {'word' | 'ktav' | 'leaflet' | ''} */
 function barOf(tab, meta) {
-  if (!tab || !meta || meta.leaflet || closed.has(tab)) return ''
+  if (!tab || !meta || closed.has(tab)) return ''
+  if (meta.leaflet) return userPrefs.prefs.leafletBar === false ? '' : 'leaflet'
   if (meta.word) return userPrefs.prefs.wordBar === false ? '' : 'word'
   return /\.ktav$/i.test(tab.fileName || '') && userPrefs.prefs.ktavBar !== false ? 'ktav' : ''
 }
@@ -28,7 +30,7 @@ export class WordBar {
     this.el = el(
       'div',
       { class: 'word-bar hidden', role: 'status', dir: 'rtl' },
-      el('span', { class: 'wb-ic', 'aria-hidden': 'true' }, 'W'),
+      (this.badge = el('span', { class: 'wb-ic', 'aria-hidden': 'true' }, 'W')),
       this.msg,
       (this.toWord = el(
         'button',
@@ -77,11 +79,15 @@ export class WordBar {
     document.body.classList.toggle('word-doc', word)
     this.el.classList.toggle('hidden', !bar)
     for (const b of [this.more, this.convert]) b.hidden = !word
-    this.toWord.hidden = word
+    this.toWord.hidden = bar !== 'ktav'
+    this.badge.textContent = bar === 'leaflet' ? '!' : 'W'
     this.syncLayout()
     if (bar === 'ktav')
       this.msg.textContent =
         'חיבור רושם (‎.ktav) – הפורמט הזה לא נתמך ב־Word. אפשר להמיר את החיבור לקובץ Word (‎.docx).'
+    if (bar === 'leaflet')
+      this.msg.textContent =
+        'העלון במצב ניסיוני: ייתכנו בו תקלות, והוא עוד עשוי להשתנות. כדאי לשמור לעתים קרובות, ולבדוק את הדפים לפני הדפסה.'
     if (word)
       this.msg.textContent =
         'מסמך Word – מצב תאימות. המסמך מוצג בצורתו ובתבניתו, וחלק מהיכולות של רושם אינן זמינות בפורמט הזה. השמירה (Ctrl+S) היא לקובץ ‎.docx' +
@@ -93,8 +99,9 @@ export class WordBar {
     this.sync()
   }
   never() {
-    const key = docState.meta?.word ? 'wordBar' : 'ktavBar'
-    userPrefs.prefs[key] = false
+    const bar = barOf(docState.tab, docState.meta)
+    if (!bar) return
+    userPrefs.prefs[bar + 'Bar'] = false
     userPrefs.savePrefs()
     this.sync()
     services.toast('הפס לא יוצג שוב. אפשר להחזיר אותו בהגדרות, ליד "פתיחת מסמכי Word".')

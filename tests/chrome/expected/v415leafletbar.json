@@ -1,0 +1,24 @@
+{
+ "book": null,
+ "created": [
+  "העלון במצב ניסיוני",
+  "אל תציג שוב",
+  "הסרת הפס"
+ ],
+ "closed": null,
+ "bookAgain": null,
+ "stillClosed": null,
+ "opened": true,
+ "old": "העלון במצב ניסיוני",
+ "never": [
+  null,
+  false,
+  true
+ ],
+ "nextNew": null,
+ "back": [
+  true,
+  true
+ ],
+ "errors": 0
+}
