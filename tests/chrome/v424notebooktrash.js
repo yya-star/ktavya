@@ -8,7 +8,7 @@ const { goTests, fs, path, root, book, picked, trash, write, start } = require('
   write(dir, 'א', 'ראשון')
   write(dir, 'ב', 'שני')
   const linked = write(root, 'רחוק', 'ממקום אחר')
-  const { p, errs, until, shot, press, title, close } = await start()
+  const { p, errs, until, shot, press, title, stuck, close } = await start()
   const ls = d =>
     fs
       .readdirSync(d)
@@ -65,7 +65,7 @@ const { goTests, fs, path, root, book, picked, trash, write, start } = require('
     await new Promise(done => setTimeout(done, 500))
     out.typedLate = await p.evaluate(() => window.typedLate)
     out.deleted = [ls(dir), await openFiles()]
-    out.bin = process.platform === 'win32' || text(path.join(trash, 'א.ktav'))
+    out.bin = process.platform === 'win32' || text(path.join(trash, 'א.ktav')) === 'חדש ראשון'
     out.said = await p.$$eval('.toast', l => l.some(x => x.textContent.includes('בסל המיחזור')))
     await undo()
     await shows(['א', 'ב'])
@@ -88,7 +88,7 @@ const { goTests, fs, path, root, book, picked, trash, write, start } = require('
     out.linkMenu = await labels()
     out.errors = errs
   } catch (e) {
-    out.failed = String(e).slice(0, 300)
+    out.failed = [String(e).slice(0, 300), String(e.stack).match(/v42\d\w+\.js:\d+/g), await stuck()]
     out.errors = errs
     await shot('trash-failed')
   }

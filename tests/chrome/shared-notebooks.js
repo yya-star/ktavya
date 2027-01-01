@@ -33,7 +33,7 @@ const env = {
   KTAVYA_TEST_PICK: picked,
   KTAVYA_TEST_BIN: trash, // מחוץ ל־Windows
   KTAVYA_PORT: String(47980 + Math.floor(Math.random() * 20)),
-  KTAVYA_GRACE_MS: '1500',
+  KTAVYA_GRACE_MS: '15000',
   KTAVYA_FIRST_MS: '60000'
 }
 const write = (dir, name, text) => {
@@ -49,7 +49,7 @@ const write = (dir, name, text) => {
 function goTests() {
   const args = ['test', '-count=1', '-v', '-run', 'Notebook|MoveNew|Recycle', '.'],
     log = execFileSync('go', args, { cwd: build, stdio: 'pipe', encoding: 'utf8' })
-  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 10 : 9)
+  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 11 : 10)
 }
 /** הדפדפן מול המפעיל, אחרי שמסך הפתיחה נסגר */
 async function start() {
@@ -93,6 +93,13 @@ async function start() {
     plain?.click()
     return !!plain
   })
+  // מה שנראה בחלונית כשבדיקה נתקעה, כי בשרת אין דרך אחרת לדעת
+  const stuck = () =>
+    p.evaluate(() => ({
+      toasts: [...document.querySelectorAll('.toast')].map(x => x.textContent),
+      rows: [...document.querySelectorAll('.nb-row')].map(x => x.textContent),
+      dirty: window.app.tab?.dirty
+    }))
   const close = async () => {
     await browser.close().catch(() => {})
     launcher.kill()
@@ -103,6 +110,6 @@ async function start() {
       process.exit(0)
     }, 300)
   }
-  return { p, errs, until, shot, rows, press, title, close }
+  return { p, errs, until, shot, rows, press, title, stuck, close }
 }
 module.exports = { goTests, fs, path, root, book, picked, trash, write, start }

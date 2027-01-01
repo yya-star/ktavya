@@ -12,7 +12,7 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
   const far = path.join(root, 'רחוק')
   fs.mkdirSync(far)
   const linked = write(far, 'קובץ', 'ממקום אחר')
-  const { p, errs, until, shot, rows, press, title, close } = await start()
+  const { p, errs, until, shot, rows, press, title, stuck, close } = await start()
   const ls = d =>
     fs
       .readdirSync(d)
@@ -218,7 +218,7 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     out.other = text(path.join(root, 'שיעורי ערב', 'שבת', 'א.ktav'))
     out.errors = errs
   } catch (e) {
-    out.failed = String(e).slice(0, 300)
+    out.failed = [String(e).slice(0, 300), String(e.stack).match(/v42\d\w+\.js:\d+/g), await stuck()]
     out.errors = errs
     await shot('moves-failed')
   }

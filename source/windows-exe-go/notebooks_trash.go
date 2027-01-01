@@ -72,7 +72,7 @@ func (s *server) trash(p string) (string, error) {
 	err = writeNew(d.copy, src)
 	src.Close()
 	if err == nil {
-		err = recycleFile(p)
+		err = patiently(func() error { return recycleFile(p) })
 	}
 	if err == nil {
 		if _, e := os.Lstat(p); e == nil {
