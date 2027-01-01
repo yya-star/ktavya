@@ -3,6 +3,7 @@
 import { X } from '../export/xmlesc.js'
 
 const WORD = /wordprocessingml/
+const LONGEST = 10
 /** @param {Element | null | undefined} el @param {...string} names */
 const is = (el, ...names) => !!el && WORD.test(el.namespaceURI || '') && names.includes(el.localName)
 /** @param {Element} el @param {string} name */
@@ -23,8 +24,9 @@ export function ownMark(reference) {
   if (!['1', 'true', 'on'].includes(attr(reference, 'customMarkFollows'))) return null
   const parts = []
   for (let n = reference.nextElementSibling; n; n = n.nextElementSibling) if (is(n, 't', 'sym')) parts.push(n)
-  const mark = parts.map(shown).join('').trim().slice(0, 10)
-  if (!mark) return null
+  const mark = parts.map(shown).join('').trim()
+  // טקסט ארוך אחרי הציון אינו סימן. הוא נשאר טקסט, כדי שהכותב יראה אותו
+  if (!mark || mark.length > LONGEST) return null
   const run = reference.parentElement,
     alone = [...(run?.children || [])].every(el => el === reference || is(el, 'rPr') || parts.includes(el))
   return { mark, parts, run: alone ? run : null }
