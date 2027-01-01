@@ -7,6 +7,8 @@
  "inDocument": true,
  "deleted": true,
  "sameAsWhole": true,
+ "noteInView": true,
+ "noteClosed": true,
  "zoom": true,
  "greyInBook": true,
  "back": true,

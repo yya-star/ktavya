@@ -101,6 +101,8 @@ export function editMode(s) {
   // בכתיבה על הדף העורך מוסתר – ביאור שלא נכתב על הדף עצמו (ui/pages/onpage.js, takes) נפתח בחלונית צפה
   if (userPrefs.prefs.view === 'pages' && userPrefs.prefs.onPage && !docState.meta?.word && !docState.meta?.leaflet)
     return 'panel'
+  // גם ב"עמודי Word" (ui/wordpages) הציון שבעורך מחוץ למסך, וחלון שנפתח לידו לא נראה
+  if (services.wordPages?.tab) return 'panel'
   const m = s && s.edit
   if (m && m !== 'default') return m
   // הסטנדרט = איפה הביאורים נפתחים בחיבור (נשמר מקומית, ui/shell/docview-state.js); meta.settings.noteEdit כבר לא משפיע

@@ -133,6 +133,23 @@ const start = args =>
     await v.settled()
     return quick === (await look())
   })
+  // הערה חדשה נפתחת בחלון שכולו על המסך, ולא ליד הציון שבעורך המוסתר
+  await p.keyboard.down('Control')
+  await p.keyboard.down('Alt')
+  await p.keyboard.press('KeyF')
+  await p.keyboard.up('Alt')
+  await p.keyboard.up('Control')
+  await p.waitForSelector('.note-editor.ProseMirror-focused')
+  await p.keyboard.type('הערה חדשה')
+  out.noteInView = await p.evaluate(() => {
+    const note = document.querySelector('.note-editor'),
+      r = note.getBoundingClientRect(),
+      hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return note.textContent === 'הערה חדשה' && !!hit && note.contains(hit)
+  })
+  await p.keyboard.press('Escape')
+  out.noteClosed = await until(() => !document.querySelector('.note-editor'))
+  await engineText()
   out.zoom = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js'),
       sheet = document.querySelector('.wp-sheet'),
