@@ -694,7 +694,8 @@ export class PWRender {
       const d = heights[k] - g.H
       if (Math.abs(d) > 0.5) {
         const fill = (pg.fill || 0) - d
-        if (fill < 0) {
+        // גלישה של פחות מחצי פיקסל לא נראית, ועימוד חוזר בגללה לא משנה את העמוד
+        if (fill < -0.5) {
           const key = part ? startKey(pages[k - 1]) : k
           this.capCut.set(key, (this.capCut.get(key) || 0) - fill + 1)
           over = true
