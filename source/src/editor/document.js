@@ -209,6 +209,7 @@ export class DocumentEditor {
     }
     const ns = before.apply(tr)
     if (tr.selectionSet || ns.doc !== before.doc) schedulePlace()
+    services.pageWrite?.near.expect(tr)
     view.updateState(ns)
     if (docState.tab) docState.tab.state = ns
     // מה שקורה אחרי העדכון (טיוטה, עימוד, תצוגות) לא יכול לעצור את העריכה עצמה
