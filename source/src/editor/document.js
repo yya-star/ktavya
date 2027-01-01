@@ -47,6 +47,7 @@ import { tabStopsPlugin } from './tabstops.js'
 import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
+import { TableView } from './tableview.js'
 import { borderPainterPlugin } from './borderpainter.js'
 import { rowHeightPlugin } from './rowheight.js'
 import { commentsPlugin } from './comments.js'
@@ -174,6 +175,7 @@ export class DocumentEditor {
     return {
       note: (n, v, g) => new NoteView(n, v, g),
       image: (n, v, g) => new ImageView(n, v, g),
+      table: n => new TableView(n),
       title_page: (n, v, g) => new TitleView(n, v, g),
       inline_image: (n, v, g) => new InlineImageView(n, v, g),
       ...refViews

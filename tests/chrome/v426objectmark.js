@@ -69,6 +69,10 @@ out.marks = [...view.dom.querySelectorAll('.wo-lost')].map(e => [
   e.style.width ? 'בגודל הציור' : 'לפי הטקסט',
   getComputedStyle(e).visibility
 ])
+// בהערה הציון הוא טקסט, כי התוכן שלה נשמר כטקסט
+view.state.doc.descendants(n => {
+  if (n.type.name === 'note') out.note = n.textContent
+})
 out.pictures = view.dom.querySelectorAll('.wo-image img').length
 out.warnings = app.meta.word.warnings
 // מה שנראה בעין: בלי מה שמוסתר
@@ -121,7 +125,7 @@ await wait(300)
 out.selection = [MARKS.test(selected), all(selected)]
 // ציון כטקסט שנחתך בין שורות ובין עיצובים
 const broken = document.createElement('p')
-broken.innerHTML = 'א [תמונה <b>או אובי</b><i>יקט] ב [תמונה או אובייקט] ג</i>'
+broken.innerHTML = 'א [תמונה <b>או אובי</b><i>יקט] ב [תרשים מ־W</i>ord] ג'
 document.body.append(broken)
 hideMarks(broken)
 out.broken = [seen(broken), broken.textContent]
@@ -143,5 +147,17 @@ for (const word of ['ענן', 'גשם', 'ברד', 'שלג']) {
   view.dispatch(view.state.tr.insertText('־קשת', at))
 }
 out.edited = await save()
+// טיוטה מגרסה קודמת: בהערה כתוב עוד הציון הישן, והתרשים נשמר
+{
+  const { doc, tr } = view.state
+  doc.descendants((n, pos) => {
+    const at = n.isText ? n.text.indexOf('[תרשים מ־Word]') : -1
+    if (at >= 0) tr.insertText('[תמונה או אובייקט]', pos + at, pos + at + '[תרשים מ־Word]'.length)
+  })
+  view.dispatch(tr)
+  const pkg = app.tab.wordPkg
+  pkg.notes = JSON.parse(JSON.stringify(pkg.notes).replaceAll('[תרשים מ־Word]', '[תמונה או אובייקט]'))
+}
+out.draft = JSON.stringify(await save()) === JSON.stringify(out.edited)
 for (const tab of app.tabs) tab.dirty = false
 return out

@@ -14,7 +14,7 @@ const add = widths => widths.reduce((a, b) => a + b, 0)
 const near = n => Math.round(n * 100) / 100
 
 /** @param {any} table @param {TableGrid} grid @param {boolean} flexible
- * @returns {{ table: string, cell?: (cell: import('./tablegrid.js').GridCell) => string }} */
+ * @returns {{ table: string, cell?: (cell: { col: number, colspan: number }) => string }} */
 function sizeCss(table, grid, flexible) {
   if (table.attrs.fit === 'contents') return { table: 'table-layout: auto; width: auto; max-width: 100%' }
   const { widths } = grid
@@ -35,6 +35,25 @@ function sizeCss(table, grid, flexible) {
       return `width: ${percent ? near((add(own) * 100) / total) + '%' : near(add(own)) + 'px'}`
     }
   }
+}
+
+const merged = row => row.content.content.some(cell => cell.attrs.colspan > 1)
+
+/** העמודות והרוחב שלהן, או null כשאין צורך. הדפדפן קובע את העמודות לפי השורה הראשונה, ותא ממוזג שם היה מחלק את
+ * הרוחב שלו שווה בשווה בין העמודות שמתחתיו @param {any} table @param {any} [first] השורה הראשונה שמוצגת
+ * @param {boolean} [flexible] */
+export function columnGroup(table, first = table.firstChild, flexible = false) {
+  if (!first || !merged(first)) return null
+  const grid = new TableGrid(table),
+    { cell } = sizeCss(table, grid, flexible)
+  if (!cell) return null
+  const group = document.createElement('colgroup')
+  for (let col = 0; col < grid.width; col++) {
+    const column = document.createElement('col')
+    column.style.cssText = cell({ col, colspan: 1 })
+    group.append(column)
+  }
+  return group
 }
 
 /** @type {WeakMap<any, any>[]} */
@@ -87,6 +106,8 @@ export function tableDOM(node, ser) {
     styles = tableStyles(whole, true)
   const at = /** @type {HTMLTableElement} */ (dom)
   at.style.cssText += styles.table
+  const group = columnGroup(whole, node.firstChild, true)
+  if (group) at.prepend(group)
   if (styles.rows) {
     const places = new Map(whole.content.content.map((row, i) => [row, i]))
     node.forEach((row, _, r) =>
