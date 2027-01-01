@@ -4,7 +4,7 @@ import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { services } from '../../ctx/services.js'
-import { TEMPLATES, templateList } from '../../doc/model.js'
+import { TEMPLATES } from '../../doc/model.js'
 import { coverStyle, findCover } from '../../doc/cover.js'
 import { coverOfRecord } from '../../doc/layoutstyle.js'
 import { lookOf, lookOwner } from '../../doc/looks.js'
@@ -19,6 +19,7 @@ import {
   nameTaken,
   onMyLayoutsChanged
 } from '../../io/layoutstore.js'
+import { shownTemplates } from './templatelist.js'
 import { confirmDlg, promptDlg, toast } from '../dom.js'
 
 onMyLayoutsChanged(() => events.emit('ribbon'))
@@ -52,7 +53,7 @@ function setCover({ look, art }) {
 /** כל התבניות לרשימות הבחירה: [מפתח, שם] – הקבועות ואחריהן האישיות */
 export function templateChoices() {
   return {
-    builtin: templateList().map(([k, t]) => [k, t.name]),
+    builtin: shownTemplates().map(([k, t]) => [k, t.name]),
     mine: myLayouts().map(r => [MINE + r.id, r.name])
   }
 }

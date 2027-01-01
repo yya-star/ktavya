@@ -11,6 +11,7 @@ import { mbLayoutLook } from '../../doc/mblook.js'
 import { MINE, layoutFromRecord } from '../../doc/mylayout.js'
 import { myLayouts, myLayoutById } from '../../io/layoutstore.js'
 import { dialog, toast } from '../dom.js'
+import { shownTemplates } from './templatelist.js'
 import { layoutSketch } from './layoutsketch.js'
 import { realPreview } from './layoutreal.js'
 import {
@@ -126,7 +127,7 @@ export function layoutWizard(editId = null) {
 
   function stepBase() {
     const cards = [['doc', 'העימוד של החיבור הזה', 'כמו שהוא עכשיו']]
-    for (const [k, t] of templateList()) cards.push([k, t.name, t.desc])
+    for (const [k, t] of shownTemplates(meta)) cards.push([k, t.name, t.desc])
     for (const r of myLayouts()) cards.push([MINE + r.id, r.name, 'מהתבניות שלי'])
     return [
       question(

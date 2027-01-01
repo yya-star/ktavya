@@ -5,7 +5,7 @@ import { newId, setNumberReorderSource } from './util.js'
 import { schema } from './doc/schema.js'
 import { loadPrefs, savePrefs, markRunning, useDiskStore, prefsFixed } from './io/storage.js'
 import { initDisk, disk } from './io/disk.js'
-import { shapeTemplate, switchTemplate } from './doc/model.js'
+import { OLD_NAMES, shapeTemplate, switchTemplate } from './doc/model.js'
 import { mbStyles } from './doc/mblook.js'
 import * as F from './io/fileops.js'
 import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
@@ -98,8 +98,8 @@ const TEMPLATE_NAMES = {
   regular: 'רגיל',
   classic: 'ספר קלאסי',
   mb: 'משנה ברורה',
-  sa: 'שולחן ערוך',
-  gemara: 'דף גמרא, פשוט',
+  sa: OLD_NAMES.sa,
+  gemara: OLD_NAMES.gemara,
   ...Object.fromEntries(Object.entries(PRINTED_PAGES).map(([k, t]) => [k, t.name]))
 }
 

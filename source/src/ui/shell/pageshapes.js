@@ -35,13 +35,8 @@ const gemara = open => [
   { role: 'body', at: box(29, TOP + open + 4, 71, 117) },
   source
 ]
-// הפירושים בצדדים מתחילת הדף. במקום שפירוש נגמר הטקסט מתרחב
-const sa = () => [
-  { role: 'main', at: box(75, TOP, W, 117), title: true },
-  { role: 'ext', at: box(0, TOP, 25, 80), title: true },
-  { role: 'body', at: [[29, TOP], [71, TOP], [71, 117], [0, 117], [0, 85], [29, 85]] }, // prettier-ignore
-  source
-]
+// כמו בדף גמרא, והשם של כל פירוש מעל שורות הפתיחה שלו
+const sa = open => gemara(open).map(part => (['main', 'ext'].includes(part.role) ? { ...part, title: true } : part))
 
 export const PAGE_SHAPES = [
   { id: 'plain', name: 'מסמך רגיל', desc: 'דף חלק, כמו ב־Word', areas: plain },
@@ -60,7 +55,7 @@ export const PAGE_SHAPES = [
     areas: gemara,
     head: true
   },
-  { id: 'sa', name: 'שולחן ערוך', desc: 'הטקסט באמצע, פירושים בצדדים וציונים למטה', areas: sa, head: true }
+  { id: 'sa', name: 'שולחן ערוך', desc: 'הטקסט באמצע, ופירושים עם שמות מסביב לו', areas: sa, head: true }
 ]
 
 /** כרטיסים לבחירת צורה. pick(id) – מה שהבחירה עושה */
