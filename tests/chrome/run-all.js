@@ -531,6 +531,7 @@ const SUITE = [
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v423tallnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v433bigopen', null, {}, { defaults: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
   S('v425sidemenu', null, {}, { defaults: true }),
