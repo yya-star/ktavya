@@ -1,0 +1,82 @@
+{
+ "fresh": [
+  "parallel: טקסט מקביל",
+  "mb: משנה ברורה",
+  "friedman: שולחן ערוך",
+  "nehardea: דף גמרא"
+ ],
+ "newDoc": [
+  "חיבור תורני חדש",
+  "משנה ברורה",
+  "שולחן ערוך",
+  "דף גמרא",
+  "חיבור לדוגמה"
+ ],
+ "old": [
+  [
+   "regular",
+   "עימוד רגיל",
+   true,
+   true,
+   true
+  ],
+  [
+   "classic",
+   "ספר קלאסי",
+   true,
+   true,
+   true
+  ],
+  [
+   "sa",
+   "שולחן ערוך (הישן)",
+   true,
+   true,
+   true
+  ],
+  [
+   "gemara",
+   "דף גמרא (הישן)",
+   true,
+   true,
+   true
+  ]
+ ],
+ "basic": [
+  "parallel",
+  "mb",
+  "friedman",
+  "nehardea"
+ ],
+ "chosen": true,
+ "pick": [
+  "friedman",
+  "friedman",
+  "sa"
+ ],
+ "shape": [
+  "sa",
+  "שולחן ערוך"
+ ],
+ "all": [
+  "parallel",
+  "regular",
+  "classic",
+  "mb",
+  "friedman",
+  "nehardea",
+  "sa",
+  "gemara"
+ ],
+ "allNewDoc": [
+  "חיבור תורני חדש",
+  "ספר רגיל",
+  "ספר קלאסי",
+  "משנה ברורה",
+  "שולחן ערוך",
+  "דף גמרא",
+  "שולחן ערוך (הישן)",
+  "דף גמרא (הישן)",
+  "חיבור לדוגמה"
+ ]
+}

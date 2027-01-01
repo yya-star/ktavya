@@ -6,6 +6,7 @@ import { PAGE_SIZES } from './papersizes.js'
 import { TAB_GAP } from './tabplan.js'
 import { enterLook, leaveLook } from './looks.js'
 import { PRINTED_PAGES } from './readypages.js'
+import { centerLastLines } from './lastlines.js'
 import { mbLayoutLook, mbStyles, startMbLook } from './mblook.js'
 
 export { PAGE_SIZES }
@@ -371,7 +372,7 @@ export const TEMPLATES = {
   regular: { name: 'עימוד רגיל', desc: 'גוף רציף והערות בתחתית העמוד' },
   mb: { name: 'משנה ברורה', desc: 'גוף סעיף ומדורים בתחתית בשני טורים' },
   sa: { name: 'שולחן ערוך', desc: 'פירושים בצדדים ומדורים בתחתית' },
-  gemara: { name: 'דף גמרא, פשוט', desc: 'גוף מרכזי, פירוש פנימי וחיצוני' }
+  gemara: { name: 'דף גמרא', desc: 'גוף מרכזי, פירוש פנימי וחיצוני' }
 }
 
 // העימודים התורניים הקיימים – קבוצה אחת עם מאפיינים משותפים: בלי קו מפריד מעל ההערות כברירת מחדל
@@ -383,20 +384,26 @@ export const READY_TEMPLATES = {
   classic: { name: 'ספר קלאסי', desc: 'גוף רציף, והביאורים בתחתית העמוד בשני טורים', base: 'regular' },
   ...PRINTED_PAGES
 }
-/** התבניות הקבועות לרשימות הבחירה: [מפתח, { name, desc }] */
+// תבניות שלא מוצעות לבחירה. הן פועלות כמו קודם, ומופיעות בחיבור שמשתמש בהן (ui/dialogs/templatelist.js)
+export const OLD_TEMPLATES = new Set(['regular', 'classic', 'sa', 'gemara'])
+/** השם ברשימות של תבנית ישנה, כשיש לה אותו שם כמו לחדשה @type {Record<string, string>} */
+export const OLD_NAMES = { sa: 'שולחן ערוך (הישן)', gemara: 'דף גמרא (הישן)' }
+
+/** כל התבניות הקבועות, גם הישנות: [מפתח, { name, desc }] */
 export const templateList = () => [
   ['parallel', TEMPLATES.parallel],
   ['regular', TEMPLATES.regular],
   ['classic', READY_TEMPLATES.classic],
-  ...['mb', 'sa'].map(k => [k, TEMPLATES[k]]),
+  ['mb', TEMPLATES.mb],
+  ['friedman', PRINTED_PAGES.friedman],
   ['nehardea', PRINTED_PAGES.nehardea],
-  ['gemara', TEMPLATES.gemara],
-  ...Object.entries(PRINTED_PAGES).filter(([k]) => k !== 'nehardea')
+  ...['sa', 'gemara'].map(k => [k, { ...TEMPLATES[k], name: OLD_NAMES[k] }])
 ]
-/** התבנית של צורת דף. "דף גמרא" היא התבנית המלאה, וחיבור שכבר עומד בפשוטה חוזר אליה, כדי שהעמודים שלו לא יזוזו
+const FULL = { gemara: 'nehardea', sa: 'friedman' }
+/** התבנית של צורת דף: התבנית המלאה. חיבור שכבר עומד בישנה חוזר אליה, כדי שהעמודים שלו לא יזוזו
  * @param {string} shape @param {any} [meta] */
 export const shapeTemplate = (shape, meta = null) =>
-  shape === 'gemara' && !meta?.layouts?.gemara && (!meta || layoutKey(meta.layout) !== 'gemara') ? 'nehardea' : shape
+  FULL[shape] && !meta?.layouts?.[shape] && (!meta || layoutKey(meta.layout) !== shape) ? FULL[shape] : shape
 /** פריסה חדשה של תבנית קבועה או מוכנה @param {string} key @param {any[]} systems */
 export function readyLayout(key, systems) {
   const base = Object.hasOwn(READY_TEMPLATES, key) ? READY_TEMPLATES[key].base : key
@@ -548,8 +555,9 @@ export function defaultSettings() {
 }
 
 // הגדרות של חיבור חדש בלבד: בחיבור בלי tabStop טאב בלי תחנות מוצג כמו קודם (doc/tabplan.js)
+// noteGapSync – הרווח בין טורי ההערות כמו בגוף (doc/notecolgap.js); בחיבור בלי הערך הפתיחה מודיעה על השינוי
 /** @returns {any} */
-const newSettings = () => ({ ...defaultSettings(), tabStop: TAB_GAP })
+const newSettings = () => ({ ...defaultSettings(), tabStop: TAB_GAP, noteGapSync: true })
 
 export function newDocMeta(title = 'חיבור חדש') {
   const systems = defaultSystems()
@@ -577,10 +585,9 @@ export const BOOK_PRESETS = [
   { id: 'regular', name: 'ספר רגיל', desc: 'גוף רציף, וכל הביאורים בתחתית העמוד בטור אחד' },
   { id: 'classic', name: 'ספר קלאסי', desc: 'גוף רציף, והביאורים בתחתית העמוד בשני טורים – כמו ברוב ספרי הקודש' },
   { id: 'mb', name: 'משנה ברורה', desc: 'סעיף למעלה ומדורים בשני טורים מתחתיו' },
-  { id: 'sa', name: 'שולחן ערוך', desc: 'פירושים בשני הצדדים ומדורים בתחתית' },
-  ...['nehardea', 'gemara', 'friedman'].map(id => {
+  ...['friedman', 'nehardea', 'sa', 'gemara'].map(id => {
     const { name, desc } = PRINTED_PAGES[id] || TEMPLATES[id]
-    return { id, name, desc }
+    return { id, name: OLD_NAMES[id] || name, desc }
   })
 ]
 /** @param {any} meta @param {string} id @param {any} [doc] התוכן, כשהחיבור כבר פתוח */
@@ -648,6 +655,8 @@ export function switchTemplate(meta, tpl) {
   const kept = meta.layouts[tpl],
     printed = PRINTED_PAGES[tpl]
   meta.layout = kept ? clone(kept) : readyLayout(tpl, meta.systems)
+  // משנה ברורה קובעת את שלה (doc/mblook.js)
+  if (!kept && tpl !== 'mb') centerLastLines(meta.layout)
   // הדף, הריווח והגודל הם חלק מהתבנית, ולא של החיבור
   if (printed) {
     if (kept) printed.renew?.(meta.layout)

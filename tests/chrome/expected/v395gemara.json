@@ -183,7 +183,7 @@
  "pick": [
   "nehardea",
   "nehardea",
-  "sa",
+  "friedman",
   "gemara",
   "gemara"
  ],
@@ -192,9 +192,9 @@
   "regular: עימוד רגיל",
   "classic: ספר קלאסי",
   "mb: משנה ברורה",
-  "sa: שולחן ערוך",
+  "friedman: שולחן ערוך",
   "nehardea: דף גמרא",
-  "gemara: דף גמרא, פשוט",
-  "friedman: שולחן ערוך, פריעדמאן"
+  "sa: שולחן ערוך (הישן)",
+  "gemara: דף גמרא (הישן)"
  ]
 }

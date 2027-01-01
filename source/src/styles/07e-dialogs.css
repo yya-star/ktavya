@@ -917,14 +917,14 @@ body.focus .side-resizer {
 .ly-host .flow-piece .flow-note {
   display: block;
 }
-.newdoc-card strong {
+.newdoc-card > strong {
   display: block;
   font:
     700 16px 'Frank Ruhl Libre',
     serif;
   color: var(--acc);
 }
-.newdoc-card span {
+.newdoc-card > span:not(.psh, .tpl-x) {
   display: block;
   color: var(--muted);
   font-size: 12px;
@@ -997,13 +997,6 @@ body.focus .side-resizer {
 .fit label {
   display: block;
   margin: 0.6em 0;
-}
-.bk-thumb i {
-  display: block;
-  height: 2px;
-  background: #8d806a;
-  margin-bottom: 2px;
-  border-radius: 1px;
 }
 .rtab.rtab-ic {
   padding-inline: 9px;

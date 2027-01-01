@@ -1,0 +1,51 @@
+{
+ "click": true,
+ "arrows": {
+  "lines": [
+   1,
+   2
+  ],
+  "straight": true,
+  "back": true
+ },
+ "end": {
+  "sameLine": true,
+  "atEnd": true
+ },
+ "home": {
+  "sameLine": true,
+  "atStart": true
+ },
+ "shiftEnd": {
+  "from": true,
+  "to": true,
+  "marked": true
+ },
+ "word": {
+  "one": true,
+  "around": true,
+  "onpage": true
+ },
+ "paragraph": true,
+ "drag": {
+  "anchor": true,
+  "head": true,
+  "marked": true
+ },
+ "margin": {
+  "line": true,
+  "start": true
+ },
+ "typed": true,
+ "typedAt": {
+  "doc": true,
+  "shown": true
+ },
+ "pageDown": true,
+ "pageUp": true,
+ "note": {
+  "focus": true,
+  "inside": true
+ },
+ "errors": []
+}

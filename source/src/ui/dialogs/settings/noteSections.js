@@ -8,6 +8,8 @@ import { commentaryFields, markFields } from './commentary.js'
 import { bottomGroups } from './notegroups.js'
 import { groupsOff, sectionOff } from './layoutitems.js'
 import { groupsOf, holderOf, placeFor, setPosition, sharesSide } from '../../../doc/notegroups.js'
+import { gapSynced, notesInCols } from '../../../doc/notecolgap.js'
+import { GAP_LABEL, docGap, gapSyncRow } from '../gapsync.js'
 import { leadChars } from '../../styles/leadfield.js'
 import { LEAD_CHOICES, leadOfSection, setLeadTo, setSectionLead } from '../../styles/bodynotes.js'
 const charsOf = (s, update) =>
@@ -90,10 +92,15 @@ export function noteSections(c, redraw, { meta, changed, draft = false, off = ()
     // שדות של פירוש אחד מוצגים רק במקום שבו הם פועלים; שינוי של אחד יכול להוסיף או להסיר אחרים
     const own = () =>
       Object.entries(
-        commentaryFields(s, L, () => {
-          update()
-          redraw()
-        })
+        commentaryFields(
+          s,
+          L,
+          () => {
+            update()
+            redraw()
+          },
+          gapSynced(meta)
+        )
       ).flatMap(([id, [name, ctrl]]) =>
         (id === 'sep' && s.position !== 'margin' && !(sorted && s.position === 'bottom')) || sectionOff(id, s, L)
           ? []
@@ -234,6 +241,10 @@ export function noteSections(c, redraw, { meta, changed, draft = false, off = ()
               4
             )
           ),
+          // במדור שעומד לבדו בכמה טורים יש פקד משלו (commentary.js)
+          ...(draft || s.position !== 'bottom' || !notesInCols(L) || !sectionOff('colGap', s, L)
+            ? []
+            : field('noteGapSync', GAP_LABEL, gapSyncRow(docGap(meta), changed).at(-1))),
           ...field(
             'widthFrac',
             'רוחב',

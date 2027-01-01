@@ -15,6 +15,7 @@ import { wordFacts } from '../../word/wordlayout/notestyles.js'
 import { placeInSource } from '../../word/wordlayout/place.js'
 import { parseRecord, recordable, templateIn } from '../../word/wordlayout/record.js'
 import { menu } from '../dom.js'
+import { goInNote } from './innote.js'
 import { ChoicesPanel } from './wordlayoutpanel.js'
 import { drawAll, drawNear, mountPages, nearScreen } from './linepages.js'
 import { printBook } from './printbook.js'
@@ -311,25 +312,6 @@ function textBefore(root, range) {
     count += n.textContent?.length || 0
   }
   return count
-}
-
-/** העורך של ההערה נפתח רגע אחרי הבחירה בה @param {string} id @param {number} offset */
-async function goInNote(id, offset) {
-  const { tab } = docState
-  if (!openNoteById(id)) return
-  for (let turn = 0; turn < 20; turn++) {
-    const { activeInner } = docState,
-      inner = activeInner?.innerView
-    if (docState.tab !== tab) return
-    if (inner && !inner.isDestroyed && activeInner.node.attrs.id === id) {
-      const { doc, tr } = inner.state
-      inner.dispatch(
-        tr.setSelection(TextSelection.near(doc.resolve(Math.min(offset, doc.content.size)))).scrollIntoView()
-      )
-      return inner.focus()
-    }
-    await new Promise(requestAnimationFrame)
-  }
 }
 
 /** @param {{ id: string, note: boolean, pos: number, offset: number }} place */

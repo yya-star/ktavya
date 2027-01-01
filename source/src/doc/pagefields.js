@@ -46,7 +46,10 @@ export const BODY_RULES = {
   crownGap: num(0, 30),
   opener: int(2, 4), // אות פתיחה בפסקה שאחרי כותרת סימן: גובה בשורות
   openerLook: v => !!capLook(v), // והמסגרת שלה
-  catchword: on
+  catchword: on,
+  noteGapSync: v => typeof v === 'boolean', // הרווח בין טורי ההערות כמו בגוף (notecolgap.js)
+  noteColGap: num(1, 30),
+  lastHeads: v => typeof v === 'boolean'
 }
 export const PAGE_RULES = { firstDaf: int(2, 400) }
 

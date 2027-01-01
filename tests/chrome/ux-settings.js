@@ -14,13 +14,13 @@ const search = value => {
   field.dispatchEvent(new Event('input', { bubbles: true }))
 }
 const before = JSON.stringify(app.meta.layouts)
-one('button.tplcard[data-template="regular"]').click()
+one('button.tplcard[data-template="parallel"]').click()
 const margins = all('label.l').find(n => n.textContent.startsWith('שוליים (מ'))
 const top = margins.nextElementSibling.querySelector('input')
 top.value = '49'
 top.dispatchEvent(new Event('change', { bubbles: true }))
 one('button.tplcard[data-template="mb"]').click()
-out.savedMargin = app.meta.layouts.regular.page.top
+out.savedMargin = app.meta.layouts.parallel.page.top
 search('המילה השנייה')
 all('.set-hit')
   .find(n => n.querySelector('b').textContent === 'הזחה מיוחדת')

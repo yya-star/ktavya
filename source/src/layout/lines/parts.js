@@ -6,28 +6,33 @@ import { computeNumbering } from '../../editor/plugins.js'
 import { PAGES_FIELD } from '../../doc/pagefield.js'
 import { pageMarks, pageNumbers } from '../../doc/pagenumbers.js'
 import { applySection, ownPage } from '../../doc/sections.js'
+import { sectionGaps } from '../../doc/notecolgap.js'
 import { pageTotal } from '../refpages.js'
 import { layoutLines } from './api.js'
 import { make } from './content.js'
 
 const TURNS = 3
 
-/** יש בחיבור דף מסוג נוסף @param {import('prosemirror-model').Node} doc */
-export const hasParts = doc => doc.children.some(n => n.type.name === 'section_break' && ownPage(n.attrs))
+/** יש בחיבור דף מסוג נוסף, או מקטעים שהרווח בין טורי ההערות שלהם שונה
+ * @param {import('prosemirror-model').Node} doc @param {any} meta */
+export const hasParts = (doc, meta) =>
+  doc.children.some(n => n.type.name === 'section_break' && ownPage(n.attrs)) ||
+  new Set([...sectionGaps(doc, meta).values()].map(String)).size > 1
 
 const PAGE = /** @type {const} */ (['w', 'h', 'top', 'bottom', 'inner', 'outer'])
 /** הקטעים: מאיזה בלוק ועד איזה, ההגדרות שלהם, ואם הם מתחילים בעמוד זוגי או אי־זוגי
  * @param {import('prosemirror-model').Node} doc @param {any} meta */
 function split(doc, meta) {
   /** @type {{ from: number, to: number, meta: any, key: string, parity: string | null }[]} */
-  const out = []
-  const keyOf = m => PAGE.map(k => m.layout.page[k]).join()
+  const out = [],
+    gaps = sectionGaps(doc, meta)
+  const keyOf = (m, i) => PAGE.map(k => m.layout.page[k]).join() + '|' + (gaps.get(i) ?? '')
   doc.children.forEach((n, i) => {
     const opens = n.type.name === 'section_break' && n.attrs.start !== 'continuous'
     if (i && !opens) return
     const attrs = opens ? Object.fromEntries(PAGE.map(k => [k, n.attrs[k]])) : {},
       m = opens ? applySection(meta, { start: 'page', ...attrs }) : meta,
-      key = keyOf(m),
+      key = keyOf(m, i),
       parity = opens && i && /^(odd|even)$/.test(n.attrs.start) ? n.attrs.start : null
     if (out.at(-1)?.key !== key) out.push({ from: i, to: doc.childCount, meta: m, key, parity })
   })

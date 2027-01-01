@@ -5,7 +5,7 @@ import { services } from '../../../ctx/services.js'
 import { runCommand } from '../../../commands.js'
 import { currentTemplateKey } from '../../dialogs/mylayouts.js'
 import { plBasic, plPrintPages } from '../../pages/printlayout.js'
-import { PAGE_SHAPES, pageFigure, shapeCards } from '../pageshapes.js'
+import { PAGE_SHAPES, pageFigure, shapeCards, unnamed } from '../pageshapes.js'
 import { closePanel, openPanel } from './panel.js'
 import { TORANI_ICONS } from './toraniicons.js'
 
@@ -18,7 +18,7 @@ const SHORT = { plain: 'רגיל', gemara: 'גמרא', sa: 'שו״ע' }
 export function currentShape(meta = docState.meta) {
   if (!meta || plPrintPages(meta) || plBasic(meta)) return 'plain'
   const key = currentTemplateKey(meta)
-  return { regular: 'plain', nehardea: 'gemara' }[key] || key
+  return { regular: 'plain', nehardea: 'gemara', friedman: 'sa' }[key] || key
 }
 
 const pick = id => {
@@ -98,7 +98,7 @@ export function shapeGallery(allTemplates) {
           onmousedown: keep,
           onclick: () => pick(s.id)
         },
-        pageFigure(s),
+        pageFigure(s, unnamed),
         el('span', { class: 'shape-name' }, SHORT[s.id] || s.name)
       )
     ),

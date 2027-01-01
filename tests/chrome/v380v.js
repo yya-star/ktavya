@@ -61,7 +61,7 @@ o.plain = summary(later)
 o.first = [M.switchTemplate(later, 'mb'), M.switchTemplate(later, 'mb')]
 o.later = summary(later).head
 
-// 2. במסמך הרגיל לא נשאר מה שהתבנית קבעה
+// 2. במסמך הרגיל לא נשאר מה שהתבנית קבעה. השורה האחרונה במרכז היא ברירת המחדל שלו (doc/lastlines.js)
 const basic = basicMeta(later)
 o.basic = [
   basic.layout.body.lastCenter ?? null,

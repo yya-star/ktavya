@@ -4,7 +4,8 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { clone, el } from '../../util.js'
-import { pageSizes, switchTemplate, templateList } from '../../doc/model.js'
+import { shownTemplates } from '../dialogs/templatelist.js'
+import { pageSizes, switchTemplate } from '../../doc/model.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { dialog } from '../dom.js'
 
@@ -39,7 +40,7 @@ export function layoutTrial() {
   }
   const template = select(
     'תבנית',
-    templateList().map(([k, v]) => [k, v.name]),
+    shownTemplates(draft).map(([k, v]) => [k, v.name]),
     k => {
       switchTemplate(draft, k)
       sync()

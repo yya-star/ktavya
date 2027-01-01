@@ -8,6 +8,8 @@ import { schema } from '../../doc/schema.js'
 import { SECTION_ATTRS, SECTION_STARTS, colsActive } from '../../doc/sections.js'
 import { dialog } from '../dom.js'
 import { chk, sel, num, row } from './controls.js'
+import { draftGap, gapSyncRow } from './gapsync.js'
+import { editorHooks } from '../../ctx/editor.js'
 import { insertBlock } from '../../commands/insert.js'
 import { formatSelect, startRow } from './numberfields.js'
 
@@ -25,7 +27,8 @@ export function sectionDialog(pos = null) {
   const st = { ...SECTION_ATTRS, ...(cur ? cur.attrs : {}) }
   const L = docState.meta.layout,
     P = L.page
-  const regular = colsActive(docState.meta) // גם בפריסת הדפסה
+  const regular = colsActive(docState.meta), // גם בפריסת הדפסה
+    noteGap = draftGap(docState.meta)
   const margin = (k, name) =>
     row(
       name,
@@ -104,6 +107,7 @@ export function sectionDialog(pos = null) {
         el('span', { class: 'hint' }, '(ריק = ' + (L.body.colGap || 4) + ')')
       )
     ),
+    ...gapSyncRow(noteGap),
     regular
       ? null
       : el(
@@ -160,6 +164,10 @@ export function sectionDialog(pos = null) {
       v.dispatch(tr.scrollIntoView())
     } else {
       insertBlock(schema.nodes.section_break.create(attrs)) // אחרי הפסקה שבה הסמן
+    }
+    if (noteGap.dirty()) {
+      noteGap.apply()
+      editorHooks.metaChanged()
     }
     v.focus()
   }
