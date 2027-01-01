@@ -45,6 +45,7 @@ const SUITE = [
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
+  S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   // יסודות
@@ -376,6 +377,7 @@ const SUITE = [
   S('v413typed', null, {}, { defaults: true }),
   S('v414refs', null, {}, { defaults: true }),
   S('v415locks', null, {}, { defaults: true, fallback: true }),
+  S('v416latenotes', null, {}, { defaults: true, fallback: true }),
   S('v391'),
   S('v392'),
   S('v392b', null, {}, { defaults: true }),
