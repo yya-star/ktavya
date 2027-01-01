@@ -13,7 +13,9 @@ import { fieldNode } from '../../doc/pagefield.js'
 import { schema } from '../../doc/schema.js'
 import { el } from '../../util.js'
 import { shownFields } from '../../word/wordmode/contentPatch.js'
-import { headSlots, headXml, openHead } from '../../word/wordmode/headParts.js'
+import { toBase64 } from '../../word/wordmode/headLinks.js'
+import { headSlots, openHead, writeHead } from '../../word/wordmode/headParts.js'
+import { headSlice } from '../../word/wordmode/headPaste.js'
 import { wordCSS } from '../../word/wordmode/view.js'
 import { dialog } from '../dom.js'
 
@@ -211,6 +213,11 @@ export async function wordHeadsDialog(part) {
       : 'שדות, כמו מספר העמוד, מוצגים ברקע אפור ומתעדכנים לפי העמוד.'
     view = new EditorView(mount, {
       state: at.state,
+      transformPasted: pasted => {
+        const { slice, left } = headSlice(pasted, at.head.pkg)
+        if (left.length) services.toast('לא הודבקו בכותרת: ' + left.join(', ') + '.')
+        return slice
+      },
       attributes: { class: 'ky-doc', dir: 'rtl', 'aria-label': nameOf(slot, all.sections) }
     })
     view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)))
@@ -231,16 +238,29 @@ export async function wordHeadsDialog(part) {
 
   async function apply() {
     keep()
-    const heads = { ...word.heads }
+    const heads = { ...word.heads },
+      headRels = { ...word.headRels },
+      /** @type {Record<string, string>} */
+      files = {}
     let changed = firstHead !== word.firstHead
     for (const [path, { head, state, was }] of open) {
       if (state.doc.eq(was)) continue
-      heads[path] = await headXml(head, state.doc)
+      const made = await writeHead(head, state.doc)
+      heads[path] = made.xml
+      if (made.rels) headRels[path] = made.rels
+      for (const [name, data] of Object.entries(made.media)) files[name] = toBase64(data)
       changed = true
     }
     if (docState.tab !== tab || !changed) return
     // כותרת ראשונה שנוספה בלי תוכן: העמוד הראשון בלי כותרת
-    tab.meta.word = { ...tab.meta.word, heads, ...(firstHead == null ? {} : { firstHead }) }
+    // הקבצים נשארים גם אחרי ביטול, כדי שביצוע חוזר ימצא אותם
+    if (Object.keys(files).length) tab.wordPkg.headFiles = { ...tab.wordPkg.headFiles, ...files }
+    tab.meta.word = {
+      ...tab.meta.word,
+      heads,
+      ...(Object.keys(headRels).length ? { headRels } : {}),
+      ...(firstHead == null ? {} : { firstHead })
+    }
     editorHooks.metaChanged()
   }
 

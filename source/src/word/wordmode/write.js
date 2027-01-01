@@ -486,7 +486,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   // לפני סימן המים, שנכתב בתוך הכותרות
-  patchHeads({ files, text, meta })
+  patchHeads({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
