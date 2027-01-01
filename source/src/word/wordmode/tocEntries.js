@@ -1,5 +1,6 @@
 // @ts-check
 // מה מופיע בתוכן עניינים של מסמך Word: הפסקאות שהשדה TOC אוסף, לפי המתגים שלו, והמספר שכתוב על כל עמוד.
+import { elementText } from '../../io/docx/xmltext.js'
 import { NUMBER_FMTS } from '../../doc/listformat.js'
 import { X } from '../../io/export/xmlesc.js'
 
@@ -137,8 +138,9 @@ export function sectionsOf(doc, pkg) {
     out = []
   doc.descendants(node => {
     if (!node.isTextblock) return !node.isLeaf
-    const own = /<w:sectPr\b[\s\S]*?(?:<\/w:sectPr>|\/>(?=<\/w:pPr>))/.exec(source(node.attrs.id))
-    if (own) out.push(own[0])
+    // בלי הגרסה הקודמת של המקטע, כי המספור נקרא מהתגית הראשונה
+    const own = elementText(source(node.attrs.id), 'w:sectPr').split('<w:sectPrChange', 1)[0]
+    if (own) out.push(own)
     return false
   })
   return [...out, pkg.sect || '']
