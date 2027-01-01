@@ -57,8 +57,6 @@ export const WORD_OFF = new Set([
   'figures_toc',
   'index_insert',
   'bib_insert',
-  'notes_to_end',
-  'notes_to_foot',
   'side_heading',
   'style_to_side',
   'pw_titles',

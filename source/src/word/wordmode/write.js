@@ -10,6 +10,7 @@ import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
+import { NoteMover } from './noteMove.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
@@ -145,6 +146,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     noteParts[kind] = { items, next: max + 1, added: [], headX, tailX }
   }
 
+  const mover = new NoteMover({ files, text, pkg: P, noteParts })
   const notesRoot = x => /<w:(?:foot|end)notes\b[^>]*>/.exec(x || '')?.[0]
   const base = styles.para[meta.settings.defaultStyle] || styles.para.body,
     rules = dividerWriter({
@@ -239,6 +241,14 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       part = noteParts[kind],
       own = kindStyles(meta, n.attrs.sys, P)
     const id = part.next++
+    const moved = o && mover.take(o, kind)
+    // רק הסוג של ההערה השתנה: היא עוברת בשלמותה, גם מה שהעורך לא מציג בה
+    if (moved && o[0] === noteSig(n.type.create({ ...n.attrs, sys: o[3] || n.attrs.sys }, n.content, n.marks))) {
+      const numbered = xml => xml.replace(/\bw:id="-?\d+"/, `w:id="${id}"`)
+      part.added.push(numbered(moved.note))
+      report.newNotes++
+      return numbered(moved.run)
+    }
     // הערה שהייתה בקובץ: בסגנון ובמאפיינים שלה
     const kept =
       o &&
@@ -246,14 +256,15 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
         node: n,
         kind,
         id,
-        record: o,
+        record: moved ? [o[0], moved.run, o[2]] : o,
+        source: moved ? moved.note : null,
         items: part.items,
-        roots: [documentElement, notesRoot(part.headX)],
+        roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
-        restyle: o[3] && o[3] !== n.attrs.sys ? own : null
+        restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
       })
     report.newNotes++
     if (kept?.note) {
@@ -521,6 +532,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const body = renumberNotes(closeFields(writeAround(blocks, doc.children, P.around, untouched).join('')), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
+  mover.finish()
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   // לפני סימן המים, שנכתב בתוך הכותרות
