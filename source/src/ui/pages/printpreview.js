@@ -10,8 +10,11 @@ import { offerAlign } from './colalign.js'
 import { beforeNextPrint } from './pdfprint.js'
 import { standardPrint } from './standardprint.js'
 import { refreshXrefs } from '../../editor/xref.js'
-import { printCurrent, usesWritingPages, previewUsesWritingPages } from './printmode.js'
+import { printWriting, usesWritingPages, previewUsesWritingPages } from './printmode.js'
+import { PRINT_TPL } from './printlayout.js'
+import { TemplatePages, currentPrintKey, templateSelect } from './templatepages.js'
 
+// opts.pages – עמודים לפי תבנית שנבחרה להדפסה הזאת (templatepages.js); opts.writing – דפי הכתיבה, גם כשהחיבור מודפס לפי תבנית
 export async function printPreview(opts = {}) {
   if (!services.pv || docState.meta?.leaflet) {
     services.toast('תצוגה מקדימה זמינה בעימוד ספר')
@@ -20,7 +23,8 @@ export async function printPreview(opts = {}) {
   refreshXrefs()
   // פריסת הדפסה – הגיליונות של דפי הכתיבה (אותו בונה כמו ההדפסה), בלי גלישה וסימני חיתוך
   const ux = userPrefs.prefs.uxPrint !== false
-  const pl = previewUsesWritingPages()
+  const chosen = opts.pages || null
+  const pl = !chosen && (opts.writing || previewUsesWritingPages())
   const tab = docState.tab
   if (pl && !services.pageWrite?.active) {
     const built = events.once('pagewrite')
@@ -29,7 +33,7 @@ export async function printPreview(opts = {}) {
     await built
   }
   if (pl && !(await offerAlign('התצוגה המקדימה'))) return
-  const builder = pl ? o => standardPrint({ into: o.into }) : o => services.pv.print(o)
+  const builder = pl ? o => standardPrint({ into: o.into }) : o => (chosen || services.pv).print(o)
   const pr = userPrefs.prefs.press || { bleed: 3, marks: true }
   const state = {
     bleed: opts.bleed ?? 0,
@@ -58,6 +62,17 @@ export async function printPreview(opts = {}) {
   const bar = el(
     'div',
     { class: 'pp-bar' },
+    el(
+      'label',
+      {},
+      'עימוד: ',
+      templateSelect(chosen?.key || (opts.writing ? PRINT_TPL : currentPrintKey()), key => {
+        const usual = key === currentPrintKey(),
+          writing = !usual && key === PRINT_TPL
+        d.close()
+        printPreview({ ...opts, writing, pages: usual || writing ? null : new TemplatePages(key) })
+      })
+    ),
     el('label', {}, press, ' לבית דפוס (גלישה ' + (pr.bleed ?? 3) + ' מ״מ)'),
     el('label', {}, marks, ' סימני חיתוך'),
     el('label', {}, spread, ' זוגות עמודים'),
@@ -139,18 +154,18 @@ export async function printPreview(opts = {}) {
           el('div', { class: 'pp-row' }, shell(p), el('div', { class: 'pp-n' }, pageWord + (built.from + i)))
         )
       )
-    const P = docState.meta.layout.page
+    const P = chosen?.page || docState.meta.layout.page
     const dim = (a, b) => '\u2066' + a + '×' + b + '\u2069'
     info.textContent = `${built.count} ${arranged ? 'דפים' : 'עמודים'} · ${arranged ? dim(Math.round(built.W), Math.round(built.H)) : dim(P.w, P.h)} מ״מ${state.bleed ? ' · גיליון ' + dim(Math.round(built.W), Math.round(built.H)) + ' מ״מ' : ''}`
     if (ux) {
       submit.disabled = false
       info.prepend(pl ? 'דפי הכתיבה · ' : 'עימוד הספר · ')
-      if (pl || !services.pv.state.result) {
+      if (pl || !(chosen || services.pv).state.result) {
         issues.textContent = 'בדיקה חלקית. יש לבדוק בעין חיתוך בעמודים וחריגה של תמונות וטבלאות.'
         return
       }
     }
-    const iss = pl ? [] : services.pv.state.result?.issues || []
+    const iss = pl ? [] : (chosen || services.pv).state.result?.issues || []
     issues.replaceChildren(
       ...(iss.length
         ? [
@@ -169,6 +184,7 @@ export async function printPreview(opts = {}) {
           ]
         : [el('span', { class: 'ok' }, '✓ אין הערות עימוד')])
     )
+    if (chosen?.lacks.length) issues.append(el('div', {}, 'לא יודפס במלואו: ' + chosen.lacks.join('. ') + '.'))
   }
   press.onchange = () => {
     state.bleed = press.checked ? (pr.bleed ?? 3) : 0
@@ -202,17 +218,17 @@ export async function printPreview(opts = {}) {
           const o = { bleed: state.bleed, marks: state.marks }
           stage.replaceChildren()
           setTimeout(() => {
-            if (ux && (tab !== docState.tab || pl !== usesWritingPages())) {
+            if (ux && (tab !== docState.tab || (!chosen && !opts.writing && pl !== usesWritingPages()))) {
               services.toast('מקור ההדפסה השתנה. יש לפתוח שוב את התצוגה המקדימה.')
               return
             }
             if (opts.arrange) beforeNextPrint(root => opts.arrange(root))
-            if (pl) printCurrent()
-            else services.pv.print(o)
+            if (pl) printWriting()
+            else (chosen || services.pv).print(o)
           }, 50)
         }
       },
-      ...(pl
+      ...(pl || chosen
         ? []
         : [
             {

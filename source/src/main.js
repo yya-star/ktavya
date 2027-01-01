@@ -6,8 +6,7 @@ import { schema } from './doc/schema.js'
 import { loadPrefs, savePrefs, markRunning, useDiskStore, prefsFixed } from './io/storage.js'
 import { initDisk, disk } from './io/disk.js'
 import { basicChosen } from './doc/lastlines.js'
-import { OLD_NAMES, shapeTemplate, switchTemplate } from './doc/model.js'
-import { mbStyles } from './doc/mblook.js'
+import { OLD_NAMES, shapeTemplate } from './doc/model.js'
 import * as F from './io/fileops.js'
 import { handleKey, installPageBackdrop, showGridlines } from './commands.js'
 import { showCommentMarks } from './editor/comments.js'
@@ -22,7 +21,6 @@ import { openHeadPanel } from './ui/shell/ribbon/headingtools.js'
 import { TitleBar } from './ui/shell/titlebar.js'
 import { familiarUi, syncVisualFlags } from './ui/shell/visual-flags.js'
 import { installPageGuide } from './ui/shell/pageguide.js'
-import { templateNames } from './doc/notetypes.js'
 import { StatusBar } from './ui/shell/statusbar.js'
 import { Workspace } from './ui/shell/workspace.js'
 import { NotePanel } from './ui/notes/notepanel.js'
@@ -85,10 +83,10 @@ import { installMiniBar } from './ui/minibar/bar.js'
 import { GlobalEvents } from './app/globalevents.js'
 import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
+import { applyTemplate } from './ui/dialogs/settemplate.js'
 import { useMyLayout, saveLayoutAsTemplate, importLayoutTemplates } from './ui/dialogs/mylayouts.js'
 import { layoutWizard } from './ui/dialogs/layoutwizard.js'
 import { layoutMaker } from './ui/dialogs/layoutmaker.js'
-import { MINE } from './doc/mylayout.js'
 import { PRINTED_PAGES } from './doc/readypages.js'
 import { setLanguage, syncWording } from './ui/i18n/translate.js'
 
@@ -331,25 +329,11 @@ class KtavYadApp {
           } else setPrintLayout(true)
           return
         }
-        // בפריסת הדפסה טורי הגוף שייכים לחיבור ולא לתבנית – נשמרים במעבר לתבנית אחרת
-        const B = app.meta.layout.body || {},
-          keep = printLayoutOn() && !opts.ownCols ? { columns: B.columns, colGap: B.colGap, colRule: B.colRule } : null
-        let name = TEMPLATE_NAMES[t]
         // "מסמך רגיל" בפריסת הדפסה חוזר לעימוד של חיבור חדש (applyNewDocLayout)
         const plain = opts.plain && printLayoutOn()
-        if (t.startsWith(MINE)) {
-          name = useMyLayout(app.meta, t)
-          if (!name) return toast('התבנית לא נמצאה.')
-        } else if (switchTemplate(app.meta, t)) mbStyles(app.meta, app.view.state.doc)
-        if (keep) {
-          const body = (app.meta.layout.body = app.meta.layout.body || {})
-          for (const [k, v] of Object.entries(keep))
-            if (v == null) delete body[k]
-            else body[k] = v
-        }
-        if (plain) basicChosen(app.meta)
-        else if (printLayoutOn()) app.meta.settings.plPaginate = 'template'
-        if (familiarUi()) templateNames(app.meta)
+        let name = TEMPLATE_NAMES[t]
+        const mine = (meta, key) => (name = useMyLayout(meta, key))
+        if (!applyTemplate(app.meta, app.view.state.doc, t, mine, opts)) return toast('התבנית לא נמצאה.')
         app.metaChanged()
         toast(plain ? 'הדף חזר להיות מסמך רגיל. התוכן לא השתנה.' : 'תבנית העימוד: ' + name + '. התוכן לא השתנה.')
         if (app.prefs.view === 'write' && !plain) setView('split')
