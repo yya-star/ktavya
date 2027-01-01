@@ -154,6 +154,27 @@ export async function retryCopies() {
   await run()
 }
 
+/** העותקים של החיבור שנפתחים בלי סיסמה. נכשל כשהתיקייה לא מחוברת @param {string} doc
+ * @returns {Promise<{ file: string, mtime: number }[]>} */
+export async function openCopies(doc) {
+  await running // עותק שהתחיל להיכתב לפני שנקבעה הסיסמה
+  return (await api('/api/backup/list', { doc })).files.filter(f => !f.locked)
+}
+
+/** מוחק את העותקים שנפתחים בלי סיסמה, ורק אחרי שעותק מוגן נכתב. left – אלה שאי אפשר למחוק מכאן
+ * @param {any} tab @returns {Promise<{ gone: number, left: number } | null>} ‎null – העותק המוגן לא נכתב, ודבר לא נמחק */
+export async function dropOpenCopies(tab) {
+  const doc = tab.docId
+  await running
+  if (!tab.lock || (await checkFolder()) !== 'ok') return null
+  queue.set(doc, tab)
+  await run()
+  if (waiting.has(doc)) return null
+  const files = (await openCopies(doc)).map(f => f.file)
+  const { dropped } = await api('/api/backup/drop', { doc, files })
+  return { gone: dropped.length, left: files.length - dropped.length }
+}
+
 export const waitingCopies = () => waiting.size
 
 /** עותק עכשיו, של כל החיבורים הפתוחים שהשתנו ושל מי שמחכה */
