@@ -134,6 +134,18 @@ body .dlg.decor-dlg.border-dlg {
   padding-block: 4px;
 }
 
+/* הוספה והסרה של עיטור מקובץ (ui/ownornaments.js) */
+.own-bar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+.own-bar [hidden],
+.own-bar[hidden] {
+  display: none !important;
+}
+
 /* עיצוב כותרת ואות פתיחה (ui/looks) */
 .gal-looks .gal-list {
   overflow: visible;
