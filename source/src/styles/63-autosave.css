@@ -46,6 +46,15 @@
     --autosave-knob: var(--wd-blue);
   }
 }
+/* שמות המסמכים קודמים: כשפתוחים כמה, נשאר המתג והשם שלו ברמז */
+@media screen {
+  .titlebar:has(.doctab:nth-child(4)) .autosave-name {
+    display: none;
+  }
+  .titlebar:has(.doctab:nth-child(4)) .autosave {
+    padding-inline: 2px;
+  }
+}
 /* בחלון צר נשאר המתג, והשם שלו ברמז */
 @media screen and (max-width: 1100px) {
   .autosave-name {
