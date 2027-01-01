@@ -2,7 +2,6 @@
 // המספור של סוג הערות (meta.systems): מתי הוא מתחיל מחדש, המספר הראשון, והמקום של ההערות. אותם ערכים בחלון
 // "הערות שוליים והערות סוף" ובהגדרות סוגי ההערות. הספירה עצמה – computeNumbering ב־editor/plugins.js.
 import { ensureSystemsAssigned } from './model.js'
-import { noteSide } from './notelook.js'
 
 /** @type {Array<[string, string]>} */
 export const RESETS = [
@@ -24,12 +23,10 @@ export function setStart(sys, n) {
 const sectionOf = (L, id) => L.sections.find(s => s.systems?.includes(id))
 /** @param {any} meta @param {string} id @returns {string} */
 export const placeOf = (meta, id) => sectionOf(meta.layout, id)?.position || 'bottom'
-/** איך סוג ההערות נכתב ב־Word: הערות שוליים שהועברו לסוף החיבור הן שם הערות סיום @param {any} meta @param {any} sys */
-export function wordKind(meta, sys) {
-  if (noteSide(sys)) return 'footnote'
-  if (sys?.role === 'foot') return placeOf(meta, sys.id) === 'end' ? 'endnote' : 'footnote'
-  return sys?.role === 'end' ? 'endnote' : sys?.role === 'side' ? 'inline' : 'end'
-}
+/** איך סוג ההערות נכתב ב־Word: מה שבעמוד (גם ביאורים וכותרות צד) בהערות שוליים, ומה שבסוף החיבור בהערות סיום
+ * @param {any} meta @param {any} sys @returns {'footnote' | 'endnote'} */
+export const wordKind = (meta, sys) =>
+  sys?.role === 'end' || (sys && placeOf(meta, sys.id) === 'end') ? 'endnote' : 'footnote'
 /** ההערות עוברות לתחתית העמוד או לסוף. מדור שיש בו גם סוגים אחרים נחלק, והאחרים נשארים במקומם
  * @param {any} meta @param {any} sys @param {string} position */
 export function setPlace(meta, sys, position) {

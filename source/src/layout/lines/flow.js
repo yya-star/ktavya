@@ -422,10 +422,13 @@ export class Flow {
     const { b, l } = this.cuts().at(-1) || this.at,
       it = this.items[b],
       measure = it && !it.brk && !it.float && this.C.measureOf(it.band)
+    // ברווח גדול נמדדת השורה שנחתכת ולא הראשונה בעמוד: כותרת גבוהה ממנה, והחיתוך היה נדחה
+    const lineH = this.lineHeight(),
+      least = it?.lines?.[l] && free > lineH * LOOSE_FROM ? Math.min(lineH, it.lines[l].h) - FIT : lineH
     let got = null
     for (const part of measure ? partLines(it, l, measure, b === this.at.b ? this.at.l : 0) : []) {
       this.items[b] = part
-      got = this.cuts().find(c => c.b === b && c.l === l + 1 && c.free < free - this.lineHeight())
+      got = this.cuts().find(c => c.b === b && c.l === l + 1 && c.free < free - least)
       if (got) break
       this.items[b] = it
     }

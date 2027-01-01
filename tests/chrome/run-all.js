@@ -41,6 +41,7 @@ const SUITE = [
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
   S('shared-ornaments', null, {}, { node: true }),
+  S('shared-form', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
   S('layout-rules', null, {}, { node: true }),
@@ -54,6 +55,8 @@ const SUITE = [
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
   S('v422notekindmove', null, {}, { defaults: true, notedocs: true }),
   S('v423foreignnotes', null, {}, { defaults: true, notedocs: true }),
+  S('v424splitnotes', null, {}, { defaults: true, notedocs: true }),
+  S('v423wordnotes', null, {}, { defaults: true }),
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
