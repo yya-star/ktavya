@@ -34,8 +34,10 @@ export const PRINTED_PAGES = {
     base: 'gemara',
     look: GEMARA_LOOK,
     // השוליים שהתבנית קבעה בהתחלה: מוחלפים כשבוחרים אותה שוב
-    renew({ page: P }) {
+    renew(L) {
+      const P = L.page
       if (P.inner === 37 && P.outer === 37) Object.assign(P, { inner: 20, outer: 20 })
+      centerLastLines(L)
     },
     layout(L) {
       const side = { sideGap: 3.5, sideLine: false, soloWrap: true, lastCenter: 'run', fontSize: 7.4, lh: 1.255 },
