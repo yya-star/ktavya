@@ -12,7 +12,9 @@ const puppeteer = require('puppeteer-core'),
   const text = fs.readFileSync(path.join(__dirname, '../../examples/writing.ktav'), 'utf8'),
     out = {}
   for (const early of [true, false]) {
-    const p = await b.newPage()
+    // פרופיל נקי: בלי החיבור של הסיבוב הקודם
+    const own = await b.createBrowserContext(),
+      p = await own.newPage()
     // המאגר עונה כשהבדיקה אומרת
     await p.evaluateOnNewDocument(() => {
       const { getAllKeys } = IDBObjectStore.prototype,
@@ -44,7 +46,7 @@ const puppeteer = require('puppeteer-core'),
       text,
       early
     )
-    await p.close()
+    await own.close()
   }
   console.log(JSON.stringify(out, null, 1))
   await b.close()
