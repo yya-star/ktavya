@@ -57,6 +57,7 @@ const SUITE = [
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
+  S('v421stylenotes', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   S('exeversion', null, {}, { node: true }),
@@ -153,6 +154,7 @@ const SUITE = [
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
+  S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),
@@ -563,7 +565,8 @@ const SUITE = [
   S('v413hangtext', null, {}, { defaults: true }),
   S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
-  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 }),
+  S('v422notesonpage', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])
