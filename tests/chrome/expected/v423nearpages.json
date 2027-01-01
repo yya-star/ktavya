@@ -1,0 +1,40 @@
+{
+ "fullAtFirst": true,
+ "near": true,
+ "steady": true,
+ "afterTyping": {
+  "breaks": true,
+  "places": true,
+  "screen": true,
+  "scrollbar": true
+ },
+ "nearAgain": true,
+ "afterEnter": {
+  "breaks": true,
+  "places": true,
+  "screen": true,
+  "scrollbar": true
+ },
+ "scrollUp": true,
+ "scrolledSame": {
+  "breaks": true,
+  "places": true,
+  "screen": true,
+  "scrollbar": true
+ },
+ "scrollDown": true,
+ "typedBack": true,
+ "jumped": true,
+ "undone": true,
+ "allSelected": true,
+ "noteTyped": true,
+ "afterNote": {
+  "breaks": true,
+  "places": true,
+  "screen": true,
+  "scrollbar": true
+ },
+ "ended": true,
+ "sheets": true,
+ "errors": []
+}
