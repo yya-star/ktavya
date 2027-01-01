@@ -1,5 +1,6 @@
 // הגדרות › סגנונות וטיפוגרפיה
 // (הוצא מתוך חלון ההגדרות; ctx = { meta, changed, setTab } מהחלון)
+import { bodyStyle } from '../../../doc/bodylook.js'
 import { el, clone, HEADING_FORMATS } from '../../../util.js'
 import { promptDlg } from '../../dom.js'
 import { headInk } from '../../../ornaments/looks.js'
@@ -203,7 +204,8 @@ export function tStyles(c, redraw, ctx) {
             const name = await promptDlg('סגנון פסקה חדש', 'שם הסגנון:', 'סגנון חדש')
             if (!name) return
             const id = 'u' + Math.random().toString(36).slice(2, 6)
-            P[id] = { ...clone(P.body), name }
+            P[id] = { ...clone(bodyStyle(meta)), name }
+            delete P[id].word // סגנון חדש אינו הסגנון של Word שהועתק
             if (organized) rememberStyle(meta, 'para', id)
             changed()
             redraw()
