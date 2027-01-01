@@ -15,6 +15,10 @@
    false,
    true
   ],
+  "zoomed": [
+   false,
+   true
+  ],
   "margins": [
    false,
    true
@@ -33,6 +37,10 @@
    true
   ],
   "edited": [
+   false,
+   true
+  ],
+  "zoomed": [
    false,
    true
   ],

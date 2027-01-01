@@ -86,6 +86,17 @@ for (const columns of [2, 1]) {
   type(1)
   r.edited = [await pages(), await compare()]
 
+  // שינוי של גודל התצוגה בתצוגה הרציפה
+  flow()
+  app.prefs.zoom = 1.3
+  app.ui.applyLayout()
+  await settle(100)
+  r.zoomed = [await pages(), await compare()]
+  app.prefs.zoom = 1
+  app.ui.applyLayout()
+  await settle(600)
+  await still()
+
   // שינוי בהגדרות בתצוגה הרציפה
   flow()
   meta.layout.page.bottom += 10

@@ -155,10 +155,10 @@ export class PageWrite {
       this.needFull = true
       this.paginate(docState.view?.state.doc.content.size <= SMALL_DOC_SIZE || fontsReady(docState.meta))
     } else {
-      const { pages, gsig, colSig, capCut } = this,
+      const { pages, gsig, colSig, capCut, scale } = this,
         doc = docState.view?.state.doc
       if (pages.length && !this.needFull && !this.redo && !this.imagesWait && doc === this.doc0)
-        this.kept = { doc, pages, gsig, colSig, capCut, how: measureWay() }
+        this.kept = { doc, pages, gsig, colSig, capCut, scale, how: measureWay() }
       this.unmount()
       clearTimeout(this.timer)
       this.firstHeader.remove()
@@ -366,6 +366,7 @@ export class PageWrite {
   // full: מדידה מלאה (הפעלה, החלפת לשונית, שינוי הגדרות/גופנים). אחרת: מהעמוד שלפני השינוי, ועד שהחלוקה "מתכנסת"
   // (גבול עמוד חדש שווה לגבול ישן ואחריו לא השתנה דבר) – ומשם העמודים הישנים נשארים כמו שהם.
   invalidate() {
+    this.kept = null
     this.needFull = true
   }
   /** עמוד שלא השתנה: המקומות שלו אחרי מה שנכתב מאז @param {any} p @param {Map<any, number>} mapped */
@@ -501,10 +502,13 @@ export class PageWrite {
     this.lastHeights = heights
     this.noteColsOn = heights.cols.size > 0
     const anchor = this.scrollAnchor()
-    const ratio = this.ratio()
+    const ratio = this.ratio(),
+      // השברים של פיקסל תלויים בגודל התצוגה, ולכן גם גבול של עמוד יכול לזוז איתו
+      scale = ratio + '/' + window.devicePixelRatio
     const draw = (pages, made) => {
       this.needFull = false
       this.doc0 = doc
+      this.scale = scale
       this.recordMarks(all, ratio, full)
       this.render(pages, g, sides, settings, new Set(made))
       this.restoreAnchor(anchor)
@@ -513,7 +517,13 @@ export class PageWrite {
       events.emit('pagewrite', { pages: pages.length, ms: this.lastMs })
     }
     let startPage = 0
-    if (kept?.doc === doc && kept.gsig === this.gsig && kept.colSig === colSig && kept.how === measureWay()) {
+    if (
+      kept?.doc === doc &&
+      kept.scale === scale &&
+      kept.gsig === this.gsig &&
+      kept.colSig === colSig &&
+      kept.how === measureWay()
+    ) {
       this.capCut = kept.capCut
       this.mnotes.replaceChildren()
       draw(kept.pages, kept.pages)
