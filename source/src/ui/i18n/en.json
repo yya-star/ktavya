@@ -1554,7 +1554,7 @@
   "תצוגת עימוד. קובץ ה־Word לא משתנה": "Layout view. The Word file does not change",
   "סגירת תצוגת העימוד": "Close the layout view",
   "לא מוצג במלואו: {n}": "Not fully shown: {n}",
-  "ציורים שבמקומם כתוב \"תמונה או אובייקט\": {n}": "Drawings replaced by the text \"תמונה או אובייקט\": {n}",
+  "ציורים ותמונות שבמקומם כתוב ציון: {n}": "Drawings and pictures replaced by a note: {n}",
   "תיבות טקסט שמהן מוצג הטקסט בלבד: {n}": "Text boxes shown as text only: {n}",
   "שורות של טבלה מורכבת שמהן מוצג הטקסט בלבד: {n}": "Complex table rows shown as text only: {n}",
   "במסמך יש דפים בגדלים שונים, וכאן כולם בגודל של הראשון": "The document has pages of different sizes; here they all use the first size",
