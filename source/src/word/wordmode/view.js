@@ -226,7 +226,7 @@ export function wordMeta(name, result) {
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
   meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor), noteKinds: true }
   keepDecor(meta, result.decor)
-  if (result.noteProps) applyNoteProps(meta.systems, result.noteProps)
+  if (result.noteProps) applyNoteProps(meta, result.noteProps)
   addKinds(meta, W.noteKinds || [])
   if (result.comments?.length) meta.settings.comments = result.comments
   takeProps(meta, result.props)

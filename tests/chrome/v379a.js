@@ -115,11 +115,11 @@ for (const engine of ['book', 'lines']) {
   root.remove()
 }
 
-// ב־Word הערות הצד הן הערות שוליים, ושאר הסוגים נכתבים ברשימה בסוף המסמך
+// ב־Word כל הסוגים שבעמוד הם הערות שוליים
 const { blob } = exportDOCX(app.view.state.doc, app.meta)
 const files = await unzip(new Uint8Array(await blob.arrayBuffer()))
 const part = name => strFromU8(files[`word/${name}.xml`])
-o.word = [part('document').includes('למטה'), ...['מימין', 'משמאל'].map(t => part('footnotes').includes(t))]
+o.word = ['למטה', 'מימין', 'משמאל'].map(t => part('footnotes').includes(t))
 
 // הוספת סוג, ושמירה וטעינה
 const added = addNoteType(app.meta, 'right', 'מקורות')
