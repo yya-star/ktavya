@@ -498,6 +498,7 @@ const SUITE = [
   S('v432wordlooks', null, {}, { defaults: true, fixw: true }),
   S('v441wordfaces', null, {}, { defaults: true, fixw: true }),
   S('v443notesettings', null, {}, { defaults: true }),
+  S('v444noteconvert', null, {}, { defaults: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),

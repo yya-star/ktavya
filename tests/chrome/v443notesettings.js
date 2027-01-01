@@ -24,12 +24,13 @@ const t = text => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`,
   note = (kind, id, text, sign) =>
     `<w:${kind} w:id="${id}"><w:p><w:r>${style}${sign || `<w:${kind}Ref/>`}</w:r>${t(' ' + text)}</w:p></w:${kind}>`,
   star = '<w:t>*</w:t>',
+  LONG = 'אחרי הסימן טקסט ארוך',
   sym = '<w:sym w:font="Symbol" w:char="F02A"/>'
 const body = (first, last) =>
   `<w:p>${t('ענן')}${ref('footnote', 1)}${t(' גשם')}${own(2, star)}${t(' שלג')}${ref('footnote', 3)}</w:p>` +
   `<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rIdH"/>${first}<w:pgSz w:w="9638" w:h="13606"/></w:sectPr></w:pPr>${t('ברד')}${own(4, sym)}</w:p>` +
   `<w:p>${t('נחל')}${ref('endnote', 1)}${t(' רוח')}${ref('footnote', 5)}</w:p><w:sectPr>${last}<w:pgSz w:w="9638" w:h="13606"/></w:sectPr>`
-const docx = (first, last, settings) =>
+const docx = (first, last, settings, sign = star) =>
   zipSync({
     '[Content_Types].xml': strToU8(
       `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${WML}document.main+xml"/>${parts.map(x => `<Override PartName="/word/${x}.xml" ContentType="${WML}${x}+xml"/>`).join('')}</Types>`
@@ -41,7 +42,7 @@ const docx = (first, last, settings) =>
       `<Relationships xmlns="${PACKAGE}relationships">${parts.map((x, i) => `<Relationship Id="rId${i + 1}" Type="${OFFICE}/${x}" Target="${x}.xml"/>`).join('')}</Relationships>`
     ),
     'word/document.xml': strToU8(
-      `<w:document xmlns:w="${W}" xmlns:r="${OFFICE}"><w:body>${body(first, last)}</w:body></w:document>`
+      `<w:document xmlns:w="${W}" xmlns:r="${OFFICE}"><w:body>${body(first, last).replace(star, sign)}</w:body></w:document>`
     ),
     'word/footnotes.xml': strToU8(
       `<w:footnotes xmlns:w="${W}">${note('footnote', 1, 'אחת')}${note('footnote', 2, 'שתיים', star)}${note('footnote', 3, 'שלוש')}${note('footnote', 4, 'ארבע', sym)}${note('footnote', 5, 'חמש')}</w:footnotes>`
@@ -141,4 +142,16 @@ const gone = findNote(app.view.state.doc, ids[1])
 app.view.dispatch(app.view.state.tr.delete(gone.pos, gone.pos + gone.node.nodeSize))
 const last = await part('document')
 out.deleted = !last.includes('†') && !last.includes('>*<') && last.includes('גשם')
+// טקסט ארוך אחרי הציון אינו סימן: הוא מוצג, ונשאר כשההערה נערכת או נמחקת
+await open('', '', '', `<w:t>${LONG}</w:t>`)
+const shown = () => app.view.state.doc.textBetween(0, app.view.state.doc.content.size, ' ', '').includes(LONG),
+  kept = async () => (await part('document')).includes(LONG),
+  second = notes()[1].id
+out.long = [marks()[1], shown(), await kept()]
+type(second, ' ועוד')
+out.long.push(shown(), await kept())
+const cut = findNote(app.view.state.doc, second)
+app.view.dispatch(app.view.state.tr.delete(cut.pos, cut.pos + cut.node.nodeSize))
+out.long.push(shown(), await kept())
+for (const tab of app.tabs) tab.dirty = false
 return out

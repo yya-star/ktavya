@@ -204,7 +204,7 @@ export function footnotesDialog() {
       {},
       tabs,
       form,
-      kinds.length > 1 && !word
+      kinds.length > 1
         ? el('button', { type: 'button', class: 'btn sm', onclick: convert }, 'המרת כל ההערות לסוג השני…')
         : null
     ),
