@@ -5,7 +5,7 @@ const { runCommand } = await import('ky/src/commands.js')
 const { schema: S } = await import('ky/src/doc/schema.js')
 const { newId } = await import('ky/src/util.js')
 const { TextSelection } = await import('prosemirror-state')
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = ms => settle(ms)
 await app.file.newDoc('plain')
 await wait(500)
 const v = app.view,

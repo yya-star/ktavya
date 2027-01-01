@@ -14,7 +14,7 @@ const { schema: S } = await import('ky/src/doc/schema.js')
 const { newId } = await import('ky/src/util.js')
 const { TextSelection } = await import('prosemirror-state')
 const { undo } = await import('prosemirror-history')
-const w = ms => new Promise(r => setTimeout(r, ms))
+const w = ms => settle(ms)
 const o = {}
 const t = s => S.text(s)
 const P = (kids, a = {}) => S.nodes.paragraph.create({ id: newId(), ...a }, kids)

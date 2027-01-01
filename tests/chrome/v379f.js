@@ -2,7 +2,7 @@
 const { app } = await import('ky/src/ctx.js')
 const { docState } = await import('ky/src/ctx/doc.js')
 const F = await import('ky/src/ui/shell/windowframe.js')
-const wait = (ms = 250) => new Promise(r => setTimeout(r, ms))
+const wait = (ms = 250) => settle(ms)
 const q = s => document.querySelector(s)
 const all = s => [...document.querySelectorAll(s)]
 const o = {}

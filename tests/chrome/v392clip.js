@@ -12,7 +12,7 @@ const { serializeTab, parseFile } = await import('ky/src/io/storage.js')
 const F = await import('ky/src/io/fileops.js')
 const { TextSelection } = await import('prosemirror-state')
 const { undo } = await import('prosemirror-history')
-const w = (ms = 60) => new Promise(r => setTimeout(r, ms))
+const w = (ms = 60) => settle(ms)
 const N = S.nodes,
   M = S.marks,
   o = {}

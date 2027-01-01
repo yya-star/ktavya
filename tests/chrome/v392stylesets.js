@@ -11,7 +11,7 @@ const { zipParts } = await import('ky/src/io/docx.js')
 const { newDocMeta, switchTemplate } = await import('ky/src/doc/model.js')
 const { STYLE_SETS, currentSet, fieldsOf, setFields } = await import('ky/src/doc/stylesets.js')
 const { layoutDocument } = await import('ky/src/layout/layout.js')
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = ms => settle(ms)
 await app.file.newDoc('plain')
 await wait(500)
 let v = app.view
