@@ -127,7 +127,9 @@ const start = args =>
     await w(200)
   }
   const first = await objects()
-  out.rects = first.map(x => x && [x.back, x.floating, ...x.rect])
+  // המקום לרוחב של ציור בשורה תלוי ברוחב הטקסט שלפניו, והוא שונה בין גופנים
+  const shape = x => (x.floating ? x.rect : ['in line', ...x.rect.slice(1)])
+  out.rects = first.map(x => x && [x.back, x.floating, ...shape(x)])
   // תיבה: לחיצה בתוכה בוחרת, וגרירה מזיזה 30 נקודות ימינה ו־20 למטה
   const [box] = first
   await drag(
@@ -170,8 +172,9 @@ const start = args =>
   await w(300)
   out.left = await chosen()
   for (let i = 0; i < 3; i++) await p.evaluate(async () => (await import('ky/src/commands.js')).runCommand('undo'))
-  out.undone = (await objects()).map(x => [x.rect.join(), x.place])
-  out.same = out.undone.every(([r], i) => r === first[i].rect.join())
+  const restored = await objects()
+  out.undone = restored.map(x => [shape(x).join(), x.place])
+  out.same = restored.every((x, i) => x.rect.join() === first[i].rect.join())
   // לחיצה כפולה בתיבה פותחת את הטקסט שלה
   const [again] = await objects()
   await p.mouse.click(...mid(again), { count: 2 })

@@ -147,7 +147,9 @@ export function patchTableLook(pr, original, { attrs }, restyle = false) {
     put('tblStyle', style ? `<w:tblStyle w:val="${LOOK_STYLE + style.look.id}"/>` : '', '(?!tblPr\\b)[a-zA-Z]+')
     put('tblLook', style ? lookXml(style.parts) : '', 'tblCaption|tblDescription|tblPrChange')
     put('tblBorders', style && !attrs.borders ? '' : tableBorders(attrs.borders), AFTER_BORDERS)
-  } else if (!same(original.borders, attrs.borders)) put('tblBorders', tableBorders(attrs.borders), AFTER_BORDERS)
+  } else if (attrs.face && !same(original.face?.parts, attrs.face.parts))
+    put('tblLook', lookXml(new Set(attrs.face.parts)), 'tblCaption|tblDescription|tblPrChange')
+  if (!restyle && !same(original.borders, attrs.borders)) put('tblBorders', tableBorders(attrs.borders), AFTER_BORDERS)
   if (!same(original.pad, attrs.pad)) put('tblCellMar', margins('tblCellMar', attrs.pad), AFTER_LOOK)
   return pr
 }
