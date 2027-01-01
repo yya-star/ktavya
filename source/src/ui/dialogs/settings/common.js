@@ -86,6 +86,22 @@ export function tCommon(c, redraw, ctx) {
         }
       ),
       'me'
+    ).concat(
+      row(
+        'ביאורים בתצוגת רושם',
+        sel(
+          [
+            ['page', 'כותבים על הדף עצמו'],
+            ['panel', 'נפתחים בחלונית צפה']
+          ],
+          p.notesOnPage === false ? 'panel' : 'page',
+          v => {
+            p.notesOnPage = v === 'page'
+            userPrefs.savePrefs()
+          }
+        ),
+        'me'
+      )
     )
   const fileTab = () =>
     row(

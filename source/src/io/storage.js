@@ -432,6 +432,7 @@ export const PREF_DEFAULTS = {
   lookLab: false, // המראה הניסיוני (11-office-lab.css) במקום 11-office.css – הגדרות › עיצוב הממשק
   fileScreen: 'auto', // "קובץ" כמסך מלא: 'auto' – בממשק המוכר כן; 'on' / 'off' – בחירת המשתמש
   fileWindow: false, // במראה אופיס: לשונית "קובץ" נפתחת כחלון מלא
+  notesOnPage: true, // בתצוגת רושם כותבים בביאורים על הדף עצמו; false – בחלונית צפה
   onPageUI: false, // "כתיבה על הדף" גם בסוף בורר התבניות. במתג שבשורת המצב היא מוצגת תמיד
   ribbonTab: 'home',
   ribbonArrangement: 'previous', // סידור הרצועה (previous | studio); לא חלק מהחיבור
@@ -576,6 +577,7 @@ const PREF_CHECKS = {
   lookLab: v => typeof v === 'boolean',
   fileScreen: v => ['auto', 'on', 'off'].includes(v),
   fileWindow: v => typeof v === 'boolean',
+  notesOnPage: v => typeof v === 'boolean',
   onPageUI: v => typeof v === 'boolean',
   ribbonTab: v => typeof v === 'string',
   ribbonArrangement: v => v === 'studio' || v === 'previous',

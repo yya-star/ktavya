@@ -6192,5 +6192,9 @@
   "הגדרות שאינן ציור": "definitions that are not a drawing",
   "גיליון סגנונות": "a style sheet",
   "גיליון סגנונות שאי אפשר לקרוא": "a style sheet that cannot be read",
-  "רכיב שאינו צורה ({x})": "something that is not a shape ({x})"
+  "רכיב שאינו צורה ({x})": "something that is not a shape ({x})",
+  "כתיבה על הדף: לוחצים על הטקסט בעמוד וכותבים, גם בתוך ההערות. לחיצה על סימן עוברת להערה שלו. העימוד מתעדכן תוך כדי כתיבה.": "Writing on the page: click the text on the page and write, also inside the notes. Clicking a marker goes to its note. The layout updates as you write.",
+  "הערות בתצוגת רושם": "Notes in Roshem view",
+  "כותבים על הדף עצמו": "Written on the page itself",
+  "נפתחים בחלונית צפה": "Open in a floating pane"
 }
