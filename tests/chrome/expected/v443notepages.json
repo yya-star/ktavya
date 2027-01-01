@@ -1,0 +1,34 @@
+{
+ "drawn": true,
+ "eachPage": [
+  true,
+  false
+ ],
+ "format": [
+  false,
+  false
+ ],
+ "start": [
+  false,
+  false
+ ],
+ "endnotes": [
+  false,
+  false
+ ],
+ "restored": [
+  true,
+  true
+ ],
+ "beneath": true,
+ "mark": [
+  false,
+  true
+ ],
+ "places": true,
+ "numbered": [
+  true,
+  true
+ ],
+ "errors": []
+}
