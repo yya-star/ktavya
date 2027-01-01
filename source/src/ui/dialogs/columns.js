@@ -14,6 +14,7 @@ import { dialog, toast } from '../dom.js'
 import { num, chk, row } from './controls.js'
 import { COLS_KEPT, setParaCols, curParaCols } from '../../commands/paracols.js'
 import { noteColsPanel } from './notecols.js'
+import { gapSyncRow } from './gapsync.js'
 import { runCommand } from '../../commands.js'
 
 // הטורים שבתוקף לפני בלוק עליון: מעבר המקטע הרציף האחרון שלפניו (או של החיבור). null = כמו בחיבור
@@ -424,6 +425,7 @@ export function columnsDialog(initialScope = null) {
       ...row('מספר טורים', n),
       ...row('רווח בין טורים', el('span', {}, gapInput, ' מ״מ')),
       ...row('', ruleInput),
+      ...gapSyncRow(notes.gap),
       // סוף הטורים בדיוק באותו גובה – בלחיצה, בסיום הכתיבה (ui/pages/colalign.js)
       ...row(
         '',

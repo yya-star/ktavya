@@ -13,8 +13,9 @@ const p = t => S.nodes.paragraph.create({ id: newId() }, S.text(t)),
 const meta = PL.applyNewDocLayout(M.newDocMeta('טורים'))
 meta.layout.body.columns = 2
 meta.settings.printLayout = true
+// פסקה אחת במספר שורות אי־זוגי: בלי ריווח של האותיות טור אחד קצר בשורה, ולכן יש מה לשאול
 meta.styles.heading[1] = { ...meta.styles.heading[1], cols: 1 }
-F.addTab(F.makeTab(S.nodes.doc.create(null, [h('א'), p(long.repeat(3)), p(long.repeat(4)), h('ב')]), meta))
+F.addTab(F.makeTab(S.nodes.doc.create(null, [h('א'), p(long.repeat(4) + 'סוף.'), h('ב')]), meta))
 app.ui.writeLayout('flow')
 await w(300)
 app.ui.writeLayout('pages')

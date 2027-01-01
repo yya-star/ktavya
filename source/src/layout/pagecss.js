@@ -20,3 +20,14 @@ export function measureCSS(meta, area) {
   area.setAttribute(MARK, id)
   return `@scope ([${MARK}="${id}"]){${docCSS(meta, '.pv')}}`
 }
+
+/** עמודים לפי הגדרות אחרות משל החיבור, שעומדים באותו מסמך של הדפדפן עם העמודים שלו (ui/pages/templatepages.js): העיצוב שלהם
+ * חל עליהם בלבד, ושל החיבור לא חל עליהם @param {HTMLElement[]} nodes העמודים וגיליונות העיצוב שלהם */
+export function pinPages(nodes) {
+  if (!isolated()) return
+  const id = String(++count),
+    shown = `@scope (:root) to ([${MARK}]){`
+  for (const n of nodes)
+    if (n.tagName === 'STYLE') n.textContent = (n.textContent || '').replace(shown, `@scope ([${MARK}="${id}"]){`)
+    else n.setAttribute(MARK, id)
+}

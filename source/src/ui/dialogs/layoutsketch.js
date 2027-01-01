@@ -1,23 +1,135 @@
-// ציור סכמטי של שני עמודים זה מול זה לפי פריסה (layout) – ליוצר התבניות. לא מעמד טקסט: רק אזורים.
+// ציור סכמטי של שני עמודים זה מול זה לפי פריסה (layout) – להגדרות העימוד וליוצר התבניות. לא מעמד טקסט: רק אזורים,
+// באותו סגנון של כרטיסי צורות הדף (ui/shell/pageshapes.js).
 // בספר עברי העמוד האי־זוגי משמאל, והשדרה שלו מימין (layout/engine/measure.js: spineRight = odd).
 import { el } from '../../util.js'
 
 import { groupsOf } from '../../doc/notegroups.js'
+import { label, named } from '../shell/pageshapes.js'
 
 const SIDES = new Set(['inner', 'outer', 'right', 'left'])
+// המידות באחוזים משטח הטקסט
+const GAP = 2.5,
+  COL_GAP = 4,
+  ROW = 11, // מדור לבדו בתחתית
+  PAIR = 34, // זוג, עם ההמשך של הארוך
+  MORE = 10, // ההמשך של הארוך לרוחב העמוד
+  OPEN = 15, // שורות הפתיחה של הפירושים
+  LEAST_BODY = 24
+const box = (x0, y0, x1, y1) => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1]
+]
 // באיזה צד של העמוד המדור, לפי זוגיות העמוד
 function sideOf(pos, odd) {
   if (pos === 'right' || pos === 'left') return pos
   if (pos === 'inner') return odd ? 'right' : 'left'
   return odd ? 'left' : 'right'
 }
-const lines = (n, rule) =>
-  el('div', { class: 'ls-lines' + (rule ? ' rule' : '') }, ...Array.from({ length: Math.max(1, n) }, () => el('span')))
+const colsOf = s => Math.max(1, Math.min(3, +s.columns || 1))
 
-function zone(cls, title, cols, rule, color) {
-  const z = el('div', { class: 'ls-zone ' + cls }, el('b', {}, title), lines(cols, rule))
-  if (color) z.style.setProperty('--ls-c', color)
-  return z
+/** מה שעומד בתחתית, מלמעלה למטה, כמו שהעימוד מציב (layout/lines/content.js): מדור לבדו או שניים זה לצד זה.
+ * במשנה ברורה שני הביאורים הראשונים תמיד זוג, גם כשהסידור לא נשמר בחיבור, והשאר מתחתם לרוחב העמוד.
+ * @returns {{ list: any[], cols: number }[]} */
+function bottomRows(L, bottoms) {
+  const groups = groupsOf(L)
+  if (groups) return groups.map(list => ({ list, cols: colsOf(list[0]) }))
+  if (L.body?.laneBySection) return bottoms.map(s => ({ list: [s], cols: colsOf(s) }))
+  const two = L.template === 'mb' ? bottoms.filter(s => s.id === 'x1' || s.id === 'x2') : [],
+    rest = bottoms.filter(s => !two.includes(s)),
+    cols = L.template === 'mb' ? 1 : Math.min(...rest.map(colsOf))
+  two.sort((a, b) => (a.id < b.id ? -1 : 1))
+  return [...(two.length ? [{ list: two, cols: 1 }] : []), ...rest.map(s => ({ list: [s], cols }))]
+}
+
+// זוג זה לצד זה. איזה מהם ארוך תלוי בטקסט; בציור השני ארוך, וממשיך מתחת לראשון לרוחב העמוד (layout/lines/pair.js)
+function pairParts(L, [first, second], y0, y1) {
+  const at = (100 - COL_GAP) * (1 - (L.body?.pairRatio || 0.5)),
+    x = at + COL_GAP
+  if (L.body?.expand === false || !first.systems?.length || !second.systems?.length)
+    return [
+      { s: first, at: box(x, y0, 100, y1) },
+      { s: second, at: box(0, y0, at, y1) }
+    ]
+  const turn = y1 - ((y1 - y0) * MORE) / PAIR,
+    end = turn - GAP
+  return [
+    { s: first, at: box(x, y0, 100, end) },
+    {
+      s: second,
+      at: [
+        [0, y0],
+        [at, y0],
+        [at, turn],
+        [100, turn],
+        [100, y1],
+        [0, y1]
+      ],
+      name: box(0, y0, at, end)
+    }
+  ]
+}
+
+const flip = at => at.map(([x, y]) => [100 - x, y]).reverse()
+
+// הגוף והפירושים שבצדיו, בין y0 ל־y1
+function topParts(L, right, left, y0, y1) {
+  const cols = colsOf(L.body || {}),
+    body = { role: 'body' }
+  if (!right.length && !left.length) return [{ ...body, at: box(0, y0, 100, y1), cols }]
+  const widthOf = list => (list.length ? (list[0].sideW || L.body?.sideWidth || 0.26) * 100 : 0),
+    [r, l] = [right, left].map(widthOf),
+    both = !!r && !!l,
+    lines = L.template === 'gemara' ? (L.body?.crownLines ?? 4) : 0,
+    crown = [right, left].map(list => both && (list[0].crown ?? lines) > 0),
+    from = crown.some(Boolean) ? y0 + OPEN : y0,
+    bodyTop = from === y0 ? y0 : from + GAP,
+    half = (100 - GAP) / 2
+  // כמה מדורים באותו צד עומדים זה מתחת לזה. הפירוש פותח בשורות רחבות מעל הגוף, וממשיך בטור צר
+  const side = (list, w, open, y2) =>
+    list.map((s, i) => {
+      const step = (y2 - y0 + GAP) / list.length,
+        a = y0 + i * step,
+        b = a + step - GAP
+      if (i || !open) return { s, at: box(100 - w, !i && from > y0 ? from : a, 100, b) }
+      const x = 100 - half
+      return {
+        s,
+        at: [
+          [x, a],
+          [100, a],
+          [100, b],
+          [100 - w, b],
+          [100 - w, from],
+          [x, from]
+        ],
+        name: box(x, a, 100, from)
+      }
+    })
+  // בלי שורות פתיחה: במקום שהפירוש השמאלי או הימני נגמר, הטקסט מתרחב
+  const low = both && from === y0 ? y1 - (y1 - y0) * 0.28 : y1,
+    turn = low + GAP,
+    x0 = l ? l + GAP : 0,
+    x1 = r ? 100 - r - GAP : 100
+  return [
+    ...side(right, r, crown[0], y1),
+    ...side(left, l, crown[1], low).map(p => ({ ...p, at: flip(p.at), name: p.name && flip(p.name) })),
+    low < y1
+      ? {
+          ...body,
+          at: [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [0, y1],
+            [0, turn],
+            [x0, turn]
+          ],
+          name: box(x0, y0, x1, low)
+        }
+      : { ...body, at: box(x0, bodyTop, x1, y1) }
+  ]
 }
 
 /**
@@ -28,13 +140,50 @@ function zone(cls, title, cols, rule, color) {
 export function layoutSketch(L, nameOf, colorOf = () => '') {
   const P = L.page
   const visible = L.sections.filter(s => s.systems?.length || s.roles?.length)
+  const at = place => visible.filter(s => s.position === place)
   const sides = visible.filter(s => SIDES.has(s.position))
-  const bottoms = visible.filter(s => s.position === 'bottom')
-  const margins = visible.filter(s => s.position === 'margin')
-  const ends = visible.filter(s => s.position === 'end')
-  const hidden = visible.filter(s => s.position === 'hidden')
-  const groups = groupsOf(L)
+  // בטקסט מקביל ההערה הראשונה עומדת מול הגוף
+  const facing = L.template === 'parallel' ? at('bottom').find(s => s.id === 'x1') : null
+  const rows = bottomRows(
+    L,
+    at('bottom').filter(s => s !== facing)
+  )
+  const margins = at('margin'),
+    ends = at('end'),
+    hidden = at('hidden')
   const pageW = 150
+
+  // האזורים מלמעלה למטה: הגוף והצדדים, ומתחתיהם המדורים. כשיש מדורים רבים הם נמוכים יותר, כדי שיישאר מקום לגוף
+  const partsOf = odd => {
+    const heights = rows.map(r => (r.list.length > 1 ? PAIR : ROW)),
+      need = heights.reduce((a, h) => a + h + GAP, 0),
+      k = Math.min(1, (100 - LEAST_BODY) / need),
+      end = 100 - need * k,
+      on = which => sides.filter(s => sideOf(s.position, odd) === which),
+      half = (100 - COL_GAP) / 2
+    const parts = facing
+      ? [
+          { role: 'body', at: box(100 - half, 0, 100, end) },
+          { s: facing, at: box(0, 0, half, end) }
+        ]
+      : topParts(L, on('right'), on('left'), 0, end)
+    let y = end
+    rows.forEach(({ list, cols }, i) => {
+      const y0 = y + GAP * k,
+        y1 = y0 + heights[i] * k
+      parts.push(...(list.length > 1 ? pairParts(L, list, y0, y1) : [{ s: list[0], at: box(0, y0, 100, y1), cols }]))
+      y = y1
+    })
+    return parts
+  }
+  const cellOf = part => {
+    const cell = label(part.s ? nameOf(part.s) : 'הטקסט'),
+      color = part.s && colorOf(part.s)
+    if (color) cell.style.setProperty('--nc', color)
+    if (part.s && SIDES.has(part.s.position)) cell.classList.add('ls-side')
+    return named(cell, { role: 'note', ...part }, 100)
+  }
+
   const page = odd => {
     const sheet = el('div', { class: 'ls-sheet' })
     sheet.style.aspectRatio = P.w + ' / ' + P.h
@@ -47,25 +196,7 @@ export function layoutSketch(L, nameOf, colorOf = () => '') {
     sheet.style.paddingTop = (P.top / P.h) * 100 * (P.h / P.w) + '%'
     sheet.style.paddingBottom = (P.bottom / P.h) * 100 * (P.h / P.w) + '%'
     if (P.header !== false) sheet.append(el('div', { class: 'ls-head' }, 'כותרת'))
-    const top = el('div', { class: 'ls-top' })
-    const body = zone('ls-body', 'גוף', L.body?.columns || 1, false)
-    const right = sides.filter(s => sideOf(s.position, odd) === 'right')
-    const left = sides.filter(s => sideOf(s.position, odd) === 'left')
-    const sideZone = s => {
-      const z = zone('ls-side', nameOf(s), 1, false, colorOf(s))
-      z.style.flex = '0 0 ' + Math.round((s.sideW || L.body?.sideWidth || 0.26) * 100) + '%'
-      return z
-    }
-    // הסדר בשורה: ימין ← שמאל (הקופסה בכיוון ltr, ולכן מוסיפים משמאל לימין)
-    top.append(...left.map(sideZone), body, ...right.map(sideZone))
-    sheet.append(top)
-    for (const [s, other] of groups || bottoms.map(s => [s])) {
-      if (!other) sheet.append(zone('ls-bottom', nameOf(s), s.columns || 1, s.colRule, colorOf(s)))
-      else
-        sheet.append(
-          el('div', { class: 'ls-pair' }, ...[s, other].map(x => zone('ls-bottom', nameOf(x), 1, false, colorOf(x))))
-        )
-    }
+    sheet.append(el('div', { class: 'ls-areas' }, ...partsOf(odd).map(cellOf)))
     if (P.pageNum && P.pageNum !== 'none') {
       const pos = String(P.pageNum)
       const n = el('div', { class: 'ls-num' }, odd ? 'א' : 'ב')

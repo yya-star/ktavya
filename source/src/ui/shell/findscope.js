@@ -3,6 +3,7 @@
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
+import { FOLDER, hasFolder } from './findfolder.js'
 
 /** ברירות המחדל של תיבות הסימון. רק הן נזכרות: היקף, כיוון ועיצוב שנשכחו מפעם קודמת היו מסתירים תוצאות @type {Record<string, boolean>} */
 const TICKS = {
@@ -55,8 +56,9 @@ function usedSystems(doc, meta) {
  * @param {HTMLSelectElement} select @param {string} scope @returns {string} ההיקף שנשאר */
 export function fillScopes(select, scope) {
   const systems = usedSystems(docState.view.state.doc, docState.meta)
-  // בפתיחה של הרשימה עצמה לא נוגעים בה, אלא אם נוסף או הוסר סוג ביאור
-  const key = JSON.stringify(systems.map(s => [s.id, s.name]))
+  // בפתיחה של הרשימה עצמה לא נוגעים בה, אלא אם נוסף או הוסר משהו
+  const folder = hasFolder(),
+    key = JSON.stringify([folder, systems.map(s => [s.id, s.name])])
   if (select.dataset.systems === key) {
     select.value = scope
     return scope
@@ -72,7 +74,8 @@ export function fillScopes(select, scope) {
       ? [el('optgroup', { label: 'רק בסוג ביאור אחד' }, ...systems.map(s => option(SYSTEM + s.id, s.name)))]
       : []),
     option('tabs', 'בכל החיבורים הפתוחים'),
-    option('all', 'גם בטיוטות השמורות במחשב')
+    option('all', 'גם בטיוטות השמורות במחשב'),
+    ...(folder ? [option(FOLDER, 'בכל הקבצים שבתיקייה')] : [])
   )
   select.value = scope
   if (select.value !== scope) select.value = 'doc'

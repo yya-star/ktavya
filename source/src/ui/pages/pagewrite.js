@@ -11,7 +11,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { el, composeParts } from '../../util.js'
-import { pwKey, MM, topNotes, carrySig, noteCols, NOTE_COL_GAP } from './pagewrite/shared.js'
+import { pwKey, MM, topNotes, carrySig, noteCols, noteGapsPx } from './pagewrite/shared.js'
 import { PWMeasure } from './pagewrite/measure.js'
 import { PWSides } from './pagewrite/sides.js'
 import { PWRender } from './pagewrite/render.js'
@@ -24,7 +24,7 @@ import { tallZones } from '../../doc/headers.js'
 import { headPages, zonesHeight } from '../../layout/hfzones.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
-import { exactCols, exactOver, sureOver } from './pagewrite/exactfit.js'
+import { exactCols, exactOver, settlePage } from './pagewrite/exactfit.js'
 import { forgetLines } from './pagewrite/linenums.js'
 import { redrawSheets } from './pagewrite/sheets.js'
 import { ColFlow, sameKinds, sideMeasure, startKey, moveCaps } from './pagewrite/colflow.js'
@@ -153,7 +153,28 @@ export class PageWrite {
   schedule(ms = 350) {
     if (!this.active) return
     clearTimeout(this.timer)
+    if (this.cutTouched()) {
+      this.cutSince ||= performance.now()
+      ms = Math.min(ms, Math.max(CUT_WAIT, this.lastMs || 0))
+      // גם בהקלדה רצופה השורה לא נשארת קטועה
+      if (performance.now() - this.cutSince > CUT_MOST) ms = 0
+    }
     this.timer = setTimeout(() => this.paginate(), ms)
+  }
+  // השינוי בפסקה שנחתכת בגבול עמוד: עד העימוד הבא הגבול עומד באמצע שורה, ונשארת בסוף העמוד שורה של מילים אחדות
+  cutTouched() {
+    const view = docState.view,
+      st = view && pwKey.getState(view.state)
+    if (!st?.dirty || (this.lastMs || 0) > CUT_MOST) return false
+    const { doc } = view.state,
+      from = Math.max(0, st.dirty.from - 1),
+      to = Math.min(st.dirty.to, doc.content.size),
+      $to = doc.resolve(to)
+    return st.set.find(from, $to.depth ? $to.end(1) : to).some(d => {
+      if (d.spec.pwUid == null) return false
+      const $p = doc.resolve(d.from)
+      return $p.parent.isTextblock && $p.start() <= to && from <= d.from
+    })
   }
 
   // מעבר לעמוד (פריסת הדפסה). עמוד k מתחיל אחרי הרווח שבסוף העמוד הקודם
@@ -273,6 +294,7 @@ export class PageWrite {
     const out = [
       `.pw-row{font-family:${cssFont(N.font)}, "Noto Serif Hebrew", serif;font-size:${size}pt;line-height:calc(${size}pt * 1.4)}`
     ]
+    const gaps = noteGapsPx()
     for (const s of docState.meta?.systems || []) {
       out.push(`.pw-sys[data-sys="${s.id}"],.pw-side[data-sys="${s.id}"]{--nc:${s.color || '#777'}}`)
       // שורה אחרונה במרכז גם בביאור שלא בעריכה (כמו בעורך הביאור); לא משנה את הגובה
@@ -281,7 +303,7 @@ export class PageWrite {
       const c = noteCols(s.id)
       if (c > 1)
         out.push(
-          `.pw-notes>.pw-sys[data-sys="${s.id}"]{column-count:${c};column-gap:${NOTE_COL_GAP}px;orphans:1;widows:1}`,
+          `.pw-notes>.pw-sys[data-sys="${s.id}"]{column-count:${c};column-gap:${gaps(c)}px;orphans:1;widows:1}`,
           `.pw-notes>.pw-sys[data-sys="${s.id}"]>.pw-shead{column-span:all}`
         )
     }
@@ -301,7 +323,8 @@ export class PageWrite {
   }
   // גובה שורה של הגוף (למרווח הביטחון בטורים)
   bodyLh(pm) {
-    const p = [...pm.children].find(e => e.tagName === 'P' && !e.classList.contains('pw-span')) || pm.querySelector('p')
+    // בפסקה שנחתכת בגבול עמוד גובה השורה עובר לטקסט (render.js freeLine)
+    const p = [...pm.children].find(e => e.tagName === 'P' && !e.matches('.pw-span, .pw-cinp')) || pm.querySelector('p')
     const v = p ? parseFloat(getComputedStyle(p).lineHeight) : NaN
     return v > 0 ? v : 24
   }
@@ -318,6 +341,7 @@ export class PageWrite {
   }
   paginate(force = false) {
     clearTimeout(this.timer)
+    this.cutSince = 0
     if (!this.active || !docState.view || !docState.meta) return
     // לא באמצע הקלדה מורכבת (IME): הזזת העורך תשבור אותה
     if (docState.view.composing || this.live?.innerView?.composing) {
@@ -546,7 +570,6 @@ export class PageWrite {
       fresh = []
       let guard = 0,
         from = startPage > 0 ? (mapped.get(old[startPage - 1].uid) ?? 0) : 0
-      const aligned = !!this.alignCss?.has(docState.tab)
       while (state && guard++ < 100000) {
         let page, next, capKey
         if (side) {
@@ -565,7 +588,7 @@ export class PageWrite {
         if (ctx.exact) {
           ctx.capAdj = 0
           for (let t = 0; t < 4; t++) {
-            const over = exactOver(this, ctx, from, page, aligned)
+            const over = exactOver(this, ctx, from, page)
             if (over <= 0.5) break
             // ההערכה של העימוד לגובה העמוד יכולה להיות נמוכה מהאמיתי ביותר מהחריגה – אם הגבול לא זז, שורה שלמה
             const was = page.brk?.pos
@@ -578,16 +601,8 @@ export class PageWrite {
           }
           ctx.capAdj = 0
           from = page.brk?.pos ?? from
-        } else if (side && !aligned) {
-          // תיקון גלישה אחרי הציור (render.js colFix) מזיז את כל מה שאחריו, ובחיבור ארוך כל סבב הוא עימוד נוסף של רובו.
-          // לכן גלישה שאפשר לדעת עליה כבר כאן מתוקנת מיד, באותה מידה
-          for (let t = 0; t < 4; t++) {
-            const over = sureOver(this, ctx, from, page)
-            if (over <= 0.5) break
-            ctx.cap += over + 1
-            this.capCut.set(capKey, ctx.cap)
-            ;({ page, next } = this.onePage(ctx, state))
-          }
+        } else if (side) {
+          ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey))
           from = page.brk?.pos ?? from
         }
         fresh.push(page)
@@ -630,6 +645,9 @@ export class PageWrite {
     events.emit('pagewrite', { pages: pages.length, ms: this.lastMs })
   }
 }
+
+const CUT_WAIT = 120, // אלפיות שנייה בין ההקלדה לעימוד, כשהיא בפסקה שנחתכת בין עמודים
+  CUT_MOST = 500
 
 const FONT_SAMPLE = 'אב 1.,'
 const fontSpecs = meta => [...styleFonts(meta)].flatMap(f => [400, 700].map(w => `${w} 16px ${cssFont(f)}`))

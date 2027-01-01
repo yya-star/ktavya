@@ -1,5 +1,5 @@
 // "יישור טורים": סוף הטורים באותו גובה בלחיצה (שורה בודדת בקצה טור, ריווח זעיר, וצמצום/ריווח של פסקה במספר שורות
-// אי־זוגי) – פעולה אחת לביטול; בזמן הכתיבה בלי איזון; שינוי בחיבור מבטל את היישור
+// אי־זוגי) – פעולה אחת לביטול; בזמן הכתיבה כל עמוד מתיישר מעצמו; שינוי בחיבור מבטל את היישור
 const { app } = await import('ky/src/ctx.js')
 const M = await import('ky/src/doc/model.js')
 const F = await import('ky/src/io/fileops.js')
@@ -28,10 +28,9 @@ const open = async kids => {
   await w(2500)
 }
 const o = {}
-// שתי פסקאות של 6 ו־8 שורות: בלי שורה בודדת בקצה – 6 מול 8
+// שתי פסקאות של 6 ו־8 שורות: מתיישרות כבר בזמן הכתיבה
 await open([h('א'), p(long.repeat(3)), p(long.repeat(4)), h('ב')])
-o.typingUneven = spread() > 20
-o.noRulesWhileTyping = document.getElementById('pw-colbal-css').textContent === ''
+o.typingEven = spread() <= 1
 const run = alignColumns()
 await w(30)
 o.progress = !!document.querySelector('.colalign-bar')
@@ -63,18 +62,18 @@ const cin = app.view.dom.querySelector('.pw-w.pw-cin')
 o.pageCutAligned = !!cin && !!cin.closest('.pw-cinp') && spread() <= 1
 // יישור אוטומטי (אפשרות בחלון "טורים"): כמה שניות אחרי השינוי האחרון, בלי חלון
 app.prefs.colAutoAlign = true
-await open([h('א'), p(long.repeat(3)), p(long.repeat(4)), h('ב')])
-app.view.dispatch(app.view.state.tr.insertText('ב', 3))
+await open([h('א'), p(long.repeat(4) + 'סוף.'), h('ב')])
+app.view.dispatch(app.view.state.tr.insertText('ב', 4))
 await w(800)
 o.autoWaits = !document.querySelector('.colalign-bar') && spread() > 20
 await w(9000)
 o.autoAligned = spread() <= 1 && !document.querySelector('.colalign-bar')
 // הקלדה באמצע יישור אוטומטי – היישור נעצר, מה שהוקלד נשאר, ויישור חדש אחרי ההפסקה הבאה
-await open([h('א'), p(long.repeat(3)), p(long.repeat(4)), h('ב')])
-app.view.dispatch(app.view.state.tr.insertText('ג', 3))
+await open([h('א'), p(long.repeat(4) + 'סוף.'), h('ב')])
+app.view.dispatch(app.view.state.tr.insertText('ג', 4))
 for (let i = 0; i < 100 && !services.pageWrite.aligning; i++) await w(100)
 const wasAligning = services.pageWrite.aligning
-app.view.dispatch(app.view.state.tr.insertText('דדד', 3))
+app.view.dispatch(app.view.state.tr.insertText('דדד', 4))
 for (let i = 0; i < 50 && services.pageWrite.aligning; i++) await w(100)
 o.autoStops = wasAligning && !services.pageWrite.aligning && app.view.state.doc.textContent.includes('דדד')
 await w(9000)

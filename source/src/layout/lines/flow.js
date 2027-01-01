@@ -7,16 +7,20 @@ import { fillPair, tilted } from './pair.js'
 import { Inner } from './inner.js'
 import { partLines } from './partline.js'
 import { balance, split, leftover, stretch, uneven, holes } from './columns.js'
-import { heightOf, snap } from './grid.js'
+import { heightOf, offGrid, snap } from './grid.js'
 import { justifyPage, stretchPage, stretchRoom, rowRoom } from './fill.js'
 import { entry } from './resume.js'
 import { MM } from '../../util.js'
 
 const FIT = 0.05,
   FLOAT_GAP = 4 * MM, // .flow-floats
+  CUT_FROM = 1.5, // רווח של יותר מכך שורות – השורה הבאה נחתכת לפני ציון שאין לו מקום
   LOOSE_FROM = 2.5, // רווח של יותר מכך שורות – מותרת שורה בודדת של פסקה בקצה העמוד
   BELOW_PART = 0.45, // האזורים התחתונים לא לוקחים יותר מזה מהאזור שמעליהם
   BELOW_MOST = 0.8 // ורק כשבלי זה השורה לא נכנסת לעמוד בכלל – עד כדי כך
+
+// הרווח שבין שתי פסקאות לפי העיצוב שלהן
+const gapOf = (it, prev) => prev.bottom - prev.padBottom + it.top - it.padTop
 
 /** @param {any[]} items @param {any[]} lanes
  * @param {{ pairs: Map<number, any>, between: number, grouped: boolean, height: number, gap: number, widows: number, orphans: number, fill: boolean, full: boolean,
@@ -246,13 +250,15 @@ export class Flow {
       // פסקה ארוכה מטור לא יכולה להישאר בטור אחד
       whole = it.keep && !this.across && it.lines.reduce((a, x) => a + x.h, 0) < this.C.height * 0.9,
       prev = this.before(b),
-      last = l + 1 === it.lines.length
+      last = l + 1 === it.lines.length,
+      before = l || !index ? 0 : this.gapAbove(it, prev)
     return {
       b,
       l,
       h: line.h + (l ? 0 : it.padTop) + (last ? it.padBottom : 0),
       base: line.base + (l ? 0 : it.padTop),
-      before: l || !index ? 0 : this.gapAbove(it, prev),
+      before,
+      added: before && before - gapOf(it, prev),
       enter: l ? it.enter : 0,
       leave: last ? 0 : it.padBottom,
       forced: !l && !!it.colStart,
@@ -267,9 +273,9 @@ export class Flow {
 
   // הרווח שבין שתי פסקאות בטור; ברשת השורות – מעוגל
   gapAbove(it, prev) {
-    const gap = prev.bottom - prev.padBottom + it.top - it.padTop,
+    const gap = gapOf(it, prev),
       pitch = this.pitch(it.band)
-    if (!pitch) return gap
+    if (!pitch || offGrid(prev, pitch) || offGrid(it, pitch)) return gap
     let above = this.heights.get(prev)
     if (above === undefined) this.heights.set(prev, (above = heightOf(prev)))
     return snap(gap, above, pitch)
@@ -346,7 +352,7 @@ export class Flow {
         else [this.share, this.loose, this.tilt] = was
       }
       this.share = this.loose = this.tilt = false
-      if (got.pick.free > lineH * LOOSE_FROM) {
+      if (got.pick.free > lineH * CUT_FROM) {
         const cut = this.cutLine(got.pick.free)
         if (cut) return cut
       }
@@ -380,7 +386,7 @@ export class Flow {
       it = this.items[b],
       measure = it && !it.brk && !it.float && this.C.measureOf(it.band)
     let got = null
-    for (const part of measure ? partLines(it, l, measure) : []) {
+    for (const part of measure ? partLines(it, l, measure, b === this.at.b ? this.at.l : 0) : []) {
       this.items[b] = part
       got = this.cuts().find(c => c.b === b && c.l === l + 1 && c.free < free - this.lineHeight())
       if (got) break
@@ -415,7 +421,7 @@ export class Flow {
     if (!this.C.align || !pick.run || pick.stop) return pick
     const { units, n, cols } = pick.run,
       pitch = this.pitch(this.items[units[0].b].band),
-      left = c => leftover(units, split(units, c.run.n, cols, c.run.height), pitch)
+      left = c => leftover(units, split(units, c.run.n, cols, c.run.height), pitch, this.C.align === 'more')
     if (pitch && this.C.full) {
       // ברשת: טורים שווים בלי מתיחה, אם מה שנשאר בעמוד מתחלק בין השורות בלי שייראה
       const same = c => !uneven(units, split(units, c.run.n, cols, c.run.height))
@@ -519,13 +525,14 @@ export class Flow {
       // שורה שגבוהה מהעמוד (force) – בגובה שלה
       height = balance(units, units.length, cols, units[0].h, Math.max(this.C.height, units[0].h)),
       ends = split(units, units.length, cols, height),
-      extra = this.C.align ? stretch(units, ends, this.pitch(run.band)) : []
+      extra = this.C.align ? stretch(units, ends, this.pitch(run.band), this.C.align === 'more') : []
     const first = run.pieces[0],
       last = run.pieces.at(-1)
     run.top = first.from ? 0 : first.block.top - first.block.padTop
     run.bottom = last.to < last.block.lines.length ? 0 : last.block.bottom - last.block.padBottom
     run.height = height
-    run.pitch = this.pitch(run.band)
+    // טקסט בגובה שורה אחר: השורות ממילא לא עומדות זו מול זו, וריווח לפי הרשת היה מאריך את הטורים במידה שונה
+    run.pitch = run.pieces.some(p => offGrid(p.block, this.pitch(run.band))) ? 0 : this.pitch(run.band)
     let s = 0
     run.columns = ends.map((e, c) => {
       const col = []

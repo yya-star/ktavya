@@ -555,8 +555,9 @@ export function defaultSettings() {
 }
 
 // הגדרות של חיבור חדש בלבד: בחיבור בלי tabStop טאב בלי תחנות מוצג כמו קודם (doc/tabplan.js)
+// noteGapSync – הרווח בין טורי ההערות כמו בגוף (doc/notecolgap.js); בחיבור בלי הערך הפתיחה מודיעה על השינוי
 /** @returns {any} */
-const newSettings = () => ({ ...defaultSettings(), tabStop: TAB_GAP })
+const newSettings = () => ({ ...defaultSettings(), tabStop: TAB_GAP, noteGapSync: true })
 
 export function newDocMeta(title = 'חיבור חדש') {
   const systems = defaultSystems()

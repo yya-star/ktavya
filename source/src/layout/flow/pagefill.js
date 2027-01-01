@@ -61,7 +61,7 @@ export function stretchBody(page) {
 /** המקום שמדור תחתון צריך, כשהמדור שמעליו לבדו היה ממלא את כל העמוד ולא משאיר לו שורה
  * @param {any} page @param {any} stream @param {HTMLElement} host @param {number} room */
 export function roomBelow(page, stream, host, room, cols = 1) {
-  const { row, hosts } = page.flow.band(host, Array(cols).fill(1), 'flow-bottom' + (cols > 1 ? ' flow-ncols' : ''))
+  const { row, hosts } = page.flow.noteCols(host, cols)
   stream.fork().consume(hosts[0], room * BOTTOM_PART * cols, [])
   const h = box(row).height
   row.remove()

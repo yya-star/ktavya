@@ -10,7 +10,9 @@ import { chk, num, row, sel } from '../dialogs/controls.js'
 import { arrangePrint } from './printarrange.js'
 import { PER_SHEET, pickPages, sheetGrid, sheetsOf } from './pagepick.js'
 import { beforeNextPrint } from './pdfprint.js'
-import { printCurrent, usesWritingPages } from './printmode.js'
+import { printCurrent, printWriting, usesWritingPages } from './printmode.js'
+import { PRINT_TPL } from './printlayout.js'
+import { TemplatePages, currentPrintKey, templateSelect } from './templatepages.js'
 
 const PAPER_NAMES = [
   ['', 'כגודל העמוד'],
@@ -35,8 +37,8 @@ const fresh = () => ({
 })
 
 /** מספר העמודים שיודפסו; ‎0 – העימוד עוד לא הושלם */
-function pageTotal() {
-  if (usesWritingPages()) return services.pageWrite?.pages.length || 0
+function pageTotal(writing = usesWritingPages()) {
+  if (writing) return services.pageWrite?.pages.length || 0
   const state = services.pv?.state
   return state?.result && !state.partial && !state.result.partial ? state.result.pages.length : 0
 }
@@ -66,7 +68,12 @@ export function printOptions() {
   if (docState.meta.leaflet) return services.ui.print()
   const plan = fresh(),
     { tab } = docState,
-    P = docState.meta.layout.page
+    usual = currentPrintKey()
+  /** העמודים לפי תבנית שנבחרה כאן; null – מה שמודפס בחיבור הזה תמיד @type {TemplatePages | null} */
+  let chosen = null
+  // דפי הכתיבה נבחרו כאן, בחיבור שמודפס לפי תבנית
+  let writing = false
+  let failed = ''
   let total = pageTotal()
   plan.current = pageNow(total)
   const picked = !docState.activeView().state.selection.empty
@@ -101,6 +108,26 @@ export function printOptions() {
     draw()
   }
   const copies = num(1, v => set('copies')(Math.max(1, Math.min(99, Math.round(v || 1)))), 1, 1, 99)
+  const template = templateSelect(usual, async key => {
+    const pages = key === usual || key === PRINT_TPL ? null : new TemplatePages(key)
+    chosen = pages
+    writing = key !== usual && key === PRINT_TPL
+    failed = ''
+    total = pages ? 0 : pageTotal(writing || undefined)
+    plan.current = pageNow(total)
+    draw()
+    if (!pages) return total || writing ? undefined : count()
+    try {
+      await pages.ready()
+    } catch (e) {
+      services.logError?.(e, 'print: template')
+      if (chosen === pages) failed = 'לא ניתן לעמד לפי התבנית הזאת: ' + e.message
+    }
+    if (chosen !== pages || !d.box.isConnected) return
+    total = pages.total
+    plan.current = pages.currentPage() + 1
+    draw()
+  })
   const status = el('p', { class: 'po-status', role: 'status' }),
     drawing = el('div', { class: 'po-drawing', 'aria-hidden': 'true' })
   const paged = el(
@@ -136,12 +163,16 @@ export function printOptions() {
   function draw() {
     const alone = plan.which === 'selection'
     paged.inert = alone
+    template.disabled = alone
     paged.classList.toggle('off', alone)
     const pages = valid()
     const known = Array.isArray(pages) && total
-    submit.forEach(b => (b.disabled = !alone && !pages?.length))
-    drawing.replaceChildren(alone || !known || !pages.length ? '' : sketch(plan, pages, P))
+    submit.forEach(b => (b.disabled = !alone && (!pages?.length || (!!chosen && !total))))
+    drawing.replaceChildren(
+      alone || !known || !pages.length ? '' : sketch(plan, pages, chosen?.page || docState.meta.layout.page)
+    )
     if (alone) status.textContent = 'רק הטקסט המסומן, במידות העמוד ובשוליים של החיבור, וההערות שבו אחריו.'
+    else if (failed) status.textContent = failed
     else if (!pages)
       status.textContent = plan.ranges.trim()
         ? 'רשימת העמודים אינה תקינה. בחיבור ' + total + ' עמודים. לדוגמה: 1,3,5-8'
@@ -152,6 +183,8 @@ export function printOptions() {
       const sheets = sheetsOf(pages, plan).length
       const count = sheets === 1 ? 'יודפס דף אחד' : 'יודפסו ' + sheets + ' דפים'
       status.textContent = count + (sheets === pages.length ? '' : ' · עמודים: ' + pages.length)
+      if (chosen?.lacks.length)
+        status.append(el('span', { class: 'po-lacks' }, 'לא יודפס במלואו: ' + chosen.lacks.join('. ') + '.'))
     }
   }
   /** הסידור של העמודים שמוכנים להדפסה */
@@ -170,7 +203,7 @@ export function printOptions() {
       el(
         'div',
         { class: 'po-fields' },
-        el('div', { class: 'frm' }, ...row('מה להדפיס', which), ...row('עמודים', ranges)),
+        el('div', { class: 'frm' }, ...row('עימוד', template), ...row('מה להדפיס', which), ...row('עמודים', ranges)),
         paged
       ),
       el('div', { class: 'po-side' }, drawing, status)
@@ -185,7 +218,8 @@ export function printOptions() {
             return
           }
           beforeNextPrint(root => arrange(root))
-          setTimeout(printCurrent, 50)
+          const pages = chosen
+          setTimeout(() => (pages ? pages.print() : writing ? printWriting() : printCurrent()), 50)
         }
       },
       {
@@ -195,7 +229,7 @@ export function printOptions() {
             toast('הטקסט המסומן מודפס ישירות, בלי תצוגה מקדימה של רושם')
             return false
           }
-          import('./printpreview.js').then(m => m.printPreview({ arrange }))
+          import('./printpreview.js').then(m => m.printPreview({ arrange, pages: chosen, writing }))
         }
       },
       { label: 'ביטול' }
@@ -204,12 +238,14 @@ export function printOptions() {
   const submit = /** @type {HTMLButtonElement[]} */ ([...d.box.querySelectorAll('.dlg-foot .btn')].slice(0, 2))
   draw()
   // העימוד של הספר לא הושלם: משלימים אותו עכשיו, כדי שמספרי העמודים ייבדקו לפני ההדפסה
-  if (!total)
+  function count() {
     Promise.resolve(services.pv?.print({ into: el('div') })).then(() => {
-      if (!d.box.isConnected || docState.tab !== tab) return
+      if (!d.box.isConnected || docState.tab !== tab || chosen || writing) return
       total = pageTotal()
       plan.current = pageNow(total)
       draw()
     })
+  }
+  if (!total) count()
   return d
 }

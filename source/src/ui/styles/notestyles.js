@@ -6,6 +6,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { noteColsOf } from '../../doc/model.js'
+import { draftGap, gapSyncRow } from '../dialogs/gapsync.js'
 import { selectNoteSystem } from '../dialogs/settings/systems.js'
 import { dialog } from '../dom.js'
 import { chk, row, sel } from '../dialogs/controls.js'
@@ -26,6 +27,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
   const meta = docState.meta
   const N = meta.styles.para.note || meta.styles.para.body || {}
   const d = { smartIndent: !!sys.smartIndent, lastCenter: !!sys.lastCenter, cols: String(noteColsOf(meta, sys)) }
+  const gap = draftGap(meta)
   const sample = el('div', { class: 'style-specimen', dir: 'rtl' })
   const paint = () => renderNotePreview(sample, N, d)
   const set = k => v => {
@@ -103,6 +105,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
       'עימוד',
       [
         ...row('טורים בפריסת הדפסה', cols),
+        ...gapSyncRow(gap),
         el('div', { class: 'hint' }, 'הביאורים של המערכת בתחתית העמוד מתחלקים לטורים מאוזנים.'),
         same
       ]
@@ -126,6 +129,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
     // המצב של התיבות עצמן (גם אם סומנו בלי אירוע שינוי)
     sys.smartIndent = indentChk.querySelector('input').checked
     sys.lastCenter = lastChk.querySelector('input').checked
+    gap.apply()
     const c = +d.cols
     // רק כשהשתנה; גם טור אחד נשמר – בעימוד הבסיסי ברירת המחדל שני טורים (doc/basiclayout.js)
     if (c !== noteColsOf(meta, sys) || sys.pwCols != null) sys.pwCols = c

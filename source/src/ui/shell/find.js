@@ -18,6 +18,7 @@ import { patternProblem } from './findwords.js'
 import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
 import { emptyLook, applyLook } from './findlook.js'
 import { lookForm } from './findlookform.js'
+import { FOLDER, searchFolder } from './findfolder.js'
 import { keptTicks, keepTicks, ticksChanged, fillScopes, inNotes, inScope } from './findscope.js'
 export { search }
 
@@ -393,7 +394,7 @@ export class FindBar {
   }
 
   inMany() {
-    return this.scope === 'tabs' || this.scope === 'all'
+    return this.scope === 'tabs' || this.scope === 'all' || this.scope === FOLDER
   }
 
   // החיפוש בחיבור הנוכחי, לפי ההיקף שנבחר
@@ -438,13 +439,21 @@ export class FindBar {
   }
 
   ensureCurrent() {
-    if (this.followSelection() || this.searchedDoc !== docState.view.state.doc || this.searchedQuery !== this.q.value)
-      this.doSearch()
+    const changed = this.searchedDoc !== docState.view.state.doc
+    // שינוי בחיבור לא מתחיל שוב את החיפוש בתיקייה, אבל המקומות שסומנו בו כבר לא נכונים
+    if (changed && this.scope === FOLDER && this.searchedQuery === this.q.value) this.forget()
+    else if (this.followSelection() || changed || this.searchedQuery !== this.q.value) this.doSearch()
   }
 
   // מסמן את התוצאות בעורך הראשי
   mark(hits, cur) {
     docState.view.dispatch(docState.view.state.tr.setMeta(findKey, { hits, cur }))
+  }
+  forget() {
+    this.remember()
+    this.hits = []
+    this.cur = -1
+    this.mark([], -1)
   }
   remember() {
     this.searchedDoc = docState.view.state.doc
@@ -453,6 +462,7 @@ export class FindBar {
 
   // ---------- חיפוש בכמה חיבורים ----------
   async searchMany() {
+    if (this.scope === FOLDER) return searchFolder(this, RESULT_ROW)
     const token = ++this.multiToken,
       q = this.q.value,
       o = this.o
@@ -505,14 +515,17 @@ export class FindBar {
   async goMulti(g, idx) {
     const tab = docState.tabs.find(t => t.docId === g.docId)
     if (tab !== docState.tab) await services.file.openDraft(g.docId)
-    if (docState.tab.docId !== g.docId || !this.box.classList.contains('open')) return
-    {
-      this.hits = this.findHere()
-      this.remember()
-      this.cur = Math.min(idx, this.hits.length - 1)
-      this.mark(this.hits, this.cur)
-      this.reveal()
-    }
+    if (docState.tab.docId === g.docId) this.showHit(idx)
+  }
+
+  // מעבר לתוצאה בחיבור הנוכחי, אחרי שנבחרה ברשימה של כמה חיבורים
+  showHit(idx) {
+    if (!this.box.classList.contains('open')) return
+    this.hits = this.findHere()
+    this.remember()
+    this.cur = Math.min(idx, this.hits.length - 1)
+    this.mark(this.hits, this.cur)
+    this.reveal()
   }
 
   // ---------- חיפוש בחיבור הנוכחי ----------
@@ -521,9 +534,7 @@ export class FindBar {
     this.multiToken++
     this.markOptions()
     if (this.inMany()) {
-      this.remember()
-      this.hits = []
-      this.cur = -1
+      this.forget()
       const problem = patternProblem(q.value, this.o)
       if (problem) {
         this.res.replaceChildren()
@@ -879,6 +890,10 @@ export class FindBar {
         : []),
       el('div', { class: 'hint' }, 'בלי טקסט לחיפוש – נמצא כל הטקסט בעיצוב. שדה החלפה ריק עם עיצוב – רק העיצוב משתנה.')
     )
+  }
+
+  searchesFormat() {
+    return fmtActive(this.fmt.find)
   }
 
   markFormat() {

@@ -36,6 +36,7 @@ const GROUPS = [
     [
       'columns',
       'colGap',
+      'noteGapSync',
       'colRule',
       'sideW',
       'sideGap',

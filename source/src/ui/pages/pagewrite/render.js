@@ -8,7 +8,7 @@ import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { closeNote } from '../../../editor/notes.js'
 import { decorateRule, ruleStyle } from '../../../doc/notelook.js'
-import { pwKey, headRows, ownRow, NOTE_COL_GAP } from './shared.js'
+import { pwKey, headRows, ownRow } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { printLayoutOn, bottomOrder } from '../printlayout.js'
 import { runningHeads, bottomNumber, titlePages, writingNumbers } from './heads.js'
@@ -25,17 +25,15 @@ import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
 
-// "יישור טורים": השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) תופסת שורה שלמה בסוף הטור האחרון, והטור נראה
-// קצר בשורה. בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה
-function freeLine(decos, view, pos) {
+// השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) הייתה תופסת שורה שלמה בסוף הטור האחרון, והטור היה נראה קצר.
+// בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה.
+// line – גובה השורה של הפסקה, שנמדד במצב מדידה (measure.js): על המסך הוא כבר 0
+function freeLine(decos, view, { pos, line }) {
   const $p = view.state.doc.resolve(pos)
   if ($p.depth < 1 || !$p.parent.isTextblock) return
   const from = $p.before(),
-    dom = view.nodeDOM(from)
-  if (!dom?.style) return
-  const lh = parseFloat(dom.style.getPropertyValue('--pw-lh')) || parseFloat(getComputedStyle(dom).lineHeight)
-  if (!lh) return
-  decos.push(Decoration.node(from, $p.after(), { class: 'pw-cinp', style: '--pw-lh:' + lh.toFixed(2) + 'px' }))
+    style = `--pw-lh:${line.px.toFixed(2)}px;--pw-lr:${line.ratio.toFixed(4)}em`
+  decos.push(Decoration.node(from, $p.after(), { class: 'pw-cinp', style }))
   decos.push(Decoration.inline($p.start(), $p.end(), { class: 'pw-cinl' }))
 }
 
@@ -293,7 +291,9 @@ export class PWRender {
                       '+' +
                       n.count +
                       '/' +
-                      Math.round(acc0.partH(n, n.from || 0, n.count ?? null))
+                      Math.round(acc0.partH(n, n.from || 0, n.count ?? null)) +
+                      '/' +
+                      acc0.gap(n)
                     : '')
               )
               .join(',')
@@ -342,7 +342,7 @@ export class PWRender {
     for (const page of pages)
       if (page.brk) {
         const cin = page.brk.kind === 'inline' && inCols(page.brk.pos)
-        if (cin && aligned) freeLine(decos, view, page.brk.pos)
+        if (cin && page.brk.line) freeLine(decos, view, page.brk)
         if (cin)
           decos.push(
             Decoration.widget(page.brk.pos, () => el('span', { class: 'pw-cspc', contenteditable: 'false' }), {
@@ -436,7 +436,7 @@ export class PWRender {
     // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
     const upToDate = aligned && this.alignedDoc === view.state.doc
     const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(this.balEl, docState.view?.dom, colInfo && { ...colInfo, aligned: upToDate, kept }, ratio)
+    balanceCols(this.balEl, docState.view?.dom, colInfo && { ...colInfo, aligned: upToDate, kept }, ratio, pages)
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
     alignHeights(this, pages, g, true)
@@ -481,7 +481,7 @@ export class PWRender {
       clip.classList.add('pw-clip-cols')
       clip.style.height = acc0.colPartH(n, from, n.count ?? null) + 'px'
       clip.style.columnCount = String(c)
-      clip.style.columnGap = NOTE_COL_GAP + 'px'
+      clip.style.columnGap = acc0.gap(n) + 'px'
     }
     if (from) clip.classList.add('pw-cont')
     clip.addEventListener('mousedown', e => {

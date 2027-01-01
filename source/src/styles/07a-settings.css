@@ -910,47 +910,11 @@
   color: #789;
   text-align: center;
 }
-.ls-top {
+.ls-areas {
+  position: relative;
   flex: 1;
-  display: flex;
+  min-height: 0;
   direction: ltr;
-  gap: 3px;
-  min-height: 40px;
-}
-.ls-zone {
-  --ls-c: #5b7a99;
-  border: 1px solid color-mix(in srgb, var(--ls-c) 50%, #fff);
-  background: color-mix(in srgb, var(--ls-c) 12%, #fff);
-  color: var(--ls-c);
-  border-radius: 2px;
-  padding: 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  direction: rtl;
-}
-.ls-zone b {
-  font-size: 8px;
-  text-align: center;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ls-body {
-  --ls-c: #3d4f63;
-  flex: 1;
-}
-.ls-bottom {
-  min-height: 22px;
-}
-.ls-pair {
-  display: flex;
-  gap: 3px;
-}
-.ls-pair > .ls-zone {
-  flex: 1;
 }
 .print-ways {
   display: grid;
@@ -1019,20 +983,6 @@
 .ng-tools {
   display: flex;
   gap: 4px;
-}
-.ls-lines {
-  flex: 1;
-  display: flex;
-  gap: 6px;
-  min-height: 8px;
-}
-.ls-lines > span {
-  flex: 1;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, currentColor 3px 4px, transparent 4px 6px);
-  opacity: 0.45;
-}
-.ls-lines.rule > span + span {
-  border-right: 1px solid currentColor;
 }
 .ls-num {
   font-size: 8px;

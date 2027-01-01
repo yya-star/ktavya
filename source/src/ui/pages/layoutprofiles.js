@@ -8,7 +8,9 @@ import { ensureSystemsAssigned, switchTemplate } from '../../doc/model.js'
 
 // Keep existing system IDs and content. Presets apply properties to matching
 // medorim in the selected template and can be used in other open documents.
-const settingsFields = ['noteRule', 'pwSep', 'sideHead', 'sideHeadOdd', 'sideHeadEven', 'colsFollowBody']
+const settingsFields = [
+  ...['noteRule', 'pwSep', 'sideHead', 'sideHeadOdd', 'sideHeadEven', 'colsFollowBody', 'noteGapSync', 'noteColGap']
+]
 const prefs = () => (userPrefs.prefs.customBookLayouts ||= [])
 
 function saveCurrent(name) {
@@ -31,7 +33,9 @@ function applyPreset(preset) {
     return replacement ? { ...section, ...replacement, systems: section.systems } : section
   })
   meta.layout = { ...saved, sections }
-  for (const key of settingsFields) {
+  // פריסה שנשמרה לפני סנכרון הרווחים לא אומרת עליו דבר
+  const silent = Object.hasOwn(preset.appearance, 'noteGapSync') ? [] : ['noteGapSync', 'noteColGap']
+  for (const key of settingsFields.filter(k => !silent.includes(k))) {
     if (Object.hasOwn(preset.appearance, key)) meta.settings[key] = clone(preset.appearance[key])
     else delete meta.settings[key]
   }

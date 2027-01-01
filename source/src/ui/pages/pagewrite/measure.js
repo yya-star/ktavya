@@ -6,7 +6,7 @@ import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { measureIndent } from '../../../layout/typography.js'
 import { ruleStyle } from '../../../doc/notelook.js'
-import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, NOTE_COL_GAP } from './shared.js'
+import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx, lineOf } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
@@ -279,6 +279,9 @@ export class PWMeasure {
     return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
   }
 
+  colPen(ctx) {
+    return ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
+  }
   // עמוד אחד: מוסיפים כל עוד הגוף והביאורים שעוגנו בו נכנסים
   /** @param {any} ctx @param {{i: number, li: number, y0: number, carry?: {n: any, from: number}}} st */
   onePage(ctx, state) {
@@ -287,11 +290,10 @@ export class PWMeasure {
     const endNotes = ctx.endNotes || []
     // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור.
     // בהערכה המדויקת (exactfit.js) אין מרווח ביטחון: כל עמוד נבדק מיד, ו־capAdj – כמה מקום להוריד בחישוב החוזר
-    const colPen = ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
     // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
     const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
-    const capacity = g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - colPen - headH - (ctx.capAdj || 0)
-    const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
+    const capacity =
+      g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - this.colPen(ctx) - headH - (ctx.capAdj || 0)
     const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
     const L0 = leaves[i]
@@ -433,11 +435,9 @@ export class PWMeasure {
         }
         continue
       }
-      // חיתוך פסקה שבטורים מוסיף שורה ריקה (pw-cspc) לפני גבול העמוד; ביישור היא בלי גובה (render.js freeLine)
-      const cn = ctx.colLh && !aligned ? colsAt(ctx.colInfo, leaf.pos, true) : 0 // גם בלוק עם טורים משלו
-      const cut = cn ? capacity - ctx.colLh / cn : capacity
-      let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
-      if (!split && !placedAny && leaf.text) split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
+      let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true) : null
+      if (!split && !placedAny && leaf.text)
+        split = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, false)
       // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
       const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
       if (split && keepN && split.next < keepN) {
@@ -491,6 +491,8 @@ export class PWMeasure {
     if (!pageBreak) notesAcc.unsplit()
     endY = Math.max(endY, floatEnd)
     const carryOut = pageBreak ? notesAcc.carryOut() : null
+    if (pageBreak?.kind === 'inline' && ctx.colInfo)
+      pageBreak.line = lineOf(this.rect(ctx, leaves[i]).dom, leaves[i].node)
     const page = {
       uid: ++this.uidSeq,
       y0,
@@ -600,13 +602,15 @@ export class PWMeasure {
   measureNotes(notes, settings) {
     const todo = [],
       heads = new Map()
-    const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map() }
+    const res = { row: new Map(), head: new Map(), pad: 0, cols: new Map(), gaps: new Map() }
+    const gaps = noteGapsPx(),
+      wide = this.mnotes.style.width + '|' + [2, 3].map(gaps)
     for (const n of notes) {
-      const key = n.sys + '|' + this.labelOf(n) + '|' + this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width
+      const key = n.sys + '|' + this.labelOf(n) + '|' + this.sysSig(n.sys, settings) + '|' + wide
       const cached = this.hcache.get(n.node)
       if (cached && cached.key === key) res.row.set(n.id, cached.h)
       else todo.push({ n, key })
-      if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + this.mnotes.style.width)
+      if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + wide)
     }
     const headTodo = [...heads].filter(([s, k]) => this.headCache.get(s)?.key !== k)
     if (todo.length || headTodo.length || this.padH == null) {
@@ -619,7 +623,7 @@ export class PWMeasure {
         const group = el('div', { class: 'pw-sys', 'data-sys': t.n.sys }, row.el)
         // מערכת בטורים: הביאור נמדד ברוחב טור
         const c = noteCols(t.n.sys)
-        if (c > 1) group.style.width = `calc((100% - ${(c - 1) * NOTE_COL_GAP}px) / ${c})`
+        if (c > 1) group.style.width = `calc((100% - ${(c - 1) * gaps(c)}px) / ${c})`
         box.append(group)
         els.push([t, row.el])
       }
@@ -660,7 +664,11 @@ export class PWMeasure {
     }
     for (const s of heads.keys()) {
       res.head.set(s, this.headCache.get(s)?.h || 0)
-      if (noteCols(s) > 1) res.cols.set(s, noteCols(s))
+      const c = noteCols(s)
+      if (c > 1) {
+        res.cols.set(s, c)
+        res.gaps.set(s, gaps(c))
+      }
     }
     res.pad = this.padH || 0
     res.lh = this.lhPx || 0

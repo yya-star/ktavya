@@ -129,6 +129,7 @@ const SUITE = [
   S('types', 'types.js', {}, { node: true, timeout: 300 }),
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
+  S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),
@@ -282,6 +283,7 @@ const SUITE = [
   S('v379c'),
   S('v379d'),
   S('v379e'),
+  S('v412pagesketch'),
   S('v379f'),
   S('v379g'),
   S('v379h'),
@@ -501,12 +503,20 @@ const SUITE = [
   S('wordmode', null, {}, { fixw: true }),
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
+  S('v410pagegaps', null, {}, { defaults: true }),
+  S('v410noteslines', null, {}, { defaults: true }),
+  S('v410bodygap', null, {}, { defaults: true }),
+  S('v410aligntpl', null, {}, { defaults: true }),
   S('v395gemara'),
+  S('v409notegap', null, {}, { defaults: true }),
   S('v409templates'),
+  S('v412foldedgroups', null, {}, { defaults: true }),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
+  S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
   S('v413hangtext', null, {}, { defaults: true }),
-  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
+  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])

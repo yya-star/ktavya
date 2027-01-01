@@ -1,5 +1,5 @@
 {
- "newNoRules": true,
+ "newPageRules": true,
  "tab": "למפתחים",
  "choices": [
   "previous/studio",
@@ -26,5 +26,5 @@
  "pref": "typing",
  "typingRules": true,
  "noQuestion": true,
- "backNoRules": true
+ "backPageRules": true
 }

@@ -4,6 +4,7 @@ import { MARK_FORMATS, el } from '../../../util.js'
 import { RULE_STYLES } from '../../../doc/notelook.js'
 import { SIDE_WIDTH } from '../../../doc/pagefields.js'
 import { chk, num, row, sel } from '../controls.js'
+import { SYNC_LABEL } from '../gapsync.js'
 import { TRACK } from '../../../doc/spacing.js'
 import { wordSpaceField } from '../spacingfields.js'
 import { SIDE } from './layoutitems.js'
@@ -58,8 +59,9 @@ export function markFields(systems, done) {
   }
 }
 
-/** השדות של פירוש אחד: { שדה: [שם, פקד] } @param {any} s המדור @param {any} L @param {() => void} done */
-export function commentaryFields(s, L, done) {
+/** השדות של פירוש אחד: { שדה: [שם, פקד] } @param {any} s המדור @param {any} L @param {() => void} done
+ * @param {boolean} [synced] הרווח בין טורי ההערות כמו בגוף (doc/notecolgap.js) */
+export function commentaryFields(s, L, done, synced = true) {
   const number = (k, step, min, max, empty = AS_TEMPLATE) => {
     const i = num(s[k], v => (put(s, k, within(v, min, max)), done()), step, min, max)
     i.placeholder = empty
@@ -148,7 +150,19 @@ export function commentaryFields(s, L, done) {
     noteGap: ['רווח בין הערה להערה (מ״מ)', number('noteGap', 0.5, 0, 30)],
     startLines: ['שורות לפחות בתחילת הערה (כשאפשר)', number('startLines', 1, 2, 8, '2')],
     joinSame: ['הערות על אותה מילה באות ברצף', flag('joinSame')],
-    colGap: ['רווח בין הטורים (מ״מ)', number('colGap', 0.5, 1, 30, '4')],
+    colGap: [
+      'רווח בין הטורים (מ״מ)',
+      el(
+        'span',
+        { class: 'gap-sync' },
+        chk(
+          s.colGap == null,
+          v => (put(s, 'colGap', v ? null : +L.body.colGap || 4), done()),
+          synced ? SYNC_LABEL : 'כמו בשאר ההערות'
+        ),
+        s.colGap == null ? '' : number('colGap', 0.5, 1, 30)
+      )
+    ],
     colRule: ['קו בין הטורים', flag('colRule')],
     leadSize: ['גודל דיבור המתחיל (%)', number('leadSize', 5, 50, 300, '100')],
     wordSpace: ['רווח בין מילים (%)', wordSpaceField(s.wordSpace, v => (put(s, 'wordSpace', v), done()))],
