@@ -1,0 +1,13 @@
+{
+ "hits": true,
+ "few": true,
+ "seen": true,
+ "end": true,
+ "endFew": true,
+ "current": 1,
+ "all": true,
+ "none": 0,
+ "found": true,
+ "lost": [],
+ "errors": 0
+}
