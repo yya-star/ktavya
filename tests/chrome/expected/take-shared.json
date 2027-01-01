@@ -30,6 +30,28 @@
  "unmerged": "<commit> is not merged into next (git fetch origin next, and try again)",
  "refused": "d.js: imports ./none.js, which does not exist\nd.js: imports ../util.js, which is outside the shared folder\nd.js: imports fflate, which is outside the shared folder\ne.js: the first line must be \"// © רושם\"",
  "still": "תקין",
+ "engineFirst": "--entry is required the first time",
+ "engine": "app/engine: 6 files from <commit>",
+ "engineLock": {
+  "version": "9.1.0",
+  "entries": [
+   "layout/a.js"
+  ],
+  "files": [
+   "src/doc/b.js",
+   "src/layout/a.js",
+   "src/styles/01.css",
+   "vendor/NOTICES.md",
+   "vendor/runtime-LICENSE.txt",
+   "vendor/runtime.js"
+  ]
+ },
+ "engineMissing": "src/doc/c.js does not exist in <commit>",
+ "engineNext": [
+  "app/engine: 7 files from <commit>",
+  true
+ ],
+ "engineChanged": "app/engine: src/doc/c.js: changed",
  "repository": [],
  "build": {
   "ok": false,
