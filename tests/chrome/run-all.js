@@ -368,6 +368,7 @@ const SUITE = [
   S('v392stylestools', null, {}, { defaults: true }),
   S('v392stylesword', null, {}, { defaults: true, fixw: true }),
   S('v392view', null, {}, { defaults: true }),
+  S('v407chapters', null, {}, { defaults: true }),
   S('v392viewtree', null, {}, { defaults: true }),
   S('v392viewmode', null, {}, { defaults: true }),
   S('v392viewword', null, {}, { defaults: true, fix: true }),

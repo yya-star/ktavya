@@ -1,10 +1,12 @@
 // @ts-check
-// חלון ספירת מילים כמו ב־Word: עמודים, מילים, תווים, פסקאות ושורות – בקטע המסומן ובכל החיבור, ופירוט לפי סוג ביאור
+// חלון ספירת מילים כמו ב־Word: עמודים, מילים, תווים, פסקאות ושורות – בקטע המסומן ובכל החיבור, ופירוט לפי סוג ביאור ולפי פרק
 import { docState } from '../../ctx/doc.js'
-import { countDoc, countSelection, total } from '../../doc/textcount.js'
+import { headingTree } from '../../doc/headingtree.js'
+import { countChapters, countDoc, countSelection, total } from '../../doc/textcount.js'
+import { finalText, resolvedDoc } from '../../editor/track/resolve.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
-import { chk } from './controls.js'
+import { chk, sel } from './controls.js'
 import { countLines, linesKnown } from '../view/lines.js'
 import { pageOfPos, pagesNow, writingBreaks } from '../view/pagenow.js'
 
@@ -52,12 +54,14 @@ export function wordCount() {
     )
   }
   draw()
-  const systems = docState.meta.systems.filter(s => all.systems.has(s.id))
+  const systems = docState.meta.systems.filter(s => all.systems.has(s.id)),
+    chapters = perChapter(doc, systems, all)
   const include = chk(
     withNotes,
     on => {
       withNotes = on
       draw()
+      chapters?.draw()
     },
     'לספור גם את הביאורים'
   )
@@ -68,7 +72,8 @@ export function wordCount() {
       'div',
       {},
       table,
-      systems.length ? el('div', { class: 'wc-notes' }, include, perSystem(systems, all)) : null
+      systems.length ? el('div', { class: 'wc-notes' }, include, perSystem(systems, all)) : null,
+      chapters?.box
     ),
     buttons: [{ label: 'סגירה', cls: 'pri' }]
   })
@@ -97,4 +102,55 @@ function perSystem(systems, all) {
       ...systems.map(s => row(s.name, all.systems.get(s.id), true))
     )
   )
+}
+
+/** לכל פרק המילים, התווים ומספר הביאורים מכל סוג; השורה האחרונה היא הסכום. בחיבור בלי כותרות – אין פירוט
+ * @param {import('prosemirror-model').Node} doc @param {any[]} systems @param {import('../../doc/textcount.js').Count} all */
+function perChapter(doc, systems, all) {
+  const heads = headingTree(resolvedDoc(doc)),
+    levels = [...new Set(heads.map(h => h.level))].sort((a, b) => a - b)
+  if (!levels.length) return null
+  // כותרת יחידה ברמה העליונה היא בדרך כלל שם החיבור, ולכן מתחילים ברמה הראשונה שיש בה כמה פרקים
+  let upTo = levels.find(level => heads.filter(h => h.level <= level).length > 1) || levels[0]
+  const table = el('table', { class: 'tbl' })
+  // כותרת של המשתמש לא מתורגמת, גם כשהממשק באנגלית
+  const line = (name, count, own = false) => {
+    const sum = total(count, withNotes)
+    return el(
+      'tr',
+      {},
+      el('td', { translate: own ? 'no' : null }, name),
+      el('td', {}, show(sum.words)),
+      el('td', {}, show(sum.bare)),
+      ...systems.map(s => el('td', {}, show(count.systems.get(s.id)?.notes || 0)))
+    )
+  }
+  const title = ({ id, node }) => [docState.labelsHeads?.get(id), finalText(node).trim()].filter(Boolean).join(' ')
+  function draw() {
+    table.replaceChildren(
+      el('tr', {}, ...['', 'מילים', 'תווים (בלי רווחים)', ...systems.map(s => s.name)].map(t => el('th', {}, t))),
+      ...countChapters(doc, upTo).map(({ heading, count }) => {
+        const own = heading && title(heading)
+        return line(own || (heading ? '(כותרת ריקה)' : 'לפני הכותרת הראשונה'), count, !!own)
+      }),
+      line('בכל החיבור', all)
+    )
+  }
+  draw()
+  const level = sel(
+    levels.map(n => [n, 'רמה ' + n]),
+    upTo,
+    value => {
+      upTo = +value
+      draw()
+    }
+  )
+  const box = el(
+    'details',
+    { class: 'wc-chapters' },
+    el('summary', {}, 'פירוט לפי פרק'),
+    levels.length > 1 ? el('label', {}, 'כותרות עד', level) : null,
+    el('div', { class: 'wc-scroll' }, table)
+  )
+  return { box, draw }
 }
