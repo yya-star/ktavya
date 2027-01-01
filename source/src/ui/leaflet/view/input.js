@@ -64,8 +64,10 @@ export class LVInput {
     window.addEventListener('mouseup', up, { once: true, capture: true })
     const mv = await this.ensureMoveable()
     await this.setTarget(node)
-    // Moveable מחליף מסגרת רק בציור הבא, וגרירה שמתחילה לפני כן מתבטלת
-    for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r))
+    // ב־Moveable החלפת מסגרת, והעדכון שבא אחריה, ממתינים לטיימר. עדכון שמגיע אחרי שהגרירה התחילה מבטל אותה, ולכן שניהם
+    // נכנסים קודם
+    mv.forceUpdate()
+    mv.getManager().forceUpdate()
     window.removeEventListener('mouseup', up, { capture: true })
     if (down && node.isConnected) mv.dragStart(e)
     else if (this.editing) this.endGrab()

@@ -121,6 +121,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   o.firstPress = await from('a', 40, 70)
   o.otherWhileSelected = [await from('b', 40, 70), JSON.stringify(await at('a'))]
   o.image = await from('i', 40, 70)
+  // מחשב עמוס: הידיות נקשרות למסגרת מאוחר יותר, והגרירה הראשונה עדיין מזיזה אותה
+  const cdp = await p.createCDPSession()
+  o.busy = []
+  for (const id of ['a', 'b', 'i']) {
+    await ev(() => app.leaflet.select(null))
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    o.busy.push(await from(id, 40, 70))
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  }
   await ev(() => app.leaflet.select('b'))
   await wait(150)
   o.line = await from('b', 50, 0)
