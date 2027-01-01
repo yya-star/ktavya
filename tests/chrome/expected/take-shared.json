@@ -1,0 +1,42 @@
+{
+ "take": "app/lib: 3 files from <commit>\napp/docs: 2 files from <commit>",
+ "lock": {
+  "from": "https://github.com/yya-star/ktavya",
+  "folder": "source/src/shared",
+  "commit": true,
+  "files": [
+   "a.js",
+   "old.js",
+   "sub/b.js"
+  ]
+ },
+ "check": "תקין",
+ "line": "app/lib: sub/b.js: changed",
+ "binary": "app/docs: doc.docx: changed",
+ "crlf": "תקין",
+ "missing": "app/lib: sub/b.js: missing\napp/lib: a.js: imports ./sub/b.js, which does not exist",
+ "extra": "app/docs: more.txt: not in LOCK.json",
+ "byHand": "app/lib was changed by hand:\na.js: changed",
+ "update": "app/lib: 2 files from <commit>\napp/docs: 2 files from <commit>",
+ "updated": [
+  "תקין",
+  [
+   "LOCK.json",
+   "a.js",
+   "sub"
+  ]
+ ],
+ "otherFolder": "taken is not empty, and has no LOCK.json",
+ "unmerged": "<commit> is not merged into next (git fetch origin next, and try again)",
+ "refused": "d.js: imports ./none.js, which does not exist\nd.js: imports ../util.js, which is outside the shared folder\nd.js: imports fflate, which is outside the shared folder\ne.js: the first line must be \"// © רושם\"",
+ "still": "תקין",
+ "repository": [],
+ "build": {
+  "ok": false,
+  "out": [
+   "src/broken.js: אין ky/src/later.js",
+   "src/broken.js: אין ky/src/none.js"
+  ],
+  "file": false
+ }
+}
