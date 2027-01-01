@@ -78,6 +78,7 @@ export function linePos(n) {
   let left = Math.max(1, n),
     found = 1
   eachBlock(0, view.state.doc.content.size, (node, pos, lines) => {
+    if (!lines.length) return true // פסקה שהתצוגה הסתירה, למשל מחיקה במעקב שלא מוצגת
     const line = lines[Math.min(left, lines.length) - 1]
     found = lineStart(view, pos + 1, pos + node.nodeSize - 1, line.top)
     left -= lines.length
