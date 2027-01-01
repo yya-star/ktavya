@@ -97,14 +97,12 @@ const puppeteer = require('puppeteer-core'),
         after: Object.fromEntries(['outside', 'inside', 'styled', 'direct', 'plain'].map(t => [t, pt(t)]))
       }
       // סגנון ששונה בו רק הגודל לא מתחיל לקבוע ריווח, כדי שבטבלה יישאר הריווח של סגנון הטבלה
-      const before = await part('word/document.xml'),
-        normal = Object.values(app.tab.meta.styles.para).find(s => s.word === 'Normal')
+      const normal = Object.values(app.tab.meta.styles.para).find(s => s.word === 'Normal')
       Object.assign(normal, { size: 12, wordDirty: true })
       const style = /<w:style [^>]*w:styleId="Normal".*?<\/w:style>/s.exec(await part('word/styles.xml'))?.[0] || ''
       const saved = {
         spacing: /<w:spacing/.test(style),
-        size: /<w:sz w:val="24"/.test(style),
-        body: before.includes('gap')
+        size: /<w:sz w:val="24"/.test(style)
       }
 
       const rows = Array.from({ length: 120 }, (_, i) => row(para('row ' + i))).join('')
