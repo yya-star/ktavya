@@ -273,6 +273,20 @@
    "עץ פרי/חול אבן 1"
   ]
  },
+ "numbered": [
+  "1:0|1.|tab",
+  "1:0|2.|tab",
+  "1:0|3.|tab",
+  null
+ ],
+ "numberedUndone": [
+  true,
+  [
+   "1:0|1.|tab",
+   "1:0|2.|tab",
+   null
+  ]
+ ],
  "wide": [
   "",
   "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>",

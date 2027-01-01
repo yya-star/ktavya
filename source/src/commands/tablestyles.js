@@ -12,12 +12,15 @@ import { tableFaces } from '../doc/tableface.js'
 /** הסגנון של הטבלה שבה הסמן @param {any} [state] */
 export const lookNow = (state = V()?.state) => {
   const table = state && tableAt(state)
-  return table ? readLook(table.node.attrs.look) : null
+  if (!table) return null
+  const { look, face } = table.node.attrs
+  // סגנון שבא עם קובץ Word: אין לו מקום בגלריה, והאפשרויות שלו כן מוצגות
+  return face && !look ? { look: null, parts: new Set(face.parts) } : readLook(look)
 }
 /** קובץ Word שנשמר מחיבור של רושם: צבע האותיות של הסגנון כתוב בו בטקסט עצמו, ויורד יחד עם הסגנון (לבן על רקע שירד
  * לא נראה) @param {any} tr @param {any} ctx */
 function dropInk(tr, { node, grid, start }) {
-  if (!docState.tab?.wordPkg) return tr
+  if (!docState.tab?.wordPkg || node.attrs.face) return tr
   const { bold, color } = tr.doc.type.schema.marks
   for (const [cell, { ink, bold: strong }] of tableFaces(node, grid) || [])
     if (ink)
@@ -31,7 +34,7 @@ function dropInk(tr, { node, grid, start }) {
   return tr
 }
 /** הסגנון, ובמסמך Word גם ריווח הפסקאות שהוא קובע @param {string} look */
-const styled = look => ({ look, ...(docState.meta?.word && { gaps: STYLE_GAPS }) })
+const styled = look => ({ look, face: null, ...(docState.meta?.word && { gaps: STYLE_GAPS }) })
 const setLook = (v, ctx, look) =>
   // צורת הגבולות שנבחרה קודם לכל הטבלה מפנה מקום לסגנון; מה שנקבע לתאים נשאר
   commit(
@@ -57,7 +60,10 @@ const toggle = part =>
     const now = lookNow(v.state),
       parts = new Set(now?.parts)
     if (!parts.delete(part)) parts.add(part)
-    const text = lookText(now?.look.id || 'grid', parts)
+    const { face } = ctx.node.attrs
+    if (face && !now?.look)
+      return commit(v, v.state.tr.setNodeAttribute(ctx.pos, 'face', { ...face, parts: [...parts] }))
+    const text = lookText(now?.look?.id || 'grid', parts)
     return commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, ...styled(text) }))
   })
 for (const [part, name, desc] of LOOK_OPTIONS)
@@ -86,9 +92,9 @@ def(
   inTable((v, ctx) => {
     const { node, pos, grid, start } = ctx,
       tr = dropInk(v.state.tr, ctx)
-    // סגנון שבא עם הקובץ נשאר בו, ואיתו הריווח שלו
-    const gaps = node.attrs.look ? null : node.attrs.gaps
-    tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, borders: null, gaps })
+    // סגנון שבא עם הקובץ ואין לו צבעים וקווים נשאר בו, ואיתו הריווח שלו
+    const gaps = node.attrs.look || node.attrs.face ? null : node.attrs.gaps
+    tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, face: null, borders: null, gaps })
     for (const cell of grid.cells) {
       const { attrs } = cell.node
       if (attrs.edges || attrs.background)

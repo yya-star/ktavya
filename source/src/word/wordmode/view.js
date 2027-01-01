@@ -249,7 +249,8 @@ export function wordNumPlugin() {
       }
       if (!ch.length) return null
       const tr = state.tr
-      for (const [pos, node, wl] of ch) tr.setNodeMarkup(pos, null, { ...node.attrs, wl })
+      // רק המאפיין, ולא החלפה של הפסקה: החלפה הייתה מוציאה מהביטול שינויים של מאפיינים אחרים שלה
+      for (const [pos, , wl] of ch) tr.setNodeAttribute(pos, 'wl', wl)
       return tr.setMeta('addToHistory', false)
     }
   })
@@ -290,6 +291,8 @@ export function wordCSS(meta, scope) {
       if (st.align === 'center') r.push('width:fit-content', 'margin-inline:auto', 'padding-inline:4pt')
     }
     out.push(`${sel}{${r.join(';')}}`)
+    // ההדגשה של סגנון הטבלה, בפסקה שהסגנון שלה לא מדגיש
+    if (!st.bold) out.push(`${scope} :is(td,th)[style*="font-weight: bold"] > .st-${id}{font-weight:700}`)
     if (st.ctx)
       out.push(`${scope} .st-${id} + .st-${id}{margin-top:0}`, `${scope} .st-${id}:has(+ .st-${id}){margin-bottom:0}`)
   }

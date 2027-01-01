@@ -37,7 +37,16 @@ const MANY =
   `<w:sectPr>${page}<w:cols w:space="708"/><w:titlePg/></w:sectPr>`
 const ONE = p('אחת שתיים שלוש') + p('ענן גשם') + `<w:sectPr>${head(2)}${page}<w:pgNumType w:start="5"/></w:sectPr>`
 
-const docx = body =>
+/** סגנון ממוספר: גם הפסקה הריקה שנוספת מקבלת מספר, והמספרים שאחריה משתנים */
+const LIST = {
+  'word/styles.xml': strToU8(
+    `<w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:styleId="L"><w:name w:val="L"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style></w:styles>`
+  ),
+  'word/numbering.xml': strToU8(
+    `<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`
+  )
+}
+const docx = (body, more = {}) =>
   zipSync({
     '[Content_Types].xml': strToU8(
       `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${[2, 3].map(i => `<Override PartName="/word/header${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`).join('')}</Types>`
@@ -51,10 +60,13 @@ const docx = body =>
     ...Object.fromEntries(
       [2, 3].map(i => [`word/header${i}.xml`, strToU8(`<w:hdr xmlns:w="${W}">${p('כותרת ' + i)}</w:hdr>`)])
     ),
-    'word/document.xml': strToU8(`<w:document xmlns:w="${W}" xmlns:r="${OFFICE}"><w:body>${body}</w:body></w:document>`)
+    'word/document.xml': strToU8(
+      `<w:document xmlns:w="${W}" xmlns:r="${OFFICE}"><w:body>${body}</w:body></w:document>`
+    ),
+    ...more
   })
-const open = async body => {
-  await F.openFile(new File([docx(body)], 'מקטעים.docx'))
+const open = async (body, more) => {
+  await F.openFile(new File([docx(body, more)], 'מקטעים.docx'))
   await wait(400)
 }
 /** הפסקאות והמקטעים שבקובץ שנשמר; הדף, ששווה בכולם, מקוצר */
@@ -255,6 +267,24 @@ await open(MANY)
 at('שלג ברד רוח')
 runCommand('section_next')
 out.afterEnd = { file: await ends(), shown: shown() }
+// ביטול בפסקה ממוספרת שסוגרת מקטע, כשהמספר שלה השתנה
+const style = '<w:pStyle w:val="L"/>'
+await open(
+  p('עץ פרי', style) +
+    p('חול אבן', `${style}<w:sectPr>${page}</w:sectPr>`) +
+    p('נחל ים') +
+    `<w:sectPr>${page}</w:sectPr>`,
+  LIST
+)
+{
+  const was = await saved(),
+    labels = () => app.view.state.doc.children.map(n => n.attrs.wl)
+  at('חול אבן')
+  runCommand('section_cont')
+  out.numbered = labels()
+  undo(app.view.state, app.view.dispatch)
+  out.numberedUndone = [await same(was), labels()]
+}
 await open(ONE)
 at('ענן גשם', 3)
 runCommand('section_odd')

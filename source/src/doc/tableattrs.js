@@ -3,7 +3,8 @@
 //   בטבלה: borders – צורת הגבולות (all / outer / inner / horiz / none; null – כל הגבולות, או לפי הסגנון) ·
 //     align – המקום בעמוד: null לימין, center, end לשמאל · look – סגנון הטבלה (tablelooks.js) ·
 //     dir 'ltr' – העמודה הראשונה משמאל · indent – הזחה מימין במ״מ · pad – שוליים לכל התאים ·
-//     gaps – ריווח הפסקאות שקובע סגנון הטבלה של Word: לפני, אחרי (נקודות) ומכפיל שורה. רק במסמך Word
+//     gaps – ריווח הפסקאות שקובע סגנון הטבלה של Word: לפני, אחרי (נקודות) ומכפיל שורה. רק במסמך Word ·
+//     face – המראה של סגנון שבא עם קובץ Word (wordface.js). לא עובר בהעתקה, כי גם הסגנון עצמו לא עובר
 //   בתא: background · valign · edges – קווים · pad – שוליים · turn – כיוון הטקסט
 import { hexColor } from './colors.js'
 import { late } from './lateattrs.js'
@@ -17,7 +18,8 @@ export const TABLE_ATTRS = {
     dir: { default: null },
     indent: { default: null },
     pad: { default: null },
-    gaps: { default: null }
+    gaps: { default: null },
+    face: { default: null }
   })
 }
 
