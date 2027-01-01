@@ -587,6 +587,7 @@ const PREF_CHECKS = {
   sideBars: v => typeof v === 'boolean',
   docTabs: v => v === 'below' || v === 'title',
   outlineTab: v => typeof v === 'string',
+  notebook: v => isObj(v) && typeof v.root === 'string' && typeof v.section === 'string', // המחברת והמקטע האחרונים
   pluginLeft: v => typeof v === 'boolean',
   leftTab: v => typeof v === 'string',
   ribbon: v => isObj(v) && Array.isArray(v.hidden) && isObj(v.order),
