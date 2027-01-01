@@ -12,6 +12,22 @@ const measured = new WeakMap()
 
 export const wideTable = node => node.type.name === 'table' && !!measured.get(node)?.wide
 
+/** כתיבה בתוך טבלה: עד שהטבלה החדשה נמדדת היא עומדת כמו קודם. אחרת היא חוזרת לטור ומשם לרוחב הדף, וזה עימוד מלא בכל אות
+ * @param {import('prosemirror-state').Transaction} tr */
+export function keepWide(tr) {
+  const back = tr.mapping.invert()
+  for (const map of tr.mapping.maps)
+    map.forEach((_a, _b, from) => {
+      if (from > tr.doc.content.size) return
+      const $at = tr.doc.resolve(from),
+        node = $at.depth ? $at.node(1) : null
+      if (node?.type.name !== 'table' || measured.has(node)) return
+      const old = tr.before.nodeAt(back.map($at.before(1), -1)),
+        was = old && measured.get(old)
+      if (was) measured.set(node, { sig: '', wide: was.wide })
+    })
+}
+
 /** מודדת טבלאות שעוד לא נמדדו, בעותק ברוחב של טור. true – טבלה עברה לרוחב הדף או חזרה לטור
  * @param {any} pw @param {any} doc @param {any} info הטורים של החיבור (cols.js) @param {any} g מידות העמוד */
 export function measureTables(pw, doc, info, g) {
