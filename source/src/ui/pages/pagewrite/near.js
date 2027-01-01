@@ -36,6 +36,8 @@ export class NearPages {
     this.from = this.to = this.first = this.end = this.tail = 0
     /** @type {number[]} */
     this.extra = []
+    /** @type {number[]} */
+    this.coming = []
     // בנפרד: שינוי של הריפוד לבדו לא בודק שוב אילו ילדים מוסתרים
     this.style = el('style', { id: 'pw-near-css' })
     this.room = el('style', { id: 'pw-near-room-css' })
@@ -99,7 +101,6 @@ export class NearPages {
     this.pad = [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0]
     this.dom = dom
     this.on = true
-    pw.ws.editorPane.style.overflowAnchor = 'none'
     const [a, b] = this.seen()
     this.show(a - AROUND, b + AROUND)
   }
@@ -162,19 +163,40 @@ export class NearPages {
 
   /** הילדים של העורך שבהם קצות הבחירה; null כשהם בין פסקאות (למשל בחירת הכול) */
   ends() {
-    const { view } = docState,
-      { $anchor, $head } = view.state.selection
-    if (!$anchor.depth || !$head.depth) return null
-    return [$anchor, $head].map($pos => {
+    const { $anchor, $head } = docState.view.state.selection
+    return this.children([$anchor, $head])
+  }
+  /** @param {any[]} places */
+  children(places) {
+    const { view } = docState
+    if (places.some($pos => !$pos.depth)) return null
+    return places.map($pos => {
       const dom = view.nodeDOM($pos.before(1))
       return dom ? Array.prototype.indexOf.call(this.dom.children, dom) : 0
     })
+  }
+  /** לפני שהעורך מעביר את הסמן: הפסקה שאליה הוא עובר חוזרת לסידור קודם @param {any} tr */
+  expect(tr) {
+    if (!this.on || !(tr.selectionSet || tr.docChanged)) return
+    const { doc } = docState.view.state,
+      back = tr.mapping.invert(),
+      { anchor, head } = tr.selection,
+      ends = this.children([anchor, head].map(pos => doc.resolve(back.map(pos))))
+    if (!ends) return this.release()
+    if (ends.every(i => this.shows(i))) return
+    this.coming = ends
+    this.show(this.from, this.to)
+    this.coming = []
+  }
+  /** @param {number} i ילד של העורך */
+  shows(i) {
+    return (i >= this.first && i <= this.end) || this.extra.includes(i)
   }
   /** הבחירה עברה למקום שאינו בסידור */
   hold() {
     const ends = this.ends()
     if (!ends) return this.release()
-    if (ends.some(i => (i < this.first || i > this.end) && !this.extra.includes(i))) this.show(this.from, this.to)
+    if (!ends.every(i => this.shows(i))) this.show(this.from, this.to)
   }
 
   /** רק העמודים a עד b נשארים בסידור, כל אחד במקומו @param {number} a @param {number} b
@@ -194,10 +216,12 @@ export class NearPages {
     this.first = first
     this.end = end
     // סמן בטקסט שאינו בסידור: הדפדפן מחפש לו מקום אות אחר אות, וזה נמשך שניות. הפסקה שלו נשארת, מחוץ למסך
-    this.extra = ends.filter(i => i < first || i > end)
+    this.extra = [...new Set([...ends, ...this.coming])].filter(i => i < first || i > end)
     const not = this.extra.map(i => `:not(:nth-child(${i + 1}))`).join('')
     const hide = first || end < this.dom.children.length - 1,
       far = [first && `${SEL}>:nth-child(-n+${first})${not}`, `${SEL}>:nth-child(n+${end + 2})${not}`]
+    // ביחד עם ההסתרה: לבדו השינוי הזה מסדר את כל החיבור מחדש
+    this.pw.ws.editorPane.style.overflowAnchor = 'none'
     put(this.style, hide ? far.filter(Boolean).join() + '{display:none!important}' : '')
     const write = (above, below) =>
       put(

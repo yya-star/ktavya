@@ -28,6 +28,14 @@ export const createPage = (root, section, name, bytes) => {
   for (const byte of bytes) text += String.fromCharCode(byte)
   return ask('page', { root, section, name, b64: btoa(text) })
 }
+/** מקטע ריק – המחברת עצמה @param {string} root @param {string} section @param {string} name
+ * @returns {Promise<{ from: string, to: string }>} */
+export const renameFolder = (root, section, name) => ask('rename', { root, section, name })
+/** @param {string} path @param {string} root @param {string} section @param {string} [name]
+ * @returns {Promise<Place & { token: string }>} token – לביטול */
+export const move = (path, root, section, name = '') => ask('move', { path, root, section, name })
+/** @param {string} token @returns {Promise<Place>} */
+export const moveBack = token => ask('move-back', { token })
 /** מאשר את הקובץ לפתיחה ולשמירה @returns {Promise<Place>} */
 export const open = path => ask('open', { path })
 /** @returns {Promise<Place & { cancelled?: boolean }>} */

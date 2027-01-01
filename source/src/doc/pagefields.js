@@ -1,6 +1,6 @@
 // הגדרות העימוד של דף עם פירושים (גמרא ושולחן ערוך) שנקבעות לכל פירוש ולכל מדור לחוד: מה מותר בכל שדה, ומה
 // לומר על שדה שאין ברושם. שדה חסר – כמו בעימוד הרגיל של התבנית
-import { capLook } from '../ornaments/data/caps.js'
+import { capLook } from '../shared/ornaments/data/caps.js'
 import { cleanGroups } from './notegroups.js'
 import { TRACK, WORD_SPACE } from './spacing.js'
 
