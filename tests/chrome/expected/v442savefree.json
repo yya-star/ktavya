@@ -7,7 +7,9 @@
   "parted": [],
   "notes4": [],
   "columns-notes": [],
-  "wordstyles": []
+  "wordstyles": [],
+  "toc": [],
+  "draw": []
  },
  "drafts": {
   "track": true,
@@ -17,7 +19,9 @@
   "parted": true,
   "notes4": true,
   "columns-notes": true,
-  "wordstyles": true
+  "wordstyles": true,
+  "toc": true,
+  "draw": true
  },
  "worker": true,
  "slices": true,

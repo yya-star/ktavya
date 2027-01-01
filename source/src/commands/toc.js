@@ -12,6 +12,7 @@ import { newId } from '../util.js'
 import { insertBlock } from './breaks.js'
 import { V, def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
+import { hasWordToc, insertWordToc, removeWordToc, updateWordToc } from './wordtoc.js'
 
 const GROUP = 'הפניות'
 const existing = () => findBlock('toc', a => !a.of)
@@ -42,8 +43,13 @@ export function updateRefs(what) {
   return true
 }
 
-const need = run => () => {
-  if (existing()) return run()
+/** תוכן העניינים החדש או הקיים @param {() => boolean} book בחיבור של רושם */
+export const addToc = book => (docState.meta.word ? (insertWordToc(), true) : book())
+
+const need = (run, word) => () => {
+  if (docState.meta.word) {
+    if (hasWordToc()) return (word(), true)
+  } else if (existing()) return run()
   services.toast('אין בחיבור תוכן עניינים.')
   return false
 }
@@ -51,7 +57,7 @@ def(
   'toc_update',
   'עדכון תוכן העניינים',
   GROUP,
-  need(() => updateRefs('תוכן העניינים')),
+  need(() => updateRefs('תוכן העניינים'), updateWordToc),
   {
     icon: REF_ICONS.update,
     short: 'עדכון',
@@ -62,7 +68,7 @@ def(
   'toc_remove',
   'הסרת תוכן העניינים',
   GROUP,
-  need(() => removeBlock(existing())),
+  need(() => removeBlock(existing()), removeWordToc),
   {
     icon: REF_ICONS.remove,
     short: 'הסרה'

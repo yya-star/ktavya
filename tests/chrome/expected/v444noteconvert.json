@@ -1,0 +1,144 @@
+{
+ "available": [
+  true,
+  true
+ ],
+ "opened": [
+  [
+   "s4",
+   "ענן גשם",
+   "1"
+  ],
+  [
+   "s4",
+   "קשת ברד",
+   "2"
+  ],
+  [
+   "s4",
+   "נחל רוח",
+   "3"
+  ],
+  [
+   "f1",
+   "אבן",
+   "4"
+  ],
+  [
+   "s4",
+   "גשר",
+   "*"
+  ],
+  [
+   "s4",
+   "לוחתא",
+   "5"
+  ]
+ ],
+ "converted": [
+  [
+   "s5",
+   "ענן גשם",
+   "i."
+  ],
+  [
+   "s5",
+   "קשת ברד",
+   "ii."
+  ],
+  [
+   "s5",
+   "נחל רוח",
+   "iii."
+  ],
+  [
+   "s5",
+   "אבן",
+   "iv."
+  ],
+  [
+   "s5",
+   "גשר",
+   "*"
+  ],
+  [
+   "s5",
+   "לוחתא",
+   "v."
+  ]
+ ],
+ "sound": true,
+ "saved": {
+  "body": [
+   "<w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteReference w:id=\"2\"/></w:r>",
+   "<w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteReference w:id=\"3\"/></w:r>",
+   "<w:r><w:rPr><w:rStyle w:val=\"OwnRef\"/></w:rPr><w:endnoteReference w:id=\"4\"/></w:r>",
+   "<w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteReference w:customMarkFollows=\"1\" w:id=\"5\"/><w:t>*</w:t></w:r>",
+   "<w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteReference w:id=\"6\"/></w:r>"
+  ],
+  "foot": [],
+  "end": [
+   "<w:endnote w:id=\"1\"><w:p w14:paraId=\"00000001\"><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:r><w:rPr><w:b/><w:emboss/></w:rPr><w:t xml:space=\"preserve\">גשם</w:t></w:r></w:p></w:endnote>",
+   "<w:endnote w:id=\"2\"><w:p w14:paraId=\"00000002\"><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:hyperlink r:id=\"rIdKtNote1\"><w:r><w:t xml:space=\"preserve\">קשת</w:t></w:r></w:hyperlink><w:r><w:t xml:space=\"preserve\"> ברד</w:t></w:r></w:p></w:endnote>",
+   "<w:endnote w:id=\"3\"><w:p w14:paraId=\"00000003\"><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">נחל </w:t></w:r><w:ins w:id=\"9\" w:author=\"א\" w:date=\"2026-01-01THH:MMZ\"><w:r><w:t xml:space=\"preserve\">רוח</w:t></w:r></w:ins></w:p></w:endnote>",
+   "<w:endnote w:id=\"4\"><w:p w14:paraId=\"00000004\"><w:pPr><w:pStyle w:val=\"Own\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"OwnRef\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">אבן</w:t></w:r></w:p></w:endnote>",
+   "<w:endnote w:id=\"5\"><w:p w14:paraId=\"00000005\"><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:t>*</w:t></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">גשר</w:t></w:r></w:p></w:endnote>",
+   "<w:endnote w:id=\"6\"><w:p w14:paraId=\"00000006\"><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">לוח</w:t></w:r></w:p><w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t xml:space=\"preserve\">תא</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/></w:endnote>"
+  ],
+  "root": "<w:endnotes xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" mc:Ignorable=\"w14\">",
+  "rels": "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rIdKtNote1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"https://example.com/?a=1&amp;b=2\" TargetMode=\"External\"/></Relationships>",
+  "types": "<Override PartName=\"/word/endnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml\"/>",
+  "styles": [
+   "<w:style w:type=\"paragraph\" w:styleId=\"EndnoteText\"><w:name w:val=\"endnote text\"/><w:rPr><w:sz w:val=\"18\"/></w:rPr></w:style>",
+   "<w:style w:type=\"character\" w:styleId=\"EndnoteReference\"><w:name w:val=\"endnote reference\"/><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr></w:style>"
+  ]
+ },
+ "undone": true,
+ "edited": "<w:endnote w:id=\"2\"><w:p><w:pPr><w:pStyle w:val=\"EndnoteText\"/></w:pPr><w:r><w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:hyperlink r:id=\"rIdKtNote1\"><w:r><w:t xml:space=\"preserve\">קשת</w:t></w:r></w:hyperlink><w:r><w:t xml:space=\"preserve\"> ברד ועוד</w:t></w:r></w:p></w:endnote>",
+ "reopened": [
+  [
+   "s5",
+   "ענן גשם",
+   "i."
+  ],
+  [
+   "s5",
+   "קשת ברד",
+   "ii."
+  ],
+  [
+   "s5",
+   "נחל רוח",
+   "iii."
+  ],
+  [
+   "s5",
+   "אבן",
+   "iv."
+  ],
+  [
+   "s5",
+   "גשר",
+   "*"
+  ],
+  [
+   "s5",
+   "לוחתא",
+   "v."
+  ]
+ ],
+ "back": {
+  "sound": true,
+  "body": true,
+  "notes": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "left": 0
+ }
+}

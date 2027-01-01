@@ -1,0 +1,170 @@
+{
+ "available": [
+  true,
+  true
+ ],
+ "read": {
+  "foot": {
+   "fmt": "heb",
+   "start": 3,
+   "restart": "continuous",
+   "pos": "beneathText"
+  },
+  "end": {
+   "fmt": "roman",
+   "start": 1,
+   "restart": "continuous",
+   "pos": "docEnd"
+  },
+  "marks": [
+   "ג",
+   "*",
+   "ד",
+   "*",
+   "i.",
+   "ה"
+  ]
+ },
+ "untouched": true,
+ "startOnly": [
+  [
+   "<w:footnotePr><w:numFmt w:val=\"lowerLetter\"/><w:numStart w:val=\"1\"/><w:numRestart w:val=\"eachPage\"/></w:footnotePr>",
+   "<w:footnotePr><w:numStart w:val=\"1\"/><w:numRestart w:val=\"eachPage\"/></w:footnotePr>"
+  ],
+  true
+ ],
+ "all": {
+  "doc": [
+   "<w:footnotePr><w:pos w:val=\"pageBottom\"/><w:numFmt w:val=\"decimal\"/><w:numStart w:val=\"1\"/><w:numRestart w:val=\"eachPage\"/></w:footnotePr>",
+   "<w:endnotePr><w:pos w:val=\"sectEnd\"/><w:numFmt w:val=\"hebrew1\"/></w:endnotePr>",
+   "<w:footnotePr><w:pos w:val=\"pageBottom\"/><w:numFmt w:val=\"decimal\"/><w:numStart w:val=\"1\"/><w:numRestart w:val=\"eachPage\"/></w:footnotePr>",
+   "<w:endnotePr><w:pos w:val=\"sectEnd\"/><w:numFmt w:val=\"hebrew1\"/></w:endnotePr>"
+  ],
+  "settings": "<w:settings><w:zoom w:percent=\"100\"/><w:footnotePr><w:pos w:val=\"pageBottom\"/><w:numFmt w:val=\"hebrew1\"/><w:footnote w:id=\"-1\"/></w:footnotePr><w:endnotePr><w:pos w:val=\"sectEnd\"/></w:endnotePr><w:compat/><w:decimalSymbol w:val=\".\"/></w:settings>",
+  "marks": [
+   "1",
+   "*",
+   "2",
+   "*",
+   "א.",
+   "3"
+  ]
+ },
+ "order": [
+  [
+   "headerReference",
+   "footnotePr",
+   "endnotePr",
+   "pgSz"
+  ],
+  [
+   "footnotePr",
+   "endnotePr",
+   "pgSz"
+  ]
+ ],
+ "dialog": [
+  [
+   "pageBottom",
+   2
+  ],
+  [
+   "num",
+   7
+  ],
+  [
+   "eachPage",
+   3
+  ]
+ ],
+ "applied": [
+  "eachSect",
+  "<w:footnotePr><w:pos w:val=\"pageBottom\"/><w:numFmt w:val=\"decimal\"/><w:numStart w:val=\"1\"/><w:numRestart w:val=\"eachSect\"/></w:footnotePr>"
+ ],
+ "marks": [
+  "1",
+  "*",
+  "2",
+  "*",
+  "i.",
+  "3"
+ ],
+ "book": "num",
+ "texts": [
+  "אחת",
+  "שתיים",
+  "שלוש",
+  "ארבע",
+  "סיום",
+  "חמש"
+ ],
+ "plain": {
+  "body": [
+   "<w:r><w:footnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:footnoteReference w:customMarkFollows=\"1\" w:id=\"2\"/><w:t>*</w:t></w:r>",
+   "<w:r><w:footnoteReference w:id=\"3\"/></w:r>",
+   "<w:r><w:footnoteReference w:customMarkFollows=\"1\" w:id=\"4\"/><w:sym w:font=\"Symbol\" w:char=\"F02A\"/></w:r>",
+   "<w:r><w:endnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:footnoteReference w:id=\"5\"/></w:r>"
+  ],
+  "notes": [
+   "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> אחת</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"2\"><w:p><w:r><w:t>*</w:t></w:r><w:r><w:t xml:space=\"preserve\"> שתיים</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"3\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> שלוש</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"4\"><w:p><w:r><w:sym w:font=\"Symbol\" w:char=\"F02A\"/></w:r><w:r><w:t xml:space=\"preserve\"> ארבע</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"5\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> חמש</w:t></w:r></w:p></w:footnote>"
+  ]
+ },
+ "edited": {
+  "body": [
+   "<w:r><w:footnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:footnoteReference w:customMarkFollows=\"1\" w:id=\"2\"/><w:t>*</w:t></w:r>",
+   "<w:r><w:footnoteReference w:id=\"3\"/></w:r>",
+   "<w:r><w:footnoteReference w:customMarkFollows=\"1\" w:id=\"4\"/><w:sym w:font=\"Symbol\" w:char=\"F02A\"/></w:r>",
+   "<w:r><w:endnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:footnoteReference w:id=\"5\"/></w:r>"
+  ],
+  "notes": [
+   "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> אחת</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"2\"><w:p><w:r><w:t>*</w:t></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">שתיים ועוד</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"3\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> שלוש</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"4\"><w:p><w:r><w:sym w:font=\"Symbol\" w:char=\"F02A\"/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">ארבע ועוד</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"5\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> חמש</w:t></w:r></w:p></w:footnote>"
+  ]
+ },
+ "changed": {
+  "marks": [
+   "§",
+   "†",
+   "1",
+   "2",
+   "i.",
+   "3"
+  ],
+  "body": [
+   "<w:r><w:footnoteReference w:id=\"1\" w:customMarkFollows=\"1\"/><w:t xml:space=\"preserve\">§</w:t></w:r>",
+   "<w:r><w:footnoteReference w:customMarkFollows=\"1\" w:id=\"2\"/><w:t xml:space=\"preserve\">†</w:t></w:r>",
+   "<w:r><w:footnoteReference w:id=\"3\"/></w:r>",
+   "<w:r><w:footnoteReference w:id=\"4\"/></w:r>",
+   "<w:r><w:endnoteReference w:id=\"1\"/></w:r>",
+   "<w:r><w:footnoteReference w:id=\"5\"/></w:r>"
+  ],
+  "notes": [
+   "<w:footnote w:id=\"1\"><w:p><w:r><w:t xml:space=\"preserve\">§</w:t></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">אחת</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"2\"><w:p><w:r><w:t xml:space=\"preserve\">†</w:t></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">שתיים ועוד</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"3\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> שלוש</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"4\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:t xml:space=\"preserve\">ארבע ועוד</w:t></w:r></w:p></w:footnote>",
+   "<w:footnote w:id=\"5\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> חמש</w:t></w:r></w:p></w:footnote>"
+  ]
+ },
+ "deleted": true,
+ "long": [
+  "2",
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ]
+}

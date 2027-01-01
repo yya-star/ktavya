@@ -79,8 +79,8 @@ converted.doc.descendants(
     )
 )
 o.converted = kinds
-o.off = ['toc', 'toc_options', 'index_insert', 'figures_toc', 'bib_insert', 'footnote_dialog', 'note_mark'].filter(
-  id => !WORD_OFF.has(id)
+o.off = ['index_insert', 'figures_toc', 'bib_insert'].filter(id => !WORD_OFF.has(id))
+o.on = ['footnote_dialog', 'note_mark', 'caption_add', 'xref', 'index_mark', 'cite_insert'].filter(id =>
+  WORD_OFF.has(id)
 )
-o.on = ['caption_add', 'xref', 'index_mark', 'cite_insert'].filter(id => WORD_OFF.has(id))
 return o

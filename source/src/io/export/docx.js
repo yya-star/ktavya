@@ -19,6 +19,7 @@ import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
 import { W14_NS } from '../shapes/art.js'
 import { noteColsOf } from '../../doc/model.js'
+import { bodyStyle } from '../../doc/bodylook.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from './docxpara.js'
 import { wordNumbering } from './docxnumbering.js'
 import { resolveLists } from '../../doc/listlabels.js'
@@ -72,7 +73,8 @@ export function exportDOCX(doc, meta, opts = {}) {
       : modeOf(sid) === 'endnote'
         ? 'EndnoteReference'
         : 'FootnoteReference'
-  const P = meta.styles.para
+  const P = meta.styles.para,
+    base = bodyStyle(meta)
 
   const FMAP = opts.mapFonts ? WORD_FONTS : {}
   const mf = f => (f && FMAP[f]) || f
@@ -120,7 +122,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   /** הפסקאות של הערה ב־Word. בהערה שיש בה רשימה כל שורה היא פסקה @param {any} n @param {string} kind */
   function noteBody(n, kind) {
-    const font = P.note || P.body,
+    const font = P.note || base,
       own = noteStyle(n.attrs.sys),
       style = own || (kind === 'footnote' ? 'FootnoteText' : 'EndnoteText')
     noteItems = hasItems(n) ? resolveRows(noteLines(n)).filter(Boolean) : null
@@ -173,7 +175,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   }
   function pPr(node, opts2 = {}) {
     const a = node.attrs || {}
-    const st = node.type.name === 'paragraph' ? P[a.style || meta.settings.defaultStyle] || P.body : null
+    const st = node.type.name === 'paragraph' ? P[a.style || meta.settings.defaultStyle] || base : null
     // הסגנון שממנו הריווח, ההזחות והמסגרת: של הפסקה או של הכותרת
     const own = st || (node.type.name === 'heading' && meta.styles.heading[a.level]) || null
     const align =
@@ -249,14 +251,14 @@ export function exportDOCX(doc, meta, opts = {}) {
     const parts = node.attrs.dropcap ? null : hangPrefix(node, value, leadTo)
     if (!parts) return 0
     const look = leadLook(meta, node),
-      size = node.attrs.size || styleOf(meta, node)?.size || P.body.size,
-      font = look.font || node.attrs.font || styleOf(meta, node)?.font || P.body.font,
+      size = node.attrs.size || styleOf(meta, node)?.size || base.size,
+      font = look.font || node.attrs.font || styleOf(meta, node)?.font || base.font,
       width = measurePt(parts[0], font, size * look.scale, look.bold) + widthOf(parts[1]),
       { w, inner, outer } = meta.layout.page
     return width > ((w - inner - outer) / 25.4) * 72 * 0.65 ? 0 : Math.round(width * 20)
   }
   function para(node, extraInd = 0, prefix = '', num = null) {
-    const st = P[node.attrs.style || meta.settings.defaultStyle] || P.body
+    const st = P[node.attrs.style || meta.settings.defaultStyle] || base
     const { n: lead, until } = leadOf(meta, node)
     let leadTo = 0
     // עד נקודה: אותו טווח כמו בעורך; אחרת – המילים עם הרווח שאחריהן
@@ -291,7 +293,7 @@ export function exportDOCX(doc, meta, opts = {}) {
           big = Math.round(pt * lines * 1.18 * 2),
           // מסגרת מעוטרת: האות באמצע תיבה עם גבול והצללה (docxheading.js)
           cap = looks.cap(m[0].trim(), {
-            ...{ look: node.attrs.capLook, lines, size: pt, font: font || P.body.font },
+            ...{ look: node.attrs.capLook, lines, size: pt, font: font || base.font },
             ...{ lh: node.attrs.lineHeight || st.lh || 1.3, ltr: node.attrs.dir === 'ltr' }
           }),
           plain = `<w:framePr w:dropCap="drop" w:lines="${lines}" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:bidi/><w:spacing w:before="0" w:after="0" w:line="${Math.round(pt * lines * 1.18 * 20)}" w:lineRule="exact"/>`
@@ -305,7 +307,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     const a = node.attrs
     const fi = a.firstIndent ?? st.firstIndent
     const second = a.indent2 ?? st.indent2,
-      widthOf = s => measurePt(s, font || P.body.font, size || P.body.size)
+      widthOf = s => measurePt(s, font || base.font, size || base.size)
     const hang =
       !second || num || fi || extraInd
         ? 0
@@ -415,7 +417,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   const heads = headerSets(ornateBorder(meta)),
     titles = titleWriter({ meta, para, bookmarkId: refs.bookmarkId, measure: measurePt }),
     writeSection = sectionWriter(meta),
-    { font, size } = P[meta.settings.defaultStyle] || P.body,
+    { font, size } = P[meta.settings.defaultStyle] || base,
     rules = dividerWriter({ font, size, textRun, measure: measurePt, bookmarkId: refs.bookmarkId })
   /** @type {Record<string, any>} */
   let sect0 = { cols: baseCols, gap: baseGap, rule: baseRule, set: 0, ...sectionPart({}, pg) },
@@ -530,7 +532,7 @@ export function exportDOCX(doc, meta, opts = {}) {
     for (const id of ids) {
       const b = refs.bookmarkId()
       const l = num.labels.get(id)
-      const noteFont = P.note || P.body
+      const noteFont = P.note || base
       body += `<w:p><w:pPr><w:bidi/><w:jc w:val="both"/><w:spacing w:after="60"/></w:pPr><w:bookmarkStart w:id="${b}" w:name="n_${X(id)}"/><w:hyperlink w:anchor="r_${X(id)}"><w:r>${rPr([], { bold: true, color: '7A4B12', font: noteFont.font, size: noteFont.size })}<w:t xml:space="preserve">${X(l.label || '↩')}</w:t></w:r></w:hyperlink><w:bookmarkEnd w:id="${b}"/>${textRun(' ', [], {})}${inline(byId.get(id), { font: noteFont.font, size: noteFont.size })}</w:p>`
     }
   }

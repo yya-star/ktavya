@@ -5,6 +5,7 @@
 import { cleanPad, GRID_LINE, lineCss, readLine, SIDES } from './tableedges.js'
 import { readLook } from './tablelooks.js'
 import { tableHeaderCount } from './tableheaders.js'
+import { wordFace } from './wordface.js'
 import { TableGrid } from './tablegrid.js'
 
 /** @typedef {import('./tablegrid.js').GridCell} GridCell
@@ -100,14 +101,20 @@ export function linesIn(table, grid, rect) {
  * @returns {Map<GridCell, CellFace> | null} null – טבלה רגילה: בלי סגנון ובלי קווים שנקבעו לתאים */
 export function tableFaces(table, grid = new TableGrid(table)) {
   const style = readLook(table.attrs.look),
-    { borders } = table.attrs
-  if (!style && !grid.cells.some(c => c.node.attrs.edges)) return null
+    { borders } = table.attrs,
+    given = !style && table.attrs.face ? wordFace(table.attrs.face, grid) : null
+  if (!style && !given && !grid.cells.some(c => c.node.attrs.edges)) return null
   const heads = style?.parts.has('header') ? Math.max(1, tableHeaderCount(table)) : 0
+  const areas = new Map(given && grid.cells.map(cell => [cell, given(cell)]))
   const faces = new Map()
   for (const cell of grid.cells) {
-    const face = style ? lookFace(grid, cell, style, heads) : /** @type {CellFace} */ ({ lines: {} })
+    const area = areas.get(cell),
+      face = style ? lookFace(grid, cell, style, heads) : /** @type {CellFace} */ ({ ...area, lines: {} })
     if (borders || !style) face.lines = kindLines(grid, cell, borders)
     for (const side of SIDES) {
+      const near = area && neighbours(grid, cell, side).map(c => areas.get(c).lines[facing[side]])
+      const line = area?.lines[side] || near?.find(l => l && l !== 'none')
+      if (line) face.lines[side] = line
       const own = cell.node.attrs.edges?.[side]
       if (own) face.lines[side] = own
       else {
@@ -150,7 +157,7 @@ export function faceCss(table, grid) {
     if (face) {
       for (const side of SIDES) out.push(`border-${names[side]}: ${lineCss(face.lines[side]) || noLine(cell, side)}`)
       if (face.fill && !attrs.background) out.push('background-color: ' + face.fill)
-      if (face.ink && !attrs.background) out.push('color: ' + face.ink)
+      if (face.ink && (!attrs.background || table.attrs.face)) out.push('color: ' + face.ink)
       if (face.bold) out.push('font-weight: bold')
       else if (table.attrs.look && type.spec.tableRole === 'header_cell') out.push('font-weight: normal')
       const cross = [diagonal('bottom left', attrs.edges?.down), diagonal('bottom right', attrs.edges?.up)].flat()

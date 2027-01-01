@@ -7,6 +7,7 @@ import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
+import { ownMark } from '../../io/docx/notemark.js'
 
 const MATH = /\/math$/
 const BREAK = 'ktBreak'
@@ -163,8 +164,12 @@ const DRAWN = ['AlternateContent', 'drawing', 'pict', 'object']
  * tracked – גם טקסט שנמחק במעקב הוא חלק מהתוכן; בטיוטה מגרסה קודמת הוא לא נקרא.
  * whole – אלמנט שעריכה בתוכו מחליפה אותו כולו: נוסחה, שדה פשוט, פקד שקשור לנתונים.
  */
-export function readUnits(paragraph, items, tracked = false) {
-  const units = []
+export const readUnits = (paragraph, items, tracked = false) =>
+  unitsOf(paragraph, items, tracked, true) || unitsOf(paragraph, items, tracked, false)
+/** marks – הסימן של הערה הוא חלק מהציון שלה. בטיוטה מגרסה קודמת הוא נקרא כטקסט */
+function unitsOf(paragraph, items, tracked, marks) {
+  const units = [],
+    skip = new Set()
   let at = 0
   const add = (el, size, whole) => {
     const last = units.at(-1)
@@ -178,7 +183,7 @@ export function readUnits(paragraph, items, tracked = false) {
   }
   const walk = (parent, whole) => {
     for (const el of parent.children) {
-      if (is(el, ...HIDDEN) || (!tracked && is(el, ...ERASED))) continue
+      if (skip.has(el) || is(el, ...HIDDEN) || (!tracked && is(el, ...ERASED))) continue
       // מעבר עמוד שנמחק אינו נקרא
       if (is(el, 'br') && attr(el, 'type') === 'page' && (inside(el, 'del') || inside(el, 'moveFrom'))) continue
       const name = el.localName
@@ -209,7 +214,9 @@ export function readUnits(paragraph, items, tracked = false) {
         add(el, 1, whole)
       } else if (is(el, 'footnoteReference', 'endnoteReference')) {
         if (!items[at]?.startsWith('note:')) return false
-        add(el, 1, whole)
+        const own = marks ? ownMark(el) : null
+        if (own) for (const part of own.parts) skip.add(part)
+        add(el, 1, whole || own?.run || null)
       } else {
         const bound = is(el, 'sdt') && [...el.children].some(c => is(c, 'sdtPr') && [...c.children].some(isBinding))
         const computed = is(el, 'fldSimple') && !LINK.test(attr(el, 'instr') || '')

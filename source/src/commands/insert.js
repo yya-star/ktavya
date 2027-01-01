@@ -1,4 +1,5 @@
 // הוספה (טבלה, תמונה, מפריד, דף שער...) והערות. רשימות – lists.js
+import { addToc } from './toc.js'
 import { schema } from '../doc/schema.js'
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
@@ -120,7 +121,9 @@ def(
   },
   { icon: '✎' }
 )
-def('toc', 'תוכן עניינים', 'הוספה', () => insertBlock(schema.nodes.toc.create({ id: newId() })), { icon: '☷' })
+def('toc', 'תוכן עניינים', 'הוספה', () => addToc(() => insertBlock(schema.nodes.toc.create({ id: newId() }))), {
+  icon: '☷'
+})
 /** בחירת קובצי תמונה והוספתם. inline – בתוך הטקסט, במקום הסמן; אחרת בשורה משלהם @param {boolean} [inline] */
 export function pickPictures(inline = false) {
   const view = docState.view

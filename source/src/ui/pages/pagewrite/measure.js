@@ -9,6 +9,7 @@ import { ruleStyle } from '../../../doc/notelook.js'
 import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx, lineOf } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
+import { sizeAt } from './pagesizes.js'
 import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
 
@@ -311,7 +312,9 @@ export class PWMeasure {
   /** @param {any} ctx @param {{i: number, li: number, y0: number, carry?: {n: any, from: number}}} st */
   onePage(ctx, state) {
     let { i, li, y0, carry, ei = 0, endOnly = false, flushPos = Infinity, skip = 0 } = state
-    const { leaves, notes, heights, g, slot } = ctx
+    const { leaves, notes, heights, slot } = ctx,
+      own = sizeAt(this.sized, leaves[i]?.pos ?? leaves.at(-1)?.pos),
+      g = own || ctx.g
     // slot – טור אחד במסמך Word (fillcols.js): room – המקום לטקסט ולהערות, body – גובה הטקסט לכל היותר, end – סוף המקטע
     const stop = slot?.end ?? leaves.length,
       tall = slot?.body ?? Infinity
@@ -544,7 +547,8 @@ export class PWMeasure {
       carryOut,
       endList,
       endH,
-      headH
+      headH,
+      ...(own && { g: own })
     }
     if (!pageBreak) return { page, next: null }
     if (endState)
@@ -589,7 +593,8 @@ export class PWMeasure {
       carryOut: carry || null,
       endList: [],
       endH: 0,
-      headH: 0
+      headH: 0,
+      g: sizeAt(this.sized, L0.pos)
     }
     return { page, next: { ...state, blankDone: true } }
   }
@@ -698,13 +703,15 @@ export class PWMeasure {
     const gaps = noteGapsPx(),
       wide = this.mnotes.style.width + '|' + [2, 3].map(gaps)
     for (const n of notes) {
-      const fill = noteColumns(this.colInfo, n.pos)
+      const fill = noteColumns(this.colInfo, n.pos),
+        size = sizeAt(this.sized, n.pos)
       const key =
         [n.sys, this.labelOf(n), this.sysSig(n.sys, settings), wide].join('|') +
-        (fill > 1 ? '|' + fill + '|' + this.colInfo.gap : '')
+        (fill > 1 ? '|' + fill + '|' + this.colInfo.gap : '') +
+        (size ? '|' + size.cw : '')
       const cached = this.hcache.get(n.node)
       if (cached && cached.key === key) res.row.set(n.id, cached.h)
-      else todo.push({ n, key, fill })
+      else todo.push({ n, key, fill, size })
       if (!heads.has(n.sys)) heads.set(n.sys, this.sysSig(n.sys, settings) + '|' + wide)
     }
     const headTodo = [...heads].filter(([s, k]) => this.headCache.get(s)?.key !== k)
@@ -721,6 +728,8 @@ export class PWMeasure {
         if (c > 1) group.style.width = `calc((100% - ${(c - 1) * gaps(c)}px) / ${c})`
         // מסמך Word: ההערה בתחתית הטור של הציון, וברוחב שלו
         else if (t.fill > 1) group.style.width = `calc((100% - ${(t.fill - 1) * this.colInfo.gap}mm) / ${t.fill})`
+        // ההערה ברוחב של הדף שלה
+        else if (t.size) group.style.width = t.size.cw + 'px'
         box.append(group)
         els.push([t, row.el])
       }

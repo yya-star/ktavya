@@ -1,6 +1,7 @@
 // @ts-check
-// הלשונית "טקסט" של טופס העיצוב המשותף: סגנון הגוף (styles.para.body) והטורים של העימוד (layout.body).
+// הלשונית "טקסט" של טופס העיצוב המשותף: סגנון הגוף (bodyStyle) והטורים של העימוד (layout.body).
 // הצפיפות והטורים הם הפעולות הקיימות, שמשנות גם את ההערות; כל שאר השדות נוגעים רק בעצמם
+import { bodyStyle } from '../../../doc/bodylook.js'
 import { BOOK_SPACING, applyBookSpacing, bookSpacingOf, setBottomColumns } from '../../../doc/model.js'
 import { PARA_NUM_FORMATS } from '../../../util.js'
 import { bookAlignDefault, bookAlignOn } from '../../pages/bookalign.js'
@@ -13,7 +14,7 @@ const BODY = { colRule: 'colRule', alignCols: 'alignCols', headIn: 'headInCols' 
 
 /** @param {any} meta */
 export function textTab(meta) {
-  const style = () => meta.styles.para.body,
+  const style = () => bodyStyle(meta),
     body = () => meta.layout.body,
     // בפריסת הדפסה הדף רגיל, גם כששמורה בחיבור תבנית אחרת, ו"שורה אחרונה במרכז" נשמרת לה לחוד
     plain = () => plPrintPages(meta) || plBasic(meta),

@@ -44,7 +44,7 @@ export function tableStylesDialog(now) {
     title: 'סגנונות טבלה',
     size: 'office-tools tl-window',
     body,
-    focus: cells.find(cell => cell.dataset.look === now?.look.id) || cells[0],
+    focus: cells.find(cell => cell.dataset.look === now?.look?.id) || cells[0],
     buttons: [
       { label: 'סיום', cls: 'pri' },
       {

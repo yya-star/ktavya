@@ -5,7 +5,7 @@ const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
   path = require('path'),
   opened = require('./opened')
-const names = ['track', 'comments', 'heads', 'tables', 'parted', 'notes4', 'columns-notes', 'wordstyles']
+const names = ['track', 'comments', 'heads', 'tables', 'parted', 'notes4', 'columns-notes', 'wordstyles', 'toc', 'draw']
 const files = names.map(name => [
   name,
   fs.readFileSync(path.join(__dirname, '../fixtures/wordmode', name + '.docx')).toString('base64')
