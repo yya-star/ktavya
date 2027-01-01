@@ -117,13 +117,15 @@ fs.appendFileSync(path.join(engine, 'src/doc/c.js'), '//\n')
 o.engineChanged = clean(python(tool, 'check', engine).out)
 
 // הקבצים שבמאגר עצמו: אותם כללים
-const lib = path.join(source, 'src', 'shared'),
-  own = path.join(dir, 'own')
-fs.cpSync(lib, own, { recursive: true })
-write(own, 'LOCK.json', JSON.stringify({ files: {} }))
-o.repository = clean(python(tool, 'check', own).out)
-  .split('\n')
-  .filter(x => !x.endsWith(': not in LOCK.json'))
+const ownFolders = [path.join(source, 'src', 'shared'), path.join(root, 'tests', 'shared')]
+o.repository = ownFolders.flatMap((from, i) => {
+  const own = path.join(dir, 'own' + i)
+  fs.cpSync(from, own, { recursive: true })
+  write(own, 'LOCK.json', JSON.stringify({ files: {} }))
+  return clean(python(tool, 'check', own).out)
+    .split('\n')
+    .filter(x => !x.endsWith(': not in LOCK.json'))
+})
 
 // הבנייה של רושם נעצרת על ייבוא חסר, גם כשהוא נפתח רק בלחיצה
 const copy = path.join(dir, 'source')
