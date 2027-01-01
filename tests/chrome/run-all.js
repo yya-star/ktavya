@@ -502,6 +502,7 @@ const SUITE = [
   S('v394onpagespace', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v409templates'),
+  S('v412foldedgroups', null, {}, { defaults: true }),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v404leafletturn'),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
