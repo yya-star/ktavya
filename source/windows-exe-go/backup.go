@@ -4,6 +4,7 @@ package main
 // התיקייה נקבעת רק בחלון הבחירה של Windows. נמחק רק קובץ שנכתב מכאן ולא השתנה מאז, וקובץ קיים לא נדרס.
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -335,6 +336,20 @@ type backupEntry struct {
 	Size  int64  `json:"size"`
 	Doc   string `json:"doc,omitempty"`   // של איזה חיבור, כשהעותק נכתב מהמחשב הזה
 	Cloud bool   `json:"cloud,omitempty"` // התוכן עוד לא במחשב
+	// נבדק רק ברשימה של חיבור אחד, ולא בקובץ שעוד לא ירד מהענן
+	Locked bool `json:"locked,omitempty"`
+}
+
+// lockedCopy: קובץ מוגן בסיסמה, לפי הסימן שבתחילתו (io/filelock.js)
+func lockedCopy(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, 200)
+	n, _ := io.ReadFull(f, head)
+	return bytes.Contains(head[:n], []byte("ktav-yad-locked"))
 }
 
 // list: העותקים של חיבור אחד, ובלי מזהה – של כולם, גם אלה שנכתבו ממחשב אחר. קישורים וקבצים מסוג אחר לא נכנסים
@@ -359,14 +374,16 @@ func (b *backupState) list(doc string, stop <-chan struct{}) ([]backupEntry, err
 		}
 		for _, f := range files {
 			rel := folder.Name() + "/" + f.Name()
-			if _, ok := b.copyPath(rel); !ok {
+			path, ok := b.copyPath(rel)
+			if !ok {
 				continue
 			}
 			st, err := f.Info()
 			if err != nil {
 				continue
 			}
-			out = append(out, backupEntry{rel, st.ModTime().UnixMilli(), st.Size(), b.Copies[b.ID][rel].Doc, cloudOnly(st)})
+			cloud := cloudOnly(st)
+			out = append(out, backupEntry{rel, st.ModTime().UnixMilli(), st.Size(), b.Copies[b.ID][rel].Doc, cloud, doc != "" && !cloud && lockedCopy(path)})
 		}
 	}
 	return out, nil
