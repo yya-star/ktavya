@@ -85,6 +85,7 @@ import { printCurrent, printWriting, writingPrintSelected } from './ui/pages/pri
 import { installContextMenus } from './ui/contextmenu.js'
 import { installMiniBar } from './ui/minibar/bar.js'
 import { GlobalEvents } from './app/globalevents.js'
+import { setWordPane } from './ui/wordpages/pane.js'
 import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
 import { applyTemplate } from './ui/dialogs/settemplate.js'
@@ -322,6 +323,7 @@ class KtavYadApp {
           ? app.ui.setTemplate('regular', { plain: true })
           : app.ui.setTemplate(shapeTemplate(id, app.meta)),
       setTemplate: (t, opts = {}) => {
+        setWordPane(false)
         if (t === BASIC_TPL) {
           if (!printLayoutOn()) setPrintLayout(true)
           basicChosen(app.meta)
@@ -334,7 +336,7 @@ class KtavYadApp {
           if (printLayoutOn()) {
             delete app.meta.settings.plPaginate
             app.metaChanged()
-            toast('העימוד: פריסת Word – דפי הכתיבה הם מה שיודפס.')
+            toast('העימוד: דפי הכתיבה הם מה שיודפס.')
           } else setPrintLayout(true)
           return
         }
