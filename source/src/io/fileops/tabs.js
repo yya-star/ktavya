@@ -240,7 +240,7 @@ export async function closeTab(tab, opts = {}) {
 }
 
 function closeText(tab) {
-  const kind = tab.meta.word ? 'מסמך Word (‎.docx)' : tab.meta.leaflet ? 'עלון (‎.ktav)' : 'חיבור (‎.ktav)'
+  const kind = tab.meta.word ? 'מסמך Word (‎.docx)' : tab.meta.leaflet ? 'עלון (‎.alon)' : 'חיבור (‎.ktav)'
   const where = tab.handle
     ? `השמירה תיכתב לקובץ ״${tab.fileName}״.`
     : tab.downloaded

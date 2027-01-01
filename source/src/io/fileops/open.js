@@ -44,7 +44,7 @@ import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
 import { convertContent, loadPictures } from '../../word/wordlayout/convert.js'
-import { FSA, safeName } from './picker.js'
+import { FSA, ownExt, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
 import { templateNames } from '../../doc/notetypes.js'
 import { addTab, blankDoc, closeTab, emptyDoc, makeTab, switchTab } from './tabs.js'
@@ -150,7 +150,7 @@ export async function open() {
           {
             description: 'חיבור רושם, Word, RTF או טקסט',
             accept: {
-              'application/json': ['.ktav', '.json'],
+              'application/json': ['.ktav', '.alon', '.json'],
               'text/plain': ['.txt', '.md'],
               'text/html': ['.html', '.htm'],
               'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
@@ -659,7 +659,11 @@ export async function openDraft(docId) {
 }
 
 export function downloadDraft(d) {
-  downloadText(safeName(d.title) + '.ktav', d.json)
+  let meta = null
+  try {
+    meta = JSON.parse(d.json).meta
+  } catch {} // טיוטה פגומה יורדת כמו שהיא
+  downloadText(safeName(d.title) + ownExt(meta), d.json)
 }
 
 // נקודת השחזור שייכת לחיבור שממנו נפתח החלון, גם אם הלשונית התחלפה בזמן הקלדת התיאור

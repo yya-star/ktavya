@@ -93,7 +93,7 @@ window.close = () => {
 window.addEventListener(
   'drop',
   e => {
-    const files = Array.from(e.dataTransfer?.files || []).filter(f => /\.(ktav|docx|txt|json|md|html?)$/i.test(f.name))
+    const files = Array.from(e.dataTransfer?.files || []).filter(f => /\.(ktav|alon|docx|txt|json|md|html?)$/i.test(f.name))
     if (!files.length || !e.isTrusted || !window.chrome?.webview?.postMessageWithAdditionalObjects) return
     try {
       window.chrome.webview.postMessageWithAdditionalObjects('file:drop:' + e.clientX + ':' + e.clientY, files)

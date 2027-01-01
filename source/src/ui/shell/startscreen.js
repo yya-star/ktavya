@@ -210,6 +210,11 @@ export function openStartScreen(session) {
       { class: 'ss-mine' },
       ...myLayouts().map(t => mineCard(t.name, () => services.file.newDoc({ myLayout: t.id }))),
       ...userTemplates().map(t => mineCard(t.name, () => newFromTemplate(t.id))),
+      el(
+        'button',
+        { type: 'button', class: 'btn sm', 'data-new': 'leaflet', onclick: () => services.ui.newDoc('leaflet') },
+        'עלון או מודעה…'
+      ),
       el('button', { type: 'button', class: 'btn sm', onclick: () => services.ui.newDoc() }, 'עוד תבניות…')
     )
   ]

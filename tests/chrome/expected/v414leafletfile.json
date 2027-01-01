@@ -1,0 +1,88 @@
+{
+ "book": {
+  "tab": false,
+  "tools": false,
+  "create": true
+ },
+ "bookOff": {
+  "tab": false,
+  "tools": false,
+  "create": false
+ },
+ "inNew": "עלון או מודעה…",
+ "kinds": [
+  [
+   "ספר תורני",
+   "false"
+  ],
+  [
+   "עלון (ניסיוני)",
+   "true"
+  ],
+  [
+   "מודעה / הזמנה (ניסיוני)",
+   "false"
+  ]
+ ],
+ "leaflet": [
+  true,
+  {
+   "tab": true,
+   "tools": true,
+   "create": false
+  },
+  "leaflet"
+ ],
+ "saveTypes": [
+  "alon",
+  "docx",
+  "pdf",
+  "rtf",
+  "txt",
+  "html"
+ ],
+ "saved": [
+  "file",
+  ".alon",
+  true,
+  true
+ ],
+ "auto": [
+  "file",
+  true,
+  1
+ ],
+ "copy": true,
+ "closed": {
+  "tab": false,
+  "tools": false,
+  "create": false
+ },
+ "reopened": [
+  true,
+  true,
+  true
+ ],
+ "old": [
+  true,
+  "file",
+  "ישן.ktav",
+  true,
+  true
+ ],
+ "oldAs": [
+  "ישן.alon",
+  ".alon"
+ ],
+ "bookSave": ".ktav",
+ "readable": true,
+ "back": [
+  {
+   "tab": false,
+   "tools": false,
+   "create": false
+  },
+  false
+ ],
+ "errors": 0
+}

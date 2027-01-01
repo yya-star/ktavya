@@ -46,7 +46,8 @@ export function exportPdf() {
 }
 
 export function saveTypeDialog() {
-  const word = !!docState.meta.word
+  const word = !!docState.meta.word,
+    leaflet = !!docState.meta.leaflet
   /** @type {[string, string, string, string, () => any][]} סוג, אייקון, שם, הסבר, פעולה */
   const types = [
     word
@@ -57,7 +58,9 @@ export function saveTypeDialog() {
           'המרה לחיבור רושם עם כל היכולות. קובץ ה־Word נשאר.',
           () => services.file.convertWord()
         ]
-      : ['ktav', 'save', 'חיבור רושם (‎.ktav)', 'הקובץ המלא, להמשך עבודה ברושם.', () => services.file.saveAs()],
+      : leaflet
+        ? ['alon', 'save', 'עלון (‎.alon)', 'הקובץ המלא, להמשך עבודה ברושם.', () => services.file.saveAs()]
+        : ['ktav', 'save', 'חיבור רושם (‎.ktav)', 'הקובץ המלא, להמשך עבודה ברושם.', () => services.file.saveAs()],
     word
       ? ['docx', 'export_docx', 'מסמך Word (‎.docx)', 'עותק של המסמך בשם או במקום אחר.', () => services.file.saveAs()]
       : [

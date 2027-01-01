@@ -504,6 +504,7 @@ const SUITE = [
   S('v409templates'),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v404leafletturn'),
+  S('v414leafletfile', null, {}, { defaults: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------

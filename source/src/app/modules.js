@@ -1,5 +1,5 @@
-// מודולים עם מתג הפעלה. מודול כבוי = אין כפתורים, פקודות (F2), קיצורים, שורות הגדרה או סוג במסמך חדש.
-// מסמך קיים מהסוג של מודול כבוי עדיין נפתח ונערך (לא מאבדים עבודה), רק היצירה של חדש מוסתרת.
+// מודולים עם מתג הפעלה. הכלים של מודול מופיעים רק במסמך מהסוג שלו, בלי תלות במתג (לא מאבדים עבודה).
+// המתג קובע אם פקודות היצירה מוצעות גם בכל מסמך אחר (F2, קיצורים). בחלון "מסמך חדש" הסוג מוצע תמיד.
 // הבחירה נשמרת ב־prefs.modules[id] (true/false); בלי בחירה – ברירת המחדל שכאן.
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
@@ -10,9 +10,8 @@ export const MODULES = [
     id: 'leaflet',
     name: 'עלונים ומודעות (ניסיוני)',
     def: true,
-    desc: 'עימוד חופשי: מסגרות, טקסט מקושר, תמונות וצורות. ב־Word עובר רק הטקסט הרציף, בלי המסגרות.',
+    desc: 'עימוד חופשי: מסגרות, טקסט מקושר, תמונות וצורות. ב־Word עובר רק הטקסט הרציף, בלי המסגרות. עלון חדש נפתח מ"קובץ › מסמך חדש", ושם הוא מופיע גם כשהמתג כבוי.',
     cmdGroups: ['עלון'],
-    newDocCats: ['leaflet', 'ad'],
     creates: ['new_leaflet', 'new_ad'],
     docFlag: 'leaflet'
   }
@@ -42,15 +41,11 @@ export function moduleOfCommand(c) {
   return null
 }
 
-// האם להסתיר פקודה עכשיו. פקודות עבודה במסמך מהסוג של המודול נשארות זמינות בתוך מסמך כזה.
+// האם להסתיר פקודה עכשיו: פקודות עבודה זמינות רק במסמך מהסוג של המודול, ופקודות יצירה לפי המתג.
 export function commandHidden(c) {
   const id = moduleOfCommand(c)
-  if (!id || moduleOn(id)) return false
   const m = byId.get(id)
-  if (m.docFlag && docState.meta?.[m.docFlag] && !m.creates?.includes(c.id)) return false
-  return true
-}
-
-export function newDocCategoryHidden(cat) {
-  return MODULES.some(m => m.newDocCats?.includes(cat) && !moduleOn(m.id))
+  if (!m) return false
+  if (m.docFlag && !m.creates?.includes(c.id)) return !docState.meta?.[m.docFlag]
+  return !moduleOn(id)
 }
