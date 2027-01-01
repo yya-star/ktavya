@@ -58,9 +58,8 @@ write(path.join(clone, 'tests', 'shared'), 'doc.docx', Buffer.from([80, 75, 0, 1
 const first = commit()
 git('tag', 'v1')
 o.take = take('v1', ...both)
-o.lock = { ...JSON.parse(fs.readFileSync(path.join(code, 'LOCK.json'), 'utf8')) }
-o.lock.commit = o.lock.commit === first
-o.lock.files = Object.keys(o.lock.files)
+const lock = JSON.parse(fs.readFileSync(path.join(code, 'LOCK.json'), 'utf8'))
+o.lock = { from: lock.from, folder: lock.folder, sameCommit: lock.commit === first, locked: Object.keys(lock.files) }
 o.check = check()
 o.line = spoil(code, 'sub/b.js', f => fs.appendFileSync(f, '\n'))
 o.binary = spoil(docs, 'doc.docx', f => fs.writeFileSync(f, Buffer.from([80, 75, 0, 10, 1])))

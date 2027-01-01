@@ -3,8 +3,8 @@
  "lock": {
   "from": "https://github.com/yya-star/ktavya",
   "folder": "source/src/shared",
-  "commit": true,
-  "files": [
+  "sameCommit": true,
+  "locked": [
    "a.js",
    "old.js",
    "sub/b.js"
