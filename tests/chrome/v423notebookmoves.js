@@ -77,6 +77,18 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     await p.evaluate(() => window.app.view.dispatch(window.app.view.state.tr.insertText('חדש ', 1)))
     await (await row('א')).click({ button: 'right' })
     await press('שינוי שם הקובץ')
+    // ב־Windows הקובץ נעלם לרגע בזמן שהשמירה מחליפה אותו, והקריאה שנעשתה באותו רגע לא מוצאת אותו
+    await p.evaluate(() => {
+      const real = window.fetch
+      window.fetch = async (url, init) => {
+        const r = await real(url, init)
+        if (url !== '/api/notebooks/read') return r
+        const view = await r.json(),
+          files = view.files.filter(f => !f.path.endsWith('פתיחה.ktav'))
+        if (files.length < view.files.length) window.fetch = real
+        return new Response(JSON.stringify({ ...view, files }), { status: r.status })
+      }
+    })
     await answer('פתיחה')
     await shows(['ב', 'פתיחה'])
     out.renamed = [
