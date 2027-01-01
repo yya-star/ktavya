@@ -1,0 +1,45 @@
+{
+ "columns2": {
+  "pages": true,
+  "left": 0,
+  "unchanged": [
+   true,
+   true,
+   true
+  ],
+  "typed": [
+   false,
+   true
+  ],
+  "edited": [
+   false,
+   true
+  ],
+  "margins": [
+   false,
+   true
+  ]
+ },
+ "columns1": {
+  "pages": true,
+  "left": 0,
+  "unchanged": [
+   true,
+   true,
+   true
+  ],
+  "typed": [
+   false,
+   true
+  ],
+  "edited": [
+   false,
+   true
+  ],
+  "margins": [
+   false,
+   true
+  ]
+ },
+ "errors": 0
+}

@@ -538,6 +538,7 @@ const SUITE = [
   S('v433bigopen', null, {}, { defaults: true }),
   S('v434bigfind', null, {}, { defaults: true }),
   S('v435coldraw', null, {}, { defaults: true }),
+  S('v436viewback', null, {}, { defaults: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
   S('v425sidemenu', null, {}, { defaults: true }),

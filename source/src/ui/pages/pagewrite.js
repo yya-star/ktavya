@@ -50,6 +50,8 @@ export class PageWrite {
     this.indentCache = new WeakMap() // צומת ביאור -> רוחב הזחת השורה השנייה (מהמדידה, כדי שהציור יהיה זהה לה)
     this.headCache = new Map()
     this.pages = []
+    /** העימוד כפי שהיה ביציאה מהתצוגה: כשדבר לא השתנה מאז, הוא חוזר בלי חישוב @type {any} */
+    this.kept = null
     this.live = null // הביאור שנערך עכשיו (אובייקט בצורת NoteView)
     this.npos = new Map()
     this.markW = new Map()
@@ -84,6 +86,7 @@ export class PageWrite {
     })
     events.on('meta', () => {
       this.near.release()
+      this.kept = null
       this.headCache.clear()
       this.headsOf = null
       this.padH = null
@@ -95,6 +98,7 @@ export class PageWrite {
     events.on('decor', () => redrawSheets(this))
     events.on('tab', () => {
       this.near.release()
+      this.kept = null
       this.unmount()
       this.needFull = true
       this.schedule(30)
@@ -110,6 +114,7 @@ export class PageWrite {
       e => {
         // פסקה שנחתכה מחדש נטענת שוב עם התמונות שלה, והמידות שלהן כבר ידועות
         if (e.target.tagName === 'IMG' && !(this.near.on && !this.imagesWait)) {
+          this.kept = null
           this.needFull = true
           this.schedule(60)
         }
@@ -150,6 +155,10 @@ export class PageWrite {
       this.needFull = true
       this.paginate(docState.view?.state.doc.content.size <= SMALL_DOC_SIZE || fontsReady(docState.meta))
     } else {
+      const { pages, gsig, colSig, capCut } = this,
+        doc = docState.view?.state.doc
+      if (pages.length && !this.needFull && !this.redo && !this.imagesWait && doc === this.doc0)
+        this.kept = { doc, pages, gsig, colSig, capCut, how: measureWay() }
       this.unmount()
       clearTimeout(this.timer)
       this.firstHeader.remove()
@@ -478,6 +487,8 @@ export class PageWrite {
     this.applyGeom(g)
     // רוחב הדף נקבע רק כאן; הרוחב שלפניו היה גורם לעימוד מלא נוסף בשינוי הבא
     this.gsig = full ? sign() : gsig
+    const { kept } = this
+    this.kept = null
     const settings = docState.meta.settings || {}
     const sideIds = new Set(docState.meta.systems.filter(s => s.role === 'side').map(s => s.id))
     const all = topNotes(doc)
@@ -491,6 +502,24 @@ export class PageWrite {
     this.noteColsOn = heights.cols.size > 0
     const anchor = this.scrollAnchor()
     const ratio = this.ratio()
+    const draw = (pages, made) => {
+      this.needFull = false
+      this.doc0 = doc
+      this.recordMarks(all, ratio, full)
+      this.render(pages, g, sides, settings, new Set(made))
+      this.restoreAnchor(anchor)
+      this.lastMs = performance.now() - t0
+      this.lastInfo = { full, from: startPage, fresh: made.length, reused: pages.length - made.length }
+      events.emit('pagewrite', { pages: pages.length, ms: this.lastMs })
+    }
+    let startPage = 0
+    if (kept?.doc === doc && kept.gsig === this.gsig && kept.colSig === colSig && kept.how === measureWay()) {
+      this.capCut = kept.capCut
+      this.mnotes.replaceChildren()
+      draw(kept.pages, kept.pages)
+      this.lastInfo.kept = true
+      return
+    }
     const base = () => view.dom.getBoundingClientRect().top
     // הערות סיום בפריסת הדפסה – לא בתחתית העמוד אלא אחרי הטקסט, בסוף המקטע או החיבור (measure.js flushEnd)
     const endSys = printLayoutOn()
@@ -516,8 +545,7 @@ export class PageWrite {
     const mapped = new Map()
     for (const d of pst.set.find()) if (d.spec.pwUid != null) mapped.set(d.spec.pwUid, d.from)
     const carried = p => this.carryPage(p, mapped)
-    let startPage = 0,
-      state = null
+    let state = null
     // מספור מחדש (ביאור נוסף או נמחק) משנה ציונים בגוף אחרי השינוי; ציון שרוחבו השתנה מסמן גם את הפסקה שלו כמשתנה
     let dirty = pst.dirty ? { ...pst.dirty } : null
     if (!full && redo != null) {
@@ -700,14 +728,7 @@ export class PageWrite {
     reused.forEach(carried)
     const pages = [...old.slice(0, startPage), ...fresh, ...tail]
     const made = fresh.filter(p => !reused.has(p))
-    this.needFull = false
-    this.doc0 = doc
-    this.recordMarks(all, ratio, full)
-    this.render(pages, g, sides, settings, new Set(made))
-    this.restoreAnchor(anchor)
-    this.lastMs = performance.now() - t0
-    this.lastInfo = { full, from: startPage, fresh: made.length, reused: pages.length - made.length }
-    events.emit('pagewrite', { pages: pages.length, ms: this.lastMs })
+    draw(pages, made)
   }
 }
 
@@ -722,6 +743,8 @@ const fontsReady = meta => {
   const used = styleFonts(meta)
   return [...(document.fonts || [])].every(f => f.status === 'loaded' || !used.has(f.family.replace(/["']/g, '')))
 }
+// מה שקובע איך העמודים נמדדים ולא רשום בחיבור
+const measureWay = () => [loadedFonts(), sideMeasure(), exactCols(), printLayoutOn()].join()
 const loadedFonts = () => [...(document.fonts || [])].filter(f => f.status === 'loaded').length
 
 // כל הגופנים שמוזכרים בהגדרות החיבור (סגנונות, מערכות ביאורים – בכל עומק)
