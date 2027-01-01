@@ -109,8 +109,12 @@ const LETTERS = [
 
 /** @param {any} ui הבונים של הטופס: el, field, select, check, font
  * @param {{ sectionOff: (field: string, sec: any, L: any) => string, shownChars: (stored: string) => string,
- *   storedChars: (typed: string) => string, RULE_STYLES: [string, string][] }} rules sectionOff – '' כשהשדה פועל במקום של המפרש */
-export function createFields({ el, field, select, check, font }, { sectionOff, shownChars, storedChars, RULE_STYLES }) {
+ *   storedChars: (typed: string) => string, RULE_STYLES: [string, string][], bodyOff?: (field: string, L: any) => string }} rules
+ *   sectionOff – '' כשהשדה פועל במקום של המפרש; bodyOff – אותו דבר לשדות של שני הפירושים יחד */
+export function createFields(
+  { el, field, select, check, font },
+  { sectionOff, shownChars, storedChars, RULE_STYLES, bodyOff = () => '' }
+) {
   const amount = (value, usual, [min, max, step], { show, keep }, on) => {
     const i = el('input', {
       type: 'number',
@@ -195,7 +199,7 @@ export function createFields({ el, field, select, check, font }, { sectionOff, s
   /** מה שנקבע לשני הפירושים יחד */
   const sides = (L, own, on) =>
     build(
-      SIDES.filter(([k]) => k !== 'crownLines' || L.template === 'gemara'),
+      SIDES.filter(([k]) => (k !== 'crownLines' || L.template === 'gemara') && !bodyOff(String(k), L)),
       L.body,
       own,
       on

@@ -727,7 +727,7 @@ export const RIBBON = [
         displayOrder: 6,
         compactPriority: 6,
         name: 'תבנית עימוד',
-        items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl']
+        items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl', 'design_form:lbl']
       },
       { id: 'l_page', displayOrder: 4, compactPriority: 4, name: 'ריווח הספר', items: ['@bookspacing'] },
       {
