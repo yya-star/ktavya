@@ -330,6 +330,7 @@ function check(meta, { doc, count, last, notes }, pages) {
 
 // ---- התבניות, וכל הגדרה בערך אחר ----
 const ENGINES = ['lines', 'book']
+const LONG = 'חיבור ארוך' // המשך של ביאורים מעמוד לעמוד, בעשרות עמודים
 const CASES = {
   classic: {
     '': () => {},
@@ -350,7 +351,7 @@ const CASES = {
   },
   friedman: { '': () => {}, 'פירושים רחבים': L => L.sections.forEach(s => s.position !== 'bottom' && (s.sideW = 0.3)) },
   nehardea: { '': () => {}, 'שש שורות פתיחה': L => (L.body.crownLines = 6) },
-  parallel: { '': () => {} }
+  parallel: { '': () => {}, [LONG]: () => {} }
 }
 // הפירוט (window.DETAIL) הוא במידות, ותלוי בגופנים; לתוצאה הצפויה – שמות הכללים
 const report = bad => (window.DETAIL ? bad : Object.keys(bad))
@@ -366,11 +367,14 @@ const measure = box(),
   o = {}
 await Promise.all([...document.fonts].map(f => f.load().catch(() => {})))
 try {
-  const data = makeDoc(window.PARAS || 14, ['s1', 's2', 's3', 's4', 's6'])
+  const ALL = ['s1', 's2', 's3', 's4', 's6'],
+    short = makeDoc(window.PARAS || 14, ALL),
+    long = makeDoc(60, ALL)
   for (const [template, changes] of Object.entries(CASES)) {
     const plain = {}
     for (const [name, change] of Object.entries(changes)) {
-      const meta = newDocMeta('בדיקה')
+      const meta = newDocMeta('בדיקה'),
+        data = name === LONG ? long : short
       switchTemplate(meta, template)
       change(meta.layout)
       for (const engine of ENGINES) {
