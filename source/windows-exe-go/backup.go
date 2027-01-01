@@ -38,10 +38,11 @@ var (
 
 // backupCopy: קובץ שנכתב מכאן, כפי שהיה אחרי הכתיבה
 type backupCopy struct {
-	Doc   string `json:"doc"`
-	Hash  string `json:"hash"`
-	Size  int64  `json:"size"`
-	Mtime int64  `json:"mtime"`
+	Doc    string `json:"doc"`
+	Hash   string `json:"hash"`
+	Size   int64  `json:"size"`
+	Mtime  int64  `json:"mtime"`
+	Locked *bool  `json:"locked,omitempty"` // ‏nil – נכתב לפני שזה נרשם
 }
 
 // backupState נשמר במחשב ולא בתיקייה, כדי ששני מחשבים לא ידרסו זה את הרשימה של זה
@@ -276,7 +277,8 @@ func (s *server) writeBackup(doc, title, ext string, data []byte, now time.Time)
 		b.Copies[b.ID] = map[string]backupCopy{}
 	}
 	rel := folder + "/" + name
-	b.Copies[b.ID][rel] = backupCopy{Doc: doc, Hash: hash, Size: size, Mtime: mtime}
+	locked := lockedText(data)
+	b.Copies[b.ID][rel] = backupCopy{Doc: doc, Hash: hash, Size: size, Mtime: mtime, Locked: &locked}
 	b.Last = now.UnixMilli()
 	return rel, s.saveBackup(b)
 }
@@ -336,20 +338,32 @@ type backupEntry struct {
 	Size  int64  `json:"size"`
 	Doc   string `json:"doc,omitempty"`   // של איזה חיבור, כשהעותק נכתב מהמחשב הזה
 	Cloud bool   `json:"cloud,omitempty"` // התוכן עוד לא במחשב
-	// נבדק רק ברשימה של חיבור אחד, ולא בקובץ שעוד לא ירד מהענן
-	Locked bool `json:"locked,omitempty"`
+	// האם העותק מוגן בסיסמה, ברשימה של חיבור אחד. קובץ שעוד לא ירד מהענן לא נקרא, ואם גם אינו רשום – Unknown
+	Locked  bool `json:"locked,omitempty"`
+	Unknown bool `json:"unknown,omitempty"`
 }
 
-// lockedCopy: קובץ מוגן בסיסמה, לפי הסימן שבתחילתו (io/filelock.js)
-func lockedCopy(path string) bool {
+// lockedText: קובץ מוגן בסיסמה, לפי הסימן שבתחילתו (io/filelock.js)
+func lockedText(data []byte) bool {
+	return bytes.Contains(data[:min(len(data), 200)], []byte("ktav-yad-locked"))
+}
+
+// copyLock: known – ידוע אם העותק מוגן
+func copyLock(path string, cloud bool, c backupCopy) (locked, known bool) {
+	if cloud {
+		return c.Locked != nil && *c.Locked, c.Locked != nil
+	}
 	f, err := os.Open(path)
 	if err != nil {
-		return false
+		return false, false
 	}
 	defer f.Close()
 	head := make([]byte, 200)
-	n, _ := io.ReadFull(f, head)
-	return bytes.Contains(head[:n], []byte("ktav-yad-locked"))
+	n, err := io.ReadFull(f, head)
+	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
+		return false, false
+	}
+	return lockedText(head[:n]), true
 }
 
 // list: העותקים של חיבור אחד, ובלי מזהה – של כולם, גם אלה שנכתבו ממחשב אחר. קישורים וקבצים מסוג אחר לא נכנסים
@@ -382,8 +396,13 @@ func (b *backupState) list(doc string, stop <-chan struct{}) ([]backupEntry, err
 			if err != nil {
 				continue
 			}
-			cloud := cloudOnly(st)
-			out = append(out, backupEntry{rel, st.ModTime().UnixMilli(), st.Size(), b.Copies[b.ID][rel].Doc, cloud, doc != "" && !cloud && lockedCopy(path)})
+			c := b.Copies[b.ID][rel]
+			entry := backupEntry{File: rel, Mtime: st.ModTime().UnixMilli(), Size: st.Size(), Doc: c.Doc, Cloud: cloudOnly(st)}
+			if doc != "" {
+				locked, known := copyLock(path, entry.Cloud, c)
+				entry.Locked, entry.Unknown = locked, !known
+			}
+			out = append(out, entry)
 		}
 	}
 	return out, nil

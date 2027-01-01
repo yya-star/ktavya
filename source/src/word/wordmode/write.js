@@ -39,7 +39,7 @@ import { X as escX } from '../../io/export/xmlesc.js'
 import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
-import { renumberNotes, finishParts } from './parts.js'
+import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
@@ -497,8 +497,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
+  const tracking = meta.settings.track === true
+  if (track && tracking) addSettings({ files, text })
   const settings = text('word/settings.xml')
-  if (track && settings) files['word/settings.xml'] = strToU8(patchTrackSetting(settings, meta.settings.track === true))
+  if (track && settings) files['word/settings.xml'] = strToU8(patchTrackSetting(settings, tracking))
   const out = zipSync(files, { level: quick ? 0 : 6 })
   return { bytes: out, report }
 }
