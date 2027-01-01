@@ -21,7 +21,7 @@ import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
 import { zoneSig, zoneSpans } from '../../../layout/hfzones.js'
 import { sideMeasure, startKey } from './colflow.js'
-import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
+import { balanceCols, knownRules, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
 
@@ -384,6 +384,15 @@ export class PWRender {
         pwUid: null
       })
     )
+    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
+    const upToDate = aligned && this.alignedDoc === view.state.doc,
+      kept = aligned ? this.alignCss.get(docState.tab) : null,
+      colRules = colInfo &&
+        !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
+      balance = ratio => balanceCols(this.balEl, docState.view?.dom, colRules, ratio, pages)
+    // כללים שכבר ידועים נכתבים יחד עם הגבולות: אחריהם הדפדפן היה מסדר את כל הדפים פעם נוספת
+    const early = knownRules(colRules)
+    if (early && this.shown) balance(1)
     view.dispatch(
       view.state.tr.setMeta(pwKey, { set: DecorationSet.create(view.state.doc, decos) }).setMeta('addToHistory', false)
     )
@@ -402,16 +411,7 @@ export class PWRender {
     const near = this.near.on,
       ends = { heights: [], spans: new Map() }
     if (!near) fix(0, pages.length - 1)
-    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
-    const upToDate = aligned && this.alignedDoc === view.state.doc
-    const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(
-      this.balEl,
-      docState.view?.dom,
-      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
-      ratio,
-      pages
-    )
+    if (!early) balance(ratio)
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     if (near)
       this.near.each(

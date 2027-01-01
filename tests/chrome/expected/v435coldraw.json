@@ -1,0 +1,10 @@
+{
+ "pages": true,
+ "fewer": true,
+ "same": true,
+ "shorter": [
+  true,
+  true
+ ],
+ "errors": 0
+}
