@@ -18,7 +18,8 @@ export const HEADING_LH = 1.35
 export const centerLast = (meta, scope = '.ky-doc') =>
   byLayout(meta, scope) ? !!meta.layout?.body?.lastCenter : writingLast(meta)
 /** אותו כלל בכותרות, והיוצאים ממנו: רשימות, טבלאות וטאבים */
-const centerHeads = (meta, scope) => (byLayout(meta, scope) ? !!meta.layout?.body?.lastHeads : writingLast(meta))
+export const centerHeads = (meta, scope = '.ky-doc') =>
+  byLayout(meta, scope) ? !!meta.layout?.body?.lastHeads : writingLast(meta)
 /** העיצוב של עמודי העימוד, או של דפי כתיבה שהולכים לפי התבנית */
 const byLayout = (meta, scope) => scope === '.pv' || !meta.settings?.printLayout
 
