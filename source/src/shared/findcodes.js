@@ -1,11 +1,13 @@
 // © רושם
 // @ts-check
-// הקודים שמתחילים ב־^ והתווים הכלליים של Word: קריאת הקוד, והפיכת תבנית לביטוי רגולרי על הטקסט הרציף (findwords.js).
+// הקודים שמתחילים ב־^ והתווים הכלליים של Word: קריאת הקוד, והפיכת תבנית לביטוי רגולרי על טקסט רציף (findtext.js).
 
-// תווים שמייצגים צמתים בטקסט הרציף
-export const NOTE = '\ufffc'
-export const FIELD = '\ue001'
-export const GRAPHIC = '\ue002'
+/** התווים שבהם התוכנה מסמנת בטקסט הרציף מה שאינו טקסט. הם שונים מתוכנה לתוכנה, ולכן כל פונקציה שקוראת קודים מקבלת אותם.
+ * קוד של תו שאינו בטבלה (שדה, בתוכנה שאין בה סימן לשדה) אינו קוד
+ * @typedef {{ note: string, graphic: string, field?: string }} Chars */
+const unicode = c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
+/** @type {Record<string, keyof Chars>} */
+const MARK = { f: 'note', e: 'note', d: 'field', g: 'graphic' }
 
 // קוד לחיפוש: ביטוי לתו אחד, או מחלקת תווים שאפשר לשלב גם בתוך [ ]
 const SET = {
@@ -24,21 +26,17 @@ const SET = {
   v: '\\u00b6',
   x: '\\u200c',
   z: '\\u200d',
-  f: '\\ufffc',
-  e: '\\ufffc',
-  d: '\\ue001',
-  g: '\\ue002',
   '#': '\\d',
   $: '\\p{L}',
   '^': '\\^'
 }
-const ANY = {
-  '?': '[^\\r\\n\\f\\u000b\\u001d\\ue001\\ue002]',
-  w: '[ \\t\\u00a0]+'
-}
+/** @param {Chars} chars */
+const anyChar = chars =>
+  `[^\\r\\n\\f\\u000b\\u001d${[chars.field, chars.graphic].map(c => (c ? unicode(c) : '')).join('')}]`
+const SPACES = '[ \\t\\u00a0]+'
+const isAny = c => c.key === '?' || c.key === 'w'
 // מספרים שב־Word מציינים סימן ולא תו
 const NUMBER_SET = {
-  2: SET.f,
   9: SET.t,
   11: SET.l,
   12: '\\f\\u001d',
@@ -87,17 +85,20 @@ export function readCode(s, i) {
   return { len: 2, key: rest[0] }
 }
 
-// הקוד כמחלקת תווים, או null כשהוא לא תו יחיד
-function codeSet(c) {
+/** הקוד כמחלקת תווים, או null כשהוא לא תו יחיד @param {any} c @param {Chars} chars */
+function codeSet(c, chars) {
+  const mark = chars[c.num === 2 ? 'note' : MARK[c.key]]
+  if (mark) return unicode(mark)
   if (c.num && NUMBER_SET[c.num]) return NUMBER_SET[c.num]
   if (c.char) return escapeSet(c.char)
   return Object.hasOwn(SET, c.key) ? SET[c.key] : null
 }
 
-export function hasCode(q) {
+/** @param {string} q @param {Chars} chars */
+export function hasCode(q, chars) {
   for (let i = 0; i < q.length; i++) {
     const c = readCode(q, i)
-    if (c && (codeSet(c) || Object.hasOwn(ANY, c.key))) return true
+    if (c && (codeSet(c, chars) || isAny(c))) return true
   }
   return false
 }
@@ -113,8 +114,9 @@ export function codeMatches(q, re) {
   return false
 }
 
-// שאילתה רגילה עם קודים. literal – הנרמול של הטקסט הרגיל (ניקוד, פיסוק, סופיות)
-export function plainPattern(q, literal) {
+/** שאילתה רגילה עם קודים. literal – הנרמול של הטקסט הרגיל (ניקוד, פיסוק, סופיות)
+ * @param {string} q @param {(s: string) => string} literal @param {Chars} chars */
+export function plainPattern(q, literal, chars) {
   let src = '',
     lit = ''
   const flush = () => {
@@ -123,8 +125,8 @@ export function plainPattern(q, literal) {
   }
   for (let i = 0; i < q.length; i++) {
     const c = readCode(q, i)
-    const one = c && codeSet(c)
-    const any = c && !one && Object.hasOwn(ANY, c.key) ? ANY[c.key] : null
+    const one = c && codeSet(c, chars)
+    const any = c && !one && isAny(c) ? (c.key === 'w' ? SPACES : anyChar(chars)) : null
     if (one || any) {
       flush()
       src += any || `[${one}]`
@@ -137,7 +139,7 @@ export function plainPattern(q, literal) {
 
 export class PatternError extends Error {}
 
-function readSet(q, start) {
+function readSet(q, start, chars) {
   let i = start + 1,
     not = false,
     out = ''
@@ -151,7 +153,7 @@ function readSet(q, start) {
       return { set: escapeSet(q[i - 1]), char: q[i - 1] }
     }
     const c = readCode(q, i),
-      set = c && codeSet(c)
+      set = c && codeSet(c, chars)
     if (set) {
       i += c.len
       return { set, char: c.char }
@@ -179,8 +181,8 @@ const cls = set => ({ cls: `[${set}]` })
 const STAR = '[\\s\\S]'
 
 /** תבנית של תווים כלליים ← עץ של פריטים, שאותו מתאים findwild.js: מחלקת תווים, קבוצה, חזרה על קבוצה (\1) או גבול מילה, ולכל אחד
- * כמה פעמים הוא חוזר (min, max) ואם הוא נעצר מוקדם ככל האפשר (lazy). זורק PatternError עם הסבר למשתמש. @param {string} q */
-export function wildItems(q) {
+ * כמה פעמים הוא חוזר (min, max) ואם הוא נעצר מוקדם ככל האפשר (lazy). זורק PatternError עם הסבר למשתמש. @param {string} q @param {Chars} chars */
+export function wildItems(q, chars) {
   /** @type {any[]} */
   const top = []
   const stack = [top]
@@ -208,16 +210,16 @@ export function wildItems(q) {
     }
     const c = readCode(q, i)
     if (c) {
-      const one = codeSet(c)
+      const one = codeSet(c, chars)
       if (one) add(cls(one))
-      else if (c.key === '?') add({ cls: ANY['?'] })
+      else if (c.key === '?') add({ cls: anyChar(chars) })
       else if (c.key === 'w') add({ items: [{ ...cls(' \\t\\u00a0'), max: Infinity }] })
       else throw new PatternError(`הקוד ^${c.key} לא מוכר`)
       i += c.len
       continue
     }
     if (ch === '[') {
-      const s = readSet(q, i)
+      const s = readSet(q, i, chars)
       add({ cls: s.src })
       i = s.next
       continue
@@ -253,8 +255,8 @@ export function wildItems(q) {
 }
 
 /** הרצפים שחייבים להופיע בכל התאמה. כשאחד מהם לא נמצא בטקסט אין מה לחפש בו, גם כשהתבנית מתחילה בכוכבית
- * @param {string} q תבנית תקינה */
-export function wildNeeds(q) {
+ * @param {string} q תבנית תקינה @param {Chars} chars */
+export function wildNeeds(q, chars) {
   const out = []
   let run = ''
   const flush = () => {
@@ -269,7 +271,7 @@ export function wildNeeds(q) {
       i = q.indexOf('}', i) + 1
     } else if (q[i] === '[') {
       flush()
-      i = readSet(q, i).next
+      i = readSet(q, i, chars).next
     } else if (c || /[?*@<>()]/.test(q[i])) {
       flush()
       i += c ? c.len : 1
