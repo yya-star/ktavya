@@ -7,6 +7,7 @@ import { schema } from '../../doc/schema.js'
 import { defaultSystems, namedTitles, newDocMeta, readyLayout, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
 import { numLevels } from '../wordnumbers.js'
+import { bookNumbers } from '../wordmode/noteSettings.js'
 import { wordFacts } from './notestyles.js'
 import { applyRecord, parseRecord, recordable } from './record.js'
 
@@ -90,7 +91,15 @@ function systemsOf(doc, meta, { styles, known, own }) {
       }
     })
   const ids = new Map(list.map(s => [s.name, s.id])),
-    plain = Object.entries(PLAIN).map(([id, own]) => ({ ...clone(meta.systems.find(s => s.id === id)), id: own }))
+    plain = Object.entries(PLAIN).map(([id, own]) => ({
+      ...clone(
+        bookNumbers(
+          meta,
+          meta.systems.find(s => s.id === id)
+        )
+      ),
+      id: own
+    }))
   return { list: [...list, ...plain], ids }
 }
 

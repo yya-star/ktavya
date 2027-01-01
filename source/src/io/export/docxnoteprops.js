@@ -13,12 +13,15 @@ const FORMATS = [
   ['roman-up', 'upperRoman'],
   ['signs', 'chicago']
 ]
-const formatOf = markFmt =>
+/** צורות המספר שיש ב־Word, למסמך Word פתוח */
+export const WORD_FORMATS = FORMATS.map(([id]) => id)
+/** @param {string} markFmt */
+export const wordFormat = markFmt =>
   /heb/.test(markFmt || '') ? 'hebrew1' : FORMATS.find(f => f[0] === markFmt)?.[1] || 'decimal'
 
 /** @param {any} sys */
 const props = sys =>
-  `<w:numFmt w:val="${formatOf(sys?.markFmt)}"/>` +
+  `<w:numFmt w:val="${wordFormat(sys?.markFmt)}"/>` +
   (startOf(sys) > 1 ? `<w:numStart w:val="${startOf(sys)}"/>` : '') +
   (sys?.reset === 'section' ? '<w:numRestart w:val="eachSect"/>' : '')
 
@@ -33,17 +36,23 @@ export const numberedBy = (systems, role, used = () => false) => {
 export const notePropsXml = (foot, end) =>
   `<w:footnotePr>${props(foot)}</w:footnotePr><w:endnotePr>${props(end)}</w:endnotePr>`
 
-/** מה ש־Word קבע למקטע האחרון @param {Element | undefined} sect @param {(n: any, name: string) => any} child
- * @param {(n: any, name: string) => string | null} attr */
-export function readNoteProps(sect, child, attr) {
-  const read = name => {
+/** מה ש־Word קבע למקטע האחרון. במסמך Word פתוח (settings) גם הגדרות המסמך, ומה שלא נקבע – כמו ב־Word
+ * @param {Element | undefined} sect @param {(n: any, name: string) => any} child
+ * @param {(n: any, name: string) => string | null} attr @param {Element | null} [settings] */
+export function readNoteProps(sect, child, attr, settings = null) {
+  const read = (name, format, pos) => {
     const at = child(sect, name),
-      value = key => attr(child(at, key), 'val')
-    return (
-      at && { format: value('numFmt'), start: +(value('numStart') || 1), section: value('numRestart') === 'eachSect' }
-    )
+      all = settings && child(settings, name),
+      value = key => attr(child(at, key), 'val') || (all && attr(child(all, key), 'val')) || ''
+    if (!at && !settings) return null
+    const restart = value('numRestart')
+    return {
+      implied: !value('numFmt'), // ברירת המחדל של Word, ולא בחירה של הכותב
+      ...{ format: value('numFmt') || (settings ? format : ''), start: +(value('numStart') || 1) },
+      ...{ section: restart === 'eachSect', restart, pos: value('pos') || pos }
+    }
   }
-  return { foot: read('footnotePr'), end: read('endnotePr') }
+  return { foot: read('footnotePr', 'decimal', 'pageBottom'), end: read('endnotePr', 'lowerRoman', 'docEnd') }
 }
 
 /** מחיל על המערכות רק מה שבאמת שונה ממה שהן היו כותבות
@@ -58,7 +67,7 @@ export function applyNoteProps(meta, found, counts = {}) {
       p = found?.[role]
     if (!sys || !p) continue
     const known = FORMATS.find(f => f[1] === p.format)
-    if (known && formatOf(sys.markFmt) !== p.format) sys.markFmt = sys.labelFmt = known[0]
+    if (known && wordFormat(sys.markFmt) !== p.format) sys.markFmt = sys.labelFmt = known[0]
     if (p.start !== startOf(sys)) setStart(sys, p.start)
     if (p.section !== (sys.reset === 'section')) sys.reset = p.section ? 'section' : 'none'
   }

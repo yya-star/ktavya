@@ -415,6 +415,7 @@ const SUITE = [
   S('v428copylock', null, {}, { defaults: true }),
   S('v436bigbackup', null, {}, { defaults: true }),
   S('v439headedit', 'v439headedit.js', {}, { node: true, defaults: true, timeout: 300 }), // עכבר אמיתי
+  S('v443notepages', 'v443notepages.js', {}, { node: true, defaults: true, timeout: 300 }),
   S('v440slowstart', 'v440slowstart.js', {}, { node: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
@@ -498,6 +499,7 @@ const SUITE = [
   S('v431wordtables', null, {}, { defaults: true, fixw: true }),
   S('v432wordlooks', null, {}, { defaults: true, fixw: true }),
   S('v441wordfaces', null, {}, { defaults: true, fixw: true }),
+  S('v443notesettings', null, {}, { defaults: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),
