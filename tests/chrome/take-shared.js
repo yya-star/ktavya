@@ -108,7 +108,7 @@ const engineTake = (...args) => take(...args, '--engine', engine),
 o.engineFirst = engineTake(third)
 o.engine = engineTake(third, '--entry', 'layout/a.js')
 const engineLock = JSON.parse(fs.readFileSync(path.join(engine, 'LOCK.json'), 'utf8'))
-o.engineLock = { version: engineLock.version, entries: engineLock.entries, files: engineFiles() }
+o.engineLock = { version: engineLock.version, entries: engineLock.entries, paths: engineFiles() }
 file('src/doc/b.js', "import './c.js'\n")
 o.engineMissing = engineTake(commit())
 file('src/doc/c.js', 'export const c = 1\n')

@@ -37,7 +37,7 @@
   "entries": [
    "layout/a.js"
   ],
-  "files": [
+  "paths": [
    "src/doc/b.js",
    "src/layout/a.js",
    "src/styles/01.css",
