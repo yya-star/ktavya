@@ -5,6 +5,8 @@ import { docState } from '../../../ctx/doc.js'
 import { editDocument } from '../../../commands/metaedit.js'
 import { isSideHead, sideConf, sideMarginKeys } from '../../../doc/notelook.js'
 import { el } from '../../../util.js'
+import { isReadOnly } from '../../../editor/finaldoc.js'
+import { track } from '../pagedrag.js'
 import { printLayoutOn } from '../printlayout.js'
 import { spineRight } from './mirror.js'
 import { MM } from './shared.js'
@@ -69,7 +71,14 @@ export function installSideEdge(pw) {
   }
   const ready = () => {
     const { meta, view } = docState
-    return pw.active && view && !meta.word && meta.systems.some(isSideHead) && pw.margin.querySelector('.pw-side')
+    return (
+      pw.active &&
+      view &&
+      !isReadOnly() &&
+      !meta.word &&
+      meta.systems.some(isSideHead) &&
+      pw.margin.querySelector('.pw-side')
+    )
   }
   pw.paper.addEventListener('mousemove', e => {
     if (dragging || e.target === line || line.contains(e.target)) return
@@ -91,8 +100,6 @@ export function installSideEdge(pw) {
   line.addEventListener('mousedown', e => {
     e.preventDefault()
     e.stopPropagation()
-  })
-  line.addEventListener('pointerdown', e => {
     if (e.button || !edge || dragging) return
     const from = edge,
       { tab } = docState,
@@ -100,35 +107,19 @@ export function installSideEdge(pw) {
       unit = MM * pw.ratio() * (from.left ? 1 : -1)
     let width = from.width
     dragging = true
-    line.classList.add('on')
-    const move = ev => {
-      const mm = Math.round(from.width + (ev.clientX - e.clientX) / unit)
-      width = Math.max(least, Math.min(most, mm))
-      tip.textContent = width + ' מ״מ'
-      putAt(from.x + (width - from.width) * unit)
-    }
-    const end = ev => {
-      for (const [name, f] of handlers) window.removeEventListener(name, f, true)
-      dragging = false
-      line.classList.remove('on')
-      hide()
-      const moved = Math.abs(ev.clientX - e.clientX) > 1
-      if (ev.type === 'pointerup' && moved && docState.tab === tab && width !== from.width) widen(width)
-    }
-    // Esc עוזב את הגבול במקומו
-    const key = ev => {
-      if (ev.key !== 'Escape') return
-      ev.preventDefault()
-      ev.stopPropagation()
-      end(ev)
-    }
-    /** @type {[string, (ev: any) => void][]} */
-    const handlers = [
-      ['pointermove', move],
-      ['pointerup', end],
-      ['pointercancel', end],
-      ['keydown', key]
-    ]
-    for (const [name, f] of handlers) window.addEventListener(name, f, true)
+    track(
+      e,
+      ev => {
+        const mm = Math.round(from.width + (ev.clientX - e.clientX) / unit)
+        width = Math.max(least, Math.min(most, mm))
+        tip.textContent = width + ' מ״מ'
+        putAt(from.x + (width - from.width) * unit)
+      },
+      ev => {
+        dragging = false
+        hide()
+        if (ev && docState.tab === tab && width !== from.width) widen(width)
+      }
+    )
   })
 }

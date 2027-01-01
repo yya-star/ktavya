@@ -23,7 +23,7 @@ const START = 5, // פיקסלים: פחות מזה הוא לחיצה ולא ג�
 
 /** גרירה עד שחרור הכפתור. end מקבל null כשהעכבר לא זז, או כשהגרירה בוטלה ב־Esc
  * @param {MouseEvent} e @param {(ev: MouseEvent) => void} move @param {(ev: MouseEvent | null, clicked: boolean) => void} end */
-function track(e, move, end) {
+export function track(e, move, end) {
   let moved = false
   const on = (/** @type {MouseEvent} */ ev) => {
     moved ||= Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > START

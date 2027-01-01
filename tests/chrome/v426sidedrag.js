@@ -24,7 +24,7 @@ const line = () => paper.querySelector('.pw-side-edge'),
   page = () => [app.meta.layout.page.inner, app.meta.layout.page.outer],
   mouse = (target, type, x, y, buttons = 0) =>
     target.dispatchEvent(
-      new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, {
+      new MouseEvent(type, {
         bubbles: true,
         cancelable: true,
         clientX: x,
@@ -41,14 +41,14 @@ const spot = (k = 0) => {
     )
   return { left, x: left ? text.left : text.right, y: app.pageWrite.pageTop(k) + 200 }
 }
-const drag = async (mm, k = 0, last = 'pointerup') => {
+const drag = async (mm, k = 0, last = 'mouseup') => {
   const { left, x, y } = spot(k),
     into = left ? -4 : 4,
     to = x + into + px(mm) * (left ? 1 : -1)
   mouse(paper, 'mousemove', x + into, y)
   const seen = [!line().hidden, line().dataset.side, line().textContent]
-  mouse(line(), 'pointerdown', x + into, y, 1)
-  mouse(window, 'pointermove', to, y, 1)
+  mouse(line(), 'mousedown', x + into, y, 1)
+  mouse(window, 'mousemove', to, y, 1)
   seen.push(line().textContent)
   if (last === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   else mouse(window, last, to, y)
@@ -78,6 +78,14 @@ runCommand('undo')
 await wait(600)
 out.least = await drag(-60)
 
+// לקריאה בלבד אין ידית
+const { setFinal } = await import('ky/src/editor/finaldoc.js')
+setFinal(true)
+await wait(300)
+const shut = spot()
+mouse(paper, 'mousemove', shut.x + (shut.left ? -4 : 4), shut.y)
+out.readOnly = !line().hidden
+setFinal(false)
 // בצד שמאל
 await open(true, meta => setSideConf(meta, { side: 'left' }))
 out.left = await drag(10)

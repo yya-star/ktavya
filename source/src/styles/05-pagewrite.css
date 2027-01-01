@@ -337,7 +337,6 @@ span.pw-w.pw-inline {
   z-index: 4;
   width: 10px;
   cursor: ew-resize;
-  touch-action: none;
   --edge: #1b5bbf;
 }
 .pw-side-edge[hidden] {
