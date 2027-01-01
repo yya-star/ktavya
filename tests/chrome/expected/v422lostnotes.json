@@ -1,0 +1,118 @@
+{
+ "spoiled": true,
+ "unknown": 0,
+ "kept": true,
+ "draft": {
+  "notes": 25,
+  "printed": 25
+ },
+ "notes": 25,
+ "layouts": {
+  "lines regular": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "lines mb": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "lines sa": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "lines parallel": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "lines hidden": [
+   8,
+   true,
+   true
+  ],
+  "book regular": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "book mb": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "book sa": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "book parallel": [
+   [
+    10,
+    true,
+    true
+   ],
+   [
+    10,
+    true,
+    true
+   ]
+  ],
+  "book hidden": [
+   8,
+   true,
+   true
+  ]
+ }
+}

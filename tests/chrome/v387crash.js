@@ -1,5 +1,5 @@
 // נפילה באמצע הקלדה רצופה, דרך המפעיל האמיתי: הדפדפן והמפעיל נעצרים בבת אחת, בלי סגירה מסודרת.
-// בהפעלה הבאה החיבור משוחזר, ומה שאבד הוא לכל היותר חמש השניות האחרונות. חיבור חדש בלי קובץ וחיבור מקובץ.
+// בהפעלה הבאה החיבור משוחזר, ומה שאבד הוא לכל היותר מה שנכתב מאז הטיוטה האחרונה (כאן: חמש שניות). חיבור חדש בלי קובץ וחיבור מקובץ.
 // usage: node v387crash.js <KtavYad.html>
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
@@ -82,6 +82,9 @@ async function trial(withFile) {
   await w(4000)
   await p.evaluate(async withFile => {
     const { app } = await import('ky/src/ctx.js')
+    // זמן קצר במקום עשר דקות; מה שאבד נמדד מול הזמן שנקבע
+    const F = await import('ky/src/io/fileops.js')
+    F.draftTiming.minute = 350
     if (!withFile) await app.file.newDoc('plain')
     app.view.focus()
   }, withFile)

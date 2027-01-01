@@ -4,6 +4,8 @@ import { schema } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
 import { newId } from '../../util.js'
 import { BRACKETS, TextScanner } from '../textops.js'
+import { inlineChange } from '../track/marks.js'
+import { finalInline, finalText } from '../track/resolve.js'
 import { markerPos, readyNoteType } from './create.js'
 import { closeNote } from './view.js'
 
@@ -29,7 +31,7 @@ function pairsToConvert(doc, kind, { from = 0, to = Infinity }) {
       end = close
       if (!seg.text.slice(open + 1, close).trim() || !seg.text.slice(0, open).trim()) continue
       const spaced = seg.text[open - 1] === ' ' && AFTER_NOTE.test(seg.text[close + 1] || '')
-      found.push({ a, b, start: spaced ? a - 1 : a })
+      found.push({ a, b, start: spaced ? seg.posMap[open - 1] : a })
     }
   }
   return found.sort((x, y) => x.a - y.a)
@@ -51,7 +53,8 @@ export function bracketsToNotes(kind, sysId, scope = {}) {
   // מהסוף להתחלה, כדי שהמקומות שלפנינו לא יזוזו
   for (const { a, b, start } of pairs.reverse()) {
     const content = []
-    state.doc.slice(a + 1, b).content.forEach(n => content.push(n.mark(schema.marks.scale.removeFromSet(n.marks))))
+    for (const n of finalInline(state.doc.slice(a + 1, b).content.content))
+      content.push(n.mark(schema.marks.scale.removeFromSet(n.marks)))
     tr.delete(start, b + 1)
     tr.insert(
       before ? markerPos(state, start, true) : start,
@@ -66,8 +69,9 @@ function notesToConvert(doc, sysId, { from = 0, to = Infinity }) {
   const found = []
   doc.descendants((node, pos) => {
     if (node.type.name !== 'note') return true
+    if (inlineChange(node, 'del')) return false
     const nested = node.content.content.some(n => n.type.name === 'note')
-    if (node.attrs.sys === sysId && !nested && node.textContent.trim() && pos >= from && pos + node.nodeSize <= to)
+    if (node.attrs.sys === sysId && !nested && finalText(node).trim() && pos >= from && pos + node.nodeSize <= to)
       found.push({ node, pos })
     return false
   })
@@ -100,7 +104,7 @@ export function notesToBrackets(kind, sysId, scope = {}) {
       trail = next?.isText && !AFTER_NOTE.test(next.text[0]) ? ' ' : ''
     tr.replaceWith(pos, pos + node.nodeSize, [
       schema.text(lead + open),
-      ...node.content.content,
+      ...finalInline(node.children),
       schema.text(close + trail)
     ])
   }

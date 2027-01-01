@@ -5,16 +5,17 @@ import { zipSync, strToU8 } from 'fflate'
 import { DOMParser as PMDOMParser } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { el, newId } from '../../util.js'
-import { dialog } from '../../ui/dom.js'
+import { dialog, toast } from '../../ui/dom.js'
 import { readDocx, zipParts } from '../docx.js'
 import { parseFile } from '../storage.js'
 import { readRtf } from '../rtf/read.js'
 import { unlockFile } from './filepassword.js'
+import { docxOf } from './olddoc.js'
 
 /** הסוגים שאפשר לקרוא, לחלונות הבחירה */
-export const READABLE = '.ktav,.alon,.json,.docx,.dotx,.rtf,.txt,.md,.html,.htm'
+export const READABLE = '.ktav,.alon,.json,.docx,.dotx,.doc,.dot,.rtf,.txt,.md,.html,.htm'
 /** וגם מה שמקבל הסבר */
-export const OPENABLE = READABLE + ',.doc,.odt'
+export const OPENABLE = READABLE + ',.odt'
 
 const PLAIN = ['txt', 'md', 'html', 'htm']
 export const extOf = name => (/\.(\w+)$/.exec(name)?.[1] || '').toLowerCase()
@@ -31,6 +32,7 @@ export async function kindOf(file) {
   if (ext === 'odt') return 'odt'
   if (ext === 'docm' || ext === 'dotm') return 'macro'
   if (['docx', 'dotx'].includes(ext) || (ext === 'doc' && starts(0x50, 0x4b))) return 'docx'
+  if (ext === 'doc' || ext === 'dot') return 'doc'
   return PLAIN.includes(ext) ? 'plain' : 'ktav'
 }
 
@@ -38,7 +40,8 @@ const SAVE_AS =
   'פתחו אותו ב־Word (או ב־LibreOffice), בחרו "שמירה בשם" וסוג "מסמך Word (‎.docx)", ופתחו כאן את הקובץ החדש.'
 /** @type {Record<string, [string, string]>} */
 const ADVICE = {
-  doc: ['קובץ Word ישן (‎.doc)', 'זה הפורמט של Word עד 2003, ורושם קורא את הפורמט החדש. ' + SAVE_AS],
+  ancient: ['קובץ Word ישן מאוד', 'הקובץ נשמר בגרסת Word שקדמה ל־Word 97, ורושם קורא מ־Word 97 והלאה. ' + SAVE_AS],
+  damaged: ['לא ניתן לקרוא את קובץ ה־‎.doc', 'הקובץ פגום, או שאינו מסמך Word. אם הוא נפתח ב־Word: ' + SAVE_AS],
   odt: ['קובץ OpenDocument (‎.odt)', 'רושם לא קורא את הפורמט הזה. ' + SAVE_AS],
   macro: ['קובץ Word עם פקודות מאקרו', 'רושם לא פותח קובץ עם מאקרו. ' + SAVE_AS],
   locked: ['קובץ Word מוגן בסיסמה', 'פתחו אותו ב־Word, הסירו את הסיסמה (קובץ › מידע › הגנה על מסמך › הצפנה), ושמרו.'],
@@ -58,6 +61,19 @@ export function foreignAdvice(kind, name) {
     buttons: [{ label: 'סגירה', cls: 'pri' }]
   })
   return true
+}
+
+/**
+ * קובץ ‎.doc כ־‎.docx. ‎null – אי אפשר לקרוא אותו, והוצג הסבר. lost – מה שלא הומר
+ * @param {File} file @returns {Promise<{ file: File, lost: string[] } | null>}
+ */
+export async function fromOldWord(file) {
+  try {
+    return await docxOf(file)
+  } catch (/** @type {any} */ e) {
+    foreignAdvice(ADVICE[e.kind] ? e.kind : 'damaged', file.name)
+    return null
+  }
 }
 
 /** טקסט של קובץ: UTF-8 או UTF-16, ואם אינו תקין – הקידוד העברי הישן של Windows @param {ArrayBuffer} buffer */
@@ -104,8 +120,15 @@ export async function fromTemplate(file) {
 /** התוכן של קובץ, עם מה שצריך כדי להכניס אותו לחיבור אחר. ‎null – המשתמש ויתר, או שהוצג הסבר
  * @param {File} file @returns {Promise<{ doc: any, title: string, systems: any[] | null, textStyles: any, sources?: any[] } | null>} */
 export async function readContent(file) {
-  const kind = await kindOf(file)
+  let kind = await kindOf(file)
   if (foreignAdvice(kind, file.name)) return null
+  if (kind === 'doc') {
+    const made = await fromOldWord(file)
+    if (!made) return null
+    if (made.lost.length) toast(made.lost.join(' '), [], 12000)
+    file = made.file
+    kind = 'docx'
+  }
   const name = file.name.replace(/\.\w+$/, '')
   if (kind === 'docx') {
     const r = await readDocx(await file.arrayBuffer())

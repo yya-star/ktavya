@@ -4,6 +4,8 @@ import { schema } from '../../doc/schema.js'
 import { docState } from '../../ctx/doc.js'
 import { newId } from '../../util.js'
 import { isSideHead } from '../../doc/notelook.js'
+import { inlineChange } from '../track/marks.js'
+import { finalInline, finalText } from '../track/resolve.js'
 import { markerPos, readyNoteType } from './create.js'
 import { closeNote } from './view.js'
 
@@ -20,6 +22,7 @@ function movable(doc, toId, wanted) {
   let skipped = 0
   doc.descendants((node, pos) => {
     if (node.type.name !== 'note') return true
+    if (inlineChange(node, 'del')) return false
     if (node.attrs.sys !== toId && wanted(node, pos)) {
       if (side && hasInner(node)) skipped++
       else found.push({ node, pos })
@@ -78,13 +81,14 @@ export function sideSources(doc, key, { from = 0, to = Infinity } = {}) {
     waiting = []
   doc.forEach((node, pos) => {
     if (styleKey(node, docState.meta) === key) {
-      if (!node.textContent.trim() || pos + node.nodeSize <= from || pos >= to) return
+      if (!finalText(node).trim() || pos + node.nodeSize <= from || pos >= to) return
       if (hasInner(node)) skipped++
       else waiting.push({ node, pos })
       return
     }
     if (!waiting.length) return
-    if (node.isTextblock && node.textContent.trim()) for (const w of waiting) found.push({ ...w, target: pos })
+    if (node.isTextblock && !finalText(node).trim() && node.attrs.tc?.del) return
+    if (node.isTextblock && finalText(node).trim()) for (const w of waiting) found.push({ ...w, target: pos })
     else skipped += waiting.length
     waiting = []
   })
@@ -103,7 +107,7 @@ export function styleToSide(key, scope = {}) {
     tr = state.tr
   // מהסוף להתחלה: כמה כותרות לאותה פסקה נשארות לפי הסדר
   for (const { node, pos, target } of [...found].reverse()) {
-    const content = node.content.content.map(n => n.mark(schema.marks.anchor.removeFromSet(n.marks)))
+    const content = finalInline(node.children).map(n => n.mark(schema.marks.anchor.removeFromSet(n.marks)))
     // אחרי המילה הראשונה של הפסקה, כמו כותרת צד שמוסיפים כשהסמן בתחילתה.
     tr.insert(
       tr.mapping.map(markerPos(state, target + 1), -1),
