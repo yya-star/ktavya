@@ -1,6 +1,7 @@
 // המראה של תבנית "משנה ברורה": שורה אחרונה במרכז בפנים ובביאורים, הזחת שורה שנייה בביאור הארוך, וכותרת עליונה עם
 // הסימן, שם הספר ומספר העמוד. חל על תבנית שנבחרת מעכשיו; פריסה שכבר שמורה בחיבור נשארת כמו שהיא.
 // prefs.mbLook (הגדרות › למפתחים): 'plain' – בלי מראה הדפוס (mbPrint), 'off' – התבנית כמו שהייתה לפני שניהם.
+import { bodyStyle } from './bodylook.js'
 import { userPrefs } from '../ctx/prefs.js'
 import { setZones } from './headers.js'
 import { addTextStyle, freeName } from './textstyles.js'
@@ -81,7 +82,7 @@ export function startMbLook(meta) {
  *  ושם ההלכות במרכז מתחת לסימן.
  *  @param {any} meta @param {any} [doc] חיבור שכבר נכתבו בו סעיפים לא מקבל פתאום מספור */
 export function mbStyles(meta, doc = null) {
-  const body = meta.styles.para.body
+  const body = bodyStyle(meta)
   for (const st of [
     { name: 'שולחן ערוך', bold: true },
     { name: 'הגהת הרמ״א', font: 'David Libre', size: body.size - 1, bold: true },

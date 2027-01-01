@@ -520,6 +520,7 @@ const SUITE = [
   S('v400margins'),
   S('v401wordlayout', null, {}, { defaults: true }),
   S('v402wordconvert', null, {}, { defaults: true, fixw: true }),
+  S('convertedbook', null, {}, { defaults: true, fixw: true }),
   S('v402wordcopy', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v403wordview', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404wordrecord', null, {}, { defaults: true, fixw: true, shared: true, fallback: true }),

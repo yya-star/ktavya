@@ -1,4 +1,5 @@
 // נושא "ההערות" ביוצר התבניות: לכל סוג הערות – איפה הוא עומד ואיך הוא נראה, ובמצב המלא כל שדות המדור
+import { bodyStyle } from '../../../doc/bodylook.js'
 import { el } from '../../../util.js'
 import { RULE_STYLES } from '../../../doc/notelook.js'
 import { gapSyncRow, templateGap } from '../gapsync.js'
@@ -253,7 +254,7 @@ const PARTS = [65, 75, 85, 100]
 function allNotes(ctx) {
   const list = shown(ctx.meta.layout).filter(s => s.position !== 'hidden' && s.position !== 'margin')
   if (list.length < 2) return null
-  const body = ctx.meta.styles.para.body.size,
+  const body = bodyStyle(ctx.meta).size,
     same = f => (list.every(s => f(s) === f(list[0])) ? f(list[0]) : null),
     part = s =>
       PARTS.reduce((a, b) =>
