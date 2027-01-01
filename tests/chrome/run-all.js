@@ -506,6 +506,7 @@ const SUITE = [
   S('v410pagegaps', null, {}, { defaults: true }),
   S('v410noteslines', null, {}, { defaults: true }),
   S('v410bodygap', null, {}, { defaults: true }),
+  S('v414firstopen'),
   S('v410aligntpl', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v409notegap', null, {}, { defaults: true }),

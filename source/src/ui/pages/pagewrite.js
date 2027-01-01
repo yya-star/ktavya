@@ -575,7 +575,7 @@ export class PageWrite {
         if (side) {
           const prev = fresh.at(-1) || (startPage ? old[startPage - 1] : null)
           capKey = startKey(prev, fresh.length ? null : mapped)
-          ctx.cap = this.capCut.get(capKey) || 0
+          ctx.cap = this.capCut.get(capKey) ?? (ctx.exact ? 0 : -this.colPen(ctx)) // עמוד חדש – בלי מרווח הביטחון: settlePage בודקת אותו מיד
         }
         for (let tries = 0; ; tries++) {
           ctx.maxEnd = 0
@@ -618,6 +618,7 @@ export class PageWrite {
       }
     } finally {
       ctx.flow?.close()
+      this.mnotes.replaceChildren()
       this.paper.classList.remove('pw-measure')
       for (const p of this.pageEls.values()) p.el.parentElement?.classList.remove('pw-m')
       pane.scrollTop = st
