@@ -282,6 +282,7 @@ const SUITE = [
   S('v379c'),
   S('v379d'),
   S('v379e'),
+  S('v412pagesketch'),
   S('v379f'),
   S('v379g'),
   S('v379h'),
@@ -469,6 +470,7 @@ const SUITE = [
   S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v407gotoline', null, {}, { defaults: true }),
   S('v409panespeed', null, {}, { defaults: true }),
+  S('v410findscope', null, {}, { defaults: true }),
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   S('v388same'),
   S('v380d'),
@@ -501,11 +503,13 @@ const SUITE = [
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
   S('v395gemara'),
+  S('v409notegap', null, {}, { defaults: true }),
   S('v409templates'),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
-  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
+  S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])

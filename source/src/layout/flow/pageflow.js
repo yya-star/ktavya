@@ -146,6 +146,13 @@ export class PageFlow {
     parent.append(row)
     return { row, hosts }
   }
+  // מדור ההערות שבתחתית העמוד, בטורים שווים
+  noteCols(parent, cols) {
+    const made = this.band(parent, Array(cols).fill(1), 'flow-bottom' + (cols > 1 ? ' flow-ncols' : '')),
+      gap = this.noteGap?.(cols)
+    if (gap) made.row.style.columnGap = gap + 'mm'
+    return made
+  }
   fill(streams, widths, kind, limit) {
     const { row, hosts } = this.band(this.col, widths, kind)
     const pos = this.ledger.length

@@ -1,0 +1,122 @@
+{
+ "options": [
+  "doc",
+  "sel",
+  "body",
+  "notes",
+  "sys:א",
+  "sys:ב",
+  "tabs",
+  "all"
+ ],
+ "unused": false,
+ "labels": [
+  "הערות א׳",
+  "הערות ב׳"
+ ],
+ "tickGone": true,
+ "doc": [
+  "גוף",
+  "n1",
+  "n3",
+  "גוף",
+  "n2"
+ ],
+ "plain": {
+  "body": [
+   "גוף",
+   "גוף"
+  ],
+  "notes": [
+   "n1",
+   "n3",
+   "n2"
+  ],
+  "first": [
+   "n1"
+  ],
+  "second": [
+   "n3",
+   "n2"
+  ]
+ },
+ "wild": {
+  "body": [
+   "גוף",
+   "גוף"
+  ],
+  "notes": [
+   "n1",
+   "n3",
+   "n2"
+  ],
+  "first": [
+   "n1"
+  ],
+  "second": [
+   "n3",
+   "n2"
+  ]
+ },
+ "replaced": "ספר אחד ספר ראשוןחיבור פנימי ספר חיבור שני",
+ "undone": true,
+ "other": [
+  "doc",
+  0,
+  2
+ ],
+ "button": [
+  "אפשרויות ▾",
+  "אפשרויות ▾ ●",
+  "אפשרויות ▾",
+  "אפשרויות ▾ ●"
+ ],
+ "saved": {
+  "nikud": false,
+  "punct": true,
+  "wild": true
+ },
+ "again": [
+  "doc",
+  [
+   "punct",
+   true,
+   true
+  ],
+  [
+   "nikud",
+   false,
+   false
+  ],
+  [
+   "wild",
+   true,
+   false
+  ],
+  [
+   "regex",
+   false,
+   false
+  ],
+  [
+   "cs",
+   false,
+   true
+  ]
+ ],
+ "odd": [
+  true,
+  true,
+  false,
+  false
+ ],
+ "old": [
+  true,
+  [
+   "doc",
+   "tabs",
+   "all"
+  ],
+  false
+ ]
+}

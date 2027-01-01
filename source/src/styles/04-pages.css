@@ -708,51 +708,6 @@ section.titlepage.tp-full {
   font: inherit;
   color: inherit;
 }
-/* תמונות זעירות לתבניות ספר */
-.bk-thumb {
-  width: 64px;
-  height: 86px;
-  margin: 0 auto 6px;
-  background: #fff;
-  border: 1px solid #d9cfbd;
-  border-radius: 2px;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow: 0 1px 3px #0001;
-}
-.bk-body {
-  flex: 1;
-}
-.bk-notes {
-  border-top: 1px solid #b9ab92;
-  padding-top: 3px;
-}
-.bk-notes i {
-  height: 1.5px;
-  background: #b3a58c;
-}
-.bk-notes.c2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 4px;
-}
-.bk-row {
-  display: flex;
-  gap: 3px;
-  flex: 1;
-}
-.bk-side {
-  width: 28%;
-}
-.bk-side i {
-  height: 1.5px;
-  background: #b3a58c;
-}
-.bk-row .bk-body {
-  flex: 1;
-}
 /* קו באמצע הרווח שבין הטורים (colRule); ציור בלבד */
 .note-ruled > .flow-lane {
   position: relative;
