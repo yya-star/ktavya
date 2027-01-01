@@ -2,6 +2,7 @@
 // "עמודי Word": הקשר למנוע העמודים (source/word-pages), שרץ ב־Worker ונטען רק כשעוברים לתצוגה.
 // את המנוע ואת קובצי הגופנים נותן המפעיל (windows-exe-go/word-pages.go), ולכן אין תצוגה כזו בקובץ HTML שנפתח לבדו.
 import { disk } from '../../io/disk.js'
+import { fontsIn } from './fontnames.js'
 
 /** @param {string} path @param {any} body @returns {Promise<Uint8Array>} */
 async function bytesFrom(path, body) {
@@ -84,6 +85,14 @@ export class PageEngine {
       this.waiting.set(id, { done, fail })
       this.worker.postMessage({ id, calls })
     })
+  }
+
+  /** קובץ שלם: הגופנים שלו, והעימוד @param {Uint8Array} docx @returns {Promise<Float32Array>} רוחב, גובה ומספר של כל עמוד */
+  async show(docx) {
+    await this.addFonts(await fontsIn(docx))
+    let [, sizes, missing] = await this.run([['open', docx], ['layout'], ['missing']])
+    if (await this.addFonts(missing)) [sizes] = await this.run([['layout']])
+    return sizes
   }
 
   /** גופנים שעוד לא נשאל עליהם @param {string[]} families @returns {Promise<boolean>} האם נוסף גופן */

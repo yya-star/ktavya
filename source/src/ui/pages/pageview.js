@@ -114,7 +114,7 @@ export function createPageView(pane) {
   const plOpt = el('option', { value: PRINT_TPL }, PRINT_TPL_NAME)
   // "עימוד בסיסי": העימוד התורני לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
   const basicOpt = el('option', { value: BASIC_TPL }, BASIC_TPL_NAME)
-  const wordOpt = el('option', { value: WORD_TPL, title: 'לתצוגה בלבד: כך החיבור ייראה ב־Word' }, WORD_TPL_NAME)
+  const wordOpt = el('option', { value: WORD_TPL, title: 'כך החיבור ייראה ב־Word, וכך הוא יודפס' }, WORD_TPL_NAME)
   tplSel.prepend(wordOpt, plOpt, basicOpt)
   const tplValue = meta =>
     wordPaneOn() ? WORD_TPL : plPrintPages(meta) ? PRINT_TPL : plBasic(meta) ? BASIC_TPL : currentTemplateKey(meta)
@@ -455,7 +455,7 @@ export function createPageView(pane) {
     const started = performance.now()
     try {
       const meta = docState.meta
-      // הדפסה ובדיקה לפני הדפסה (force) הן תמיד לפי התבנית של החיבור
+      // הדפסת עימוד הספר (force) היא תמיד לפי התבנית של החיבור
       if (force === true) setWordPane(false)
       wordOpt.hidden = !wordPaneOffered(meta)
       plOpt.hidden = basicOpt.hidden = !!(meta.word || meta.leaflet)

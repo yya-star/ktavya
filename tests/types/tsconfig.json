@@ -35,6 +35,8 @@
     "../../source/src/ui/pages/pagewrite.js",
     "../../source/src/io/fileops/tabs.js",
     "../../source/src/io/fileops/drafts.js",
+    "../../source/src/io/foldercopy.js",
+    "../../source/src/ui/folderbackup.js",
     "../../source/src/io/fileops/save.js",
     "../../source/src/io/fileops/open.js",
     "../../source/src/io/fileops/export.js",

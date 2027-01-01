@@ -1,6 +1,7 @@
 // מה אי אפשר לעשות במסמך Word פתוח, וההסבר שמוצג למשתמש
 import { WORD_OFF } from '../word/wordmode.js'
 import { usable } from '../doc/notetypes.js'
+import { wordPagesOffered, wordPagesRefused } from '../ui/wordpages/index.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
 
 // הדף והשוליים נכתבים חזרה כשמבנה המקטעים פשוט
@@ -23,7 +24,9 @@ const structure = new Set([
 export function wordCommandLimit(id, ctx) {
   if (!ctx.meta?.word) return ''
   if (PAPER.has(id)) return pageSizeLimit(ctx.meta.word)
-  if (id.startsWith('note:') ? !usable(ctx.meta, id.slice(5)) : WORD_OFF.has(id))
+  // התצוגה המקדימה במסמך Word היא העמודים של המנוע
+  const noPreview = id === 'print_preview' && (!wordPagesOffered() || wordPagesRefused())
+  if (noPreview || (id.startsWith('note:') ? !usable(ctx.meta, id.slice(5)) : WORD_OFF.has(id)))
     return 'האפשרות הזו אינה זמינה במסמך Word. להפעלת כל היכולות אפשר להמיר את המסמך לחיבור רושם.'
   if (!structure.has(id)) return ''
   const from = ctx.activeView()?.state.selection.$from

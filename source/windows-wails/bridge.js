@@ -36,6 +36,11 @@ async function choose(kind, name) {
   handle.isSameEntry = async other => !!other?.disk && other.path.toLowerCase() === handle.path.toLowerCase()
   return handle
 }
+// התיקייה של העותק הנוסף (io/foldercopy.js): חלון הבחירה של Windows, ופתיחה בסייר הקבצים
+window.roshemFolder = {
+  choose: async (view = false) => !(await diskApi('/_shell/pick', { kind: view ? 'folder-view' : 'folder' })).cancelled,
+  show: () => diskApi('/_shell/folder', {})
+}
 window.showOpenFilePicker = async () => [await choose('open', '')]
 window.showSaveFilePicker = async opts => {
   const name = opts.suggestedName
