@@ -7,6 +7,7 @@
   "pagewrite.js",
   "tabs.js",
   "drafts.js",
+  "foldercopy.js",
   "save.js",
   "open.js",
   "export.js",

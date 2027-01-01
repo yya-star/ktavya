@@ -1,0 +1,54 @@
+{
+ "untouched": 0,
+ "copied": true,
+ "whole": true,
+ "ext": ".ktav",
+ "again": 1,
+ "away": [
+  "missing",
+  1,
+  1
+ ],
+ "back": [
+  "ok",
+  2,
+  true,
+  0
+ ],
+ "full": [
+  "full",
+  1
+ ],
+ "freed": [
+  "ok",
+  3
+ ],
+ "closed": true,
+ "closedCopy": true,
+ "restarted": [
+  1,
+  true,
+  0
+ ],
+ "noPassword": [
+  0,
+  1
+ ],
+ "locked": [
+  1,
+  false,
+  0
+ ],
+ "word": [
+  ".docx",
+  true
+ ],
+ "exit": [
+  true,
+  1
+ ],
+ "off": [
+  0,
+  0
+ ]
+}

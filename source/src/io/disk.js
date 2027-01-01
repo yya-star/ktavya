@@ -291,7 +291,7 @@ const b64ToBytes = b64 => {
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
   return u
 }
-async function blobToB64(data) {
+export async function blobToB64(data) {
   const blob = data instanceof Blob ? data : new Blob([data])
   const buf = new Uint8Array(await blob.arrayBuffer())
   let s = ''

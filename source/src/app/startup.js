@@ -188,6 +188,7 @@ export class Startup {
     safe('focus', () => this.ensureFocus())
     safe('launcher', () => this.openFromLauncher())
     // הקריאה של כולן ארוכה כשיש טיוטות רבות, ולכן האזהרה על טיוטה פגומה באה אחרי הפתיחה ולא מעכבת אותה
+    if (disk.on) setTimeout(() => import('../io/foldercopy.js').then(m => m.startFolderCopies()), 4000)
     if (disk.on) setTimeout(() => store.allDrafts({ summary: true }).catch(e => console.warn('drafts check', e)), 3000)
     // מה חדש / סיור היכרות
     const offer = () =>
