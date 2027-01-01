@@ -1,4 +1,5 @@
-// לחיצה כפולה על הכותרת העליונה או התחתונה של עמוד פותחת את חלון הכותרות באזור שנלחץ, כמו ב־Word
+// לחיצה כפולה על הכותרת העליונה או התחתונה של עמוד. בדפי הכתיבה היא נפתחת לכתיבה במקומה (headedit.js), ובעמודי הספר
+// נפתח חלון הכותרות באזור שנלחץ
 import { TextSelection } from 'prosemirror-state'
 import { runCommand } from '../../commands.js'
 import { wordCommandLimit } from '../../commands/availability.js'
@@ -9,6 +10,7 @@ import { zoneKind } from '../../doc/headers.js'
 import { sectionPage } from '../../doc/pagenumbers.js'
 import { toast } from '../dom.js'
 import { headersDialog } from '../dialogs/headers.js'
+import { editHead } from './headedit.js'
 import { printLayoutOn } from './printlayout.js'
 
 /** @param {{ part: 'top' | 'bottom', page: number, side: number, first: boolean, pos: number }} at side – 0 ימין, 1 מרכז,
@@ -50,6 +52,7 @@ export function watchWritingHeads(pw) {
       e.preventDefault()
       // בלי פריסת הדפסה בדפי הכתיבה יש רק כותרת אחת לכולם, והיא בהגדרת העמוד
       if (!printLayoutOn() && !docState.meta.word) return runCommand('standard_page')
+      if (!docState.meta.word && editHead(pw, { part, page: k, side: sideAt(e.clientX, box) })) return
       const before = pw.pages[k - 1]?.brk
       return open({
         ...{ part, page: k, side: sideAt(e.clientX, box) },

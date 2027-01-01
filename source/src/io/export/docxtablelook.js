@@ -8,7 +8,7 @@ import { TWIPS_PER_MM } from '../ooxml.js'
 
 // שמות הצדדים ב־Word. left ו־right שם הם ההתחלה והסוף לפי כיוון הטבלה
 const NAMES = { top: 'top', start: 'left', bottom: 'bottom', end: 'right', down: 'tl2br', up: 'tr2bl' }
-const lineXml = (tag, value) => {
+export const lineXml = (tag, value) => {
   const line = readLine(value)
   return line
     ? `<w:${tag} w:val="${line.style}" w:sz="${Math.round(line.width * 8)}" w:space="0" w:color="${line.color.slice(1).toUpperCase()}"/>`
@@ -50,8 +50,8 @@ const jc = ({ align, dir }) => {
 }
 
 // ---------- טבלה חדשה ----------
-const STYLE = 'RoshemTable_'
-export const lookOfStyle = id => (id?.startsWith(STYLE) ? id.slice(STYLE.length) : null)
+export const LOOK_STYLE = 'RoshemTable_'
+export const lookOfStyle = id => (id?.startsWith(LOOK_STYLE) ? id.slice(LOOK_STYLE.length) : null)
 /** הסגנונות ש־Word צריך להכיר כדי לזכור איזה סגנון נבחר לטבלה. המראה עצמו כתוב בתאים */
 export function lookStyles(doc) {
   const used = new Set()
@@ -62,7 +62,7 @@ export function lookStyles(doc) {
   return LOOKS.filter(look => used.has(look))
     .map(
       ({ id, name }) =>
-        `<w:style w:type="table" w:customStyle="1" w:styleId="${STYLE + id}"><w:name w:val="רושם – ${name}"/><w:uiPriority w:val="99"/><w:tblPr><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`
+        `<w:style w:type="table" w:customStyle="1" w:styleId="${LOOK_STYLE + id}"><w:name w:val="רושם – ${name}"/><w:uiPriority w:val="99"/><w:tblPr><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`
     )
     .join('')
 }
@@ -93,7 +93,7 @@ export function newTableProps({ attrs }, sizes, named) {
   const style = readLook(attrs.look)
   return (
     '<w:tblPr>' +
-    (style && named ? `<w:tblStyle w:val="${STYLE + style.look.id}"/>` : '') +
+    (style && named ? `<w:tblStyle w:val="${LOOK_STYLE + style.look.id}"/>` : '') +
     (attrs.dir === 'ltr' ? '' : '<w:bidiVisual/>') +
     sizes.width +
     jc(attrs) +
@@ -136,12 +136,18 @@ const AFTER_INDENT = 'tblBorders|' + AFTER_BORDERS
 const AFTER_JC = 'tblCellSpacing|tblInd|' + AFTER_INDENT
 const AFTER_BIDI = 'tblStyleRowBandSize|tblStyleColBandSize|tblW|jc|' + AFTER_JC
 
-export function patchTableLook(pr, original, { attrs }) {
+/** restyle – הסגנון, או המקום של החלקים שלו, השתנה (docxtable.js) */
+export function patchTableLook(pr, original, { attrs }, restyle = false) {
   const put = (tag, value, after) => (pr = property(pr, 'tblPr', tag, value, after))
   if (!same(original.dir, attrs.dir)) put('bidiVisual', attrs.dir === 'ltr' ? '' : '<w:bidiVisual/>', AFTER_BIDI)
   if (!same(original.align, attrs.align) || !same(original.dir, attrs.dir)) put('jc', jc(attrs), AFTER_JC)
   if (!same(original.indent, attrs.indent)) put('tblInd', indentXml(attrs.indent), AFTER_INDENT)
-  if (!same(original.borders, attrs.borders)) put('tblBorders', tableBorders(attrs.borders), AFTER_BORDERS)
+  if (restyle) {
+    const style = readLook(attrs.look)
+    put('tblStyle', style ? `<w:tblStyle w:val="${LOOK_STYLE + style.look.id}"/>` : '', '(?!tblPr\\b)[a-zA-Z]+')
+    put('tblLook', style ? lookXml(style.parts) : '', 'tblCaption|tblDescription|tblPrChange')
+    put('tblBorders', style && !attrs.borders ? '' : tableBorders(attrs.borders), AFTER_BORDERS)
+  } else if (!same(original.borders, attrs.borders)) put('tblBorders', tableBorders(attrs.borders), AFTER_BORDERS)
   if (!same(original.pad, attrs.pad)) put('tblCellMar', margins('tblCellMar', attrs.pad), AFTER_LOOK)
   return pr
 }

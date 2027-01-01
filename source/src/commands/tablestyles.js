@@ -5,15 +5,33 @@ import { EDGE_ICONS } from '../ui/shell/ribbon/edgeicons.js'
 import { def, V } from './registry.js'
 import { inTable, tableAt } from './tablecontext.js'
 import { commit } from './transaction.js'
+import { docState } from '../ctx/doc.js'
+import { tableFaces } from '../doc/tableface.js'
 
 /** הסגנון של הטבלה שבה הסמן @param {any} [state] */
 export const lookNow = (state = V()?.state) => {
   const table = state && tableAt(state)
   return table ? readLook(table.node.attrs.look) : null
 }
-const setLook = (v, { pos, node }, look) =>
+/** קובץ Word שנשמר מחיבור של רושם: צבע האותיות של הסגנון כתוב בו בטקסט עצמו, ויורד יחד עם הסגנון (לבן על רקע שירד
+ * לא נראה) @param {any} tr @param {any} ctx */
+function dropInk(tr, { node, grid, start }) {
+  if (!docState.tab?.wordPkg) return tr
+  const { bold, color } = tr.doc.type.schema.marks
+  for (const [cell, { ink, bold: strong }] of tableFaces(node, grid) || [])
+    if (ink)
+      cell.node.descendants((n, at) => {
+        const mark = n.isText && color.isInSet(n.marks)
+        if (!mark || mark.attrs.color?.toLowerCase() !== ink) return
+        const from = start + cell.pos + 1 + at
+        tr.removeMark(from, from + n.nodeSize, mark)
+        if (strong) tr.removeMark(from, from + n.nodeSize, bold)
+      })
+  return tr
+}
+const setLook = (v, ctx, look) =>
   // צורת הגבולות שנבחרה קודם לכל הטבלה מפנה מקום לסגנון; מה שנקבע לתאים נשאר
-  commit(v, v.state.tr.setNodeMarkup(pos, null, { ...node.attrs, look, borders: null }))
+  commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look, borders: null }))
 
 /** @param {string} id */
 export const applyLook = id => inTable((v, ctx) => setLook(v, ctx, lookText(id, lookNow(v.state)?.parts)))()
@@ -34,7 +52,7 @@ const toggle = part =>
       parts = new Set(now?.parts)
     if (!parts.delete(part)) parts.add(part)
     const text = lookText(now?.look.id || 'grid', parts)
-    return commit(v, v.state.tr.setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look: text }))
+    return commit(v, dropInk(v.state.tr, ctx).setNodeMarkup(ctx.pos, null, { ...ctx.node.attrs, look: text }))
   })
 for (const [part, name, desc] of LOOK_OPTIONS)
   def('table_opt_' + part, 'סגנון טבלה: ' + name, 'טבלה', toggle(part), {
@@ -59,8 +77,9 @@ def(
   'table_look_clear',
   'ניקוי עיצוב הטבלה',
   'טבלה',
-  inTable((v, { node, pos, grid, start }) => {
-    const { tr } = v.state
+  inTable((v, ctx) => {
+    const { node, pos, grid, start } = ctx,
+      tr = dropInk(v.state.tr, ctx)
     tr.setNodeMarkup(pos, null, { ...node.attrs, look: null, borders: null })
     for (const cell of grid.cells) {
       const { attrs } = cell.node

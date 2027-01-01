@@ -48,6 +48,7 @@ import { borderJoinPlugin } from './joinview.js'
 import { tableKeysPlugin } from './tablekeys.js'
 import { tableWidthPlugin } from './tablewidth.js'
 import { TableView } from './tableview.js'
+import { tableRowsPlugin } from './tablerows.js'
 import { borderPainterPlugin } from './borderpainter.js'
 import { rowHeightPlugin } from './rowheight.js'
 import { commentsPlugin } from './comments.js'
@@ -92,6 +93,7 @@ export class DocumentEditor {
       plColsPlugin,
       colsTagPlugin,
       wordNumPlugin(),
+      tableRowsPlugin,
       flatListPlugin, // רשימות בתאים ובביאורים
       leafletPlugin,
       new Plugin({ props: ImageView.props() }),

@@ -410,6 +410,7 @@ const SUITE = [
   S('v425folderui', null, {}, { defaults: true }),
   S('v428copylock', null, {}, { defaults: true }),
   S('v436bigbackup', null, {}, { defaults: true }),
+  S('v439headedit', 'v439headedit.js', {}, { node: true, defaults: true, timeout: 300 }), // עכבר אמיתי
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
@@ -488,6 +489,8 @@ const SUITE = [
   S('v392tables2', null, {}, { defaults: true }),
   S('v392tables3', null, {}, { defaults: true }),
   S('v392tables4', null, {}, { defaults: true, fixw: true }),
+  S('v431wordtables', null, {}, { defaults: true, fixw: true }),
+  S('v432wordlooks', null, {}, { defaults: true, fixw: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),
