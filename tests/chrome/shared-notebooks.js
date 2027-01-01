@@ -45,6 +45,12 @@ const write = (dir, name, text) => {
   )
   return file
 }
+/** בדיקות ה־Go של המחברות. ב־Windows הן עובדות מול סל המיחזור האמיתי @returns {boolean} */
+function goTests() {
+  const args = ['test', '-count=1', '-v', '-run', 'Notebook|MoveNew|Recycle', '.'],
+    log = execFileSync('go', args, { cwd: build, stdio: 'pipe', encoding: 'utf8' })
+  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 10 : 9)
+}
 /** הדפדפן מול המפעיל, אחרי שמסך הפתיחה נסגר */
 async function start() {
   const launcher = spawn(bin, ['--serve-only'], { env })
@@ -99,4 +105,4 @@ async function start() {
   }
   return { p, errs, until, shot, rows, press, title, close }
 }
-module.exports = { fs, path, root, book, picked, trash, write, start }
+module.exports = { goTests, fs, path, root, book, picked, trash, write, start }

@@ -1,9 +1,9 @@
 // מחברות: מחיקה של דף לסל המיחזור וביטול. מה שנכתב ועוד לא נשמר נכנס לקובץ לפני המחיקה, הלשונית נסגרת,
 // וביטול מחזיר את הקובץ, את מקומו ברשימה ואת הלשונית. לקובץ מקושר אין מחיקה. ב־Windows הקובץ נמצא בסל האמיתי.
 // usage: node v424notebooktrash.js <KtavYad.html>   (דרוש go)
-const { fs, path, root, book, picked, trash, write, start } = require('./shared-notebooks.js')
+const { goTests, fs, path, root, book, picked, trash, write, start } = require('./shared-notebooks.js')
 ;(async () => {
-  const out = {}
+  const out = { go: goTests() }
   const dir = path.join(book, 'ברכות')
   write(dir, 'א', 'ראשון')
   write(dir, 'ב', 'שני')
