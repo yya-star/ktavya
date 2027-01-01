@@ -511,6 +511,7 @@ const SUITE = [
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
+  S('v425sidemenu', null, {}, { defaults: true }),
   S('v419wordnumbers', null, {}, { defaults: true }),
   S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),

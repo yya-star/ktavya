@@ -11,6 +11,8 @@ import { commandMenuItem } from './commandmenu.js'
 import { officeRibbon } from './shell/ribbon/places.js'
 import { openNoteById, findNote, canNest } from '../editor/notes.js'
 import { systemMenuItems } from './notes/quicknotes.js'
+import { currentSideNote, sideHeadItems } from './notes/sideheads.js'
+import { isSideHead } from '../doc/notelook.js'
 import { noteOpenPref } from './shell/docview.js'
 const editModeNow = () => (userPrefs.prefs.writeLayout === 'pages' ? 'pages' : noteOpenPref())
 import { moveMarkerBy } from '../editor/markermove.js'
@@ -189,6 +191,8 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
     base.push('-')
   }
   if (note) {
+    const head = currentSideNote()
+    if (head) base.push({ label: 'עיצוב כותרות צד', sub: sideHeadItems(head) })
     base.push(...items('back_to_anchor', 'note_nested'))
     const from = docState.activeInner?.node.attrs.sys
     const others = from ? docState.meta.systems.filter(s => canNest(from, s.id)) : []
@@ -291,9 +295,10 @@ function markerItems(id) {
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, mark.pos)))
     moveMarkerBy(view, direction)
   }
-  /** @type {Array<{label:string, run?:Function, sub?:Array<unknown>}>} */
+  /** @type {Array<'-' | {label:string, run?:Function, sub?:Array<unknown>}>} */
   const items = [{ label: 'פתיחת הביאור', run: go }]
   const mark = find()
+  if (mark && isSideHead(docState.sys(mark.node.attrs.sys))) items.push('-', ...sideHeadItems(id), '-')
   if (mark && docState.view.state.doc.resolve(mark.pos).parent.isTextblock && !docState.meta.word)
     items.push({ label: 'הזזת הציון מילה קדימה', run: move(1) }, { label: 'הזזת הציון מילה אחורה', run: move(-1) })
   if (mark && userPrefs.prefs.uxNotes !== false) {

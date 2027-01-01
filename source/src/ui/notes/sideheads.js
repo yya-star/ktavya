@@ -5,6 +5,7 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { el } from '../../util.js'
+import { runCommand } from '../../commands.js'
 import { dialog } from '../dom.js'
 import { fontSelect } from '../../doc/fonts.js'
 import {
@@ -53,6 +54,29 @@ function caretParity() {
   return null
 }
 
+/** מה שאפשר לשנות מכותרת הצד עצמה: בלחיצה ימנית עליה, ובכפתור שבסרגל ההערות בזמן שהיא פתוחה
+ * @param {string} noteId */
+export const sideHeadItems = noteId => [
+  { label: 'עיצוב הכותרת הזו…', run: () => sideHeadsDialog('this', { noteId, scope: 'note' }) },
+  { label: 'עיצוב כל כותרות הצד…', run: () => sideHeadsDialog('side', { noteId }) },
+  { label: 'הרחבת המקום של כותרות הצד…', run: () => sideHeadsDialog('width', { noteId }) },
+  {
+    label: 'מקום בעמוד',
+    sub: SIDE_PLACES.map(([id, label]) => ({
+      label,
+      checked: sideConf(docState.meta).side === id,
+      run: () => runCommand('side_place_' + id)
+    }))
+  }
+]
+
+// השדה שמקבל את המיקוד בפתיחת החלון, לפי מה שביקשו
+const FOCUS = {
+  rule: 'select[aria-label="סגנון מפריד ההערות"]',
+  width: 'input[aria-label="רוחב השוליים של כותרות הצד"]'
+}
+const PREVIEW_PAGE = 300 // רוחב הדף בתצוגה המקדימה, בפיקסלים
+
 const PREVIEW_TEXT = 'המחבר כותב במחברת קטע לדוגמה ובשוליים מצרף הערה קצרה המבהירה את סדר הדברים בשעת העריכה. '
 
 export function sideHeadsDialog(focus = 'side', opts = {}) {
@@ -95,6 +119,8 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
   const ruleWidth0 = meta.layout.ruleWidth
   const page0 = { inner: meta.layout.page.inner, outer: meta.layout.page.outer }
   const sideSys = meta.systems.find(isSideHead)
+  const marginKeys = () => sideMarginKeys(curConf().side, meta.layout.page.mirror)
+  const marginWidth = () => meta.layout.page[marginKeys()[0]] || 0
   const changed = () => {
     editorHooks.metaChanged()
     paint()
@@ -136,6 +162,7 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
     prev.style.setProperty('--rw', Math.max(0.05, Math.min(1, meta.layout.ruleWidth || 0.33)) * 100 + '%')
     prev.append(margin, el('div', { class: 'shp-col' }, body, notes))
     prev.classList.toggle('shp-left', left)
+    prev.style.setProperty('--shp-margin', (marginWidth() / (meta.layout.page.w || 210)) * PREVIEW_PAGE + 'px')
   }
 
   const pl = p => (p === 'odd' ? 'עמודים אי־זוגיים (ימניים)' : 'עמודים זוגיים (שמאליים)')
@@ -256,6 +283,27 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
           'מיקום כותרות הצד'
         )
       ),
+      // שוליים רחבים יותר = יותר מילים בכל שורה של כותרת צד, וטקסט צר יותר בעמוד
+      ...(scope === 'note'
+        ? []
+        : row(
+            'רוחב השוליים (מ״מ)',
+            el('input', {
+              type: 'number',
+              step: 1,
+              min: 8,
+              max: 80,
+              'aria-label': 'רוחב השוליים של כותרות הצד',
+              value: Math.round(marginWidth()),
+              title:
+                'השוליים שבצד של כותרות הצד. שוליים רחבים יותר – יותר מילים בכל שורה של כותרת צד, והטקסט בעמוד צר יותר',
+              onchange: e => {
+                const v = Math.max(8, Math.min(80, +e.target.value || 0))
+                for (const k of marginKeys()) meta.layout.page[k] = v
+                changed()
+              }
+            })
+          )),
       // לכל כותרות הצד יחד – לא לעמוד זוגי/אי־זוגי ולא לכותרת אחת
       ...(scope === 'all'
         ? row(
@@ -319,27 +367,6 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
           'אותיות מודגשות'
         )
       ),
-      // רוחב השוליים שבהם הכותרות – שוליים רחבים יותר = יותר מילים בשורה (משנה את רוחב הטקסט בעמוד)
-      ...(scope === 'note'
-        ? []
-        : row(
-            'רוחב השוליים (מ״מ)',
-            el('input', {
-              type: 'number',
-              step: 1,
-              min: 8,
-              max: 80,
-              'aria-label': 'רוחב השוליים של כותרות הצד',
-              value: Math.round(meta.layout.page[sideMarginKeys(c0.side, meta.layout.page.mirror)[0]] || 0),
-              title:
-                'השוליים שבצד של כותרות הצד. שוליים רחבים יותר – יותר מילים בכל שורה של כותרת צד, והטקסט בעמוד צר יותר',
-              onchange: e => {
-                const v = Math.max(8, Math.min(80, +e.target.value || 0))
-                for (const k of sideMarginKeys(curConf().side, meta.layout.page.mirror)) meta.layout.page[k] = v
-                changed()
-              }
-            })
-          )),
       el('h4', { class: 'frm-sec' }, 'מפריד מעל ההערות'),
       ...row(
         'סגנון',
@@ -375,6 +402,7 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
   dialog({
     title: 'עיצוב כותרות צד ומפריד ההערות',
     size: 'wide',
+    focus: () => (FOCUS[focus] ? form.querySelector(FOCUS[focus]) : null),
     body: b => {
       b.append(
         scopeRow,
@@ -387,10 +415,6 @@ export function sideHeadsDialog(focus = 'side', opts = {}) {
       )
       if (hint) b.append(hint)
       paint()
-      setTimeout(
-        () => form.querySelector(focus === 'rule' ? 'select[aria-label="סגנון מפריד ההערות"]' : 'select')?.focus(),
-        0
-      )
     },
     buttons: [
       { label: 'אישור', cls: 'pri' },
