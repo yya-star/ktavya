@@ -1,10 +1,9 @@
 // @ts-check
 // החלון "סימנים ורשימה ← הערות": מראה מה הותאם, מה כדאי לבדוק ומה נשאר כמו שהוא, ורק אז מחליף
 import { docState } from '../../ctx/doc.js'
-import { shownSystems } from '../../doc/notetypes.js'
+import { usableSystems } from '../../doc/notetypes.js'
 import { typedNotes, typedToNotes } from '../../editor/notes/typed.js'
 import { el } from '../../util.js'
-import { WORD_SYSTEMS } from '../../word/wordmode.js'
 import { dialog, toast } from '../dom.js'
 
 const SHOWN = 3, // דוגמאות של מה שהותאם
@@ -14,7 +13,7 @@ export function typedNotesDialog() {
   const found = typedNotes()
   if (!found?.pairs.length) return toast('לא נמצאה רשימה של הערות שמתאימה לסימנים בטקסט, כמו (א) או [1]')
   const { blocks, items, marks, pairs, blocked } = found,
-    types = shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id)),
+    types = usableSystems(docState.meta),
     type = /** @type {HTMLSelectElement} */ (el('select', { 'aria-label': 'סוג ההערה' })),
     /** @type {Set<any>} */
     skipped = new Set(),

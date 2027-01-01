@@ -1,0 +1,32 @@
+{
+ "defaults": [
+  10,
+  5
+ ],
+ "sameDraft": true,
+ "sameFile": true,
+ "first": true,
+ "tenMinutes": 0,
+ "status": true,
+ "everyMinute": true,
+ "pause": true,
+ "blur": true,
+ "stillDirty": true,
+ "snapshot": true,
+ "cancelled": [
+  false,
+  0
+ ],
+ "turnedOn": [
+  true,
+  5,
+  true
+ ],
+ "written": true,
+ "turnedOff": [
+  false,
+  0
+ ],
+ "onAgain": 1,
+ "notOverwritten": true
+}

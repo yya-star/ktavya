@@ -8,13 +8,16 @@ import { dialog } from '../ui/dom.js'
 import { el } from '../util.js'
 import { findNote, openNoteById, createNote, closeNote } from './notes.js'
 import { ensureSystemsAssigned } from '../doc/model.js'
+import { usable } from '../doc/notetypes.js'
 const moveManyNotes = () => import('../ui/notes/convertnotes.js').then(m => m.noteTypeDialog())
 export function moveNote() {
   const nv = docState.activeInner
   if (!nv) return moveManyNotes()
   const id = nv.node.attrs.id
   const select = el('select', { class: 'rsel' })
-  for (const s of docState.meta.systems.filter(s => !s.nestedOnly || nv.outerView !== docState.view))
+  for (const s of docState.meta.systems.filter(
+    s => (!s.nestedOnly || nv.outerView !== docState.view) && usable(docState.meta, s.id)
+  ))
     select.append(el('option', { value: s.id }, s.name))
   select.value = nv.node.attrs.sys
   dialog({

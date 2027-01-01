@@ -1,0 +1,22 @@
+{
+ "opened": {
+  "kind": "doc",
+  "word": true,
+  "noHandle": true,
+  "name": "ישן.docx",
+  "text": "כותרת לדוגמה|פסקה ראשונה עם מילים מודגשות ועם צבע וגודל, הערהתוכן ההערה וסוףהערת סיום.|שורה במרכז (סוגריים) and English|פריט אחד|פריט שני|תא א|תא ב|תא ג|תא ד|תמונה תמונה אחריה|טקסט בשני טורים|פסקה אחרונה",
+  "bold": "מילים מודגשות",
+  "notes": 2,
+  "types": "heading note paragraph table table_cell table_row text word_object",
+  "warnings": []
+ },
+ "same": true,
+ "advice": {
+  "locked": "קובץ Word מוגן בסיסמה✕",
+  "ancient": "קובץ Word ישן מאוד✕",
+  "cut": "לא ניתן לקרוא את קובץ ה־‎.doc✕",
+  "other": "לא ניתן לקרוא את קובץ ה־‎.doc✕"
+ },
+ "noNewTabs": true,
+ "written": 0
+}
