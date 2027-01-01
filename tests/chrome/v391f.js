@@ -56,6 +56,9 @@ function choose(L) {
     set('catchword', true, 40)
     if (s.position === 'margin') set('marginSide', pick(['inner', 'outer']), 50)
   }
+  // בשול של "דף גמרא" (20 מ״מ) מילה באות גדולה או בהזחה רחבה מהטור: מי שבוחר כך מרחיב את השול
+  const roomy = s => s.position === 'margin' && (s.fontSize > 8 || s.indent2)
+  if (L.page.inner === 20 && L.page.outer === 20 && L.sections.some(roomy)) L.page.inner = L.page.outer = 37
   if (chance(35)) L.body.opener = 2 + upTo(3)
   if (chance(20)) L.body.lastCenter = true
 }

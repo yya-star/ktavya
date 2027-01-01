@@ -1,6 +1,6 @@
 // שורות הפתיחה והטורים שבצדי הגוף (around.js). הגובה נמדד מתחילת הגוף: טור שהתחיל ליד שורות הפתיחה של השני, או
-// לפני הרווח שמעל הגוף, מתחיל בגובה שלילי (start). פירוש שהשני חסר בעמוד יכול לעמוד בשני הצדדים (solo): השורות שלו
-// ממלאות את הטור שלו ואחריו את הטור השני
+// לפני הרווח שמעל הגוף, מתחיל בגובה שלילי (start). פירוש שהשני חסר בעמוד יכול לעמוד בשני הצדדים (solo): שורות הפתיחה
+// שלו לכל רוחב העמוד, ומתחתיהן השורות ממלאות את הטור שלו ואחריו את הטור השני
 import { unitsOf, asArea } from './notes.js'
 
 const FIT = 0.05,
@@ -27,14 +27,21 @@ export function makeSides({ at, lanes, height, C }, need, body) {
   }
   if (!both && (on(0) || on(1)) && A.solo[on(0) ? 0 : 1]) {
     const i = on(0) ? 0 : 1
+    if (A.crown[i]) {
+      const { wide } = A.pair.lanes[i],
+        crown = openingLines(wide, out.from[i], need[i], A.crown[i])
+      out.crown = [0, 1].map(k => (k === i ? crown : null))
+      out.lead = A.crownAfter * crown.units[0].line.h
+      out.crownH += crown.h + out.lead
+      out.from[i] = crown.end
+    }
     return Object.assign(out, { solo: i, cols: twoColumns(lanes[i], out, A, need[i], height, i) })
   }
   let starts = [0, 0]
   if (both && A.crown.some(Boolean)) {
     out.crown = [0, 1].map(i => {
       if (!A.crown[i]) return null
-      const { units } = unitsOf(A.pair.lanes[i].side, out.from[i], need[i], A.crown[i] * 60)
-      return asArea(units.slice(0, A.crown[i]), A.pair.lanes[i].side)
+      return openingLines(A.pair.lanes[i].side, out.from[i], need[i], A.crown[i])
     })
     const heights = out.crown.map(c => c?.h || 0),
       tall = Math.max(...heights)
@@ -57,6 +64,11 @@ export function makeSides({ at, lanes, height, C }, need, body) {
   return out
 }
 
+function openingLines(lane, from, need, count) {
+  const { units } = unitsOf(lane, from, need, count * 60)
+  return asArea(units.slice(0, count), lane)
+}
+
 function filled(units, from, most) {
   let k = from,
     h = 0
@@ -66,10 +78,11 @@ function filled(units, from, most) {
 
 // פירוש אחד בשני הטורים: גבהים שווים ככל האפשר, והראשון לא קצר מהשני
 function twoColumns(lane, sides, A, need, height, i) {
-  const title = (!sides.heads && A.titles[i]) || '',
-    top = title ? A.title : 0,
+  const title = (!sides.heads && !sides.crown && A.titles[i]) || '',
+    start = -sides.lead,
+    top = start + (title ? A.title : 0),
     most = height - sides.crownH - top,
-    { units } = unitsOf(lane, sides.from[i], need, 2 * most),
+    { units } = unitsOf(lane, sides.from[i], need, 2 * most, !!sides.crown),
     ends = units.length > 0 && units.at(-1).end.n >= need
   let first = filled(units, 0, most),
     second = filled(units, first.k, most)
@@ -86,7 +99,7 @@ function twoColumns(lane, sides, A, need, height, i) {
   }
   const col = (from, { k, h }, name) =>
     k > from
-      ? { units: units.slice(from, k), title: name, start: 0, top, end: done ? top + h : Infinity, rest: units }
+      ? { units: units.slice(from, k), title: name, start, top, end: done ? top + h : Infinity, rest: units }
       : null
   const parts = [col(0, first, title), col(first.k, second, '')]
   return i ? parts.reverse() : parts
@@ -121,8 +134,9 @@ export function endsOf({ solo, from }, cols) {
   return out
 }
 
-/** איפה נגמרים הטורים שממשיכים מתחת לגוף, או 0 כשאין כאלה. least – המקום שצריך מתחת לגוף לשומר הדף שלו */
-export function under(sides, low, line, least = 0) {
+/** איפה נגמרים הטורים שממשיכים מתחת לגוף, או 0 כשאין כאלה. least – המקום שצריך מתחת לגוף לשומר הדף שלו;
+ * exact – הרווח הוא בדיוק least, גם באמצע שורה של הטור: השורות שלו מתרווחות מעט עד ההמשך */
+export function under(sides, low, line, least = 0, exact = false) {
   if (!low) return 0
   const gap = Math.max(GAP_LEAST * line, least)
   let base = 0
@@ -133,7 +147,7 @@ export function under(sides, low, line, least = 0) {
       if (y >= low + gap) break
       y += u.h
     }
-    if (y >= low + gap) base = Math.max(base, y)
+    if (y >= low + gap) base = Math.max(base, exact ? low + gap : y)
   }
   return base
 }

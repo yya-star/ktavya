@@ -38,6 +38,7 @@ const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
+  S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
