@@ -33,7 +33,7 @@ export function lookRules(meta) {
   return {
     notesRunOn: p.notesRunIn !== 'off',
     cutToEdge: align,
-    alignColumns: align && (L.body.alignCols ?? true) !== false && (meta.settings?.colsFull ? 'more' : true),
+    alignColumns: !align || L.body.alignCols === false ? false : meta.settings?.colsFull ? 'more' : true,
     facingLines: book && p.colGrid !== 'off',
     evenSpaces: book && p.colLines !== 'off',
     tightSpaces: p.spaceShrink === 'on',

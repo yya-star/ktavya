@@ -44,6 +44,8 @@ const SUITE = [
   // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
   S('layout-rules', null, {}, { node: true }),
   S('v421rules', null, {}, { defaults: true }),
+  // מה המשתמש רואה, בכל מנוע (docs/layout-look.md). טקסט מקביל עובר למנוע הקודם
+  S('v422look', null, {}, { defaults: true, fallback: true }),
   S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
