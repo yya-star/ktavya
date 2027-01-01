@@ -1,0 +1,22 @@
+{
+ "kinds": {
+  "frame": 26,
+  "gate": 8,
+  "corner": 14,
+  "headpiece": 12,
+  "tailpiece": 12,
+  "divider": 34,
+  "medallion": 11,
+  "initial": 2,
+  "head": 14,
+  "cap": 8
+ },
+ "bad": [],
+ "problems": [],
+ "twice": 0,
+ "unknown": [
+  null,
+  null
+ ],
+ "drawing": "ID"
+}

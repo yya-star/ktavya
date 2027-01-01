@@ -3,9 +3,9 @@
 // העימוד, ההדפסה, HTML והתצוגות המקדימות – אותו כלל ואותה תמונה, ולכן אין מה למדוד אחרי העימוד.
 // המידות לפי גודל האות של הסגנון, וכך העיטורים אחידים בכל החיבור גם בכותרת שהגודל שלה שונה
 import { okColor } from '../doc/colors.js'
-import { CAP_LOOKS, capLook } from './data/caps.js'
-import { HEAD_LOOKS, headLook } from './data/heads.js'
-import { flexSvg } from './flex.js'
+import { CAP_LOOKS, capLook } from '../shared/ornaments/data/caps.js'
+import { HEAD_LOOKS, headLook } from '../shared/ornaments/data/heads.js'
+import { flexSvg } from '../shared/ornaments/flex.js'
 
 const PX = 96 / 72
 export const HEAD_INK = '#444444' // כמו העיטורים הישנים, בכותרת שלא נקבע לה צבע

@@ -1,5 +1,7 @@
 // @ts-check
 // צבע כ־#rrggbb. הדפדפן מחזיר צבעים כ־rgb(…), וגם טקסט מודבק מגיע בצורות שונות; המסמך והקובץ של Word צריכים צורה אחת.
+import { okColor } from '../shared/color.js'
+export { okColor }
 
 const byte = n => Math.max(0, Math.min(255, Math.round(n)))
 const join = parts => '#' + parts.map(n => byte(n).toString(16).padStart(2, '0')).join('')
@@ -25,10 +27,6 @@ function fromBrowser(value) {
   return got === '#000001' ? '' : fromText(got) || ''
 }
 
-/** צבע שכבר שמור במסמך: רק #rrggbb עובר, באותיות קטנות, וכל ערך אחר מוחלף ב־or
- * @template T @param {unknown} value @param {T} [or] @returns {string | T} */
-export const okColor = (value, or = /** @type {any} */ (null)) =>
-  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : or
 /** ‎RRGGBB לקובץ Word, או null @param {unknown} value */
 export const toWordColor = value => okColor(value)?.slice(1).toUpperCase() || null
 /** ‎RRGGBB מקובץ Word → ‎#rrggbb. ‎auto או ערך אחר – ‎or

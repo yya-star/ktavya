@@ -1,16 +1,16 @@
 // @ts-check
 // בחירת העיטור לכל מקום בדף השער: מסגרת, ראש וסיום. הרשימות באות מהספרייה, ולכן עיטור חדש מופיע כאן מעצמו
-import { openingOf, ornamentShapes, pieceSize } from '../../ornaments/compose.js'
-import { ornamentsOf } from '../../ornaments/registry.js'
-import { shapesMarkup, svgOf } from '../../ornaments/svg.js'
-import { FRAME_KINDS, HEAD_KINDS, TAIL_KINDS } from '../../ornaments/titleart.js'
+import { openingOf, ornamentShapes, pieceSize } from '../../shared/ornaments/compose.js'
+import { ornamentsOf } from '../../shared/ornaments/registry.js'
+import { shapesMarkup, svgOf } from '../../shared/ornaments/svg.js'
+import { FRAME_KINDS, HEAD_KINDS, TAIL_KINDS } from '../../shared/ornaments/titleart.js'
 import { el } from '../../util.js'
 import { flat, gallery } from '../gallery.js'
 import { ownBar, ownOrnaments } from '../ownornaments.js'
 import { translateText } from '../i18n/translate.js'
 
 /** @typedef {'frame' | 'head' | 'tail'} Slot */
-/** @type {[Slot, string, readonly import('../../ornaments/format.js').Kind[]][]} */
+/** @type {[Slot, string, readonly import('../../shared/ornaments/format.js').Kind[]][]} */
 const SLOTS = [
   ['frame', 'מסגרת', FRAME_KINDS],
   ['head', 'עיטור בראש', HEAD_KINDS],
@@ -20,7 +20,7 @@ const PAGE = { x: 0, y: 0, w: 84, h: 118 } // מ״מ: עמוד קטן, כדי ש
 
 /** @param {string} html */
 const drawn = html => el('span', { class: 'tg-tile', html })
-/** @param {import('../../ornaments/format.js').Ornament} rec */
+/** @param {import('../../shared/ornaments/format.js').Ornament} rec */
 function picture(rec) {
   if (rec.kind !== 'frame' && !FRAME_KINDS.includes(/** @type {any} */ (rec.kind))) {
     const size = pieceSize(rec, 70, 1)

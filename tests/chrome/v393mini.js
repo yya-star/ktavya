@@ -140,7 +140,9 @@ const puppeteer = require('puppeteer-core')
   await w(300)
   first.size = [await marks(), await selected(), await p.evaluate(() => A.view.hasFocus()), await shown()]
   // Esc סוגר קודם את רשימת הגופנים, ואחריה את הסרגל
-  await press('[data-k=font]')
+  // במחשב עמוס רשימת הגופנים נפתחת באיחור, ו־Esc שקודם לה היה סוגר את הסרגל
+  await p.click('.minibar [data-k=font]')
+  await p.waitForSelector('.fp-box', { timeout: 15000 }).catch(() => {})
   const fonts = await p.evaluate(() => !!document.querySelector('.fp-box'))
   await p.keyboard.press('Escape')
   await w(100)

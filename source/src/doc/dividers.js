@@ -1,7 +1,7 @@
 // @ts-check
 // מפרידים – מראות, וכיתוב אופציונלי במרכז ("סימן ראשון", "סוף הפרק").
 // כשהכיתוב ריק מופיע העיטור של המראה. kind הוא אחת מהצורות הוותיקות שכאן, או מזהה של עיטור מהספרייה (ornaments)
-import { cleanDivider, dividerArt } from '../ornaments/dividerart.js'
+import { cleanDivider, dividerArt } from '../shared/ornaments/dividerart.js'
 import { dividerParts } from '../ornaments/dividerdom.js'
 
 export const DIVIDER_LOOKS = [
@@ -24,7 +24,7 @@ export const WRAP = { leaves: ['❧ ', ' ☙'], diamond: ['◆ ', ' ◆'], ornam
 /** הצורות הוותיקות שיש להן קווים: בהן אפשר לקבוע רוחב @type {Set<string>} */
 export const LINED = new Set(['line', 'double', 'diamond', 'pearls', 'label', 'bars'])
 
-/** מה שנוסף לאלמנט רק כשנקבע: צבע, רוחב, גודל ומקום הכיתוב @param {import('../ornaments/dividerart.js').DividerLook} look */
+/** מה שנוסף לאלמנט רק כשנקבע: צבע, רוחב, גודל ומקום הכיתוב @param {import('../shared/ornaments/dividerart.js').DividerLook} look */
 const extras = ({ color, width, scale, under }) => ({
   ...(color ? { 'data-color': color } : {}),
   ...(width ? { 'data-width': width } : {}),

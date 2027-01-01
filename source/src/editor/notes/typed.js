@@ -4,6 +4,7 @@ import { Fragment } from 'prosemirror-model'
 import { docState } from '../../ctx/doc.js'
 import { LISTS, listLabels } from '../../doc/listlabels.js'
 import { schema } from '../../doc/schema.js'
+import { textStyleOf } from '../../doc/textstyles.js'
 import { findTyped } from '../../shared/typednotes.js'
 import { newId } from '../../util.js'
 import { AFTER_NOTE, ownStep } from './brackets.js'
@@ -12,15 +13,17 @@ import { closeNote } from './view.js'
 
 const OBJECT = '\ufffc'
 
-/** @typedef {import('../../shared/typednotes.js').TypedBlock & { node: any, pos: number, at: number[] }} Block
- * pos – המקום שלפני הפסקה; at – המקום של כל תו */
+/** @typedef {import('../../shared/typednotes.js').TypedBlock & { node: any, pos: number, at: number[], spans: [number, number, string][] }} Block
+ * pos – המקום שלפני הפסקה; at – המקום של כל תו; spans – הקטעים שבסגנון טקסט */
 
 /** @param {any} node @param {number} pos @param {Partial<Block>} [more] @returns {Block} */
 function blockOf(node, pos, more) {
   let text = ''
   const at = [],
     /** @type {[number, number][]} */
-    raised = []
+    raised = [],
+    /** @type {[number, number, string][]} */
+    spans = []
   node.forEach((child, off) => {
     const has = name => child.marks.some(m => m.type.name === name),
       from = text.length
@@ -33,14 +36,20 @@ function blockOf(node, pos, more) {
       if (last && last[1] === from) last[1] = text.length
       else raised.push([from, text.length])
     }
+    const named = child.isText && textStyleOf(child.marks)
+    if (named) {
+      const last = spans.at(-1)
+      if (last && last[1] === from && last[2] === named) last[1] = text.length
+      else spans.push([from, text.length, named])
+    }
   })
   at.push(pos + 1 + node.content.size)
-  return { node, pos, at, text, raised, ...more }
+  return { node, pos, at, text, raised, spans, ...more }
 }
 
 /** כל הפסקאות לפי הסדר. level גם לפסקה שאינה יכולה להיות הערה ברשימה: בטבלה, ובפריט שיש בו רשימה פנימית
  * @param {any} doc @returns {Block[]} */
-function blocksOf(doc) {
+export function blocksOf(doc) {
   const labels = new Map(listLabels(doc).map(x => [x.pos, x.label])),
     /** @type {Block[]} */
     out = []
@@ -64,7 +73,8 @@ function blocksOf(doc) {
   return out
 }
 
-const inner = block => block.node.content.content.some(n => n.type.name === 'note')
+/** יש בפסקה הערה @param {Block} block */
+export const inner = block => block.node.content.content.some(n => n.type.name === 'note')
 
 /** @returns {{ doc: any, blocks: Block[], items: any[], marks: any[], pairs: any[], blocked: any[] } | null}
  *   blocked – הערות שיש בהן כבר הערה, ולכן הן נשארות ברשימה */
