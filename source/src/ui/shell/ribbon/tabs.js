@@ -727,7 +727,7 @@ export const RIBBON = [
         displayOrder: 6,
         compactPriority: 6,
         name: 'תבנית עימוד',
-        items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl']
+        items: ['@template', 'chapter_tpl:lbl', 'layout_trial:lbl', 'design_form:lbl']
       },
       { id: 'l_page', displayOrder: 4, compactPriority: 4, name: 'ריווח הספר', items: ['@bookspacing'] },
       {
@@ -778,14 +778,7 @@ export const RIBBON = [
         id: 'l_more',
         displayOrder: 10,
         name: 'מדורים והגדרות',
-        items: [
-          'design_form:big',
-          'layout_settings:big',
-          'body_notes:big',
-          'layout_wizard:lbl',
-          'layout_save_mine:lbl',
-          '@profile'
-        ]
+        items: ['layout_settings:big', 'body_notes:big', 'layout_wizard:lbl', 'layout_save_mine:lbl', '@profile']
       }
     ]
   },

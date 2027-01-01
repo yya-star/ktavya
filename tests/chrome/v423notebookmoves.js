@@ -16,7 +16,7 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
   const ls = d =>
     fs
       .readdirSync(d)
-      .filter(n => !n.startsWith('.') && !n.startsWith('~$'))
+      .filter(n => !n.startsWith('.') && !n.startsWith('~$') && !n.startsWith('Roshem-Recovery-'))
       .sort()
   const text = file =>
     JSON.parse(fs.readFileSync(file, 'utf8'))
