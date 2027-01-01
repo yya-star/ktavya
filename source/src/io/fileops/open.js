@@ -73,7 +73,8 @@ function replaceable(match) {
   )
 }
 
-export async function openWord(file, handle = null, buffer = null) {
+/** @param {{ quiet?: boolean }} [opts] quiet – בלי הודעה על הפתיחה, כשעוברים בין דפים של מחברת */
+export async function openWord(file, handle = null, buffer = null, { quiet = false } = {}) {
   buffer = buffer || (await file.arrayBuffer())
   const bytes = new Uint8Array(buffer.slice(0))
   const result = await readDocx(buffer, { word: true })
@@ -108,7 +109,7 @@ export async function openWord(file, handle = null, buffer = null) {
     switchTab(tab)
     await saveDraft(tab)
   } else addTab(tab)
-  if (!away) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
+  if (!away && !quiet) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
   return tab
 }
 
@@ -466,7 +467,8 @@ async function tabForHandle(handle) {
   return null
 }
 
-export async function openText(text, fileName, handle = null) {
+/** @param {{ quiet?: boolean }} [opts] כמו ב־openWord */
+export async function openText(text, fileName, handle = null, { quiet = false } = {}) {
   const ext = (fileName.split('.').pop() || '').toLowerCase()
   if (['txt', 'md', 'html', 'htm'].includes(ext)) return importPlain(text, fileName, ext)
   const unlocked = await unlockFile(text, fileName)
@@ -597,7 +599,10 @@ export async function openText(text, fileName, handle = null) {
   tab.lastWritten = text
   addTab(tab)
   await saveDraft(tab)
-  if (!unsavedDraft) return toast('נפתח: ' + fileName)
+  if (!unsavedDraft) {
+    if (!quiet) toast('נפתח: ' + fileName)
+    return
+  }
   toast(
     'נפתח הקובץ כמו שהוא שמור במחשב. בפעם הקודמת היו בחיבור הזה שינויים שלא נשמרו לקובץ, והם נמצאים בגרסאות.',
     [{ label: 'גרסאות', run: () => import('../../ui/dialogs.js').then(m => m.versionsDialog()) }],

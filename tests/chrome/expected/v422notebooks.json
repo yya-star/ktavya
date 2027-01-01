@@ -1,0 +1,39 @@
+{
+ "notLoadedAtStart": true,
+ "sections": [
+  "ברכות",
+  "שבת"
+ ],
+ "pages": [
+  "א",
+  "ב"
+ ],
+ "oneTab": 1,
+ "marked": "ב",
+ "newFirst": [
+  "דף חדש 2",
+  "ג",
+  "דף חדש"
+ ],
+ "savedAlone": true,
+ "cameBack": "מילה ראשונה ושנייה",
+ "link": [
+  "ממקום אחר",
+  true
+ ],
+ "found": [
+  "נמצא ב־3 דפים",
+  [
+   "א",
+   "ג",
+   "ממקום אחר"
+  ],
+  4
+ ],
+ "jumped": "תפוז",
+ "toast": true,
+ "untouched": true,
+ "order": "roshem-notebook",
+ "stripHidden": true,
+ "errors": []
+}

@@ -137,6 +137,7 @@ const SUITE = [
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
+  S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),

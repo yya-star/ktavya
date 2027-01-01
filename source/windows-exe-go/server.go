@@ -72,6 +72,7 @@ type server struct {
 	quitOnce       sync.Once   // שני טיימרים של armIdle לא יסגרו את הערוץ פעמיים
 	marks          openMarks   // הקבצים שפתוחים כאן, כדי שרושם במחשב אחר יידע (inuse.go)
 	plugins        *pluginHost // החלקים המקומיים של תוספים (plugins.go)
+	notes          notebooks   // המחברות של המשתמש (notebooks.go)
 }
 
 type pendingOpen struct {
@@ -816,6 +817,7 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 	s.templateRoutes(m)
 	s.useRoutes(m)    // קובץ שפתוח במקום אחר (inuse.go)
 	s.folderRoutes(m) // חיפוש בתיקייה של החיבור (folder.go)
+	s.notebookRoutes(m)
 	s.pluginRoutes(m) // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
 	return m
 }
