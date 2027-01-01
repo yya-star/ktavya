@@ -67,6 +67,8 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
         userPrefs.prefs?.bookColAlign !== false &&
         (m.layout.body.alignCols ?? true) !== false &&
         (meta.settings?.colsFull ? 'more' : true),
+      // טורי גוף עם מספר שורות אי־זוגי: בעימוד הבסיסי, כמו בגיליונות של פריסת ההדפסה
+      respace: isBasicLayout(meta),
       // השורות בטורי הגוף זו מול זו. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם הרווחים מדויקים
       colGrid: userPrefs.prefs?.colGrid !== 'off' && !isBasicLayout(meta),
       // בטורי הגוף: שבירת שורות שמשווה את הרווחים בין המילים. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם השורות כמו בכתיבה
