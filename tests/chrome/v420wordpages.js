@@ -1,4 +1,4 @@
-// "עמודי Word" מול המפעיל עצמו: האפשרות מוצגת רק כשהמתג שלה פועל ורק במסמך Word, כתיבה ומחיקה מגיעות לעמודים,
+// "Word" בצורות הכתיבה, מול המפעיל עצמו: אפשרית רק במסמך Word, ובחיבור רושם אפורה ומסבירה למה, כתיבה ומחיקה מגיעות לעמודים,
 // הקובץ שנשמר לא משתנה במעבר, הזום, מעבר לחיבור אחר, וחזרה לדפים הרגילים כשהמנוע נופל.
 // usage: node v420wordpages.js <KtavYad.html>   (דרוש go)
 const puppeteer = require('puppeteer-core'),
@@ -72,16 +72,10 @@ const start = args =>
   const button = () =>
     p.evaluate(() => {
       const b = document.querySelector('[data-write=word]')
-      return !!b && b.getClientRects().length > 0
+      return b.getClientRects().length > 0 && b.getAttribute('aria-disabled') !== 'true'
     })
-  out.hiddenByDefault = !(await button())
-  await p.evaluate(async () => {
-    const { app } = await import('ky/src/ctx.js')
-    app.prefs.wordPagesTrial = true
-    app.ui.applyLayout()
-  })
-  await w(200)
   out.offered = await button()
+  out.offByDefault = !(await p.$('.wp-pane'))
   // מה שנשמר לקובץ, בלי לשמור: תוכן החלקים, כי בעטיפה של הקובץ רשומה השעה
   const saved = () =>
     p.evaluate(async () => {
@@ -160,7 +154,12 @@ const start = args =>
     )
   })
   await w(400)
-  out.hiddenInBook = !(await button()) && !(await p.$('.wp-pane'))
+  await p.click('[data-write=word]')
+  await w(200)
+  out.greyInBook =
+    !(await button()) &&
+    !(await p.$('.wp-pane')) &&
+    (await p.evaluate(() => document.querySelector('.toast').textContent.includes('docx')))
   await p.evaluate(async () => (await import('ky/src/io/fileops/tabs.js')).switchTab(window.__tab))
   out.back = await until(() => !!document.querySelector('.wp-sheet canvas'))
   await engineText()

@@ -8,6 +8,7 @@ import { menu } from '../dom.js'
 import { svg } from '../icons.js'
 import { printLayoutOn, plPrintPages } from '../pages/printlayout.js'
 import { usesWritingPages } from '../pages/printmode.js'
+import { services } from '../../ctx/services.js'
 import { chooseWordPages, wordPagesOffered } from '../wordpages/index.js'
 import { NOTE_OPEN_NAMES, noteOpenPref, switchNoteOpen } from './docview.js'
 import { canTrack, recording } from '../../editor/track/dispatch.js'
@@ -92,9 +93,9 @@ export class StatusBar {
     // בסידור החדש – שני כפתורים שתמיד בשורה, ורואים מה פעיל
     this.modeBtns = {}
     for (const [mode, name] of [
-      ['pages', 'דפים'],
-      ['flow', 'רציפה'],
-      ['word', 'עמודי Word (ניסיוני)']
+      ['flow', 'רציף'],
+      ['pages', 'עמודים'],
+      ['word', 'עמודי Word']
     ])
       this.modeBtns[mode] = el(
         'button',
@@ -409,10 +410,8 @@ export class StatusBar {
 
   /** למה צורת הכתיבה אינה אפשרית במסמך הפתוח @param {string} mode */
   notHere(mode) {
-    if (mode === 'flow') return docState.meta?.word ? 'במסמך Word כותבים על דפים, ואין בו תצוגה רציפה' : ''
-    return mode !== 'word' || docState.meta?.word
-      ? ''
-      : 'עמודי Word: רק במסמך Word ‏(‎.docx). בחיבור רושם (KTAV) עוד אי אפשר'
+    if (mode === 'flow') return docState.meta?.word ? 'במסמך Word כותבים על עמודים, ואין בו תצוגה רציפה' : ''
+    return mode !== 'word' || docState.meta?.word ? '' : 'רק במסמך Word ‏(‎.docx). בחיבור רושם (KTAV) עוד אי אפשר'
   }
   /** @param {string} mode */
   chooseMode(mode) {

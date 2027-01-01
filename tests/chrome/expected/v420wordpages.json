@@ -1,6 +1,6 @@
 {
- "hiddenByDefault": true,
  "offered": true,
+ "offByDefault": true,
  "drawn": true,
  "sameFile": true,
  "typed": true,
@@ -8,7 +8,7 @@
  "deleted": true,
  "sameAsWhole": true,
  "zoom": true,
- "hiddenInBook": true,
+ "greyInBook": true,
  "back": true,
  "fellBack": true,
  "kept": true,

@@ -1,5 +1,5 @@
 // @ts-check
-// "עמודי Word" – אפשרות שלישית בחלון הכתיבה, ליד "דפים" ו"רציפה": העמודים מחושבים במנוע של WordCraft (view.js).
+// "עמודי Word" – אפשרות שלישית בחלון הכתיבה, ליד "רציף" ו"עמודים": העמודים מחושבים במנוע של WordCraft (view.js).
 // כאן: מתי היא מוצגת, וחזרה לדפים הרגילים כשהמנוע לא הצליח. המסמך עצמו לא משתנה במעבר.
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -37,7 +37,7 @@ function offerForHuge() {
   asked.add(tab)
   if (!isHugeDoc(tab, view?.state.doc)) return
   services.toast(
-    'המסמך גדול מאוד, ולכן הכתיבה בתצוגת הדפים איטית. ב"עמודי Word" היא מהירה יותר.',
+    'המסמך גדול מאוד, ולכן הכתיבה ב"עמודים" איטית. ב"עמודי Word" היא מהירה יותר.',
     [{ label: 'מעבר ל"עמודי Word"', run: () => docState.tab === tab && chooseWordPages(true) }],
     12000
   )
@@ -84,6 +84,6 @@ export class WordPagesHost {
     refused.add(tab)
     asked.add(tab)
     services.ui.applyLayout()
-    services.toast('"עמודי Word" לא הצליחה להציג את המסמך הזה. הוא מוצג בתצוגת הדפים הרגילה, ודבר לא השתנה בו.')
+    services.toast('"עמודי Word" לא הצליחה להציג את המסמך הזה. הוא מוצג ב"עמודים", ודבר לא השתנה בו.')
   }
 }
