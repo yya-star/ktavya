@@ -43,6 +43,9 @@ const opensSection = (doc, brk) => {
   return before?.type.name === 'section_break' && before.attrs.start !== 'continuous'
 }
 
+/** העמוד k מקבל את הכותרת של "עמוד ראשון", כשהיא שונה. brk – הגבול שלפניו @param {any} P הגדרות העמוד של המקטע */
+export const opensHead = (P, doc, brk, k) => k === 0 || !!(P.hfZones?.top?.first ? opensSection(doc, brk) : brk?.forced)
+
 /** שלושה אזורים (doc/headerzones.js): לכל עמוד k – { zones: { top, bottom }, kinds, page, rule }. כל אזור הוא שלושה טקסטים
  * או null; kinds – איזו שורה זו, ו־page – הגדרות העמוד של המקטע, לעיצוב שלה */
 function zoneHeads(pages, meta, view, numbers) {
@@ -73,7 +76,7 @@ function zoneHeads(pages, meta, view, numbers) {
     const P = sectionPage(meta.layout.page, numbers?.sectionOf(k)),
       brk = pages[k - 1]?.brk
     const odd = (k + (P.firstPage || 1)) % 2 === 1
-    const first = k === 0 || !!(P.hfZones.top?.first ? opensSection(view.state.doc, brk) : brk?.forced)
+    const first = opensHead(P, view.state.doc, brk, k)
     if (pg.brk?.blank) return { zones: { top: null, bottom: null }, kinds: {}, page: P, rule: false }
     const ctx = {
       ...fields,
@@ -89,6 +92,7 @@ function zoneHeads(pages, meta, view, numbers) {
       zones: { top: fill('top'), bottom: fill('bottom') },
       kinds,
       page: P,
+      fields: ctx,
       rule: !!P.headerRule && !!kinds.top
     }
   })
@@ -104,6 +108,14 @@ export function titlePages(pages, doc) {
       if (at != null && at < doc.content.size && doc.nodeAt(at)?.type.name === 'title_page') out.add(k)
     })
   return out
+}
+
+/** ערכי השדות בעמוד k, גם כשהכותרת היא הרגילה. null – עמוד בלי כותרות: דף שער, או עמוד ריק לפני מקטע */
+export function pageFields(pages, meta, view, numbers, k) {
+  if (titlePages(pages, view.state.doc).has(k)) return null
+  const page = { ...meta.layout.page }
+  page.hfZones ||= { top: {}, bottom: {} }
+  return zoneHeads(pages, { ...meta, layout: { ...meta.layout, page } }, view, numbers)[k]?.fields || null
 }
 
 /** לכל עמוד k: { text, num, rule } או null (אין כותרת בעמוד) */

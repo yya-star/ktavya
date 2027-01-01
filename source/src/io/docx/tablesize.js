@@ -47,21 +47,23 @@ const tallCell = (node, rowspan, last) =>
     node.content
   )
 
-/** תאים ממוזגים לגובה: תא ההמשך הריק (follows) מצטרף לתא שמעליו. שורה שכל תאיה המשך נשארת כמו שהיא
- * @param {{ node: any, follows: boolean }[][]} rows @returns {any[][]} התאים שנשארו בכל שורה */
-export function joinVertical(rows) {
+/** תאים ממוזגים לגובה: תא ההמשך הריק (follows) מצטרף לתא שמעליו. שורה שכל תאיה המשך נשארת כמו שהיא,
+ * חוץ ממסמך Word פתוח (all), שבו כל תא נכתב חזרה למקומו
+ * @param {{ node: any, follows: boolean }[][]} rows @param {boolean} [all]
+ * @returns {{ node: any, index: number }[][]} התאים שנשארו בכל שורה, והמקום שהיה לכל אחד בה */
+export function joinVertical(rows, all = false) {
   /** @type {Map<number, any>} */
   let open = new Map()
   return rows
     .map(cells => {
       const next = new Map(),
-        whole = cells.every(c => c.follows)
+        whole = !all && cells.every(c => c.follows)
       let col = 0
       const left = []
-      for (const { node, follows } of cells) {
+      for (const [index, { node, follows }] of cells.entries()) {
         const above = open.get(col),
           joins = follows && !whole && above?.span === node.attrs.colspan
-        const cell = joins ? above : { node, span: node.attrs.colspan, rows: 0 }
+        const cell = joins ? above : { node, index, span: node.attrs.colspan, rows: 0 }
         cell.rows++
         cell.last = node
         if (!joins) left.push(cell)
@@ -71,5 +73,7 @@ export function joinVertical(rows) {
       open = next
       return left
     })
-    .map(cells => cells.map(({ node, rows, last }) => (rows > 1 ? tallCell(node, rows, last) : node)))
+    .map(cells =>
+      cells.map(({ node, index, rows, last }) => ({ node: rows > 1 ? tallCell(node, rows, last) : node, index }))
+    )
 }
