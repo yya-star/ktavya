@@ -584,10 +584,10 @@ export class PageWrite {
             // ההערכה של העימוד לגובה העמוד יכולה להיות נמוכה מהאמיתי ביותר מהחריגה – אם הגבול לא זז, שורה שלמה
             const was = page.brk?.pos
             ctx.capAdj += over + 0.5
-            ;({ page, next } = fills ? this.fillPage(ctx, state) : this.onePage(ctx, state))
+            ;({ page, next } = this.onePage(ctx, state))
             if (page.brk?.pos === was) {
               ctx.capAdj += ctx.colLh
-              ;({ page, next } = fills ? this.fillPage(ctx, state) : this.onePage(ctx, state))
+              ;({ page, next } = this.onePage(ctx, state))
             }
           }
           ctx.capAdj = 0
@@ -600,7 +600,7 @@ export class PageWrite {
             if (over <= 0.5) break
             ctx.cap += over + 1
             this.capCut.set(capKey, ctx.cap)
-            ;({ page, next } = fills ? this.fillPage(ctx, state) : this.onePage(ctx, state))
+            ;({ page, next } = this.onePage(ctx, state))
           }
           from = page.brk?.pos ?? from
         }
