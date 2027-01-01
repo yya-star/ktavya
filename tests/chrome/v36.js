@@ -98,6 +98,8 @@ const launch = ud =>
     runCommand('view_onpage')
   })
   await w(2500)
+  await opened.until(p, () => document.querySelectorAll('.pages-wrap .flow-piece[data-flow-id] [data-bid]').length > 1)
+  await opened.until(p, () => document.querySelector('.pages-wrap .flow-piece [data-nid]'))
   const pt = await p.evaluate(() => {
     const pc = [...document.querySelectorAll('.pages-wrap .flow-piece[data-flow-id]')].filter(x =>
       x.querySelector('[data-bid]')
@@ -107,6 +109,7 @@ const launch = ud =>
   })
   await p.mouse.click(pt.x, pt.y)
   await w(200)
+  await opened.until(p, () => document.querySelector('.op-caret')?.style.display === 'block')
   const c1 = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     return {
@@ -119,6 +122,7 @@ const launch = ud =>
   await w(50)
   c1.instant = await p.evaluate(() => document.querySelector('.pages-wrap').textContent.includes('שלוםקק'))
   await w(1300)
+  await opened.until(p, () => window.__ky.view.state.doc.textContent.includes('שלוםקק'))
   c1.doc = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const s = app.view.state.selection.from
@@ -139,6 +143,7 @@ const launch = ud =>
   })
   await p.mouse.click(nm.x, nm.y)
   await w(500)
+  await opened.until(p, () => document.querySelector('.note-panel.open'))
   c1.note = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const pn = document.querySelector('.note-panel.open')
