@@ -5,8 +5,10 @@ import { acceptPref, persistentPrefs } from '../ctx/prefs.js'
 import { schema } from '../doc/schema.js'
 import { slimJSON } from '../doc/lateattrs.js'
 import { FORMAT_VERSION, defaultSystems, defaultStyles, defaultSettings, templateLayout } from '../doc/model.js'
+import { ownIn, useAllOwn } from '../ornaments/own.js'
 import { clone, hashString } from '../util.js'
 import { LOCKED_FORMAT } from './filelock.js'
+import { rescueNotes } from './lostsystems.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
 import { surplusVersions } from './versionKeep.js'
@@ -19,7 +21,8 @@ export const GENERATOR = 'רושם 0.4.0'
 export function serializeTab(tab, state, doc = null) {
   const { orphanKey } = tab._keys
   const st = state || tab.state
-  const meta = { ...tab.meta }
+  const meta = { ...tab.meta },
+    ornaments = ownIn(st.doc)
   return {
     format: 'ktav-yad',
     version: FORMAT_VERSION,
@@ -28,6 +31,7 @@ export function serializeTab(tab, state, doc = null) {
     saved: new Date().toISOString(),
     meta,
     doc: doc ?? slimJSON(st.doc.toJSON()),
+    ...(ornaments ? { ornaments } : {}),
     orphans: (orphanKey.getState(st) || { bin: [] }).bin,
     // מסמך Word – החבילה המקורית (לשמירה נאמנה חזרה ל־‎.docx)
     ...(tab.wordPkg && tab.meta.word ? { wordPkg: tab.wordPkg, wordFile: tab.wordFile || null } : {})
@@ -50,6 +54,7 @@ const fileFields = new Set([
   'saved',
   'meta',
   'doc',
+  'ornaments',
   'orphans',
   'wordPkg',
   'wordFile'
@@ -84,6 +89,7 @@ export function parseFile(text) {
   if (data.version > FORMAT_VERSION)
     throw new FileError('הקובץ נוצר בגרסה חדשה יותר של התוכנה (' + data.version + '). ייתכן שחלק מהמידע לא יוצג.')
   data = migrate(data, warnings)
+  const ownRead = useAllOwn(data.ornaments)
   let doc
   try {
     doc = PMNode.fromJSON(schema, data.doc)
@@ -103,6 +109,7 @@ export function parseFile(text) {
       ? { wordPkg: data.wordPkg, wordFile: data.wordFile || null }
       : {}
   const copyOnly =
+    !ownRead ||
     Object.keys(data).some(k => !fileFields.has(k)) ||
     Object.keys(data.meta || {}).some(k => !Object.hasOwn(meta, k) && !['word', 'wnum', 'leaflet'].includes(k)) ||
     !!unknownAttrs(data.doc)
@@ -123,7 +130,7 @@ export function parseFile(text) {
 }
 
 function migrate(data, warnings) {
-  // גרסה 1 היא הראשונה – כאן יתווספו המרות בעתיד
+  rescueNotes(data)
   return data
 }
 

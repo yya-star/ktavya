@@ -1,6 +1,6 @@
 // © רושם
 // @ts-check
-// הפריטים של המשתמש: חיפוש שמור ורשימת החלפה, קובץ JSON לכל פריט, משותפים לשלוש התוכנות (docs/shared-libs.md).
+// הפריטים של המשתמש: חיפוש שמור, רשימת החלפה ועיטור, קובץ JSON לכל פריט, משותפים לשלוש התוכנות (docs/shared-libs.md).
 // כאן רק קריאת הקובץ, בדיקתו ושינוי שלו בלי לאבד שדות שלא מכירים. איפה הקבצים יושבים – של כל תוכנה.
 
 export const ITEM_FORMAT = 'roshem-item'
@@ -35,7 +35,9 @@ const isPair = (/** @type {any} */ p) =>
 /** @type {Record<string, (data: any) => boolean>} */
 const KINDS = {
   search: d => isPair(d) && !!d.find,
-  replacements: d => isObject(d) && Array.isArray(d.pairs) && d.pairs.every(isPair)
+  replacements: d => isObject(d) && Array.isArray(d.pairs) && d.pairs.every(isPair),
+  // הציור עצמו נבדק בתוכנה שמציירת אותו
+  ornament: d => isObject(d) && Array.isArray(d.box) && Array.isArray(d.paths) && d.paths.length > 0
 }
 
 /**

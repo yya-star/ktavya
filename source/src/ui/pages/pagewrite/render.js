@@ -448,7 +448,7 @@ export class PWRender {
     balanceCols(
       this.balEl,
       docState.view?.dom,
-      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, kept },
+      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
       ratio,
       pages
     )

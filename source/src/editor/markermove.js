@@ -124,6 +124,17 @@ export function moveMarkerBy(view, dir) {
   return moveNoteNode(view, from, to)
 }
 
+/** ציון לא נכנס לאמצע מילה: המקום עצמו, או סוף המילה שהוא בתוכה */
+export function wordEnd(doc, pos) {
+  while (true) {
+    const $p = doc.resolve(pos),
+      a = $p.nodeAfter,
+      b = $p.nodeBefore
+    if (!a?.isText || !isWordChar(a.text[0]) || !b?.isText || !isWordChar(b.text.slice(-1))) return pos
+    pos++
+  }
+}
+
 // ---------- גרירה בעכבר ----------
 // NoteView קורא לזה ב־mousedown. אם העכבר זז יותר מ־5 פיקסלים – זו גרירה, והציון עובר למקום שבו משחררים
 export function startMarkerDrag(nv, e, onClick = null) {
@@ -138,16 +149,7 @@ export function startMarkerDrag(nv, e, onClick = null) {
     if (!hit) return null
     const $p = view.state.doc.resolve(hit.pos)
     if (!$p.parent.inlineContent) return null
-    // לא באמצע מילה: נצמדים לסוף המילה
-    let pos = hit.pos
-    while (true) {
-      const a = view.state.doc.resolve(pos).nodeAfter
-      if (!a?.isText || !isWordChar(a.text[0])) break
-      const b = view.state.doc.resolve(pos).nodeBefore
-      if (!b?.isText || !isWordChar(b.text.slice(-1))) break
-      pos++
-    }
-    return pos
+    return wordEnd(view.state.doc, hit.pos)
   }
   const move = ev => {
     if (!dragging) {

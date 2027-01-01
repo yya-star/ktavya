@@ -4,7 +4,7 @@ import wails_adapter
 P = pathlib.Path
 here = P(__file__).resolve().parent
 sys.path.insert(0, str(here.parent / 'tools'))
-import third_party
+import third_party, version_resource
 version = re.search(r'appVersion = "([^"]+)"', (here / 'host.go').read_text(encoding='utf-8')).group(1)
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--source', type=P, default=here.parent)
@@ -63,6 +63,8 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
     work=P(folder)
     for pat in ('*.go','*.syso','go.mod','go.sum','bridge.js'):
         for f in here.glob(pat): shutil.copyfile(f,work/f.name)
+    syso = work/'rsrc_windows_amd64.syso'
+    version_resource.add_version(syso,syso,version)
     for name in ('server','folder','folder_windows','folder_other','folder_test','inuse','inuse_windows','inuse_other','inuse_test','inuse_windows_test','fonts','migrate','pdf','hide_other','hide_windows','replace_other','replace_windows','replace_windows_test','resetprefs','plugins','templates','templates_test','useritems','useritems_test','server_test','pdf_test','plugins_test','word-pages','word-pages_test'):
         shutil.copyfile(old/(name+'.go'),work/(name+'.go'))
     for name in ('word-pages.wasm.gz','word-pages-glue.js','word-pages-worker.js'): shutil.copyfile(old/name,work/name)
@@ -91,6 +93,7 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
     exe=out/f'Ktavya-{version}-Wails3.exe'
     run('go','build','-mod=vendor','-tags=production',
         '-buildvcs=false','-trimpath','-ldflags=-H windowsgui -s -w','-o',exe,'.')
+    if version_resource.details(exe.read_bytes()).get('FileVersion') != version: sys.exit('The program has no version details')
     print(exe.name,exe.stat().st_size,hashlib.sha256(exe.read_bytes()).hexdigest())
     if args.nsis:
         flags='/D' if os.name=='nt' else '-D'

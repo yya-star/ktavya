@@ -78,15 +78,8 @@ export class ImageView {
     window.addEventListener('pointerup', up)
   }
 
-  // צורה, תיבת טקסט ותרשים מצוירים מחדש בגודל החדש, כדי שהטקסט והקווים לא יימתחו איתם
-  async setWidth(width) {
-    const { node, view } = this
-    if (!node.attrs.shape) return ImageView.setAttrs(view, this.getPos(), { width })
-    const { resizeObject } = await import('../objects/node.js')
-    const attrs = pictureAttrs(view.state.doc, this.getPos(), docState.meta),
-      drawn = await resizeObject({ ...attrs, width }, docState.meta)
-    if (this.node === node && view.state.doc.nodeAt(this.getPos()) === node)
-      ImageView.setAttrs(view, this.getPos(), { ...drawn, width })
+  setWidth(width) {
+    return ImageView.setWidth(this.view, this.getPos, width)
   }
 
   selectNode() {
@@ -177,6 +170,16 @@ export class ImageView {
   }
 
   // ---- פעולות על תמונה ----
+  // צורה, תיבת טקסט ותרשים מצוירים מחדש בגודל החדש, כדי שהטקסט והקווים לא יימתחו איתם
+  static async setWidth(view, getPos, width) {
+    const pos = getPos(),
+      node = view.state.doc.nodeAt(pos)
+    if (!node.attrs.shape) return ImageView.setAttrs(view, pos, { width })
+    const { resizeObject } = await import('../objects/node.js')
+    const attrs = pictureAttrs(view.state.doc, pos, docState.meta),
+      drawn = await resizeObject({ ...attrs, width }, docState.meta)
+    if (view.state.doc.nodeAt(getPos()) === node) ImageView.setAttrs(view, getPos(), { ...drawn, width })
+  }
   static setAttrs(view, pos, attrs) {
     if (!isEditablePicture(view.state.doc.nodeAt(pos))) return false
     const { meta } = docState,

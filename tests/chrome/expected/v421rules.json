@@ -1,0 +1,95 @@
+{
+ "base": {
+  "notesRunOn": true,
+  "cutToEdge": true,
+  "alignColumns": true,
+  "facingLines": true,
+  "evenSpaces": true,
+  "tightSpaces": false,
+  "loneNotes": "cols",
+  "noBlank": true,
+  "pairLevel": true,
+  "noteGaps": true,
+  "sideTitles": true,
+  "looseBreaks": true,
+  "numberedSides": true,
+  "engine": "lines",
+  "linesSides": true,
+  "isolateMeasure": true,
+  "longBlocks": true,
+  "lineAtoms": true,
+  "longParts": true,
+  "colFinish": "off"
+ },
+ "prefs": {
+  "layoutEngine": [
+   "engine: book ← lines"
+  ],
+  "linesSides": [
+   "linesSides: false ← true"
+  ],
+  "isolateMeasure": [
+   "isolateMeasure: false ← true"
+  ],
+  "longBlocks": [
+   "longBlocks: false ← true"
+  ],
+  "lineAtoms": [
+   "lineAtoms: false ← true"
+  ],
+  "longParts": [
+   "longParts: false ← true"
+  ],
+  "notesRunIn": [
+   "notesRunOn: false ← true"
+  ],
+  "bookColAlign": [
+   "cutToEdge: false ← true",
+   "alignColumns: false ← true"
+  ],
+  "colGrid": [
+   "facingLines: false ← true"
+  ],
+  "colLines": [
+   "evenSpaces: false ← true"
+  ],
+  "spaceShrink": [
+   "tightSpaces: true ← false"
+  ],
+  "soloNotes": [
+   "loneNotes: wide ← cols"
+  ],
+  "bookFill": [
+   "noBlank: false ← true"
+  ],
+  "bookPair": [
+   "pairLevel: false ← true"
+  ],
+  "noteGaps": [
+   "noteGaps: false ← true"
+  ],
+  "bookSides": [
+   "sideTitles: false ← true",
+   "looseBreaks: false ← true"
+  ],
+  "printedParity": [
+   "numberedSides: false ← true"
+  ]
+ },
+ "doc": {
+  "mb": [
+   "sideTitles: false ← true"
+  ],
+  "fillPage": [
+   "noBlank: false ← true"
+  ],
+  "afterAlign": [
+   "alignColumns: more ← true"
+  ],
+  "basic": [
+   "facingLines: false ← true",
+   "evenSpaces: false ← true",
+   "noteGaps: false ← true"
+  ]
+ }
+}

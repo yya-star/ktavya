@@ -1,6 +1,5 @@
 // העמודים והעמודות שהעימוד ממלא: יצירת עמוד חדש (כותרת רצה, מספר עמוד, שוליים), מקום פנוי ורצועות
 import { pageIsOdd } from '../../doc/pagerules.js'
-import { userPrefs } from '../../ctx/prefs.js'
 import { geometry, pageLabel, pageNumText } from '../layout.js'
 import { elem, px } from './stream.js'
 import { MM } from '../../util.js'
@@ -9,9 +8,9 @@ import { bookFoot, bookHead } from '../../doc/hfedges.js'
 import { ruleStyle, toraniRuleStyle, sideConf, sideIsLeft } from '../../doc/notelook.js'
 
 export class PageFlow {
-  // lanes: מספר העמודות בעמוד; ledger: רישום הקטעים שצוירו [מפתח, מ־, עד]
-  constructor({ meta, stage, pageOff, lanes }) {
-    Object.assign(this, { meta, stage, pageOff, lanes })
+  // numberedSides: צד העמוד לפי המספר המודפס (layout/rules.js); lanes: מספר העמודות בעמוד; ledger: רישום הקטעים שצוירו [מפתח, מ־, עד]
+  constructor({ meta, stage, pageOff, numberedSides, lanes }) {
+    Object.assign(this, { meta, stage, pageOff, numberedSides, lanes })
     this.P = meta.layout.page
     this.pages = []
     this.ledger = []
@@ -24,9 +23,7 @@ export class PageFlow {
   }
 
   get chapterOdd() {
-    return userPrefs.prefs?.printedParity === false
-      ? this.pageIndex % 2 === 1
-      : pageIsOdd(this.meta, this.pageIndex - 1)
+    return this.numberedSides ? pageIsOdd(this.meta, this.pageIndex - 1) : this.pageIndex % 2 === 1
   }
 
   get pageIndex() {
