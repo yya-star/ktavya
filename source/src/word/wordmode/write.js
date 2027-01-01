@@ -486,11 +486,12 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return !P.orig?.[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
   }
   for (let i = 0; i < blocks.length - 1; i++) {
-    const moves = isNew(i + 1) && !isNew(i) && doc.children[i].attrs.sect == null,
+    const plain = doc.children[i].attrs.sect == null && doc.children[i + 1].attrs.sect == null,
+      moves = plain && isNew(i + 1) && !isNew(i),
       section = moves && elementText(leadingPPr(blocks[i]), SECTION)
     if (!section) continue
     let last = i + 1
-    while (isNew(last + 1) && doc.children[last].attrs.sect == null) last++
+    while (isNew(last + 1) && doc.children[last + 1].attrs.sect == null) last++
     blocks.splice(i, last - i + 1, ...sectionLast(blocks.slice(i, last + 1), section))
   }
   // פסקה שחולקה לחלקים ונערכה: סוף המקטע שהיה בה עובר לחלק האחרון שנשאר

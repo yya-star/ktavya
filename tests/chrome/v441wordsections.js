@@ -250,6 +250,14 @@ for (const [id, text, off] of [
   runCommand(id)
   out[id] = { file: await saved(), shown: shown() }
 }
+// בתחילת הפסקה שאחרי סוף מקטע: המקטע שלפניו נשאר במקומו
+await open(MANY)
+at('שלג ברד רוח')
+runCommand('section_next')
+out.afterEnd = { file: await ends(), shown: shown() }
+await open(ONE)
+at('ענן גשם', 3)
+runCommand('section_odd')
 // מעבר שני באותו מסמך, והדף של כולם מתהפך יחד
 runCommand('section_next')
 runCommand('orient_landscape')
