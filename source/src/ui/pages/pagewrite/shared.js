@@ -127,7 +127,7 @@ export function topNotes(doc) {
   })
   return out
 }
-export const carrySig = c => (c ? '|' + c.n.id + '@' + c.from : '')
+export const carrySig = c => (c ? '|' + c.n.id + '@' + c.from + (c.more || []).map(n => '+' + n.id).join('') : '')
 // חיפוש בינארי: האינדקס הראשון שמיקומו >= pos
 export function lowerBound(arr, pos) {
   let a = 0,
