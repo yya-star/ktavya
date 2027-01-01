@@ -25,8 +25,8 @@ const valueOf = (/** @type {string} */ t) => (/^\d+$/.test(t) ? +t : readGematri
  * @typedef {{ items: TypedItem[], marks: TypedMark[], pairs: { item: TypedItem, mark: TypedMark, unsure: boolean }[] }} Typed
  *   unsure – בין הסימן הקודם לבא אחריו יש עוד סימן כזה */
 
-/** @param {TypedBlock} b */
-function headOf(b) {
+/** הסימן שבראש הפסקה @param {TypedBlock} b */
+export function headOf(b) {
   if (b.level) return null
   const m = b.label ? LABEL.exec(b.label) : HEAD.exec(b.text),
     sign = m && (b.label ? m[1] : m[2]),
@@ -57,7 +57,7 @@ function itemsAt(blocks, heads, at) {
 
 /** כל הסימנים שבטקסט, לפי הצורה שלהם. סימן בתחילת פסקה הוא מספור שלה, ולא סימן של הערה
  * @param {TypedBlock[]} blocks @param {string} kind @param {Set<number>} own הפסקאות של הרשימה @returns {TypedMark[][]} */
-function marksIn(blocks, kind, own) {
+export function marksIn(blocks, kind, own) {
   /** @type {TypedMark[][]} */
   const shapes = [...IN_BODY, null].map(() => [])
   blocks.forEach((b, index) => {
@@ -79,8 +79,8 @@ function marksIn(blocks, kind, own) {
   return shapes
 }
 
-/** @param {TypedItem[]} items @param {TypedMark[]} marks */
-function pairsOf(items, marks) {
+/** מה שייך למה, לפי הסדר @param {TypedItem[]} items @param {TypedMark[]} marks */
+export function pairsOf(items, marks) {
   /** @type {Map<number, number[]>} */
   const byValue = new Map()
   marks.forEach((m, i) => byValue.set(m.value, [...(byValue.get(m.value) || []), i]))

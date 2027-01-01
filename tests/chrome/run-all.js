@@ -54,6 +54,7 @@ const SUITE = [
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
+  S('v421stylenotes', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   // יסודות

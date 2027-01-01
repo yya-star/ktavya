@@ -119,6 +119,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.styled-row > b {
+  min-width: 90px;
+}
+.styled-row select {
+  max-width: 190px;
+}
 .br-kind {
   padding: 3px 10px;
   border: 1px solid var(--line, #ccc);
