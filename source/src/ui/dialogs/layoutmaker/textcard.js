@@ -27,11 +27,10 @@ const put = (st, k, v) => {
   else st[k] = v
 }
 
-/** משנה את הטקסט הראשי, ואיתו את הסגנונות של פסקה וסעיף שהיו שווים לו באותו שדה @param {any} meta @param {string} k @param {any} v */
-export function setBody(meta, k, v) {
-  const P = meta.styles.para,
-    body = bodyStyle(meta),
-    was = usual(body[k])
+/** משנה את הטקסט הראשי, ואיתו את הסגנונות של פסקה וסעיף שהיו שווים לו באותו שדה
+ * @param {any} P @param {string} k @param {any} v @param {any} [body] סגנון הגוף, כשאין בחיבור "גוף" (bodyStyle) */
+export function setBody(P, k, v, body = P.body) {
+  const was = usual(body[k])
   for (const st of [body, P.dibur, P.seif]) if (st && (st === body || usual(st[k]) === was)) put(st, k, v)
 }
 
@@ -70,26 +69,26 @@ function gaps(st, set, lh) {
 
 /** כרטיס הטקסט הראשי במצב המלא @param {any} ctx */
 export function bodyCard(ctx) {
-  const { meta } = ctx,
-    st = bodyStyle(meta)
+  const P = ctx.meta.styles.para,
+    st = bodyStyle(ctx.meta)
   const set = (k, v) => {
-    setBody(meta, k, v)
+    setBody(P, k, v, st)
     ctx.changed()
   }
   const lead = leadOfStyle(st),
     leads = LEAD_CHOICES.some(([k]) => k === lead) ? LEAD_CHOICES : [...LEAD_CHOICES, [lead, lead + ' מילים']]
   const leadSel = sel(leads, lead, v => {
-    setBody(meta, 'leadEnd', v === 'until' ? '.' : null)
+    setBody(P, 'leadEnd', v === 'until' ? '.' : null, st)
     set('lead', +v || 0)
     ctx.redraw()
   })
   const indent = specialIndentCtl(
     { firstIndent: st.firstIndent, indent2: st.indent2 },
     ch => {
-      setBody(meta, 'firstIndent', ch.firstIndent || null)
+      setBody(P, 'firstIndent', ch.firstIndent || null, st)
       // בהזחה תלויה שאר השורות נכנסות פנימה, והראשונה נשארת בתחילת הטור
-      if (ch.hang && !st.indent) setBody(meta, 'indent', ch.hang)
-      setBody(meta, 'indent2', ch.indent2 || false)
+      if (ch.hang && !st.indent) setBody(P, 'indent', ch.hang, st)
+      setBody(P, 'indent2', ch.indent2 || false, st)
       ctx.changed()
     },
     false
@@ -196,10 +195,10 @@ const LINES = [
 const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b[0] - v) < Math.abs(a[0] - v) ? b : a))[0]
 /** הטקסט במצב הפשוט @param {any} ctx */
 export function simpleBody(ctx) {
-  const { meta } = ctx,
-    st = bodyStyle(meta)
+  const P = ctx.meta.styles.para,
+    st = bodyStyle(ctx.meta)
   const set = k => v => {
-    setBody(meta, k, v)
+    setBody(P, k, v, st)
     ctx.changed()
     ctx.redraw()
   }
