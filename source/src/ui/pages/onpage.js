@@ -13,6 +13,7 @@ import { el } from '../../util.js'
 import { findNote, openNoteById } from '../../editor/notes.js'
 import { goInNote } from './innote.js'
 import { drawNear } from './linepages.js'
+import { PageDrag } from './pagedrag.js'
 import { PageText, indexAt, lettersOf, offsetAt, textBox, wordAround } from './pagetext.js'
 
 const KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
@@ -103,6 +104,7 @@ export class OnPage {
     /** הסמן בסוף שורה, כשאותו מקום במסמך הוא גם תחילת השורה הבאה @type {number | null} */
     this.lineEnd = null
     this.follow = false
+    this.objects = new PageDrag(this)
     this.wrap.addEventListener('mousedown', e => this.down(e), true)
     window.addEventListener('mousemove', e => this.move(e))
     window.addEventListener('mouseup', () => (this.drag = null))
@@ -122,6 +124,8 @@ export class OnPage {
     events.on('doc', tr => this.changed(tr))
     events.on('tab', () => this.clear())
     window.addEventListener('focus', () => this.drawSoon())
+    // רוחב החלונית משתנה גם כשנפתח סרגל, והעמודים זזים איתו
+    new ResizeObserver(() => this.drawSoon()).observe(this.wrap)
   }
 
   get active() {
@@ -138,6 +142,7 @@ export class OnPage {
   }
   wipe() {
     this.layer.querySelectorAll('.op-sel').forEach(x => x.remove())
+    this.objects.wipe()
     this.caret.style.display = 'none'
   }
 
@@ -157,6 +162,15 @@ export class OnPage {
     return this.since.reduce((at, step) => step.map(at), posOf(place))
   }
 
+  /** הפסקה כמו שהיא בעמודים המוצגים @param {string} id */
+  blockOf(id) {
+    return this.shown ? blocksOf(this.shown).get(id) : undefined
+  }
+  /** איפה בעמוד עומד מקום במסמך @param {number} pos */
+  boxAt(pos) {
+    const place = this.toPage(pos)
+    return place && this.text.caret(place.id, place.node, place.index)
+  }
   /** הפסקאות של הגוף שמצוירות בתוך האלמנט */
   drawnIn(root) {
     const all = this.shown ? blocksOf(this.shown) : new Map(),
@@ -200,6 +214,10 @@ export class OnPage {
     const t = /** @type {HTMLElement} */ (e.target)
     if (!this.active || e.button !== 0 || t.closest('.pages-head,.page-num-tag')) return
     const note = /** @type {HTMLElement | null} */ (t.closest('[data-nid]'))
+    if (this.objects.down(e, note ? () => this.openNote(note, e) : null)) {
+      e.preventDefault()
+      return e.stopPropagation()
+    }
     if (note) {
       e.preventDefault()
       e.stopPropagation()
@@ -363,6 +381,7 @@ export class OnPage {
     const { view } = docState,
       sel = view.state.selection,
       head = this.toPage(sel.head)
+    if (this.objects.draw()) return
     if (!sel.empty) this.drawSelection(this.toPage(sel.from), this.toPage(sel.to))
     const follow = this.follow
     this.follow = false

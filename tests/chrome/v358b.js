@@ -1,4 +1,4 @@
-// חיבור גדול מאוד: נפתח בחלון הכתיבה גם כשהתצוגה היא דפים, עם הודעה וכפתור "תצוגת דפים בכל זאת".
+// חיבור גדול מאוד: נפתח בחלון הכתיבה גם כשהתצוגה היא דפים, עם הודעה וכפתורים "פתח בפעם הזאת" ו"פתח תמיד".
 // גם תצוגת הדפים של חלון הכתיבה (פריסת הדפסה) מתחלפת לרציפה, והכפתור מחזיר אותה. בטורים הסף נמוך יותר.
 // מעבר לתצוגת הדפים בחיבור גדול – אזהרה עם בחירה.
 // שורת המצב: בחלון צר הפריטים לא נשברים לשתי שורות (גובה שורה אחת)
@@ -68,7 +68,7 @@ for (const cols of [true, false]) {
   await w(300)
   o[cols ? 'midColsFlow' : 'midPlainPages'] = app.prefs.writeLayout
 }
-// מעבר לתצוגת הדפים בחיבור גדול (פקודה, כפתור): אזהרה. "להישאר" – רציף; "בכל זאת" – דפים, ולא שואלים שוב
+// מעבר לתצוגת הדפים בחיבור גדול (פקודה, כפתור): אזהרה. "להישאר" – רציף; "בפעם הזאת" – דפים, ולא שואלים שוב בחיבור הזה. "תמיד" – גם לא בחיבור אחר
 const { runCommand } = await import('ky/src/commands.js')
 app.ui.writeLayout('flow')
 F.addTab(F.makeTab(S.nodes.doc.create(null, mid), midDoc(true)))
@@ -83,11 +83,23 @@ const answer = async label => {
   return app.prefs.writeLayout
 }
 o.warnStay = await answer('להישאר')
-o.warnAnyway = await answer('בכל זאת')
+o.warnAnyway = await answer('בפעם הזאת')
 app.ui.writeLayout('flow')
 runCommand('write_pages')
 await w(300)
 o.noSecondWarning = app.prefs.writeLayout
+app.ui.writeLayout('flow')
+F.addTab(F.makeTab(S.nodes.doc.create(null, mid), midDoc(true)))
+await w(300)
+o.onceForOneDoc = app.prefs.hugePages !== true
+o.warnAlways = await answer('תמיד')
+app.ui.writeLayout('flow')
+F.addTab(F.makeTab(S.nodes.doc.create(null, mid), midDoc(true)))
+await w(300)
+runCommand('write_pages')
+await w(300)
+o.alwaysNextDoc = app.prefs.writeLayout
+app.prefs.hugePages = false
 app.ui.writeLayout('flow')
 app.ui.setView('write')
 return o
