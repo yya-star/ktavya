@@ -1,8 +1,8 @@
 {
  "states": {
-  "ok": 4,
+  "ok": 5,
   "newer": 1,
-  "skip": 4
+  "skip": 5
  },
  "wrong": [],
  "lost": [],

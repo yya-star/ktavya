@@ -6,6 +6,7 @@ import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { el, newId } from '../../util.js'
 import { schema } from '../../doc/schema.js'
+import { ownIn, useAllOwn } from '../../ornaments/own.js'
 import { dialog, toast } from '../../ui/dom.js'
 import { addTab, makeTab, emptyDoc } from './tabs.js'
 import { isTemplateRecord } from '../templateRecord.js'
@@ -109,7 +110,11 @@ export function saveTemplateDialog() {
           if (withContent.checked) {
             const json = (tab === docState.tab ? docState.view.state : tab.state).doc.toJSON()
             if (JSON.stringify(json).length > MAX_CONTENT) toast('התוכן גדול מדי לתבנית – נשמרו רק ההגדרות')
-            else t.doc = json
+            else
+              Object.assign(t, {
+                doc: json,
+                ornaments: ownIn((tab === docState.tab ? docState.view.state : tab.state).doc)
+              })
           }
           const list = [...userTemplates().filter(x => x.name !== t.name), t]
           if (list.length > MAX_COUNT) {
@@ -137,6 +142,7 @@ export function newFromTemplate(id) {
   meta.title = 'חיבור חדש'
   let doc = null
   try {
+    useAllOwn(t.ornaments)
     doc = t.doc ? schema.nodeFromJSON(t.doc) : null
   } catch {
     doc = null

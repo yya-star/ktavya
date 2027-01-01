@@ -14,17 +14,16 @@ import { closeNote } from './view.js'
 const hasInner = node => node.content.content.some(n => n.type.name === 'note')
 const ownStep = tr => tr.setMeta('closeHistory$', true)
 
-/** ההערות מסוג fromId שאפשר להעביר. הערה שיש בתוכה הערה לא יכולה להיות כותרת צד
- * @param {any} doc @param {string} fromId @param {string} toId @param {Scope} [scope] */
-export function notesOfType(doc, fromId, toId, { from = 0, to = Infinity } = {}) {
+/** ההערות שבגוף שאפשר להעביר לסוג toId. הערה שיש בתוכה הערה לא יכולה להיות כותרת צד
+ * @param {any} doc @param {string} toId @param {(node: any, pos: number) => boolean} wanted */
+function movable(doc, toId, wanted) {
   const found = [],
     side = docState.sys(toId).role === 'side'
   let skipped = 0
-  if (fromId === toId) return { found, skipped }
   doc.descendants((node, pos) => {
     if (node.type.name !== 'note') return true
     if (inlineChange(node, 'del')) return false
-    if (node.attrs.sys === fromId && pos >= from && pos + node.nodeSize <= to) {
+    if (node.attrs.sys !== toId && wanted(node, pos)) {
       if (side && hasInner(node)) skipped++
       else found.push({ node, pos })
     }
@@ -32,20 +31,38 @@ export function notesOfType(doc, fromId, toId, { from = 0, to = Infinity } = {})
   })
   return { found, skipped }
 }
-
-/** @param {string} fromId @param {string} toId @param {Scope} [scope] */
-export function changeNoteType(fromId, toId, scope = {}) {
-  if (docState.activeInner) closeNote(docState.activeInner)
+function moveAll(toId, wanted) {
+  // כרטיס של שולחן הביאורים נשאר פתוח: סגירה שלו היא חזרה לגוף
+  if (docState.activeInner && !docState.activeInner.isDesk) closeNote(docState.activeInner)
   const view = docState.view
-  if (!notesOfType(view.state.doc, fromId, toId, scope).found.length) return 0
+  if (!movable(view.state.doc, toId, wanted).found.length) return 0
   readyNoteType(toId)
   const { state } = view,
-    { found } = notesOfType(state.doc, fromId, toId, scope),
+    { found } = movable(state.doc, toId, wanted),
     tr = state.tr
   // look הוא עיצוב של כותרת צד אחת, ואין לו משמעות בסוג אחר
   for (const { node, pos } of found) tr.setNodeMarkup(pos, null, { ...node.attrs, sys: toId, look: null })
   view.dispatch(ownStep(tr))
   return found.length
+}
+/** @param {string} fromId @param {Scope} scope */
+const ofType =
+  (fromId, { from = 0, to = Infinity }) =>
+  (node, pos) =>
+    node.attrs.sys === fromId && pos >= from && pos + node.nodeSize <= to
+
+/** @param {any} doc @param {string} fromId @param {string} toId @param {Scope} [scope] */
+export const notesOfType = (doc, fromId, toId, scope = {}) => movable(doc, toId, ofType(fromId, scope))
+
+/** @param {string} fromId @param {string} toId @param {Scope} [scope] */
+export const changeNoteType = (fromId, toId, scope = {}) => moveAll(toId, ofType(fromId, scope))
+
+/** הערות שנבחרו אחת אחת, מכל סוג שהוא
+ * @param {Set<string>} ids @param {string} toId @returns {{ moved: number, skipped: number }} */
+export function moveNotes(ids, toId) {
+  const wanted = node => ids.has(node.attrs.id),
+    { skipped } = movable(docState.view.state.doc, toId, wanted)
+  return { moved: moveAll(toId, wanted), skipped }
 }
 
 /** מפתח הסגנון של פסקה או כותרת, כמו בחלונית הסגנונות */

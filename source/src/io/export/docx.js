@@ -38,6 +38,7 @@ import { changeOf } from '../../editor/track/marks.js'
 import { lineSigns, startChanges, trackEnd, trackNumber, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { measurePt } from './textwidth.js'
+import { ownIn } from '../../ornaments/own.js'
 import { hangOf, hangPrefix } from '../../doc/hangindent.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK, CAP_MARK } from '../../doc/wordhints.js'
@@ -583,7 +584,8 @@ export function exportDOCX(doc, meta, opts = {}) {
     modeOf,
     hints,
     titles: titles.titles,
-    dividers: rules.dividers
+    dividers: rules.dividers,
+    ornaments: ownIn(doc)
   })
 }
 

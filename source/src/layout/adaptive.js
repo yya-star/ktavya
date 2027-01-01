@@ -8,7 +8,7 @@ import { makeSerializer } from './layout.js'
 import { elem, Stream, cutOpts } from './flow/stream.js'
 import { FootLanes } from './flow/footlanes.js'
 import { fillOpts } from './flow/pagefill.js'
-import { userPrefs } from '../ctx/prefs.js'
+import { lookRules, engineOptions } from './rules.js'
 import { FlowRecords } from './flow/records.js'
 import { PageFlow } from './flow/pageflow.js'
 import { FootLayout } from './flow/footlayout.js'
@@ -63,9 +63,11 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   const issues = []
 
   // ביאורים ברצף – בביאורים שבתחתית העמוד (משנה ברורה, רגיל); בדף גמרא ובשולחן ערוך הפירושים בצדדים נשארים כמו שהם
-  FlowRecords.runIn = userPrefs.prefs?.notesRunIn !== 'off' && (template === 'mb' || template === 'regular')
-  FlowRecords.justifyCut = userPrefs.prefs?.bookColAlign !== false
-  cutOpts.long = FootLayout.longChains = longParts()
+  const look = lookRules(meta),
+    tech = engineOptions()
+  FlowRecords.runIn = look.notesRunOn && (template === 'mb' || template === 'regular')
+  FlowRecords.justifyCut = look.cutToEdge
+  cutOpts.long = FootLayout.longChains = tech.longParts
   const records = new FlowRecords({ doc, meta, num, ser, sys, sectionFor, template })
   const groups = records.groups(range)
   // מקטע שמתחיל בעמוד אי־זוגי/זוגי – עמוד ריק לפניו אם צריך (FootLayout/GroupLayout מטפלים ב־parity)
@@ -89,9 +91,9 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
   // הביאורים בתחתית העמוד בכל התבניות; "אחרי כל פסקה" (notesPlace='group') משאיר את העימוד הישן לפי קבוצות
   const byGroup = L.body.notesPlace === 'group' && template !== 'mb' && !(template === 'regular' && cols === 1)
   Stream.widows = Math.max(1, L.widows || 2)
-  FootLanes.solo = soloNotes()
-  setFill(L)
-  const flow = new PageFlow({ meta, stage, pageOff, lanes: byGroup ? cols : 1 })
+  FootLanes.solo = look.loneNotes
+  setFill(look, L)
+  const flow = new PageFlow({ meta, stage, pageOff, numberedSides: look.numberedSides, lanes: byGroup ? cols : 1 })
   flow.noteGap = noteGaps(doc, meta, { from: range[0], to: range[1] })
   let partial = false,
     converged = null
@@ -114,8 +116,8 @@ export async function adaptiveLayout(doc, meta, measureRoot, pagesRoot, opts = {
         checkCurrent()
         Stream.cache = cache
         Stream.widows = widows
-        FootLanes.solo = soloNotes()
-        setFill(L)
+        FootLanes.solo = look.loneNotes
+        setFill(look, L)
       }
     : null
   try {
@@ -210,15 +212,13 @@ function checkCoverage(ledger, expected) {
 // עימוד חוזר בזמן הכתיבה. reuse הוא אובייקט שחלונית העמודים שומרת בין עימוד לעימוד.
 // אם ההגדרות זהות והבלוקים שבראש החיבור לא השתנו (ProseMirror שומר את אותם צמתים), העמודים
 // שתלויים רק בבלוקים שלפני השינוי משוכפלים מהעימוד הקודם, והעימוד ממשיך מהמצב שנשמר בתחילת העמוד הבא.
-// מדור יחיד בעמוד (FootLanes.solo) – הגדרה ב"למפתחים"
-const soloNotes = () => (userPrefs.prefs?.soloNotes === 'wide' ? 'wide' : 'cols')
-const longParts = () => userPrefs.prefs?.longParts !== 'off'
-const setFill = L =>
+/** הכללים של מילוי העמוד, בשמות של המנוע הזה @param {import('./rules.js').LookRules} look @param {any} L */
+const setFill = (look, L) =>
   Object.assign(fillOpts, {
-    fill: userPrefs.prefs?.bookFill !== 'off' && L.fillPage !== false,
-    pair: userPrefs.prefs?.bookPair !== 'off',
-    below: userPrefs.prefs?.noteGaps !== 'off',
-    sides: userPrefs.prefs?.bookSides !== 'off',
+    fill: look.noBlank,
+    pair: look.pairLevel,
+    below: look.noteGaps,
+    sides: look.looseBreaks,
     short: L.notesShort || 'page'
   })
 
@@ -226,6 +226,8 @@ const Reuse = {
   sig(meta, pageOff, range, tocEntries, doc) {
     const toc = hasNode(doc, 'toc'),
       ix = hasNode(doc, 'index_block')
+    const look = lookRules(meta),
+      tech = engineOptions()
     return JSON.stringify([
       flowMeta(meta),
       [2, 3].map(noteGaps(doc, meta, { from: range[0], to: range[1] })),
@@ -233,13 +235,13 @@ const Reuse = {
       range,
       toc ? tocEntries : 0,
       ix ? collectIndex(doc, meta) : 0,
-      soloNotes(),
-      longParts(),
+      look.loneNotes,
+      tech.longParts,
       fillOpts.fill,
       fillOpts.pair,
       fillOpts.below,
       fillOpts.sides,
-      userPrefs.prefs?.colFinish,
+      tech.colFinish,
       FlowRecords.runIn,
       FlowRecords.justifyCut
     ])

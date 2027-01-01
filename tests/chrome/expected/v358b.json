@@ -13,5 +13,8 @@
  "warnText": true,
  "warnStay": "flow",
  "warnAnyway": "pages",
- "noSecondWarning": "pages"
+ "noSecondWarning": "pages",
+ "onceForOneDoc": true,
+ "warnAlways": "pages",
+ "alwaysNextDoc": "pages"
 }
