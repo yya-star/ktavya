@@ -12,11 +12,11 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
   const far = path.join(root, 'רחוק')
   fs.mkdirSync(far)
   const linked = write(far, 'קובץ', 'ממקום אחר')
-  const { p, errs, until, shot, rows, press, title, close } = await start()
+  const { p, errs, until, shot, rows, press, title, stuck, close } = await start()
   const ls = d =>
     fs
       .readdirSync(d)
-      .filter(n => !n.startsWith('.') && !n.startsWith('~$'))
+      .filter(n => !n.startsWith('.') && !n.startsWith('~$') && !n.startsWith('Roshem-Recovery-'))
       .sort()
   const text = file =>
     JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -77,6 +77,18 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     await p.evaluate(() => window.app.view.dispatch(window.app.view.state.tr.insertText('חדש ', 1)))
     await (await row('א')).click({ button: 'right' })
     await press('שינוי שם הקובץ')
+    // ב־Windows הקובץ נעלם לרגע בזמן שהשמירה מחליפה אותו, והקריאה שנעשתה באותו רגע לא מוצאת אותו
+    await p.evaluate(() => {
+      const real = window.fetch
+      window.fetch = async (url, init) => {
+        const r = await real(url, init)
+        if (url !== '/api/notebooks/read') return r
+        const view = await r.json(),
+          files = view.files.filter(f => !f.path.endsWith('פתיחה.ktav'))
+        if (files.length < view.files.length) window.fetch = real
+        return new Response(JSON.stringify({ ...view, files }), { status: r.status })
+      }
+    })
     await answer('פתיחה')
     await shows(['ב', 'פתיחה'])
     out.renamed = [
@@ -216,9 +228,16 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     await until(() => !window.app.tab.dirty)
     out.book = [fs.existsSync(book), text(path.join(root, 'שיעורי ערב', 'ערב', 'פתיחה.ktav'))]
     out.other = text(path.join(root, 'שיעורי ערב', 'שבת', 'א.ktav'))
+    // התיקייה שהשמירה יוצרת לרגע ב־Windows לא נשארת ליד הקבצים
+    const left = () =>
+      fs
+        .readdirSync(path.join(root, 'שיעורי ערב'), { recursive: true })
+        .filter(n => String(n).includes('Roshem-Recovery-'))
+    for (let i = 0; left().length && i < 50; i++) await new Promise(done => setTimeout(done, 100))
+    out.left = left()
     out.errors = errs
   } catch (e) {
-    out.failed = String(e).slice(0, 300)
+    out.failed = [String(e).slice(0, 300), String(e.stack).match(/v42\d\w+\.js:\d+/g), await stuck()]
     out.errors = errs
     await shot('moves-failed')
   }

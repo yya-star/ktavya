@@ -3,7 +3,7 @@ const { openPalette } = await import('ky/src/ui/shell/palette.js')
 const { special } = await import('ky/src/ui/shell/ribbon/special.js')
 const { settingsDialog, settingsRollback } = await import('ky/src/ui/dialogs/settings.js')
 const { serializeTab, parseFile } = await import('ky/src/io/storage.js')
-const wait = () => new Promise(r => setTimeout(r, 140))
+const wait = () => settle(140)
 const o = {}
 openPalette()
 await wait()

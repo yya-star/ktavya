@@ -2,6 +2,7 @@
 // דרכים (דרך המקלדת והעכבר האמיתיים): Alt+Shift+חץ, גרירת הציון, גזירה והדבקה (Ctrl+X / Ctrl+V), גרירת טקסט מסומן שכולל ציון.
 // בכתיבה רציפה ובתצוגת דפים. usage: node anchor313.js <KtavYad.html>
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const w = ms => new Promise(r => setTimeout(r, ms))
 ;(async () => {
   const b = await puppeteer.launch({
@@ -17,7 +18,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
   p.on('pageerror', e => errs.push(String(e).slice(0, 150)))
   p.on('dialog', d => d.accept())
   await p.goto('file://' + process.argv[2])
-  await w(2500)
+  await opened(p, 2500)
   const count = () =>
     p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')
@@ -116,6 +117,8 @@ const w = ms => new Promise(r => setTimeout(r, ms))
       )
       app.view.focus()
     })
+    // הגזירה היא צעד נפרד בביטול: שינויים סמוכים בתוך חצי שנייה מתאחדים לצעד אחד
+    await w(700)
     await p.keyboard.down('Control')
     await p.keyboard.press('KeyX')
     await p.keyboard.up('Control')
@@ -136,25 +139,18 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     await p.keyboard.up('Control')
     await w(400)
     r.cutPaste = await count()
-    // ביטול וחזרה
-    await p.keyboard.down('Control')
-    await p.keyboard.press('KeyZ')
-    await p.keyboard.up('Control')
-    await w(200)
-    await p.keyboard.down('Control')
-    await p.keyboard.press('KeyZ')
-    await p.keyboard.up('Control')
-    await w(200)
-    r.undo = await count()
-    await p.keyboard.down('Control')
-    await p.keyboard.press('KeyY')
-    await p.keyboard.up('Control')
-    await w(200)
-    await p.keyboard.down('Control')
-    await p.keyboard.press('KeyY')
-    await p.keyboard.up('Control')
-    await w(200)
-    r.redo = await count()
+    // ביטול וחזרה: ההדבקה, הגזירה, והמסמך שהוכן לפניהן
+    const three = async key => {
+      for (let i = 0; i < 3; i++) {
+        await p.keyboard.down('Control')
+        await p.keyboard.press(key)
+        await p.keyboard.up('Control')
+        await w(200)
+      }
+      return count()
+    }
+    r.undo = await three('KeyZ')
+    r.redo = await three('KeyY')
     out[layout] = r
   }
   const bad = []

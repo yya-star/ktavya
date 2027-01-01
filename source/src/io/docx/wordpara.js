@@ -140,6 +140,11 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         out[0].isTextblock ? paragraphSnapshot(out[0]) : null,
         out[0].isTextblock ? contentRecord(out[0]) : null
       ]
+    else {
+      // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
+      W.parted ||= {}
+      W.parted[out[0].attrs.id] = { ids: out.map(n => n.attrs.id), sigs: out.map(nodeSig), xml: xmlOf(node) }
+    }
     return out
   }
   // הערות על מה שלא מוצג ברושם

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const movesKept = 20
@@ -48,7 +49,7 @@ func (s *server) notebookMoves(handle notebookHandle, place func(notebookRequest
 		}
 		to := filepath.Join(filepath.Dir(dir), q.Name)
 		s.dropMarks(dir)
-		if err := renameDir(dir, to); err != nil {
+		if err := patiently(func() error { return renameDir(dir, to) }); err != nil {
 			return nil, err
 		}
 		if q.Section == "" {
@@ -88,7 +89,7 @@ func (s *server) notebookMoves(handle notebookHandle, place func(notebookRequest
 			to = filepath.Join(dir, freeName(dir, name))
 		}
 		if to != from {
-			if err := moveNew(from, to); err != nil {
+			if err := patiently(func() error { return moveNew(from, to) }); err != nil {
 				return nil, err
 			}
 		}
@@ -105,13 +106,25 @@ func (s *server) notebookMoves(handle notebookHandle, place func(notebookRequest
 		}
 		defer s.lockPath(mv.to)()
 		if mv.from != mv.to {
-			if err := moveNew(mv.to, mv.from); err != nil {
+			if err := patiently(func() error { return moveNew(mv.to, mv.from) }); err != nil {
 				return nil, err
 			}
 		}
 		s.allow(mv.from)
 		return placeOf(mv.from), nil
 	})
+}
+
+// patiently: ב־Windows גם קריאה קצרה של הקובץ (אנטי־וירוס, חיפוש, רושם עצמו) חוסמת העברה, ולכן מנסים שוב
+// במשך כשנייה. קובץ שבאמת פתוח בתוכנה אחרת עדיין נשאר במקומו
+func patiently(act func() error) error {
+	for i := 1; ; i++ {
+		err := act()
+		if err == nil || i == 8 || !isLockErr(err) {
+			return err
+		}
+		time.Sleep(time.Duration(25*i) * time.Millisecond)
+	}
 }
 
 // dropMarks: תיקייה שמוחזק בה סימן של קובץ פתוח לא ניתנת לשינוי שם ב־Windows. העורך מחדש את הסימנים אחר כך

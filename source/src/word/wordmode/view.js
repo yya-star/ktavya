@@ -105,7 +105,6 @@ export const WORD_OFF = new Set([
   'seif_skip',
   'just_ladder',
   'loose_map',
-  'print_preview',
   'title_page_dedication',
   'title_page_memorial',
   'title_page_section',
@@ -241,6 +240,7 @@ export function wordPackage(bytes, W) {
   return {
     b64: btoa(bin),
     orig: W.orig,
+    parted: W.parted || {},
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},
     sect: W.sect || '', // מאפייני המקטע האחרון, לטורים שבתצוגה (ui/pages/pagewrite/wordcols.js)

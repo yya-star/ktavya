@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -14,7 +15,7 @@ var replaceFileW = syscall.NewLazyDLL("kernel32.dll").NewProc("ReplaceFileW")
 // The backup is the actual displaced file, including a write that landed
 // between the final comparison and ReplaceFileW. Never overwrite it on retry.
 func replaceDocument(tmp, path, expected string) error {
-	dir, err := os.MkdirTemp(filepath.Dir(path), "Roshem-Recovery-")
+	dir, err := os.MkdirTemp(filepath.Dir(path), recoveryPrefix)
 	if err != nil {
 		return err
 	}
@@ -45,5 +46,17 @@ func replaceDocument(tmp, path, expected string) error {
 	if err := os.Remove(backup); err != nil {
 		return &recoveryError{backup, err}
 	}
+	removeEmpty(dir)
 	return nil
+}
+
+// removeEmpty: קובץ שנמחק בזמן שתוכנה אחרת (למשל אנטי־וירוס) קוראת אותו נעלם רק כשהיא מסיימת, ועד אז
+// התיקייה אינה ריקה. בלי ניסיון חוזר היא הייתה נשארת ליד הקובץ של המשתמש. תיקייה שיש בה קובץ לא נמחקת
+func removeEmpty(dir string) {
+	for i := 1; i <= 8; i++ {
+		if err := os.Remove(dir); err == nil || os.IsNotExist(err) {
+			return
+		}
+		time.Sleep(time.Duration(25*i) * time.Millisecond)
+	}
 }

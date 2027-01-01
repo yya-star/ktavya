@@ -15,11 +15,21 @@ import { alignBookPages, bookAlignBody } from './bookalign.js'
 import { drawAll } from './linepages.js'
 import { printBook } from './printbook.js'
 import { BASIC_TPL, BASIC_TPL_NAME, PRINT_TPL, PRINT_TPL_NAME, plBasic, printLayoutOn } from './printlayout.js'
-import { usesWritingPages } from './printmode.js'
+import { printsWord, usesWritingPages, wordLayoutKey } from './printmode.js'
+import { wordPagesOn } from '../wordpages/index.js'
+import { WORD_TPL, WORD_TPL_NAME, wordPaneOffered } from '../wordpages/pane.js'
+import { WordPrint } from '../wordpages/print.js'
 
 /** מה שיודפס בלי לבחור דבר @param {any} [meta] @returns {string} */
 export const currentPrintKey = (meta = docState.meta) =>
-  meta.word || usesWritingPages(meta) ? PRINT_TPL : plBasic(meta) ? BASIC_TPL : currentTemplateKey(meta)
+  wordLayoutKey() ||
+  (printsWord()
+    ? WORD_TPL
+    : meta.word || usesWritingPages(meta)
+      ? PRINT_TPL
+      : plBasic(meta)
+        ? BASIC_TPL
+        : currentTemplateKey(meta))
 
 /** רשימת הבחירה: התבניות הקיימות בלבד @param {string} value @param {(key: string) => void} change */
 export function templateSelect(value, change) {
@@ -27,12 +37,18 @@ export function templateSelect(value, change) {
     { builtin, mine } = templateChoices(),
     option = ([key, name]) => el('option', { value: key }, name),
     // בחיבור בעימוד תורני דפי הכתיבה אינם בנויים כפריסת הדפסה
-    pages = meta.word || printLayoutOn(meta) || currentPrintKey(meta) === PRINT_TPL
+    pages = meta.word ? !wordPagesOn() : printLayoutOn(meta) || currentPrintKey(meta) === PRINT_TPL,
+    word = wordPaneOffered(meta) || wordPagesOn()
   const select = /** @type {HTMLSelectElement} */ (
     el(
       'select',
       { class: 'rsel print-template' },
-      ...[...(pages ? [[PRINT_TPL, PRINT_TPL_NAME]] : []), [BASIC_TPL, BASIC_TPL_NAME], ...builtin].map(option),
+      ...[
+        ...(word ? [[WORD_TPL, WORD_TPL_NAME]] : []),
+        ...(pages ? [[PRINT_TPL, PRINT_TPL_NAME]] : []),
+        [BASIC_TPL, BASIC_TPL_NAME],
+        ...builtin
+      ].map(option),
       mine.length ? el('optgroup', { label: 'התבניות שלי' }, ...mine.map(option)) : null
     )
   )
@@ -71,6 +87,12 @@ async function copyFor(tab, source, key) {
   }
   return { doc, meta, lacks }
 }
+
+/** מה שמודפס עכשיו אינו דפי הכתיבה ואינו עימוד הספר שבחלונית, ולכן בונים לו עמודים @param {string} key */
+export const needsPages = key => key === WORD_TPL || key === wordLayoutKey()
+
+/** @param {string} key */
+export const pagesBy = key => (key === WORD_TPL ? new WordPrint() : new TemplatePages(key))
 
 export class TemplatePages {
   /** @param {string} key */

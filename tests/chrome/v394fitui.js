@@ -11,7 +11,7 @@ const { coverOf, useMyLayout } = await import('ky/src/ui/dialogs/mylayouts.js')
 const { setLanguage } = await import('ky/src/ui/i18n/translate.js')
 const { newId } = await import('ky/src/util.js')
 const { TextSelection } = await import('prosemirror-state')
-const w = ms => new Promise(r => setTimeout(r, ms))
+const w = ms => settle(ms)
 const o = {}
 const v = docState.view
 const P = t => S.nodes.paragraph.create({ id: newId() }, S.text(t))

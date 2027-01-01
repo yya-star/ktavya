@@ -1,0 +1,34 @@
+{
+ "word": {
+  "key": "__word",
+  "pages": 3,
+  "preview": [
+   "Word",
+   3
+  ],
+  "arranged": {
+   "second": [
+    1,
+    1
+   ],
+   "twoOnSheet": [
+    3,
+    3
+   ],
+   "booklet": [
+    1,
+    2
+   ]
+  },
+  "besideLayout": true,
+  "errors": []
+ },
+ "book": {
+  "key": "__word",
+  "allPages": true,
+  "closedPane": "__word",
+  "otherKey": true,
+  "other": true,
+  "errors": []
+ }
+}

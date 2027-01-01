@@ -6,9 +6,9 @@ import { readHighlight } from '../../io/highlight.js'
 import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
+import { OBJECT_TEXT } from '../../doc/objectmark.js'
 
 const MATH = /\/math$/
-const OBJECT_TEXT = '[תמונה או אובייקט]' // הציון של ציור שאין לו תצוגה (io/docx/drawings.js)
 const BREAK = 'ktBreak'
 const LIMIT = 3e6 // גודל הטבלה בהשוואה; מעבר לזה כל מה שבין ההתחלה לסוף הזהים נחשב לשינוי אחד
 const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ובצירוף

@@ -1,14 +1,14 @@
 // @ts-check
-// התבנית "Word" בחלונית העימוד: העמודים ש־Word יראה אחרי ייצוא החיבור, מחושבים במנוע של "עמודי Word". לתצוגה בלבד.
-// הבחירה שייכת ללשונית הפתוחה ולא נכתבת בחיבור, ולכן התבנית של החיבור וההדפסה לא משתנות.
+// התבנית "Word" בחלונית העימוד: העמודים ש־Word יראה אחרי ייצוא החיבור, מחושבים במנוע של "עמודי Word".
+// הבחירה שייכת ללשונית הפתוחה ולא נכתבת בחיבור, ולכן התבנית של החיבור לא משתנה. ההדפסה הולכת אחרי הבחירה (print.js).
 import { docState } from '../../ctx/doc.js'
+import { events } from '../../ctx/events.js'
 import { services } from '../../ctx/services.js'
 import { wordKind } from '../../doc/notenumbers.js'
 import { exportDOCX } from '../../io/export.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { el } from '../../util.js'
 import { PageEngine, source } from './engine.js'
-import { fontsIn } from './fontnames.js'
 
 export const WORD_TPL = '__word'
 export const WORD_TPL_NAME = 'Word'
@@ -27,6 +27,7 @@ export function setWordPane(on) {
   if (!docState.tab) return
   if (on) chosen.add(docState.tab)
   else chosen.delete(docState.tab)
+  events.emit('word-pane')
 }
 
 /** כמו ברירת המחדל של הייצוא ל־Word. מה שמוסתר בעימוד מוסתר גם כאן @param {any} meta */
@@ -34,6 +35,12 @@ function noteModes(meta) {
   const profile = meta.profiles?.find(p => p.id === meta.profile)?.hide || [],
     hidden = meta.layout.sections.filter(s => s.position === 'hidden' || profile.includes(s.id)).flatMap(s => s.systems)
   return Object.fromEntries(meta.systems.map(s => [s.id, hidden.includes(s.id) ? 'omit' : wordKind(meta, s)]))
+}
+
+/** החיבור כקובץ Word, כמו שהוא מוצג כאן ומודפס @param {any} doc @param {any} meta */
+export async function paneDocx(doc, meta) {
+  await prepareImages(doc)
+  return new Uint8Array(await exportDOCX(doc, meta, { modes: noteModes(meta) }).blob.arrayBuffer())
 }
 
 export class WordPane {
@@ -77,7 +84,7 @@ export class WordPane {
     }
     pageInput.max = String(this.count)
     info.textContent = this.count + ' עמ׳'
-    info.title = this.count + ' עמודים, כמו שהחיבור ייראה ב־Word. ההדפסה לפי התבנית של החיבור'
+    info.title = this.count + ' עמודים, כמו שהחיבור ייראה ב־Word. כך הוא גם יודפס'
     return true
   }
 
@@ -98,10 +105,7 @@ export class WordPane {
     const began = performance.now(),
       { blob } = exportDOCX(doc, tab.meta, { modes: noteModes(tab.meta) })
     this.cost = performance.now() - began
-    const bytes = new Uint8Array(await blob.arrayBuffer())
-    await engine.addFonts(await fontsIn(bytes))
-    let [, sizes, missing] = await engine.run([['open', bytes], ['layout'], ['missing']])
-    if (await engine.addFonts(missing)) [sizes] = await engine.run([['layout']])
+    const sizes = await engine.show(new Uint8Array(await blob.arrayBuffer()))
     if (!still()) return false
     this.place(sizes)
     this.shown = { doc, meta }

@@ -1,5 +1,6 @@
 // חלון אחד – המפעיל מוסיף קובץ ל־open/inbox.js והחלון הפתוח פותח אותו בלשונית חדשה (בלי חלון נוסף)
 const puppeteer = require('puppeteer-core'),
+  opened = require('./opened.js'),
   fs = require('fs'),
   path = require('path'),
   os = require('os')
@@ -30,7 +31,7 @@ const puppeteer = require('puppeteer-core'),
   p.on('pageerror', e => errs.push(String(e)))
   const w = ms => new Promise(r => setTimeout(r, ms))
   await p.goto('file://' + path.join(dir, 'KtavYad.html') + '?open=first1')
-  await w(3500)
+  await opened(p, 3500)
   const st = () =>
     p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')

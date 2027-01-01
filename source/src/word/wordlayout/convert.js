@@ -5,6 +5,7 @@ import { EditorState } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
 import { wordToLh } from '../../doc/spacing.js'
 import { ImageFigure } from '../../editor/figure.js'
+import { blankMark, OBJECTS } from '../../doc/objectmark.js'
 import { newId } from '../../util.js'
 import { wordPicture } from '../wordpicture.js'
 
@@ -42,13 +43,19 @@ function splitTableObjects(tr, partId) {
  * @param {import('prosemirror-model').Node} doc
  * @param {Record<string, string> | undefined} objects ה־XML של האובייקטים (wordPkg.objects)
  * @param {(id: string, part: number) => string} [partId] המזהה של כל פסקה שנוצרת מטבלה ששמורה כאובייקט
+ * @param {boolean} [blank] ציון של ציור שאין לו תצוגה לא נראה (בעמודים). בהמרה לחיבור הוא נשאר, כי הציור עצמו לא עובר
  * @returns {import('prosemirror-model').Node}
  */
-export function convertContent(doc, objects, partId = () => newId()) {
+export function convertContent(doc, objects, partId = () => newId(), blank = false) {
   const { tr } = EditorState.create({ doc })
   doc.descendants((n, pos) => {
     // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
     if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
+    if (blank && n.isText)
+      for (const m of (n.text || '').matchAll(OBJECTS)) {
+        const at = tr.mapping.map(pos + m.index)
+        tr.replaceWith(at, at + m[0].length, schema.text(blankMark(m[0])))
+      }
     if (n.type.name === 'word_object' && !n.attrs.grid) {
       const at = tr.mapping.map(pos),
         label = n.attrs.label || 'תמונה'
@@ -57,7 +64,7 @@ export function convertContent(doc, objects, partId = () => newId()) {
         const { src, w } = n.attrs,
           picture = wordPicture(n, { floating: true, objects }) || { src, w: w || 60, alt: label }
         tr.replaceWith(at, at + n.nodeSize, schema.nodes.inline_image.create(picture))
-      } else tr.replaceWith(at, at + n.nodeSize, schema.text(label))
+      } else tr.replaceWith(at, at + n.nodeSize, schema.text(blank && n.attrs.lost ? blankMark(label) : label))
     }
   })
   splitTableObjects(tr, partId)

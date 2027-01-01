@@ -1,0 +1,66 @@
+{
+ "blocks": [
+  "paragraph",
+  "paragraph",
+  "page_break",
+  "paragraph",
+  "paragraph",
+  "paragraph",
+  "page_break",
+  "paragraph"
+ ],
+ "untouched": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "bookmarks": [
+  [
+   "טקסט שליד הציורים.",
+   false
+  ],
+  [
+   "לפני המעבר",
+   false
+  ],
+  [
+   "אחרי המעבר",
+   false
+  ],
+  [
+   "פסקה רגילה.??????",
+   false
+  ],
+  [
+   "לפני",
+   false
+  ],
+  [
+   "אחרי, באותו קטע",
+   false
+  ]
+ ],
+ "targetsFound": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "wellFormed": true,
+ "betweenRuns": true,
+ "otherEdited": [
+  true,
+  true,
+  false,
+  true
+ ],
+ "edited": {
+  "text": true,
+  "pageBreaks": 2,
+  "shape": true
+ },
+ "errors": []
+}

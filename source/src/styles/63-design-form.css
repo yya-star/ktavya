@@ -1,0 +1,203 @@
+/* "עיצוב החיבור": טופס העיצוב המשותף (ui/dialogs/designform.js) */
+.design-form-dlg {
+  width: min(430px, 94vw);
+}
+.design-form label {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.design-form label.check {
+  grid-template-columns: 1fr auto;
+}
+.design-form label > :is(select, input:not([type='checkbox'])) {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+}
+.design-form .hint {
+  margin: 8px 0 2px;
+}
+.design-form .pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+  margin: 2px 0 6px;
+  padding: 3px 10px;
+  background: var(--v-hover, var(--acc-soft));
+  border-radius: 6px;
+}
+.design-form .pairs label {
+  grid-template-columns: 1fr 70px;
+}
+.design-form .tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.design-form .tabs button {
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.design-form .tabs button[aria-selected='true'] {
+  border-bottom-color: var(--v-accent, var(--acc));
+  font-weight: 600;
+}
+.design-form summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+.design-form .pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.design-form .pick button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.design-form .pick button[aria-pressed='true'] {
+  border-color: var(--v-accent, var(--acc));
+  background: var(--v-hover, var(--acc-soft));
+  font-weight: 600;
+}
+.design-form h3 {
+  margin: 14px 0 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.design-form .group {
+  border-top: 1px solid var(--line);
+}
+.design-form .group[open] {
+  padding-bottom: 8px;
+}
+.design-form .own-color {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.design-form .own-color input[type='color'] {
+  width: 44px;
+  height: 28px;
+  padding: 1px;
+}
+/* "מי עומד איפה": ציור הדף, ומתחתיו רשימה לכל מקום */
+.design-form .page-map {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+.design-form .map-page {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 190px;
+  min-height: 180px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+}
+.design-form .map-top {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-height: 84px;
+}
+.design-form .map-text {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border-radius: 2px;
+  background: #e9ebee;
+  color: #444;
+}
+.design-form .map-row {
+  display: flex;
+  gap: 4px;
+}
+.design-form .map-margin {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 56px;
+  padding-top: 8px;
+}
+.design-form .map-box {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  padding: 2px 3px;
+  overflow: hidden;
+  border: 1px solid var(--of);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--of) 14%, #fff);
+  color: #222;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.design-form .map-margin .map-box {
+  flex: none;
+}
+.design-form .map-side {
+  flex: 0 0 42px;
+}
+.design-form .map-box[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--of) 34%, #fff);
+  font-weight: 600;
+}
+.design-form .place-area h4 {
+  margin: 8px 0 2px;
+  font-size: 12px;
+}
+.design-form .place-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.design-form .place-row > span {
+  flex: 0 0 84px;
+}
+.design-form .place-row select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+}
+.design-form .place-row.paired {
+  padding-inline-start: 5px;
+  border-inline-start: 3px solid var(--v-accent, var(--acc));
+}
+.design-form .place-tool {
+  min-width: 27px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: inherit;
+  cursor: pointer;
+}

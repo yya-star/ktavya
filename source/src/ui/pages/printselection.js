@@ -4,6 +4,7 @@
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { schema } from '../../doc/schema.js'
+import { hideMarks } from '../../doc/objectmark.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { exportHTML } from '../../io/export.js'
 import { el } from '../../util.js'
@@ -37,6 +38,7 @@ export async function printSelection() {
     el('style', {}, docCSS(meta, '.print-selection')),
     el('div', { class: 'print-selection ky-doc', dir: 'rtl' }, ...page.body.querySelector('.ky-doc').childNodes)
   )
+  hideMarks(root)
   document.body.append(root)
   await document.fonts.ready
   await Promise.all([...root.querySelectorAll('img')].map(img => img.decode?.().catch(() => {})))

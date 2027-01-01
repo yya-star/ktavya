@@ -2,6 +2,7 @@
 // דרך המפעיל האמיתי (שרת מקומי), שתי הפעלות, סגירת חלון ב־X (beforeunload + pagehide).
 // usage: node dirty313.js <KtavYad.html>
 const puppeteer = require('puppeteer-core'),
+  opened = require('./opened.js'),
   fs = require('fs'),
   path = require('path'),
   { spawn, execFileSync } = require('child_process')
@@ -89,7 +90,7 @@ const alive = pid => {
     p.on('pageerror', e => errs.push(String(e).slice(0, 150)))
     if (process.env.DBG) p.on('console', m => console.log('C', m.text().slice(0, 160)))
     await p.goto(s.url, { waitUntil: 'domcontentloaded' })
-    await w(4000)
+    await opened(p, 4000)
     const r = await act(p)
     await p.close({ runBeforeUnload: true })
     for (let i = 0; i < 40 && alive(s.p.pid); i++) await w(200)
