@@ -1,7 +1,7 @@
 // @ts-check
 // שמירה נאמנה ל־docx (writeWordDocx)
 import { patchParagraph } from './paragraphPatch.js'
-import { partedParagraphs } from './partedPatch.js'
+import { partedParagraphs, partedTargets } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
@@ -54,6 +54,12 @@ function leadingPPr(pxml) {
     if (depth === 0) return pxml.slice(i, re.lastIndex)
   }
   return ''
+}
+
+/** איפה נגמרים המאפיינים של הפסקה, או 0 @param {string} xml */
+const headEnd = xml => {
+  const ppr = leadingPPr(xml)
+  return ppr ? xml.indexOf(ppr) + ppr.length : 0
 }
 
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
@@ -312,8 +318,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       const [open, close] = refs.around(n.attrs.id)
       return open + xml + close
     }
-    const ppr = leadingPPr(xml)
-    return refs.wrapPara(xml, n.attrs.id, ppr ? xml.indexOf(ppr) + ppr.length : 0)
+    return refs.wrapPara(xml, n.attrs.id, headEnd(xml))
   }
   function para(n) {
     if (n.children.some(isRow)) return aroundTables(n)
@@ -368,7 +373,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   function block(n) {
     if (parted.has(n)) {
       report.kept++
-      return parted.get(n)
+      const paragraph = parted.get(n)
+      return paragraph ? partedTargets(paragraph, headEnd(paragraph.xml), refs.around) : ''
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
