@@ -24,22 +24,26 @@ function noteAround(doc, pos) {
 export function goToComment(id) {
   const range = commentRanges(docState.view.state.doc).get(id)
   if (!range) return false
+  goToRange(range.from, range.to)
+  return true
+}
+
+/** בחירת קטע בחיבור, גם כשהוא בתוך ביאור @param {number} from @param {number} to */
+export function goToRange(from, to) {
   if (['pages', 'notes'].includes(userPrefs.prefs.view)) services.ui.setView('write')
   const doc = docState.view.state.doc,
-    note = noteAround(doc, range.from)
+    note = noteAround(doc, from)
   if (docState.activeInner) closeNote(docState.activeInner)
   if (!note) {
-    select(docState.view, range.from, range.to)
-    return true
+    select(docState.view, from, to)
+    return
   }
   openNoteById(note.id)
   // הביאור נפתח מיד או בסבב הבא (בתצוגת דפים), ומעביר את הסמן לסופו – בוחרים אחריו
   setTimeout(() => {
     const nv = docState.activeInner
-    if (nv?.innerView && nv.node.attrs.id === note.id)
-      select(nv.innerView, range.from - note.start, range.to - note.start)
+    if (nv?.innerView && nv.node.attrs.id === note.id) select(nv.innerView, from - note.start, to - note.start)
   }, 30)
-  return true
 }
 
 /** ההערה הבאה (1) או הקודמת (‎-1), ובסוף – מההתחלה @param {number} dir */

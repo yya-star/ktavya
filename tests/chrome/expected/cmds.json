@@ -1,5 +1,5 @@
 {
- "n": 721,
+ "n": 722,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -522,6 +522,7 @@
   "snapshot": "dlg:נקודת שחזור",
   "soft_hyphen": "doc",
   "sort_blocks": "-",
+  "source_refs": "-",
   "sources_list": "-",
   "sources_manage": "dlg:ניהול מקורות",
   "space_after": "doc",

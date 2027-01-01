@@ -1,6 +1,7 @@
 // רשימת איורים ורשימת מקורות כטקסט רגיל, שנכתבות פעם אחת. הרשימות שמתעדכנות לבד – captions.js ו־citations.js
 import { TextSelection } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
+import { services } from '../ctx/services.js'
 import { el } from '../util.js'
 import { row, stop, hint, box } from '../ui/dialogs/actionForm.js'
 import { V, def } from './registry.js'
@@ -75,4 +76,9 @@ def('figures_list', 'רשימת איורים…', 'הפניות', () => referenc
 def('sources_list', 'רשימת מקורות…', 'הפניות', () => references(false), {
   icon: '≡',
   desc: 'ביבליוגרפיה מטקסט שהוזן ידנית, עם מיון ומספור לבחירה'
+})
+def('source_refs', 'מראי המקומות שבחיבור', 'הפניות', () => services.ui.sidePane('sources'), {
+  icon: '≡',
+  short: 'מראי מקומות',
+  desc: 'הפסוקים, הדפים והסימנים שכתובים בחיבור ובהערות, לפי סדר הספרים. לחיצה עוברת למקום'
 })

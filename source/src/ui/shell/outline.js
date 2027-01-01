@@ -17,6 +17,7 @@ import { renderChanges } from './changespane.js'
 import { renderFeedback, FEEDBACK_PANE } from './feedbackpane.js'
 import { renderClips } from './clippane.js'
 import { renderObjectList } from './objectlist.js'
+import { renderSourceList } from './sourcelist.js'
 import { installedPlugins, onPluginsChanged } from '../../plugins/store.js'
 import { showPluginPane, hidePluginPanes, pluginRoot } from '../../plugins/host.js'
 import { pluginsOnLeft } from './plugindock.js'
@@ -48,13 +49,14 @@ export function createOutline(pane, dockBody) {
     ['orphans', 'יתומות'],
     ['changes', 'שינויים'],
     ['clips', 'היסטוריית העתקות'],
-    ['objects', 'אובייקטים']
+    ['objects', 'אובייקטים'],
+    ['sources', 'מראי מקומות']
   ] // + הערות מגיה
   if (FEEDBACK_PANE) T.push(['feedback', 'משוב'])
   /** הלשוניות הקבועות ואחריהן חלוניות התוספים הפעילים */
-  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "שינויים", "העתקות" ו"אובייקטים" –
-  // רק מפקודה, ותמונות העמודים – רק מסרגל הצד
-  const FROM_COMMAND = ['changes', 'clips', 'objects', 'thumbs']
+  // "הערות" ו"משוב" – רק לפי ההגדרה (prefs.paneExtras), או כשנפתחו מפקודה (הוספת הערת מגיה). "שינויים", "העתקות", "אובייקטים" ו"מראי
+  // מקומות" – רק מפקודה, ותמונות העמודים – רק מסרגל הצד
+  const FROM_COMMAND = ['changes', 'clips', 'objects', 'sources', 'thumbs']
   const allTabs = () => [
     ...T.filter(
       ([k]) =>
@@ -197,6 +199,8 @@ export function createOutline(pane, dockBody) {
       renderClips(tools, body)
     } else if (tab === 'objects') {
       renderObjectList(tools, body)
+    } else if (tab === 'sources') {
+      renderSourceList(tools, body)
     } else if (tab === 'feedback') {
       renderFeedback(tools, body)
     } else {
