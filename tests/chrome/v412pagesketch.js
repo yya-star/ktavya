@@ -65,6 +65,22 @@ for (const id of ['regular', 'classic', 'mb', 'sa', 'gemara', 'nehardea', 'fried
   }))
 }
 
+// דף גמרא שיש בו רק פירוש אחד: הוא עומד משני צדי הטקסט
+{
+  const m = newDocMeta('ציור')
+  applyBookPreset(m, 'nehardea')
+  m.layout.sections.find(s => s.id === 'x2').systems = []
+  const [list] = draw(m.layout),
+    [note, body] = list,
+    gap = side => Math.abs(note.r[side] - body.r[side])
+  out.single = {
+    parts: list.map(a => a.name),
+    wide: note.points.length === 8,
+    middle: Math.abs(gap('left') - gap('right')) < 1,
+    ...check(list)
+  }
+}
+
 // משנה ברורה: שני הביאורים זה לצד זה, והשני ממשיך מתחת לראשון לרוחב העמוד
 const pair = L => {
   const [list] = draw(L),

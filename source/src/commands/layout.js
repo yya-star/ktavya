@@ -35,17 +35,17 @@ def(
     key: 'Shift-F5',
     icon: '▭',
     active: () => userPrefs.prefs.writeLayout === 'pages',
-    desc: 'כמו פריסת הדפסה: עמודים, והביאורים של כל עמוד בתחתיתו – כל מערכת בבלוק משלה, ניתנים לעריכה. העימוד התורני בחלונית שבצד.'
+    desc: 'כמו פריסת Word: עמודים, והביאורים של כל עמוד בתחתיתו – כל מערכת בבלוק משלה, ניתנים לעריכה. העימוד התורני בחלונית שבצד.'
   }
 )
 def('write_flow', 'תצוגה רציפה בכתיבה', 'תצוגה', () => services.ui.writeLayout('flow', { ask: true }), {
   icon: '≡',
   active: () => userPrefs.prefs.writeLayout !== 'pages'
 })
-def('print_layout', 'פריסת הדפסה (מה שרואים זה מה שמודפס)', 'תצוגה', () => setPrintLayout(), {
+def('print_layout', 'פריסת Word (מה שרואים זה מה שמודפס)', 'תצוגה', () => setPrintLayout(), {
   icon: '▭✓',
   active: () => printLayoutOn(),
-  desc: 'בחיבור הזה דפי הכתיבה הם העמודים שיודפסו, וכל הביאורים בתחתית העמוד זה אחר זה. כיבוי: עימוד תורני לפי תבנית (משנה ברורה, גמרא...)'
+  desc: 'פריסת הדפסה: בחיבור הזה דפי הכתיבה הם העמודים שיודפסו, וכל הביאורים בתחתית העמוד זה אחר זה. כיבוי: עימוד תורני לפי תבנית (משנה ברורה, גמרא...)'
 })
 def(
   'columns_align',
@@ -63,7 +63,7 @@ def(
 def('view_ruler', 'סרגל', 'תצוגה', () => import('../ui/pages/ruler.js').then(m => m.toggleRuler()), {
   icon: '╤',
   active: () => userPrefs.prefs?.ruler !== false,
-  desc: 'סרגל מעל הדף: גרירת ההזחות של הפסקה, ובפריסת הדפסה גם השוליים והרווח בין הטורים'
+  desc: 'סרגל מעל הדף: גרירת ההזחות של הפסקה, ובפריסת Word גם השוליים והרווח בין הטורים'
 })
 def('pages_panel', 'הצגה/הסתרה של חלונית העימוד', 'תצוגה', () => services.ui.togglePages(), { icon: '▯' })
 def(
@@ -646,6 +646,10 @@ def('layout_maker', 'יוצר תבניות – החלון החדש…', 'פרי�
   icon: '✎▦',
   desc: 'כל הגדרות העימוד של תבנית בחלון אחד: מצב פשוט, או כל ההגדרות'
 })
+def('layout_doc_template', 'תבנית למסמך הנוכחי…', 'פריסה', () => services.ui.docTemplate(), {
+  icon: '▤✓',
+  desc: 'המקום והמראה של סוגי ההערות שיש במסמך. התבנית חלה עליו, ונשמרת גם ברשימת תבניות העימוד'
+})
 def('layout_import_mine', 'ייבוא תבנית עימוד…', 'פריסה', () => services.ui.importLayoutTemplates(), { icon: '★↓' })
 for (const t of ['regular', 'mb', 'sa', 'gemara', 'parallel'])
   def(
@@ -687,10 +691,10 @@ for (const [k, v] of Object.entries({
   move_up: 'פסקה למעלה',
   move_down: 'פסקה למטה',
   transfer: 'העברה למערכת',
-  view_write: 'כתיבה',
+  view_write: 'Word',
   view_split: 'זה לצד זה',
   view_pages: 'עמודים',
-  view_onpage: 'על הדף',
+  view_onpage: 'רושם',
   view_notes: 'שולחן הביאורים',
   outline: 'חלונית צד',
   compare: 'השוואת גרסאות',

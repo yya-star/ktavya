@@ -53,6 +53,7 @@ const READ_ONLY = new Set([
   'layout_save_mine',
   'layout_wizard',
   'layout_maker',
+  'layout_doc_template',
   'layout_import_mine'
 ])
 // פקודות עריכה בקבוצות "סקירה", "הערות" ו"ביאורים"

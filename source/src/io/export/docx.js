@@ -38,6 +38,7 @@ import { changeOf } from '../../editor/track/marks.js'
 import { lineSigns, startChanges, trackEnd, trackNumber, trackObject, trackRuns, trackedForWord } from './docxtrack.js'
 import { WORD_FONTS } from '../wordfonts.js'
 import { measurePt } from './textwidth.js'
+import { hangOf, hangPrefix } from '../../doc/hangindent.js'
 import { packDocx, KTAVYA_NS } from './docxpackage.js'
 import { hintAttrs, indent2Hanging, HINT_MARK, CAP_MARK } from '../../doc/wordhints.js'
 
@@ -241,6 +242,17 @@ export function exportDOCX(doc, meta, opts = {}) {
   const looks = lookWriter({ meta, measure: measurePt })
   // פסקה שעומדת ישר בגוף החיבור: רק שם רוחב הטור ידוע, ורק שם נכתב ציור של כותרת
   let inBody = false
+  // הזחה תלויה לפי הטקסט (doc/hangindent.js): ב־Word – הזחה תלויה קבועה, ברוחב הטקסט שלפניה. אותו גבול כמו בעימוד
+  const hangWidth = (node, value, leadTo, widthOf) => {
+    const parts = node.attrs.dropcap ? null : hangPrefix(node, value, leadTo)
+    if (!parts) return 0
+    const look = leadLook(meta, node),
+      size = node.attrs.size || styleOf(meta, node)?.size || P.body.size,
+      font = look.font || node.attrs.font || styleOf(meta, node)?.font || P.body.font,
+      width = measurePt(parts[0], font, size * look.scale, look.bold) + widthOf(parts[1]),
+      { w, inner, outer } = meta.layout.page
+    return width > ((w - inner - outer) / 25.4) * 72 * 0.65 ? 0 : Math.round(width * 20)
+  }
   function para(node, extraInd = 0, prefix = '', num = null) {
     const st = P[node.attrs.style || meta.settings.defaultStyle] || P.body
     const { n: lead, until } = leadOf(meta, node)
@@ -290,10 +302,14 @@ export function exportDOCX(doc, meta, opts = {}) {
     // רמז לרושם: עיצוב בלי מקבילה ב־Word נשמר בחלק נסתר, וסימנייה נסתרת עוטפת את הפסקה (doc/wordhints.js)
     const a = node.attrs
     const fi = a.firstIndent ?? st.firstIndent
+    const second = a.indent2 ?? st.indent2,
+      widthOf = s => measurePt(s, font || P.body.font, size || P.body.size)
     const hang =
-      (a.indent2 ?? st.indent2) && !num && !fi && !extraInd
-        ? indent2Hanging(node.textContent, s => measurePt(s, font || P.body.font, size || P.body.size))
-        : 0
+      !second || num || fi || extraInd
+        ? 0
+        : hangOf(second)
+          ? hangWidth(node, second, leadTo, widthOf)
+          : indent2Hanging(node.textContent, widthOf)
     const ha = hintAttrs(a)
     let open = '',
       close = ''

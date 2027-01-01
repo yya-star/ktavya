@@ -1,4 +1,4 @@
-// המתג שבשורת המצב: כתיבה, על הדף, זה לצד זה. בלחיצה ובמקשים; "עמודים" תחת "עוד"; ומעבר בין חיבור, מסמך Word ועלון
+// המתג שבשורת המצב: Word, רושם, זה לצד זה. בלחיצה ובמקשים; "עמודים" תחת "עוד"; ומעבר בין חיבור, מסמך Word ועלון
 const { app } = await import('ky/src/ctx.js')
 const F = await import('ky/src/io/fileops.js')
 const { events } = await import('ky/src/ctx/events.js')
@@ -100,5 +100,5 @@ Object.assign(app.meta.settings, { printLayout: true, plPaginate: 'print' })
 events.emit('meta')
 await click('write')
 document.querySelectorAll('.toast').forEach(t => t.remove())
-o.print = { ...(await click('onpage')), layout: app.prefs.writeLayout, told: /פריסת ההדפסה/.test(toasts()) }
+o.print = { ...(await click('onpage')), layout: app.prefs.writeLayout, told: /פריסת Word/.test(toasts()) }
 return o

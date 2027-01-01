@@ -21,12 +21,12 @@ export const printLayoutOn = (meta = docState.meta) =>
 // כותבים בפריסת הדפסה, והעימוד (חלונית העימוד וההדפסה) לפי בחירה ברשימה של חלונית העימוד:
 // "פריסת הדפסה" (ברירת המחדל – דפי הכתיבה הם מה שיודפס) או תבנית (settings.plPaginate = 'template' – העימוד התורני לפי התבנית)
 export const PRINT_TPL = '__print'
-export const PRINT_TPL_NAME = 'פריסת הדפסה (דפי הכתיבה)'
+export const PRINT_TPL_NAME = 'פריסת Word (דפי הכתיבה)'
 export const plPrintPages = (meta = docState.meta) =>
   printLayoutOn(meta) && meta.settings.plPaginate !== 'template' && meta.settings.plPaginate !== 'basic'
 // "עימוד בסיסי": העימוד במנוע התורני, לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
 export const BASIC_TPL = '__basic'
-export const BASIC_TPL_NAME = 'עימוד בסיסי (לפי פריסת ההדפסה)'
+export const BASIC_TPL_NAME = 'עימוד בסיסי (לפי פריסת Word)'
 export const plBasic = (meta = docState.meta) => isBasicLayout(meta)
 
 // תבניות במסך "מסמך חדש" שהן עימוד תורני מובהק (לא ספר רגיל)
@@ -73,7 +73,7 @@ export function setPrintLayout(on) {
   services.ui.applyLayout?.()
   services.toast(
     on
-      ? 'פריסת הדפסה: מה שרואים בדפי הכתיבה הוא מה שיודפס. כל הביאורים בתחתית העמוד.'
+      ? 'פריסת Word: מה שרואים בדפי הכתיבה הוא מה שיודפס. כל הביאורים בתחתית העמוד.'
       : 'עימוד תורני: העמודים נבנים לפי התבנית (משנה ברורה, גמרא...) בחלונית העימוד (F6).',
     [],
     6000

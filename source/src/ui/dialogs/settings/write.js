@@ -24,7 +24,7 @@ export function layoutModeRows({ meta, changed, ux }) {
             'צורת העימוד של החיבור',
             sel(
               [
-                ['print', 'פריסת הדפסה – מה שרואים בדפי הכתיבה הוא מה שיודפס'],
+                ['print', 'פריסת Word – מה שרואים בדפי הכתיבה הוא מה שיודפס'],
                 ['torani', 'עימוד תורני – לפי תבנית (משנה ברורה, גמרא...) בחלונית העימוד']
               ],
               S.printLayout === true ? 'print' : 'torani',
@@ -40,7 +40,7 @@ export function layoutModeRows({ meta, changed, ux }) {
       'חיבור חדש נפתח ב',
       sel(
         [
-          ['print', 'פריסת הדפסה'],
+          ['print', 'פריסת Word'],
           ['torani', 'עימוד תורני']
         ],
         userPrefs.prefs.newDocLayout === 'torani' ? 'torani' : 'print',

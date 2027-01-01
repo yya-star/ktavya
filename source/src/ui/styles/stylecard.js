@@ -46,7 +46,7 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
     spaceAfter: st.spaceAfter ?? (para ? 0 : null),
     ctxSpace: !!(st.ctxSpace || st.ctx),
     firstIndent: st.firstIndent ?? null,
-    indent2: !!st.indent2,
+    indent2: st.indent2 || false,
     lastCenter: !!st.lastCenter,
     lead: st.leadEnd ? 'until' : String(st.lead || ''),
     leadEnd: st.leadEnd || '.',
@@ -119,7 +119,7 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
     'p',
     { class: 'style-impact' },
     noteBody
-      ? 'הגופן, הגודל והריווח של כל הביאורים בדפי הכתיבה ובפריסת הדפסה (בעימוד התורני הגופן נקבע לכל מדור). הזחה, שורה אחרונה וטורים – בסגנון של כל מערכת ביאורים.'
+      ? 'הגופן, הגודל והריווח של כל הביאורים בדפי הכתיבה ובפריסת Word (בעימוד התורני הגופן נקבע לכל מדור). הזחה, שורה אחרונה וטורים – בסגנון של כל מערכת ביאורים.'
       : 'הסגנון משמש ' + count + ' פסקאות או כותרות. ב־' + overrides + ' מהן יש הגדרת פסקה מקומית.'
   )
 
@@ -187,7 +187,7 @@ export function createStyleEditor(entry, { manager = false, organized = false } 
       ch => {
         d.firstIndent = ch.firstIndent ?? null
         if (ch.hang && !d.indent) d.indent = ch.hang
-        d.indent2 = !!ch.indent2
+        d.indent2 = ch.indent2 || false
         paint()
       },
       false

@@ -286,6 +286,7 @@ const SUITE = [
   S('v379d'),
   S('v379e'),
   S('v412pagesketch'),
+  S('v413places'),
   S('v379f'),
   S('v379g'),
   S('v379h'),
@@ -519,6 +520,7 @@ const SUITE = [
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
+  S('v413hangtext', null, {}, { defaults: true }),
   S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })

@@ -1,5 +1,5 @@
 {
- "n": 720,
+ "n": 721,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -247,6 +247,7 @@
   "lang_none": "doc",
   "lang_yi": "doc",
   "last_center": "doc",
+  "layout_doc_template": "dlg:התבנית של המסמך הנוכחי",
   "layout_import_mine": "-",
   "layout_maker": "dlg:יוצר תבניות",
   "layout_save_mine": "dlg:שמירת העימוד כתבנית",

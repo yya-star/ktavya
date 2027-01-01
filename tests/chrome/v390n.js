@@ -245,6 +245,7 @@ o.chars = ['', '.:', '.', ' - ', ',,;'].map(x => [storedChars(x), shownChars(sto
     ctx = {
       meta: d.meta,
       organized: true,
+      asks: () => true,
       nameOf: s => s.title,
       colorOf: () => '',
       changed: d.commit,

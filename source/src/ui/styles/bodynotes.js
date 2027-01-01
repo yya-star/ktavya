@@ -204,7 +204,7 @@ export function bodyNotesDialog() {
         name: k === 'body' ? 'גוף החיבור' : st.name || k,
         look: () => st,
         values: () => ({
-          indent2: !!st.indent2,
+          indent2: st.indent2 === true,
           lead: leadOfStyle(st),
           leadTo: st.leadEnd,
           lastCenter: !!st.lastCenter,
