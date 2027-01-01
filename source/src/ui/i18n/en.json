@@ -6349,5 +6349,7 @@
   "עד רמה": "Down to level",
   "מפתח עניינים בסוף": "Subject index at the end",
   "כדי שיהיה מפתח עניינים, מסמנים קודם את הערכים שלו בטקסט, בלשונית \"הפניות\".": "To get a subject index, first mark its entries in the text, on the References tab.",
-  "כשמעקב השינויים פועל, מוסיפים ומוחקים את תוכן העניינים ואת המפתח בחיבור עצמו, בלשונית \"הפניות\"": "While changes are tracked, add and delete the contents and the index in the work itself, on the References tab"
+  "כשמעקב השינויים פועל, מוסיפים ומוחקים את תוכן העניינים ואת המפתח בחיבור עצמו, בלשונית \"הפניות\"": "While changes are tracked, add and delete the contents and the index in the work itself, on the References tab",
+  "ציור או אובייקט שהיה בטקסט לא הודבק, כי אי אפשר להעביר אותו לכאן. אפשר להעתיק אותו ב־Word.": "A drawing or object in the text was not pasted, because it cannot be moved here. You can copy it in Word.",
+  "תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.": "A text box or a complex table was pasted as plain text."
 }

@@ -4,6 +4,7 @@
 // ותוכנות אחרות מתעלמות מהתוספת.
 import { DOMParser, DOMSerializer } from 'prosemirror-model'
 import { schema } from '../doc/schema.js'
+import { clipboardText } from '../word/objectpaste.js'
 
 const ATTR = 'data-ky'
 // מחושב מחדש בחיבור היעד
@@ -22,8 +23,9 @@ function setAttrs(node) {
 function withAttrs(toDOM) {
   return node => {
     const spec = toDOM(node),
-      attrs = node.isBlock && !node.isLeaf && setAttrs(node)
+      attrs = ((node.isBlock && !node.isLeaf) || node.type.name === 'word_object') && setAttrs(node)
     if (!attrs || !Array.isArray(spec)) return spec
+    if (attrs.src) delete attrs.src // כבר כתוב בתמונה שבתוך האלמנט
     const kept = { [ATTR]: JSON.stringify([node.type.name, attrs]) }
     const [tag, first, ...rest] = spec
     const has = first && typeof first === 'object' && !Array.isArray(first) && first.nodeType == null
@@ -39,7 +41,7 @@ const unsafe = value =>
     : typeof value === 'string' && RISKY.test(value)
 
 /** המאפיינים שצורפו לאלמנט, רק אלה שהסכמה מכירה */
-function readAttrs(dom, name) {
+function readAttrs(dom, name, risky = unsafe) {
   const raw = dom.getAttribute?.(ATTR)
   if (!raw) return null
   try {
@@ -47,7 +49,7 @@ function readAttrs(dom, name) {
     const known = schema.nodes[type]?.spec.attrs
     if (type !== name || !known || !attrs || typeof attrs !== 'object') return null
     return Object.fromEntries(
-      Object.entries(attrs).filter(([key, value]) => Object.hasOwn(known, key) && !SKIP.has(key) && !unsafe(value))
+      Object.entries(attrs).filter(([key, value]) => Object.hasOwn(known, key) && !SKIP.has(key) && !risky(value))
     )
   } catch {
     return null
@@ -71,8 +73,22 @@ const nodes = Object.fromEntries(
   Object.entries(DOMSerializer.nodesFromSchema(schema)).map(([name, toDOM]) => [name, withAttrs(toDOM)])
 )
 
+/** אובייקט של Word. ההדבקה כבר בדקה שהמקור שלו נמצא במסמך (word/objectpaste.js) */
+const wordObject = {
+  tag: `[${ATTR}]`,
+  node: 'word_object',
+  getAttrs(dom) {
+    const attrs = readAttrs(dom, 'word_object', () => false)
+    return attrs ? { ...attrs, src: dom.querySelector('img')?.getAttribute('src') || '' } : false
+  }
+}
+
 /** לכל עורך (גוף וביאורים): מאפיינים של EditorView */
 export const clipboardProps = {
   clipboardSerializer: new DOMSerializer(nodes, DOMSerializer.marksFromSchema(schema)),
-  clipboardParser: new DOMParser(schema, /** @type {any} */ (DOMParser).schemaRules(schema).map(withKept))
+  clipboardTextSerializer: clipboardText,
+  clipboardParser: new DOMParser(schema, [
+    wordObject,
+    .../** @type {any} */ (DOMParser).schemaRules(schema).map(withKept)
+  ])
 }

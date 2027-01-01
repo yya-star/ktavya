@@ -14,6 +14,7 @@ import { tableFormats } from './tableFormat.js'
 import { documentPictures } from './pictures.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
+import { objectPlacer } from './objectPlace.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/docxpara.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -170,7 +171,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        s += writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement)
+        s += placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
       } else if (c.type.name === 'inline_image') {
         report.images++
         s += images.inline(c)
@@ -352,6 +353,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   }
   const rels = []
   const media = []
+  const placeObject = objectPlacer({ doc, pkg: P, files, documentElement, text, freeRel, freeDrawing, rels, noteParts })
   const formats = tableFormats(P.tables)
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
