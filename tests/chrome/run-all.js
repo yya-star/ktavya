@@ -48,6 +48,7 @@ const SUITE = [
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
   S('v422notekindmove', null, {}, { defaults: true, notedocs: true }),
   S('v423foreignnotes', null, {}, { defaults: true, notedocs: true }),
+  S('v424splitnotes', null, {}, { defaults: true, notedocs: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   // יסודות

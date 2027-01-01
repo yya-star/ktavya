@@ -8,8 +8,8 @@ import { addKinds, shownName } from './notesystems.js'
 const COLORS = ['#1d5e8c', '#7a4b12', '#2e7d32', '#70418a', '#a23b2a']
 
 /** שם שכבר קיים מחזיר את הסוג הקיים, כי בקריאה סגנונות באותו שם הם סוג אחד. פסיק ב־Word מפריד בין שמות של סגנון
- * @param {any} meta @param {string} text @returns {{ system: any, made: boolean }} */
-export function newKind(meta, text) {
+ * @param {any} meta @param {string} text @param {string} [color] @returns {{ system: any, made: boolean }} */
+export function newKind(meta, text, color = '') {
   const name = shownName(
       'רושם – ' +
         text
@@ -25,7 +25,14 @@ export function newKind(meta, text) {
   while (meta.systems.some(s => s.id === 'f' + n)) n++
   const id = 'f' + n
   addKinds(meta, [
-    { id, name, color: COLORS[kinds.length % COLORS.length], text: 'KtavyaNote_' + own, mark: 'KtavyaRef_' + own, own }
+    {
+      id,
+      name,
+      color: color || COLORS[kinds.length % COLORS.length],
+      text: 'KtavyaNote_' + own,
+      mark: 'KtavyaRef_' + own,
+      own
+    }
   ])
   const system = meta.systems.find(s => s.id === id)
   system.word.made = true
