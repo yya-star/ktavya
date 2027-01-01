@@ -31,6 +31,7 @@ import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrit
 import { measureTables } from './pagewrite/coltables.js'
 import { exactCols, exactOver, settlePage, startCap } from './pagewrite/exactfit.js'
 import { forgetLines } from './pagewrite/linenums.js'
+import { forgetSizes, pageSizes, setSize } from './pagewrite/pagesizes.js'
 import { redrawSheets } from './pagewrite/sheets.js'
 import { ColFlow, sameKinds, sideMeasure, startKey, moveCaps } from './pagewrite/colflow.js'
 // כאן הליבה (מחזור החיים והעימוד). שאר השיטות בקבצים לפי נושא בתיקייה pagewrite/, ומצטרפות למחלקה בסוף הקובץ.
@@ -85,6 +86,7 @@ export class PageWrite {
       this.schedule()
     })
     events.on('meta', () => {
+      forgetSizes()
       this.near.release()
       this.kept = null
       this.headCache.clear()
@@ -97,6 +99,7 @@ export class PageWrite {
     })
     events.on('decor', () => redrawSheets(this))
     events.on('tab', () => {
+      forgetSizes()
       this.near.release()
       this.kept = null
       this.unmount()
@@ -229,8 +232,7 @@ export class PageWrite {
   }
 
   // ---------- גאומטריה ----------
-  geom() {
-    const P = docState.meta?.layout?.page || { w: 210, h: 297, top: 20, bottom: 20, inner: 22, outer: 18 }
+  geom(P = docState.meta?.layout?.page || { w: 210, h: 297, top: 20, bottom: 20, inner: 22, outer: 18 }) {
     // בפריסת הדפסה תוספת הכריכה (gutter) בשוליים הפנימיים, כמו בעימוד הספר
     const g = {
       W: P.w * MM,
@@ -303,12 +305,7 @@ export class PageWrite {
     const s = this.paper.style
     s.setProperty('--pw-hedge', (g.head ?? 0) + 'px')
     s.setProperty('--pw-fedge', (g.foot ?? 5 * MM) + 'px')
-    s.setProperty('--pw-w', g.W + 'px')
-    s.setProperty('--pw-top', g.top + 'px')
-    s.setProperty('--pw-bottom', g.bottom + 'px')
-    s.setProperty('--pw-room', g.contentH + 'px')
-    s.setProperty('--pw-in', g.inn + 'px')
-    s.setProperty('--pw-out', g.out + 'px')
+    setSize(s, g)
     this.placeMargin()
     // כתיבה חוזרת של אותם כללים מחשבת מחדש את העיצוב של כל הדף
     const css = this.css()
@@ -421,7 +418,12 @@ export class PageWrite {
       colInfo = currentCols(doc)
       this.needFull = true
     }
+    // מסמך Word: מקטעים שהדף שלהם בגודל אחר (pagesizes.js)
+    const sized = pageSizes(doc)
+    if (this.sized !== sized && (sized || this.sized)) view.updateState(view.state)
+    this.sized = sized
     const geometry = [g.W, g.H, g.top, g.bottom, g.inn, g.out, g.head, g.foot]
+    if (sized) geometry.push(sized.sig)
     // רוחב הטור בפיקסלים עשוי להשתנות גם כשגודל הדף נשאר זהה.
     const verify = colInfo && userPrefs.prefs.verifyColumns !== false
     const sign = () =>
@@ -486,6 +488,8 @@ export class PageWrite {
     }
     const t0 = performance.now()
     this.applyGeom(g)
+    const over = Math.max(0, ...(sized?.runs || []).map(r => (r.g.W - g.W) / 2))
+    this.paper.style.setProperty('--pw-over', over + 'px')
     // רוחב הדף נקבע רק כאן; הרוחב שלפניו היה גורם לעימוד מלא נוסף בשינוי הבא
     this.gsig = full ? sign() : gsig
     const { kept } = this
