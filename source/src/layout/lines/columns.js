@@ -79,11 +79,13 @@ export function split(units, n, cols, height) {
   return best[n].ends
 }
 
-/** הפער הגדול ביותר שנשאר בין הטורים אחרי היישור @param {number} [pitch] גובה השורה ברשת */
-export function leftover(units, ends, pitch = 0) {
+/** הפער הגדול ביותר שנשאר בין הטורים אחרי היישור @param {number} [pitch] גובה השורה ברשת @param {boolean} [more] */
+export function leftover(units, ends, pitch = 0, more = false) {
   const depths = depthsOf(units, ends),
     target = Math.max(...depths)
-  return Math.max(...stretch(units, ends, pitch).map((x, c) => (x.para || x.line || x.rows ? 0 : target - depths[c])))
+  return Math.max(
+    ...stretch(units, ends, pitch, more).map((x, c) => (x.para || x.line || x.rows ? 0 : target - depths[c]))
+  )
 }
 
 /** הרווח הריק בתחתית הטורים: בטור הקצר ביותר, ובממוצע לטור @returns {{ most: number, mean: number }} */
@@ -112,6 +114,7 @@ function depthsOf(units, ends) {
 }
 
 const PARA_PART = 0.5, // כמה רווח מותר להוסיף לפני פסקה, בגובהי שורה
+  PARA_PART_MORE = 1, // ואחרי לחיצה על "יישור טורים"
   LINE_PART = 0.08, // ובין שורות – חלק מגובה השורה
   LINE_MAX = 1.8 // ולכל היותר בפיקסלים
 
@@ -142,8 +145,8 @@ function wholeRows(units, from, e, missing, pitch) {
 
 /** יישור תחתית הטורים: הפער של כל טור מתחלק לפני הפסקאות שבו, ומה שנשאר – בין השורות. פער גדול מדי נשאר כמו שהוא.
  * ברשת השורות (pitch) – שורות ריקות שלמות, כשאפשר
- * @param {number} [pitch] @returns {{ para: number, line: number, rows?: Map<number, number> }[]} התוספת בכל טור */
-export function stretch(units, ends, pitch = 0) {
+ * @param {number} [pitch] @param {boolean} [more] @returns {{ para: number, line: number, rows?: Map<number, number> }[]} התוספת בכל טור */
+export function stretch(units, ends, pitch = 0, more = false) {
   const depths = depthsOf(units, ends),
     target = Math.max(...depths)
   let s = 0
@@ -164,7 +167,7 @@ export function stretch(units, ends, pitch = 0) {
       if (units[i].l) lines++
       else paras++
     }
-    const perPara = paras ? Math.min(missing / paras, small * PARA_PART) : 0,
+    const perPara = paras ? Math.min(missing / paras, small * (more ? PARA_PART_MORE : PARA_PART)) : 0,
       rest = missing - perPara * paras,
       perLine = rest > 0.01 ? rest / Math.max(1, lines) : 0
     if (perLine > (lines ? Math.min(LINE_MAX, small * LINE_PART) : 0)) return none

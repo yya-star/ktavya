@@ -14,6 +14,7 @@ import { MM } from '../../util.js'
 
 const FIT = 0.05,
   FLOAT_GAP = 4 * MM, // .flow-floats
+  CUT_FROM = 2, // רווח של יותר מכך שורות – השורה הבאה נחתכת לפני ציון שאין לו מקום
   LOOSE_FROM = 2.5, // רווח של יותר מכך שורות – מותרת שורה בודדת של פסקה בקצה העמוד
   BELOW_PART = 0.45, // האזורים התחתונים לא לוקחים יותר מזה מהאזור שמעליהם
   BELOW_MOST = 0.8 // ורק כשבלי זה השורה לא נכנסת לעמוד בכלל – עד כדי כך
@@ -351,7 +352,7 @@ export class Flow {
         else [this.share, this.loose, this.tilt] = was
       }
       this.share = this.loose = this.tilt = false
-      if (got.pick.free > lineH * LOOSE_FROM) {
+      if (got.pick.free > lineH * CUT_FROM) {
         const cut = this.cutLine(got.pick.free)
         if (cut) return cut
       }
@@ -420,7 +421,7 @@ export class Flow {
     if (!this.C.align || !pick.run || pick.stop) return pick
     const { units, n, cols } = pick.run,
       pitch = this.pitch(this.items[units[0].b].band),
-      left = c => leftover(units, split(units, c.run.n, cols, c.run.height), pitch)
+      left = c => leftover(units, split(units, c.run.n, cols, c.run.height), pitch, this.C.align === 'more')
     if (pitch && this.C.full) {
       // ברשת: טורים שווים בלי מתיחה, אם מה שנשאר בעמוד מתחלק בין השורות בלי שייראה
       const same = c => !uneven(units, split(units, c.run.n, cols, c.run.height))
@@ -524,7 +525,7 @@ export class Flow {
       // שורה שגבוהה מהעמוד (force) – בגובה שלה
       height = balance(units, units.length, cols, units[0].h, Math.max(this.C.height, units[0].h)),
       ends = split(units, units.length, cols, height),
-      extra = this.C.align ? stretch(units, ends, this.pitch(run.band)) : []
+      extra = this.C.align ? stretch(units, ends, this.pitch(run.band), this.C.align === 'more') : []
     const first = run.pieces[0],
       last = run.pieces.at(-1)
     run.top = first.from ? 0 : first.block.top - first.block.padTop

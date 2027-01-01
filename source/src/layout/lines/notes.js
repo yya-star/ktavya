@@ -10,10 +10,12 @@ const FIT = 0.05,
   // כשהטורים לא נגמרים יחד: הרווחים בין המילים לעומת הרגיל, מהשינוי הקטן לגדול. שורה אחת פחות או יותר סוגרת את ההפרש
   SCALES = [0.97, 1.04, 0.94, 1.08, 0.91, 1.12, 0.88, 1.16, 0.86, 1.2, 1.25],
   LONGEST = 2, // כמה רצפים מנסים לבד
-  // מדור של שורות אחדות: אין בו די רווחים לשינוי קטן, ולכן בסוף מנסים גם שינוי גדול יותר. אחרי היישור לשני הצדדים
-  // הרווחים בטור צר שונים ממילא משורה לשורה
+  // אחרי לחיצה על "יישור טורים" (ui/pages/colalign.js): במדור של שורות אחדות אין די רווחים לשינוי קטן, ולכן מותר גדול יותר
   FAR = [0.83, 1.32, 0.8, 1.4, 1.5, 1.6],
-  FAR_LONGEST = 4,
+  FAR_LONGEST = 6,
+  // הרווח שמותר להוסיף לפני ביאור שמתחיל בטור הקצר, בגובהי שורה: תמיד, ואחרי לחיצה
+  NOTE_PART = 0.5,
+  NOTE_PART_MORE = 1.4, // שורה, והמרווח הקבוע שבין הביאורים
   // ואם גם זה לא מספיק – יותר רווח בין השורות
   WIDER = { part: 0.14, most: 2.6 },
   SAME = 0.6, // פיקסלים: הפרש שלא נראה
@@ -277,7 +279,8 @@ export function evenEnds(cols, room, extra = [], lead = [], limit = { part: LINE
 }
 
 /** ממלא את האזור מ־at ועד הביאור need, בגובה room. null – לא נכנסת אף שורה
- * even – הטורים נגמרים באותו קו: רווח בין השורות, רווחים אחרים בין המילים, ורק אז רווח גדול יותר בין השורות
+ * even – הטורים נגמרים באותו קו: רווח בין השורות, רווחים אחרים בין המילים, ורק אז רווח גדול יותר בין השורות או לפני
+ * הביאורים. 'more' – גם בשינוי גדול יותר
  * @returns {{ cols: any[][], h: number, end: { n: number, l: number }, shown: number, units: any[], spread?: number[] } | null} */
 export function fillArea(lane, at, need, room, joined = false, even = false) {
   const got = fillOnce(lane, at, need, room, joined)
@@ -323,11 +326,36 @@ export function fillArea(lane, at, need, room, joined = false, even = false) {
     }
   const wide = evened(got, room, WIDER)
   if (wide.off <= SAME) return wide.area
+  const apart = spaced(got, lane, room, NOTE_PART)
+  if (apart) return apart
+  if (even !== 'more') return own.area
   for (const run of longest.slice(0, FAR_LONGEST)) {
     const one = (longest.indexOf(run) >= LONGEST && attempt(run)) || attempt(run, FAR)
     if (one) return one
   }
-  return own.area
+  // ואם בטור הקצר לא מתחיל ביאור – השורה החסרה עוברת לטור הראשון, ואולי בו יש
+  const moved = cols.length === 2 && cols[0].length > 1 && [cols[0].slice(0, -1), [cols[0].at(-1), ...cols[1]]]
+  return (
+    spaced(got, lane, room, NOTE_PART_MORE) ||
+    (moved && spaced({ area, cols: moved }, lane, room, NOTE_PART_MORE)) ||
+    own.area
+  )
+}
+// מה שחסר בטור הקצר מתחלק לפני הביאורים שמתחילים בו; null – אין כאלה, או שהרווח גדול מ־part
+function spaced({ area, cols }, lane, room, part) {
+  const depths = cols.map((col, c) => depth(col) + (col[0]?.top || 0) - (c ? col[0]?.lead || 0 : 0)),
+    target = Math.max(...depths)
+  let fits = true
+  const now = cols.map((col, c) => {
+    const missing = target - depths[c]
+    if (missing <= SAME) return col
+    const starts = col.filter((u, i) => i && u.line.block && u.line.opens),
+      each = missing / starts.length
+    fits &&= starts.length > 0 && each <= part * Math.min(...starts.map(u => u.line.h)) + FIT
+    return col.map(u => (starts.includes(u) ? { ...u, lead: u.lead + each, h: u.h + each } : u))
+  })
+  const h = Math.max(...now.map(col => col.reduce((a, u) => a + u.h, 0)))
+  return fits && h <= room + FIT ? { ...area, cols: now.map((col, c) => pieces(col, lane, c > 0)), h } : null
 }
 // off – בכמה הטורים עדיין לא נגמרים יחד
 function evened({ area, cols }, room, limit) {

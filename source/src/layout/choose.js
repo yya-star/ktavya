@@ -59,7 +59,11 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
       progress: opts.progress,
       runIn: userPrefs.prefs?.notesRunIn !== 'off',
       // אותה הגדרה כמו ביישור הטורים של המנוע הקודם (ui/pages/bookalign.js), אבל תמיד ולא רק בלחיצה
-      alignCols: userPrefs.prefs?.bookColAlign !== false && (m.layout.body.alignCols ?? true) !== false,
+      // 'more' – אחרי לחיצה על "יישור טורים": מותר גם שינוי גדול יותר ברווחים
+      alignCols:
+        userPrefs.prefs?.bookColAlign !== false &&
+        (m.layout.body.alignCols ?? true) !== false &&
+        (meta.settings?.colsFull ? 'more' : true),
       // השורות בטורי הגוף זו מול זו. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם הרווחים מדויקים
       colGrid: userPrefs.prefs?.colGrid !== 'off' && !isBasicLayout(meta),
       // בטורי הגוף: שבירת שורות שמשווה את הרווחים בין המילים. העימוד הבסיסי נראה כמו פריסת ההדפסה, ושם השורות כמו בכתיבה

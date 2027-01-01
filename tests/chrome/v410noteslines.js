@@ -30,7 +30,7 @@ const make = most =>
   )
 const meta = newDocMeta('בדיקה')
 switchTemplate(meta, 'friedman')
-meta.settings.printLayout = false
+Object.assign(meta.settings, { printLayout: false, colsFull: true }) // אחרי לחיצה על "יישור טורים"
 const was = { layoutEngine: app.prefs.layoutEngine, linesSides: app.prefs.linesSides }
 Object.assign(app.prefs, { layoutEngine: 'lines', linesSides: 'on' })
 let areas = 0
