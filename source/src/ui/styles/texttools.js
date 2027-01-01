@@ -73,6 +73,8 @@ function emptyRuns(doc, from, to) {
   const out = []
   let prevEmpty = false
   doc.forEach((n, pos) => {
+    // הסוף שלה כבר נמחק במעקב אחר שינויים
+    if (!n.childCount && n.attrs.tc?.del) return
     const empty = n.type.name === 'paragraph' && n.childCount === 0 && !n.attrs.breakBefore
     if (empty && prevEmpty && pos >= from && pos + n.nodeSize <= to)
       out.push({ from: pos, to: pos + n.nodeSize, text: '' })

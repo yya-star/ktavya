@@ -1,5 +1,6 @@
 // מה אי אפשר לעשות במסמך Word פתוח, וההסבר שמוצג למשתמש
-import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
+import { WORD_OFF } from '../word/wordmode.js'
+import { usable } from '../doc/notetypes.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
 
 // הדף והשוליים נכתבים חזרה כשמבנה המקטעים פשוט
@@ -22,7 +23,7 @@ const structure = new Set([
 export function wordCommandLimit(id, ctx) {
   if (!ctx.meta?.word) return ''
   if (PAPER.has(id)) return pageSizeLimit(ctx.meta.word)
-  if (id.startsWith('note:') ? !WORD_SYSTEMS.has(id.slice(5)) : WORD_OFF.has(id))
+  if (id.startsWith('note:') ? !usable(ctx.meta, id.slice(5)) : WORD_OFF.has(id))
     return 'האפשרות הזו אינה זמינה במסמך Word. להפעלת כל היכולות אפשר להמיר את המסמך לחיבור רושם.'
   if (!structure.has(id)) return ''
   const from = ctx.activeView()?.state.selection.$from

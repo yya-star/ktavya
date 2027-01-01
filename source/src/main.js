@@ -50,6 +50,7 @@ import { openPalette } from './ui/shell/palette.js'
 import { layoutTrial } from './ui/pages/layoutTrial.js'
 import { proofReview } from './ui/pages/proofReview.js'
 import { bookmarks } from './ui/bookmarks.js'
+import { askForeign } from './ui/notes/foreignnotes.js'
 import { openNotesForm } from './ui/notes/notesform.js'
 import { LeafletView } from './ui/leaflet/leafview.js'
 import { newDocDialog } from './ui/leaflet/newdoc.js'
@@ -85,6 +86,7 @@ import { printCurrent, printWriting, writingPrintSelected } from './ui/pages/pri
 import { installContextMenus } from './ui/contextmenu.js'
 import { installMiniBar } from './ui/minibar/bar.js'
 import { GlobalEvents } from './app/globalevents.js'
+import { setWordPane } from './ui/wordpages/pane.js'
 import { printLayoutOn, setPrintLayout, PRINT_TPL, BASIC_TPL } from './ui/pages/printlayout.js'
 import { narrowStart } from './ui/shell/narrow.js'
 import { applyTemplate } from './ui/dialogs/settemplate.js'
@@ -322,6 +324,7 @@ class KtavYadApp {
           ? app.ui.setTemplate('regular', { plain: true })
           : app.ui.setTemplate(shapeTemplate(id, app.meta)),
       setTemplate: (t, opts = {}) => {
+        setWordPane(false)
         if (t === BASIC_TPL) {
           if (!printLayoutOn()) setPrintLayout(true)
           basicChosen(app.meta)
@@ -334,7 +337,7 @@ class KtavYadApp {
           if (printLayoutOn()) {
             delete app.meta.settings.plPaginate
             app.metaChanged()
-            toast('העימוד: פריסת Word – דפי הכתיבה הם מה שיודפס.')
+            toast('העימוד: דפי הכתיבה הם מה שיודפס.')
           } else setPrintLayout(true)
           return
         }
@@ -362,7 +365,11 @@ class KtavYadApp {
       errorReport
     }
     app.file = {
-      convertWord: () => F.convertWord(),
+      convertWord: async () => {
+        const tab = app.tab,
+          choice = tab?.meta.word && (await askForeign())
+        if (choice && app.tab === tab) await F.convertWord(tab, choice)
+      },
       save: F.save,
       saveAs: F.saveAs,
       open: F.open,

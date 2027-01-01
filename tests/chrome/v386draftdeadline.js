@@ -1,6 +1,8 @@
 const { app } = await import('ky/src/ctx.js')
 const { store } = await import('ky/src/io/storage.js')
-const { latestDraft, saveDraft } = await import('ky/src/io/fileops/drafts.js')
+const { latestDraft, draftTiming } = await import('ky/src/io/fileops/drafts.js')
+// זמנים קצרים במקום חצי דקה ועשר דקות
+Object.assign(draftTiming, { pause: 1200, minute: 350 })
 await app.file.newDoc('plain')
 const wait = ms => new Promise(r => setTimeout(r, ms))
 await wait(600)

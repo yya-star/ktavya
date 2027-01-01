@@ -1,6 +1,7 @@
 const { app } = await import('ky/src/ctx.js')
 const { TitleBar } = await import('ky/src/ui/shell/titlebar.js')
-const { saveDraft, latestDraft } = await import('ky/src/io/fileops/drafts.js')
+const { saveDraft, latestDraft, draftTiming } = await import('ky/src/io/fileops/drafts.js')
+draftTiming.pause = 1200 // במקום חצי דקה
 const { store } = await import('ky/src/io/storage.js')
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 await app.file.newDoc('plain')

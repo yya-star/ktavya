@@ -28,6 +28,7 @@ import { PrintPane, plPaneSheets } from './printpane.js'
 import { alignBookPages, bookAlignBody } from './bookalign.js'
 import { nearScreen, mountPages, drawNear, drawAll } from './linepages.js'
 import { linesEngineOn } from '../../layout/choose.js'
+import { WORD_TPL, WORD_TPL_NAME, WordPane, setWordPane, wordPaneOffered, wordPaneOn } from '../wordpages/pane.js'
 
 const ADD_TPL = '__add' // השורה האחרונה בבורר התבניות: פותחת את יוצר התבניות
 const HUG_MIN = 256 // הבורר וכפתורי הזום, בלי מה שמוסתר בחלונית צרה (07b-pages.css)
@@ -113,8 +114,10 @@ export function createPageView(pane) {
   const plOpt = el('option', { value: PRINT_TPL }, PRINT_TPL_NAME)
   // "עימוד בסיסי": העימוד התורני לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
   const basicOpt = el('option', { value: BASIC_TPL }, BASIC_TPL_NAME)
-  tplSel.prepend(plOpt, basicOpt)
-  const tplValue = meta => (plPrintPages(meta) ? PRINT_TPL : plBasic(meta) ? BASIC_TPL : currentTemplateKey(meta))
+  const wordOpt = el('option', { value: WORD_TPL, title: 'לתצוגה בלבד: כך החיבור ייראה ב־Word' }, WORD_TPL_NAME)
+  tplSel.prepend(wordOpt, plOpt, basicOpt)
+  const tplValue = meta =>
+    wordPaneOn() ? WORD_TPL : plPrintPages(meta) ? PRINT_TPL : plBasic(meta) ? BASIC_TPL : currentTemplateKey(meta)
   const onpageOpt = el('option', { value: ONPAGE_OPT, title: 'כתיבה ישירות בעמודי הספר המעומדים' })
   const addOpt = el('option', { value: ADD_TPL }, 'הוסף תבנית…')
   tplSel.append(onpageOpt, addOpt)
@@ -123,7 +126,13 @@ export function createPageView(pane) {
       tplSel.value = tplValue(docState.meta)
       return runCommand('layout_wizard')
     }
-    if (tplSel.value !== ONPAGE_OPT) return services.ui.setTemplate(tplSel.value)
+    if (tplSel.value !== ONPAGE_OPT) {
+      const was = wordPaneOn()
+      setWordPane(tplSel.value === WORD_TPL)
+      // יציאה מ"Word" אל התבנית של החיבור: היא כבר נבחרה, וההגדרות שלה נשארות
+      if (wordPaneOn() || (was && tplSel.value === tplValue(docState.meta))) return run()
+      return services.ui.setTemplate(tplSel.value)
+    }
     services.ui.onPage(!onPageActive())
     tplSel.value = tplValue(docState.meta)
   })
@@ -174,7 +183,7 @@ export function createPageView(pane) {
   )
   jump.addEventListener('submit', e => {
     e.preventDefault()
-    if ((state.result || sheets.count) && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1)
+    if ((state.result || paper().count) && pageInput.checkValidity()) gotoPage(pageInput.valueAsNumber - 1)
   })
   tplSel.classList.add('tpl-sel')
   // שורת המידע (מספר העמודים והערות העימוד): למעלה, למטה או מוסתרת – לפי בחירה
@@ -275,7 +284,7 @@ export function createPageView(pane) {
   for (const event of ['view-changed', 'tab', 'onpage-ui']) events.on(event, syncOnpage)
   syncOnpage()
   // רענון בלחיצה. מסומן כשהעימוד לא מעודכן לשינויים האחרונים (חיבור גדול, או רענון רק בלחיצה)
-  const refresh = el('button', { class: 'tb-btn pv-refresh', onclick: () => run(true) }, '⟳')
+  const refresh = el('button', { class: 'tb-btn pv-refresh', onclick: () => run(!wordPaneOn()) }, '⟳')
   const markStale = (on, why = 'העימוד לא מעודכן לשינויים האחרונים') => {
     refresh.classList.toggle('stale', on)
     refresh.title = on ? why + ' – לחיצה לעימוד מלא' : 'רענון העימוד'
@@ -403,8 +412,10 @@ export function createPageView(pane) {
   }
   // פריסת הדפסה: העמודים כמו שיודפסו (printpane.js)
   const sheets = new PrintPane(wrap, () => (userPrefs.prefs.pageFit ? fitWidth() : sizeShells()))
+  const word = new WordPane(pane, wrap, () => (userPrefs.prefs.pageFit ? fitWidth() : sizeShells()))
   setZoom(state.zoom, !!userPrefs.prefs.pageFit)
   applySpread()
+  const paper = () => (wordPaneOn() ? word : sheets)
   async function showSheets() {
     if (!sheets.count) busy.style.display = ''
     if (!(await sheets.update())) return // דפי הכתיבה עוד מתעמדים – העדכון אחרי העימוד (pagewrite)
@@ -444,6 +455,9 @@ export function createPageView(pane) {
     const started = performance.now()
     try {
       const meta = docState.meta
+      // הדפסה ובדיקה לפני הדפסה (force) הן תמיד לפי התבנית של החיבור
+      if (force === true) setWordPane(false)
+      wordOpt.hidden = !wordPaneOffered(meta)
       plOpt.hidden = basicOpt.hidden = !!(meta.word || meta.leaflet)
       const shown = new Set(shownTemplates(meta).map(t => t[0]))
       for (const opt of tplOpts) opt.hidden = !shown.has(opt.value)
@@ -451,6 +465,16 @@ export function createPageView(pane) {
       addOpt.hidden = plOpt.hidden
       tplSel.append(onpageOpt, addOpt)
       tplSel.value = tplValue(meta)
+      if (wordPaneOn()) {
+        state.result = null
+        issuesEl.textContent = ''
+        sheets.reset()
+        const shown = await word.show(info, pageInput)
+        if (shown) markStale(false)
+        else state.again ||= !wordPaneOn()
+        return
+      }
+      word.close()
       // העימוד הוא פריסת ההדפסה – אין עימוד תורני להציג; הסבר במקום העמודים
       if (plPrintPages(meta)) {
         state.result = null
@@ -667,6 +691,11 @@ export function createPageView(pane) {
     return i > state.lastBlock + 3
   }
   const schedule = kind => {
+    if (wordPaneOn()) {
+      if (kind !== 'doc') return slow()
+      markStale(true)
+      return ['save', 'button'].includes(refreshMode()) ? undefined : word.soon(run)
+    }
     if (kind === 'doc' && changeAfterLaid())
       return markStale(true, 'רק העמודים עד ' + state.result.pages.length + ' מעודכנים')
     if (kind === 'doc' && deferDoc()) return markStale(true)
@@ -789,7 +818,7 @@ export function createPageView(pane) {
   pane.addEventListener(
     'scroll',
     debounce(() => {
-      if ((state.result || sheets.count) && document.activeElement !== pageInput) pageInput.value = currentPage() + 1
+      if ((state.result || paper().count) && document.activeElement !== pageInput) pageInput.value = currentPage() + 1
       // עימוד חלקי: גלילה אל עמודים שעוד לא עומדו
       // כמה עמודים קדימה בבת אחת: כל עימוד חוזר משכפל את העמודים שלפניו, ולכן צעדים קטנים יקרים
       if (state.partial && state.result && !state.running && visibleLast() + 2 > state.result.pages.length) {
@@ -852,7 +881,9 @@ export function createPageView(pane) {
     run,
     alignBook: () => !pane.classList.contains('hidden') && bookAlignBody(docState.meta) && run(true, true),
     schedule,
-    sheets,
+    get sheets() {
+      return paper()
+    },
     setZoom,
     fitWidth,
     /** החלונית צרה מהמקום שלה, כי העמודים הוקטנו ידנית */

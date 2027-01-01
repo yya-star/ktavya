@@ -1,5 +1,6 @@
 // הגדרות › ממשק וסרגל, ומודולים
 // (הוצא מתוך חלון ההגדרות; ctx = { meta, changed, setTab } מהחלון)
+import { saveRows } from './saverows.js'
 import { el } from '../../../util.js'
 import { settingsPage } from './pages.js'
 import { userPrefs } from '../../../ctx/prefs.js'
@@ -234,25 +235,7 @@ export function tUI(c, redraw, ctx) {
     ),
     ...row('פס צהוב מעל המסמך', formatBars(), 'me'),
     ...row('בפתיחת התוכנה', startChoice(), 'me'),
-    ...row(
-      'שמירה אוטומטית לקובץ',
-      sel(
-        [
-          ['0', 'כבויה (רק טיוטה במחשב)'],
-          ['1', 'כל דקה'],
-          ['2', 'כל 2 דקות'],
-          ['5', 'כל 5 דקות'],
-          ['10', 'כל 10 דקות'],
-          ['15', 'כל 15 דקות']
-        ],
-        String(p.autosaveMin ?? 5),
-        v => {
-          p.autosaveMin = +v
-          userPrefs.savePrefs()
-        }
-      ),
-      'me'
-    )
+    ...saveRows()
   ]
   if (organized && page === 'display') {
     c.append(form(...language, ...windowRows, ...color))

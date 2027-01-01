@@ -51,6 +51,8 @@ const SUITE = [
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
+  S('v422notekindmove', null, {}, { defaults: true, notedocs: true }),
+  S('v423foreignnotes', null, {}, { defaults: true, notedocs: true }),
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
@@ -113,6 +115,7 @@ const SUITE = [
   S('ui24'),
   S('startup', 'startup.js', {}, { node: true }),
   S('docxreal', null, {}, { fix: true }),
+  S('v420olddoc', null, {}, { defaults: true, olddoc: true }),
   S('docxout', null, {}, { post: 'docxcheck' }),
   S('keys', 'keys.js', {}, { node: true, timeout: 600 }),
   S('office26'),
@@ -146,6 +149,7 @@ const SUITE = [
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
+  S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
@@ -368,6 +372,7 @@ const SUITE = [
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v421autosave', null, {}, { defaults: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
@@ -506,6 +511,7 @@ const SUITE = [
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
+  S('v421trackbulk', null, {}, { defaults: true }),
   S('v419wordnumbers', null, {}, { defaults: true }),
   S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
@@ -695,6 +701,14 @@ async function runScenario(browser, t) {
       window.FIXW = f
     }, fix)
   }
+  // קובץ Word ישן: old-word.fodt שלנו, שנשמר כ־‎.doc ב־LibreOffice
+  if (t.olddoc)
+    await p.evaluateOnNewDocument(
+      f => {
+        window.OLDDOC = f
+      },
+      fs.readFileSync(path.join(fixdir, 'old-word.doc')).toString('base64')
+    )
   // המפרטים ומסמכי הבדיקה המשותפים לשלוש התוכנות
   if (t.shared) {
     const files = {},

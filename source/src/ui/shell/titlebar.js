@@ -1,5 +1,6 @@
 // שורת הכותרת: שם התוכנה, לשוניות החיבורים, כפתור "+" וסרגל הגישה המהירה עם מצב השמירה
 import { tabArrows } from './tabscroll.js'
+import { autosaveSwitch } from './autosave.js'
 import { cmdIcon, uiIcon } from '../icons.js'
 import { labelOf, iconHtml, isLibIcon } from './ribbon/custom.js'
 import { editCommandDlg } from '../dialogs/uicust.js'
@@ -77,6 +78,7 @@ export class TitleBar {
     this.qaCmds = el('div', { class: 'qa-cmds' })
     const qbtn = (cmd, ic, title) => el('button', { class: 'tb-btn', title, onclick: () => runCommand(cmd) }, ic)
     this.brand = brand
+    this.autosave = autosaveSwitch()
     this.tabsRow = [this.arrows.back, this.tabsEl, this.arrows.forward, newTabBtn]
     this.docbar = el('div', { class: 'docbar', role: 'group', 'aria-label': 'המסמכים הפתוחים' })
     this.gear = el('button', {
@@ -150,8 +152,11 @@ export class TitleBar {
     if (known && !settings) this.saveEl.after(this.gear)
     else this.gear.remove()
     // בממשק המוכר שמירה וביטול בתחילת השורה, במקום שלהם ב־Word
-    if (known) this.brand.after(this.qaCmds)
-    else this.qa.prepend(this.qaCmds)
+    if (known) this.brand.after(this.autosave, this.qaCmds)
+    else {
+      this.qa.prepend(this.qaCmds)
+      this.saveEl.before(this.autosave)
+    }
     this.qaCmds.replaceChildren(
       ...qaList().map(id => {
         if (id === '|') return el('span', { class: 'qa-sep' })
@@ -273,14 +278,12 @@ export class TitleBar {
     if (t.draftError || !store.available) {
       cls = 'err'
       txt = '⚠ אין שמירת טיוטות – שמור לקובץ'
-    } else if (t.draftDirty) {
-      txt = 'שומר טיוטה…'
-    } else if (t.dirty) {
+    } else if (t.dirty || t.draftDirty) {
       cls = 'warn'
       txt =
-        'טיוטה נשמרה ' +
-        (t.lastDraftSave ? t.lastDraftSave.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '') +
-        ' · לא נשמר לקובץ'
+        (t.lastDraftSave
+          ? 'טיוטה נשמרה ' + t.lastDraftSave.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · '
+          : '') + 'לא נשמר לקובץ'
     } else {
       cls = 'ok'
       txt = t.downloaded ? 'עותק נשלח להורדה ✓' : t.fileName ? 'נשמר ✓' : 'טיוטה מקומית ✓'
