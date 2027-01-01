@@ -5,7 +5,6 @@ import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { el } from '../../util.js'
-import { runCommand } from '../../commands.js'
 import { dialog } from '../dom.js'
 import { fontSelect } from '../../doc/fonts.js'
 import {
@@ -54,6 +53,12 @@ function caretParity() {
   return null
 }
 
+/** @param {string} side */
+export function placeSideHeads(side) {
+  setSideConf(docState.meta, { side })
+  editorHooks.metaChanged()
+}
+
 /** מה שאפשר לשנות מכותרת הצד עצמה: בלחיצה ימנית עליה, ובכפתור שבסרגל ההערות בזמן שהיא פתוחה
  * @param {string} noteId */
 export const sideHeadItems = noteId => [
@@ -65,7 +70,7 @@ export const sideHeadItems = noteId => [
     sub: SIDE_PLACES.map(([id, label]) => ({
       label,
       checked: sideConf(docState.meta).side === id,
-      run: () => runCommand('side_place_' + id)
+      run: () => placeSideHeads(id)
     }))
   }
 ]
