@@ -15,7 +15,7 @@ import { pictureLook, readCrop } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
 import { pictureOf } from './lostpicture.js'
 import { cleanCap, isNumbered } from '../../doc/captions.js'
-import { OBJECT_TEXT, objectLabel } from '../../doc/objectmark.js'
+import { objectLabel, objectText } from '../../doc/objectmark.js'
 
 const UNSEEN = 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.'
 const LOST = 'יש במסמך תמונה שאין אפשרות להציג. במקומה כתוב ציון'
@@ -180,5 +180,5 @@ export function drawingInline(node, marks, inNote, c) {
     return [text(lost(blip))]
   }
   warnings.add(inNote ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.' : UNSEEN)
-  return [text(OBJECT_TEXT)]
+  return [text(objectText(node, !!pictureOf(node)))]
 }
