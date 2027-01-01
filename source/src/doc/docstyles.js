@@ -60,9 +60,12 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
     if (st.firstIndent) r.push(`text-indent:${st.firstIndent}em`)
     r.push(...styleLookCSS(st))
     out.push(`${sel}{${r.join(';')}}`)
-    // פריט ברשימה ותא בטבלה הם לרוב שורה אחת, ובמרכז הם היו מתרחקים מהמספר ומהעמודה. lastHeads – רק בפריסה חדשה
-    if (byRule && meta.layout.body.lastHeads)
-      out.push(`${scope} :is(li,td,th) ${sel.slice(scope.length + 1)}{text-align-last:auto}`)
+    // פריט ברשימה ותא בטבלה הם לרוב שורה אחת, ובמרכז הם היו מתרחקים מהמספר ומהעמודה; ושורה עם טאבים הייתה זזה
+    // מהתחנות. lastHeads – רק בפריסה חדשה
+    if (byRule && meta.layout.body.lastHeads) {
+      const own = sel.slice(scope.length + 1)
+      out.push(`${scope} :is(li,td,th) ${own},${scope} ${own}[data-gap]{text-align-last:auto}`)
+    }
   }
   para(`${scope} p`, def)
   for (const [id, st] of Object.entries(P)) para(`${scope} p.st-${id}`, st)
