@@ -294,6 +294,8 @@ export function wordCSS(meta, scope) {
       if (st.align === 'center') r.push('width:fit-content', 'margin-inline:auto', 'padding-inline:4pt')
     }
     out.push(`${sel}{${r.join(';')}}`)
+    // ההדגשה של סגנון הטבלה, בפסקה שהסגנון שלה לא מדגיש
+    if (!st.bold) out.push(`${scope} :is(td,th)[style*="font-weight: bold"] > .st-${id}{font-weight:700}`)
     if (st.ctx)
       out.push(`${scope} .st-${id} + .st-${id}{margin-top:0}`, `${scope} .st-${id}:has(+ .st-${id}){margin-bottom:0}`)
   }
