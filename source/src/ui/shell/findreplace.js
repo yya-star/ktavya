@@ -3,7 +3,7 @@
 import { Fragment, Slice, DOMParser as PMDOMParser } from 'prosemirror-model'
 import { schema } from '../../doc/schema.js'
 import { externalPasteHTML } from '../../editor/pastehtml.js'
-import { replacementParts } from './findcodes.js'
+import { replacementParts } from '../../shared/findcodes.js'
 
 const BREAK_NODES = { m: 'page_break', n: 'column_break', b: 'section_break' }
 const LOCAL_MARKS = ['anchor', 'comment', 'link']
