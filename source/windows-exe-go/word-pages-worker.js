@@ -23,6 +23,7 @@ const does = {
   split: (path, off) => engine.split(Uint32Array.from(path), off),
   join: path => engine.join(Uint32Array.from(path)),
   layout: () => engine.layout(),
+  begin: blocks => engine.begin(blocks),
   changed: () => engine.changed() ?? null,
   paragraphs: () => json(engine.paragraphs()),
   hit: (page, x, y) => json(engine.hit(page, x, y)),

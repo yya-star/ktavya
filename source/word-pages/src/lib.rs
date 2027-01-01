@@ -64,6 +64,16 @@ impl Engine {
         self.laid.pages.iter().flat_map(|p| [p.w, p.h, p.number as f32]).collect()
     }
 
+    /// The first pages of a long document, before the whole is laid out: of its first `blocks`
+    /// only. [`Engine::layout`] then uses what was measured here.
+    pub fn begin(&mut self, blocks: usize) -> Vec<f32> {
+        let mut doc = self.doc.clone();
+        doc.body.truncate(blocks);
+        self.laid = layout(&doc, &mut self.cache, &LayoutOptions::default());
+        self.fresh = false;
+        self.laid.pages.iter().flat_map(|p| [p.w, p.h, p.number as f32]).collect()
+    }
+
     /// The pages that are not as they were at the last call, or nothing when all may have changed.
     pub fn changed(&mut self) -> Option<Vec<u32>> {
         self.changed.replace(Vec::new())

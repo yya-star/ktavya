@@ -73,6 +73,18 @@ let wasm_bindgen = (function(exports) {
             wasm.__wbg_engine_free(ptr, 0);
         }
         /**
+         * The first pages of a long document, before the whole is laid out: of its first `blocks`
+         * only. [`Engine::layout`] then uses what was measured here.
+         * @param {number} blocks
+         * @returns {Float32Array}
+         */
+        begin(blocks) {
+            const ret = wasm.engine_begin(this.__wbg_ptr, blocks);
+            var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+            return v1;
+        }
+        /**
          * Page, x, top and height of the caret. `near` is the page to prefer, for a repeated heading.
          * @param {Uint32Array} path
          * @param {number} off

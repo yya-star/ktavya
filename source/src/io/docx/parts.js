@@ -14,7 +14,11 @@ const wordNamespaces = [
 ]
 const decoder = new TextDecoder()
 export const word = (node, name) => node?.localName === name && wordNamespaces.includes(node.namespaceURI)
-export const child = (node, name) => Array.from(node?.children || []).find(item => word(item, name))
+/** הילד הראשון בשם הזה. נקרא עשרות פעמים לכל קטע, ולכן בלי לבנות רשימה @param {any} node @param {string} name */
+export function child(node, name) {
+  for (let c = node?.firstElementChild; c; c = c.nextElementSibling) if (c.localName === name && word(c, name)) return c
+  return undefined
+}
 export const attr = (node, name) => node?.getAttributeNS(node.namespaceURI, name)
 /** מתג של Word (w:b, w:bidi, w:titlePg…) פועל גם בלי ערך */
 export const isOn = node => !!node && !['0', 'false', 'off', 'none'].includes(attr(node, 'val') || '')

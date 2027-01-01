@@ -26,6 +26,9 @@ const PX = 96 / 72,
 const SETTLE = 1500,
   SETTLE_TIMES = 12,
   NOTE_REST = 250
+// מסמך שיש בו יותר מ־LONG פסקאות: קודם מוצגים העמודים של FIRST הראשונות
+const LONG = 600,
+  FIRST = 60
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
 /** @typedef {{ path: number[], off: number }} Spot */
@@ -170,18 +173,25 @@ export class WordPages {
     this.wrote = performance.now() - began
     if (this.closed) return
     await this.engine.addFonts(await fontsIn(bytes))
-    let [, sizes, paras, missing] = await this.engine.run([
-      ['open', bytes],
-      ['layout'],
-      ['paragraphs'],
-      ['missing'],
-      ['changed']
-    ])
+    await this.engine.run([['open', bytes]])
+    if (!this.pages.length && doc.childCount > LONG) await this.showFirst()
+    if (this.closed) return
+    let [sizes, paras, missing] = await this.engine.run([['layout'], ['paragraphs'], ['missing'], ['changed']])
     if (await this.engine.addFonts(missing)) [sizes] = await this.engine.run([['layout']])
     if (this.closed) return
     this.places = new Places(doc, paras)
     this.since = this.since.slice(count)
     this.show(sizes)
+  }
+
+  /** פתיחה של ספר: העמודים הראשונים מצוירים מיד, לפני העימוד של כולו. הגופנים שחסרים בו נמצאים כבר כאן, כדי שלא לעמד
+   * אותו פעמיים */
+  async showFirst() {
+    let [sizes, missing] = await this.engine.run([['begin', FIRST], ['missing']])
+    if (await this.engine.addFonts(missing)) [sizes] = await this.engine.run([['begin', FIRST]])
+    if (this.closed) return
+    this.show(sizes)
+    await this.paint()
   }
 
   async takeEdits() {
