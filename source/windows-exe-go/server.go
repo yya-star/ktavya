@@ -812,6 +812,7 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 	m.HandleFunc("/api/migrate", s.migrate)
 	s.printRoutes(m) // PDF דרך Edge נסתר (pdf.go)
 	s.templateRoutes(m)
+	s.folderRoutes(m) // חיפוש בתיקייה של החיבור (folder.go)
 	s.pluginRoutes(m) // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
 	return m
 }

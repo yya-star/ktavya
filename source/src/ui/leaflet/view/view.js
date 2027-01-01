@@ -33,7 +33,8 @@ export class LVView {
     if (!this.mvLoading)
       this.mvLoading = import('moveable').then(m => {
         const Moveable = m.default?.default || m.default
-        this.moveable = new Moveable(this.scroller, {
+        // בתוך המעטפת ולא בחלון הגלילה: בממשק מימין לשמאל פס הגלילה עומד משמאל, והידיות היו זזות ימינה כרוחבו
+        this.moveable = new Moveable(this.sizer, {
           target: null,
           draggable: true,
           resizable: true,
@@ -76,7 +77,7 @@ export class LVView {
       })
     mv.on('dragStart', e => {
       const f = fOf(e)
-      if (!f || this.editing?.id === f.id || f.lock) return false
+      if (!f || f.lock) return false
       cur = { f, x: px(f.x), y: px(f.y) }
       this.busy = true
       e.set([cur.x, cur.y])
@@ -93,6 +94,7 @@ export class LVView {
             cur.f.y = round(cur.y / MM)
           })
         cur = null
+        if (this.editing) this.endGrab()
       })
       .on('resizeStart', e => {
         const f = fOf(e)
@@ -157,6 +159,25 @@ export class LVView {
     }
   }
 
+  // שולי אחיזה וידית הזזה למסגרת שנבחרה או שכותבים בה. בתוך הטקסט העכבר שייך לכתיבה
+  placeGrip() {
+    for (const n of this.canvas.querySelectorAll('.ly-ring,.ly-grip')) n.remove()
+    const f = this.frame(this.editing?.id || this.sel),
+      node = f && !f.lock && this.frameEl(f.id)
+    this.sizer.classList.toggle('ly-can-move', !!node)
+    if (!node) return
+    // בראש העמוד אין מקום לידית מעל המסגרת; במסגרת צרה היא עומדת בצד, שלא תכסה את ידית הסיבוב
+    const low = px(f.y) * this.zoom < 14,
+      narrow = px(f.w) * this.zoom < 70
+    const grip = el('div', {
+      class: 'ly-grip' + (low ? ' ly-grip-low' : '') + (narrow ? ' ly-grip-side' : ''),
+      title: 'גרירה מזיזה את המסגרת'
+    })
+    grip.innerHTML =
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14M6 3l2-2 2 2M6 13l2 2 2-2M3 6L1 8l2 2M13 6l2 2-2 2"/></svg>'
+    node.append(el('div', { class: 'ly-ring' }), grip)
+  }
+
   // ---------- שינוי ונתונים ----------
   // שינוי במבנה העלון (meta) וגם, אם צריך, במסמך – בעסקה אחת (ביטול אחד מחזיר הכול)
   commit(change, docChange) {
@@ -181,11 +202,14 @@ export class LVView {
       doc = docState.view.state.doc
     this.styleEl.textContent = docCSS(meta, '.ly-text')
     const scrollTop = this.scroller.scrollTop
+    // הציור מוציא את העורך מהעמוד ומחזיר אותו, ובדרך הסמן היה הולך לאיבוד
+    const writing = this.editing && docState.view.hasFocus()
     this.canvas.replaceChildren()
     // הטקסט נמדד לפי מיקומו על המסך, ולכן בזמן השפיכה העלון עומד בגודל מלא ובלי סיבוב. אחרת הזום או הזווית
     // קובעים כמה שורות ייכנסו למסגרת, גם בהדפסה
     this.canvas.style.transform = ''
     this.canvas.style.width = px(L.w) + 'px'
+    this.canvas.style.setProperty('--ly-unit', 1 / this.zoom + 'px')
     this.sizer.style.width = px(L.w) * this.zoom + 'px'
     const assets = this.assets(doc)
     L.pages.forEach((p, i) => {
@@ -230,12 +254,14 @@ export class LVView {
     for (const f of turned) this.frameEl(f.id).style.transform = this.transform(f)
     this.canvas.style.transform = this.zoom !== 1 ? `scale(${this.zoom})` : ''
     if (this.editing) this.mountEditor()
+    if (writing && this.editing) docState.view.focus()
     this.sizer.style.height = this.canvas.offsetHeight * this.zoom + 'px'
     this.scroller.scrollTop = scrollTop
     const s = this.sel && this.frameEl(this.sel)
     if (!s) this.sel = null
     this.setTarget(this.editing ? null : s || null)
     for (const n of this.canvas.querySelectorAll('.ly-frame')) n.classList.toggle('ly-sel', n.dataset.id === this.sel)
+    this.placeGrip()
     this.markGroup()
     this.drawBar()
     events.emit('leaflet')

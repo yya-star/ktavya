@@ -27,6 +27,10 @@ export const samePitches = (a, b) => !!b && [...a].every(([band, h]) => !b.has(b
 
 export const heightOf = it => it.padTop + it.lines.reduce((a, l) => a + l.h, 0) + it.padBottom
 
+/** טקסט רגיל בגובה שורה אחר: הוא לא עומד על הרשת, ועיגול הרווח שלידו רק היה מוסיף מקום ריק @param {any} it */
+export const offGrid = (it, pitch) =>
+  !it.solid && !it.rows && !it.heading && it.lines.some(l => Math.abs(l.h - pitch) > NEAR)
+
 /** הרווח הקרוב ביותר ל־natural שמחזיר לרשת אחרי בלוק בגובה above @returns {number} */
 export function snap(natural, above, pitch) {
   const over = above % pitch,

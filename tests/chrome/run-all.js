@@ -129,6 +129,7 @@ const SUITE = [
   S('types', 'types.js', {}, { node: true, timeout: 300 }),
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
+  S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),
@@ -502,6 +503,10 @@ const SUITE = [
   S('wordmode', null, {}, { fixw: true }),
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
+  S('v410pagegaps', null, {}, { defaults: true }),
+  S('v410noteslines', null, {}, { defaults: true }),
+  S('v410bodygap', null, {}, { defaults: true }),
+  S('v410aligntpl', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v409notegap', null, {}, { defaults: true }),
   S('v409templates'),
@@ -510,6 +515,7 @@ const SUITE = [
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
   S('v414leafletfile', null, {}, { defaults: true }),
+  S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]

@@ -6,7 +6,7 @@ import { docState } from '../../../ctx/doc.js'
 import { el } from '../../../util.js'
 import { measureIndent } from '../../../layout/typography.js'
 import { ruleStyle } from '../../../doc/notelook.js'
-import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx } from './shared.js'
+import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx, lineOf } from './shared.js'
 import { NotesAcc } from './notesacc.js'
 import { colsAt } from './cols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
@@ -279,6 +279,9 @@ export class PWMeasure {
     return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
   }
 
+  colPen(ctx) {
+    return ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
+  }
   // עמוד אחד: מוסיפים כל עוד הגוף והביאורים שעוגנו בו נכנסים
   /** @param {any} ctx @param {{i: number, li: number, y0: number, carry?: {n: any, from: number}}} st */
   onePage(ctx, state) {
@@ -287,11 +290,10 @@ export class PWMeasure {
     const endNotes = ctx.endNotes || []
     // בטורים – capCut (עמוד שיצא ארוך מהמחושב, render.js colFix), ומרווח ביטחון: האיזון מעגל לשורות שלמות בכל טור.
     // בהערכה המדויקת (exactfit.js) אין מרווח ביטחון: כל עמוד נבדק מיד, ו־capAdj – כמה מקום להוריד בחישוב החוזר
-    const colPen = ctx.colLh && !ctx.exact ? (ctx.colLh * (ctx.colInfo.n - 1)) / ctx.colInfo.n : 0
     // עמוד שמתחיל באמצע טבלה עם שורת כותרת – העותק של הכותרת בראש העמוד תופס מקום
     const headH = endOnly ? 0 : this.headRepH(ctx, leaves[i])
-    const capacity = g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - colPen - headH - (ctx.capAdj || 0)
-    const aligned = !!this.alignCss?.has(docState.tab) // אחרי "יישור טורים" (גם אם החיבור השתנה מאז)
+    const capacity =
+      g.contentH - (ctx.cap ?? (this.capCut?.get(ctx.k) || 0)) - this.colPen(ctx) - headH - (ctx.capAdj || 0)
     const notesIn = (a, b) => notes.slice(lowerBound(notes, a), lowerBound(notes, b))
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
     const L0 = leaves[i]
@@ -433,11 +435,9 @@ export class PWMeasure {
         }
         continue
       }
-      // חיתוך פסקה שבטורים מוסיף שורה ריקה (pw-cspc) לפני גבול העמוד; ביישור היא בלי גובה (render.js freeLine)
-      const cn = ctx.colLh && !aligned ? colsAt(ctx.colInfo, leaf.pos, true) : 0 // גם בלוק עם טורים משלו
-      const cut = cn ? capacity - ctx.colLh / cn : capacity
-      let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, true) : null
-      if (!split && !placedAny && leaf.text) split = this.trySplit(ctx, leaf, li, y0, notesAcc, cut, notesIn, false)
+      let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true) : null
+      if (!split && !placedAny && leaf.text)
+        split = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, false)
       // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
       const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
       if (split && keepN && split.next < keepN) {
@@ -491,6 +491,8 @@ export class PWMeasure {
     if (!pageBreak) notesAcc.unsplit()
     endY = Math.max(endY, floatEnd)
     const carryOut = pageBreak ? notesAcc.carryOut() : null
+    if (pageBreak?.kind === 'inline' && ctx.colInfo)
+      pageBreak.line = lineOf(this.rect(ctx, leaves[i]).dom, leaves[i].node)
     const page = {
       uid: ++this.uidSeq,
       y0,

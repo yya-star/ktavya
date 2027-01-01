@@ -1,5 +1,5 @@
 {
- "tabs": "file,home,insert,torah,notes,page,layout,references,review,view,leaflet",
+ "tabs": "file,home,insert,torah,notes,page,layout,references,review,view",
  "overflow": [],
  "nested": "note_nested",
  "reviewer": "comment_add",

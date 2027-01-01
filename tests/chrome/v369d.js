@@ -32,7 +32,8 @@ F.addTab(F.makeTab(S.nodes.doc.create(null, kids), meta))
 app.ui.writeLayout('pages')
 await w(2500)
 const o = {}
-o.newNoRules = css() === ''
+const pages = css() // היישור של כל עמוד, שנמדד עם העימוד
+o.newPageRules = pages !== ''
 // הגדרות › למפתחים
 runCommand('settings')
 await w(500)
@@ -52,6 +53,6 @@ o.noQuestion = await Promise.race([offerAlign(), w(800).then(() => 'asked')])
 colSel.value = 'button'
 colSel.dispatchEvent(new Event('change'))
 await w(2000)
-o.backNoRules = css() === ''
+o.backPageRules = css() === pages
 dlg.querySelector('.dlg-x')?.click()
 return o

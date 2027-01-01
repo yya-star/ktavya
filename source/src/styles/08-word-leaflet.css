@@ -133,6 +133,65 @@
   top: 0;
   box-sizing: border-box;
   transform-origin: 50% 50%;
+  cursor: move;
+}
+/* --ly-unit הוא פיקסל אחד על המסך בכל זום */
+.ly-ring {
+  --out: calc(7 * var(--ly-unit, 1px));
+  --in: var(--out);
+  position: absolute;
+  inset: calc(-1 * var(--out));
+  cursor: move;
+  z-index: 6;
+  /* רק השוליים תופסים את העכבר; האמצע פתוח לטקסט */
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--in) var(--in),
+    calc(100% - var(--in)) var(--in),
+    calc(100% - var(--in)) calc(100% - var(--in)),
+    var(--in) calc(100% - var(--in)),
+    var(--in) var(--in)
+  );
+}
+.ly-editing > .ly-ring {
+  --in: calc(10 * var(--ly-unit, 1px));
+}
+.ly-grip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 11 * var(--ly-unit, 1px));
+  width: calc(24 * var(--ly-unit, 1px));
+  height: calc(24 * var(--ly-unit, 1px));
+  box-sizing: border-box;
+  padding: calc(4 * var(--ly-unit, 1px));
+  border-radius: calc(4 * var(--ly-unit, 1px));
+  background: var(--acc);
+  cursor: move;
+  z-index: 7;
+}
+.ly-grip-low {
+  bottom: auto;
+  top: calc(100% + 11 * var(--ly-unit, 1px));
+}
+.ly-grip-side {
+  right: calc(-34 * var(--ly-unit, 1px));
+}
+.ly-grip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+/* הקו הכחול דק ולא תופס דבר בעצמו: הלחיצה עליו עוברת אל השוליים שמתחתיו */
+.ly-can-move .moveable-line.moveable-direction {
+  pointer-events: none;
 }
 .ly-frame > .ly-cols {
   position: absolute;
@@ -199,6 +258,7 @@
   overflow: visible;
   z-index: 9000 !important;
   background: #fffdf8ee;
+  cursor: auto;
 }
 .ly-edit-host {
   position: absolute;
