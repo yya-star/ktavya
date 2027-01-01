@@ -5,10 +5,10 @@ import { cleanEdges, cleanPad, GRID_LINE, LINE_STYLES, lineOf, same } from '../.
 import { cleanIndent } from '../../doc/tableattrs.js'
 import { kindLines, SHAPE_KINDS } from '../../doc/tableface.js'
 import { lookText, readLook } from '../../doc/tablelooks.js'
-import { inArea } from '../../doc/wordface.js'
+import { inArea, regions } from '../../doc/wordface.js'
 import { lookOfStyle } from '../export/docxtablelook.js'
 import { attr, child, isOn } from './parts.js'
-import { readParts, regions } from './tableregions.js'
+import { readParts } from './tableparts.js'
 import { TWIPS_PER_MM } from '../ooxml.js'
 import { fromWordColor } from '../../doc/colors.js'
 
