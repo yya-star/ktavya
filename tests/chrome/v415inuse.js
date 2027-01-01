@@ -216,7 +216,11 @@ const out = {}
   out.freed = await bar('פנוי עכשיו')
   out.freedBar = (await look()).bar
   await press('מעבר לעריכה')
-  await until(async () => !!(await import('ky/src/ctx.js')).app.tab.handle)
+  // העותק לקריאה נסגר רק אחרי שהקובץ נפתח ונשמרה לו טיוטה, ובשרת עמוס זה נמשך יותר מהפתיחה עצמה
+  await until(async () => {
+    const { app } = await import('ky/src/ctx.js')
+    return !!app.tab.handle && !document.querySelector('.alert-bar').textContent.includes('פנוי עכשיו')
+  })
   await w(400)
   out.editing = await look()
 
