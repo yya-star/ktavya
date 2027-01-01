@@ -1,4 +1,4 @@
-// המפעיל עצמו, תיקייה של מחברת ודפדפן, לבדיקות של המחברות (v422notebooks, v423notebookmoves). דרוש go.
+// המפעיל עצמו, תיקייה של מחברת ודפדפן, לבדיקות של המחברות (v422notebooks, v423notebookmoves, v424notebooktrash). דרוש go.
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
   os = require('os'),
@@ -9,8 +9,10 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ky422-')),
   book = path.join(root, 'שיעורים'),
   build = path.join(root, 'build'),
   picked = path.join(root, 'picked.txt'),
+  trash = path.join(root, 'סל'),
   bin = path.join(build, process.platform === 'win32' ? 'ktsrv.exe' : 'ktsrv')
-for (const d of [home, build, path.join(book, 'ברכות'), path.join(book, 'שבת')]) fs.mkdirSync(d, { recursive: true })
+for (const d of [home, trash, build, path.join(book, 'ברכות'), path.join(book, 'שבת')])
+  fs.mkdirSync(d, { recursive: true })
 const go = path.join(__dirname, '../../source/windows-exe-go')
 for (const n of fs.readdirSync(go))
   if (/\.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
@@ -29,6 +31,7 @@ const env = {
   ...process.env,
   KTAVYA_HOME_BASE: home,
   KTAVYA_TEST_PICK: picked,
+  KTAVYA_TEST_BIN: trash, // מחוץ ל־Windows
   KTAVYA_PORT: String(47980 + Math.floor(Math.random() * 20)),
   KTAVYA_GRACE_MS: '1500',
   KTAVYA_FIRST_MS: '60000'
@@ -95,4 +98,4 @@ async function start() {
   }
   return { p, errs, until, shot, rows, press, title, close }
 }
-module.exports = { fs, path, root, book, picked, write, start }
+module.exports = { fs, path, root, book, picked, trash, write, start }

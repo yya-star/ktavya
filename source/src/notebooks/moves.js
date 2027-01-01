@@ -3,7 +3,7 @@
 // אחריה הלשונית, רשימת האחרונים והקישורים בכל המחברות מצביעים למקום החדש.
 import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
-import { setDocTitle } from '../io/fileops/tabs.js'
+import { closeTab, setDocTitle } from '../io/fileops/tabs.js'
 import { saveCurrent, saving } from '../io/fileops/save.js'
 import { markChanged } from '../io/fileops/drafts.js'
 import { forgetRecent, noteRecent } from '../io/fileops/recent.js'
@@ -71,6 +71,16 @@ export function moveBack(path, token) {
     for (const tab of tabs) follow(tab, place.path)
     return place
   })
+}
+
+/** הקובץ עובר לסל המיחזור עם כל מה שנכתב בו, ורק אחר כך הלשונית שלו נסגרת
+ * @param {string} path @returns {Promise<{ token: string, wasOpen: boolean }>} */
+export async function trashFile(path) {
+  const tabs = openAt(p => model.samePath(p, path)),
+    wasOpen = tabs.includes(docState.tab),
+    token = await withTabs(tabs, () => files.trash(path))
+  for (const tab of tabs) await closeTab(tab, { force: true })
+  return { token, wasOpen }
 }
 
 /** @param {files.NotebookView} view @param {string} section @param {string} name */

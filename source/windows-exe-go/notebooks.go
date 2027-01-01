@@ -39,10 +39,11 @@ type notebookList struct {
 }
 
 type notebooks struct {
-	mu     sync.Mutex
-	loaded bool
-	list   notebookList
-	moves  []movedFile
+	mu      sync.Mutex
+	loaded  bool
+	list    notebookList
+	moves   []movedFile
+	deleted []deletedFile
 }
 
 func (s *server) notebooksFile() string { return filepath.Join(s.data, "notebooks.json") }
@@ -291,6 +292,8 @@ func (s *server) notebookRoutes(m *http.ServeMux) {
 				fail(w, 404, "missing")
 			case errors.Is(err, errExists), errors.Is(err, errChanged):
 				fail(w, 409, err.Error())
+			case errors.Is(err, errNoBin), errors.Is(err, errStays):
+				fail(w, 422, err.Error())
 			case errors.Is(err, ErrLocked), isLockErr(err):
 				fail(w, 423, "locked: "+err.Error())
 			default:
@@ -313,6 +316,7 @@ func (s *server) notebookRoutes(m *http.ServeMux) {
 	}
 
 	s.notebookMoves(handle, place)
+	s.notebookTrash(handle)
 	handle("list", func(notebookRequest, *http.Request) (any, error) {
 		l, err := s.notebookLists()
 		out := []map[string]any{}
