@@ -115,12 +115,12 @@ const write = (dir, name, text) => {
       return row.isConnected
     })
 
-    const tabs0 = await p.evaluate(() => window.app.tabs.length)
     await p.click('.nb-row')
     await title('א')
     await p.click('.nb-row:nth-of-type(2)')
     await title('ב')
-    await until(n => window.app.tabs.length <= n + 1, tabs0)
+    // הדף הקודם נסגר אחרי שהחדש כבר מוצג
+    await until(() => window.app.tabs.filter(t => t.handle).length === 1)
     out.oneTab = await p.evaluate(() => window.app.tabs.filter(t => t.handle).length)
     out.marked = await p.$eval('.nb-row[aria-current]', x => x.textContent)
 

@@ -2,6 +2,7 @@
  "checked": [
   "disk.js",
   "fileops.js",
+  "pane.js",
   "onpage.js",
   "pagewrite.js",
   "tabs.js",

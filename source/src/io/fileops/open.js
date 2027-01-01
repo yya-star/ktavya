@@ -73,8 +73,8 @@ function replaceable(match) {
   )
 }
 
-/** @param {any} [handle] @param {any} [buffer]
- * @param {{ quiet?: boolean }} [options] quiet – בלי הודעה על הפתיחה, כשעוברים בין דפים של מחברת */
+/** @param {any} file @param {any} [handle] @param {any} [buffer]
+ * @param {{ quiet?: boolean }} [opts] quiet – בלי הודעה על הפתיחה, כשעוברים בין דפים של מחברת */
 export async function openWord(file, handle = null, buffer = null, { quiet = false } = {}) {
   buffer = buffer || (await file.arrayBuffer())
   const bytes = new Uint8Array(buffer.slice(0))
@@ -468,7 +468,7 @@ async function tabForHandle(handle) {
   return null
 }
 
-/** @param {any} [handle] @param {{ quiet?: boolean }} [options] כמו ב־openWord */
+/** @param {string} text @param {string} fileName @param {any} [handle] @param {{ quiet?: boolean }} [opts] כמו ב־openWord */
 export async function openText(text, fileName, handle = null, { quiet = false } = {}) {
   const ext = (fileName.split('.').pop() || '').toLowerCase()
   if (['txt', 'md', 'html', 'htm'].includes(ext)) return importPlain(text, fileName, ext)
