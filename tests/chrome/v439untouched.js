@@ -14,6 +14,7 @@ const t = text => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`,
   sdt = (props, inside) =>
     `<w:sdt><w:sdtPr>${props}</w:sdtPr><w:sdtEndPr/><w:sdtContent>${inside}</w:sdtContent></w:sdt>`,
   cell = inside => `<w:tc><w:tcPr><w:tcW w:w="4000" w:type="dxa"/></w:tcPr>${inside}</w:tc>`
+const tall = (merge, inside) => cell(inside).replace('</w:tcPr>', `<w:vMerge${merge}/></w:tcPr>`)
 const BREAK = '<w:r><w:br w:type="page"/></w:r>',
   BOLD = '<w:rPr><w:b/><w:sz w:val="40"/></w:rPr>',
   TITLE = '<w:pStyle w:val="H1"/>',
@@ -34,7 +35,10 @@ const body = [
   p(BREAK, BOLD),
   '<w:tbl><w:tblPr><w:tblW w:w="8000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="4000"/></w:tblGrid>' +
     `<w:tr><w:tblPrEx><w:tblCellMar><w:top w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPrEx>${cell(p(t('נחל'), TITLE))}${cell(p(t('אבן')))}<w:bookmarkStart w:id="7" w:name="שורה"/></w:tr>` +
-    `<w:bookmarkEnd w:id="7"/><w:tr>${cell(p(t('חול') + BREAK + t('סלע')))}${cell(p(BREAK, BOLD) + p(t('עץ')))}</w:tr></w:tbl>`,
+    `<w:bookmarkEnd w:id="7"/><w:tr>${cell(p(t('חול') + BREAK + t('סלע')))}${cell(p(BREAK, BOLD) + p(t('עץ')))}</w:tr>` +
+    // תא שנמשך לשורה הבאה, ובתא ההמשך שלו מעבר עמוד וכותרת ריקה
+    `<w:tr>${tall(' w:val="restart"', p(t('אגם')))}${cell(p(t('גל')))}</w:tr>` +
+    `<w:tr><w:tblPrEx><w:jc w:val="center"/></w:tblPrEx>${tall('', p(BREAK, BOLD) + p('', TITLE))}${cell(p(t('חוף')))}</w:tr></w:tbl>`,
   p(t('עלה') + BREAK + t('פרח'), `<w:sectPr>${PAGE}</w:sectPr>`),
   p(t('שורש') + BREAK + t('ענף')),
   p(t('סוף'))
@@ -128,5 +132,12 @@ out.moved = await after(tr => {
   tr.delete(from, to).insert(block('גשם')[1], node)
 })
 out.section = await after(tr => tr.insertText('־קשת', find('עלה') + 3))
+// שורה שנוספה אחרי שורה עם חריגות ממראה הטבלה: כל שורה נכתבת עם החריגות של השורה שממנה באה
+const { runCommand } = await import('ky/src/commands.js')
+const { TextSelection } = await import('prosemirror-state')
+app.view.dispatch(first.tr.setSelection(TextSelection.create(first.doc, find('חוף'))))
+runCommand('table_row')
+out.rowAdded = (await shape(await save())).match(/tr\((?:tblPrEx\((?:jc|tblCellMar))?/g).join(' ')
+app.view.updateState(first)
 for (const tab of app.tabs) tab.dirty = false
 return out
