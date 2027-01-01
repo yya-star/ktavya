@@ -120,6 +120,7 @@ const SUITE = [
   S('v215', 'v215.js', {}, { node: true }),
   S('leaflet30', 'leaflet30.js', {}, { node: true }),
   S('v414leafletfile', null, {}, { defaults: true }),
+  S('v415leafletbar', null, {}, { defaults: true }),
   S('libs30', 'libs30.js', {}, { node: true }),
   S('v31', 'v31.js', {}, { node: true, timeout: 600 }),
   S('v32', null, {}, { defaults: true, fixv32: true }),
