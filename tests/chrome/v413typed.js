@@ -119,6 +119,15 @@ const side = docState.sys(foot),
 side.markSide = 'before'
 set(p('ענף ירוק (א), ועלה(ב) נופל'), p('א. אחת'), p('ב. שתיים'))
 o.before = [all(), show()]
+// מספר עילי צמוד למילה הבאה: הציון השני לא עובר את הסימן הראשון, גם כשהראשון נשאר בטקסט, ושום אות לא אובדת
+const tight = () =>
+  set(p('ענף', T('1', 'sup'), 'ועלה', T('2', 'sup'), ' נופל', T('3', 'sup')), p('1. אחת'), p('2. שתיים'), p('3. שלוש'))
+tight()
+kept = words()
+o.tight = [all(), show(), words() === kept]
+tight()
+const some = typedNotes()
+o.tightSome = [typedToNotes(some, some.pairs.slice(1), foot), show(), words() === kept]
 side.markSide = saved
 
 // מעקב שינויים: שום מילה לא נעלמת

@@ -77,7 +77,7 @@ export function typedNotes(doc = docState.view.state.doc) {
 }
 
 /** צעד ביטול אחד @param {NonNullable<ReturnType<typeof typedNotes>>} found @param {any[]} pairs אלה שעוברים @param {string} sysId */
-export function typedToNotes({ doc, blocks }, pairs, sysId) {
+export function typedToNotes({ doc, blocks, marks }, pairs, sysId) {
   if (docState.activeInner) closeNote(docState.activeInner)
   const view = docState.view
   if (!pairs.length || view.state.doc !== doc) return 0
@@ -97,11 +97,14 @@ export function typedToNotes({ doc, blocks }, pairs, sysId) {
     })
     const b = blocks[mark.index],
       spaced = b.text[mark.from - 1] === ' ' && AFTER_NOTE.test(b.text[mark.to] || ''),
-      from = b.at[mark.from - (spaced ? 1 : 0)]
+      from = b.at[mark.from - (spaced ? 1 : 0)],
+      // מספר עילי צמוד נראה כחלק מהמילה, והציון לא עובר את הסימן שלפניו
+      last = Math.max(0, ...marks.filter(m => m.index === mark.index && m.to <= mark.from).map(m => m.to)),
+      least = last ? b.at[last - 1] + 1 : 0
     edits.push({
       from,
       to: b.at[mark.to - 1] + 1,
-      put: early ? markerPos(state, from, true) : from,
+      put: early ? Math.max(least, markerPos(state, from, true)) : from,
       node: schema.nodes.note.create({ id: newId('n'), sys: sysId }, Fragment.fromArray(content))
     })
     for (const i of item.paras) {
