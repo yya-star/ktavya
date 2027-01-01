@@ -1,0 +1,185 @@
+{
+ "classic": {
+  "lines": {
+   "wrong": []
+  },
+  "book": {
+   "wrong": []
+  }
+ },
+ "classic, שלושה טורים": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, שני טורים, רווח 12": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, הערות בטור אחד": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, בלי מרכוז": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, דף קטן": {
+  "lines": {
+   "wrong": [
+    "בלי רווח ריק"
+   ],
+   "seen": true
+  },
+  "book": {
+   "wrong": [
+    "בלי רווח ריק"
+   ],
+   "seen": true
+  }
+ },
+ "classic, בלי מראה, כריכה": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, מספר למעלה בצד": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, מספר למטה בצד": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "classic, רווח לפני ההערות": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "mb": {
+  "lines": {
+   "wrong": []
+  },
+  "book": {
+   "wrong": []
+  }
+ },
+ "mb, מרווח 9 בין הביאורים": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "mb, בלי מרכוז": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [],
+   "seen": true
+  }
+ },
+ "friedman": {
+  "lines": {
+   "wrong": []
+  },
+  "book": {
+   "wrong": [
+    "שורות הפתיחה"
+   ]
+  }
+ },
+ "friedman, פירושים רחבים": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "wrong": [
+    "רוחב הפירושים",
+    "שורות הפתיחה"
+   ],
+   "seen": true
+  }
+ },
+ "nehardea": {
+  "lines": {
+   "wrong": []
+  },
+  "book": {
+   "stopped": "ביאור אינו נכנס לעמוד במידות שנבחרו"
+  }
+ },
+ "nehardea, שש שורות פתיחה": {
+  "lines": {
+   "wrong": [],
+   "seen": true
+  },
+  "book": {
+   "stopped": "ביאור אינו נכנס לעמוד במידות שנבחרו"
+  }
+ },
+ "parallel": {
+  "lines": {
+   "wrong": [
+    "בלי רווח ריק"
+   ],
+   "fallback": "התבנית הזו"
+  },
+  "book": {
+   "wrong": [
+    "בלי רווח ריק"
+   ]
+  }
+ }
+}
