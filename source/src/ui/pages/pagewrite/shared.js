@@ -9,6 +9,8 @@ import { RULE_STYLES } from '../../../doc/notelook.js'
 import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { noteColsOf } from '../../../doc/model.js'
+import { noteGaps, PRINT_NOTE_GAP } from '../../../doc/notecolgap.js'
+import { colsFor } from '../../../doc/sections.js'
 import { printLayoutOn } from '../printlayout.js'
 
 export const pwKey = new PluginKey('pagewrite')
@@ -80,9 +82,13 @@ export function lineOf(dom, node) {
   const { lineExact, lineMin } = node.attrs
   return { px, ratio: lineExact || lineMin ? 0 : px / parseFloat(cs.fontSize) }
 }
-// ביאורים בטורים – רק בפריסת הדפסה; ברווח קבוע בין הטורים
-export const NOTE_COL_GAP = 6 * MM
 export const noteCols = sysId => (printLayoutOn() ? noteColsOf(docState.meta, sysId) : 1)
+/** הרווח בין טורי ההערות בפיקסלים, לפי מספר הטורים (doc/notecolgap.js) */
+export function noteGapsPx() {
+  const { meta, view } = docState,
+    gaps = printLayoutOn() && view ? noteGaps(view.state.doc, meta, { colsOf: colsFor }) : () => null
+  return cols => (gaps(cols) ?? PRINT_NOTE_GAP) * MM
+}
 export const ORPHANS = 2,
   WIDOWS = 2
 // אותה רשימה ואותה הגדרה כמו המפריד בעמודים (ברירת מחדל: תורני)

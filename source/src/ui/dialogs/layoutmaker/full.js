@@ -14,6 +14,7 @@ import {
 import { clearZones } from '../../../doc/headers.js'
 import { toast } from '../../dom.js'
 import { chk, num, row, sel } from '../controls.js'
+import { gapSyncRow, templateGap } from '../gapsync.js'
 import { headersDialog } from '../headers.js'
 import { layoutRows } from '../settings/layout.js'
 import { LAYOUT_ITEMS, itemOff } from '../settings/layoutitems.js'
@@ -113,6 +114,7 @@ function bodyCols(ctx) {
         40
       )
     ),
+    ...gapSyncRow(templateGap(ctx.meta), ctx.changed),
     ...row('בין הטורים', flex(box('colRule', 'קו בין הטורים'), box('headInCols', 'גם הכותרות בתוך הטורים')))
   ]
 }

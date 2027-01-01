@@ -11,13 +11,15 @@ function filled(it, first, l, k, measure, full) {
   if (first >= l || it.style.align !== 'justify' || it.lines.slice(first, l).some(x => x.start || x.end || x.cap))
     return null
   const upTo = { ...it, seg: it.seg.slice(0, k) }
-  for (const scale of WIDER) {
-    const lines = []
-    for (let i = first ? it.lines[first - 1].next : 0; i < k && lines.length <= l - first; i = lines.at(-1).next)
-      lines.push(measure.lineFrom(upTo, i, measure.width, 0, 0, scale))
-    if (lines.length !== l - first + 1 || lines.at(-1).next !== k) continue
-    if (lines.at(-1).w >= full * SHORT) return lines.map(x => measure.sized(it, x))
-  }
+  for (const scale of WIDER)
+    // הרווח הרחב מתחיל בשורה from: אם בכל השורות יורדות יותר מדי מילים, מספיק חלק מהן
+    for (let from = first; from < l; from++) {
+      const lines = it.lines.slice(first, from)
+      for (let i = from ? it.lines[from - 1].next : 0; i < k && lines.length <= l - first; i = lines.at(-1).next)
+        lines.push(measure.lineFrom(upTo, i, measure.width, 0, 0, scale))
+      if (lines.length !== l - first + 1 || lines.at(-1).next !== k) continue
+      if (lines.at(-1).w >= full * SHORT) return lines.map((x, j) => (j < from - first ? x : measure.sized(it, x)))
+    }
   return null
 }
 

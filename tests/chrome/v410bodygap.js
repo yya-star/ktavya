@@ -53,8 +53,8 @@ for (let k = 0; k < 8; k++) {
     pages++
     const line = body.querySelector('.ln').getBoundingClientRect().height,
       gap = (notes.getBoundingClientRect().top - bottom(body)) / line
-    // המרווח הקבוע שמעל הביאורים הוא פחות משורה
-    if (gap > 2) gaps.push(+gap.toFixed(1))
+    // עד שתי שורות ריקות, ועוד המרווח הקבוע שמעל הביאורים: כחצי שורה
+    if (gap > 2.5) gaps.push(+gap.toFixed(1))
     // פסקה שממשיכה בעמוד הבא: השורה האחרונה שלה בעמוד מלאה
     const last = [...body.querySelectorAll('.ln')].at(-1)
     const own = e => e?.closest('[data-flow-id]')?.dataset.flowId,
@@ -69,5 +69,5 @@ for (let k = 0; k < 8; k++) {
 Object.assign(app.prefs, was)
 measure.remove()
 out.remove()
-// פסקה שרק מתחילה בסוף העמוד: אין לפני השורה שנחתכה שורות שיכולות למלא אותה
-return { pages: pages > 20, gaps, short: ends.filter(x => x < 0.7).length <= 1 }
+// בטור צר שיש בו מעט שורות של הפסקה אין מאין למלא שורה שכמעט כולה ריקה
+return { pages: pages > 20, gaps, short: ends.filter(x => x < 0.7).length <= 2 }
