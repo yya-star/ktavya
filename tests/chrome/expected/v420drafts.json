@@ -1,0 +1,58 @@
+{
+ "summary": [
+  [
+   "טיוטה 1",
+   true
+  ],
+  [
+   "טיוטה 2",
+   true
+  ],
+  [
+   "טיוטה 3",
+   true
+  ]
+ ],
+ "unreadable": 1,
+ "rows": [
+  "טיוטה 3",
+  "טיוטה 2",
+  "טיוטה 1"
+ ],
+ "downloaded": true,
+ "found": [
+  [
+   "טיוטה 1",
+   1
+  ],
+  [
+   "טיוטה 2",
+   1
+  ],
+  [
+   "טיוטה 3",
+   1
+  ]
+ ],
+ "backup": {
+  "format": "ktav-library",
+  "books": 4,
+  "versions": 6
+ },
+ "byLines": true,
+ "cut": "קובץ הגיבוי קטוע.",
+ "restored": {
+  "drafts": 4,
+  "versions": 6
+ },
+ "big": {
+  "downloaded": false,
+  "books": 7,
+  "versions": 12
+ },
+ "old": {
+  "drafts": 5,
+  "versions": 8
+ },
+ "oldByLines": 1
+}
