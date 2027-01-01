@@ -74,6 +74,7 @@
   "cover_remove": "-",
   "cut": "skip",
   "design_default": "dlg:קביעה כברירת מחדל",
+  "design_form": "dlg:עיצוב החיבור",
   "dibur_help": "dlg:הדגשת מילים ראשונות (דיבור המתחיל)",
   "dir_auto": "doc",
   "dir_ltr": "doc",

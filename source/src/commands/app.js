@@ -323,6 +323,16 @@ def('export_docx', 'ייצוא Word (DOCX)', 'קובץ', () => services.file.exp
 def('print', 'הדפסה / שמירה כ-PDF', 'קובץ', () => services.ui.print(), { key: 'Mod-p', icon: '🖨' })
 def('settings', 'הגדרות', 'יישום', () => services.ui.settings(), { icon: '⚙' })
 def('layout_settings', 'הגדרות עימוד ומדורים', 'פריסה', () => services.ui.layoutSettings(), { icon: '▤⚙' })
+def(
+  'design_form',
+  'עיצוב החיבור…',
+  'פריסה',
+  () => {
+    import('../ui/dialogs/designform.js').then(m => m.designFormDialog())
+    return true
+  },
+  { icon: '▤✎', desc: 'גודל הדף, השוליים, הכותרת העליונה ומספר העמוד, בטופס אחד' }
+)
 def('text_height', 'הטקסט לגובה העמוד…', 'פריסה', () => services.ui.layoutSettings('text'), {
   icon: '↕',
   desc: 'בעמוד שלא מתמלא: הטקסט למעלה, באמצע, למטה, או מפוזר לכל הגובה'

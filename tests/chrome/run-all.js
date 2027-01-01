@@ -377,6 +377,7 @@ const SUITE = [
   S('v419backups', null, {}, { defaults: true }),
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
+  S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),

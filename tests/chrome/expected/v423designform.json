@@ -1,0 +1,89 @@
+{
+ "opened": {
+  "parallel": [
+   9,
+   []
+  ],
+  "regular": [
+   9,
+   []
+  ],
+  "classic": [
+   9,
+   []
+  ],
+  "mb": [
+   9,
+   []
+  ],
+  "friedman": [
+   9,
+   []
+  ],
+  "nehardea": [
+   10,
+   []
+  ],
+  "sa": [
+   9,
+   []
+  ],
+  "gemara": [
+   9,
+   []
+  ]
+ },
+ "changed": {
+  "גודל A5": [
+   "layout.page.h",
+   "layout.page.size",
+   "layout.page.w"
+  ],
+  "למעלה 31": [
+   "layout.page.top"
+  ],
+  "למטה 32": [
+   "layout.page.bottom"
+  ],
+  "בפנים 33": [
+   "layout.page.inner"
+  ],
+  "בחוץ 34": [
+   "layout.page.outer"
+  ],
+  "מתחלפים בין ימין לשמאל false": [
+   "layout.page.mirror"
+  ],
+  "כותרת עליונה title": [
+   "layout.page.headerText"
+  ],
+  "כותרת עליונה ": [
+   "layout.page.header"
+  ],
+  "מספר העמוד top-center": [
+   "layout.page.pageNum"
+  ],
+  "צורת המספר daf": [
+   "layout.page.pageNumFmt"
+  ]
+ },
+ "undone": [],
+ "restored": [],
+ "own": [
+  [],
+  true
+ ],
+ "width": [
+  165,
+  "165×297 מ״מ"
+ ],
+ "narrow": [
+  165,
+  "165"
+ ],
+ "zoned": [
+  true,
+  true,
+  false
+ ]
+}

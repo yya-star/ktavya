@@ -1,0 +1,38 @@
+/* "עיצוב החיבור": טופס העיצוב המשותף (ui/dialogs/designform.js) */
+.design-form-dlg {
+  width: min(430px, 94vw);
+}
+.design-form label {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.design-form label.check {
+  grid-template-columns: 1fr auto;
+}
+.design-form label > :is(select, input:not([type='checkbox'])) {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+}
+.design-form .hint {
+  margin: 8px 0 2px;
+}
+.design-form .pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+  margin: 2px 0 6px;
+  padding: 3px 10px;
+  background: var(--v-hover, var(--acc-soft));
+  border-radius: 6px;
+}
+.design-form .pairs label {
+  grid-template-columns: 1fr 70px;
+}

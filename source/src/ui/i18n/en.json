@@ -6248,5 +6248,19 @@
   "פריט אחד לא יודפס כמו ב־Word. במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "One item will not print as in Word. A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
   "פריט אחד לא יודפס כמו ב־Word (עמ׳ {n}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "One item will not print as in Word (page {n}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
   "{n} פריטים לא יודפסו כמו ב־Word. במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word. A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
-  "{n} פריטים לא יודפסו כמו ב־Word (עמ׳ {p}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word (pages {p}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed."
+  "{n} פריטים לא יודפסו כמו ב־Word (עמ׳ {p}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word (pages {p}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
+  "עיצוב החיבור…": "Document design…",
+  "עיצוב החיבור": "Document design",
+  "גודל הדף, השוליים, הכותרת העליונה ומספר העמוד, בטופס אחד": "Page size, margins, header and page number, in one form",
+  "עיצוב החיבור זמין בחיבור של רושם. במסמך הזה העיצוב נקבע בלשונית \"פריסה\".": "Document design is available in a Roshem document. In this document the design is set on the Layout tab.",
+  "שם החיבור בעמוד ימני, הפרק בשמאלי": "Document name on right pages, chapter on left pages",
+  "נקבע בכותרת העליונה והתחתונה של החיבור": "Set in the document's header and footer",
+  "בלי": "None",
+  "מידה אחרת": "Other size",
+  "בפנים": "Inside",
+  "בחוץ": "Outside",
+  "בימין": "On the right",
+  "מתחלפים בין ימין לשמאל": "Mirrored on facing pages",
+  "הדף הראשון": "First leaf",
+  "שוליים, במ״מ": "Margins, in mm"
 }
