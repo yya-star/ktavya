@@ -244,6 +244,9 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch q.Kind {
+	case "folder":
+		h.pickFolder(w)
+		return
 	case "open":
 		q.Name = ""
 	case ".ktav", ".alon", ".docx", ".pdf":
@@ -279,6 +282,24 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 	}
 	h.allow(p)
 	writeJSON(w, map[string]any{"path": p, "name": filepath.Base(p), "fresh": fresh})
+}
+
+// התיקייה של העותק הנוסף (backup.go). הנתיב נקבע כאן ולא מגיע מהדף, והדף מקבל אותו רק כדי להציג
+func (h *host) pickFolder(w http.ResponseWriter) {
+	dir, err := h.picker("folder", "")
+	if err != nil {
+		fail(w, 500, "dialog failed")
+		return
+	}
+	if dir == "" {
+		writeJSON(w, map[string]bool{"cancelled": true})
+		return
+	}
+	if err := h.chooseBackup(dir); err != nil {
+		failBackup(w, err)
+		return
+	}
+	writeJSON(w, map[string]string{"dir": dir})
 }
 
 // Queue while the editor is starting. A consumed ID cannot open the same file twice.

@@ -817,6 +817,7 @@ func (s *server) routes(appHTML []byte) *http.ServeMux {
 	s.templateRoutes(m)
 	s.wordPagesRoutes(m) // המנוע והגופנים של "עמודי Word" (word-pages.go)
 	s.useRoutes(m)       // קובץ שפתוח במקום אחר (inuse.go)
+	s.backupRoutes(m)    // עותק נוסף בתיקייה שהמשתמש בחר (backup.go)
 	s.folderRoutes(m)    // חיפוש בתיקייה של החיבור (folder.go)
 	s.notebookRoutes(m)  // מחברות (notebooks.go)
 	s.pluginRoutes(m)    // תוספים מהתיקייה והחלקים המקומיים שלהם (plugins.go)
