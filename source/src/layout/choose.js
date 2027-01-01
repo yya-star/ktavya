@@ -9,6 +9,7 @@ import { typeset } from './typography.js'
 import { isBasicLayout, basicMeta } from '../doc/basiclayout.js'
 import { lookRules, engineOptions } from './rules.js'
 import { dressBook } from './decor/book.js'
+import { placedNotes } from './placednotes.js'
 import { withHeadRoom } from './hfzones.js'
 import { notSupported } from './lines/support.js'
 import { shownDoc } from '../editor/track/display.js'
@@ -30,10 +31,10 @@ export const engineLog = { lines: 0, book: 0, why: [] }
 
 export const linesEngineOn = () => engineOptions().engine === 'lines'
 
-/** @param {import('prosemirror-model').Node} source @param {any} meta
+/** @param {import('prosemirror-model').Node} source @param {any} given ההגדרות
  * @param {HTMLElement} measureRoot @param {HTMLElement} pagesRoot @param {any} [opts] */
-export async function layoutDocument(source, meta, measureRoot, pagesRoot, opts = {}) {
-  const doc = shownDoc(source),
+export async function layoutDocument(source, given, measureRoot, pagesRoot, opts = {}) {
+  const { doc, meta } = placedNotes(shownDoc(source), given),
     // כותרת גבוהה מהשוליים דוחפת את הטקסט
     roomy = withHeadRoom(doc, meta, measureRoot)
   const r = await layoutPages(doc, roomy, measureRoot, pagesRoot, opts)
