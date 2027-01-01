@@ -1,8 +1,8 @@
 // @ts-check
 // גבולות העמוד כ־SVG אחד בגודל הדף. לכל צד קו או כמה קווים; מסגרת מעוטרת – מספריית העיטורים (ornaments)
-import { ornamentShapes } from '../../ornaments/compose.js'
-import { ornament } from '../../ornaments/registry.js'
-import { shapesMarkup } from '../../ornaments/svg.js'
+import { ornamentShapes } from '../../shared/ornaments/compose.js'
+import { ornament } from '../../shared/ornaments/registry.js'
+import { shapesMarkup } from '../../shared/ornaments/svg.js'
 import { isOrnament } from '../../doc/pagedecor.js'
 
 const PT = 96 / 72
@@ -68,7 +68,7 @@ function wavePath(from, to, at, across, deep) {
 
 // בסדרת פינות העובי הוא של המסגרת כולה, והפינה עצמה רחבה ממנו
 const CORNER = 3.5
-/** הציור של מסגרת מעוטרת סביב מלבן, על המסך וב־Word @param {string} id @param {import('../../ornaments/compose.js').Rect} rect
+/** הציור של מסגרת מעוטרת סביב מלבן, על המסך וב־Word @param {string} id @param {import('../../shared/ornaments/compose.js').Rect} rect
  * @param {number} t העובי, ביחידות של המלבן */
 export function ornateShapes(id, rect, t) {
   const rec = ornament(id)

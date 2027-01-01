@@ -1,8 +1,8 @@
 // @ts-check
 // תבניות של דפי שער ודפים מיוחדים: לכל תבנית עיטור (ornaments/titleart.js) וטקסט התחלתי. הטקסט הוא מקום לכתוב בו בלבד.
 // תבנית חדשה – רשומה אחת כאן. מסגרת או שער חדשים בספרייה מקבלים תבנית מעצמם (allTemplates)
-import { FRAME_KINDS } from '../ornaments/titleart.js'
-import { ornamentsOf } from '../ornaments/registry.js'
+import { FRAME_KINDS } from '../shared/ornaments/titleart.js'
+import { ornamentsOf } from '../shared/ornaments/registry.js'
 
 /** שורה: הטקסט ({title}, {author}, {year} מתחלפים), הגודל בנקודות בספר רגיל, והפרטים. before, after – רווח בנקודות;
  * end – סוף קבוצה: בשער פרוש המקום הפנוי מתחלק בין הקבוצות; track – ריווח אותיות באלפיות; rule – קו בצבע העיטור;
@@ -12,7 +12,7 @@ import { ornamentsOf } from '../ornaments/registry.js'
 /** @typedef {[string, number, LineLook?]} TitleLine */
 /** look – הצורה שנשמרת בצומת, לתאימות עם גרסאות שאין בהן עיטור; היא גם אומרת אם הדף הוא השער של החיבור (cover.js)
  * @typedef {{ id: string, name: string, group: string, look: string, text: string,
- *   art?: import('../ornaments/titleart.js').TitleArt }} TitleTemplate */
+ *   art?: import('../shared/ornaments/titleart.js').TitleArt }} TitleTemplate */
 
 /** @type {[string, string][]} */
 export const TEMPLATE_GROUPS = [
@@ -251,7 +251,7 @@ export const TEMPLATES = [
 ]
 
 /** @param {string} id @param {string} group @param {string} name @param {string} text
- * @param {import('../ornaments/titleart.js').TitleArt | null} art @returns {TitleTemplate} */
+ * @param {import('../shared/ornaments/titleart.js').TitleArt | null} art @returns {TitleTemplate} */
 function t(id, group, name, text, art) {
   return { id, name, group, look: LOOKS[group] || 'page', text, ...(art ? { art } : {}) }
 }

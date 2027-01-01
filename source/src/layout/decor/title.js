@@ -1,8 +1,8 @@
 // @ts-check
 // הציור של דף שער מעוטר (attrs.art) על המסך, בעמודי הספר ובהדפסה: תמונת רקע של ה־section עצמו, וריווח שמשאיר את הטקסט
 // בתוך המסגרת. כך השכבה תמיד מאחורי הטקסט, ומבנה ה־DOM זהה בעורך, בעימוד ובעותקים להדפסה
-import { shapesMarkup, svgOf, svgUrl } from '../../ornaments/svg.js'
-import { titlePlan } from '../../ornaments/titleart.js'
+import { shapesMarkup, svgOf, svgUrl } from '../../shared/ornaments/svg.js'
+import { titlePlan } from '../../shared/ornaments/titleart.js'
 import { MM } from '../../util.js'
 
 /** @param {HTMLElement} section @param {any} art @param {{ w: number, h: number }} room מידות ה־section בפיקסלים */

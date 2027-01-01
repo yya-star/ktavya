@@ -1,8 +1,8 @@
 // ספריית המסגרות, הפינות והשערים: מבחר, עובי קו שנדפס היטב, פינות שמתחברות לצדדים בלי רווח בכל מידות הדף, ומקום לטקסט
-const { ornament, ornamentsOf, borderFrames } = await import('ky/src/ornaments/registry.js')
-const { openingOf, ornamentShapes } = await import('ky/src/ornaments/compose.js')
-const { shapesMarkup, svgOf } = await import('ky/src/ornaments/svg.js')
-const { titlePlan } = await import('ky/src/ornaments/titleart.js')
+const { ornament, ornamentsOf, borderFrames } = await import('ky/src/shared/ornaments/registry.js')
+const { openingOf, ornamentShapes } = await import('ky/src/shared/ornaments/compose.js')
+const { shapesMarkup, svgOf } = await import('ky/src/shared/ornaments/svg.js')
+const { titlePlan } = await import('ky/src/shared/ornaments/titleart.js')
 const { BORDER, cleanDecor } = await import('ky/src/doc/pagedecor.js')
 const { borderSvg } = await import('ky/src/layout/decor/border.js')
 const o = {}

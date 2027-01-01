@@ -3,7 +3,7 @@
 // אותו בגובה שלו, והעיטור כציור מאחורי הטקסט. סימניות נסתרות אומרות לקריאה חזרה (io/docx/titles.js) איזה מקטע הוא שער ומה
 // בו לא של הכותב, והצורה והעיטור עצמם נשמרים בהגדרות של רושם (ktMeta.titles)
 import { formatEdges, parseEdges } from '../../doc/paraborders.js'
-import { titlePlan } from '../../ornaments/titleart.js'
+import { titlePlan } from '../../shared/ornaments/titleart.js'
 import { twips } from '../ooxml.js'
 import { artBehind } from './docxart.js'
 import { wrapLines } from './wraplines.js'

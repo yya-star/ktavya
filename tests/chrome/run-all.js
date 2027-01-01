@@ -40,6 +40,7 @@ const SUITE = [
   S('shared-items', null, {}, { node: true }),
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
+  S('shared-ornaments', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
   S('layout-rules', null, {}, { node: true }),
