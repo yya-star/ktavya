@@ -201,7 +201,17 @@ export const GROUPS = {
     ]
   },
   l_tpl: { name: 'צורת הדף', items: ['@shapegallery', M('עוד', '', ['chapter_tpl', 'layout_trial'], 'l_tpl/עוד')] },
-  l_more: { name: 'הגדרות', small: ['body_notes'] },
+  l_more: {
+    name: 'הגדרות',
+    items: [
+      'layout_settings:big',
+      'body_notes:lbl',
+      'design_form:lbl',
+      'layout_wizard:lbl',
+      'layout_save_mine:lbl',
+      '@profile'
+    ]
+  },
   t_br: {
     name: 'על כל החיבור',
     items: [

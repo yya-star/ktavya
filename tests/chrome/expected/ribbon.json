@@ -1,5 +1,5 @@
 {
- "n": 585,
+ "n": 586,
  "missing": [],
  "cmds": [
   "align_center",
@@ -74,6 +74,7 @@
   "cover_remove",
   "cut",
   "design_default",
+  "design_form",
   "dibur_help",
   "dir_auto",
   "dir_ltr",
@@ -1149,6 +1150,7 @@
   "layout/l_tpl/@template",
   "layout/l_tpl/chapter_tpl",
   "layout/l_tpl/layout_trial",
+  "layout/l_tpl/design_form",
   "layout/l_page/@bookspacing",
   "layout/l_press/fit_n_pages",
   "layout/l_press/fill_page",
