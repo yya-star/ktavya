@@ -163,7 +163,7 @@ class Card {
       ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
-      transformPastedHTML: html => editorHooks.transformPastedHTML(html)
+      transformPastedHTML: (html, view) => editorHooks.transformPastedHTML(html, view)
     })
     this.update(node, pos)
   }

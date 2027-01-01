@@ -184,6 +184,8 @@ func runDesktop() error {
 		var err error
 		if kind == "open" {
 			p, err = desktop.Dialog.OpenFile().SetTitle("פתיחת מסמך").AddFilter("מסמכים", "*.ktav;*.alon;*.docx;*.txt;*.json;*.md;*.html;*.htm").AttachToWindow(win).PromptForSingleSelection()
+		} else if kind == "folder" {
+			p, err = desktop.Dialog.OpenFile().SetTitle("תיקייה לעותק נוסף של החיבורים").CanChooseDirectories(true).CanChooseFiles(false).AttachToWindow(win).PromptForSingleSelection()
 		} else {
 			d := desktop.Dialog.SaveFile()
 			d.SetOptions(&application.SaveFileDialogOptions{Title: "שמירה בשם", Filename: name, CanCreateDirectories: true, Window: win, Filters: []application.FileFilter{{DisplayName: strings.ToUpper(kind[1:]), Pattern: "*" + kind}}})

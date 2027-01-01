@@ -1,0 +1,80 @@
+{
+ "before": {
+  "drawings": 4,
+  "charts": 3,
+  "ole": 1,
+  "notes": 1,
+  "styles": "a7,a8",
+  "mark": false,
+  "text": "ענן  גשםרוח  ברדשלג אבן חולעץ  עלהנחל סלע יםסוף",
+  "wrong": []
+ },
+ "clipText": "ענן  גשם\n\nרוח  ברד",
+ "cut": {
+  "drawings": 4,
+  "charts": 3,
+  "ole": 1,
+  "notes": 1,
+  "styles": "a7,a8",
+  "mark": false,
+  "text": "שלג אבן חולעץ  עלהנחל סלע יםסוףענן  גשםרוח  ברד",
+  "wrong": []
+ },
+ "copied": {
+  "drawings": 8,
+  "charts": 6,
+  "ole": 2,
+  "notes": 2,
+  "styles": "a7,a8,a7,a8",
+  "mark": false,
+  "text": "שלג אבן חולעץ  עלהנחל סלע יםסוףשלג אבן חולעץ  עלהנחל סלע יםסוףענן  גשםרוח  ברדענן  גשםרוח  ברד",
+  "wrong": []
+ },
+ "saidSame": [],
+ "moved": {
+  "drawings": 1,
+  "charts": 1,
+  "ole": 1,
+  "notes": 0,
+  "styles": "b1",
+  "mark": false,
+  "text": "יעדשלג אבן חולעץ  עלהסיום",
+  "wrong": []
+ },
+ "movedTwice": {
+  "drawings": 2,
+  "charts": 2,
+  "ole": 2,
+  "notes": 0,
+  "styles": "b1,b1",
+  "mark": false,
+  "text": "יעדשלג אבן חולעץ  עלהסיוםשלג אבן חולעץ  עלה",
+  "wrong": []
+ },
+ "saidMoved": [],
+ "third": {
+  "drawings": 1,
+  "charts": 1,
+  "ole": 1,
+  "notes": 0,
+  "styles": "b1",
+  "mark": false,
+  "text": "יעדשלג אבן חולעץ  עלהסיום",
+  "wrong": []
+ },
+ "back": true,
+ "left": {
+  "drawings": 0,
+  "charts": 0,
+  "ole": 0,
+  "notes": 0,
+  "styles": "",
+  "mark": false,
+  "text": "יעדנחל סלע יםסיוםענן  גשם",
+  "wrong": []
+ },
+ "saidLeft": [
+  "תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.",
+  "ציור או אובייקט שהיה בטקסט לא הודבק, כי אי אפשר להעביר אותו לכאן. אפשר להעתיק אותו ב־Word."
+ ]
+}
