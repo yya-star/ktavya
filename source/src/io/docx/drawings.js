@@ -15,7 +15,9 @@ import { pictureLook, readCrop } from './pictureprops.js'
 import { describe } from '../../editor/picturefx.js'
 import { pictureOf } from './lostpicture.js'
 import { cleanCap, isNumbered } from '../../doc/captions.js'
+import { OBJECT_TEXT, objectLabel } from '../../doc/objectmark.js'
 
+const UNSEEN = 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.'
 const LOST = 'יש במסמך תמונה שאין אפשרות להציג. במקומה כתוב ציון'
 
 // מצב Word – ציור או תיבת טקסט ליד טקסט נשמרים כמו שהם (word_object), כדי שעריכת הטקסט שלידם לא תפגע בהם.
@@ -28,9 +30,14 @@ export function wordObjectInline(node, c) {
   const rns = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
   const src = pic && images.get(pic.getAttributeNS(rns, 'embed') || pic.getAttributeNS(rns, 'id'))
   // תא בטבלה מכיל רק פסקאות, ולכן תמונה בתוכו נשארת אובייקט בשורה
-  const note = pic && !src && !box ? lost(pic) : ''
-  if (note) warnings.add(LOST + ', והתמונה עצמה נשארת בקובץ.')
-  if (box || note || (src && (aroundText(node) || closest(node, 'tc')))) {
+  const unseen = !pic && !box
+  const note = unseen ? objectLabel(node) : pic && !src && !box ? lost(pic) : ''
+  if (unseen) warnings.add(UNSEEN)
+  else if (note) warnings.add(LOST + ', והתמונה עצמה נשארת בקובץ.')
+  // תרשים ש־Word שמר לצידו תמונה, למי שלא מצייר אותו: התמונה מוצגת
+  const choice = node.localName === 'AlternateContent' && [...node.children].find(n => n.localName === 'Choice'),
+    standIn = !!choice && !pictureOf(choice)
+  if (box || note || (src && (standIn || aroundText(node) || closest(node, 'tc')))) {
     const key = newId('obj'),
       extent = node.getElementsByTagNameNS('*', 'extent')[0]
     const paras = box
@@ -48,6 +55,8 @@ export function wordObjectInline(node, c) {
     const raw = xmlOf(node)
     const props = word(node.parentNode, 'r') && child(node.parentNode, 'rPr')
     W.objects[key] = word(node.parentNode, 'r') ? '<w:r>' + (props ? xmlOf(props) : '') + raw + '</w:r>' : raw
+    // ציור שצף מעל הטקסט או מאחוריו לא תופס מקום בשורה
+    const room = !unseen || !!node.getElementsByTagNameNS('*', 'inline')[0]
     if (src && !box) counts.images = (counts.images || 0) + 1
     return [
       schema.nodes.word_object.create({
@@ -55,8 +64,8 @@ export function wordObjectInline(node, c) {
         label,
         src: box || note ? '' : src,
         lost: !!note,
-        w: Number(extent?.getAttribute('cx') || 0) / EMU_PER_MM,
-        h: Number(extent?.getAttribute('cy') || 0) / EMU_PER_MM
+        w: room ? Number(extent?.getAttribute('cx') || 0) / EMU_PER_MM : 0,
+        h: room ? Number(extent?.getAttribute('cy') || 0) / EMU_PER_MM : 0
       })
     ]
   }
@@ -170,10 +179,6 @@ export function drawingInline(node, marks, inNote, c) {
     warnings.add(LOST + '.')
     return [text(lost(blip))]
   }
-  warnings.add(
-    inNote
-      ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.'
-      : 'חלק מהתמונות והאובייקטים (כמו צורות או תרשימים) מיוצגים באמצעות ציון בטקסט.'
-  )
-  return [text('[תמונה או אובייקט]')]
+  warnings.add(inNote ? 'תמונות בתוך הערות שוליים מיוצגות באמצעות ציון בטקסט.' : UNSEEN)
+  return [text(OBJECT_TEXT)]
 }

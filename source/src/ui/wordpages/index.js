@@ -15,6 +15,8 @@ const asked = new WeakSet()
 
 /** אפשר להציע את התצוגה במסמך הפתוח */
 export const wordPagesOffered = () => !!docState.meta?.word && source.ready()
+/** המנוע כבר נכשל במסמך הפתוח */
+export const wordPagesRefused = () => refused.has(docState.tab)
 /** העורך של המסמך הפתוח מוצג כ"עמודי Word" */
 export const wordPagesOn = () => userPrefs.prefs.wordPages === true && wordPagesOffered() && !refused.has(docState.tab)
 

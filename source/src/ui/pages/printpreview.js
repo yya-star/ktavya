@@ -12,7 +12,8 @@ import { standardPrint } from './standardprint.js'
 import { refreshXrefs } from '../../editor/xref.js'
 import { printWriting, usesWritingPages, previewUsesWritingPages } from './printmode.js'
 import { PRINT_TPL } from './printlayout.js'
-import { TemplatePages, currentPrintKey, templateSelect } from './templatepages.js'
+import { currentPrintKey, needsPages, pagesBy, templateSelect } from './templatepages.js'
+import { WORD_TPL } from '../wordpages/pane.js'
 
 // opts.pages – עמודים לפי תבנית שנבחרה להדפסה הזאת (templatepages.js); opts.writing – דפי הכתיבה, גם כשהחיבור מודפס לפי תבנית
 export async function printPreview(opts = {}) {
@@ -23,7 +24,8 @@ export async function printPreview(opts = {}) {
   refreshXrefs()
   // פריסת הדפסה – הגיליונות של דפי הכתיבה (אותו בונה כמו ההדפסה), בלי גלישה וסימני חיתוך
   const ux = userPrefs.prefs.uxPrint !== false
-  const chosen = opts.pages || null
+  const chosen = opts.pages || (!opts.writing && needsPages(currentPrintKey()) ? pagesBy(currentPrintKey()) : null),
+    word = chosen?.key === WORD_TPL
   const pl = !chosen && (opts.writing || previewUsesWritingPages())
   const tab = docState.tab
   if (pl && !services.pageWrite?.active) {
@@ -70,7 +72,7 @@ export async function printPreview(opts = {}) {
         const usual = key === currentPrintKey(),
           writing = !usual && key === PRINT_TPL
         d.close()
-        printPreview({ ...opts, writing, pages: usual || writing ? null : new TemplatePages(key) })
+        printPreview({ ...opts, writing, pages: usual || writing ? null : pagesBy(key) })
       })
     ),
     el('label', {}, press, ' לבית דפוס (גלישה ' + (pr.bleed ?? 3) + ' מ״מ)'),
@@ -79,7 +81,7 @@ export async function printPreview(opts = {}) {
     el('label', {}, 'גודל: ', zoom),
     info
   )
-  if (pl || opts.arrange) press.parentElement.hidden = marks.parentElement.hidden = true
+  if (pl || word || opts.arrange) press.parentElement.hidden = marks.parentElement.hidden = true
   host.append(stage)
   const pageWord = opts.arrange ? 'דף ' : 'עמ׳ '
   let revision = 0
@@ -159,7 +161,8 @@ export async function printPreview(opts = {}) {
     info.textContent = `${built.count} ${arranged ? 'דפים' : 'עמודים'} · ${arranged ? dim(Math.round(built.W), Math.round(built.H)) : dim(P.w, P.h)} מ״מ${state.bleed ? ' · גיליון ' + dim(Math.round(built.W), Math.round(built.H)) + ' מ״מ' : ''}`
     if (ux) {
       submit.disabled = false
-      info.prepend(pl ? 'דפי הכתיבה · ' : 'עימוד הספר · ')
+      info.prepend(word ? 'Word · ' : pl ? 'דפי הכתיבה · ' : 'עימוד הספר · ')
+      if (word) return
       if (pl || !(chosen || services.pv).state.result) {
         issues.textContent = 'בדיקה חלקית. יש לבדוק בעין חיתוך בעמודים וחריגה של תמונות וטבלאות.'
         return

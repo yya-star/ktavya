@@ -5,7 +5,7 @@ const { schema: S } = await import('ky/src/doc/schema.js')
 const C = await import('ky/src/editor/notes/convert.js')
 const { runCommand } = await import('ky/src/commands.js')
 const { undo } = await import('prosemirror-history')
-const wait = (ms = 300) => new Promise(r => setTimeout(r, ms))
+const wait = (ms = 300) => settle(ms)
 const q = s => document.querySelector(s)
 const o = {}
 await app.file.newDoc('mb')

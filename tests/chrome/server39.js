@@ -3,6 +3,7 @@
 // נתיבים מותרים), כיבוי אחרי סגירת החלון, והעברת טיוטות מהגרסה הישנה (file://).
 // usage: node server39.js <launcher-binary>   (הבינארי נבנה ל־Linux מ־windows-exe-go עם KtavYad.html מוטמע)
 const puppeteer = require('puppeteer-core'),
+  opened = require('./opened.js'),
   fs = require('fs'),
   path = require('path'),
   { spawn, execFileSync } = require('child_process')
@@ -39,7 +40,7 @@ const env = {
   ...process.env,
   KTAVYA_HOME_BASE: home,
   KTAVYA_PORT: String(PORT),
-  KTAVYA_GRACE_MS: '3000',
+  KTAVYA_GRACE_MS: '10000', // ארוך מהרענון גם במחשב עמוס, אחרת השרת נסגר באמצע הבדיקה
   KTAVYA_FIRST_MS: '60000'
 }
 function start(args, extra = {}) {
@@ -100,7 +101,7 @@ const alive = pid => {
   const html = fs.readFileSync(htmlPath)
   fs.writeFileSync(path.join(old, 'KtavYad.html'), html)
   await p.goto(require('url').pathToFileURL(path.resolve(old, 'KtavYad.html')).href, { waitUntil: 'domcontentloaded' })
-  await w(2500)
+  await opened(p, 2500)
   await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const { schema } = await import('ky/src/doc/schema.js')
@@ -118,7 +119,7 @@ const alive = pid => {
   if (process.env.DBG) console.log('URL', s1.url.slice(0, 200), fs.readdirSync(old))
   out.migrateUrl = s1.url.startsWith('file://') && s1.url.includes('migrate.html')
   await p.goto(s1.url, { waitUntil: 'domcontentloaded' })
-  await w(4500)
+  await opened(p, 4500)
   const r1 = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     return {
@@ -248,7 +249,7 @@ const alive = pid => {
   }
   // ---- 5. רענון: השחזור מהדיסק, והשמירה עדיין לאותו קובץ
   await p.reload({ waitUntil: 'domcontentloaded' })
-  await w(4000)
+  await opened(p, 4000)
   const r5 = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const t = app.tabs.find(t => t.meta.title === 'ספר א')
@@ -282,6 +283,8 @@ const alive = pid => {
   let secondExit = null
   second.on('exit', c => (secondExit = c))
   await w(3500)
+  for (let i = 0; i < 100 && secondExit === null; i++) await w(200)
+  await opened.until(p, () => window.__ky.tabs.some(t => t.meta.title === 'ספר ב'))
   out.handoff = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     return app.tabs.some(t => t.meta.title === 'ספר ב' && t.handle?.disk)
@@ -289,7 +292,7 @@ const alive = pid => {
   out.secondExited = secondExit === 0
   // ---- 7. כיבוי: סוגרים את הדף, השרת נסגר אחרי זמן החסד
   await p.goto('about:blank')
-  await w(5500)
+  for (let i = 0; i < 150 && alive(s1.p.pid); i++) await w(200)
   out.shutdown = !alive(s1.p.pid)
   // סגירת הדף מוחקת את סימון הריצה גם בדיסק (אחרת בכל פתיחה: "לא נסגרה כראוי")
   out.cleanExitMark = !fs

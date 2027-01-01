@@ -135,6 +135,8 @@ const write = (dir, name, ...texts) => {
       return /קבצים$|בקובץ אחד$|לא נמצא/.test(t) && !/^נבדקו/.test(t) && !document.querySelector('.findbar .fstop')
     })
   const search = async text => {
+    // החיפוש מתחיל זמן קצר אחרי ההקלדה. בלי לנקות, הסיכום של החיפוש הקודם נראה כמו סיום של החדש
+    await p.evaluate(() => (document.querySelector('.findbar .fcount').textContent = ''))
     await type(text)
     await w(300)
     await finished()
@@ -190,6 +192,12 @@ const write = (dir, name, ...texts) => {
       rows.at(n).click()
       return rows.length
     }, n)
+  const marked = () =>
+    until(async () => {
+      const { app } = await import('ky/src/ctx.js')
+      const { findKey } = await import('ky/src/ui/shell/find.js')
+      return findKey.getState(app.view.state).cur >= 0
+    })
   const where = () =>
     p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')
@@ -208,6 +216,7 @@ const write = (dir, name, ...texts) => {
   const list = (await look()).list
   await openResult(-1)
   await until(async () => (await import('ky/src/ctx.js')).app.tab?.meta.title === 'ב')
+  await marked()
   await w(500)
   out.opened = { ...(await where()), sameList: JSON.stringify((await look()).list) === JSON.stringify(list) }
   // אחרי שינוי בחיבור המקומות שסומנו כבר לא נכונים, ו"החלף הכול" לא נוגע בהם
@@ -224,6 +233,7 @@ const write = (dir, name, ...texts) => {
   // מהתיקייה הפנימית החיפוש ממשיך בתיקייה שבה התחיל
   out.stillWhole = (await search('ראשון')).list
   await openResult(0)
+  await marked()
   await w(400)
   out.back = await where()
 
@@ -249,6 +259,7 @@ const write = (dir, name, ...texts) => {
     rows[head + 1].click()
   })
   await until(async () => (await import('ky/src/ctx.js')).app.tab?.handle?.name === 'מסמך.docx')
+  await marked()
   await w(600)
   const at = await where()
   out.word = { ...at, text: at.text === word }

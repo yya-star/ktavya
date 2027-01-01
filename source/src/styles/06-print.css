@@ -75,7 +75,7 @@
   position: absolute;
   top: 22px;
   bottom: 18px;
-  right: 54px;
+  right: max(20px, var(--shp-margin, 54px));
   left: 40px;
   display: flex;
   flex-direction: column;
@@ -84,12 +84,12 @@
 }
 .shp-page.shp-left .shp-col {
   right: 40px;
-  left: 54px;
+  left: max(20px, var(--shp-margin, 54px));
 }
 .shp-margin {
   position: absolute;
   top: 30px;
-  width: 44px;
+  width: max(14px, calc(var(--shp-margin, 54px) - 10px));
   font-size: 8px;
   line-height: 1.25;
 }

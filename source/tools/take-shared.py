@@ -1,10 +1,13 @@
 """Copy the shared folders of this repository into another program, and check that the copy was not changed.
 
     python tools/take-shared.py take <commit or tag> [--code <folder>] [--tests <folder>]
+    python tools/take-shared.py take <commit or tag> --engine <folder> [--entry <file under source/src> ...]
     python take-shared.py check <folder> [<folder> ...]
 
 take runs inside a clone of this repository. --code receives source/src/shared, --tests receives tests/shared.
 Only a commit that is already merged into next is taken, and it is written in LOCK.json next to the files.
+--engine receives the layout engine: what the entries import, the page styles, and the packages in source/vendor.
+The entries are written in LOCK.json, so the next take needs only the commit.
 check needs only the copied folder: the other programs keep a copy of this script and run check on every build.
 """
 import argparse
@@ -20,6 +23,9 @@ REPO = 'https://github.com/yya-star/ktavya'
 LOCK = 'LOCK.json'
 CODE, TESTS = 'source/src/shared', 'tests/shared'
 NOTICE = '// © רושם'
+SOURCE, STYLES = 'source/src', 'src/styles/'
+# What the engine needs besides its code: the packages it imports, and their licences
+VENDOR = ('vendor/runtime.js', 'vendor/runtime-LICENSE.txt', 'vendor/NOTICES.md')
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s*)(['"])([^'"\n]+)\1""", re.M)
 
 
@@ -33,6 +39,20 @@ def git(clone, *args):
 def digest(data):
     # Git on Windows may check text out with CRLF. That is not a change; a binary file is compared as it is
     return hashlib.sha256(data if b'\0' in data else data.replace(b'\r\n', b'\n')).hexdigest()
+
+
+def targets_of(name, data):
+    """(as written, path) of every import of a file in the same program"""
+    for match in IMPORT.finditer(data.decode('utf-8-sig')):
+        if match[2].startswith('.'):
+            yield match[2], posixpath.normpath(posixpath.join(posixpath.dirname(name), match[2]))
+
+
+def engine_problems(files):
+    """The engine is a part of the program, so its files follow other rules. Only a missing import is a mistake."""
+    for name, data in sorted(files.items()):
+        if name.endswith(('.js', '.mjs')) and not name.startswith('vendor/'):
+            yield from (f'{name}: imports {text}, which does not exist' for text, path in targets_of(name, data) if path not in files)
 
 
 def code_problems(files):
@@ -60,11 +80,12 @@ def problems(folder):
     files = read(folder)
     if LOCK not in files:
         return [f'{LOCK} is missing']
-    locked = json.loads(files.pop(LOCK))['files']
+    lock = json.loads(files.pop(LOCK))
+    locked = lock['files']
     found = [f'{name}: missing' for name in sorted(locked.keys() - files.keys())]
     found += [f'{name}: not in {LOCK}' for name in sorted(files.keys() - locked.keys())]
     found += [f'{name}: changed' for name in sorted(files.keys() & locked.keys()) if digest(files[name]) != locked[name]]
-    return found + list(code_problems(files))
+    return found + list((engine_problems if 'entries' in lock else code_problems)(files))
 
 
 def committed(clone, commit, folder):
@@ -79,7 +100,22 @@ def committed(clone, commit, folder):
     return files
 
 
-def take(clone, name, targets, branch):
+def engine(clone, commit, entries):
+    """Only what the entries reach. The program itself is four times as large"""
+    source = {'src/' + name: data for name, data in committed(clone, commit, SOURCE).items()}
+    files, left = {}, ['src/' + e for e in entries]
+    for name in left:
+        if name in files:
+            continue
+        if name not in source:
+            raise ValueError(f'{name} does not exist in {commit}')
+        files[name] = source[name]
+        left += [path for _, path in targets_of(name, source[name])]
+    files |= {name: data for name, data in source.items() if name.startswith(STYLES) and name.endswith('.css')}
+    return files | {name: git(clone, 'show', f'{commit}:source/{name}') for name in VENDOR}
+
+
+def take(clone, name, targets, branch, entries=()):
     commit = git(clone, 'rev-parse', '--verify', '--end-of-options', name + '^{commit}').decode().strip()
     merged = subprocess.run(['git', '-C', str(clone), 'merge-base', '--is-ancestor', commit, branch], capture_output=True)
     if merged.returncode:
@@ -87,25 +123,31 @@ def take(clone, name, targets, branch):
     # Everything is checked before the first file is written, so a refusal leaves both copies as they were
     ready = []
     for folder, target in targets:
-        files = committed(clone, commit, folder)
-        found = list(code_problems(files))
+        old = read(target) if target.is_dir() else {}
+        more = {}
+        if folder == SOURCE:
+            kept = json.loads(old[LOCK]).get('entries', []) if LOCK in old else []
+            more = {'version': json.loads(git(clone, 'show', f'{commit}:source/package.json'))['version'], 'entries': sorted({*kept, *entries})}
+            if not more['entries']:
+                raise ValueError('--entry is required the first time')
+        files = engine(clone, commit, more['entries']) if more else committed(clone, commit, folder)
+        found = [] if more else list(code_problems(files))
         if found:
             raise ValueError('\n'.join(found))
-        old = read(target) if target.is_dir() else {}
         if old and LOCK not in old:
             raise ValueError(f'{target} is not empty, and has no {LOCK}')
         # A correction that was made in the copy belongs in the source, and is never overwritten silently
         changed = [x for x in problems(target) if x.endswith((': changed', f': not in {LOCK}'))] if old else []
         if changed:
             raise ValueError(f'{target} was changed by hand:\n' + '\n'.join(changed))
-        ready.append((folder, target, files, old))
-    for folder, target, files, old in ready:
+        ready.append((folder, target, files, old, more))
+    for folder, target, files, old, more in ready:
         for gone in old.keys() - files.keys() - {LOCK}:
             (target / gone).unlink()
         for path, data in files.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_bytes(data)
-        lock = {'from': REPO, 'folder': folder, 'commit': commit, 'files': {k: digest(v) for k, v in sorted(files.items())}}
+        lock = {'from': REPO, 'folder': folder, 'commit': commit, **more, 'files': {k: digest(v) for k, v in sorted(files.items())}}
         (target / LOCK).write_text(json.dumps(lock, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
         print(f'{target}: {len(files)} files from {commit}')
 
@@ -119,17 +161,19 @@ def main():
     one.add_argument('commit')
     one.add_argument('--code', type=Path, help=f'where {CODE} goes')
     one.add_argument('--tests', type=Path, help=f'where {TESTS} goes')
+    one.add_argument('--engine', type=Path, help='where the layout engine goes')
+    one.add_argument('--entry', action='append', default=[], help='a file that the other program imports from the engine')
     one.add_argument('--clone', type=Path, default=Path(__file__).resolve().parent, help='a clone of this repository')
     one.add_argument('--branch', default='origin/next')
     two = commands.add_parser('check')
     two.add_argument('folders', type=Path, nargs='+')
     args = parser.parse_args()
     if args.command == 'take':
-        targets = [(f, t) for f, t in ((CODE, args.code), (TESTS, args.tests)) if t]
+        targets = [(f, t) for f, t in ((CODE, args.code), (TESTS, args.tests), (SOURCE, args.engine)) if t]
         if not targets:
-            parser.error('--code or --tests is required')
+            parser.error('--code, --tests or --engine is required')
         try:
-            take(args.clone, args.commit, targets, args.branch)
+            take(args.clone, args.commit, targets, args.branch, args.entry)
         except ValueError as error:
             sys.exit(str(error))
         return

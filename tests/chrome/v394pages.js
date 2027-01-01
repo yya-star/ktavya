@@ -21,7 +21,7 @@ const { MM, newId } = await import('ky/src/util.js')
 const { DOMParser: PMParser, DOMSerializer } = await import('prosemirror-model')
 const { TextSelection } = await import('prosemirror-state')
 const { undo } = await import('prosemirror-history')
-const w = ms => new Promise(r => setTimeout(r, ms))
+const w = ms => settle(ms)
 const o = {}
 const v = docState.view
 const P = n => S.nodes.paragraph.create({ id: newId() }, S.text('טקסט הגוף של החיבור. '.repeat(n)))

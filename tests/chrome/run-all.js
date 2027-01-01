@@ -11,6 +11,7 @@ const fs = require('fs'),
   os = require('os'),
   { execFileSync, spawn } = require('child_process')
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const here = __dirname,
   fixdir = path.join(here, '..', 'fixtures'),
   expdir = path.join(here, 'expected')
@@ -55,6 +56,7 @@ const SUITE = [
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
   S('v422notekindmove', null, {}, { defaults: true, notedocs: true }),
   S('v423foreignnotes', null, {}, { defaults: true, notedocs: true }),
+  S('v424splitnotes', null, {}, { defaults: true, notedocs: true }),
   S('v423wordnotes', null, {}, { defaults: true }),
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
@@ -155,9 +157,12 @@ const SUITE = [
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v423nearpages', null, {}, { node: true, timeout: 300 }),
+  S('v427parted', null, {}, { node: true, timeout: 120 }),
+  S('v428wordprint', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
+  S('v424notebooktrash', null, {}, { node: true, timeout: 300, defaults: true }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),
@@ -378,6 +383,9 @@ const SUITE = [
   S('v419backups', null, {}, { defaults: true }),
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
+  S('v426objectmark', null, {}, { defaults: true }),
+  S('v427pasteobjects', null, {}, { defaults: true }),
+  S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
@@ -520,6 +528,8 @@ const SUITE = [
   S('v423tallnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
+  S('v425sidemenu', null, {}, { defaults: true }),
+  S('v426sidedrag', null, {}, { defaults: true }),
   S('v419wordnumbers', null, {}, { defaults: true }),
   S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
@@ -757,8 +767,22 @@ async function runScenario(browser, t) {
       },
       JSON.parse(fs.readFileSync(path.join(fixdir, 'compat.json'), 'utf8'))
     )
+  // settle(ms) – המתנה בתוך תרחיש: הזמן שביקשו, ואחריו עד שהדף פנוי. במחשב עמוס חלון או עימוד שהתחילו להיבנות
+  // עדיין לא גמורים אחרי זמן קבוע. דף פנוי = ארבעה שעונים קצרים ברצף שלא איחרו; אחרי עשר שניות ממשיכים בכל מקרה
+  await p.evaluateOnNewDocument(() => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms))
+    window.settle = async ms => {
+      await sleep(ms)
+      const until = performance.now() + 10000
+      for (let free = 0; free < 4 && performance.now() < until;) {
+        const from = performance.now()
+        await sleep(15)
+        free = performance.now() - from < 35 ? free + 1 : 0
+      }
+    }
+  })
   await p.goto('file://' + html)
-  await new Promise(r => setTimeout(r, 2500))
+  await opened(p, 2500)
   const code = fs.readFileSync(path.join(here, t.file), 'utf8')
   let res
   try {

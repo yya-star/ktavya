@@ -1,10 +1,10 @@
 // @ts-check
-// שינוי שם, סידור והעברה במחברת: התפריטים, הגרירה, וההודעה שאומרת מה קרה לקובץ עם אפשרות ביטול
+// שינוי שם, סידור, העברה ומחיקה במחברת: התפריטים, הגרירה, וההודעה שאומרת מה קרה לקובץ עם אפשרות ביטול
 import { confirmDlg, menu, promptDlg, toast } from '../dom.js'
 import { fileNameFor } from '../../io/fileops/rename.js'
 import * as files from '../../notebooks/files.js'
 import * as model from '../../notebooks/model.js'
-import { fixLinks, moveBack, moveFile, moveFolder, Unsaved } from '../../notebooks/moves.js'
+import { fixLinks, moveBack, moveFile, moveFolder, trashFile, Unsaved } from '../../notebooks/moves.js'
 
 /** @typedef {import('./pane.js').NotebookPane} Pane */
 const UNDO_MS = 12000
@@ -124,9 +124,33 @@ export function pageMenu(pane, row, page) {
     { label: 'שינוי שם הקובץ…', run: () => renamePage(pane, page) },
     '-',
     many && { label: 'העברת הקובץ למקטע', sub: others(pane, s => movePage(pane, page, s)) },
-    many && { label: 'קישור במקטע אחר (הקובץ נשאר כאן)', sub: others(pane, s => linkPage(pane, page, s)) }
+    many && { label: 'קישור במקטע אחר (הקובץ נשאר כאן)', sub: others(pane, s => linkPage(pane, page, s)) },
+    '-',
+    { label: 'מחיקה מהמחשב (לסל המיחזור)', run: () => deletePage(pane, page) }
   ])
 }
+
+/** @param {Pane} pane @param {model.Page} page */
+const deletePage = (pane, page) =>
+  safely(pane, 'מחיקה', async () => {
+    const { root } = pane.view,
+      { token, wasOpen } = await trashFile(page.path)
+    await pane.load()
+    const undo = () =>
+      safely(pane, 'ביטול', async () => {
+        const place = await files.restore(token)
+        // השם נתפס בינתיים: הקובץ חזר בשם אחר, והקישורים אליו הולכים אחריו
+        if (!model.samePath(place.path, page.path)) {
+          if (pane.view.root === root)
+            await pane.change(order => void model.followMove(order, root, page.path, place.path))
+          await fixLinks(page.path, place.path, root)
+        }
+        await pane.load()
+        if (wasOpen) await pane.open(place.path)
+        toast('בוטל. הקובץ ״' + model.titleOf(place.name) + '״ חזר לתיקייה.')
+      })
+    toast('הקובץ ״' + page.title + '״ נמצא עכשיו בסל המיחזור.', [{ label: 'ביטול', run: undo }], UNDO_MS)
+  })
 
 /** הקובץ המקושר עצמו עובר לתיקייה של המקטע @param {Pane} pane @param {model.Link} link */
 export async function bringFile(pane, link) {

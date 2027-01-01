@@ -79,6 +79,7 @@ func TestNotebookAccess(t *testing.T) {
 	page := put(t, filepath.Join(root, "א", "דף.docx"), "1")
 	out := put(t, filepath.Join(dir, "בחוץ", "סוד.docx"), "2")
 	linkFolder(t, filepath.Join(root, "קישור"), filepath.Dir(out))
+	put(t, filepath.Join(root, "א", recoveryPrefix+"1", "דף.docx"), "3") // שמירה שבאמצע, ולא מקטע
 
 	// שום דבר לא נפתח לפני שהמשתמש בחר את התיקייה
 	b.want(403, "read", q{"root": root})
@@ -92,6 +93,9 @@ func TestNotebookAccess(t *testing.T) {
 	view := b.want(200, "read", q{"root": root})
 	if s := view["sections"].([]any); len(s) != 1 || s[0].(map[string]any)["name"] != "א" {
 		t.Fatal(s)
+	}
+	if f := view["files"].([]any); len(f) != 2 { // הדף והקישור
+		t.Fatal(f)
 	}
 	if got := b.want(200, "open", q{"path": page}); got["name"] != "דף.docx" {
 		t.Fatal(got)

@@ -2,6 +2,7 @@
 // עותק של מסמך Word פתוח בשביל תצוגת העימוד (docs/word-layout.md). העותק חי בזיכרון בלבד: הוא לא לשונית ולא טיוטה, ושום דבר
 // לא חוזר ממנו למסמך. המזהים של הפסקאות וההערות נשארים, ולפיהם עוברים מהעמוד למסמך
 import { Fragment } from 'prosemirror-model'
+import { OBJECTS } from '../../doc/objectmark.js'
 import { schema } from '../../doc/schema.js'
 import { defaultSystems, namedTitles, newDocMeta, readyLayout, switchTemplate } from '../../doc/model.js'
 import { convertContent, loadPictures } from './convert.js'
@@ -26,13 +27,11 @@ export const sourceId = id => id.split(PART)[0]
 
 const clone = v => JSON.parse(JSON.stringify(v))
 
-const OBJECTS = /\[תמונה או אובייקט\]/g // הציון של ציור שהעורך לא מציג (io/docx/drawings.js)
-
 /** רשומת העימוד: מה שנבחר ברושם ועוד לא נשמר, ואם לא נבחר דבר – מה שבקובץ
  * @param {any} meta @param {import('./notestyles.js').WordFacts} facts @returns {string} */
 export const recordOf = (meta, facts) => meta.word?.layoutRecord ?? facts.record
 
-/** מה שאינו מוצג בעימוד כמו במסמך: ציור שבמקומו כתוב ציון; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
+/** מה שאינו מוצג בעימוד כמו במסמך: ציור שהמקום שלו ריק; תיבת טקסט, ושורה של טבלה מורכבת, שמהן מוצג הטקסט בלבד
  * @param {Node} doc @returns {{ kind: 'drawings' | 'boxes' | 'rows', pos: number }[]} */
 export function unseenIn(doc) {
   /** @type {{ kind: 'drawings' | 'boxes' | 'rows', pos: number }[]} */
@@ -153,7 +152,7 @@ export class LayoutCopy {
 
   /** @param {Node} block @param {any} meta @param {any} pkg @param {(note: Node) => string} sysOf */
   #convert(block, meta, pkg, sysOf) {
-    const doc = convertContent(schema.nodes.doc.create(null, [block]), pkg?.objects, (id, i) => id + PART + i)
+    const doc = convertContent(schema.nodes.doc.create(null, [block]), pkg?.objects, (id, i) => id + PART + i, true)
     /** @param {Node} n @returns {Node} */
     const walk = n => {
       if (n.isLeaf && n.type.name !== 'note') return n

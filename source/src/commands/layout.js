@@ -8,16 +8,8 @@ import { addNestedNote, gotoAnchor, toggleNote } from '../editor/notes.js'
 import { el } from '../util.js'
 import { dialog, toast } from '../ui/dom.js'
 import { navBack } from '../editor/navhistory.js'
-import {
-  RULE_STYLES,
-  ruleStyle,
-  setRuleStyle,
-  isSideHead,
-  SIDE_PLACES,
-  sideConf,
-  setSideConf
-} from '../doc/notelook.js'
-import { sideHeadsDialog, currentSideNote } from '../ui/notes/sideheads.js'
+import { RULE_STYLES, ruleStyle, setRuleStyle, isSideHead, SIDE_PLACES, sideConf } from '../doc/notelook.js'
+import { sideHeadsDialog, currentSideNote, placeSideHeads } from '../ui/notes/sideheads.js'
 import { commands, def } from './registry.js'
 import { curBlock, setParaAttrs } from './format.js'
 import { printLayoutOn, setPrintLayout } from '../ui/pages/printlayout.js'
@@ -113,16 +105,9 @@ def('side_style', 'עיצוב כותרות צד ומפריד ההערות…', '
 })
 def('rule_style', 'סגנון מפריד ההערות…', 'עימוד', () => sideHeadsDialog('rule'), { icon: '❦' })
 for (const [k, n] of SIDE_PLACES)
-  def(
-    'side_place_' + k,
-    'כותרות צד ' + n,
-    'עימוד',
-    () => {
-      setSideConf(docState.meta, { side: k })
-      editorHooks.metaChanged()
-    },
-    { active: () => !!docState.meta && sideConf(docState.meta).side === k }
-  )
+  def('side_place_' + k, 'כותרות צד ' + n, 'עימוד', () => placeSideHeads(k), {
+    active: () => !!docState.meta && sideConf(docState.meta).side === k
+  })
 def(
   'pw_titles',
   'שמות המערכות בתצוגת דפים',
@@ -377,7 +362,8 @@ def(
   'תצוגה מקדימה להדפסה',
   'קובץ',
   () => {
-    if (userPrefs.prefs.view === 'write' && !previewUsesWritingPages()) services.ui.setView('split')
+    if (userPrefs.prefs.view === 'write' && !docState.meta?.word && !previewUsesWritingPages())
+      services.ui.setView('split')
     import('../ui/pages/printpreview.js').then(m => m.printPreview())
   },
   { icon: '🔍', desc: 'הגיליונות בדיוק כפי שיודפסו או יישמרו כ־PDF, עם גלישה וסימני חיתוך לפי הבחירה' }
@@ -493,6 +479,15 @@ def(
     icon: 'א¹',
     desc: 'פירוש שכתוב בתוך החיבור בסגנון משלו הופך להערות: כל אחת במקום הסימן שלה, אחרי הדיבור המתחיל או בסוף הפסקה'
   }
+)
+def(
+  'notes_split',
+  'פיצול הערות לסוגים…',
+  'הערות',
+  () => {
+    import('../ui/notes/splitnotes.js').then(m => m.splitNotesDialog())
+  },
+  { icon: '⑂', desc: 'מחלק את ההערות לסוגים לפי צבע, גופן, מילות פתיחה או סגנון. מתאים למסמך Word שכל ההערות בו יחד' }
 )
 def(
   'brackets_smaller',

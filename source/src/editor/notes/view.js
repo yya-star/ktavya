@@ -403,7 +403,7 @@ export class NoteView {
       ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
-      transformPastedHTML: html => editorHooks.transformPastedHTML(html)
+      transformPastedHTML: (html, view) => editorHooks.transformPastedHTML(html, view)
     })
     openViews.add(this)
     docState.activeInner = this

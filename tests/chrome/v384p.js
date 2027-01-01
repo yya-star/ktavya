@@ -1,7 +1,7 @@
 // חלונית העימוד: צרה יותר בפתיחה, נצמדת לעמודים בזום ידני, והכתיבה מקבלת את המקום. "הוסף תבנית…" בסוף הבורר
 const { app } = await import('ky/src/ctx.js')
 const F = await import('ky/src/io/fileops.js')
-const wait = (ms = 400) => new Promise(r => setTimeout(r, ms))
+const wait = (ms = 400) => settle(ms)
 const $ = s => document.querySelector(s)
 const width = e => e.getBoundingClientRect().width
 document.body.style.width = '1500px'

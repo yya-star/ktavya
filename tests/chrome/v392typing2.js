@@ -6,7 +6,7 @@ const { userPrefs } = await import('ky/src/ctx/prefs.js')
 const { TextSelection, NodeSelection } = await import('prosemirror-state')
 const A = await import('ky/src/editor/typing/autotext.js')
 const { SYMBOL_GROUPS, findSymbols } = await import('ky/src/ui/symbols/data.js')
-const w = ms => new Promise(r => setTimeout(r, ms))
+const w = ms => settle(ms)
 const until = async f => {
   for (let i = 0; i < 60; i++) {
     const got = f()

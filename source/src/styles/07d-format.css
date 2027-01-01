@@ -98,6 +98,25 @@
   min-width: 72px;
   font-weight: 600;
 }
+.split-rows {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow: auto;
+}
+.split-dlg .br-row[hidden] {
+  display: none;
+}
+.split-rows .l {
+  min-width: 130px;
+}
+.split-color {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
 .typed-rows {
   display: grid;
   gap: 2px;
@@ -336,6 +355,13 @@
   font-size: 10pt;
   text-indent: 0;
   overflow-wrap: anywhere;
+}
+/* הציון נראה רק במקום שכותבים בו. המקום שלו נשאר, כדי שהעמודים יהיו כמו במסך */
+#print-root .wo-lost,
+.pp-dlg .wo-lost,
+.standard-print-shell .wo-lost,
+body:not(.onpage) .pages-pane .wo-lost {
+  visibility: hidden;
 }
 .word-object.wo-table {
   display: inline-grid;

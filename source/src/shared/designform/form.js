@@ -68,6 +68,24 @@ const COVERS = [
   ['dedication', 'הקדשה'],
   ['memorial', 'לעילוי נשמת']
 ]
+const HEADERS = [
+  ['doc', 'מהמסמך'],
+  ['auto', 'הפרק הנוכחי'],
+  ['title', 'שם המסמך'],
+  ['', 'בלי']
+]
+const PAGE_NUMS = [
+  ['bottom-center', 'למטה במרכז'],
+  ['bottom-outer', 'למטה בצד החיצוני'],
+  ['top-outer', 'למעלה'],
+  ['', 'בלי']
+]
+const NUM_FORMS = [
+  ['doc', 'כמו במסמך'],
+  ['heb', 'אותיות'],
+  ['num', 'ספרות'],
+  ['daf', 'דף ועמוד']
+]
 const TABS = [
   ['page', 'דף'],
   ['text', 'טקסט'],
@@ -105,15 +123,28 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
     SIDE_HEIGHTS,
     STARTS
   } = parts
-  const { el, field, select, number, check, pairs, part } = controls(root.ownerDocument)
+  const { el, field: plain, select, number, check, pairs, part } = controls(root.ownerDocument)
   const v = settings.values,
-    free = ['regular', 'classic'].includes(v.template)
+    free = ['regular', 'classic'].includes(v.template),
+    // direct – ההגדרות הן של החיבור עצמו, ולכן אין "כמו במסמך"
+    zones = v.extra?.zones && v.extra.base === v.template,
+    asDoc = list => (parts.direct ? list.filter(([k]) => k !== 'doc') : list)
+  /** key – לתוכנה שאין בה מקבילה לשדה (hidden), או שהוא נקבע בה במקום אחר (locked – ההסבר) */
+  const field = (label, input, key = '') => {
+    if (parts.hidden?.includes(key)) return null
+    const f = plain(label, input),
+      why = key && parts.locked?.(key, system)
+    if (why) {
+      input.disabled = true
+      f.title = why
+    }
+    return f
+  }
   const set = (k, again) => x => {
     settings.set(k, x)
     changed(again)
   }
   const font = (value, empty, on) => picker.field(value, empty, on)
-  const fields = parts.createFields({ el, field, select, check, font })
   const redraw = () => buildForm(root, settings, book, picker, parts, { changed, close })
   const more = (...fields) => {
     const own = fields.flat().filter(Boolean)
@@ -141,89 +172,72 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
   const page = () => [
     field(
       'גודל',
-      select(v.paper, [['doc', 'כמו במסמך'], ...Object.keys(PAPERS).map(p => [p, p]), ['own', 'מידה אחרת']], x => {
-        const [w, h] = settings.paper(book.page)
-        settings.assign({ paper: x, ...(x === 'own' && { w, h }) })
-        changed(true)
-      })
-    ),
-    v.paper === 'own' &&
-      pairs(field('רוחב', number(v.w, 50, 600, 1, set('w'))), field('גובה', number(v.h, 50, 900, 1, set('h')))),
-    field(
-      'שוליים',
       select(
-        v.margin ? 'own' : 'doc',
-        [
-          ['doc', 'כמו במסמך'],
-          ['own', 'לפי מידה']
-        ],
+        v.paper,
+        asDoc([['doc', 'כמו במסמך'], ...Object.keys(PAPERS).map(p => [p, p]), ['own', 'מידה אחרת']]),
         x => {
-          const p = book.page,
-            own = x === 'own'
-          settings.assign({
-            margin: own ? 20 : 0,
-            top: own && p ? p.top : 0,
-            bottom: own && p ? p.bottom : 0,
-            inner: own && p ? p.right : 0,
-            outer: own && p ? p.left : 0
-          })
+          const [w, h] = settings.paper(book.page)
+          settings.assign({ paper: x, ...(x === 'own' && { w, h }) })
           changed(true)
         }
       )
     ),
-    v.margin > 0 && [
+    v.paper === 'own' &&
+      pairs(field('רוחב', number(v.w, 50, 600, 1, set('w'))), field('גובה', number(v.h, 50, 900, 1, set('h')))),
+    !parts.direct &&
+      field(
+        'שוליים',
+        select(
+          v.margin ? 'own' : 'doc',
+          [
+            ['doc', 'כמו במסמך'],
+            ['own', 'לפי מידה']
+          ],
+          x => {
+            const p = book.page,
+              own = x === 'own'
+            settings.assign({
+              margin: own ? 20 : 0,
+              top: own && p ? p.top : 0,
+              bottom: own && p ? p.bottom : 0,
+              inner: own && p ? p.right : 0,
+              outer: own && p ? p.left : 0
+            })
+            changed(true)
+          }
+        )
+      ),
+    parts.direct && el('p', { class: 'hint' }, 'שוליים, במ״מ'),
+    (parts.direct || v.margin > 0) && [
       pairs(
         [
           ['top', 'למעלה'],
           ['bottom', 'למטה'],
           ['inner', v.mirror ? 'בפנים' : 'בימין'],
           ['outer', v.mirror ? 'בחוץ' : 'בשמאל']
-        ].map(([k, name]) => field(name, number(v[k] || v.margin, 5, 90, 1, set(k))))
+        ].map(([k, name]) =>
+          field(name, number(v[k] || v.margin, parts.direct ? 0 : 5, 90, parts.direct ? 0.5 : 1, set(k)))
+        )
       ),
-      field('מתחלפים בין ימין לשמאל', check(v.mirror, set('mirror', true)))
+      field('מתחלפים בין ימין לשמאל', check(v.mirror, set('mirror', true)), 'mirror')
     ],
     field(
       'כותרת עליונה',
       select(
         v.header,
-        [
-          ['doc', 'מהמסמך'],
-          ...(v.extra?.zones && v.extra.base === v.template ? [['zones', 'של התבנית']] : []),
-          ['auto', 'הפרק הנוכחי'],
-          ['title', 'שם המסמך'],
-          ['', 'בלי']
-        ],
+        parts.HEADERS || asDoc(zones ? [HEADERS[0], ['zones', 'של התבנית'], ...HEADERS.slice(1)] : HEADERS),
         set('header')
-      )
+      ),
+      'header'
     ),
-    field(
-      'מספר העמוד',
-      select(
-        v.pageNum,
-        [
-          ['bottom-center', 'למטה במרכז'],
-          ['bottom-outer', 'למטה בצד החיצוני'],
-          ['top-outer', 'למעלה'],
-          ['', 'בלי']
-        ],
-        set('pageNum')
-      )
-    ),
+    field('מספר העמוד', select(v.pageNum, parts.PAGE_NUMS || PAGE_NUMS, set('pageNum')), 'pageNum'),
     field(
       'צורת המספר',
-      select(
-        v.pageNumFmt,
-        [
-          ['doc', 'כמו במסמך'],
-          ['heb', 'אותיות'],
-          ['num', 'ספרות'],
-          ['daf', 'דף ועמוד']
-        ],
-        set('pageNumFmt', true)
-      )
+      select(v.pageNumFmt, parts.NUM_FORMS || asDoc(NUM_FORMS), set('pageNumFmt', true)),
+      'pageNumFmt'
     ),
     v.pageNumFmt === 'daf' && field('הדף הראשון', number(v.firstDaf, 2, 400, 1, set('firstDaf'))),
-    field('דף שער', select(v.cover, COVERS, set('cover', true))),
+    field('דף שער', select(v.cover, COVERS, set('cover', true)), 'cover'),
     v.cover && el('p', { class: 'hint' }, 'השער הוא מה שכתוב לפני מעבר העמוד הראשון במסמך')
   ]
 
@@ -235,7 +249,7 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
         v.template === 'mb' ||
         [...book.systems].sort((a, b) => a.main - b.main).some((s, i) => settings.of(s, i).cols > 1)
     return [
-      field('גופן', font(v.font, 'כמו בכתיבה', set('font'))),
+      field('גופן', font(v.font, parts.direct ? null : 'כמו בכתיבה', set('font'))),
       field('גודל', number(v.size || book.base.size || 12, 6, 40, 0.5, set('size'))),
       field(
         'צפיפות',
@@ -248,21 +262,24 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
           }
         )
       ),
+      parts.textHint && el('p', { class: 'hint' }, parts.textHint),
       free &&
         field(
           'טורים',
-          select(v.cols, [[0, 'כמו במסמך'], ...COLS], x => set('cols', true)(+x))
+          select(v.cols, parts.direct ? COLS : [[0, 'כמו במסמך'], ...COLS], x => set('cols', true)(+x))
         ),
-      several && field('שורות הטורים זו מול זו', check(v.colGrid, set('colGrid', true))),
+      several && field('שורות הטורים זו מול זו', check(v.colGrid, set('colGrid', true)), 'colGrid'),
       more(
         field('ריווח שורות', number(v.lh, 0.8, 3, 0.05, set('lh', true))),
         field('רווח בין פסקאות', number(v.gap, 0, 40, 1, set('gap', true))),
         field('מספור הפסקאות', select(v.paraNum, PARA_NUMS, set('paraNum'))),
-        field('שורה אחרונה במרכז', check(v.lastCenter, set('lastCenter'))),
-        field('להצר רווחים כשמילה כמעט נכנסת', check(v.shrink, set('shrink'))),
+        field('שורה אחרונה במרכז', check(v.lastCenter, set('lastCenter')), 'lastCenter'),
+        field('להצר רווחים כשמילה כמעט נכנסת', check(v.shrink, set('shrink')), 'shrink'),
         several && field('קו בין הטורים', check(v.colRule, set('colRule'))),
-        beside && !(several && v.colGrid) && field('סוף הטורים באותו גובה', check(v.alignCols, set('alignCols'))),
-        several && field('כותרות בתוך הטור', check(v.headIn, set('headIn')))
+        beside &&
+          !(several && v.colGrid) &&
+          field('סוף הטורים באותו גובה', check(v.alignCols, set('alignCols')), 'alignCols'),
+        several && field('כותרות בתוך הטור', check(v.headIn, set('headIn')), 'headIn')
       )
     ]
   }
@@ -273,37 +290,40 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       settings.setHead(level, k, x)
       changed(again)
     }
+    const nums = h.num === 'custom' ? [...HEAD_NUMS, ['custom', parts.CUSTOM_NUM || 'מהתבנית']] : HEAD_NUMS,
+      // direct – כל רמה היא סגנון שלם, ואין ממה לקחת מה שלא נקבע בה
+      orElse = (name, list) => (parts.direct ? list : [['', name], ...list])
+    const levels = [
+      pick(
+        'רמת כותרת',
+        [1, 2, 3, 4].map(n => [n, 'כותרת ' + n]),
+        level,
+        n => (level = n)
+      ),
+      field('גופן', font(h.font, parts.direct ? null : 'כמו בתבנית', own('font'))),
+      field('גודל', number(h.size || '', 6, 60, 0.5, own('size'))),
+      field('מספור', select(h.num, nums, own('num')), 'headNum'),
+      field('עיטור', select(h.deco, orElse('כמו בכולן', DECOS), own('deco'))),
+      more(
+        field('יישור', select(h.align, parts.HEAD_ALIGNS || ALIGNS, own('align'))),
+        field('מתחילה', select(h.start, orElse('בהמשך העמוד', STARTS), own('start', true))),
+        (parts.direct ? h.start !== 'none' : h.start) &&
+          field('נמוך מראש העמוד במ״מ', number(h.drop, 0, 150, parts.direct ? 0.5 : 5, own('drop')))
+      )
+    ]
+    if (parts.direct) return levels
     return [
       part(
         'כל הכותרות',
         field('עיטור', select(v.deco, [['', 'כמו בתבנית'], ...DECOS], set('deco'))),
         field('גופן, גודל ויישור כמו במסמך', check(v.docHeads, set('docHeads')))
       ),
-      part(
-        'רמה אחת',
-        pick(
-          'רמת כותרת',
-          [1, 2, 3, 4].map(n => [n, 'כותרת ' + n]),
-          level,
-          n => (level = n)
-        ),
-        field('גופן', font(h.font, 'כמו בתבנית', own('font'))),
-        field('גודל', number(h.size || '', 6, 60, 0.5, own('size'))),
-        field(
-          'מספור',
-          select(h.num, h.num === 'custom' ? [...HEAD_NUMS, ['custom', 'מהתבנית']] : HEAD_NUMS, own('num'))
-        ),
-        field('עיטור', select(h.deco, [['', 'כמו בכולן'], ...DECOS], own('deco'))),
-        more(
-          field('יישור', select(h.align, ALIGNS, own('align'))),
-          field('מתחילה', select(h.start, [['', 'בהמשך העמוד'], ...STARTS], own('start', true))),
-          h.start && field('נמוך מראש העמוד במ״מ', number(h.drop, 0, 150, 5, own('drop')))
-        )
-      )
+      part('רמה אחת', ...levels)
     ]
   }
 
   const notes = () => {
+    const fields = parts.createFields({ el, field, select, check, font })
     // המקום ברשימה קובע את ברירת המחדל של המערכת, ולכן הסדר כאן זהה לזה של העימוד (buildMeta)
     const list = [...book.systems].sort((a, b) => a.main - b.main)
     if (!list.some(s => s.id === system)) system = (list.find(s => s.count) || list[0])?.id
@@ -321,7 +341,8 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
         select(v.side[k], options, x => {
           settings.setSide(k, x)
           changed()
-        })
+        }),
+        'sideHead'
       )
     const L = parts.layoutOf(book, settings),
       sec = L.sections.find(x => x.systems[0] === s.id),
@@ -372,7 +393,10 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       )
     }
     return [
-      plain && (list.length > 1 || ['gemara', 'sa'].includes(v.template)) && group('מי עומד איפה', places()),
+      plain &&
+        !parts.hidden?.includes('places') &&
+        (list.length > 1 || ['gemara', 'sa'].includes(v.template)) &&
+        group('מי עומד איפה', places()),
       list.length > 1 &&
         pick(
           'מערכת',
@@ -380,37 +404,41 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
           system,
           id => (system = id)
         ),
-      field('מוצגת בעימוד', check(c.show, own('show', true))),
+      parts.noteHint && el('p', { class: 'hint' }, parts.noteHint),
+      field('מוצגת בעימוד', check(c.show, own('show', true)), 'noteShow'),
       c.show && [
-        field('מקום', select(c.place, parts.placesOf(v.template), own('place', true))),
-        field('ציון', select(c.mark, MARKS, own('mark', true))),
-        field('גופן', font(c.font, 'כמו בכתיבה', own('font'))),
-        field('גודל', number(c.size, 5, 30, 0.5, own('size'))),
+        field('מקום', select(c.place, parts.placesOf(v.template), own('place', true)), 'notePlace'),
+        field('ציון', select(c.mark, MARKS, own('mark', true)), 'noteMark'),
+        field('גופן', font(c.font, parts.direct ? null : 'כמו בכתיבה', own('font')), 'noteFont'),
+        field('גודל', number(c.size, 5, 30, 0.5, own('size')), 'noteSize'),
         bottom &&
           v.template !== 'mb' &&
           field(
             'טורים',
-            select(sec.columns, COLS, x => own('cols', true)(+x))
+            select(sec.columns, COLS, x => own('cols', true)(+x)),
+            'noteCols'
           ),
         margin && !sec.marginSide && [beside('צד', 'side', SIDE_PLACES), beside('מראה', 'look', SIDE_LOOKS)],
         group('אותיות', extra.letters),
         group(
           'שורות ופסקאות',
-          (!margin || sec.marginSide) && field('הערות זו אחר זו באותה שורה', check(c.runIn, own('runIn', true))),
+          (!margin || sec.marginSide) &&
+            field('הערות זו אחר זו באותה שורה', check(c.runIn, own('runIn', true)), 'runIn'),
           extra.lines
         ),
         group(
           'פתיחה ושם',
-          field('תחילת ההערה', select(c.lead, LEADS, own('lead', true))),
+          field('תחילת ההערה', select(c.lead, LEADS, own('lead', true)), 'lead'),
           extra.opening,
-          (!margin || sec.marginSide) && field('שם המערכת מעל ההערות', check(sec.showTitle, own('title', true))),
+          (!margin || sec.marginSide) &&
+            field('שם המערכת מעל ההערות', check(sec.showTitle, own('title', true)), 'noteTitle'),
           extra.title
         ),
         c.mark !== 'none' &&
           group(
             'מספור',
-            field('מספור', select(c.reset, RESETS, own('reset'))),
-            field('ציון בצבע המערכת', check(c.ink, own('ink')))
+            field('מספור', select(c.reset, parts.RESETS || RESETS, own('reset')), 'noteMark'),
+            field('ציון בצבע המערכת', check(c.ink, own('ink')), 'noteMark')
           ),
         group(
           'טורים ומקום',
@@ -424,11 +452,13 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
                 check(v.side.bold, x => {
                   settings.setSide('bold', x)
                   changed()
-                })
+                }),
+                'sideHead'
               )
             ],
           extra.place,
-          bottom && field('קו לפני המערכת הזו', select(c.rule, [['', 'כמו בכולן'], ...RULE_STYLES], own('rule')))
+          bottom &&
+            field('קו לפני המערכת הזו', select(c.rule, [['', 'כמו בכולן'], ...RULE_STYLES], own('rule')), 'noteRule')
         )
       ],
       ['gemara', 'sa'].includes(v.template) &&
@@ -440,7 +470,15 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
             changed(true)
           })
         ),
-      part('כל ההערות', field('קו בין הטקסט להערות', select(v.rule, [['', 'כמו בתבנית'], ...RULE_STYLES], set('rule'))))
+      part(
+        'כל ההערות',
+        field(
+          'קו בין הטקסט להערות',
+          select(v.rule, parts.direct ? RULE_STYLES : [['', 'כמו בתבנית'], ...RULE_STYLES], set('rule'))
+        ),
+        // תוכנה שיש בה קו אחד בדפי הכתיבה וקו אחר בעימוד הספר
+        parts.BOOK_RULES && field('קו בעימוד הספר', select(v.bookRule, parts.BOOK_RULES, set('bookRule')))
+      )
     ]
   }
 
@@ -449,20 +487,23 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       'תוכן עניינים',
       select(
         v.toc,
-        [
+        asDoc([
           ['doc', 'כמו במסמך'],
+          // הוכנס ביד במקום אחר בחיבור
+          ...(v.toc === 'here' ? [['here', 'במקום שבו הוא עומד']] : []),
           ['start', 'בתחילת החיבור'],
           ['end', 'בסוף החיבור'],
           ['', 'בלי']
-        ],
+        ]),
         set('toc', true)
-      )
+      ),
+      'toc'
     ),
-    ['start', 'end'].includes(v.toc) && field('עד רמה', number(v.tocDepth, 1, 4, 1, set('tocDepth'))),
+    ['start', 'end', 'here'].includes(v.toc) && field('עד רמה', number(v.tocDepth, 1, 4, 1, set('tocDepth')), 'toc'),
     book.marked.size
-      ? field('מפתח עניינים בסוף', check(v.index, set('index')))
+      ? field('מפתח עניינים בסוף', check(v.index, set('index')), 'index')
       : el('p', { class: 'hint' }, parts.indexHint),
-    field('מפתח מקורות בסוף', check(v.sources, set('sources'))),
+    field('מפתח מקורות בסוף', check(v.sources, set('sources')), 'sources'),
     v.sources &&
       el(
         'p',
@@ -471,10 +512,12 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       )
   ]
 
+  const tabs = parts.TABS ? TABS.filter(t => parts.TABS.includes(t[0])) : TABS
+  if (!tabs.some(t => t[0] === tab)) tab = tabs[0][0]
   const names = el(
     'div',
     { class: 'tabs', role: 'tablist' },
-    TABS.map(([id, name]) => {
+    tabs.map(([id, name]) => {
       const b = el(
         'button',
         {
@@ -499,7 +542,7 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
     const by = { ArrowLeft: 1, ArrowRight: -1 }[e.key] // מימין לשמאל: הבאה היא משמאל
     if (!by) return
     e.preventDefault()
-    tab = TABS[(TABS.findIndex(t => t[0] === tab) + by + TABS.length) % TABS.length][0]
+    tab = tabs[(tabs.findIndex(t => t[0] === tab) + by + tabs.length) % tabs.length][0]
     redraw()
     const now = /** @type {HTMLElement} */ (root.querySelector('[aria-selected=true]'))
     now.focus()
@@ -525,7 +568,11 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
     { page, text, heads, notes, refs }[tab]().flat(3)
   )
   body.dataset.tab = tab
-  root.replaceChildren(names, body, el('footer', {}, reset, end))
+  root.replaceChildren(
+    ...(tabs.length > 1 ? [names] : []),
+    body,
+    ...(parts.direct ? [] : [el('footer', {}, reset, end)])
+  )
   body.scrollTop = scroll
   if (at >= 0) all()[at]?.focus()
 }

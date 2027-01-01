@@ -20,10 +20,12 @@ import { dropStyleSelection } from './styleselect.js'
 import { typedInput } from './typing/input.js'
 import { finalSlice } from './track/resolve.js'
 import { overtypeInput, overtypeNext } from './typing/overtype.js'
+import { packObjects, pasteObjects } from '../word/objectpaste.js'
 
 // החיבור שממנו הועתק לאחרונה: סוגי ההערות (להתאמת ביאורים שמודבקים בחיבור אחר)
 // סגנונות הטקסט (כדי שהמראה יעבור עם הטקסט לחיבור אחר), והמקורות והערות המגיה שהוא מצביע עליהם
-let copied = { systems: null, textStyles: null, refs: null }
+// objects – המקור של אובייקטים שהועתקו ממסמך Word
+let copied = { systems: null, textStyles: null, refs: null, objects: null }
 // הדבקה מפקודה (ולא מהמקלדת): הצורה שנבחרה בתפריט, והקטע שנבחר בהיסטוריית ההעתקות
 /** @type {{ mode?: string | null, clip?: import('./cliphistory.js').Clip | null }} */
 let request = {}
@@ -245,7 +247,7 @@ export class PasteFilters {
   // רושם את המטפלים על app כדי שכל העורכים ישתמשו בהם
   static install(app) {
     installClipHistory(() => copied)
-    app.transformPastedHTML = externalPasteHTML
+    app.transformPastedHTML = (html, view) => pasteObjects(externalPasteHTML(html), view, copied.objects)
     app.transformPasted = (slice, view) => {
       const { meta } = app
       let styles = null
@@ -268,9 +270,11 @@ export class PasteFilters {
       copied = {
         systems: app.meta.systems.map(({ id, name, role }) => ({ id, name, role })),
         textStyles: app.meta.styles.wchars || null,
-        refs: carried(app.meta)
+        refs: carried(app.meta),
+        objects: null
       }
       slice = finalSlice(slice) // בלי מה שנמחק במעקב ובלי סימוני השינוי
+      copied.objects = packObjects(slice, app.tab?.wordPkg)
       return app.meta.settings.copyNotes ? slice : PasteFilters.stripNotes(slice)
     }
     app.handlePaste = (view, event, slice) => {
