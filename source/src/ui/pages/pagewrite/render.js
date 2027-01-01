@@ -213,7 +213,6 @@ export class PWRender {
   render(pages, g, sides, settings, fresh) {
     const view = docState.view
     const hadFocus = this.live?.innerView?.hasFocus()
-    if (sides.length) this.near.release()
     // בפריסת הדפסה הערות השוליים תמיד הכי למטה
     const sysOrder = printLayoutOn() ? bottomOrder(docState.meta.systems) : docState.meta.systems.map(s => s.id)
     const seen = new Set()
@@ -421,6 +420,7 @@ export class PWRender {
         (from, to) => {
           fix(from, to)
           this.measureEnds(pages, from, to, ratio, ends)
+          this.measureSides(sides, from, to)
         }
       )
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון

@@ -23,6 +23,9 @@ function edgeRects(dom) {
   return [rs[0], rs[rs.length - 1]]
 }
 
+/** גובה הכותרת שחוזרת בראש כל עמוד של טבלה @type {WeakMap<Element, { sig: any, height: number }>} */
+const repeated = new WeakMap()
+
 export class PWMeasure {
   markWidth(pos, ratio) {
     const d = docState.view.nodeDOM(pos)
@@ -289,8 +292,16 @@ export class PWMeasure {
     const tbl = docState.view.nodeDOM(info.tablePos)
     const table = tbl?.matches?.('table') ? tbl : tbl?.querySelector?.('table')
     if (!table) return 0
-    const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count)
-    return rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
+    if (!table.getClientRects().length) {
+      // בכתיבה בחיבור גדול עמודים רחוקים מוסתרים (near.js), והכותרת שלהם לא השתנתה
+      const known = repeated.get(table)
+      if (known?.sig === info.sig) return known.height
+      this.near.release()
+    }
+    const rows = [...table.rows].filter(r => !r.classList.contains('pw-w')).slice(0, info.count),
+      height = rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / this.ratio()
+    repeated.set(table, { sig: info.sig, height })
+    return height
   }
 
   colPen(ctx) {
@@ -319,12 +330,11 @@ export class PWMeasure {
     const notesAcc = new NotesAcc(heights)
     // המשך ביאור מהעמוד הקודם: עד 60% מהעמוד, והשאר ממשיך הלאה
     if (carry && heights.lh) {
-      const rest = notesAcc.lines(carry.n) - carry.from
       const max = Math.max(
         2,
         Math.floor((capacity * 0.6 - heights.pad - (heights.head.get(carry.n.sys) || 0) - heights.rowPad) / heights.lh)
       )
-      notesAcc.addPart(carry.n, carry.from, rest > max ? max : null)
+      notesAcc.resume(carry, max, capacity * 0.6)
     }
     let endY = y0,
       pageBreak = null,
@@ -453,7 +463,7 @@ export class PWMeasure {
       let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true) : null
       if (!split && !placedAny && leaf.text) {
         split = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, false)
-        if (slot && carry && !split?.res) split = null
+        if (slot && carry && (!split?.res || split.res.keep != null)) split = null
       }
       // "לפחות N שורות אחרי הכותרת" – אם הפסקה שאחרי הכותרת נחתכת עם פחות שורות, הכותרת עוברת לעמוד הבא
       const keepN = li === 0 && hist.length > 1 && hist[hist.length - 1].i === i - 1 ? leaves[i - 1]?.keepLines || 0 : 0
@@ -483,7 +493,7 @@ export class PWMeasure {
       }
       if (!placedAny) {
         // שום דבר לא נכנס והעמוד ריק: לוקחים את היחידה כולה (העמוד מתארך) כדי לא להיתקע
-        notesAcc.add(notesHere)
+        notesAcc.add(notesHere, slot && notesAcc.defer(notesHere, capacity + 0.5 - (whole - y0)))
         endY = whole
         placedAny = true
         i++
@@ -632,10 +642,10 @@ export class PWMeasure {
       const room = cap + 0.5 - (mid - y0)
       const res = acc.fit(notesHere, room)
       const cutHere = { pos, endY: mid, notes: notesHere, res: res || null, next: k + 1, nextTop: mid }
-      // בטור של Word, שורה אחת עם הציון שלה עדיפה על כמה הערות ארוכות שגולשות מהעמוד
+      // בטור של Word, שורה אחת עם הציון שלה עדיפה על כמה הערות ארוכות שלא נכנסות: האחרונות מתחילות בטור הבא
       if (!strict && (res || !ctx.slot)) return cutHere
       if (!strict) {
-        splitCut = cutHere
+        splitCut = { ...cutHere, res: acc.defer(notesHere, room) }
         continue
       }
       if (!res) continue

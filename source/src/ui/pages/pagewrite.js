@@ -44,6 +44,7 @@ export class PageWrite {
     this.pageEls = new Map() // אלמנט קבוע לכל עמוד (לפי זהות העמוד)
     this.uidSeq = 0
     this.needFull = true
+    this.imagesWait = false // נמדדה תמונה שעוד לא נטענה
     this.rows = new Map() // nid -> { el, lab, txt, node, live }
     this.hcache = new WeakMap() // צומת ביאור -> { key, h }
     this.indentCache = new WeakMap() // צומת ביאור -> רוחב הזחת השורה השנייה (מהמדידה, כדי שהציור יהיה זהה לה)
@@ -107,7 +108,8 @@ export class PageWrite {
     this.paper.addEventListener(
       'load',
       e => {
-        if (e.target.tagName === 'IMG') {
+        // פסקה שנחתכה מחדש נטענת שוב עם התמונות שלה, והמידות שלהן כבר ידועות
+        if (e.target.tagName === 'IMG' && !(this.near.on && !this.imagesWait)) {
           this.needFull = true
           this.schedule(60)
         }
@@ -191,7 +193,11 @@ export class PageWrite {
   // מעבר לעמוד (פריסת הדפסה). עמוד k מתחיל אחרי הרווח שבסוף העמוד הקודם
   pageTop(k) {
     if (k <= 0) return this.paper.getBoundingClientRect().top
-    if (this.near.on) return this.near.top(k)
+    return this.near.on ? this.near.top(k) : this.realTop(k)
+  }
+  /** מהמסך עצמו, גם בזמן שרק חלק מהעמודים בסידור @param {number} k */
+  realTop(k) {
+    if (k <= 0) return this.paper.getBoundingClientRect().top
     const prev = this.pages[k - 1] && this.pageEls.get(this.pages[k - 1].uid)
     return prev ? prev.gap.getBoundingClientRect().bottom : null
   }
@@ -431,6 +437,7 @@ export class PageWrite {
     if (!full && !pst.dirty && redo == null) return
     if (this.near.on && (full || !this.near.fits)) this.near.release()
     if (full) {
+      this.imagesWait = false
       this.fontsSeen = loadedFonts()
       forgetLines()
     }
@@ -566,8 +573,8 @@ export class PageWrite {
         state = this.stateAt(ctx, old[startPage - 1].brk.kind, mapped.get(old[startPage - 1].uid))
         const co = old[startPage - 1].carryOut
         if (state && co) {
-          const n = this.noteById.get(co.n.id)
-          if (n) state.carry = { n, from: co.from }
+          const [n, ...more] = [co.n, ...(co.more || [])].map(x => this.noteById.get(x.id))
+          if (n && more.every(Boolean)) state.carry = { n, from: co.from, ...(more.length && { more }) }
           else state = null
         }
         if (!state) {

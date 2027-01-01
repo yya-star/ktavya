@@ -159,6 +159,7 @@ const SUITE = [
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v423nearpages', null, {}, { node: true, timeout: 300 }),
+  S('v423nearmixed', null, {}, { node: true, timeout: 300 }),
   S('v427parted', null, {}, { node: true, timeout: 120 }),
   S('v428wordprint', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
@@ -529,6 +530,7 @@ const SUITE = [
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v423tallnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
   S('v425sidemenu', null, {}, { defaults: true }),

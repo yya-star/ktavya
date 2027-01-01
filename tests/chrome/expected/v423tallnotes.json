@@ -1,0 +1,36 @@
+{
+ "tall-notes.docx": {
+  "open": {
+   "pages": 8,
+   "tall": [],
+   "whole": true,
+   "inOrder": true,
+   "continued": 5
+  },
+  "typed": {
+   "pages": 8,
+   "tall": [],
+   "whole": true,
+   "inOrder": true,
+   "continued": 5
+  },
+  "same": true
+ },
+ "tall-notes-wide.docx": {
+  "open": {
+   "pages": 6,
+   "tall": [],
+   "whole": true,
+   "inOrder": true,
+   "continued": 4
+  },
+  "typed": {
+   "pages": 6,
+   "tall": [],
+   "whole": true,
+   "inOrder": true,
+   "continued": 4
+  },
+  "same": true
+ }
+}
