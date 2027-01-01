@@ -16,11 +16,11 @@ import {
   sideStrip,
   unitOf,
   wholeStrip
-} from './dividerart.js'
-import { num, pathBounds } from './path.js'
-import { shapeAttrs } from './svg.js'
+} from '../shared/ornaments/dividerart.js'
+import { num, pathBounds } from '../shared/ornaments/path.js'
+import { shapeAttrs } from '../shared/ornaments/svg.js'
 
-/** @typedef {import('./dividerart.js').Strip} Strip */
+/** @typedef {import('../shared/ornaments/dividerart.js').Strip} Strip */
 const SVG = 'http://www.w3.org/2000/svg '
 const OVERLAP = 0.05 // מ״מ: חלק שנמתח נכנס מעט אל שכניו, כדי שלא ייראה תפר
 const mm = v => num(v) + 'mm'
@@ -51,7 +51,7 @@ function sliceDOM({ shapes, slices, h }, unit, ink) {
 }
 const CAPTION = `direction:rtl;text-align:center;font-weight:bold;line-height:${CAPTION_LINE};white-space:pre-wrap;overflow-wrap:anywhere;min-width:0`
 
-/** @param {import('./format.js').Piece} rec @param {import('./dividerart.js').DividerLook} look
+/** @param {import('../shared/ornaments/format.js').Piece} rec @param {import('../shared/ornaments/dividerart.js').DividerLook} look
  * @returns {{ style: string, parts: any[] }} הסגנון של האלמנט החיצוני ומה שבתוכו */
 export function dividerParts(rec, look) {
   const ink = { color: look.color || DIVIDER_INK },

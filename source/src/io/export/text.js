@@ -16,7 +16,7 @@ import { isInlinePicture } from '../../doc/inlinepicture.js'
 import { tocDOM } from '../../doc/toclook.js'
 import { entriesFor } from '../../doc/tocentries.js'
 import { indexDOM } from '../../doc/indexdom.js'
-import { headLook } from '../../ornaments/data/heads.js'
+import { headLook } from '../../shared/ornaments/data/heads.js'
 import { looksIn } from '../../ornaments/looks.js'
 import { linkRefs, REFS_CSS, textRefs } from './reftext.js'
 

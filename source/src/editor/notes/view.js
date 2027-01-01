@@ -77,6 +77,11 @@ export function closeNote(nv, opts = {}) {
   } else docState.activeInner = null
 }
 
+/** בחיבור גדול גם כתיבה של אותו טקסט מאטה כל אות, כי הדפדפן מחשב מחדש את העיצוב @param {HTMLElement} e @param {string} text */
+const write = (e, text) => {
+  if (e.textContent !== text) e.textContent = text
+}
+
 export const openViews = new Set()
 export function findNoteViewByInner(inner) {
   for (const nv of openViews) if (nv.innerView === inner) return nv
@@ -93,7 +98,7 @@ export const NOTE_EDIT_MODES = [
   ['panel', 'חלונית תחתונה']
 ]
 export function editMode(s) {
-  // בכתיבה על הדף העורך מוסתר – הביאור נפתח תמיד בחלונית צפה מעל העמודים
+  // בכתיבה על הדף העורך מוסתר – ביאור שלא נכתב על הדף עצמו (ui/pages/onpage.js, takes) נפתח בחלונית צפה
   if (userPrefs.prefs.view === 'pages' && userPrefs.prefs.onPage && !docState.meta?.word && !docState.meta?.leaflet)
     return 'panel'
   const m = s && s.edit
@@ -214,7 +219,7 @@ export class NoteView {
     this.dom.classList.toggle('nclosed', folded && !inPage && !this.innerView)
     const l = docState.labels.get(this.node.attrs.id)
     const txt = l ? l.mark : ''
-    this.labelEl.textContent = txt || '◦'
+    write(this.labelEl, txt || '◦')
     this.labelEl.classList.toggle('nomark', !txt)
     const text = this.node.textContent
     this.dom.title = s.name + (text ? ': ' + text.slice(0, 300) : ' (ריקה)')
@@ -226,14 +231,11 @@ export class NoteView {
     ) {
       this.previewEl.classList.toggle('nested-preview', this.outerView !== docState.view)
       // כותרת צד – תווית בלי סוגריים
-      this.previewEl.textContent = text
-        ? noteGroup(s) === 'side' && this.outerView === docState.view
-          ? text
-          : ' (' + text + ')'
-        : ''
+      const own = noteGroup(s) === 'side' && this.outerView === docState.view
+      write(this.previewEl, !text ? '' : own ? text : ' (' + text + ')')
       this.previewEl.style.display = text ? '' : 'none'
     } else {
-      this.previewEl.textContent = ''
+      write(this.previewEl, '')
       this.previewEl.style.display = 'none'
     }
     this.dom.classList.toggle('empty', !text)
@@ -266,7 +268,9 @@ export class NoteView {
   }
   open() {
     const s = this.sysCfg()
-    const mode = editMode(s)
+    // בכתיבה על הדף הטקסט נכתב בעמוד עצמו, והעורך מוסתר
+    this.onPage = !!services.pv?.onPage?.takes(this)
+    const mode = this.onPage ? 'page' : editMode(s)
     // רק עורך אחד מתחת לשורה בכל פעם: סוגרים ביאור שנשאר פתוח
     for (const other of [...openViews])
       if (other !== this && other.outerView === this.outerView && other.keptOpen) other.close()
@@ -288,6 +292,11 @@ export class NoteView {
       this.box.className = 'note-inline'
       markGroup(this.box, s)
       this.dom.append(this.box)
+      mount = this.box
+    } else if (this.onPage) {
+      this.box = document.createElement('div')
+      this.box.className = 'note-onpage'
+      docState.notePanel.el.before(this.box)
       mount = this.box
     } else if (mode === 'panel' && docState.notePanel) {
       this.box = docState.notePanel.open(this, s)
@@ -444,6 +453,7 @@ export class NoteView {
       else this.box.remove()
     }
     this.box = null
+    this.onPage = false
     this.dom.classList.remove('open')
     if (docState.activeInner === this) docState.activeInner = null
     this.render()

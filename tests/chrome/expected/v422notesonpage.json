@@ -1,0 +1,97 @@
+{
+ "click": [
+  {
+   "note": "a1",
+   "onPage": true,
+   "panel": false,
+   "focus": true,
+   "caret": true,
+   "inNotes": true
+  },
+  true
+ ],
+ "typed": [
+  true,
+  4,
+  true
+ ],
+ "laid": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "erased": true,
+ "down": [
+  "a1",
+  "a1",
+  "a1",
+  "a2",
+  "a2"
+ ],
+ "up": true,
+ "side": [
+  [
+   "b1",
+   3
+  ],
+  [
+   "a2",
+   0
+  ],
+  [
+   "b1",
+   3
+  ]
+ ],
+ "word": [
+  "בגינה",
+  true
+ ],
+ "line": true,
+ "dragged": [
+  "a1",
+  true
+ ],
+ "esc": {
+  "note": null,
+  "onPage": false,
+  "panel": false,
+  "focus": true,
+  "caret": true,
+  "inNotes": false
+ },
+ "body": true,
+ "fresh": [
+  {
+   "note": true,
+   "onPage": true,
+   "panel": false,
+   "focus": true,
+   "caret": true,
+   "inNotes": true
+  },
+  1
+ ],
+ "freshText": true,
+ "empty": 1,
+ "mark": {
+  "note": "a0",
+  "onPage": true,
+  "panel": false,
+  "focus": true,
+  "caret": true,
+  "inNotes": true
+ },
+ "nested": [
+  "d1",
+  false,
+  true
+ ],
+ "panel": [
+  "a1",
+  false,
+  true
+ ],
+ "errors": []
+}

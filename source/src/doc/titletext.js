@@ -1,7 +1,7 @@
 // @ts-check
 // הפסקאות של תבנית שער: שם הספר, המחבר והשנה במקומם, והגדלים מותאמים לדף ולמקום שהמסגרת משאירה
-import { titlePlan } from '../ornaments/titleart.js'
-import { INK } from '../ornaments/svg.js'
+import { titlePlan } from '../shared/ornaments/titleart.js'
+import { INK } from '../shared/ornaments/svg.js'
 import { newId } from '../util.js'
 import { formatEdges } from './paraborders.js'
 import { schema } from './schema.js'

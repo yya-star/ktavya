@@ -3,7 +3,7 @@
 // בהגדרות של רושם ועם הטקסט כמו שהוא עכשיו ב־Word. הציור עצמו לא נקרא: רושם מצייר אותו שוב
 import { parseEdges } from '../../doc/paraborders.js'
 import { schema } from '../../doc/schema.js'
-import { cleanArt } from '../../ornaments/titleart.js'
+import { cleanArt } from '../../shared/ornaments/titleart.js'
 import { newId } from '../../util.js'
 import { ART_NAME } from '../export/docxart.js'
 import { SPACER_MARK, TITLE_MARK } from '../export/docxtitle.js'
