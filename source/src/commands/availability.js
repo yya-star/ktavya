@@ -19,7 +19,8 @@ const structure = new Set([
   'table_move_right',
   'table_move_left',
   'table_merge',
-  'table_split'
+  'table_split',
+  'table_delcells'
 ])
 export function wordCommandLimit(id, ctx) {
   if (!ctx.meta?.word) return ''
@@ -33,13 +34,12 @@ export function wordCommandLimit(id, ctx) {
   for (let d = from?.depth; d > 0; d--) {
     const table = from.node(d)
     if (table.type.name !== 'table') continue
-    if (id === 'table_merge' || id === 'table_split') return 'מיזוג ופיצול תאים זמינים לאחר המרה לחיבור רושם.'
     const ids = new Set()
     table.descendants(n => {
       if (n.attrs.id) ids.add(n.attrs.id)
     })
     for (const [first, t] of Object.entries(ctx.tab.wordPkg?.tables || {})) {
-      if (!t.complex && t.rows[0]?.ids) continue
+      if ((!t.complex || t.joined) && t.rows[0]?.ids) continue
       if (ids.has(first) || t.rows.some(r => r.ids?.some(cell => cell.some(k => ids.has(k)))))
         return 'בטבלה זו אי אפשר לשנות את המבנה בלי לסכן את עיצוב המקור. אפשר להמיר לחיבור רושם.'
     }

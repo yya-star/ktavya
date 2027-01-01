@@ -482,6 +482,8 @@ const SUITE = [
   S('v392tables2', null, {}, { defaults: true }),
   S('v392tables3', null, {}, { defaults: true }),
   S('v392tables4', null, {}, { defaults: true, fixw: true }),
+  S('v431wordtables', null, {}, { defaults: true, fixw: true }),
+  S('v432wordlooks', null, {}, { defaults: true, fixw: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),
