@@ -2,7 +2,8 @@
 // הרווח בין טורי ההערות: כשלהערות אותו מספר טורים כמו לגוף – אותו רווח, אלא אם הסנכרון כבוי בחיבור.
 // settings.noteGapSync: true – מסונכרן; false – כבוי; חסר – חיבור מלפני הסנכרון: מסונכרן, ובפתיחה מוצעת החזרה למצב
 // הקודם (ui/shell/gapbar.js). settings.noteColGap – הרווח כשהסנכרון כבוי, במ״מ; חסר – ברירת המחדל של התצוגה
-import { applySection, bookColsFor } from './sections.js'
+import { applySection, bookColsFor, opensSection } from './sections.js'
+import { basicMeta } from './basiclayout.js'
 import { groupsOf } from './notegroups.js'
 import { noteColsOf } from './model.js'
 
@@ -57,6 +58,22 @@ export function noteGaps(doc, meta, o) {
 /** ההערות בתחתית עומדות בטורים לפי המדור. במשנה ברורה, בלי סידור בקבוצות, הן זוג ולא טורים @param {any} L */
 export const notesInCols = L => L.template !== 'mb' || !!groupsOf(L)
 
+/** הרווח בין טורי ההערות, לכל מספר טורים, בכל מקטע שמתחיל בעמוד חדש: [הבלוק הראשון, הרווחים במ״מ]. לפי זה העימוד
+ * מחלק את החיבור לקטעים (layout/lines/parts.js) @param {import('prosemirror-model').Node} doc @param {any} meta
+ * @returns {Map<number, number[]>} */
+export function sectionGaps(doc, meta) {
+  const L = meta.layout
+  if (!notesInCols(L)) return new Map()
+  const starts = doc.children.flatMap((n, i) => (!i || opensSection(n) ? [i] : [])),
+    counts = new Set(L.sections.filter(s => s.position === 'bottom').map(s => Math.min(3, +s.columns || 1)))
+  return new Map(
+    starts.map((from, k) => {
+      const gapOf = noteGaps(doc, meta, { from, to: starts[k + 1] })
+      return [from, [...counts].map(n => gapOf(n) ?? BOOK_NOTE_GAP)]
+    })
+  )
+}
+
 /** האם הסנכרון משנה חיבור שנשמר לפניו, במה שרואים בו עכשיו @param {import('prosemirror-model').Node} doc @param {any} meta
  * @param {{ print: boolean, basic: boolean, colsOf: typeof bookColsFor }} view */
 export function syncMoves(doc, meta, { print, basic, colsOf }) {
@@ -65,21 +82,14 @@ export function syncMoves(doc, meta, { print, basic, colsOf }) {
   doc.descendants(n => {
     if (n.type.name === 'note') used.add(n.attrs.sys)
   })
-  const systems = meta.systems.filter(s => used.has(s.id))
-  const moved = (gaps, was, counts) => counts.some(c => (gaps(c) ?? was) !== was)
   if (print) {
-    const gaps = noteGaps(doc, meta, { colsOf }),
-      counts = systems.map(s => noteColsOf(meta, s))
-    if (moved(gaps, PRINT_NOTE_GAP, counts) || (basic && moved(gaps, BOOK_NOTE_GAP, counts))) return true
-    if (basic) return false
+    const gapOf = noteGaps(doc, meta, { colsOf }),
+      systems = meta.systems.filter(s => used.has(s.id))
+    if (systems.some(s => (gapOf(noteColsOf(meta, s)) ?? PRINT_NOTE_GAP) !== PRINT_NOTE_GAP)) return true
   }
-  if (!notesInCols(meta.layout)) return false
-  const sections = meta.layout.sections.filter(
-    s => s.position === 'bottom' && !s.colGap && s.systems?.some(id => used.has(id))
-  )
-  return moved(
-    noteGaps(doc, meta),
-    BOOK_NOTE_GAP,
-    sections.map(s => Math.min(3, +s.columns || 1))
-  )
+  // רק מדורים שיש בהם הערות, ושהרווח שלהם לא נקבע ביד
+  const book = basic ? basicMeta(meta) : meta,
+    sections = book.layout.sections.filter(s => !s.colGap && s.systems?.some(id => used.has(id))),
+    gaps = sectionGaps(doc, { ...book, layout: { ...book.layout, sections } })
+  return [...gaps.values()].flat().some(gap => gap !== BOOK_NOTE_GAP)
 }

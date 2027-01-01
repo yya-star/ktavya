@@ -91,6 +91,38 @@ try {
   o.print = [pageGap(), !!bar()]
   await open(metaOf({ print: true, gap: 4, notes: 1, settings: { noteGapSync: undefined } }))
   o.quiet = !!bar()
+  // חיבור ישן שרק מקטע אחד שלו משתנה: ההודעה מופיעה, וההחזרה נותנת את העמודים שהיו. מקטע שהרווח שלו כמו קודם – בלי הודעה
+  const { syncMoves } = await import('ky/src/doc/notecolgap.js'),
+    { colsFor } = await import('ky/src/doc/sections.js'),
+    long = S.nodes.paragraph.create({ id: 'long' }, [
+      S.text(words(300) + ' '),
+      S.nodes.note.create({ id: 'nlong', sys: 's1' }, S.text(words(700)))
+    ]),
+    inSections = async (cols, gap, first = [para(0), para(1)]) => {
+      const d = S.nodes.doc.create(null, [...first, section({ cols: 2, colGap: gap }), para(2)]),
+        old = { cols, gap: 4, settings: { noteGapSync: undefined } },
+        r = await book(metaOf(old), d),
+        pages = out.querySelectorAll('.page').length,
+        basic = metaOf({ ...old, print: true })
+      return {
+        notice: [
+          syncMoves(d, metaOf(old), { print: false, basic: false, colsOf: colsFor }),
+          syncMoves(d, basic, { print: true, basic: true, colsOf: colsFor })
+        ],
+        gaps: [r.gaps, (await book(basic, d)).gaps],
+        pages: [
+          pages,
+          (await book(metaOf({ ...old, settings: { noteGapSync: false } }), d), out.querySelectorAll('.page').length)
+        ]
+      }
+    }
+  o.oneSection = {
+    two: await inSections(2, 15),
+    single: await inSections(1, 15),
+    same: await inSections(1, 4),
+    carried: await inSections(1, 15, [long]),
+    carriedSame: await inSections(1, 4, [long])
+  }
   await open(metaOf({ print: true, settings: { noteGapSync: undefined } }))
   o.notice = [pageGap(), [...bar().querySelectorAll('.btn')].map(b => b.textContent)]
   bar().querySelector('.btn').click()

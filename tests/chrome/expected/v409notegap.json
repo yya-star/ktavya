@@ -106,6 +106,104 @@
   false
  ],
  "quiet": false,
+ "oneSection": {
+  "two": {
+   "notice": [
+    true,
+    true
+   ],
+   "gaps": [
+    [
+     4,
+     15
+    ],
+    [
+     4,
+     15
+    ]
+   ],
+   "pages": [
+    2,
+    2
+   ]
+  },
+  "single": {
+   "notice": [
+    true,
+    true
+   ],
+   "gaps": [
+    [
+     4,
+     15
+    ],
+    [
+     4,
+     15
+    ]
+   ],
+   "pages": [
+    2,
+    2
+   ]
+  },
+  "same": {
+   "notice": [
+    false,
+    false
+   ],
+   "gaps": [
+    [
+     4
+    ],
+    [
+     4
+    ]
+   ],
+   "pages": [
+    2,
+    2
+   ]
+  },
+  "carried": {
+   "notice": [
+    true,
+    true
+   ],
+   "gaps": [
+    [
+     4,
+     15
+    ],
+    [
+     4,
+     15
+    ]
+   ],
+   "pages": [
+    3,
+    3
+   ]
+  },
+  "carriedSame": {
+   "notice": [
+    false,
+    false
+   ],
+   "gaps": [
+    [
+     4
+    ],
+    [
+     4
+    ]
+   ],
+   "pages": [
+    3,
+    3
+   ]
+  }
+ },
  "notice": [
   9,
   [
