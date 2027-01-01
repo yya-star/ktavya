@@ -47,8 +47,23 @@ const { fs, path, root, book, picked, trash, write, start } = require('./shared-
     await (await row('א')).click({ button: 'right' })
     out.menu = await labels()
     await shot('trash-menu')
+    // אות שהוקלדה בזמן המחיקה לא יוצרת את הקובץ מחדש
+    await p.evaluate(() => {
+      const send = window.fetch
+      window.fetch = async (...a) => {
+        const r = await send(...a)
+        if (/trash/.test(String(a[0]?.url || a[0]))) {
+          window.fetch = send
+          window.typedLate = true
+          window.app.view.dispatch(window.app.view.state.tr.insertText('מאוחר ', 1))
+        }
+        return r
+      }
+    })
     await press('מחיקה מהמחשב')
     await shows(['ב'])
+    await new Promise(done => setTimeout(done, 500))
+    out.typedLate = await p.evaluate(() => window.typedLate)
     out.deleted = [ls(dir), await openFiles()]
     out.bin = process.platform === 'win32' || text(path.join(trash, 'א.ktav'))
     out.said = await p.$$eval('.toast', l => l.some(x => x.textContent.includes('בסל המיחזור')))

@@ -47,7 +47,8 @@ async function withTabs(tabs, act) {
   } finally {
     for (const tab of tabs) {
       saving.delete(tab)
-      if (tab.dirty) saveCurrent(tab, { quiet: true }).catch(e => console.warn('notebooks: שמירה', e))
+      if (tab.dirty && docState.tabs.includes(tab))
+        saveCurrent(tab, { quiet: true }).catch(e => console.warn('notebooks: שמירה', e))
     }
     if (tabs.length) events.emit('tabs')
   }
@@ -79,10 +80,16 @@ export function moveBack(path, token) {
  * @param {string} path @returns {Promise<{ token: string, wasOpen: boolean }>} */
 export async function trashFile(path) {
   const tabs = openAt(p => model.samePath(p, path)),
-    wasOpen = tabs.includes(docState.tab),
-    token = await withTabs(tabs, () => files.trash(path))
-  for (const tab of tabs) await closeTab(tab, { force: true })
-  return { token, wasOpen }
+    wasOpen = tabs.includes(docState.tab)
+  return withTabs(tabs, async () => {
+    const token = await files.trash(path)
+    // אות שהוקלדה בזמן המחיקה דוחה את הסגירה. סוגרים שוב, כדי שלא תישאר לשונית של קובץ שנמחק
+    for (const tab of tabs) {
+      saving.delete(tab)
+      for (let i = 0; i < 3 && !(await closeTab(tab, { force: true })); i++);
+    }
+    return { token, wasOpen }
+  })
 }
 
 /** @param {files.NotebookView} view @param {string} section @param {string} name */
