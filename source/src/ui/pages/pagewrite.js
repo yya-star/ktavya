@@ -349,6 +349,7 @@ export class PageWrite {
   }
   ratio() {
     const h = this.probe.getBoundingClientRect().height
+    this.shown = h > 0
     return h > 0 ? h / 100 : 1
   }
 
@@ -670,7 +671,10 @@ export class PageWrite {
           ctx.capAdj = 0
           from = page.brk?.pos ?? from
         } else if (side && !fills) {
-          ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey))
+          const was = redo?.keys.has(capKey) && old[starts.get(capKey)],
+            // cap – התיקון שהעמוד חושב איתו: כשהוא לא השתנה מאז, העמוד לא גלש
+            stuck = was && was.cap !== ctx.cap ? { end: mapped.get(was.uid), pads: was.pads } : null
+          ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey, stuck))
           from = page.brk?.pos ?? from
         }
         fresh.push(page)

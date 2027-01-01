@@ -237,13 +237,16 @@ const pageRules = pages =>
     .map(({ bid, css }) => sel({ dataset: { bid } }) + '{' + css + 'px!important}')
     .join('\n')
 
+/** האם הכללים ידועים עוד לפני הציור, מהעימוד עצמו, ולא נמדדים בדפים @param {any} info */
+export const knownRules = info => !!info && !info.aligned && info.kept == null && userPrefs.prefs?.colAlign !== 'typing'
+
 /** מחשב ומחיל את הכללים. el = אלמנט ה־style, ratio = יחס התצוגה. בלי "יישור טורים" – היישור של כל עמוד */
 export function balanceCols(el, pm, info, ratio, pages = []) {
   // הגדרות › למפתחים: 'typing' – האיזון הקודם, בכל עימוד בזמן הכתיבה (בלי היתר לשורה בודדת בקצה טור)
   const typing = userPrefs.prefs?.colAlign === 'typing'
-  if (info && !info.aligned && !typing && info.kept == null) {
-    // מוסתר / בהדפסה אין מה למדוד: הכללים הקיימים נשארים לעותק ההדפסה
-    if (!pm?.getClientRects().length || matchMedia('print').matches) return
+  if (knownRules(info)) {
+    // בהדפסה הכללים הקיימים נשארים לעותק ההדפסה
+    if (!pm || matchMedia('print').matches) return
     const rules = docState.meta?.settings?.colExact === false ? '' : pageRules(pages)
     if (el && el.textContent !== rules) el.textContent = rules
     return
