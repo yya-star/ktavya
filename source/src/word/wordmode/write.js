@@ -42,6 +42,7 @@ import { nodeSig, noteSig, attrSig, changeSig } from '../wordimport.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
+import { tocAnchors } from './tocRows.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
 import { addSettings, finishParts, renumberNotes } from './parts.js'
 
@@ -112,7 +113,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       (n, m) => Math.max(n, +m[1]),
       0
     ),
-    refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true })
+    refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true, named: tocAnchors(doc, P) })
 
   // במסמך שנפתח בגרסה שלא קראה את השינויים במעקב הם נשארים כמו שהם בקובץ
   const track = meta.word.tracked ? new TrackPatch(documentElement, docXml) : null
