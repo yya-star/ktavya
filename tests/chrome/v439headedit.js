@@ -205,6 +205,65 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   await wait(900)
   out.section = [await T('head', last), (await T('state')).zones === zones, await T('head', 1)]
 
+  // ---------- הדבקה ארוכה: נכנסות השורות שיש להן מקום ----------
+  await p.evaluate(() => {
+    const source = document.body.appendChild(document.createElement('textarea'))
+    source.value = 'שלג\nברד\nטל\nמטר\nרוח'
+    source.select()
+    document.execCommand('copy')
+    source.remove()
+  })
+  await double(1, 'top')
+  await p.keyboard.press('Tab')
+  await combo('KeyV', 'Control')
+  await p.keyboard.press('Escape')
+  await wait(800)
+  out.pasted = await T('head', 1)
+  await undo()
+
+  // ---------- התיבה פתוחה והחיבור נשמר, נסגר או מתחלף בלי לחיצה: מה שנכתב לא הולך לאיבוד ----------
+  const clear = () =>
+      p.evaluate(() => {
+        const { tab } = window.T.app
+        tab.dirty = tab.draftDirty = false
+      }),
+    dirty = () => p.evaluate(() => window.T.app.tab.dirty)
+  await clear()
+  await double(1, 'top')
+  out.cleanOpen = await dirty()
+  await p.keyboard.type(' טיוטה')
+  out.dirtyOpen = await dirty()
+  await p.evaluate(async () => (await import('ky/src/io/fileops.js')).saveDraft())
+  await wait(900)
+  out.draft = [await T('head', 1), (await T('state')).open]
+  await p.keyboard.type(' סגירה')
+  await clear()
+  out.leaving = await p.evaluate(() => {
+    const e = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(e)
+    return e.defaultPrevented
+  })
+  await wait(900)
+  out.left = [await T('head', 1), (await T('state')).open]
+  await p.keyboard.type(' מעבר')
+  out.switched = await p.evaluate(async () => {
+    const F = await import('ky/src/io/fileops.js')
+    const M = await import('ky/src/doc/model.js')
+    const { app } = window.T,
+      old = app.tab
+    F.addTab(F.makeTab(F.emptyDoc('אחר'), M.newDocMeta('אחר')))
+    const now = {
+      old: old.meta.layout.page.hfZones.top.even,
+      other: JSON.stringify(app.tab.meta.layout.page).includes('מעבר'),
+      open: !!document.querySelector('.pw-hfedit'),
+      dirty: [old.dirty, app.tab.dirty]
+    }
+    F.switchTab(old)
+    return now
+  })
+  await wait(1200)
+  out.back = await T('head', 1)
+
   // ---------- "אפשרויות" פותח את החלון באותו אזור ----------
   await double(1, 'top', 0.1)
   await p.evaluate(() =>

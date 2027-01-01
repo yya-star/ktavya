@@ -4,6 +4,7 @@ import { ls } from '../disk.js'
 import { FORMAT_VERSION } from '../../doc/model.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { docState } from '../../ctx/doc.js'
+import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
 import { services } from '../../ctx/services.js'
 import { parseFile, serializeTab, store } from '../storage.js'
@@ -59,6 +60,7 @@ function journalCurrent(tab) {
 }
 
 export function preservePendingEdits() {
+  editorHooks.openBox?.write()
   rememberPlace()
   for (const tab of docState.tabs) {
     if (!tab.draftDirty) continue
@@ -129,6 +131,7 @@ function reportFailure(tab, kind, error) {
 const pendingDrafts = new Map()
 export async function saveDraft(tab = docState.tab, gentle = false) {
   if (!tab) return false
+  if (tab === docState.tab) editorHooks.openBox?.write()
   if (tab.placeholder) return true
   cancelDraftTimer(tab)
   if (tab === docState.tab) tab.state = docState.view.state

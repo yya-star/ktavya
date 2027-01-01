@@ -190,6 +190,7 @@ function guardHugeDoc(tab) {
 }
 
 export function switchTab(tab) {
+  editorHooks.openBox?.close(false)
   if (docState.tab && docState.tab !== tab) rememberPlace()
   if (docState.activeInner) closeNote(docState.activeInner)
   if (docState.tab && docState.tab !== tab) {
@@ -227,6 +228,7 @@ export async function closeTab(tab, opts = {}) {
     toast('שמירה כבר מתבצעת בחיבור הזה')
     return false
   }
+  if (tab === docState.tab) editorHooks.openBox?.close(false)
   const revision = tab.revision || 0
   if (tab.dirty && !opts.force) {
     if (tab !== docState.tab) switchTab(tab)
@@ -285,6 +287,7 @@ export function dirtyTabs() {
   return docState.tabs.filter(t => t.dirty)
 }
 export async function exitApp() {
+  editorHooks.openBox?.close(false)
   if (docState.tab) docState.tab.state = docState.view.state
   if (docState.tabs.some(t => saving.has(t))) {
     toast('שמירה עדיין מתבצעת')

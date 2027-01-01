@@ -11,8 +11,10 @@ import { ZONE_LINES } from '../../doc/headerzones.js'
 import { hfEdges } from '../../doc/hfedges.js'
 import { sectionPage } from '../../doc/pagenumbers.js'
 import { zoneSpans } from '../../layout/hfzones.js'
+import { markChanged } from '../../io/fileops/drafts.js'
 import { MM, el } from '../../util.js'
 import { headersDialog } from '../dialogs/headers.js'
+import { toast } from '../dom.js'
 import { opensHead, pageFields } from './pagewrite/heads.js'
 
 /** @typedef {import('../../doc/headerzones.js').Part} Part @typedef {import('../../doc/headerzones.js').Kind} Kind */
@@ -20,11 +22,6 @@ const SIDES = ['ימין', 'מרכז', 'שמאל']
 /** המקשים שנשארים בתיבה. שאר הצירופים (שמירה, הדפסה, מעבר לשונית) שייכים לתוכנה, ולפניהם העריכה נשמרת */
 const OWN_KEYS = new Set(['KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY', 'KeyB', 'KeyI', 'KeyU'])
 const MOVES = /^(Arrow|Home|End|Backspace|Delete|Insert)/
-
-/** העריכה הפתוחה @type {{ close: (keep?: boolean) => void } | null} */
-let active = null
-/** סוגר את העריכה הפתוחה, ושומר מה שנכתב בה */
-export const closeHeadEdit = () => active?.close()
 
 /** המקטע שהכותרות של עמוד שייכות לו: האחרון שלפניו שיש לו כותרות משלו, או null – של החיבור
  * @param {import('prosemirror-model').Node} doc @param {number} pos */
@@ -71,7 +68,7 @@ const clean = text =>
 /** @param {any} pw PageWrite @param {{ part: Part, page: number, side: number }} at side – 0 ימין, 1 מרכז, 2 שמאל
  * @returns {boolean} false – אין כאן כותרת שאפשר לכתוב בה */
 export function editHead(pw, { part, page: k, side }) {
-  closeHeadEdit()
+  editorHooks.openBox?.close()
   const { view, meta, tab } = docState,
     P = meta.layout.page,
     brk = pw.pages[k - 1]?.brk,
@@ -142,13 +139,16 @@ export function editHead(pw, { part, page: k, side }) {
   const fill = zones => texts.forEach((text, i) => text.replaceChildren(...contentOf(zones[i], values)))
   const read = () => texts.map(text => textOf(text))
   fill(threeOf(Z, part, kind))
-  const first = read().map(clean).join('|')
+  let written = read().map(clean).join('|')
+  const unsaved = () => read().map(clean).join('|') !== written
   let past = [read()],
     next = /** @type {string[][]} */ ([])
   const changed = () => {
     past.push(read())
     next = []
     place()
+    // מיד, כדי שסגירת החלון תזהיר גם כשהתיבה עוד פתוחה
+    if (unsaved()) markChanged()
   }
   /** @param {string[][]} from @param {string[][]} to */
   function travel(from, to) {
@@ -157,6 +157,7 @@ export function editHead(pw, { part, page: k, side }) {
     fill(past.at(-1))
     focus(current)
     place()
+    if (unsaved()) markChanged()
   }
   /** @param {number} i */
   function focus(i) {
@@ -202,9 +203,11 @@ export function editHead(pw, { part, page: k, side }) {
   }
 
   // ---------- יציאה ----------
-  function save() {
+  /** מה שנכתב נכנס לחיבור. התיבה יכולה להישאר פתוחה (טיוטה, שמירה אוטומטית) */
+  function write() {
     const zones = read().map(clean)
-    if (docState.tab !== tab || docState.view !== view || zones.join('|') === first) return
+    if (docState.tab !== tab || docState.view !== view || zones.join('|') === written) return
+    written = zones.join('|')
     const { doc } = view.state,
       owner = ownerAt(doc, start),
       others = doc.children.flatMap(n => (n.attrs.hf?.hfZones ? [n.attrs.hf] : [])),
@@ -222,23 +225,29 @@ export function editHead(pw, { part, page: k, side }) {
   }
   /** @param {boolean} [back] להחזיר את הסמן לטקסט */
   function close(back = true) {
-    if (active !== self) return
-    active = null
+    if (editorHooks.openBox !== self) return
+    editorHooks.openBox = null
     document.removeEventListener('pointerdown', outside, true)
     document.removeEventListener('selectionchange', keepSpot)
     box.remove()
     pw.paper.classList.remove('pw-heads-open')
-    save()
+    write()
     if (back && !view.isDestroyed) view.focus()
   }
-  const self = { close }
+  const self = { write, close }
 
   box.addEventListener('mousedown', e => e.stopPropagation())
   box.addEventListener('dblclick', e => e.stopPropagation())
   row.addEventListener('input', changed)
   row.addEventListener('beforeinput', e => {
-    const breaks = (e.data || '').split('\n').length - 1 + (/^insert(Paragraph|LineBreak)$/.test(e.inputType) ? 1 : 0)
-    if (breaks && read()[current].trimEnd().split('\n').length + breaks > ZONE_LINES) e.preventDefault()
+    const lines = (e.data ?? e.dataTransfer?.getData('text/plain') ?? '').replace(/\r/g, '').split('\n'),
+      breaks = /^insert(Paragraph|LineBreak)$/.test(e.inputType) ? 1 : lines.length - 1,
+      room = ZONE_LINES - read()[current].trimEnd().split('\n').length
+    if (!breaks || breaks <= room) return
+    e.preventDefault()
+    if (e.inputType !== 'insertFromPaste') return
+    document.execCommand('insertText', false, lines.slice(0, Math.max(0, room) + 1).join('\n'))
+    toast('בכל חלק של הכותרת נכנסות עד שלוש שורות. שאר השורות לא הודבקו.')
   })
   box.addEventListener('focusout', e => {
     if (e.relatedTarget instanceof Node && !box.contains(e.relatedTarget)) close(false)
@@ -265,7 +274,7 @@ export function editHead(pw, { part, page: k, side }) {
     } else if (combo && ['KeyB', 'KeyI', 'KeyU'].includes(e.code)) e.preventDefault()
   })
 
-  active = self
+  editorHooks.openBox = self
   pw.paper.append(box)
   pw.paper.classList.add('pw-heads-open')
   place()
