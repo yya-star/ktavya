@@ -87,6 +87,28 @@ export async function standaloneHtml(root) {
   )
 }
 
+/** PDF מוכן (עמודי Word): אל חלון ההדפסה של הדפדפן, ומי שבחר PDF רואה אותו קודם @param {Blob} pdf */
+export function printPdf(pdf) {
+  const via = once || userPrefs.prefs.printVia,
+    url = URL.createObjectURL(pdf)
+  once = ''
+  if (via === 'pdf') return void showPdf(url)
+  document.querySelector('.pdf-direct')?.remove()
+  const frame = el('iframe', { class: 'pdf-direct', title: 'הדפסה', 'aria-hidden': 'true', tabindex: '-1' })
+  frame.onload = () => {
+    try {
+      frame.contentWindow.focus()
+      frame.contentWindow.print()
+    } catch (e) {
+      services.logError?.(e, 'pdf: direct')
+      frame.remove()
+      showPdf(url)
+    }
+  }
+  frame.src = url
+  document.body.append(frame)
+}
+
 let busy = false
 /** הדפסת #print-root: במפעיל – PDF ותצוגה מקדימה; אחרת – חלון ההדפסה של הדפדפן */
 // שינוי חד־פעמי בעמודים לפני ההדפסה הבאה (הדפסת חוברת – ui/pages/booklet.js, אפשרויות הדפסה – printoptions.js). נמחק אחרי דקה אם ההדפסה לא הגיעה לכאן
@@ -104,6 +126,8 @@ export function beforeNextPrint(fn, which = null) {
       pending = null
     }, 60000)
 }
+/** ההדפסה הבאה היא סידור אחר של העמודים */
+export const arranging = () => !!pending
 /** העמודים שיישארו בהדפסה הבאה, מ־1; null – כולם @param {number} total */
 export const pendingPages = total => (pending && picks ? picks(total) : null)
 

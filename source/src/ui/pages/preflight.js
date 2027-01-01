@@ -16,7 +16,7 @@ import { isPicture } from '../../doc/inlinepicture.js'
 import { consistency, applyEdits } from '../../doc/consistency.js'
 import { manualBreaks } from '../../doc/pagerules.js'
 import { plPrintPages } from './printlayout.js'
-import { usesWritingPages } from './printmode.js'
+import { printsWord, usesWritingPages } from './printmode.js'
 
 export const SAFE_FONT = 'Frank Ruhl Libre'
 export const MARKS_FONT = 'Noto Serif Hebrew'
@@ -280,7 +280,7 @@ export async function collect({ book = false } = {}) {
       })
 
   // עימוד (תוצאת תצוגת העמודים האחרונה)
-  const writing = userPrefs.prefs.uxPrint !== false && !book && usesWritingPages(meta)
+  const writing = userPrefs.prefs.uxPrint !== false && !book && (usesWritingPages(meta) || printsWord())
   const r = !meta.leaflet && !writing && services.pv?.state.result
   if (r) {
     const seen = new Set()
@@ -463,6 +463,9 @@ function imageCheck(a, pos, meta, add, go) {
 }
 
 // ---------- חלון ----------
+/** העימוד של הספר, אם הוא מה שיודפס */
+const layBook = () => services.pv && !docState.meta?.leaflet && !printsWord() && services.pv.run(true)
+
 export async function preflightDialog(opts = {}) {
   const list = el('div', { class: 'pf-list' }),
     summary = el('p', { class: 'pf-sum', role: 'status' })
@@ -506,7 +509,7 @@ export async function preflightDialog(opts = {}) {
               onclick: async () => {
                 i.fix.run()
                 await new Promise(r => setTimeout(r, 120))
-                if (services.pv && !docState.meta?.leaflet) await services.pv.run(true)
+                await layBook()
                 draw()
               }
             },
@@ -526,7 +529,7 @@ export async function preflightDialog(opts = {}) {
         label: 'בדיקה מחדש',
         close: false,
         click: async () => {
-          if (services.pv && !docState.meta?.leaflet) await services.pv.run(true)
+          await layBook()
           await draw()
         }
       },
@@ -534,7 +537,7 @@ export async function preflightDialog(opts = {}) {
     ]
   })
   summary.textContent = 'בודק…'
-  if (services.pv && !docState.meta?.leaflet && !services.pv.state.result) await services.pv.run(true)
+  if (!services.pv?.state.result) await layBook()
   services.pv?.drawAll()
   await draw()
   return { dialog: d, issues: () => issues }

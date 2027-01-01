@@ -162,6 +162,12 @@ impl Engine {
         let r = wordcraft_render::render_page(&self.doc, self.laid.pages.get(page)?, scale, &Default::default());
         Some(Drawn { width: r.width, height: r.height, pixels: r.pixels })
     }
+
+    /// The pages as a PDF for printing, with real text and vector drawings, as `draw` shows them.
+    pub fn pdf(&self, title: String) -> Result<Vec<u8>, JsError> {
+        let opts = wordcraft_pdf::PdfOptions { title: Some(title), include_markup: true, ..Default::default() };
+        wordcraft_pdf::export_layout(&self.doc, &self.laid, &opts).map_err(|e| JsError::new(&e.to_string()))
+    }
 }
 
 #[wasm_bindgen]

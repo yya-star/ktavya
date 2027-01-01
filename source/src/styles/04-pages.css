@@ -837,6 +837,18 @@ body.onpage .pages-wrap :is(.inpic, figure.img) {
   width: 100%;
   height: 100%;
 }
+.wp-print img {
+  display: block;
+  width: 100%;
+}
+.pdf-direct {
+  position: fixed;
+  inset: auto 0 0 auto;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+}
 /* דפי הקדשה, לעילוי נשמת, שער פנימי, עמוד ריק */
 section.titlepage.tp-dedication {
   border: 1px solid #8a6a3a;
