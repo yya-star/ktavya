@@ -1,15 +1,22 @@
 // @ts-check
 // רשימות ממוספרות מ־Word – numId → abstractNum → התבנית של כל רמה (doc/listformat.js), ופסקאות ממוספרות רצופות → רשימה
 // (כולל מקוננות). תבנית פשוטה נכתבת ב־kind של הרשימה, וכל השאר ב־levels. וגם כיתוב תמונה.
+import { EditorState } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { STEP, bulletLevel, cleanLevels, fromWord, kindOf, sameFormat, shiftLevel } from '../../doc/listformat.js'
 import { bulletChar } from '../../word/bulletchars.js'
 import { attr, child, word } from './parts.js'
-import { flatReader } from './flatitems.js'
+import { resolveLists } from '../../doc/listlabels.js'
+import { flatReader, numberer } from './flatitems.js'
+
+const ROUNDS = 20
 
 /** @typedef {import('../../doc/listformat.js').ListLevel} ListLevel */
-/** @typedef {{ abs: string, levels: Map<number, ListLevel>, starts: Map<number, number>, multi: boolean }} NumDef */
+/** @typedef {Map<number, ListLevel>} Levels */
+/** @typedef {{ abs: string, list: string, common: Levels, own: Levels, levels: Levels, starts: Map<number, number>, multi: boolean }} NumDef
+ * list – ההגדרה (abstractNum), והמספור משותף לכל המופעים שלה; abs – כמו list, ולמופע שמשנה את התבנית שם משלו;
+ * common – הרמות של ההגדרה, own – אלה שהמופע משנה, levels – שתיהן יחד */
 
 const num = v => (v == null || !Number.isFinite(+v) ? null : +v)
 /** @param {any} l w:lvl @returns {ListLevel} */
@@ -68,16 +75,23 @@ export function listReader(numbering, counts) {
     const abs = attr(child(n, 'abstractNumId'), 'val'),
       base = abstracts.get(abs),
       starts = new Map(),
-      own = new Map(base?.levels)
-    let changed = ''
+      own = new Map()
     for (const o of n.children)
       if (word(o, 'lvlOverride')) {
         const so = child(o, 'startOverride')
         if (so) starts.set(+attr(o, 'ilvl'), +attr(so, 'val'))
-        // מופע שמשנה את התבנית עצמה
-        for (const [l, spec] of levelsOf(o)) (own.set(l, spec), (changed = '/' + attr(n, 'numId')))
+        for (const [l, spec] of levelsOf(o)) own.set(l, spec)
       }
-    numDefs.set(attr(n, 'numId'), { abs: abs + changed, levels: own, starts, multi: !!base?.multi })
+    const common = base?.levels || new Map()
+    numDefs.set(attr(n, 'numId'), {
+      abs: own.size ? abs + '/' + attr(n, 'numId') : abs,
+      list: abs,
+      common,
+      own,
+      levels: new Map([...common, ...own]),
+      starts,
+      multi: !!base?.multi
+    })
   }
   const numInfo = new WeakMap()
   const DECIMAL = { fmt: 'decimal', text: '' }
@@ -204,10 +218,33 @@ export function listReader(numbering, counts) {
     }
     return lists
   }
+  /** רשימה שהמספר הראשון שלה אחר מזה שב־Word מקבלת אותו: למשל המשך של רשימה שנספרה גם בתוך טבלה
+   * @param {any[]} nodes @returns {any[]} */
+  function wordNumbers(nodes) {
+    const numberOf = list => {
+      const info = numInfo.get(list.firstChild?.firstChild)
+      return info?.counts[info.ilvl]
+    }
+    if (!numDefs.size) return nodes
+    const { tr } = EditorState.create({ doc: schema.nodes.doc.create(null, nodes) })
+    for (let round = 1; ; round++) {
+      const wrong = resolveLists(tr.doc).lists.filter(l => {
+          const n = l.node.type.name === 'ordered_list' && numberOf(l.node)
+          return n != null && n !== false && n !== l.first
+        }),
+        // תיקון של רשימה מתקן גם את אלה שממשיכות אותה
+        now = round < ROUNDS ? wrong.filter((l, i) => wrong.findIndex(x => x.chain === l.chain) === i) : wrong
+      for (const { node, pos } of now)
+        tr.setNodeMarkup(pos, null, { ...node.attrs, cont: false, order: numberOf(node) })
+      if (!now.length || round > ROUNDS) return [...tr.doc.children]
+    }
+  }
   return {
     numDefs,
     numInfo,
     groupLists,
+    wordNumbers,
+    number: numberer(numDefs),
     // בגוף ובהערות Word סופר לחוד
     cellItems: flatReader(numDefs, plain),
     noteItems: flatReader(numDefs, plain)
