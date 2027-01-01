@@ -184,7 +184,7 @@ func runDesktop() error {
 		var p string
 		var err error
 		if kind == "open" {
-			p, err = desktop.Dialog.OpenFile().SetTitle("פתיחת מסמך").AddFilter("מסמכים", "*.ktav;*.alon;*.docx;*.txt;*.json;*.md;*.html;*.htm").AttachToWindow(win).PromptForSingleSelection()
+			p, err = desktop.Dialog.OpenFile().SetTitle("פתיחת מסמך").AddFilter("מסמכים", openFilter()).AttachToWindow(win).PromptForSingleSelection()
 		} else if kind == "folder" || kind == "folder-view" {
 			p, err = desktop.Dialog.OpenFile().SetTitle(map[string]string{"folder": "תיקייה לעותק נוסף של החיבורים", "folder-view": "תיקייה של עותקים, לשחזור"}[kind]).CanChooseDirectories(true).CanChooseFiles(false).AttachToWindow(win).PromptForSingleSelection()
 		} else {
