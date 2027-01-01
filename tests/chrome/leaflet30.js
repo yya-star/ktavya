@@ -1,6 +1,7 @@
 // עלון בעימוד חופשי – תבניות, מסגרות, גרירה (Moveable), עריכה בתוך המסגרת בעורך של כתביא,
 // שרשרת מסגרות מקושרות, עטיפה סביב אובייקט, שכבות, ביטול, שמירה ופתיחה. העימוד התורני לא מושפע (exh).
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 ;(async () => {
   const html = process.argv[2],
     shots = process.env.SHOTS
@@ -15,7 +16,7 @@ const puppeteer = require('puppeteer-core')
   const errs = []
   p.on('pageerror', e => errs.push(String(e)))
   await p.goto('file://' + html)
-  await new Promise(r => setTimeout(r, 2500))
+  await opened(p, 2500)
   // הבדיקה לא תלויה בברירת המחדל של מודול העלון
   await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
@@ -206,6 +207,7 @@ const puppeteer = require('puppeteer-core')
     const od = [...document.querySelectorAll('.dlg')].at(-1)
     out.overflowDialog = !!od && od.textContent.includes('לא ייכנס')
     ;[...(od?.querySelectorAll('.dlg-foot .btn') || [])].find(b => b.textContent === 'הדפס בכל זאת')?.click()
+    for (let i = 0; i < 100 && !window.__printed; i++) await w(100)
     await w(400)
     out.print = {
       pages: document.querySelectorAll('#print-root .ly-page').length,

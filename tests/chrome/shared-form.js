@@ -28,7 +28,7 @@ const TABS = ['page', 'text', 'heads', 'notes', 'refs']
   const document = miniDocument(),
     picker = { field: (value, empty) => document.createElement('span') }
 
-  const start = template => {
+  const start = (template, more) => {
     const did = [],
       L = { template, body: {}, sections: structuredClone(layouts[template]) },
       root = document.createElement('div')
@@ -93,7 +93,8 @@ const TABS = ['page', 'text', 'heads', 'notes', 'refs']
           RULE_STYLES: named('line')
         }),
       buildPlaces: (...args) => buildPlaces(groups, ...args),
-      pageOf
+      pageOf,
+      ...more
     }
     const book = {
       ...{ page: null, base: { size: 12 }, marked: new Map() },
@@ -139,6 +140,23 @@ const TABS = ['page', 'text', 'heads', 'notes', 'refs']
     .find(b => b.getAttribute('aria-label') === 'למטה')
     .click()
   o.moved = [L.sections.map(s => s.id), did.map(d => d[0])]
+
+  // תוכנה שההגדרות בה הן של החיבור עצמו: בלי "כמו במסמך", לשונית אחת, שדה מוסתר ושדה נעול
+  const direct = start('regular', {
+    direct: true,
+    TABS: ['page'],
+    hidden: ['cover'],
+    locked: k => (k === 'header' ? 'למה' : '')
+  }).root
+  o.direct = {
+    fields: labels(direct),
+    asDoc: direct.querySelectorAll('#fields option').filter(x => x.value === 'doc').length,
+    locked: direct
+      .querySelectorAll('#fields label')
+      .filter(l => l.childNodes[1].disabled)
+      .map(l => [l.firstChild.textContent, l.title]),
+    others: [direct.querySelectorAll('#tab-page').length, direct.querySelectorAll('footer').length]
+  }
 
   const el = builder(document)
   o.safe = el('p', { title: undefined }, null, false, '', 'א').childNodes.length

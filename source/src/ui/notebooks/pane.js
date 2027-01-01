@@ -12,7 +12,7 @@ import { fileNameFor } from '../../io/fileops/rename.js'
 import * as files from '../../notebooks/files.js'
 import * as model from '../../notebooks/model.js'
 import { blankPage } from '../../notebooks/blankpage.js'
-import { setRoots } from '../../notebooks/autosave.js'
+import { readSaved, setRoots } from '../../notebooks/autosave.js'
 import { openPage } from '../../notebooks/pages.js'
 import { searchPages, showHit } from '../../notebooks/search.js'
 import { bringFile, draggable, orderTarget, pageMenu, renameFolder, sectionMenu, sectionTarget } from './moving.js'
@@ -97,7 +97,7 @@ export class NotebookPane {
       this.list = list
       setRoots(list)
       const chosen = list.find(n => n.root === root && !n.missing) || list.find(n => !n.missing)
-      const view = chosen ? await files.read(chosen.root) : null
+      const view = chosen ? await readSaved(chosen.root) : null
       if (turn !== this.turn) return
       this.view = view
       this.loaded = true

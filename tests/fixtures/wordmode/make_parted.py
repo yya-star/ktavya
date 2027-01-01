@@ -1,4 +1,5 @@
-# מסמך Word קטן לבדיקה v427parted: פסקה שיש בה צורה, תמונה צפה וטקסט, פסקה עם מעבר עמוד באמצעה, ופסקה רגילה.
+# מסמך Word קטן לבדיקה v427parted: פסקה שיש בה צורה, תמונה צפה וטקסט, פסקה עם מעבר עמוד באמצעה, פסקה רגילה,
+# ופסקה שמעבר העמוד שלה עומד באמצע קטע טקסט.
 # usage: python make_parted.py
 import base64, pathlib, zipfile
 
@@ -40,7 +41,8 @@ def para(*runs):
 
 body = (para(anchor(1, 0, SHAPE), anchor(2, 900000, PICTURE), text('טקסט שליד הציורים.'))
         + para(text('לפני המעבר'), '<w:r><w:br w:type="page"/></w:r>', text('אחרי המעבר'))
-        + para(text('פסקה רגילה.')))
+        + para(text('פסקה רגילה.'))
+        + para('<w:r><w:rPr><w:b/><w:rtl/></w:rPr><w:t>לפני</w:t><w:br w:type="page"/><w:t>אחרי, באותו קטע</w:t></w:r>'))
 document = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:body>{body}'
             '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
             '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>'
