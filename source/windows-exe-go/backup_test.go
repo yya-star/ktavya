@@ -250,4 +250,18 @@ func TestBackupLocked(t *testing.T) {
 	if len(got) != 2 || got[open] || !got[locked] {
 		t.Fatalf("locked: %v", got)
 	}
+	// קובץ שעוד לא ירד מהענן לא נקרא: לפי הרישום, ובלי רישום – לא ידוע
+	yes, no := true, false
+	for _, c := range []struct {
+		record        *bool
+		locked, known bool
+	}{{&yes, true, true}, {&no, false, true}, {nil, false, false}} {
+		if locked, known := copyLock(b.path(open), true, backupCopy{Locked: c.record}); locked != c.locked || known != c.known {
+			t.Fatal("cloud", c, locked, known)
+		}
+	}
+	state, err := b.s.loadBackup()
+	if err != nil || *state.Copies[state.ID][open].Locked || !*state.Copies[state.ID][locked].Locked {
+		t.Fatal("not recorded", err)
+	}
 }
