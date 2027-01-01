@@ -65,6 +65,7 @@ const SUITE = [
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   S('exeversion', null, {}, { node: true }),
+  S('openkinds', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
@@ -154,6 +155,7 @@ const SUITE = [
   S('onpage311', 'onpage311.js', {}, { node: true, timeout: 300 }),
   S('types', 'types.js', {}, { node: true, timeout: 300 }),
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
+  S('newfile', null, {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
