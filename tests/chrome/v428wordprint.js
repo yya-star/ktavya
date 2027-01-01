@@ -71,6 +71,22 @@ const visit = async (browser, file, run) => {
   await w(300)
   return out
 }
+/** העמודים של העימוד התורני. כשהם לא מופיעים, השגיאה אומרת באיזה שלב ומה הוצג */
+const bookPages = async (p, step) => {
+  try {
+    await p.waitForSelector('.pages-wrap .page')
+  } catch {
+    const seen = await p.evaluate(() => ({
+      view: window.__app.prefs.view,
+      template: document.querySelector('.tpl-sel')?.value,
+      busy: [...document.querySelectorAll('.pv-busy, .busy')].map(x => x.textContent),
+      hidden: document.querySelector('.pages-wrap')?.closest('.hidden')?.className,
+      wrap: document.querySelector('.pages-wrap')?.innerHTML.slice(0, 150),
+      toasts: [...document.querySelectorAll('.toast, .alert-bar')].map(x => x.textContent.slice(0, 100))
+    }))
+    throw Error(step + ' ' + JSON.stringify(seen))
+  }
+}
 const print = async p => {
   await p.evaluate(() => void window.__app.ui.print())
   await p.waitForSelector('.pdf-preview .pdf-frame[src^="blob:"]')
@@ -161,7 +177,7 @@ const preview = async p => {
   })
   out.book = await visit(browser, ktav, async p => {
     await p.evaluate(() => window.__app.ui.setView('split'))
-    await p.waitForSelector('.pages-wrap .page')
+    await bookPages(p, 'פתיחה')
     const own = await p.evaluate(() => document.querySelector('.tpl-sel').value)
     await p.select('.tpl-sel', '__word')
     await p.waitForSelector('.wp-shell canvas')
@@ -171,7 +187,7 @@ const preview = async p => {
     r.closedPane = await p.evaluate(() => window.__key())
     await p.evaluate(() => window.__app.ui.setView('split'))
     await p.select('.tpl-sel', own)
-    await p.waitForSelector('.pages-wrap .page')
+    await bookPages(p, 'חזרה')
     r.otherKey = (await p.evaluate(() => window.__key())) === own
     await p.evaluate(() => {
       window.__app.prefs.printVia = ''
@@ -189,6 +205,6 @@ const preview = async p => {
   console.log(JSON.stringify(out, null, 1))
   process.exit(0)
 })().catch(e => {
-  console.log(JSON.stringify({ error: String(e).slice(0, 300) }))
+  console.log(JSON.stringify({ error: String(e).slice(0, 900) }))
   process.exit(1)
 })
