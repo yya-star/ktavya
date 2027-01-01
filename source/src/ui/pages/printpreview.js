@@ -222,7 +222,7 @@ export async function printPreview(opts = {}) {
               services.toast('מקור ההדפסה השתנה. יש לפתוח שוב את התצוגה המקדימה.')
               return
             }
-            if (opts.arrange) beforeNextPrint(root => opts.arrange(root))
+            if (opts.arrange) beforeNextPrint(root => opts.arrange(root), opts.picks)
             if (pl) printWriting()
             else (chosen || services.pv).print(o)
           }, 50)

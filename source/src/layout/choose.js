@@ -66,6 +66,7 @@ async function layoutPages(doc, meta, measureRoot, pagesRoot, opts) {
       // מה המשתמש צריך לראות (rules.js), בשמות של המנוע הזה
       runIn: look.notesRunOn,
       alignCols: look.alignColumns,
+      respace: look.respaceOdd,
       colGrid: look.facingLines,
       evenLines: look.evenSpaces,
       solo: look.loneNotes,

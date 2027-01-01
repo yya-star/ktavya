@@ -19,6 +19,8 @@ const docx = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/notes4.d
   await p.evaluateOnNewDocument(() => {
     window.printed = 0
     window.print = () => window.printed++
+    // במסמך יש ציור ותיבה, ולכן לפני ההדפסה נשאלת שאלה (printask.js). הכפתור הראשון: להדפיס בכל זאת
+    setInterval(() => document.querySelector('.dlg[aria-label="לפני ההדפסה"] .dlg-foot .btn')?.click(), 100)
   })
   await p.goto('file://' + html)
   await new Promise(r => setTimeout(r, 2000))

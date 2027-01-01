@@ -176,6 +176,9 @@ export class Startup {
     safe('saved', () => events.emit('saved'))
     safe('initial', () => this.showInitialView())
     safe('autosave', () => this.startAutosave())
+    // דף של מחברת שנשאר פתוח מהפעם הקודמת ממשיך להישמר לבד, גם בלי לפתוח את חלונית המחברות
+    if (disk.on && userPrefs.prefs.notebook)
+      setTimeout(() => import('../notebooks/autosave.js').catch(e => services.logError?.(e, 'notebooks')), 3000)
     safe('caret', () => {
       if (!this.restored || this.fresh) this.caretToEnd()
       else if (active?.hasPlace) docState.view.dispatch(docState.view.state.tr.scrollIntoView())
