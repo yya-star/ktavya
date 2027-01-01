@@ -6399,5 +6399,7 @@
   "השארת העותקים": "Keep the copies",
   "מחיקת העותקים": "Delete the copies",
   "התיקייה של העותקים לא מחוברת. אם יש בה עותקים קודמים של החיבור, הם נשארו בלי סיסמה. כשהיא תחובר אפשר למחוק אותם בהיסטוריית החיבור.": "The copies folder is not connected. If it has earlier copies of this work, they still have no password. Once it is connected you can delete them in Document history.",
-  "מחיקת עותקים בלי סיסמה…": "Delete copies without a password…"
+  "מחיקת עותקים בלי סיסמה…": "Delete copies without a password…",
+  "עותק אחד עוד לא ירד מהענן, ולא ידוע אם הוא מוגן. הוא יישאר בתיקייה.": "One copy has not been downloaded from the cloud yet, so it is not known whether it has a password. It will stay in the folder.",
+  "{x} עותקים עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים. הם יישארו בתיקייה.": "{x} copies have not been downloaded from the cloud yet, so it is not known whether they have a password. They will stay in the folder."
 }
