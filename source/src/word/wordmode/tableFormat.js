@@ -81,6 +81,7 @@ export function tableFormats(tables = {}) {
       rows: Array.from(rows, (_, r) => {
         const original = source.rows[nearest(rows, r)]
         return {
+          exceptions: original.exceptions,
           trPr: original.trPr,
           tc: original.tc,
           header: original.header,

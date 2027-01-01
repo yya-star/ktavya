@@ -148,10 +148,7 @@ export const WORD_OFF = new Set([
   ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
   'doc_spacing_reset',
   'design_default',
-  // הכותרות, מספרי העמודים והמקטעים נשמרים כמו בקובץ המקורי
-  'header_footer',
-  'header_edit',
-  'footer_edit',
+  // בכותרות של מסמך Word עורכים את מה שבקובץ (ui/dialogs/wordheads.js); מקטעים נשמרים כמו שהם
   'header_remove',
   'footer_remove',
   'pagenum_top',

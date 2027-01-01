@@ -709,3 +709,26 @@ export function closeFields(body) {
     body = body.slice(0, m.index) + body.slice(m.index + m[0].length)
   return body
 }
+
+/** השדות שבפסקה, והמקום בתוכן של מה שהם מציגים @param {string} xml @param {any} node @param {string} root
+ * @returns {{ from: number, to: number, code: string }[]} */
+export function shownFields(xml, node, root) {
+  const [p] = new DOMParser().parseFromString(root + xml + '</w:document>', 'application/xml').documentElement.children
+  if (!is(p, 'p')) return []
+  const { items, where } = newItems([node]),
+    units = readUnits(p, items, true)
+  if (!units?.length) return []
+  const at = (from, to) => ({ from: where[from].from, to: where[to - 1].from + 1 }),
+    simple = new Map()
+  for (const u of units)
+    if (is(u.whole, 'fldSimple'))
+      simple.set(u.whole, { ...at(u.at, u.at + u.size), code: attr(u.whole, 'instr') || '' })
+  const complex = new ParagraphPatch(p, units, null, false, []).fields.map(f => ({
+    ...at(f.from, f.to),
+    code: f.parts
+      .filter(x => is(x, 'instrText'))
+      .map(x => x.textContent)
+      .join('')
+  }))
+  return [...simple.values(), ...complex]
+}

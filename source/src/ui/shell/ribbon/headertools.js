@@ -89,6 +89,7 @@ const gallery = part => button => {
   const limit = wordCommandLimit('header_footer', docState),
     names = part === 'top' ? ['header', 'כותרת עליונה'] : ['footer', 'כותרת תחתונה']
   if (limit) return void runCommand('header_footer')
+  if (docState.meta?.word) return void runCommand(names[0] + '_edit')
   openPanel(
     button,
     el(

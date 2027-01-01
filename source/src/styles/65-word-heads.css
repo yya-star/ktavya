@@ -1,0 +1,40 @@
+/* חלון הכותרות של מסמך Word (ui/dialogs/wordheads.js) */
+.wh-dlg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wh-top,
+.wh-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.wh-tools {
+  gap: 4px;
+}
+.wh-b {
+  font-weight: 700;
+}
+.wh-i {
+  font-style: italic;
+}
+.wh-page {
+  min-height: 90px;
+  max-height: 45vh;
+  overflow: auto;
+  padding: 14px 20px;
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--line);
+}
+.wh-page .ProseMirror {
+  min-height: 60px;
+  outline: none;
+  tab-size: 12;
+}
+.wh-field {
+  background: #d9dde3;
+  border-radius: 2px;
+}

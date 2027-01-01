@@ -59,6 +59,25 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     return result
   }
+  /** הפסקה כפי שנקראה, כדי לדעת בשמירה מה נערך @param {any} node @param {string} xml */
+  function keepOriginal(node, xml) {
+    const text = node.isTextblock
+    W.orig[node.attrs.id] = [
+      nodeSig(node),
+      xml,
+      attrSig(node),
+      text ? paragraphSnapshot(node) : null,
+      text ? contentRecord(node) : null,
+      changeSig(node)
+    ]
+  }
+  /** בתא אין כותרות: כותרת נעשית פסקה בסגנון שלה, וזה עדיין לא שינוי של המשתמש @param {any} node */
+  function cellParagraph(node) {
+    const own = schema.nodes.paragraph.create(node.attrs, node.content),
+      original = W.orig[own.attrs.id]
+    if (original && node.type !== own.type) keepOriginal(own, original[1])
+    return own
+  }
   function wordParagraph(node) {
     const props = child(node, 'pPr')
     const sid = attr(child(props, 'pStyle'), 'val') || WM.defaultParaId
@@ -136,15 +155,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     ) {
       plainCaptions.add(out[0])
     }
-    if (out.length === 1)
-      W.orig[out[0].attrs.id] = [
-        nodeSig(out[0]),
-        xmlOf(node),
-        attrSig(out[0]),
-        out[0].isTextblock ? paragraphSnapshot(out[0]) : null,
-        out[0].isTextblock ? contentRecord(out[0]) : null,
-        changeSig(out[0])
-      ]
+    if (out.length === 1) keepOriginal(out[0], xmlOf(node))
     else {
       // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
       W.parted ||= {}
@@ -237,5 +248,5 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       warnings.add('הערות שוליים שבתוך טבלה כזו אינן מוצגות, אבל נשמרות בקובץ.')
     return schema.nodes.paragraph.create({ id: newId(), spaceBefore: 0, spaceAfter: 0, firstIndent: 0 }, rows)
   }
-  return { tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
+  return { tableObject, joinImageCaptions, wordRunMarks, wordParagraph, cellParagraph, warnAbout, finish }
 }

@@ -1,0 +1,170 @@
+// @ts-check
+// הכותרות העליונות והתחתונות של מסמך Word פתוח. כל כותרת היא קובץ משלה בתוך ה־docx, והיא נקראת ונכתבת כמו מסמך Word קטן:
+// התוכן שלה מחליף את גוף המסמך, והשאר (סגנונות, תמונות) אותו דבר. כך גם כאן משתנה בקובץ רק מה שנערך.
+// מה שנערך שמור ב־meta.word.heads (שם הקובץ ← xml), ונכתב בשמירה. המקור נשאר בחבילה.
+import { strToU8, zipSync } from 'fflate'
+import { emptyHeader, relsXml } from '../../io/export/docxdecor.js'
+import { readDocx } from '../../io/docx/read.js'
+import { zipParts } from '../../io/docx/parts.js'
+import { newId } from '../../util.js'
+import { eachSection } from './sections.js'
+import { wordMeta, wordPackage } from './view.js'
+import { writeWordDocx } from './write.js'
+
+const DOC = 'word/document.xml',
+  DOC_RELS = 'word/_rels/document.xml.rels'
+const NEW = { header: 'word/headerRoshem', footer: 'word/footerRoshem' }
+const relsOf = path => path.replace(/([^/]+)$/, '_rels/$1.rels')
+const isOn = tag => !!tag && !/w:val="(?:0|false|off)"/.test(tag)
+const decode = bytes => new TextDecoder().decode(bytes)
+
+/** @typedef {'header' | 'footer'} Part */
+/** @typedef {'default' | 'first' | 'even'} PageType */
+/** path – הקובץ של הכותרת; חסר – אין עדיין כותרת כזו. section – המקטע הראשון שהיא שלו, מ־0
+ * @typedef {{ part: Part, type: PageType, section: number, path: string, isNew: boolean }} Slot */
+
+/** @param {any} pkg */
+async function reader(pkg) {
+  const read = zipParts(Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)).buffer)
+  return {
+    names: read.names(),
+    /** @param {string} name */
+    text: async name => {
+      const raw = await read(name, true)
+      return raw ? decode(/** @type {Uint8Array} */ (raw)) : ''
+    },
+    /** @param {string} name */
+    bytes: async name => /** @type {Uint8Array | null} */ (await read(name, true))
+  }
+}
+
+/** הקבצים שהמסמך מפנה אליהם, לפי המזהה @param {string} rels @returns {Map<string, string>} */
+const targetsOf = rels =>
+  new Map(
+    [...rels.matchAll(/<Relationship\b[^>]*>/g)].map(([rel]) => {
+      const to = (/\bTarget="([^"]*)"/.exec(rel)?.[1] || '').replace(/^\//, '')
+      return [/\bId="([^"]*)"/.exec(rel)?.[1] || '', to.startsWith('word/') ? to : 'word/' + to.replace(/^\.\//, '')]
+    })
+  )
+
+/** הכותרות של המסמך, וגם אלה שעוד אפשר להוסיף. כותרת שמקטע מקבל מהמקטע שלפניו מופיעה פעם אחת
+ * @param {{ meta: any, wordPkg: any }} tab @returns {Promise<{ slots: Slot[], sections: number, first: boolean }>} */
+export async function headSlots({ meta, wordPkg }) {
+  const io = await reader(wordPkg),
+    targets = targetsOf(await io.text(DOC_RELS)),
+    even = isOn(/<w:evenAndOddHeaders\b[^>]*>/.exec(await io.text('word/settings.xml'))?.[0]),
+    /** @type {Slot[]} */
+    slots = []
+  let sections = 0,
+    first = !!meta.word.firstHead
+  eachSection(await io.text(DOC), (section, i) => {
+    sections++
+    const title = isOn(/<w:titlePg\b[^>]*>/.exec(section)?.[0])
+    if (!i) first = meta.word.firstHead ?? title
+    const types = /** @type {PageType[]} */ ([
+      'default',
+      ...((i ? title : first) ? ['first'] : []),
+      ...(even ? ['even'] : [])
+    ])
+    for (const part of /** @type {Part[]} */ (['header', 'footer']))
+      for (const type of types) {
+        const tag = [...section.matchAll(new RegExp(`<w:${part}Reference\\b[^>]*>`, 'g'))]
+            .map(m => m[0])
+            .find(x => (/\bw:type="([^"]*)"/.exec(x)?.[1] || 'default') === type),
+          path = tag && targets.get(/\br:id="([^"]*)"/.exec(tag)?.[1] || '')
+        if (path && io.names.includes(path)) {
+          if (!slots.some(s => s.path === path)) slots.push({ part, type, section: i, path, isNew: false })
+        } else if (!i) slots.push({ part, type, section: 0, path: NEW[part] + '-' + type + '.xml', isNew: true })
+      }
+    return section
+  })
+  // מסמך בלי מאפייני מקטע כלל
+  if (!sections)
+    for (const part of /** @type {Part[]} */ (['header', 'footer']))
+      slots.push({ part, type: 'default', section: 0, path: NEW[part] + '-default.xml', isNew: true })
+  return { slots, sections: Math.max(1, sections), first }
+}
+
+/** @param {Part} part */
+const blank = part => {
+  const xml = emptyHeader().replace('<w:p/>', '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr></w:p>')
+  return part === 'header' ? xml : xml.replace('<w:hdr ', '<w:ftr ').replace('</w:hdr>', '</w:ftr>')
+}
+const ROOT = /<w:(hdr|ftr)\b([^>]*)>/
+
+/** @param {import('prosemirror-model').Node} doc */
+const hasText = doc => {
+  let found = false
+  doc.descendants(node => !(found ||= node.isTextblock))
+  return found
+}
+
+/** @param {Element} el @param {string} name */
+const inner = (el, name) => [...el.children].find(c => c.localName === name)
+
+// Word עוטף מספר עמוד שנבחר מהגלריה בפקד תוכן סביב פסקאות הכותרת. העטיפה חוזרת בכתיבה, כדי ש־Word יכיר אותו כמספר עמוד
+/** @param {string} xml הקובץ שנקרא @param {string} written הקובץ שנכתב, בלי העטיפה */
+function rewrap(xml, written) {
+  const old = new DOMParser().parseFromString(xml, 'application/xml').documentElement,
+    [box] = old.children
+  if (box?.localName !== 'sdt' || !inner(box, 'sdtContent')) return written
+  const made = new DOMParser().parseFromString(written, 'application/xml'),
+    shell = /** @type {Element} */ (made.importNode(box, true)),
+    content = /** @type {Element} */ (inner(shell, 'sdtContent')),
+    blocks = [...made.documentElement.children],
+    inside = blocks.slice(0, Math.max(1, blocks.length - (old.children.length - 1)))
+  content.replaceChildren(...inside)
+  made.documentElement.prepend(shell)
+  return new XMLSerializer().serializeToString(made)
+}
+
+/** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
+export async function openHead({ meta, wordPkg }, slot) {
+  const io = await reader(wordPkg),
+    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
+    [open, tag, names] = ROOT.exec(xml) || []
+  if (!open) throw Error('מבנה הכותרת אינו מוכר.')
+  const end = xml.lastIndexOf(`</w:${tag}>`)
+  if (end < 0) throw Error('מבנה הכותרת אינו מוכר.')
+  /** @type {Record<string, Uint8Array>} */
+  const files = {
+    [DOC]: strToU8(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${xml.slice(xml.indexOf(open) + open.length, end)}</w:body></w:document>`
+    )
+  }
+  const rels = slot.isNew ? '' : await io.text(relsOf(slot.path)),
+    wanted = new Set(targetsOf(rels).values())
+  files[DOC_RELS] = strToU8(rels || relsXml(''))
+  for (const name of io.names)
+    if (
+      wanted.has(name) ||
+      /^(\[Content_Types\]\.xml|_rels\/\.rels|word\/(styles|numbering|fontTable)\.xml|word\/theme\/[^/]+)$/.test(name)
+    ) {
+      const bytes = await io.bytes(name)
+      if (bytes) files[name] = bytes
+    }
+  const bytes = zipSync(files, { level: 0 }),
+    result = await readDocx(bytes.slice().buffer, { word: true }),
+    headMeta = wordMeta('', result)
+  let doc = result.doc,
+    spare = ''
+  // כותרת שיש בה רק תמונה או ציור: פסקה ריקה, כדי שיהיה היכן לכתוב. בלי כתיבה היא לא נשמרת
+  if (!hasText(doc)) {
+    spare = newId()
+    doc = doc.copy(doc.content.addToEnd(doc.type.schema.nodes.paragraph.create({ id: spare })))
+  }
+  return { xml, spare, doc, meta: headMeta, pkg: wordPackage(bytes, result.word), root: open, tag }
+}
+
+/** @param {Awaited<ReturnType<typeof openHead>>} head @param {import('prosemirror-model').Node} doc
+ * @returns {Promise<string>} הקובץ של הכותרת */
+export async function headXml({ xml: before, meta, pkg, root, tag, spare }, doc) {
+  const last = doc.lastChild
+  if (spare && last?.attrs.id === spare && !last.content.size && doc.childCount > 1)
+    doc = doc.copy(doc.content.cut(0, doc.content.size - last.nodeSize))
+  const { bytes } = await writeWordDocx(doc, meta, pkg, { quick: true }),
+    xml = decode(/** @type {Uint8Array} */ (await zipParts(bytes.slice().buffer)(DOC, true))),
+    from = /<w:body\b[^>]*>/.exec(xml),
+    body = from ? xml.slice(from.index + from[0].length, xml.lastIndexOf('</w:body>')) : ''
+  return rewrap(before, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${root}${body || '<w:p/>'}</w:${tag}>`)
+}

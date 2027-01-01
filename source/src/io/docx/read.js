@@ -489,7 +489,7 @@ export async function readDocx(buffer, opts = {}) {
         LR.cellItems.gap()
         const paragraphs = inner
           .filter(n => n.isTextblock)
-          .map(n => schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content))
+          .map(n => (WR ? WR.cellParagraph(n) : schema.nodes.paragraph.create({ ...n.attrs, ...itemOf(n) }, n.content)))
         const fill = attr(child(child(cell, 'tcPr'), 'shd'), 'fill')
         const background = /^[a-f0-9]{6}$/i.test(fill || '') ? '#' + fill.toUpperCase() : null
         const colwidth = widths && widths.slice(column, column + span(cell))
@@ -536,6 +536,7 @@ export async function readDocx(buffer, opts = {}) {
             turns: nodes[i].content.content.map(cell => cell.attrs.turn),
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
             tc: changeSig(nodes[i]),
+            exceptions: child(r, 'tblPrEx') ? xmlOf(child(r, 'tblPrEx')) : '',
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
             cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))
           }))
