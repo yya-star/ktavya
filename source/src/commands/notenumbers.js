@@ -16,7 +16,9 @@ export const systemByRole = role => docState.meta.systems.find(s => s.role === r
 export function convertNotes(from, to) {
   const view = docState.view
   if (docState.activeInner) closeNote(docState.activeInner)
-  const list = allNotes(view.state.doc).filter(n => n.sys === from),
+  // גם הסגנונות של מסמך Word שנספרים יחד עם הסוג
+  const ids = docState.meta.systems.filter(s => s.id === from || s.series === from).map(s => s.id),
+    list = allNotes(view.state.doc).filter(n => ids.includes(n.sys)),
     { tr } = view.state
   if (!list.length) return 0
   for (const { pos } of list) tr.setNodeAttribute(pos, 'sys', to)

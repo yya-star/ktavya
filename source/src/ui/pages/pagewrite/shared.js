@@ -103,14 +103,17 @@ export const ownRow = sysId => {
 // הביאורים שמוצגים בדפים, לפי הסדר. pos – הציון שבגוף, ולביאור בתוך ביאור – הציון של הביאור החיצון, כי לפיו נקבע
 // העמוד; at – המקום של הביאור עצמו במסמך; parent – הביאור שהציון נמצא בו
 export function topNotes(doc) {
-  const out = []
+  const out = [],
+    // סוג שנספר יחד עם אחר עומד יחד איתו: הסגנונות של הערות השוליים במסמך Word
+    series = new Map(docState.meta?.systems.filter(s => s.series).map(s => [s.id, s.series])),
+    areaOf = sys => series.get(sys) || sys
   doc.descendants((n, pos) => {
     if (!n.isTextblock && isShownOut(n)) return false // נמחק במעקב, בתצוגה בלי סימונים
     if (n.type.name === 'note') {
-      out.push({ pos, at: pos, id: n.attrs.id, sys: n.attrs.sys, node: n })
+      out.push({ pos, at: pos, id: n.attrs.id, sys: areaOf(n.attrs.sys), node: n })
       n.descendants((c, off, parent) => {
         if (c.type.name !== 'note' || !ownRow(c.attrs.sys)) return c.type.name !== 'note'
-        out.push({ pos, at: pos + 1 + off, id: c.attrs.id, sys: c.attrs.sys, node: c, parent: parent.attrs.id })
+        out.push({ pos, at: pos + 1 + off, id: c.attrs.id, sys: areaOf(c.attrs.sys), node: c, parent: parent.attrs.id })
         return true
       })
       return false

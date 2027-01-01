@@ -43,6 +43,7 @@ import { keepDecor } from '../../doc/pagedecor.js'
 import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
+import { plainKinds } from '../../word/wordmode/notesystems.js'
 import { convertContent, loadPictures } from '../../word/wordlayout/convert.js'
 import { FSA, ownExt, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
@@ -110,7 +111,7 @@ export async function convertWord(tab = docState.tab) {
   delete meta.word
   meta.settings.pwTitles = true
   await loadPictures(tab.state.doc)
-  const doc = convertContent(tab.state.doc, tab.wordPkg?.objects)
+  const doc = plainKinds(convertContent(tab.state.doc, tab.wordPkg?.objects), meta)
   // החיבור החדש מחליף את לשונית ה־Word באותו מקום (קובץ ה־Word עצמו לא משתנה), ומיד מוצע לשמור אותו כקובץ ‎.ktav
   const nt = makeTab(doc, meta, { dirty: true })
   const base = (tab.fileName || tab.wordFile || meta.title || 'חיבור').replace(/\.docx?$/i, '')
