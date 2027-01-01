@@ -10,7 +10,9 @@
 /** @typedef {{ format: string, v: number, sections: string[], pages: Record<string, string[]>, links: SavedLink[] }} Order */
 
 const FORMAT = 'roshem-notebook'
-const byName = new Intl.Collator('he', { numeric: true }).compare
+const { compare } = new Intl.Collator('he', { numeric: true })
+// בלי הסיומת, אחרת "דף 2.docx" בא לפני "דף.docx"
+const byName = (a, b) => compare(a.replace(/\.(docx|ktav)$/i, ''), b.replace(/\.(docx|ktav)$/i, ''))
 const slashes = s => s.replace(/\\/g, '/')
 export const samePath = (a, b) => slashes(String(a)).toLowerCase() === slashes(String(b)).toLowerCase()
 export const titleOf = name => name.replace(/^.*[\\/]/, '').replace(/\.(docx|ktav)$/i, '')

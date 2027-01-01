@@ -5,6 +5,7 @@ import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
 import { setDocTitle } from '../io/fileops/tabs.js'
 import { saveCurrent, saving } from '../io/fileops/save.js'
+import { markChanged } from '../io/fileops/drafts.js'
 import { forgetRecent, noteRecent } from '../io/fileops/recent.js'
 import * as files from './files.js'
 import * as model from './model.js'
@@ -20,10 +21,11 @@ function follow(tab, path) {
   tab.handle.name = name
   tab.fileName = name
   if (tab.wordFile) tab.wordFile = name
-  // בקובץ Word הכותרת של הלשונית היא שם הקובץ. בחיבור רושם היא כתובה בחיבור עצמו, ולא משתנה
-  if (tab.meta.word && tab.meta.title === had) {
+  if (tab.meta.title === had && had !== model.titleOf(path)) {
     tab.meta.title = model.titleOf(path)
-    tab.metaSnapshot = JSON.stringify(tab.meta)
+    // בקובץ Word הכותרת של הלשונית היא שם הקובץ. בחיבור רושם היא כתובה בחיבור עצמו, וצריך לשמור אותה
+    if (tab.meta.word) tab.metaSnapshot = JSON.stringify(tab.meta)
+    else markChanged(tab)
     if (tab === docState.tab) setDocTitle(tab.meta.title)
   }
   forgetRecent(old)
@@ -41,7 +43,10 @@ async function withTabs(tabs, act) {
   try {
     return await act()
   } finally {
-    for (const tab of tabs) saving.delete(tab)
+    for (const tab of tabs) {
+      saving.delete(tab)
+      if (tab.dirty) saveCurrent(tab, { quiet: true }).catch(e => console.warn('notebooks: שמירה', e))
+    }
     if (tabs.length) events.emit('tabs')
   }
 }

@@ -82,7 +82,7 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     out.renamed = [
       ls(a),
       text(path.join(a, 'פתיחה.ktav')),
-      await p.evaluate(() => [window.app.tab.fileName, window.app.tab.dirty])
+      await p.evaluate(() => [window.app.tab.fileName, window.app.tab.meta.title])
     ]
     // שם תפוס: מספר, ולא דריסה
     await (await row('פתיחה')).click({ button: 'right' })
