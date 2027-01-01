@@ -1,0 +1,129 @@
+{
+ "emf": {
+  "rect": {
+   "colors": [
+    "-",
+    "100"
+   ]
+  },
+  "zipped": {
+   "colors": [
+    "-",
+    "100"
+   ]
+  },
+  "picture": {
+   "colors": [
+    "001",
+    "111",
+    "100",
+    "010"
+   ]
+  },
+  "mask": {
+   "colors": [
+    "010",
+    "010",
+    "010",
+    "010"
+   ]
+  },
+  "state": {
+   "colors": [
+    "-",
+    "100",
+    "010",
+    "-"
+   ]
+  },
+  "metric": {
+   "colors": [
+    "001",
+    "-",
+    "-",
+    "-"
+   ]
+  },
+  "path": {
+   "colors": [
+    "100",
+    "-"
+   ]
+  },
+  "ellipse": {
+   "colors": [
+    "100",
+    "-"
+   ]
+  },
+  "partial": {
+   "colors": [
+    "-",
+    "100"
+   ],
+   "partial": true
+  },
+  "glyphsOnly": null,
+  "broken": {
+   "colors": []
+  }
+ },
+ "wmf": {
+  "colors": [
+   "-",
+   "001"
+  ]
+ },
+ "tiff": {
+  "colors": [
+   "001",
+   "100"
+  ]
+ },
+ "imported": {
+  "pictures": [
+   "image - 100",
+   "inline_image - 001",
+   "image 001 100"
+  ],
+  "text": "ענןקשת  גשםרוח [תמונה מסוג EMF שרושם לא מציג]",
+  "header": [
+   [
+    "-",
+    "100"
+   ]
+  ],
+  "warnings": [
+   "יש במסמך תמונה שאין אפשרות להציג. במקומה כתוב ציון."
+  ]
+ },
+ "word": {
+  "on": true,
+  "pictures": [
+   "image - 100",
+   "word_object - 001",
+   "image 001 100"
+  ],
+  "text": "ענןקשת תמונה גשםרוח [תמונה מסוג EMF שרושם לא מציג]"
+ },
+ "unedited": {
+  "changed": [],
+  "rids": [
+   "rId1",
+   "rId2",
+   "rId3",
+   "rId4"
+  ]
+ },
+ "edited": {
+  "changed": [
+   "word/document.xml"
+  ],
+  "rids": [
+   "rId1",
+   "rId2",
+   "rId3",
+   "rId4"
+  ]
+ }
+}
