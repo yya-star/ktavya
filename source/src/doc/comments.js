@@ -54,22 +54,31 @@ export function commentRanges(doc) {
   return out
 }
 
-// אירועי פתיחה/סגירה לכל קטע טקסט (לייצוא): WeakMap בלוק → Map(offset → { starts, ends })
-export function commentEvents(doc) {
-  const first = new Map(),
-    last = new Map()
-  doc.descendants(n => {
-    if (!n.inlineContent) return true // גם בתוך ביאור (תוכן הביאור הוא תוכן שורה)
+/**
+ * אירועי פתיחה/סגירה לכל קטע טקסט (לייצוא): WeakMap בלוק → Map(offset → { starts, ends }).
+ * הסימון חל גם על הטקסט של ביאור שבתוך הטווח, אבל הטווח עצמו נכתב במקום אחד: בגוף, וכשאין בו טקסט מסומן – בביאור הראשון
+ * @param {any} doc @param {{ noteAsText?: boolean }} [opts] noteAsText – הערה שכולה בתוך ביאור חלה על הציון שלו
+ */
+export function commentEvents(doc, { noteAsText = false } = {}) {
+  /** @type {Map<string, { depth: number, first: [any, number], last: [any, number] }>} */
+  const spans = new Map()
+  const mark = (c, depth, at) => {
+    for (const { type, attrs } of c.marks) {
+      if (type.name !== 'comment' || !attrs.id) continue
+      const span = spans.get(attrs.id)
+      if (!span || depth < span.depth) spans.set(attrs.id, { depth, first: at, last: at })
+      else if (depth === span.depth && (!depth || span.last[0] === at[0])) span.last = at
+    }
+  }
+  /** depth – בתוך כמה ביאורים; spot – הציון בגוף שהביאור שייך לו */
+  const walk = (n, depth, spot) =>
     n.forEach((c, off) => {
-      if (!c.isText) return
-      for (const m of c.marks)
-        if (m.type.name === 'comment' && m.attrs.id) {
-          if (!first.has(m.attrs.id)) first.set(m.attrs.id, [n, off])
-          last.set(m.attrs.id, [n, off])
-        }
+      const at = /** @type {[any, number]} */ ([n, off])
+      if (c.isText) mark(c, depth, spot || at)
+      else if (!c.isLeaf)
+        walk(c, n.inlineContent ? depth + 1 : depth, n.inlineContent && noteAsText ? spot || at : spot)
     })
-    return true
-  })
+  walk(doc, 0, null)
   const ev = new WeakMap()
   const at = ([n, off]) => {
     if (!ev.has(n)) ev.set(n, new Map())
@@ -77,7 +86,7 @@ export function commentEvents(doc) {
     if (!m.has(off)) m.set(off, { starts: [], ends: [] })
     return m.get(off)
   }
-  for (const [id, p] of first) at(p).starts.push(id)
-  for (const [id, p] of last) at(p).ends.push(id)
+  for (const [id, { first }] of spans) at(first).starts.push(id)
+  for (const [id, { last }] of spans) at(last).ends.push(id)
   return ev
 }
