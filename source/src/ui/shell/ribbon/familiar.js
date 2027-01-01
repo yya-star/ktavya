@@ -324,7 +324,14 @@ export const NEW_GROUPS = {
     {
       id: 'n_br',
       name: 'סוגריים',
-      items: ['brackets_to_notes:lbl', 'notes_to_brackets:lbl', '|', 'brackets_smaller:lbl', 'brackets_larger:lbl']
+      items: [
+        'brackets_to_notes:lbl',
+        'notes_to_brackets:lbl',
+        'typed_to_notes:lbl',
+        '|',
+        'brackets_smaller:lbl',
+        'brackets_larger:lbl'
+      ]
     }
   ]
 }

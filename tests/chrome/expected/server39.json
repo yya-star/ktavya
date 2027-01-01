@@ -18,6 +18,25 @@
   "drafts": true,
   "prefs": true
  },
+ "items": [
+  true,
+  [
+   [
+    "עלה",
+    "עלה"
+   ],
+   [
+    "ענף (עותק)",
+    "אבן"
+   ]
+  ],
+  0,
+  false,
+  true
+ ],
+ "itemFiles": [
+  "ענף (עותק)-u.json"
+ ],
  "security": {
   "noToken": 401,
   "badToken": 401,

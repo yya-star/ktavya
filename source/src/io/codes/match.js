@@ -1,6 +1,8 @@
 // @ts-check
 // מציאת המקום של כל ביאור בטקסט לפי הדיבור המתחיל שלו (codes/place.js). הביאורים כתובים לפי סדר הטקסט, ולכן מחפשים את
 // הסדר שבו ההתאמה של כולם יחד היא הטובה ביותר, ולא את המקום הטוב ביותר לכל אחד לבדו
+import { inOrder } from '../../shared/ordered.js'
+
 const FINAL = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 const FILLER = new Set(['וכו', 'כו', 'וכולי', 'וגו'])
 const LEAST = 1 // ציון נמוך מזה אינו התאמה
@@ -142,39 +144,8 @@ export function align(words, lemmas) {
 }
 
 function alignBatch(text, lemmas, start) {
-  const n = text.words.length - start,
-    options = lemmas.map(l => places(text, l, start)),
-    /** @type {Int32Array[]} מאיפה הגיעו: מינוס 1 – הדיבור לא נמצא */
-    back = []
-  // best[j] – הציון הטוב ביותר כשהביאור האחרון שנמצא עומד במילה j-1
-  let best = new Float64Array(n + 1).fill(-Infinity)
-  best[0] = 0
-  const spots = new Float64Array(n + 1)
-  for (const option of options) {
-    const next = best.slice(),
-      from = new Int32Array(n + 1).fill(-1)
-    for (const [i, s] of option) spots[i + 1] = s
-    let run = 0
-    for (let j = 0; j <= n; j++) {
-      if (best[j] > best[run]) run = j
-      const s = spots[j]
-      if (s && best[run] + s > next[j]) {
-        next[j] = best[run] + s
-        from[j] = run
-      }
-    }
-    for (const i of option.keys()) spots[i + 1] = 0
-    back.push(from)
-    best = next
-  }
-  let j = 0
-  for (let i = 1; i <= n; i++) if (best[i] > best[j]) j = i
-  /** @type {{ at: number | null, score: number }[]} */
-  const out = new Array(lemmas.length)
-  for (let k = lemmas.length - 1; k >= 0; k--) {
-    const from = back[k][j]
-    out[k] = from < 0 ? { at: null, score: 0 } : { at: j - 1, score: options[k].get(j - 1) || 0 }
-    if (from >= 0) j = from
-  }
-  return out
+  return inOrder(
+    lemmas.map(l => places(text, l, start)),
+    text.words.length - start
+  )
 }
