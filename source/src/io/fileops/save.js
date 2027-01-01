@@ -13,7 +13,6 @@ import { FSA, ownExt, safeName } from './picker.js'
 import { saveDraft } from './drafts.js'
 import { tabJSONLater } from './draftjson.js'
 import { noteRecent } from './recent.js'
-import { setDocTitle } from './tabs.js'
 import { NEW_TITLE } from '../../doc/model.js'
 
 import { sameTarget, reserveTarget } from './target.js'
@@ -141,7 +140,7 @@ async function downloadCopy(tab, name, payload) {
 /** השם החדש מוצג גם בכותרות של הדפים. זה לא שינוי שצריך לשמור, כי הוא כבר בקובץ */
 function showTitle(tab) {
   tab.metaSnapshot = JSON.stringify(tab.meta)
-  setDocTitle(tab.meta.title)
+  services.file?.setDocTitle(tab.meta.title)
   events.emit('meta')
   services.pv?.schedule()
 }
