@@ -1,0 +1,25 @@
+{
+ "blocks": [
+  "paragraph",
+  "paragraph",
+  "page_break",
+  "paragraph",
+  "paragraph"
+ ],
+ "untouched": [
+  true,
+  true,
+  true
+ ],
+ "otherEdited": [
+  true,
+  true,
+  false
+ ],
+ "edited": {
+  "text": true,
+  "pageBreaks": 1,
+  "shape": true
+ },
+ "errors": []
+}

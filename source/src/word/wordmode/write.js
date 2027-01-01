@@ -1,6 +1,7 @@
 // @ts-check
 // שמירה נאמנה ל־docx (writeWordDocx)
 import { patchParagraph } from './paragraphPatch.js'
+import { partedParagraphs } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
@@ -363,7 +364,12 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     report.images++
     return images.image(n)
   }
+  const parted = partedParagraphs(doc, P.parted)
   function block(n) {
+    if (parted.has(n)) {
+      report.kept++
+      return parted.get(n)
+    }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
     if (t === 'table') return writeTable(n, block, formats(n))
