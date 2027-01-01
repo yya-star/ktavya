@@ -1,0 +1,71 @@
+{
+ "handles": [
+  [
+   0.6,
+   true,
+   true
+  ],
+  [
+   0.6,
+   true
+  ],
+  [
+   1,
+   true,
+   true
+  ],
+  [
+   1,
+   true
+  ],
+  [
+   2,
+   true,
+   true
+  ],
+  [
+   2,
+   true
+  ]
+ ],
+ "scrollbar": true,
+ "firstPress": true,
+ "otherWhileSelected": [
+  true,
+  "[13.7,30]"
+ ],
+ "image": true,
+ "line": true,
+ "nearLine": true,
+ "grip": true,
+ "writing": [
+  "b",
+  true,
+  false
+ ],
+ "writingGrip": [
+  true,
+  [
+   "b",
+   true,
+   false
+  ]
+ ],
+ "writingLine": [
+  true,
+  [
+   "b",
+   true,
+   false
+  ]
+ ],
+ "afterClick": [
+  "b",
+  true,
+  false
+ ],
+ "typedTogether": true,
+ "insideDoesNotMove": true,
+ "locked": 0,
+ "errors": []
+}
