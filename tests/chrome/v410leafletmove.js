@@ -135,6 +135,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   o.writingGrip = [await grip('b'), await writing()]
   await p.keyboard.type('א')
   o.writingLine = [await from('b', 50, -3), await writing()]
+  // מחשב עמוס: הציור שאחרי ההקלדה מגיע בין הלחיצה לתחילת הגרירה
+  await ev(() => {
+    const raf = window.requestAnimationFrame
+    window.requestAnimationFrame = f => raf(() => setTimeout(() => f(performance.now()), 60))
+    addEventListener('mousedown', () => app.leaflet.schedule(20), { once: true, capture: true })
+    addEventListener('mouseup', () => (window.requestAnimationFrame = raf), { once: true, capture: true })
+  })
+  o.redrawAfterPress = [await from('b', 50, -3), await writing()]
   await p.keyboard.type('ב')
   const g = await box('.ly-grip')
   await p.mouse.click(g.x + 5, g.y + 5)

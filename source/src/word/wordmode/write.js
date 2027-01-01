@@ -67,6 +67,25 @@ const headEnd = xml => {
   return ppr ? xml.indexOf(ppr) + ppr.length : 0
 }
 
+const SECTION = /<w:sectPr\b(?:[^>]*\/>|[\s\S]*?<\/w:sectPr>)/
+/** מאפיינים של פסקה, לפסקה חדשה שנפתחה אחריה: בלי מה ששייך רק לה (סוף מקטע, שינוי במעקב) @param {string} ppr */
+const carriedPPr = ppr =>
+  ppr
+    .replace(/<w:pPrChange\b[\s\S]*<\/w:pPrChange>/, '')
+    .replace(SECTION, '')
+    .replace(/<w:(ins|del|moveFrom|moveTo)\b(?:[^>]*\/>|[\s\S]*?<\/w:\1>)/g, '')
+
+/** סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה @param {string[]} xml @param {string} section */
+function sectionLast(xml, section) {
+  const plain = xml.map(x => x.replace(SECTION, ''))
+  plain.push(
+    /** @type {string} */ (plain.pop())
+      .replace(/^(<w:p\b[^>]*>)(?:<w:pPr\/>|(?!<w:pPr\b))/, '$1<w:pPr></w:pPr>')
+      .replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)
+  )
+  return plain
+}
+
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
 export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   await prepareImages(doc)
@@ -268,7 +287,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return s
   }
   const pageW = meta.layout.page
-  function pPr(n) {
+  /** @param {import('prosemirror-model').Node} n @param {boolean} [rtl] הכיוון ב־Word */
+  function pPr(n, rtl = n.attrs.dir !== 'ltr') {
     const a = n.attrs,
       r = []
     const st = a.style ? styles.para[a.style] : null
@@ -283,8 +303,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     if (a.noLineNum) r.push('<w:suppressLineNumbers/>')
     r.push(frameXml(a, null))
-    const ltr = a.dir === 'ltr'
-    r.push(ltr ? '<w:bidi w:val="0"/>' : '<w:bidi/>')
+    if (rtl || a.dir === 'ltr') r.push(rtl ? '<w:bidi/>' : '<w:bidi w:val="0"/>')
     const sp = []
     if (a.spaceBefore != null) sp.push(`w:before="${Math.round(a.spaceBefore * 20)}"`)
     if (a.spaceAfter != null) sp.push(`w:after="${Math.round(a.spaceAfter * 20)}"`)
@@ -305,7 +324,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
           ? 'both'
           : a.align === 'center'
             ? 'center'
-            : (a.align === 'right') !== ltr
+            : (a.align === 'right') === rtl
               ? 'left'
               : 'right'
       r.push(`<w:jc w:val="${v}"/>`)
@@ -349,20 +368,35 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     }
     return refs.wrapPara(xml, n.attrs.id, headEnd(xml))
   }
+  /** הפסקה האחרונה שנכתבה, כי פסקה חדשה ממשיכה אותה @type {{ node: import('prosemirror-model').Node, xml: string } | null} */
+  let before = null
+  const wrote = (/** @type {import('prosemirror-model').Node} */ node, /** @type {string} */ xml) => {
+    before = { node, xml }
+    return xml
+  }
+  /** המאפיינים של פסקה חדשה: כמו ב־Word, מה שהיה בפסקה שלפניה, גם מה שהעורך אינו מחזיק (הכיוון של הקובץ, הגודל של סוף
+   * הפסקה). כשהעיצוב שונה נכתב מה שבעורך, ופסקה בלי עברית אינה נעשית מימין לשמאל ליד פסקאות שאינן כאלה
+   * @param {import('prosemirror-model').Node} n */
+  function newPPr(n) {
+    const last = before && leadingPPr(before.xml)
+    if (!before || last == null) return pPr(n)
+    if (attrSig(before.node) === attrSig(n)) return carriedPPr(last)
+    return pPr(n, n.attrs.dir !== 'ltr' && (/<w:bidi\b/.test(last) || /[\u0590-\u05ff]/.test(n.textContent)))
+  }
   function para(n) {
     if (n.children.some(isRow)) return aroundTables(n)
     if (inGroup.has(n) && !apart.has(n)) return ''
     const o = P.orig?.[n.attrs.id]
     if (o && o[0] === nodeSig(n) && (o[5] || '') === changeSig(n)) {
       report.kept++
-      return asTarget(o[1], n)
+      return wrote(n, asTarget(o[1], n))
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
     const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
       const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))
-      return asTarget(comments.place(made, node, headEnd(made)), node)
+      return wrote(node, asTarget(comments.place(made, node, headEnd(made)), node))
     })
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
   }
@@ -372,25 +406,26 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const done = content == null ? null : track.paragraph(make(content), n)
     return done ?? track.ending(make(runs(n, true)), n)
   }
+  /** פסקה שאין לה כיוון בקובץ היא ב־Word משמאל לימין, גם כשהעורך מציג אותה לפי האותיות. כיוון שהמשתמש בחר קובע */
+  const rtlInWord = (/** @type {any} */ n, /** @type {any} */ snapshot) =>
+    n.attrs.dir !== 'ltr' && (snapshot?.rtl !== false || (snapshot.attrs.dir ?? null) !== n.attrs.dir)
   function editedPara(n, o, records, content) {
     report.rewritten++
     const like = records.find(r => r && r[2] === attrSig(n))
-    const ppr = (like && leadingPPr(like[1])) || pPr(n)
+    const ppr = like ? leadingPPr(like[1]) : o ? pPr(n, rtlInWord(n, o[3])) : newPPr(n)
     if (!like && o?.[3]) {
       const updated = patchParagraph(n, o, documentElement, ppr, node => content ?? runs(node))
       if (updated) return updated
     }
     return `<w:p>${ppr}${content ?? runs(n)}</w:p>`
   }
-  // סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה
+  /** @param {string[]} xml @param {any[]} records */
   function keepSection(xml, records) {
-    const pattern = /<w:sectPr\b(?:[^>]*\/>|[\s\S]*?<\/w:sectPr>)/
-    const section = records.map(r => pattern.exec(leadingPPr(r[1]))?.[0]).findLast(Boolean)
-    if (!section) return xml.join('')
-    const plain = xml.map(x => x.replace(pattern, ''))
-    return plain
-      .map((x, i) => (i < plain.length - 1 ? x : x.replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)))
-      .join('')
+    const section = records
+      .map(r => SECTION.exec(leadingPPr(r[1]))?.[0])
+      .filter(Boolean)
+      .at(-1)
+    return (section ? sectionLast(xml, section) : xml).join('')
   }
   const rels = []
   const media = []
@@ -443,11 +478,18 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     })
     return s
   }
-  let body = ''
-  doc.forEach(n => {
-    body += block(n)
-  })
-  body = renumberNotes(closeFields(body), noteParts)
+  const blocks = doc.children.map(block)
+  // Enter בסוף פסקה שמסיימת מקטע: הפסקאות החדשות שייכות עוד למקטע הזה, וסופו עובר לאחרונה שבהן
+  const isNew = (/** @type {number} */ i) =>
+    !!doc.children[i]?.isTextblock && !P.orig?.[doc.children[i].attrs.id] && !inGroup.has(doc.children[i])
+  for (let i = 0; i < blocks.length - 1; i++) {
+    const section = isNew(i + 1) && !isNew(i) && SECTION.exec(leadingPPr(blocks[i]))?.[0]
+    if (!section) continue
+    let last = i + 1
+    while (isNew(last + 1)) last++
+    blocks.splice(i, last - i + 1, ...sectionLast(blocks.slice(i, last + 1), section))
+  }
+  const body = renumberNotes(closeFields(blocks.join('')), noteParts)
   files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles })
   comments.finish()

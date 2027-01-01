@@ -60,6 +60,7 @@ export class LeafletView {
     if (t && !t.isConnected) {
       const n = this.sel && this.frameEl(this.sel)
       mv.target = n || null
+      mv.forceUpdate()
     }
     if (mv.target) mv.updateRect()
   }

@@ -72,7 +72,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     const size = R.r.size || R.r.sizeA || 11
     const em = tw => tw / (20 * size)
-    const bidi = p.bidi !== false
+    const bidi = p.bidi === true
+    // היישור של הסגנון נרשם לפסקה מימין לשמאל (wordimport.js). בפסקה משמאל לימין אותו jc הוא הצד השני
+    const jc = d.jc || (!bidi && /^(left|right|start|end)$/.test(R.p.jc || '') ? R.p.jc : null)
     // רמת חלוקה של הסגנון → כותרת; ישירה על הפסקה → פסקה עם רמת חלוקה
     const level = R.p.outline != null && R.p.outline < 9 ? Math.min(4, R.p.outline + 1) : 0
     const outline = !level && d.outline != null && d.outline < 9 ? Math.min(4, d.outline + 1) : null
@@ -80,7 +82,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const attrs = {
       id: newId(),
       style: key,
-      align: d.jc ? alignOf(d.jc, bidi) : null,
+      align: jc ? alignOf(jc, bidi) : null,
       // כיוון שנקבע בפסקה עצמה חל גם על עברית
       dir: !bidi && (d.bidi === false || (/[A-Za-z]/.test(txt) && !/[\u0590-\u05FF]/.test(txt))) ? 'ltr' : null,
       ...readFrame(props, bidi, 240, true),
@@ -141,7 +143,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         nodeSig(out[0]),
         xmlOf(node),
         attrSig(out[0]),
-        out[0].isTextblock ? paragraphSnapshot(out[0]) : null,
+        out[0].isTextblock ? paragraphSnapshot(out[0], bidi) : null,
         out[0].isTextblock ? contentRecord(out[0]) : null,
         changeSig(out[0])
       ]
