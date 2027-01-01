@@ -48,7 +48,7 @@ const puppeteer = require('puppeteer-core')
     }
     out.exact = (await q('הדגשה'))[0]
     out.typo = (await q('הדגשא')).some(x => x.includes('הדגש'))
-    out.typo2 = (await q('מסגרת טקסת')).some(x => x.includes('מסגרת טקסט'))
+    out.typo2 = (await q('פתיחת קובס')).some(x => x.includes('פתיחת קובץ'))
     // סרגל הגישה המהירה מההעדפות
     out.qa = [...document.querySelectorAll('.qa-cmds > *')].map(x => x.dataset.cmd || '|')
     app.prefs.qa = ['save', 'open', '|', 'print']
