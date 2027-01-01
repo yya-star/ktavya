@@ -321,7 +321,7 @@ class KtavYadApp {
           if (!printLayoutOn()) setPrintLayout(true)
           basicChosen(app.meta)
           app.metaChanged()
-          toast('העימוד: עימוד בסיסי – לפי מה שנקבע בפריסת ההדפסה, במנוע העימוד התורני.')
+          toast('העימוד: עימוד בסיסי – לפי מה שנקבע בפריסת Word, במנוע העימוד התורני.')
           if (app.prefs.view === 'write') setView('split')
           return
         }
@@ -329,7 +329,7 @@ class KtavYadApp {
           if (printLayoutOn()) {
             delete app.meta.settings.plPaginate
             app.metaChanged()
-            toast('העימוד: פריסת הדפסה – דפי הכתיבה הם מה שיודפס.')
+            toast('העימוד: פריסת Word – דפי הכתיבה הם מה שיודפס.')
           } else setPrintLayout(true)
           return
         }

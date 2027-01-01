@@ -51,6 +51,6 @@ e.meta.settings.printLayout = true
 F.addTab(F.makeTab(e.doc, e.meta))
 await new Promise(r => setTimeout(r, 800))
 o.preflightSaysSkipped = (await collect()).some(
-  i => i.sev === 'info' && /בפריסת הדפסה לא נבדקו/.test(i.msg || i.text || '')
+  i => i.sev === 'info' && /בפריסת Word לא נבדקו/.test(i.msg || i.text || '')
 )
 return o

@@ -111,7 +111,7 @@ export async function alignColumns({ quiet = false } = {}) {
   const pw = services.pageWrite
   const view = docState.view
   if (!pw?.active || !printLayoutOn() || !pw.colInfo || !view) {
-    if (!quiet) toast('יישור טורים פועל בפריסת הדפסה, בחיבור שיש בו טורים')
+    if (!quiet) toast('יישור טורים פועל בפריסת Word, בחיבור שיש בו טורים')
     return false
   }
   if (pw.aligning) return false
