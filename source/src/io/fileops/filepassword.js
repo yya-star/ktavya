@@ -92,6 +92,7 @@ function protect(tab, lock) {
   tab.locked = !!lock
   markChanged(tab)
   events.emit('tabs')
+  if (lock) events.emit('password-set', tab) // עותקים קודמים בתיקייה (ui/folderbackup.js)
 }
 
 /** קביעת סיסמה, החלפה או הסרה @param {any} [tab] @returns {Promise<void>} */
