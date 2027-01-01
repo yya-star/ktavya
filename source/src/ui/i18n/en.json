@@ -5259,7 +5259,7 @@
   "בחר לכל מערכת הערות כיצד תופיע בקובץ Word. התוכן בחיבור עצמו אינו משתנה. תמונות מקומיות מוטמעות בקובץ, טבלאות שומרות שורות כותרת חוזרות, ונוספים כותרת עליונה ומספרי עמודים לפי הגדרות העימוד.": "Choose how each note type appears in the Word file. The document itself does not change. Local pictures are embedded, tables keep repeating header rows, and a header and page numbers are added by the layout settings.",
   "עריכה ב־Word": "Editing in Word",
   "כל המערכות כהערות שוליים": "All types as footnotes",
-  "לכל מערכת סגנון משלה ב־Word (לצורך תאימות לגרסאות הקודמות נשמר שם הסגנון הקיים). ביאורים פנימיים עשויים להפוך לטקסט בסוגריים. לשמירת המבנה המלא שמרו גם קובץ רושם.": "Each type gets its own Word style (existing style names are kept for compatibility). Inner notes may become text in brackets. To keep the full structure also save a Roshem file.",
+  "לכל מערכת סגנון משלה ב־Word, והציון שלה בצבע שלה. ביאורים פנימיים עשויים להפוך לטקסט בסוגריים. לשמירת המבנה המלא שמרו גם קובץ רושם.": "Each type gets its own Word style, with its mark in its own color. Inner notes may become text in brackets. To keep the full structure also save a Roshem file.",
   "המרה לגופני Windows (FrankRuehl, David)": "Convert to Windows fonts (FrankRuehl, David)",
   "בדיקה הלוך־חזור": "Round-trip check",
   "תבנית Word (.dotx)": "Word template (.dotx)",

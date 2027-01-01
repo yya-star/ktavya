@@ -13,7 +13,7 @@ import { bodyCols, colsActive } from '../../doc/sections.js'
 import { wordRefs } from './docxrefs.js'
 import { captionParagraph, citeField, seqField, xeField } from './docxfields.js'
 import { isCaptionPara } from '../../doc/captions.js'
-import { notePropsXml } from './docxnoteprops.js'
+import { notePropsXml, numberedBy } from './docxnoteprops.js'
 import { wordComments } from './docxcomments.js'
 import { frameXml } from './docxframe.js'
 import { X } from './xmlesc.js'
@@ -63,7 +63,7 @@ export function exportDOCX(doc, meta, opts = {}) {
   let noteItems = null // הפריטים שנשארו בהערה שיש בה רשימה
   const footnotes = [],
     endnotes = []
-  // גשר ל־Word – לכל מערכת סגנון משלה בהערות השוליים/הסיום ("כתביא – <שם המערכת>"), כדי שבייבוא חזרה כל הערה תחזור למערכת שלה
+  // גשר ל־Word – לכל מערכת סגנון משלה בהערות השוליים/הסיום ("רושם – <שם המערכת>"), כדי שבייבוא חזרה כל הערה תחזור למערכת שלה
   const sysKey = sid => String(sid).replace(/[^A-Za-z0-9]/g, '') || 'x'
   const noteStyle = sid => (meta.systems.some(s => s.id === sid) ? 'KtavyaNote_' + sysKey(sid) : null)
   const refStyle = sid =>
@@ -121,9 +121,10 @@ export function exportDOCX(doc, meta, opts = {}) {
   /** הפסקאות של הערה ב־Word. בהערה שיש בה רשימה כל שורה היא פסקה @param {any} n @param {string} kind */
   function noteBody(n, kind) {
     const font = P.note || P.body,
-      style = noteStyle(n.attrs.sys) || (kind === 'footnote' ? 'FootnoteText' : 'EndnoteText')
+      own = noteStyle(n.attrs.sys),
+      style = own || (kind === 'footnote' ? 'FootnoteText' : 'EndnoteText')
     noteItems = hasItems(n) ? resolveRows(noteLines(n)).filter(Boolean) : null
-    const xml = inline(n, { font: font.font, size: font.size })
+    const xml = inline(n, { font: font.font, size: font.size, inStyle: !!own })
     noteItems = null
     return noteParagraphs(xml, style, noteMark(n, kind) + textRun(' ', [], {}))
   }
@@ -422,8 +423,13 @@ export function exportDOCX(doc, meta, opts = {}) {
     run = { start: 'page', ...sect0 },
     bmId = 900000,
     from = 0 // איפה הרצף מתחיל ב־body
-  const noted = mode => meta.systems.find(s => modeOf(s.id) === mode),
-    notes = notePropsXml(noted('footnote'), noted('endnote'))
+  const numbered = role =>
+      numberedBy(
+        meta.systems.filter(s => modeOf(s.id) === role + 'note'),
+        role,
+        id => groups.some(g => g.sys.id === id && g.ids.length)
+      ),
+    notes = notePropsXml(numbered('foot'), numbered('end'))
   // edge – סימנייה לגבול שאינו מעבר מקטע של הכותב: _ktcols = נסגר מקטע של סגנון; _ktcolb = נסגר קטע של גוף החיבור (לפני
   // סגנון או איזון בסוף) – כדי שהקריאה תדע מהם טורי הגוף; TITLE_EDGE – לפני דף שער ואחריו
   const closeRun = (...edges) => {

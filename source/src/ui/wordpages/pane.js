@@ -29,16 +29,11 @@ export function setWordPane(on) {
   else chosen.delete(docState.tab)
 }
 
-/** כל סוגי ההערות בתחתית העמוד, חוץ ממה שנקבע לסוף החיבור. מה שמוסתר בעימוד מוסתר גם כאן @param {any} meta */
+/** כמו ברירת המחדל של הייצוא ל־Word. מה שמוסתר בעימוד מוסתר גם כאן @param {any} meta */
 function noteModes(meta) {
   const profile = meta.profiles?.find(p => p.id === meta.profile)?.hide || [],
     hidden = meta.layout.sections.filter(s => s.position === 'hidden' || profile.includes(s.id)).flatMap(s => s.systems)
-  return Object.fromEntries(
-    meta.systems.map(s => [
-      s.id,
-      hidden.includes(s.id) ? 'omit' : wordKind(meta, s) === 'endnote' ? 'endnote' : 'footnote'
-    ])
-  )
+  return Object.fromEntries(meta.systems.map(s => [s.id, hidden.includes(s.id) ? 'omit' : wordKind(meta, s)]))
 }
 
 export class WordPane {

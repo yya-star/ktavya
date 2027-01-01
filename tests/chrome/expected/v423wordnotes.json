@@ -1,0 +1,20 @@
+{
+ "foot": "s1,s2,s3,s4,s6,s1,s2,s3,s4,s6",
+ "end": "s5,s5",
+ "nothingInBrackets": true,
+ "styles": [
+  "David Libre,18",
+  "David Libre,18",
+  "David Libre,18",
+  "David Libre,18",
+  "David Libre,18",
+  "David Libre,18"
+ ],
+ "textUnformatted": true,
+ "boldKept": true,
+ "back": true,
+ "sameDoc": true,
+ "movedFoot": "s1,s3,s4,s6,s1,s3,s4,s6",
+ "movedEnd": "s2,s5,s2,s5",
+ "movedBack": true
+}
