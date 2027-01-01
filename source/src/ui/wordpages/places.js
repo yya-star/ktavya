@@ -1,0 +1,232 @@
+// @ts-check
+// "עמודי Word": איזו פסקה בעמוד היא איזו פסקה במסמך, ואיזו אות היא איזה מקום בה.
+// המנוע קורא את הקובץ שנכתב מהמסמך, ולכן הפסקאות באותו סדר. לפעמים יש ביניהן פסקה שיש רק באחד מהם
+// (למשל בטבלה שנשמרת כמו במקור), ואז ממשיכים מהפסקה הבאה שהטקסט שלה זהה.
+
+/**
+ * @typedef {import('prosemirror-model').Node} PMNode
+ * @typedef {{ path: number[], text: string, objects: string[], spots?: { text: string, at: number[] } }} PagePara
+ * @typedef {{ node: PMNode, start: number }} DocPara
+ */
+
+/** סימן של דבר שאינו אות: ציון הערה, תמונה */
+export const THING = '\ufffc'
+const LOOK_AHEAD = 60
+
+/** @type {WeakMap<PMNode, { text: string, at: number[] }>} */
+const spots = new WeakMap()
+/** הטקסט של פסקה כמו שהמנוע רואה אותו, והמקום של כל תו בה @param {PMNode} node */
+export function spotsOf(node) {
+  let s = spots.get(node)
+  if (s) return s
+  let text = ''
+  /** @type {number[]} */
+  const at = []
+  node.forEach((c, offset) => {
+    if (c.isText) for (let i = 0; i < /** @type {string} */ (c.text).length; i++) at.push(offset + i)
+    else at.push(offset)
+    text += c.isText ? c.text : c.type.name === 'hard_break' ? '\n' : THING
+  })
+  at.push(node.content.size)
+  s = { text, at }
+  spots.set(node, s)
+  return s
+}
+
+/** הפסקאות של הגוף, בלי אלה שבתוך הערות @param {PMNode} doc */
+export function docParas(doc) {
+  /** @type {DocPara[]} */
+  const out = []
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return !node.isLeaf
+    out.push({ node, start: pos + 1 })
+    return false
+  })
+  return out
+}
+
+/** מה שרואים בפסקה שבמנוע, והמקום של כל תו בה. סימנייה לא נראית, ולשדה יש טקסט משלו @param {PagePara} p */
+function pageSpots(p) {
+  if (p.spots) return p.spots
+  let text = ''
+  /** @type {number[]} */
+  const at = []
+  let k = 0
+  for (let i = 0; i < p.text.length; i++) {
+    const seen = p.text[i] === THING ? p.objects[k++] || '' : p.text[i]
+    for (let n = 0; n < seen.length; n++) at.push(i)
+    text += seen
+  }
+  at.push(p.text.length)
+  return (p.spots = { text, at })
+}
+
+/** לפי מה מזהים פסקה: רווחים ותמונות נכתבים לפעמים אחרת @param {string} text */
+const sign = text => text.replace(/[\s\ufffc]+/g, '')
+
+/** מקום בטקסט אחד, כמקום בטקסט השני של אותה פסקה. כשהם שונים – לפי מה שזהה בתחילה ובסוף
+ * @param {string} from @param {string} to @param {number} i */
+function across(from, to, i) {
+  if (from === to) return i
+  let a = 0
+  while (a < from.length && a < to.length && from[a] === to[a]) a++
+  if (i <= a) return i
+  let z = 0
+  while (z < from.length - a && z < to.length - a && from[from.length - 1 - z] === to[to.length - 1 - z]) z++
+  return from.length - i <= z ? to.length - (from.length - i) : Math.min(i, to.length - z)
+}
+
+/** זוגות של פסקאות שהטקסט שלהן יחיד בשני הצדדים, בסדר עולה בשניהם (הסדרה הארוכה ביותר)
+ * @param {string[]} a @param {string[]} b @returns {[number, number][]} */
+function anchors(a, b) {
+  const once = (/** @type {string[]} */ list) => {
+    const at = new Map()
+    list.forEach((t, i) => t && at.set(t, at.has(t) ? -1 : i))
+    return at
+  }
+  const inB = once(b)
+  /** @type {[number, number][]} */
+  const pairs = []
+  for (const [t, i] of once(a)) {
+    const j = inB.get(t)
+    if (i >= 0 && j >= 0) pairs.push([i, j])
+  }
+  pairs.sort((p, q) => p[0] - q[0])
+  /** @type {number[]} */
+  const tails = []
+  /** @type {number[]} */
+  const before = []
+  pairs.forEach(([, j], k) => {
+    let lo = 0,
+      hi = tails.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (pairs[tails[mid]][1] < j) lo = mid + 1
+      else hi = mid
+    }
+    before[k] = lo ? tails[lo - 1] : -1
+    tails[lo] = k
+  })
+  const out = []
+  for (let k = tails.length ? tails[tails.length - 1] : -1; k >= 0; k = before[k]) out.push(pairs[k])
+  return out.reverse()
+}
+
+export class Places {
+  /** @param {PMNode} doc @param {[number[], string, string[]][]} pages */
+  constructor(doc, pages) {
+    /** @type {PagePara[]} */
+    this.pages = pages.map(([path, text, objects]) => ({ path, text, objects }))
+    this.byPath = new Map(this.pages.map((p, i) => [p.path.join(), i]))
+    this.take(doc)
+    this.pair()
+  }
+
+  /** אחרי שינוי בתוך פסקה: אותן פסקאות, במקום חדש @param {PMNode} doc */
+  take(doc) {
+    this.doc = doc
+    this.paras = docParas(doc)
+  }
+
+  /** טקסט שהוקלד או נמחק בפסקה @param {PagePara} page @param {number} off @param {number} del @param {string} text */
+  static edit(page, off, del, text) {
+    page.text = page.text.slice(0, off) + text + page.text.slice(off + del)
+    page.spots = undefined
+  }
+
+  pair() {
+    const a = this.paras.map(p => sign(spotsOf(p.node).text)),
+      b = this.pages.map(p => sign(pageSpots(p).text))
+    /** @type {number[]} */
+    this.toPage = a.map(() => -1)
+    /** @type {number[]} */
+    this.toDoc = b.map(() => -1)
+    // פסקאות שהטקסט שלהן מופיע פעם אחת בכל צד קובעות, וביניהן הולכים צעד אחר צעד
+    let i = 0,
+      j = 0
+    for (const [x, y] of [...anchors(a, b), [a.length, b.length]]) {
+      this.pairPart(a, b, i, x, j, y)
+      i = x
+      j = y
+    }
+  }
+  /** הפסקאות שמ־i עד ii במסמך, מול אלה שמ־j עד jj במנוע
+   * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */
+  pairPart(a, b, i, ii, j, jj) {
+    while (i < ii && j < jj) {
+      if (a[i] !== b[j]) {
+        const step = this.nextSame(a, b, i, ii, j, jj)
+        // אין המשך זהה בקרוב: אותה פסקה, והטקסט שלה נכתב בקובץ קצת אחרת
+        if (step && (step[0] || step[1])) {
+          i += step[0]
+          j += step[1]
+          continue
+        }
+      }
+      this.toPage[i] = j
+      this.toDoc[j] = i
+      i++
+      j++
+    }
+  }
+  /** הצעד הקצר ביותר לשתי פסקאות זהות. פסקה ריקה אינה סימן
+   * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */
+  nextSame(a, b, i, ii, j, jj) {
+    for (let far = 1; far <= LOOK_AHEAD; far++)
+      for (let x = 0; x <= far; x++) {
+        const y = far - x
+        if (i + x < ii && j + y < jj && a[i + x] && a[i + x] === b[j + y]) return x === y ? [0, 0] : [x, y]
+      }
+    return null
+  }
+
+  /** הפסקה שבה מקום במסמך @param {number} pos */
+  paraAt(pos) {
+    let lo = 0,
+      hi = this.paras.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (this.paras[mid].start <= pos) lo = mid
+      else hi = mid - 1
+    }
+    return this.paras.length ? lo : -1
+  }
+
+  /** @param {number} pos @returns {{ path: number[], off: number } | null} */
+  toPages(pos) {
+    const k = this.paraAt(pos)
+    if (k < 0) return null
+    // פסקה שאין לה מקום בעמודים: הקרובה שלפניה
+    let p = k
+    while (p > 0 && this.toPage[p] < 0) p--
+    const page = this.pages[this.toPage[p]]
+    if (!page) return null
+    if (p !== k) return { path: page.path, off: page.text.length }
+    const { node, start } = this.paras[k],
+      { text, at } = spotsOf(node),
+      inside = Math.max(0, Math.min(node.content.size, pos - start))
+    let i = at.findIndex(x => x >= inside)
+    if (i < 0) i = text.length
+    const there = pageSpots(page),
+      j = across(text, there.text, i)
+    // מיד אחרי האות הקודמת, ולפני סימנייה שעומדת אחריה
+    const off = j > 0 && there.at[j - 1] !== there.at[j] ? there.at[j - 1] + 1 : there.at[j]
+    return { path: page.path, off }
+  }
+
+  /** @param {number[]} path @param {number} off @returns {number | null} */
+  toDocument(path, off) {
+    const j = this.byPath.get(path.join())
+    if (j == null) return null
+    let p = j
+    while (p > 0 && this.toDoc[p] < 0) p--
+    const para = this.paras[this.toDoc[p]]
+    if (!para) return null
+    // טקסט שהעורך אינו מחזיק כטקסט (תיבת טקסט, טבלה בתוך תא): אין שם מקום לסמן
+    if (p !== j) return sign(pageSpots(this.pages[j]).text) ? null : para.start + para.node.content.size
+    const { text, at } = spotsOf(para.node),
+      there = pageSpots(this.pages[j]),
+      i = there.at.findIndex(x => x >= off)
+    return para.start + at[Math.min(at.length - 1, across(there.text, text, i < 0 ? there.text.length : i))]
+  }
+}

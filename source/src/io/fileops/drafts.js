@@ -231,11 +231,12 @@ export function scheduleDraft(tab = docState.tab) {
   }
   if (timers.waiting) return
   clearTimeout(timers.idle)
-  timers.idle = setTimeout(flush, tab.lastDraftSave ? draftTiming.pause : draftTiming.first)
+  const first = !tab.lastDraftSave && !pendingDrafts.has(tab.docId)
+  timers.idle = setTimeout(flush, first ? draftTiming.first : draftTiming.pause)
   if (userPrefs.prefs?.boundedDrafts !== false && !timers.deadline)
     timers.deadline = setTimeout(
       flush,
-      tab.lastDraftSave ? (userPrefs.prefs?.draftMin || 10) * draftTiming.minute : draftTiming.firstTyping
+      first ? draftTiming.firstTyping : (userPrefs.prefs?.draftMin || 10) * draftTiming.minute
     )
 }
 
