@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -28,7 +30,15 @@ func TestFolder(t *testing.T) {
 		}
 	}
 	linked := filepath.Join(dir, "קישור.docx")
-	hasLink := os.Symlink(outside, linked) == nil && os.Symlink(root, filepath.Join(dir, "תיקייה")) == nil // ב־Windows נדרשת הרשאה
+	hasLink := os.Symlink(outside, linked) == nil // ב־Windows נדרשת הרשאה, ולקישור תיקייה (junction) לא
+	folderLink := filepath.Join(dir, "תיקייה")
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", folderLink, root).CombinedOutput(); err != nil {
+			t.Fatalf("junction: %v %s", err, out)
+		}
+	} else if err := os.Symlink(root, folderLink); err != nil {
+		t.Fatal(err)
+	}
 
 	list, more := listFolder(dir, nil)
 	var got []string
@@ -66,9 +76,9 @@ func TestFolder(t *testing.T) {
 	if _, ok := s.isAllowed(other); ok {
 		t.Fatal("reading must not allow writing")
 	}
-	bad := []string{outside, filepath.Join(dir, "ג.txt"), dir + string(filepath.Separator) + ".." + string(filepath.Separator) + "סוד.docx", "ב.DOCX", "", filepath.Join(dir, "ג.txt:ד.docx"), filepath.Join(dir, "~$ב.docx"), filepath.Join(dir, "חסר.docx")}
+	bad := []string{outside, filepath.Join(dir, "ג.txt"), dir + string(filepath.Separator) + ".." + string(filepath.Separator) + "סוד.docx", "ב.DOCX", "", filepath.Join(dir, "ג.txt:ד.docx"), filepath.Join(dir, "~$ב.docx"), filepath.Join(dir, "חסר.docx"), filepath.Join(folderLink, "סוד.docx")}
 	if hasLink {
-		bad = append(bad, linked, filepath.Join(dir, "תיקייה", "סוד.docx"))
+		bad = append(bad, linked)
 	}
 	for _, f := range bad {
 		for _, path := range []string{"/api/folder/read", "/api/folder/open"} {

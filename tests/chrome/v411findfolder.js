@@ -71,6 +71,11 @@ const write = (dir, name, ...texts) => {
   fs.writeFileSync(path.join(book, 'נעול.ktav'), JSON.stringify({ format: 'ktav-yad-locked' }))
   fs.writeFileSync(path.join(book, 'רשימה.txt'), 'תפוז')
   fs.copyFileSync(path.join(__dirname, '../shared/notes-foreign.docx'), path.join(inner, 'מסמך.docx'))
+  // קישור תיקייה אל מחוץ לספר: ב־Windows junction, שלא דורש הרשאה
+  const outside = path.join(root, 'אחר')
+  fs.mkdirSync(outside)
+  write(outside, 'סוד', 'תפוז סודי')
+  fs.symlinkSync(outside, path.join(book, 'קישור'), 'junction')
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME || '/usr/bin/google-chrome',
     args: ['--no-sandbox', '--disable-component-update'],
@@ -136,6 +141,32 @@ const write = (dir, name, ...texts) => {
     return look()
   }
 
+  out.refused = await p.evaluate(async () => {
+    const { diskApi } = await import('ky/src/io/disk.js')
+    const { app } = await import('ky/src/ctx.js')
+    const from = app.tab.handle.path,
+      dir = from.slice(0, -'א.ktav'.length),
+      slash = dir.at(-1)
+    const tries = [
+      ['list', from, ''],
+      ['read', from, dir + 'ג.ktav'],
+      ['list', dir + 'ג.ktav', ''],
+      ['read', from, dir + 'רשימה.txt'],
+      ['read', from, dir + '..' + slash + 'בחוץ.ktav'],
+      ['read', from, dir + 'קישור' + slash + 'סוד.ktav'],
+      ['open', from, dir + 'קישור' + slash + 'סוד.ktav']
+    ]
+    const answers = []
+    for (const [what, path, file] of tries)
+      answers.push(
+        await diskApi('/api/folder/' + what, { path, file }).then(
+          () => 200,
+          e => e.status
+        )
+      )
+    return answers
+  })
+  reads = 0
   out.offered = await choose('folder')
   out.empty = { ...(await look()), reads }
   out.all = await search('תפוז')
