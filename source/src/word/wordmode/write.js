@@ -20,6 +20,7 @@ import { patchProps } from './corePatch.js'
 import { writeAround } from './around.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
+import { placeDrawing } from './drawingPlace.js'
 import { documentPictures } from './pictures.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
@@ -215,7 +216,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        const xml = placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        const xml = placeObject(
+          c.attrs.key,
+          placeDrawing(writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement), c.attrs.place)
+        )
         s += track && isRow(c) ? track.row(xml, c) : signed && /^<w:r[ >]/.test(xml) ? trackObjectRun(c, xml) : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
@@ -426,12 +430,16 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
     const original = P.orig?.[n.attrs.id]
-    if (original && original[0] === nodeSig(n)) {
+    const { place } = n.attrs,
+      plain = place ? n.type.create({ ...n.attrs, place: null }) : n
+    if (original && original[0] === nodeSig(plain)) {
       report.kept++
-      return track && (original[5] || '') !== changeSig(n) ? track.block(original[1], n) : original[1]
+      const xml = placeDrawing(original[1], place)
+      return track && (original[5] || '') !== changeSig(n) ? track.block(xml, n) : xml
     }
     report.images++
-    return signedBlock(n, images.image(n))
+    // תמונה שנערכה אחר כך בחלון שלה: הגודל הוא זה שנקבע שם
+    return signedBlock(n, placeDrawing(images.image(n), place && { ...place, w: undefined, h: undefined }))
   }
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)

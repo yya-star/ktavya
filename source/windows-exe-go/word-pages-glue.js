@@ -236,6 +236,42 @@ let wasm_bindgen = (function(exports) {
             return this;
         }
         /**
+         * The same of the object at a place in the text, or nothing when no object stands there.
+         * @param {Uint32Array} path
+         * @param {number} off
+         * @param {number} near
+         * @returns {string | undefined}
+         */
+        objectAt(path, off, near) {
+            const ptr0 = passArray32ToWasm0(path, wasm.__wbindgen_malloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_objectAt(this.__wbg_ptr, ptr0, len0, off, near);
+            let v2;
+            if (ret[0] !== 0) {
+                v2 = getStringFromWasm0(ret[0], ret[1]);
+                wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+            }
+            return v2;
+        }
+        /**
+         * The picture, shape or text box of the body that a press grabs. `inside` tells that the press
+         * is on the text of a text box, which grabs it only at its border. `origin` is the place that
+         * offsets from the column and the paragraph are counted from.
+         * @param {number} page
+         * @param {number} x
+         * @param {number} y
+         * @returns {string | undefined}
+         */
+        object(page, x, y) {
+            const ret = wasm.engine_object(this.__wbg_ptr, page, x, y);
+            let v1;
+            if (ret[0] !== 0) {
+                v1 = getStringFromWasm0(ret[0], ret[1]);
+                wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+            }
+            return v1;
+        }
+        /**
          * Take a new state of the document. A paragraph that did not change keeps its layout.
          * @param {Uint8Array} docx
          */
