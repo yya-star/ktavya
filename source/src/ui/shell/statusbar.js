@@ -48,6 +48,18 @@ export class StatusBar {
       title: 'ספירת מילים (Ctrl+Shift+G)',
       onclick: () => runCommand('word_count')
     })
+    const copies = el(
+      'button',
+      {
+        type: 'button',
+        class: 'st-copies',
+        hidden: true,
+        title: 'עבר שבוע בלי עותק בתיקייה שבחרתם. לחיצה פותחת את ההגדרות',
+        onclick: () => services.ui.settings()
+      },
+      '⚠ אין עותק בתיקייה'
+    )
+    events.on('folder-late', late => (copies.hidden = !late))
     this.notes = el('span', { class: 'st-notes' })
     this.pages = el('button', { type: 'button', class: 'st-pages', onclick: () => runCommand('goto_page') })
     this.pos = el('span', { class: 'st-pos' })
@@ -164,6 +176,7 @@ export class StatusBar {
       this.live.printed,
       this.live.place,
       this.words,
+      copies,
       this.notes,
       this.live.lang,
       this.printSource,

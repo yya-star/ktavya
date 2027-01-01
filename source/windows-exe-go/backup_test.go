@@ -113,6 +113,37 @@ func TestBackupCopies(t *testing.T) {
 	}
 }
 
+func TestBackupView(t *testing.T) {
+	old, b := newBackupTest(t), newBackupTest(t) // מחשב חדש: התיקייה נבחרת לשחזור, בלי להדליק את הגיבוי
+	if err := old.s.chooseBackup(old.root); err != nil {
+		t.Fatal(err)
+	}
+	file := old.write("d1", "א", "1")
+	if err := b.s.viewBackup(b.root); err == nil {
+		t.Fatal("a folder without copies")
+	}
+	if code, _ := b.post("list", map[string]any{"view": true}); code != 409 {
+		t.Fatalf("no folder was chosen: %d", code)
+	}
+	for _, dir := range []string{old.root, filepath.Join(old.root, backupName)} {
+		if err := b.s.viewBackup(dir); err != nil {
+			t.Fatal(err)
+		}
+		if _, out := b.post("list", map[string]any{"view": true}); len(out["files"].([]any)) != 1 {
+			t.Fatalf("list: %v", out)
+		}
+	}
+	if code, out := b.post("read", map[string]any{"view": true, "file": file}); code != 200 || out["b64"] != "MQ==" {
+		t.Fatalf("read: %d %v", code, out)
+	}
+	if b.state() != "off" {
+		t.Fatal("viewing does not switch the copies on")
+	}
+	if code, _ := b.post("read", map[string]any{"file": file}); code != 409 {
+		t.Fatalf("without asking for the viewed folder: %d", code)
+	}
+}
+
 func TestBackupDrop(t *testing.T) {
 	b := newBackupTest(t)
 	if err := b.s.chooseBackup(b.root); err != nil {

@@ -108,7 +108,8 @@ function askOverwrite(target, reason) {
   )
 }
 
-async function payloadFor(tab, word, gentle = false) {
+/** @param {any} tab @param {boolean} word @param {boolean} [gentle] הכתיבה בחלקים, בלי לעצור את ההקלדה */
+export async function payloadFor(tab, word, gentle = false) {
   if (!word) {
     const plain = gentle ? await tabJSONLater(tab, tab.state, 1) : JSON.stringify(serializeTab(tab), null, 1)
     const text = tab.locked ? await lockText(plain, tab.lock) : plain // קובץ מוגן בסיסמה (filepassword.js)
