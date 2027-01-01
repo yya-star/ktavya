@@ -10,7 +10,7 @@ import { propsOf } from '../doc/docprops.js'
 import { hebrewYear } from '../doc/hebrewdate.js'
 import { schema } from '../doc/schema.js'
 import { NO_TITLE } from '../doc/titletext.js'
-import { cleanArt } from '../ornaments/titleart.js'
+import { cleanArt } from '../shared/ornaments/titleart.js'
 import { newId } from '../util.js'
 import { DECOR_ICONS } from '../ui/decoricons.js'
 import { def } from './registry.js'
@@ -155,7 +155,7 @@ export function changeTitle(attrs, page = currentTitle()) {
   return commit(v, ownStep(v.state.tr).setNodeMarkup(page.pos, null, { ...page.node.attrs, ...attrs }))
 }
 /** מוסיף או משנה פרטים בעיטור של השער שבו הסמן. ערך null מסיר את הפרט, ו־setTitleArt(null) – את כל העיטור
- * @param {Partial<Record<keyof import('../ornaments/titleart.js').TitleArt, any>> | null} patch */
+ * @param {Partial<Record<keyof import('../shared/ornaments/titleart.js').TitleArt, any>> | null} patch */
 export const setTitleArt = patch =>
   changeTitle({ art: patch && cleanArt({ ...cleanArt(currentTitle()?.node.attrs.art), ...patch }) })
 

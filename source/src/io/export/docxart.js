@@ -2,11 +2,11 @@
 // צורות של עיטור (ornaments/compose.js) כציור של Word: DrawingML וקטורי, שאפשר לשנות בו צבע וגודל גם ב־Word.
 // כל המידות במ״מ. לכל צבע ועובי קו – צורה אחת (custGeom) בגודל הציור כולו, וכולן בקבוצה אחת. id – מזהה רק במסמך Word
 // פתוח (word/wordmode/ids.js); בקובץ חדש numberDrawings נותן מספר לכל ציור
-import { inks } from '../../ornaments/svg.js'
+import { inks } from '../../shared/ornaments/svg.js'
 import { EMU_PER_MM } from '../ooxml.js'
 import { X } from './xmlesc.js'
 
-/** @typedef {{ shapes: import('../../ornaments/compose.js').Shape[], w: number, h: number, id?: number, name: string,
+/** @typedef {{ shapes: import('../../shared/ornaments/compose.js').Shape[], w: number, h: number, id?: number, name: string,
  *   color?: string | null, light?: string | null }} Art */
 /** מיקום ביחס לקצה הדף, לשוליים של הטקסט, או לטור ולפסקה שבהם העוגן
  * @typedef {{ x: number, y: number, fromH?: 'page' | 'margin' | 'column', fromV?: 'page' | 'margin' | 'paragraph' }} At */
@@ -26,7 +26,7 @@ const UNIT = 100 // נקודות הנתיב: מאיות מ״מ
 const THIN = 0.09 // קו דק יותר נעלם בהדפסה
 
 const pt = (x, y) => `<a:pt x="${Math.round(x * UNIT)}" y="${Math.round(y * UNIT)}"/>`
-/** @param {import('../../ornaments/path.js').Seg[]} segs */
+/** @param {import('../../shared/ornaments/path.js').Seg[]} segs */
 const pathXml = segs =>
   segs
     .map(([cmd, a, b, c, d, e, f]) =>
@@ -43,7 +43,7 @@ const pathXml = segs =>
 /** @param {Art} art */
 function groupXml({ shapes, w, h, id = 0, color, light }) {
   const ink = inks({ color, light }),
-    /** @type {Map<string, import('../../ornaments/compose.js').Shape & { paths: import('../../ornaments/path.js').Seg[][] }>} */
+    /** @type {Map<string, import('../../shared/ornaments/compose.js').Shape & { paths: import('../../shared/ornaments/path.js').Seg[][] }>} */
     layers = new Map()
   for (const s of shapes) {
     const key = [s.fill, s.fill || Math.max(THIN, s.w).toFixed(3), s.tone, s.round, s.own].join('|'),

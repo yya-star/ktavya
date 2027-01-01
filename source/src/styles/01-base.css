@@ -101,7 +101,7 @@ body.marker-dragging * {
 body.onpage .pages-wrap .flow-piece {
   cursor: text;
 }
-body.onpage .pages-wrap [data-nid] {
+body.onpage .pages-wrap .nmark[data-nid] {
   cursor: pointer;
 }
 /* ניקוי ממשק */

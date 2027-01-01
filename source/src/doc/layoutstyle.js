@@ -2,7 +2,7 @@
 // בתוך רושם המראה הוא רשימה שטוחה (מפתח ← ערך; null = לא מוגדר), כדי שאפשר יהיה להחיל, להשוות ולהחזיר כל שדה לבדו.
 // בקובץ התבנית הוא נכתב פעמיים: style – החלק שכל תוכנות רושם מבינות, ו־app.roshem – כל השדות של רושם.
 import { HEADING_FORMATS, MARK_FORMATS, NUMBER_FORMS, PARA_NUM_FORMATS } from '../util.js'
-import { cleanArt } from '../ornaments/titleart.js'
+import { cleanArt } from '../shared/ornaments/titleart.js'
 import { COVER_LOOKS } from './cover.js'
 import { HEADING_DECOS } from './model.js'
 import { RULE_STYLES } from './notelook.js'

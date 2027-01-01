@@ -742,6 +742,12 @@ section.titlepage.tp-full {
 .op-caret.blink2 {
   animation: opblink2 1.05s steps(1) infinite;
 }
+/* העורך המוסתר של ביאור שנכתב על הדף (ui/pages/onpagenotes.js) */
+.note-onpage {
+  position: absolute;
+  top: 0;
+  width: 600px;
+}
 /* התמונה המסומנת בעמוד (ui/pages/pagedrag.js) */
 .op-frame {
   position: absolute;

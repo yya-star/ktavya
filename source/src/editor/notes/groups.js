@@ -13,8 +13,10 @@ export const GROUP_CLASSES = ['grp-office', 'grp-side', 'grp-torani']
 /** מסמן אלמנט בקבוצה של המערכת (מחלקה grp-*) */
 export function markGroup(elm, s) {
   if (!elm) return
+  const own = 'grp-' + noteGroup(s)
+  if (elm.classList.contains(own)) return
   elm.classList.remove(...GROUP_CLASSES)
-  elm.classList.add('grp-' + noteGroup(s))
+  elm.classList.add(own)
 }
 /** תג לכותרת של תיבת עריכה: סמל + שם הקבוצה */
 export function groupBadge(s) {
