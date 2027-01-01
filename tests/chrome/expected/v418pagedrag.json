@@ -1,0 +1,50 @@
+{
+ "selected": [
+  "image",
+  6
+ ],
+ "frame": true,
+ "esc": [
+  true,
+  false
+ ],
+ "image": 50,
+ "imageShown": 125,
+ "still": [
+  "image",
+  true
+ ],
+ "imageUndo": true,
+ "inline": [
+  "inline_image",
+  true
+ ],
+ "inlineWidth": 45.1,
+ "inlineUndo": true,
+ "edge_t": [
+  true,
+  50,
+  -50,
+  0,
+  true
+ ],
+ "tUndo": true,
+ "edge_u": [
+  true,
+  50,
+  -50,
+  0,
+  true
+ ],
+ "uUndo": true,
+ "mark": [
+  "c",
+  "ענף ועלה",
+  "עלה ושער"
+ ],
+ "bar": 0,
+ "text": true,
+ "markUndo": true,
+ "opened": "n",
+ "same": true
+}
