@@ -14,8 +14,9 @@ export const HEADING_LH = 1.35
 
 /** התבנית ממרכזת את השורה האחרונה בכל פסקאות הפנים (layout.body.lastCenter). בפריסת הדפסה – רק בעימוד ('.pv'),
  *  כי דפי הכתיבה לא לפי התבנית */
-export const centerLast = (meta, scope = '.ky-doc') =>
-  !!meta.layout?.body?.lastCenter && (scope === '.pv' || !meta.settings?.printLayout)
+export const centerLast = (meta, scope = '.ky-doc') => !!meta.layout?.body?.lastCenter && byLayout(meta, scope)
+/** העיצוב של עמודי העימוד, או של דפי כתיבה שהולכים לפי התבנית */
+const byLayout = (meta, scope) => scope === '.pv' || !meta.settings?.printLayout
 
 /** עיצוב האותיות והמסגרת שבסגנון פסקה או כותרת. בסגנון שבא מ־Word – wordCSS @param {any} st */
 export function styleLookCSS(st) {
@@ -52,14 +53,19 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const para = (sel, st) => {
     const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
-    r.push(
-      `text-align-last:${st.lastCenter || (center && st !== P.note && st.align === 'justify') ? 'center' : 'auto'}`
-    )
+    const byRule = center && !st.lastCenter && st !== P.note && st.align === 'justify'
+    r.push(`text-align-last:${st.lastCenter || byRule ? 'center' : 'auto'}`)
     if (st.spaceAfter != null || st.spaceBefore) r.push(`margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`)
     if (st.indent) r.push(`margin-inline-start:${st.indent}em`)
     if (st.firstIndent) r.push(`text-indent:${st.firstIndent}em`)
     r.push(...styleLookCSS(st))
     out.push(`${sel}{${r.join(';')}}`)
+    // פריט ברשימה ותא בטבלה הם לרוב שורה אחת, ובמרכז הם היו מתרחקים מהמספר ומהעמודה; ושורה עם טאבים הייתה זזה
+    // מהתחנות. lastHeads – רק בפריסה חדשה
+    if (byRule && meta.layout.body.lastHeads) {
+      const own = sel.slice(scope.length + 1)
+      out.push(`${scope} :is(li,td,th) ${own},${scope} ${own}[data-gap]{text-align-last:auto}`)
+    }
   }
   para(`${scope} p`, def)
   for (const [id, st] of Object.entries(P)) para(`${scope} p.st-${id}`, st)
@@ -73,6 +79,7 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
       lineCss(h.size, h.lh || HEADING_LH, meta),
       `text-align:${h.align || 'center'}`
     ]
+    if (meta.layout?.body?.lastHeads && byLayout(meta, scope)) r.push('text-align-last:center')
     if (h.spaceBefore != null) r.push(`margin-top:${h.spaceBefore}pt`)
     if (h.spaceAfter != null) r.push(`margin-bottom:${h.spaceAfter}pt`)
     if (h.indent) r.push(`margin-inline-start:${h.indent}em`)

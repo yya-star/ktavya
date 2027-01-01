@@ -3,31 +3,9 @@ import { docState } from '../../ctx/doc.js'
 import { inlineChange } from '../../editor/track/marks.js'
 import { hasFindSpecial, specialSearch } from './findspecial.js'
 import { fmtActive, matchesFormat, formatRuns } from './findformat.js'
-import { needsWords, wordSearch, edgesOk } from './findwords.js'
+import { NIKUD as NIK, normalize, edgesOk } from '../../shared/findtext.js'
+import { needsWords, wordSearch } from './findwords.js'
 import { matchesLook, lookRuns } from './findlook.js'
-
-const NIK = /[֑-ׇֽֿׁׂׅׄ]/
-const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
-const CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
-const SPACES = /[ \t\u00a0]/
-const PUNCT = /[.,;:!?()\[\]{}"'״׳\-–—־…]/
-
-function normalize(str, o) {
-  let out = ''
-  const map = []
-  for (let i = 0; i < str.length; i++) {
-    let c = str[i]
-    if (o.nikud && NIK.test(c)) continue
-    if (o.punct && PUNCT.test(c)) continue
-    if (o.space && SPACES.test(c)) continue
-    if (o.controls === false && CONTROLS.test(c)) continue
-    if (!o.cs) c = c.toLowerCase()
-    if (o.finals) c = FINALS[c] || c
-    out += c
-    for (let j = 0; j < c.length; j++) map.push(i)
-  }
-  return { out, map }
-}
 
 // אוסף מקטעי טקסט: כל פסקה וכל תוכן הערה בנפרד
 function segments(doc, withNotes) {
@@ -111,9 +89,9 @@ export function search(doc, q, o, meta = docState.meta) {
       : hits.filter(h => (o.full ? matchesLook(doc, h, fmt, meta) : matchesFormat(doc, h.from, h.to, fmt, meta)))
   if (!q) return withSections(doc, (o.full ? lookRuns : formatRuns)(doc, fmt, meta, o.notes))
   if (needsWords(q, o)) {
-    let hits = wordSearch(doc, q, o, normalize, NIK)
+    let hits = wordSearch(doc, q, o)
     // ‎^2‏ הוא קוד, אבל גם חזקה: כשהקוד לא נמצא מחפשים את מה שכתוב
-    if (!hits.length && !o.wild && /\^\d/.test(q)) hits = wordSearch(doc, literalNumbers(q), o, normalize, NIK)
+    if (!hits.length && !o.wild && /\^\d/.test(q)) hits = wordSearch(doc, literalNumbers(q), o)
     return withSections(doc, inFormat(hits))
   }
   // סימנים מיוחדים (^p וכו') – חיפוש על טקסט רציף של פסקאות סמוכות (findspecial.js)

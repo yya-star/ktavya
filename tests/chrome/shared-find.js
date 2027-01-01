@@ -1,55 +1,58 @@
-// מנוע החיפוש המשותף, ב־Node בלבד: בלי דפדפן ובלי עורך. ההתאמה במסמך עצמו נבדקת ב־v392w
-const path = require('path'),
+// מנוע החיפוש המשותף, ב־Node בלבד: החיפושים שב־tests/shared/find-cases.json, בתווים של רושם ובתווים של שתי התוכנות האחרות
+const fs = require('fs'),
+  path = require('path'),
   { pathToFileURL } = require('url')
-const load = name =>
-  import(pathToFileURL(path.join(__dirname, '..', '..', 'source', 'src', 'shared', name + '.js')).href)
+const root = path.join(__dirname, '..', '..')
+const load = name => import(pathToFileURL(path.join(root, 'source', 'src', 'shared', name + '.js')).href)
+const cases = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'shared', 'find-cases.json'), 'utf8'))
+const APPS = {
+  roshem: { note: '\ufffc', graphic: '\ue002', field: '\ue001' },
+  office: { note: '\u0002', graphic: '\ufffc' }
+}
 ;(async () => {
-  const { NOTE, FIELD, GRAPHIC, hasCode, plainPattern, wildItems, wildNeeds, replacementParts } =
-      await load('findcodes'),
-    { wildMatcher } = await load('findwild'),
-    { wordFinder } = await load('findforms')
-  const text = `אב 12${NOTE} גד\rהו${FIELD}\tזח${GRAPHIC} abc`
-  const all = next => {
-    const out = []
-    for (let m, from = 0; from <= text.length && (m = next(from)); from = Math.max(m[1], m[0] + 1))
-      out.push(text.slice(...m))
-    return out
-  }
-  const plain = q => {
-    const re = new RegExp(
-      plainPattern(q, s => s),
-      'gu'
-    )
-    return all(from => {
-      re.lastIndex = from
-      const m = re.exec(text)
-      return m && [m.index, m.index + m[0].length]
-    })
-  }
-  const wild = q => {
-    try {
-      const next = wildMatcher(wildItems(q))
-      return all(from => next(text, from)?.[0])
-    } catch (e) {
-      return e.message
+  const { textFinder, patternProblem, hasCode } = await load('findtext'),
+    { replacementParts } = await load('findcodes')
+  const o = {}
+  for (const [app, chars] of Object.entries(APPS)) {
+    let ran = 0
+    const wrong = [],
+      put = s => s.replace(/①/g, chars.note).replace(/②/g, chars.graphic).replace(/③/g, chars.field)
+    const check = (marked, q, opts, groups) => {
+      if (marked.includes('③') && !chars.field) return
+      const want = put(marked),
+        text = want.replace(/[⟦⟧]/g, ''),
+        find = textFinder(put(q), { nikud: true, ...opts }, chars),
+        hits = find ? find(text) : []
+      let got = '',
+        at = 0
+      for (const h of hits) {
+        got += text.slice(at, h.from) + '⟦' + text.slice(h.from, h.to) + '⟧'
+        at = h.to
+      }
+      got += text.slice(at)
+      const parts = groups && hits[0]?.groups.map(g => g && text.slice(...g))
+      ran++
+      if (got !== want || (groups && JSON.stringify(parts) !== JSON.stringify(groups.map(g => g && put(g)))))
+        wrong.push([q, opts, want, got, parts])
     }
+    for (const [text, q] of cases.codes) {
+      check(text, q, {})
+      check(text, q, { wild: true })
+      if (!text.includes('③') && !hasCode(q, chars)) wrong.push([q, 'לא זוהה כקוד'])
+    }
+    for (const [text, q, opts] of cases.search) check(text, q, opts)
+    for (const [text, q, opts] of cases.wild) check(text, q, { wild: true, ...opts })
+    for (const [text, q, groups] of cases.groups) check(text, q, { wild: true }, groups)
+    for (const [q, message] of cases.problems) {
+      ran++
+      const got = patternProblem(q, { wild: true }, chars)
+      if (got !== message) wrong.push([q, message, got])
+    }
+    // קוד של תו שאין בתוכנה אינו קוד: בחיפוש רגיל הוא הטקסט שנכתב, ובתווים כלליים מוצג הסבר
+    o[app] = { ran, wrong, field: [hasCode('^d', chars), patternProblem('^d', { wild: true }, chars)] }
   }
-  const words = (t, q, o) => wordFinder(q, o)(t).map(([a, b]) => t.slice(a, b))
-  const table = (list, f) => Object.fromEntries(list.map(q => [q, f(q)]))
-  console.log(
-    JSON.stringify(
-      {
-        codes: table(['^p', '^f', '^d', '^g', '^#^#', '^t', '^w', 'ב^w1', '^u1490', '^13', 'אב'], plain),
-        hasCode: table(['אב', '^p', 'א^^ב', '^a', '^'], hasCode),
-        wild: table(['[א-ת]{2}', '<[0-9]@>', '^f*^13', '^d?', '[!א-ת]{3,}', '(א', '[ב-א]', 'א{'], wild),
-        needs: table(['אב*גד', '[אב]גד', 'א{0,1}'], wildNeeds),
-        replace: table(['א^p\\1', '^&^t', '^c', '^^'], q => replacementParts(q, true)),
-        forms: words('ספר הספרים ספרי ספק וספרו', 'ספר', { forms: true }),
-        sounds: words('טלה תלה תלא', 'תלה', { sounds: true }),
-        english: words('walk walked walking talk', 'walk', { forms: true })
-      },
-      null,
-      1
-    )
-  )
+  const list = JSON.stringify(cases.codes)
+  o.untested = 'pltmnbs~-=+%vxzfedg#$^?w'.split('').filter(c => !list.includes(`"^${c}"`))
+  o.replace = Object.fromEntries(['א^p\\1', '^&^t', '^c', '^^'].map(q => [q, replacementParts(q, true)]))
+  console.log(JSON.stringify(o, null, 1))
 })()
