@@ -1,6 +1,5 @@
 // חיפוש והחלפה בגוף ובהערות, עם התעלמות מניקוד ומפיסוק
-import { Plugin, PluginKey, TextSelection } from 'prosemirror-state'
-import { Decoration, DecorationSet } from 'prosemirror-view'
+import { TextSelection } from 'prosemirror-state'
 import { el, debounce } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
@@ -12,6 +11,7 @@ import { sideBarsOn } from './visual-flags.js'
 import { emptyFormat, fmtActive, applyFormat, formatChoices } from './findformat.js'
 
 import { search } from './findMatches.js'
+import { findKey, findPlugin, nearby } from './findmarks.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES, PatternError } from '../../shared/findcodes.js'
 import { patternProblem } from './findwords.js'
@@ -21,41 +21,9 @@ import { lookForm } from './findlookform.js'
 import { savedButton } from './findsaved.js'
 import { FOLDER, searchFolder } from './findfolder.js'
 import { keptTicks, keepTicks, ticksChanged, fillScopes, inNotes, inScope } from './findscope.js'
-export { search }
+export { search, findKey, findPlugin }
 
 const fullFind = () => userPrefs.prefs?.wordFind !== false
-export const findKey = new PluginKey('find')
-export const findPlugin = new Plugin({
-  key: findKey,
-  state: {
-    init() {
-      return { hits: [], cur: -1, decos: DecorationSet.empty, range: null }
-    },
-    apply(tr, v) {
-      const m = tr.getMeta(findKey)
-      // הקטע המסומן לחיפוש ("בקטע המסומן") זז עם השינויים בחיבור
-      let range = m && 'range' in m ? m.range : v.range
-      if (range && tr.docChanged) range = [tr.mapping.map(range[0], -1), tr.mapping.map(range[1], 1)]
-      if (m) {
-        const decos = DecorationSet.create(
-          tr.doc,
-          m.hits.flatMap((h, i) =>
-            h.nid ? [] : [Decoration.inline(h.from, h.to, { class: i === m.cur ? 'find-cur' : 'find-hit' })]
-          )
-        )
-        return { hits: m.hits, cur: m.cur, decos, range }
-      }
-      if (tr.docChanged) return { hits: [], cur: -1, decos: v.decos.map(tr.mapping, tr.doc), range }
-      return v
-    }
-  },
-  props: {
-    decorations(s) {
-      return this.getState(s).decos
-    }
-  }
-})
-
 // חיפוש והחלפה: בחלונית הימנית כשיש סרגלי צד, ובלעדיהם חלון מעל אזור הכתיבה
 const RESULT_ROW = (h, extra = {}) =>
   el(
@@ -449,7 +417,8 @@ export class FindBar {
 
   // מסמן את התוצאות בעורך הראשי
   mark(hits, cur) {
-    docState.view.dispatch(docState.view.state.tr.setMeta(findKey, { hits, cur }))
+    const { view } = docState
+    view.dispatch(view.state.tr.setMeta(findKey, { hits, cur, near: nearby(view, hits) }))
   }
   forget() {
     this.remember()

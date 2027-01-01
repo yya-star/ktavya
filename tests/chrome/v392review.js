@@ -190,7 +190,7 @@ o.docx = flat(back.comments)
   const body = await read('word/document.xml')
   o.refs = body.getElementsByTagNameNS('*', 'commentReference').length
 }
-// מסמך Word: ההערות מוצגות לקריאה, והקובץ שנשמר אחרי עריכה שומר אותן
+// מסמך Word: ההערות מוצגות, והקובץ שנשמר אחרי עריכה של הטקסט שומר אותן. עריכת ההערות עצמן – v429wordcomments
 {
   const read = zipParts(bytes)
   const { zipSync } = await import('fflate')
@@ -220,7 +220,9 @@ o.docx = flat(back.comments)
   o.wordButtons = [document.querySelectorAll('.cmt-row').length, document.querySelectorAll('.cmt-actions').length]
   runCommand('comment_add')
   await w(100)
-  o.wordOff = !document.querySelector('.dlg')
+  o.wordAdd = !!document.querySelector('.cmt-dialog')
+  document.querySelector('.cmt-dialog .dlg-foot .btn:last-child').click()
+  await until(() => !document.querySelector('.dlg'))
   await F.closeTab(docState.tab, { force: true })
   F.switchTab(tab)
   await w(400)

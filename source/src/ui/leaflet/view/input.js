@@ -56,7 +56,7 @@ export class LVInput {
       this.grab(fe, e)
     }
   }
-  // הידיות נקשרות למסגרת מעט אחרי הלחיצה, ולכן הגרירה מתחילה רק אז, ורק אם העכבר עדיין לחוץ
+  // בפעם הראשונה הידיות נטענות רק אחרי הלחיצה, ולכן הגרירה מתחילה רק אם העכבר עדיין לחוץ
   async grab(node, e) {
     if (e.button !== 0) return
     let down = true
@@ -64,10 +64,6 @@ export class LVInput {
     window.addEventListener('mouseup', up, { once: true, capture: true })
     const mv = await this.ensureMoveable()
     await this.setTarget(node)
-    // ב־Moveable החלפת מסגרת, והעדכון שבא אחריה, ממתינים לטיימר. עדכון שמגיע אחרי שהגרירה התחילה מבטל אותה, ולכן שניהם
-    // נכנסים קודם
-    mv.forceUpdate()
-    mv.getManager().forceUpdate()
     window.removeEventListener('mouseup', up, { capture: true })
     if (down && node.isConnected) mv.dragStart(e)
     else if (this.editing) this.endGrab()

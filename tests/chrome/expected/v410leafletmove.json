@@ -64,6 +64,14 @@
    false
   ]
  ],
+ "redrawAfterPress": [
+  true,
+  [
+   "b",
+   true,
+   false
+  ]
+ ],
  "afterClick": [
   "b",
   true,
