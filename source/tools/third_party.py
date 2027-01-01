@@ -79,6 +79,7 @@ def compose(vendor=SOURCE / 'vendor'):
         raise ValueError('windows-wails/licenses and the list in third_party.py differ')
     parts += [(title, text(folder / name)) for name, title in PARTS.items()]
     parts.append(('Other notices in Wails', CREDITS))
+    parts.append(('The page engine of "עמודי Word" (source/word-pages)', text(SOURCE / 'word-pages' / 'licenses.txt')))
     return '\n'.join(body if title is None else f'{LINE}\n{title}\n{LINE}\n\n{body}' for title, body in parts)
 
 

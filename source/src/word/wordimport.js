@@ -288,8 +288,7 @@ export async function wordContext(read, styles, numbering) {
   // מספור
   const abs = {},
     nums = {}
-  for (const n of numbering?.children || []) {
-    if (!isW(n, 'abstractNum')) continue
+  const levelsOf = n => {
     const lv = {}
     for (const l of n.children) {
       if (!isW(l, 'lvl')) continue
@@ -317,17 +316,27 @@ export async function wordContext(read, styles, numbering) {
       if (jc === 'right' || jc === 'end') lv[ilvl].jc = 'end'
       if (/^#[0-9a-f]{6}$/i.test(rp.color || '')) lv[ilvl].color = rp.color
     }
-    abs[at(n, 'abstractNumId')] = lv
+    return lv
+  }
+  for (const n of numbering?.children || []) {
+    if (!isW(n, 'abstractNum')) continue
+    abs[at(n, 'abstractNumId')] = levelsOf(n)
   }
   for (const n of numbering?.children || []) {
     if (!isW(n, 'num')) continue
-    const starts = {}
+    const starts = {},
+      own = {} // רמות שהמופע מגדיר בעצמו
     for (const o of n.children)
       if (isW(o, 'lvlOverride')) {
         const so = kid(o, 'startOverride')
         if (so) starts[at(o, 'ilvl')] = +at(so, 'val')
+        Object.assign(own, levelsOf(o))
       }
-    nums[at(n, 'numId')] = { abs: at(kid(n, 'abstractNumId'), 'val'), starts }
+    nums[at(n, 'numId')] = {
+      abs: at(kid(n, 'abstractNumId'), 'val'),
+      starts,
+      ...(Object.keys(own).length ? { own } : {})
+    }
   }
   return {
     styleMap,

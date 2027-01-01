@@ -49,6 +49,7 @@ import { readNoteProps } from '../export/docxnoteprops.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
+import { lostPictures } from './lostpicture.js'
 import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
@@ -66,6 +67,7 @@ export async function readDocx(buffer, opts = {}) {
   const warnings = new Set(),
     unseen = () => warnings.add(PICTURE_LOST)
   const images = await readImages(read, unseen),
+    lost = await lostPictures(read, images),
     { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
@@ -207,7 +209,8 @@ export async function readDocx(buffer, opts = {}) {
     if (numPr) {
       const numId = attr(child(numPr, 'numId'), 'val'),
         ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
-      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8), ind: null }
+      if (numId && numId !== '0' && numDefs.has(numId))
+        num = { numId, ilvl: Math.min(ilvl, 8), ind: null, counts: undefined }
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
     if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (ברושם יש ארבע רמות כותרת).')
@@ -271,7 +274,7 @@ export async function readDocx(buffer, opts = {}) {
     // שומרים את הציור ואת שני ענפי התאימות כשעורכים טקסט סמוך.
     // תמונה שעומדת לבד היא עדיין צומת תמונה רגיל שאפשר לערוך.
     if (WM && !inNote && ['AlternateContent', 'drawing', 'pict'].includes(node.localName)) {
-      const o = wordObjectInline(node, { WM, W, images, counts, warnings, textW, xmlOf, inline, line, text })
+      const o = wordObjectInline(node, { W, images, lost, counts, warnings, textW, xmlOf, inline, line, text })
       if (o) return o
     }
     // mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
@@ -320,6 +323,7 @@ export async function readDocx(buffer, opts = {}) {
         WM,
         W,
         images,
+        lost,
         counts,
         warnings,
         textW,
@@ -617,6 +621,8 @@ export async function readDocx(buffer, opts = {}) {
         extras,
         wordStyle
       } = paragraphInfo(node)
+      // לפי הסדר במסמך, גם כותרות ופסקאות שבתאים
+      if (num) num.counts = LR.number(num.numId, num.ilvl)
       let ending = false // החלק האחרון, שבו סוף הפסקה
       const make = content => {
         /** @type {Record<string, any>} */
@@ -696,7 +702,7 @@ export async function readDocx(buffer, opts = {}) {
   if (WM) WR.warnAbout(body, main, read)
   const content = WM
     ? WR.joinImageCaptions(blocks(body))
-    : LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to)))
+    : LR.wordNumbers(LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to))))
   if (!WM) {
     const fb = S.firstBreak()
     if (fb) content.unshift(fb)

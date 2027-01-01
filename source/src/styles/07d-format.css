@@ -342,6 +342,14 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.wo-lost {
+  border: 1px dashed #888;
+  padding: 0.2em 0.5em;
+  color: #555;
+  font-size: 10pt;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
 .word-object.wo-table {
   display: inline-grid;
   vertical-align: top;

@@ -8,7 +8,7 @@ import { wordFacts } from './notestyles.js'
 export function lackLines({ drawings, boxes, rows }, pageSizes, heads) {
   return /** @type {string[]} */ (
     [
-      drawings && 'ציורים שבמקומם כתוב "תמונה או אובייקט": ' + drawings,
+      drawings && 'ציורים ותמונות שבמקומם כתוב ציון: ' + drawings,
       boxes && 'תיבות טקסט שמהן מוצג הטקסט בלבד: ' + boxes,
       rows && 'שורות של טבלה מורכבת שמהן מוצג הטקסט בלבד: ' + rows,
       pageSizes > 1 && 'במסמך יש דפים בגדלים שונים, וכאן כולם בגודל של הראשון',
