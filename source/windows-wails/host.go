@@ -104,8 +104,8 @@ func (h *host) closePending() bool {
 // The kinds that the editor reads or explains: OPENABLE in src/io/fileops/foreign.js (compared in tests/chrome/openkinds.js).
 var openKinds = []string{".ktav", ".alon", ".json", ".docx", ".dotx", ".doc", ".dot", ".rtf", ".txt", ".md", ".html", ".htm", ".odt"}
 
-// The kinds that the editor saves through the dialog: Save, and "שמירה בסוג אחר" (src/io/fileops/export.js).
-var saveKinds = []string{".ktav", ".alon", ".docx", ".pdf", ".rtf", ".txt", ".html", ".md"}
+// The kinds that the editor saves through the dialog: Save, and "שמירה בסוג אחר" (src/io/fileops/export.js), and a large library backup (src/io/archive.js).
+var saveKinds = []string{".ktav", ".alon", ".docx", ".pdf", ".rtf", ".txt", ".html", ".md", ".kybackup"}
 
 func documentPath(path string) bool {
 	return slices.Contains(openKinds, strings.ToLower(filepath.Ext(path)))

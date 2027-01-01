@@ -117,3 +117,30 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
     if (nx !== stx) files['word/styles.xml'] = strToU8(nx)
   }
 }
+
+/** קובץ בלי settings.xml (לא נכתב ב־Word) מקבל אחד ריק, כדי שיהיה איפה לרשום הגדרה
+ * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null }} o files משתנה במקום */
+export function addSettings({ files, text }) {
+  if (files['word/settings.xml']) return
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    schemas = 'http://schemas.openxmlformats.org/',
+    path = 'word/_rels/document.xml.rels',
+    rels = text(path) || `${head}<Relationships xmlns="${schemas}package/2006/relationships"></Relationships>`
+  files['word/settings.xml'] = strToU8(
+    `${head}<w:settings xmlns:w="${schemas}wordprocessingml/2006/main"></w:settings>`
+  )
+  files[path] = strToU8(
+    rels
+      .replace(/<Relationships\b([^>]*?)\s*\/>/, '<Relationships$1></Relationships>')
+      .replace(
+        '</Relationships>',
+        `<Relationship Id="rIdKtavyaSettings" Type="${schemas}officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>`
+      )
+  )
+  files['[Content_Types].xml'] = strToU8(
+    (text('[Content_Types].xml') || '').replace(
+      '</Types>',
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>'
+    )
+  )
+}

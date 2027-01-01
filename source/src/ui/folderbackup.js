@@ -12,6 +12,7 @@ import {
   folderCopy,
   openCopies,
   retryCopies,
+  sortCopies,
   waitingCopies,
   stopCopies
 } from '../io/foldercopy.js'
@@ -188,8 +189,14 @@ async function removeOpenCopies(tab) {
   )
 }
 
-/** @param {any} tab @param {number} count */
-function askOpenCopies(tab, count) {
+/** @param {number} unknown עותקים שאינם נמחקים עם האחרים */
+const unknownText = unknown =>
+  unknown === 1
+    ? 'עותק אחד עוד לא ירד מהענן, ולא ידוע אם הוא מוגן. הוא יישאר בתיקייה.'
+    : unknown + ' עותקים עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים. הם יישארו בתיקייה.'
+
+/** @param {any} tab @param {number} count @param {number} unknown */
+function askOpenCopies(tab, count, unknown) {
   /** @type {HTMLElement[]} */
   const keep = []
   const d = dialog({
@@ -206,6 +213,7 @@ function askOpenCopies(tab, count) {
           ? 'בתיקייה של העותקים יש עותק אחד של החיבור שנפתח בלי סיסמה.'
           : 'בתיקייה של העותקים יש ' + count + ' עותקים של החיבור שנפתחים בלי סיסמה.'
       ),
+      ...(unknown ? [el('p', {}, unknownText(unknown))] : []),
       el('p', {}, 'אפשר להשאיר אותם, או למחוק אותם. לפני המחיקה ייכתב עותק חדש עם הסיסמה. אי אפשר לבטל את המחיקה.')
     ),
     buttons: [
@@ -220,8 +228,9 @@ function askOpenCopies(tab, count) {
 async function tellOpenCopies(tab) {
   if (folderCopy.state === 'off') return
   try {
-    const { length } = await openCopies(tab.docId)
-    if (length) askOpenCopies(tab, length)
+    const { open, unknown } = await openCopies(tab.docId)
+    if (open.length) askOpenCopies(tab, open.length, unknown)
+    else if (unknown) toast(unknownText(unknown), [], 15000)
   } catch (e) {
     console.warn('folder copies', e)
     toast(
@@ -298,8 +307,13 @@ export function copiesSection(close) {
             )
         )
       )
-      const open = files.filter(f => !f.locked).length
-      if (!tab.lock || !open) return
+      const {
+        open: { length: open },
+        unknown
+      } = sortCopies(files)
+      if (!tab.lock) return
+      if (unknown) box.append(el('div', { class: 'hint' }, unknownText(unknown)))
+      if (!open) return
       box.append(
         el(
           'button',
@@ -308,7 +322,7 @@ export function copiesSection(close) {
             class: 'btn sm',
             onclick: () => {
               close()
-              askOpenCopies(tab, open)
+              askOpenCopies(tab, open, unknown)
             }
           },
           'מחיקת עותקים בלי סיסמה…'

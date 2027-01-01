@@ -154,12 +154,17 @@ export async function retryCopies() {
   await run()
 }
 
-/** העותקים של החיבור שנפתחים בלי סיסמה. נכשל כשהתיקייה לא מחוברת @param {string} doc
- * @returns {Promise<{ file: string, mtime: number }[]>} */
+/** העותקים של החיבור שנפתחים בלי סיסמה. נכשל כשהתיקייה לא מחוברת. unknown – כמה עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים
+ * @param {string} doc @returns {Promise<{ open: { file: string }[], unknown: number }>} */
 export async function openCopies(doc) {
   await running // עותק שהתחיל להיכתב לפני שנקבעה הסיסמה
-  return (await api('/api/backup/list', { doc })).files.filter(f => !f.locked)
+  return sortCopies((await api('/api/backup/list', { doc })).files)
 }
+/** @param {any[]} files */
+export const sortCopies = files => ({
+  open: files.filter(f => !f.locked && !f.unknown),
+  unknown: files.filter(f => f.unknown).length
+})
 
 /** מוחק את העותקים שנפתחים בלי סיסמה, ורק אחרי שעותק מוגן נכתב. left – אלה שאי אפשר למחוק מכאן
  * @param {any} tab @returns {Promise<{ gone: number, left: number } | null>} ‎null – העותק המוגן לא נכתב, ודבר לא נמחק */
@@ -170,7 +175,7 @@ export async function dropOpenCopies(tab) {
   queue.set(doc, tab)
   await run()
   if (waiting.has(doc)) return null
-  const files = (await openCopies(doc)).map(f => f.file)
+  const files = (await openCopies(doc)).open.map(f => f.file)
   const { dropped } = await api('/api/backup/drop', { doc, files })
   return { gone: dropped.length, left: files.length - dropped.length }
 }
