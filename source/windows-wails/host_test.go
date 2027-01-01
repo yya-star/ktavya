@@ -94,6 +94,17 @@ func TestPickerAuthority(t *testing.T) {
 	if !documentPath("דף.ALON") {
 		t.Fatal("leaflet path")
 	}
+	// קובץ Word ישן נפתח גם מחלון הבחירה, וסוג שהעורך לא מכיר נדחה
+	for name, code := range map[string]int{"ישן.DOC": 200, "תבנית.dotx": 200, "מכתב.rtf": 200, "תוכנה.exe": 400} {
+		other := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(other, []byte("x"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		h.picker = func(string, string) (string, error) { return other, nil }
+		if got := call(h, "/_shell/pick", `{"kind":"open"}`, h.token).Code; got != code {
+			t.Fatal(name, got)
+		}
+	}
 	h.picker = func(string, string) (string, error) { return "", nil }
 	if !strings.Contains(call(h, "/_shell/pick", `{"kind":"open"}`, h.token).Body.String(), "cancelled") {
 		t.Fatal("cancel")

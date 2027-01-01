@@ -65,6 +65,7 @@ const SUITE = [
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   S('exeversion', null, {}, { node: true }),
+  S('openkinds', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),

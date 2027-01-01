@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -99,13 +100,14 @@ func (h *host) closePending() bool {
 	defer h.muClose.Unlock()
 	return h.approved || h.ticket != ""
 }
+
+// The kinds that the editor reads or explains: OPENABLE in src/io/fileops/foreign.js (compared in tests/chrome/openkinds.js).
+var openKinds = []string{".ktav", ".alon", ".json", ".docx", ".dotx", ".doc", ".dot", ".rtf", ".txt", ".md", ".html", ".htm", ".odt"}
+
 func documentPath(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".ktav", ".alon", ".docx", ".txt", ".md", ".html", ".htm", ".json":
-		return true
-	}
-	return false
+	return slices.Contains(openKinds, strings.ToLower(filepath.Ext(path)))
 }
+func openFilter() string { return "*" + strings.Join(openKinds, ";*") }
 func fileArg(args []string, cwd string) (string, bool) {
 	word := false
 	for _, a := range args {
