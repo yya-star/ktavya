@@ -4,6 +4,7 @@
 import { decorOf, isOrnament, markWidth, picMarkSize, textMarkSize } from '../../doc/pagedecor.js'
 import { X } from './xmlesc.js'
 import { twips } from '../ooxml.js'
+import { elementAt } from '../docx/xmltext.js'
 import { toWordColor } from '../../doc/colors.js'
 
 // ---------- גבולות ומספרי שורות (w:sectPr) ----------
@@ -122,7 +123,8 @@ export function intoHeader(xml, run) {
   let after = rest.slice(start)
   if (p[0].endsWith('/>')) after = run + '</w:p>' + after
   else {
-    const props = /^\s*<w:pPr(?:\s*\/>|>[\s\S]*?<\/w:pPr>)/.exec(after)?.[0] || ''
+    const at = /^\s*<w:pPr[\s/>]/.test(after) ? elementAt(after, 'w:pPr') : null,
+      props = after.slice(0, at?.end || 0)
     after = props + run + after.slice(props.length)
   }
   return xml.slice(0, root.index) + open + rest.slice(0, p.index) + tag + after

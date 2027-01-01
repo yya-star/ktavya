@@ -29,6 +29,13 @@ export function trackRuns(node, xml) {
   return xml.replace(RUNS, runs => around('ins', changeOf(node, 'ins'), around('del', changeOf(node, 'del'), runs)))
 }
 
+/** ריצה של אובייקט: טקסט שבתיבת טקסט אינו משתנה כשהתיבה נמחקת @param {any} node @param {string} xml */
+export const trackObjectRun = (node, xml) =>
+  [...KINDS].reverse().reduce((inner, kind) => {
+    const stamp = changeOf(node, kind)
+    return stamp ? `<w:${kind} ${attrs(stamp)}>${inner}</w:${kind}>` : inner
+  }, xml)
+
 /** השינוי של מעבר שורה בהערה שכל שורה שלה היא פסקה, על סוף הפסקה (docxnotelist.js) @param {any} node */
 export const lineSigns = node =>
   KINDS.map(kind => (changeOf(node, kind) ? `<w:${kind} ${attrs(changeOf(node, kind))}/>` : '')).join('')

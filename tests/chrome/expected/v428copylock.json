@@ -1,0 +1,65 @@
+{
+ "fresh": [
+  false,
+  [
+   0,
+   0
+  ]
+ ],
+ "asked": [
+  true,
+  true,
+  [
+   2,
+   0
+  ]
+ ],
+ "focus": "השארת העותקים",
+ "kept": [
+  [
+   2,
+   0
+  ],
+  0
+ ],
+ "full": [
+  true,
+  [
+   2,
+   0
+  ],
+  0
+ ],
+ "dropped": [
+  true,
+  0,
+  true,
+  [
+   true
+  ]
+ ],
+ "again": false,
+ "left": [
+  true,
+  1,
+  [
+   1,
+   0
+  ]
+ ],
+ "cloud": [
+  true,
+  true,
+  true,
+  true,
+  false
+ ],
+ "away": [
+  true,
+  false,
+  [
+   1,
+   0
+  ]
+ ]
+}

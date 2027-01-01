@@ -89,13 +89,14 @@ function changeStyles(run, paragraphs, kind, to) {
 
 /**
  * @param {{ node: any, kind: string, id: number, record: any[], items: Map<string, string>, roots: string[],
- *   render: (node: any) => string, seenShade?: boolean, restyle?: { text: string, mark: string } | null }} o
+ *   render: (node: any) => string, seenShade?: boolean, restyle?: { text: string, mark: string } | null,
+ *   track?: import('./trackPatch.js').TrackPatch | null }} o
  *   record – W.notes: [חתימה, ריצת הציון, התוכן בפתיחה]; items – ההערות שבקובץ; roots – תגי הפתיחה של
  *   document.xml ושל חלק ההערות, בשביל הגדרות הקידומות; restyle – הסגנונות של הסוג שההערה עברה אליו
  * @returns {{ ref: string, refPr: string, pPr: string, head: string, note: string | null } | null}
  *   null כשאין מקור; note הוא null כשהמבנה לא מוכר ויש לכתוב את תוכן ההערה מחדש
  */
-export function patchNote({ node, kind, id, record, items, roots, render, seenShade, restyle }) {
+export function patchNote({ node, kind, id, record, items, roots, render, seenShade, restyle, track }) {
   const names = new Map()
   for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
   const root = `<w:document${[...names.values()].join('')}>`
@@ -143,15 +144,19 @@ export function patchNote({ node, kind, id, record, items, roots, render, seenSh
     root,
     render,
     seenShade,
-    HIDDEN_IN_NOTE
+    HIDDEN_IN_NOTE,
+    !!track
   )
   if (!patched) return made
-  const parts = patched[0].split(MARKS)
+  const signed = track ? track.paragraph(`<w:p>${patched[0]}</w:p>`, node, root) : `<w:p>${patched[0]}</w:p>`
+  if (!signed) return made
+  const parts = signed.replace(/^<w:p>|<\/w:p>$|^<w:p\/>$/g, '').split(MARKS),
+    line = (xml, i) => (track ? track.noteLine(xml, node, i, root) : xml)
   let pPr = made.pPr,
-    body = `<w:p>${pPr}${made.head}${parts[0]}</w:p>`
+    body = line(`<w:p>${pPr}${made.head}${parts[0]}</w:p>`, 0)
   for (let i = 1; i < parts.length; i += 2) {
     if (parts[i] != null) pPr = props[+parts[i]]
-    body += `<w:p>${pPr}${parts[i + 1]}</w:p>`
+    body += line(`<w:p>${pPr}${parts[i + 1]}</w:p>`, (i + 1) / 2)
   }
   if (!parse(body)) return made
   const tag = /^<[^>]*>/.exec(old)[0].replace(/\bw:id="-?\d+"/, `w:id="${id}"`)

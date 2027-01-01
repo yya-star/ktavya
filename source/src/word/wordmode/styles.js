@@ -2,16 +2,17 @@
 // סגנונות חדשים/מעודכנים ל־styles.xml. בסגנון שעודכן נכתב רק מה שהשתנה, וכל השאר (רמת מתאר, מספור, שמירה עם
 // הפסקה הבאה, גופן לועזי…) נשאר כמו שהיה בקובץ
 import { X } from '../../io/export/xmlesc.js' // ישירות מהמקור – בלי ייבוא מעגלי עם write.js
+import { elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { edgesOf, edgesXml, formatEdges } from '../../doc/paraborders.js'
 
 // הסדר שבו Word דורש את התגיות (CT_PPr, CT_RPr)
 const P_ORDER =
-  'keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl'.split(
+  'keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl pPrChange'.split(
     ' '
   )
 const R_ORDER =
-  'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath'.split(
+  'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'.split(
     ' '
   )
 
@@ -38,14 +39,15 @@ const inOrder = (map, order) =>
     .map(([, xml]) => xml)
     .join('')
 /** תכולת pPr או rPr של הסגנון עצמו @param {string} style @param {string} tag */
-const innerOf = (style, tag) => new RegExp(`<w:${tag}>([\\s\\S]*?)</w:${tag}>`).exec(style)?.[1] || ''
+const innerOf = (style, tag) => elementText(style, 'w:' + tag).replace(/^<[^>]*>|<[^<]*>$/g, '')
 const val = (xml, name = 'val') => new RegExp(`w:${name}="([^"]*)"`).exec(xml || '')?.[1]
 const isOn = xml => !!xml && !['0', 'false', 'off', 'none'].includes(val(xml) || '')
 
-/** @param {any} st @param {Map<string, string>} p */
-function paragraphProps(st, p) {
+/** @param {any} st @param {Map<string, string>} p @param {boolean} isNew */
+function paragraphProps(st, p, isNew) {
   const put = (name, xml) => (xml ? p.set(name, xml) : p.delete(name))
-  if (!p.has('bidi')) p.set('bidi', '<w:bidi/>')
+  // סגנון שהיה בקובץ בלי כיוון נשאר כך: אחרת כל הפסקאות שלו היו מתהפכות
+  if (isNew && !p.has('bidi')) p.set('bidi', '<w:bidi/>')
   const sp = []
   if (st.spaceBefore != null) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
   if (st.spaceAfter != null) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
@@ -97,9 +99,9 @@ function runProps(st, r) {
 
 /** @param {any} st @param {string} [old] הסגנון כמו שהוא בקובץ */
 function stylePropsXml(st, old = '') {
-  const p = parts(innerOf(old.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, ''), 'pPr')),
-    r = parts(innerOf(old.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, ''), 'rPr'))
-  paragraphProps(st, p)
+  const p = parts(innerOf(old, 'pPr')),
+    r = parts(innerOf(withoutElement(old, 'w:pPr'), 'rPr'))
+  paragraphProps(st, p, !old)
   runProps(st, r)
   return `<w:pPr>${inOrder(p, P_ORDER)}</w:pPr>` + (r.size ? `<w:rPr>${inOrder(r, R_ORDER)}</w:rPr>` : '')
 }
@@ -114,7 +116,7 @@ export function patchWordStyles(xml, para) {
     const m = re.exec(out)
     if (m) {
       if (!st.wordDirty) continue
-      let blk = m[0].replace(/<w:pPr>[\s\S]*?<\/w:pPr>|<w:pPr\/>/, '').replace(/<w:rPr>[\s\S]*?<\/w:rPr>|<w:rPr\/>/, '')
+      let blk = withoutElement(withoutElement(m[0], 'w:pPr'), 'w:rPr')
       blk = blk.replace('</w:style>', stylePropsXml(st, m[0]) + '</w:style>')
       // לסגנון שנוצר ברושם וכבר נשמר בקובץ אפשר לשנות את השם
       if (st.wordNew) blk = blk.replace(/<w:name w:val="[^"]*"\/>/, () => `<w:name w:val="${X(st.name || st.word)}"/>`)

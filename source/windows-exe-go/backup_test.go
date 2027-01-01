@@ -234,3 +234,34 @@ func TestBackupFolderState(t *testing.T) {
 		t.Fatalf("copies are still known: %v", out)
 	}
 }
+
+func TestBackupLocked(t *testing.T) {
+	b := newBackupTest(t)
+	if err := b.s.chooseBackup(b.root); err != nil {
+		t.Fatal(err)
+	}
+	open, locked := b.write("d1", "א", `{"format":"ktav-yad","text":"גלוי"}`), b.write("d1", "א", `{"format":"ktav-yad-locked","data":"x"}`)
+	_, out := b.post("list", map[string]any{"doc": "d1"})
+	got := map[string]bool{}
+	for _, f := range out["files"].([]any) {
+		f := f.(map[string]any)
+		got[f["file"].(string)] = f["locked"] == true
+	}
+	if len(got) != 2 || got[open] || !got[locked] {
+		t.Fatalf("locked: %v", got)
+	}
+	// קובץ שעוד לא ירד מהענן לא נקרא: לפי הרישום, ובלי רישום – לא ידוע
+	yes, no := true, false
+	for _, c := range []struct {
+		record        *bool
+		locked, known bool
+	}{{&yes, true, true}, {&no, false, true}, {nil, false, false}} {
+		if locked, known := copyLock(b.path(open), true, backupCopy{Locked: c.record}); locked != c.locked || known != c.known {
+			t.Fatal("cloud", c, locked, known)
+		}
+	}
+	state, err := b.s.loadBackup()
+	if err != nil || *state.Copies[state.ID][open].Locked || !*state.Copies[state.ID][locked].Locked {
+		t.Fatal("not recorded", err)
+	}
+}

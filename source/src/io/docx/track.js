@@ -7,7 +7,7 @@ import { attr, child, word } from './parts.js'
 const NO_NAME = 'מגיה'
 
 /** @param {Element} node @returns {Stamp} */
-function stampOf(node) {
+export function stampOf(node) {
   const author = (attr(node, 'author') || '').trim().slice(0, 80),
     date = attr(node, 'date') || ''
   return { author: author === NO_NAME ? '' : author, date: Number.isNaN(Date.parse(date)) ? '' : date }
@@ -51,6 +51,12 @@ export const paragraphChange = paragraph => readChange(child(child(paragraph, 'p
  * @param {Element} paragraph */
 export const lineMarks = paragraph =>
   Object.entries(paragraphChange(paragraph) || {}).map(([kind, stamp]) => schema.marks[kind].create(stamp))
+
+/** השינוי של שורות שנשמרות כאובייקט אחד, כשהוא של כולן @param {Element[]} rows */
+export function rowsChange(rows) {
+  const [first, ...rest] = rows.map(row => readChange(child(row, 'trPr')))
+  return first && rest.every(tc => JSON.stringify(tc) === JSON.stringify(first)) ? first : null
+}
 
 /** טבלה שכל השורות שלה נוספו או נמחקו היא שינוי אחד @param {any} table */
 export function wholeTableChange(table) {
