@@ -1,7 +1,7 @@
 // @ts-check
 // המספור של הערות השוליים והערות הסוף ב־Word (w:footnotePr, w:endnotePr), בכתיבה ובקריאה: צורת המספר, המספר הראשון
 // והתחלה מחדש בכל מקטע. התחלה מחדש בכל כותרת אין ב־Word (docxwarn.js).
-import { setStart, startOf } from '../../doc/notenumbers.js'
+import { setStart, startOf, wordKind } from '../../doc/notenumbers.js'
 
 /** @type {Array<[string, string]>} צורת המספר ברושם וב־Word; הראשונה מכל סוג היא זו שנקראת */
 const FORMATS = [
@@ -22,6 +22,13 @@ const props = sys =>
   (startOf(sys) > 1 ? `<w:numStart w:val="${startOf(sys)}"/>` : '') +
   (sys?.reset === 'section' ? '<w:numRestart w:val="eachSect"/>' : '')
 
+/** ב־Word מספור אחד לכל הערות השוליים: של הסוג "הערות שוליים", וכשאין בו הערות – של הסוג הראשון שיש בו
+ * @param {any[]} systems הסוגים שנכתבים יחד @param {string} role @param {(id: string) => boolean} [used] */
+export const numberedBy = (systems, role, used = () => false) => {
+  const own = systems.find(s => s.role === role)
+  return own && used(own.id) ? own : systems.find(s => used(s.id)) || own || systems[0]
+}
+
 /** @param {any} foot @param {any} end המערכות שנכתבות כהערות שוליים וכהערות סיום */
 export const notePropsXml = (foot, end) =>
   `<w:footnotePr>${props(foot)}</w:footnotePr><w:endnotePr>${props(end)}</w:endnotePr>`
@@ -39,10 +46,15 @@ export function readNoteProps(sect, child, attr) {
   return { foot: read('footnotePr'), end: read('endnotePr') }
 }
 
-/** מחיל על המערכות רק מה שבאמת שונה ממה שהן היו כותבות @param {any[]} systems @param {ReturnType<typeof readNoteProps>} found */
-export function applyNoteProps(systems, found) {
+/** מחיל על המערכות רק מה שבאמת שונה ממה שהן היו כותבות
+ * @param {any} meta @param {ReturnType<typeof readNoteProps>} found @param {Record<string, number>} [counts] הערות בכל סוג */
+export function applyNoteProps(meta, found, counts = {}) {
   for (const role of /** @type {const} */ (['foot', 'end'])) {
-    const sys = systems.find(s => s.role === role),
+    const sys = numberedBy(
+        meta.systems.filter(s => wordKind(meta, s) === role + 'note'),
+        role,
+        id => !!counts[id]
+      ),
       p = found?.[role]
     if (!sys || !p) continue
     const known = FORMATS.find(f => f[1] === p.format)

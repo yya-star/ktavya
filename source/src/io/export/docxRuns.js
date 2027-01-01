@@ -43,6 +43,9 @@ export function wordRuns(meta, mf) {
     if (extra.sup) r.vertAlign = '<w:vertAlign w:val="superscript"/>'
     if (extra.sub) r.vertAlign = '<w:vertAlign w:val="subscript"/>'
     if (extra.raisePt) r.position = `<w:position w:val="${Math.round(extra.raisePt * 2)}"/>`
+    // מה שכבר כתוב בסגנון הפסקה (סגנונות ההערות) לא נכתב שוב
+    if (extra.inStyle && font === extra.font) font = null
+    if (extra.inStyle && size === extra.size) size = null
     if (font) {
       font = mf(font)
       r.rFonts = `<w:rFonts w:ascii="${X(font)}" w:hAnsi="${X(font)}" w:cs="${X(font)}"/>`

@@ -61,9 +61,9 @@ export async function exportAs(fmt, { pick = false } = {}) {
       modes[s.id] = def
       const sel = el('select', { id: 'export-system-' + i, 'data-export-system': s.id })
       for (const [k, n] of [
-        ['end', 'סדרה בסוף החיבור (קישורים דו-כיווניים)'],
         ['footnote', 'הערות שוליים של Word'],
         ['endnote', 'הערות סיום של Word'],
+        ['end', 'סדרה בסוף החיבור (קישורים דו-כיווניים)'],
         ['inline', 'בתוך הטקסט בסוגריים'],
         ['omit', 'השמטה']
       ])
@@ -137,7 +137,7 @@ export async function exportAs(fmt, { pick = false } = {}) {
             el(
               'div',
               { class: 'hint' },
-              'לכל מערכת סגנון משלה ב־Word (לצורך תאימות לגרסאות הקודמות נשמר שם הסגנון הקיים). ביאורים פנימיים עשויים להפוך לטקסט בסוגריים. לשמירת המבנה המלא שמרו גם קובץ רושם.'
+              'לכל מערכת סגנון משלה ב־Word, והציון שלה בצבע שלה. ביאורים פנימיים עשויים להפוך לטקסט בסוגריים. לשמירת המבנה המלא שמרו גם קובץ רושם.'
             )
           ),
           el('label', { class: 'l' }, 'גופנים'),
