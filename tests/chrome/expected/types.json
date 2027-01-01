@@ -8,6 +8,7 @@
   "tabs.js",
   "drafts.js",
   "foldercopy.js",
+  "folderbackup.js",
   "save.js",
   "open.js",
   "export.js",

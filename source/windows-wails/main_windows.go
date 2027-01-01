@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -184,8 +185,8 @@ func runDesktop() error {
 		var err error
 		if kind == "open" {
 			p, err = desktop.Dialog.OpenFile().SetTitle("פתיחת מסמך").AddFilter("מסמכים", "*.ktav;*.alon;*.docx;*.txt;*.json;*.md;*.html;*.htm").AttachToWindow(win).PromptForSingleSelection()
-		} else if kind == "folder" {
-			p, err = desktop.Dialog.OpenFile().SetTitle("תיקייה לעותק נוסף של החיבורים").CanChooseDirectories(true).CanChooseFiles(false).AttachToWindow(win).PromptForSingleSelection()
+		} else if kind == "folder" || kind == "folder-view" {
+			p, err = desktop.Dialog.OpenFile().SetTitle(map[string]string{"folder": "תיקייה לעותק נוסף של החיבורים", "folder-view": "תיקייה של עותקים, לשחזור"}[kind]).CanChooseDirectories(true).CanChooseFiles(false).AttachToWindow(win).PromptForSingleSelection()
 		} else {
 			d := desktop.Dialog.SaveFile()
 			d.SetOptions(&application.SaveFileDialogOptions{Title: "שמירה בשם", Filename: name, CanCreateDirectories: true, Window: win, Filters: []application.FileFilter{{DisplayName: strings.ToUpper(kind[1:]), Pattern: "*" + kind}}})
@@ -197,6 +198,7 @@ func runDesktop() error {
 		return p, err
 	}
 	h.closing = func() { win.Close() }
+	h.reveal = func(dir string) { _ = exec.Command("explorer.exe", dir).Start() }
 	h.window = func(action string) bool {
 		switch action {
 		case "min":

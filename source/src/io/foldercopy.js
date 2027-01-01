@@ -23,6 +23,8 @@ export const folderCopy = { state: 'off', dir: '', last: 0, sameDrive: false, lo
 let api = diskApi
 /** הגרסה של החיבור שכבר נכתבה @type {WeakMap<any, number>} */
 const copied = new WeakMap()
+/** חיבורים שיש להם עותק בתיקייה הנוכחית, מאז שהתוכנה נפתחה @type {Set<string>} */
+const everCopied = new Set()
 /** חיבורים שמחכים לעותק, גם אחרי סגירה של התוכנה. הלשונית – כל עוד היא בזיכרון @type {Map<string, any>} */
 const waiting = new Map()
 /** @type {Map<string, any>} */
@@ -93,6 +95,7 @@ async function copyTab(tab) {
   const { blob } = await payloadFor(tab, !!meta.word, true)
   await write(docId, meta.title, meta.word ? '.docx' : ownExt(meta), blob)
   copied.set(tab, revision)
+  everCopied.add(docId)
 }
 
 /** חיבור סגור שהעותק שלו לא נכתב בהפעלה הקודמת: מהטיוטה שלו @param {string} doc */
@@ -149,6 +152,29 @@ export async function retryCopies() {
   if (!waiting.size || (await checkFolder()) !== 'ok') return
   for (const [doc, tab] of waiting) queue.set(doc, docState.tabs.find(t => t.docId === doc) || tab)
   await run()
+}
+
+export const waitingCopies = () => waiting.size
+
+/** עותק עכשיו, של כל החיבורים הפתוחים שהשתנו ושל מי שמחכה */
+export async function copyAllNow() {
+  if ((await checkFolder()) !== 'ok') return
+  for (const tab of docState.tabs)
+    if (!tab.placeholder && (needed(tab) || !everCopied.has(tab.docId))) queue.set(tab.docId, tab)
+  await run()
+  await retryCopies()
+}
+
+/** נבחרה תיקייה: כל החיבורים הפתוחים נכתבים בה מיד */
+export async function changeFolder() {
+  everCopied.clear()
+  folderCopy.locked.clear()
+  await copyAllNow()
+}
+
+export async function stopCopies() {
+  await api('/api/backup/off', {})
+  await checkFolder()
 }
 
 /** לפני יציאה מהתוכנה. מה שלא הספיק להיכתב נרשם, ונכתב בהפעלה הבאה */

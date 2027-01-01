@@ -49,6 +49,7 @@ type host struct {
 	picker    func(string, string) (string, error)
 	closing   func()
 	window    func(string) bool
+	reveal    func(string)
 	ownFrame  bool
 	muPicker  sync.Mutex
 	muClose   sync.Mutex
@@ -139,6 +140,16 @@ func (h *host) assets() http.Handler {
 		w.Write(bridge)
 	})
 	m.HandleFunc("/_shell/pick", h.guard(h.pick))
+	// פתיחת התיקייה של העותקים בסייר הקבצים. הנתיב נלקח מההגדרה, ולא מהדף
+	m.HandleFunc("/_shell/folder", h.guard(func(w http.ResponseWriter, _ *http.Request) {
+		dir := h.backupFolder()
+		if dir == "" || h.reveal == nil {
+			fail(w, 409, "missing")
+			return
+		}
+		h.reveal(dir)
+		writeJSON(w, map[string]bool{"ok": true})
+	}))
 	m.HandleFunc("/_shell/window", h.guard(h.windowAction))
 	m.HandleFunc("/_shell/menu", h.guard(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := h.requestClose()
@@ -245,7 +256,10 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 	}
 	switch q.Kind {
 	case "folder":
-		h.pickFolder(w)
+		h.pickFolder(w, q.Kind, h.chooseBackup)
+		return
+	case "folder-view":
+		h.pickFolder(w, q.Kind, h.viewBackup)
 		return
 	case "open":
 		q.Name = ""
@@ -285,8 +299,8 @@ func (h *host) pick(w http.ResponseWriter, r *http.Request) {
 }
 
 // התיקייה של העותק הנוסף (backup.go). הנתיב נקבע כאן ולא מגיע מהדף, והדף מקבל אותו רק כדי להציג
-func (h *host) pickFolder(w http.ResponseWriter) {
-	dir, err := h.picker("folder", "")
+func (h *host) pickFolder(w http.ResponseWriter, kind string, use func(string) error) {
+	dir, err := h.picker(kind, "")
 	if err != nil {
 		fail(w, 500, "dialog failed")
 		return
@@ -295,7 +309,7 @@ func (h *host) pickFolder(w http.ResponseWriter) {
 		writeJSON(w, map[string]bool{"cancelled": true})
 		return
 	}
-	if err := h.chooseBackup(dir); err != nil {
+	if err := use(dir); err != nil {
 		failBackup(w, err)
 		return
 	}

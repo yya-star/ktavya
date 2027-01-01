@@ -188,7 +188,7 @@ export class Startup {
     safe('focus', () => this.ensureFocus())
     safe('launcher', () => this.openFromLauncher())
     // הקריאה של כולן ארוכה כשיש טיוטות רבות, ולכן האזהרה על טיוטה פגומה באה אחרי הפתיחה ולא מעכבת אותה
-    if (disk.on) setTimeout(() => import('../io/foldercopy.js').then(m => m.startFolderCopies()), 4000)
+    if (disk.on) setTimeout(() => this.startFolderCopies(), 4000)
     if (disk.on) setTimeout(() => store.allDrafts({ summary: true }).catch(e => console.warn('drafts check', e)), 3000)
     // מה חדש / סיור היכרות
     const offer = () =>
@@ -471,6 +471,11 @@ export class Startup {
       if (userPrefs.prefs.view !== 'write') services.pv.run()
       docState.view.focus()
     }
+  }
+
+  async startFolderCopies() {
+    await (await import('../io/foldercopy.js')).startFolderCopies()
+    ;(await import('../ui/folderbackup.js')).startFolderNotices()
   }
 
   // בדיקה כל חצי דקה; שמירה בפועל לפי prefs.autosaveMin (רק לשוניות שיש להן קובץ)

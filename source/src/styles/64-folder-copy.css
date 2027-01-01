@@ -1,0 +1,21 @@
+/* "עותק נוסף בתיקייה" בהגדרות, והסימן בשורת המצב (ui/folderbackup.js) */
+.folder-copy .folder-path {
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.folder-copy .warn {
+  color: #9a6200;
+}
+.folder-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.st-copies {
+  border: 0;
+  background: none;
+  color: #9a6200;
+  font: inherit;
+  cursor: pointer;
+}
