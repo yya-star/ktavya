@@ -200,7 +200,8 @@ export async function readDocx(buffer, opts = {}) {
     if (numPr) {
       const numId = attr(child(numPr, 'numId'), 'val'),
         ilvl = +(attr(child(numPr, 'ilvl'), 'val') || 0)
-      if (numId && numId !== '0' && numDefs.has(numId)) num = { numId, ilvl: Math.min(ilvl, 8), ind: null }
+      if (numId && numId !== '0' && numDefs.has(numId))
+        num = { numId, ilvl: Math.min(ilvl, 8), ind: null, counts: undefined }
       else if (numId && numId !== '0') warnings.add('חלק מהמספור האוטומטי לא נמצא בקובץ ולכן לא יובא.')
     }
     if (level > 4) warnings.add('כותרות ברמה 5 ומטה יובאו כרמה 4 (ברושם יש ארבע רמות כותרת).')
@@ -609,6 +610,8 @@ export async function readDocx(buffer, opts = {}) {
         extras,
         wordStyle
       } = paragraphInfo(node)
+      // לפי הסדר במסמך, גם כותרות ופסקאות שבתאים
+      if (num) num.counts = LR.number(num.numId, num.ilvl)
       let ending = false // החלק האחרון, שבו סוף הפסקה
       const make = content => {
         /** @type {Record<string, any>} */
@@ -688,7 +691,7 @@ export async function readDocx(buffer, opts = {}) {
   if (WM) WR.warnAbout(body, main, read)
   const content = WM
     ? WR.joinImageCaptions(blocks(body))
-    : LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to)))
+    : LR.wordNumbers(LR.groupLists(mergeCaptions(blocks(body), captions, (from, to) => RR.moveTarget(from, to))))
   if (!WM) {
     const fb = S.firstBreak()
     if (fb) content.unshift(fb)
