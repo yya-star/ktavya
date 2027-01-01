@@ -339,6 +339,7 @@ export const NEW_GROUPS = {
         'notes_to_brackets:lbl',
         'typed_to_notes:lbl',
         'style_to_notes:lbl',
+        'notes_split:lbl',
         '|',
         'brackets_smaller:lbl',
         'brackets_larger:lbl'

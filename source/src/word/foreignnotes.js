@@ -47,7 +47,6 @@ export function placeForeign(doc, meta, found, choice) {
     if (sys) for (const id of notes) to.set(id, sys)
   }
   if (!to.size) return doc
-  ensureSystemsAssigned(meta)
   const walk = node => {
     if (node.isText) return node
     const kids = node.children.map(walk),
@@ -58,12 +57,13 @@ export function placeForeign(doc, meta, found, choice) {
   return walk(doc)
 }
 
-/** @param {any} meta @param {string} name @param {string} color */
-function newSystem(meta, name, color) {
+/** סוג הערות חדש בתחתית העמוד, כמו הערות השוליים @param {any} meta @param {string} name @param {string} [color] */
+export function newSystem(meta, name, color) {
   const base = meta.systems.find(s => s.id === FOOT) || defaultSystems().find(s => s.id === FOOT)
   let n = 7
   while (meta.systems.some(s => s.id === 's' + n)) n++
   const { spare, ...kind } = JSON.parse(JSON.stringify(base))
   meta.systems.push({ ...kind, id: 's' + n, name, key: '', role: 'other', nameSet: true, ...(color && { color }) })
+  ensureSystemsAssigned(meta)
   return 's' + n
 }

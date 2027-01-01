@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -103,5 +104,28 @@ func TestNotebookMoveAccess(t *testing.T) {
 	again := b.want(200, "move", q{"root": root, "section": "", "path": page})["token"].(string)
 	if b.want(200, "move-back", q{"token": again}); content(page) != "1" {
 		t.Fatal("not back")
+	}
+}
+
+func TestNotebookMoveWaitsForShortLock(t *testing.T) {
+	tries := 0
+	act := func(free int, err error) func() error {
+		return func() error {
+			if tries++; tries >= free {
+				return nil
+			}
+			return err
+		}
+	}
+	if err := patiently(act(3, os.ErrPermission)); err != nil || tries != 3 {
+		t.Fatal("a short lock", err, tries)
+	}
+	tries = 0
+	if err := patiently(act(100, os.ErrPermission)); err == nil || tries != 8 {
+		t.Fatal("a file in use", err, tries)
+	}
+	tries = 0
+	if err := patiently(act(100, errExists)); err != errExists || tries != 1 {
+		t.Fatal("other errors are not retried", err, tries)
 	}
 }
