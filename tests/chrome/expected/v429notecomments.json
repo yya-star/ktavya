@@ -62,6 +62,36 @@
   "inNotes": 0
  },
  "kept": true,
+ "marks": {
+  "empty": [
+   "א",
+   "Start1 End1 ב"
+  ],
+  "nested": [
+   "א",
+   "Start1 Start2 End2 End1 ב"
+  ],
+  "comment": [
+   "א",
+   "Start1 End1 ב"
+  ],
+  "whole": [
+   "א",
+   "Start1 ב End1",
+   "Start2 ג End2"
+  ],
+  "inside": [
+   "Start1 א End1",
+   "Start2 End2 ב"
+  ],
+  "last": [
+   "א Start1 End1"
+  ],
+  "first": [
+   "Start1 End1 א"
+  ]
+ },
+ "emptySaved": true,
  "exported": {
   "comments": 6,
   "whole": [

@@ -104,6 +104,48 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/notes4.d
     await open(less)
     out.kept = list().some(c => c[0] === 'הטקסט נמחק')
 
+    // סימנים שעומדים בקובץ בין הפסקאות: סימניות ריקות, גם זו בתוך זו, סימנייה על פסקה שלמה, ואחת שמתחילה בתוך פסקה
+    const { marksIntoParagraphs } = await import('ky/src/io/docx/rangemarks.js')
+    const start = (id, name = 'bookmark') => `<w:${name}Start w:id="${id}"/>`,
+      end = (id, name = 'bookmark') => `<w:${name}End w:id="${id}"/>`,
+      para = (text, inside = '') => `<w:p><w:pPr/>${inside}<w:r><w:t>${text}</w:t></w:r></w:p>`,
+      NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    const moved = body => {
+      const doc = new DOMParser().parseFromString(`<w:body ${NS}>${body}</w:body>`, 'application/xml')
+      marksIntoParagraphs(doc)
+      return [...doc.documentElement.children].map(el =>
+        [...el.children]
+          .filter(c => c.localName !== 'pPr')
+          .map(c => c.textContent || c.localName.replace(/^.*(Start|End)$/, '$1') + c.getAttribute('w:id'))
+          .join(' ')
+      )
+    }
+    out.marks = {
+      empty: moved(para('א') + start(1) + end(1) + para('ב')),
+      nested: moved(para('א') + start(1) + start(2) + end(2) + end(1) + para('ב')),
+      comment: moved(para('א') + start(1, 'commentRange') + end(1, 'commentRange') + para('ב')),
+      whole: moved(para('א') + start(1) + para('ב') + end(1) + start(2) + para('ג') + end(2)),
+      inside: moved(para('א', start(1)) + end(1) + start(2) + end(2) + para('ב')),
+      last: moved(para('א') + start(1) + end(1)),
+      first: moved(start(1) + end(1) + para('א'))
+    }
+    // ובקובץ שלם, אחרי שמירה
+    const { zipSync, strToU8 } = await import('fflate'),
+      source = Uint8Array.from(atob(data), c => c.charCodeAt(0)),
+      read = zipParts(source.slice().buffer),
+      files = {}
+    for (const name of read.names()) files[name] = await read(name, true)
+    const names = /<w:bookmark(?:Start|End)\b[^>]*w:id="90\d"[^>]*>/g,
+      empties =
+        '<w:bookmarkStart w:id="900" w:name="outer"/><w:bookmarkStart w:id="901" w:name="inner"/><w:bookmarkEnd w:id="901"/><w:bookmarkEnd w:id="900"/>',
+      xml = new TextDecoder().decode(files['word/document.xml']).replace('</w:p>', '</w:p>' + empties)
+    files['word/document.xml'] = strToU8(xml)
+    await open(zipSync(files))
+    const again = (await writeWordDocx(app.view.state.doc, app.tab.meta, app.tab.wordPkg)).bytes,
+      written = new TextDecoder().decode(await zipParts(again.slice().buffer)('word/document.xml', true))
+    out.emptySaved = written.match(names)?.join('') === empties
+
+    await open(less)
     await F.convertWord(app.tab, {})
     out.exported = await pairs(new Uint8Array(await exportDOCX(app.view.state.doc, app.tab.meta).blob.arrayBuffer()))
     return out
