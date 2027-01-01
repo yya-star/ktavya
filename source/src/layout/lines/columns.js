@@ -1,5 +1,6 @@
 // גוף בטורים: חשבון בלבד. יחידה = שורה, עם מה שנוסף לה בראש טור או בסופו:
 //   h – גובה · base – קו הבסיס מראש היחידה · before – רווח מעליה (נעלם בראש טור) · enter/leave – ריפוד כשפסקה נחתכת
+//   added – כמה מ־before נוסף בעיגול לרשת השורות
 //   open – מותר להתחיל בה טור · forced – מעבר טור לפניה · tied – צמודה לכותרת שמעליה
 
 const FIT = 0.05
@@ -115,6 +116,7 @@ const PARA_PART = 0.5, // כמה רווח מותר להוסיף לפני פסק�
   LINE_MAX = 1.8 // ולכל היותר בפיקסלים
 
 const GRID_NEAR = 0.5 // פיקסלים: פער שהוא שורות שלמות
+const ROW_TAKEN = 0.25 // פסקה שהעיגול לרשת כבר הוסיף לפניה יותר מחלק זה של שורה לא מקבלת שורה ריקה נוספת
 
 // ברשת השורות: טור שחסרות בו שורות שלמות מקבל שורה ריקה לפני פסקאות שבו, והשורות נשארות זו מול זו.
 // rows – היחידה → התוספת שלפניה; null – הפער אינו שורות שלמות, או שאין בטור מספיק פסקאות
@@ -122,7 +124,8 @@ function wholeRows(units, from, e, missing, pitch) {
   const count = Math.round(missing / pitch)
   if (count < 1 || Math.abs(missing - count * pitch) > GRID_NEAR) return null
   const starts = []
-  for (let i = from + 1; i < e; i++) if (!units[i].l && !units[i].tied) starts.push(i)
+  for (let i = from + 1; i < e; i++)
+    if (!units[i].l && !units[i].tied && !((units[i].added || 0) > pitch * ROW_TAKEN)) starts.push(i)
   if (starts.length < count) return null
   // מפוזרות לאורך הטור
   const rows = new Map()
