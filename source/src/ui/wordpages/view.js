@@ -5,6 +5,7 @@
 import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
+import { runCommand } from '../../commands.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { writeWordDocx } from '../../word/wordmode.js'
@@ -463,6 +464,8 @@ export class WordPages {
   }
   /** @param {number} x @param {number} y @param {number} clicks @param {boolean} extend */
   async press(x, y, clicks, extend) {
+    const part = clicks === 2 && this.marginAt(x, y)
+    if (part) return void runCommand(part + '_edit')
     const spot = await this.hit(x, y)
     if (!spot) return
     if (spot.note != null) return this.openNote(spot)
@@ -478,6 +481,14 @@ export class WordPages {
     const anchor = extend ? docState.view.state.selection.anchor : pos
     this.select(anchor, pos)
     this.drag = { anchor }
+  }
+  /** השוליים שלמעלה או למטה, שבהם עומדות הכותרות @param {number} x @param {number} y */
+  marginAt(x, y) {
+    const at = this.point(x, y)
+    if (!at) return ''
+    const { top, bottom } = docState.meta.layout.page,
+      pt = (/** @type {number} */ mm) => (mm / 25.4) * 72
+    return at[2] < pt(top) ? 'header' : at[2] > this.pages[at[0]].h - pt(bottom) ? 'footer' : ''
   }
   /** @param {MouseEvent} e */
   move(e) {
