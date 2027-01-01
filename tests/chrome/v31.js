@@ -48,6 +48,11 @@ const w = ms => new Promise(r => setTimeout(r, ms))
           Math.abs(Math.max(...ys) - fe.bottom)
         )
       }
+      // הידיות עוברות למסגרת בציור הבא, ובמחשב עמוס הוא מאחר
+      const off = async () => {
+        for (let i = 0; i < 20 && meas() > 3; i++) await w(50)
+        return meas()
+      }
       const ws = app.instance.ws,
         w0 = ws.outlinePane.offsetWidth
       let n = 0
@@ -58,17 +63,17 @@ const w = ms => new Promise(r => setTimeout(r, ms))
           L.select(f.id)
           await w(60)
           n++
-          if (meas() > 3) bad.push(z + ' ' + f.type)
+          if ((await off()) > 3) bad.push(z + ' ' + f.type)
         }
         L.scroller.scrollTop = 150
         L.scroller.scrollLeft = -80
         await w(120)
-        if (meas() > 3) bad.push(z + ' scroll')
+        if ((await off()) > 3) bad.push(z + ' scroll')
         ws.outlinePane.style.width = w0 + 130 + 'px'
         // שינוי רוחב החלונית מזיז את הידיות רק אחרי ציור חוזר – לחכות יותר
         await w(450)
         {
-          const m = meas()
+          const m = await off()
           if (m > 3)
             bad.push(
               z +
@@ -82,7 +87,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
         }
         ws.outlinePane.style.width = w0 + 'px'
         await w(450)
-        if (meas() > 3) bad.push(z + ' side back')
+        if ((await off()) > 3) bad.push(z + ' side back')
       }
       L.setZoom(2)
       await w(300)
@@ -343,10 +348,12 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     await w(300)
     btn('סגירה בלי לשמור').click()
     res.discard = { closed: await pr, open: app.tabs.includes(t2) }
-    // יציאה: רשימת המסמכים
+    // יציאה: רשימת המסמכים. שניים עם שינויים נוצרים כאן, ולא תלויים בטיוטות ששוחזרו בפתיחה
+    edit()
+    F.addTab(F.makeTab(F.emptyDoc(), (await import('ky/src/doc/model.js')).newDocMeta('ספר שני')))
+    await w(300)
     edit()
     await w(50)
-    app.tabs.forEach(t => {})
     const before = app.tabs.filter(t => t.dirty).length
     pr = F.exitApp()
     await w(300)
