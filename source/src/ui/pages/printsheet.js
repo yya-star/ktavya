@@ -215,7 +215,7 @@ function planSheet(ctx, index, flowClass) {
     })
     for (let i = first; i < last; i++) flow.append(copyForPrint(ctx.nodes[i]))
     // טורים – העותק נשאר בזרימה אחת עם אותם טורים ואותם גבולות (מוסתרים), ולכן האיזון יוצא זהה למסך
-    if (cols) flow.classList.add(flowClass)
+    if (cols) flow.classList.add(...flowClass.split(' '))
     sheet.append(flow)
     const elements = [...flow.children].map((e, i) => ({ e, src: blockAt(ctx, first + i) }))
     if (cols) {

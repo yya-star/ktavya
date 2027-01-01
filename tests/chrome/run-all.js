@@ -171,6 +171,7 @@ const SUITE = [
   S('v335'),
   S('v336'),
   S('v337'),
+  S('v420lone', null, {}, { defaults: true }),
   S('v338'),
   S('v338n'),
   S('v338x'),
