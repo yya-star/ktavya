@@ -766,6 +766,11 @@ section.titlepage.tp-full {
   box-shadow: 0 1px 6px #0003;
   cursor: text;
 }
+.wp-shell {
+  background: #fff;
+  box-shadow: 0 1px 4px #0003;
+}
+.wp-shell canvas,
 .wp-sheet canvas {
   display: block;
   width: 100%;

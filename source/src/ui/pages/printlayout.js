@@ -21,7 +21,7 @@ export const printLayoutOn = (meta = docState.meta) =>
 // כותבים בפריסת הדפסה, והעימוד (חלונית העימוד וההדפסה) לפי בחירה ברשימה של חלונית העימוד:
 // "פריסת הדפסה" (ברירת המחדל – דפי הכתיבה הם מה שיודפס) או תבנית (settings.plPaginate = 'template' – העימוד התורני לפי התבנית)
 export const PRINT_TPL = '__print'
-export const PRINT_TPL_NAME = 'פריסת Word (דפי הכתיבה)'
+export const PRINT_TPL_NAME = 'דפי הכתיבה'
 export const plPrintPages = (meta = docState.meta) =>
   printLayoutOn(meta) && meta.settings.plPaginate !== 'template' && meta.settings.plPaginate !== 'basic'
 // "עימוד בסיסי": העימוד במנוע התורני, לפי מה שנקבע בפריסת ההדפסה (doc/basiclayout.js)
