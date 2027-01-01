@@ -1,0 +1,19 @@
+{
+ "basicBefore": 1,
+ "basicClick": {
+  "done": true,
+  "said": "הטורים בתבנית יושרו."
+ },
+ "basicAfter": 0,
+ "tplBefore": 1.3,
+ "tplClick": {
+  "done": true,
+  "said": "הטורים בתבנית יושרו."
+ },
+ "tplAfter": 0,
+ "none": {
+  "done": true,
+  "said": "אין בתבנית הזו טורים, ולכן אין מה ליישר."
+ },
+ "noneKept": true
+}
