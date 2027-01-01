@@ -5,7 +5,7 @@ import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
 import { setDocTitle } from '../io/fileops/tabs.js'
 import { saveCurrent, saving } from '../io/fileops/save.js'
-import { markChanged } from '../io/fileops/drafts.js'
+import { markChanged, saveDraft } from '../io/fileops/drafts.js'
 import { forgetRecent, noteRecent } from '../io/fileops/recent.js'
 import * as files from './files.js'
 import * as model from './model.js'
@@ -13,7 +13,7 @@ import * as model from './model.js'
 export class Unsaved extends Error {}
 
 /** @param {any} tab @param {string} path */
-function follow(tab, path) {
+async function follow(tab, path) {
   const old = tab.handle.path,
     had = model.titleOf(old),
     name = path.replace(/^.*[\\/]/, '')
@@ -30,6 +30,8 @@ function follow(tab, path) {
   }
   forgetRecent(old)
   noteRecent(tab)
+  // הנתיב רשום גם בטיוטה, וממנה הלשונית נפתחת בהפעלה הבאה
+  await saveDraft(tab)
 }
 
 /** @template T @param {any[]} tabs @param {() => Promise<T>} act @returns {Promise<T>} */
@@ -58,7 +60,7 @@ export function moveFile(path, root, section, name) {
   const tabs = openAt(p => model.samePath(p, path))
   return withTabs(tabs, async () => {
     const place = await files.move(path, root, section, name)
-    for (const tab of tabs) follow(tab, place.path)
+    for (const tab of tabs) await follow(tab, place.path)
     return place
   })
 }
@@ -68,7 +70,7 @@ export function moveBack(path, token) {
   const tabs = openAt(p => model.samePath(p, path))
   return withTabs(tabs, async () => {
     const place = await files.moveBack(token)
-    for (const tab of tabs) follow(tab, place.path)
+    for (const tab of tabs) await follow(tab, place.path)
     return place
   })
 }
@@ -80,7 +82,7 @@ export function moveFolder(view, section, name) {
   return withTabs(tabs, async () => {
     const moved = await files.renameFolder(view.root, section, name),
       sep = moved.to.includes('\\') ? '\\' : '/'
-    for (const tab of tabs) follow(tab, moved.to + sep + model.inside(at, tab.handle.path).replace(/\//g, sep))
+    for (const tab of tabs) await follow(tab, moved.to + sep + model.inside(at, tab.handle.path).replace(/\//g, sep))
     return moved
   })
 }

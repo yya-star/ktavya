@@ -146,15 +146,75 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     await until(() => document.querySelector('.nb-link'))
     out.returned = [ls(far), ls(path.join(book, 'ברכות ראשון'))]
 
+    // דף Word בלי שינויים: אחרי הפעלה מחדש הלשונית נפתחת ונשמרת במקום החדש, גם אחרי ביטול וגם אחרי שינוי שם של תיקייה
+    const placeNow = () => p.evaluate(() => window.app.tab.handle?.path.split(/[\\/]/).slice(-2))
+    const reload = async () => {
+      const id = await p.evaluate(() => window.app.tab.docId)
+      await p.reload({ waitUntil: 'load' })
+      await until(async () => (await import('ky/src/ctx/runtime.js')).runtime.ready)
+      await until(async () => (window.app = (await import('ky/src/ctx.js')).app).tab)
+      await p.evaluate(async x => (await import('ky/src/io/fileops.js')).openDraft(x), id)
+      await title('וורד')
+      return placeNow()
+    }
+    const inPane = async () => {
+      if (!(await p.$('.nb-strip:not([hidden])'))) await p.$eval('.side-ic[data-pane=notebook]', x => x.click())
+      await until(() => document.querySelector('.nb-row'))
+    }
+    fs.copyFileSync(path.join(__dirname, '../shared/notes-foreign.docx'), path.join(b, 'וורד.docx'))
+    await goTo('שבת')
+    await p.evaluate(() => {
+      document.activeElement?.blur()
+      window.dispatchEvent(new Event('focus'))
+    })
+    await until(() => [...document.querySelectorAll('.nb-row')].some(x => x.textContent === 'וורד'))
+    await (await row('וורד')).click()
+    await title('וורד')
+    await dragTo(await row('וורד'), await tab('ברכות ראשון'))
+    await p.waitForSelector('.menu')
+    await press('להעביר לכאן את הקובץ')
+    await said('״וורד״ עבר לתיקייה')
+    out.wordMoved = await reload()
+    await inPane()
+    await goTo('ברכות ראשון')
+    await (await tab('ברכות ראשון')).click({ button: 'right' })
+    await press('שינוי שם המקטע')
+    await answer('ערב')
+    await until(() => [...document.querySelectorAll('.nb-tab')].some(x => x.textContent === 'ערב'))
+    await said('״ערב״')
+    out.wordRenamed = await reload()
+    const wordFile = path.join(book, 'ערב', 'וורד.docx'),
+      sizeThen = fs.readFileSync(wordFile)
+    await p.evaluate(async () => {
+      window.app.view.dispatch(window.app.view.state.tr.insertText('עוד ', 1))
+      void (await import('ky/src/io/fileops.js')).save()
+    })
+    await until(() => !window.app.tab.dirty)
+    out.wordSaved = [!fs.readFileSync(wordFile).equals(sizeThen), await p.evaluate(() => window.app.tab.dirty), ls(b)]
+    await inPane()
+    await goTo('ערב')
+    await until(() => [...document.querySelectorAll('.nb-row')].some(x => x.textContent === 'וורד'))
+    await dragTo(await row('וורד'), await tab('שבת'))
+    await p.waitForSelector('.menu')
+    await press('להעביר לכאן את הקובץ')
+    await said('״וורד״ עבר לתיקייה')
+    await undo()
+    await said('בוטל')
+    out.wordUndone = await reload()
+    await inPane()
+    await goTo('ערב')
+    await (await row('פתיחה')).click()
+    await title('פתיחה')
+
     // שם המחברת
     await p.click('.nb-book')
     await press('שינוי שם המחברת')
     await answer('שיעורי ערב')
     await until(() => document.querySelector('.nb-book')?.textContent === 'שיעורי ערב')
-    await shows(['פתיחה', 'ב', 'קובץ'])
+    await until(() => document.querySelector('.nb-link'))
     await p.evaluate(() => window.app.view.dispatch(window.app.view.state.tr.insertText('סוף ', 1)))
     await until(() => !window.app.tab.dirty)
-    out.book = [fs.existsSync(book), text(path.join(root, 'שיעורי ערב', 'ברכות ראשון', 'פתיחה.ktav'))]
+    out.book = [fs.existsSync(book), text(path.join(root, 'שיעורי ערב', 'ערב', 'פתיחה.ktav'))]
     out.other = text(path.join(root, 'שיעורי ערב', 'שבת', 'א.ktav'))
     out.errors = errs
   } catch (e) {

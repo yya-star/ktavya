@@ -62,6 +62,7 @@ async function start() {
   })
   const p = (await browser.pages())[0],
     errs = []
+  p.on('dialog', d => d.accept().catch(() => {})) // אישור היציאה בטעינה מחדש
   p.on('pageerror', e => errs.push(String(e).slice(0, 150)))
   const until = (f, ...a) => p.waitForFunction(f, { timeout: 15000, polling: 50 }, ...a)
   const shot = async name => process.env.SHOTS && p.screenshot({ path: path.join(process.env.SHOTS, name + '.png') })
