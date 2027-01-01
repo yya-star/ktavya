@@ -5,9 +5,10 @@ import { cleanEdges, cleanPad, GRID_LINE, LINE_STYLES, lineOf, same } from '../.
 import { cleanIndent } from '../../doc/tableattrs.js'
 import { kindLines, SHAPE_KINDS } from '../../doc/tableface.js'
 import { lookText, readLook } from '../../doc/tablelooks.js'
+import { inArea, regions } from '../../doc/wordface.js'
 import { lookOfStyle } from '../export/docxtablelook.js'
 import { attr, child, isOn } from './parts.js'
-import { readParts, regions } from './tableregions.js'
+import { readParts } from './tableparts.js'
 import { TWIPS_PER_MM } from '../ooxml.js'
 import { fromWordColor } from '../../doc/colors.js'
 
@@ -39,13 +40,6 @@ const sidesOf = node => ({
 // קו דק ושחור של כל הטבלה הוא הקו הרגיל של טבלה
 const usual = line => (/^single 0\.(25|5) #(000000|888888)$/.test(line || '') ? GRID_LINE : line)
 
-/** הקו של כל צד בתא, לפי קווים שנקבעו לאזור שלם (הטבלה, שורת הכותרת, פס) @param {Lines} lines @param {Rect} area @param {Rect} cell */
-const inArea = (lines, area, cell) => ({
-  top: cell.top === area.top ? lines.top : lines.h,
-  start: cell.left === area.left ? lines.start : lines.v,
-  bottom: cell.bottom === area.bottom ? lines.bottom : lines.h,
-  end: cell.right === area.right ? lines.end : lines.v
-})
 const put = (into, lines) => {
   for (const [side, line] of Object.entries(lines)) if (line) into[side] = line
 }
@@ -87,6 +81,46 @@ function readGaps(list) {
   }
   return Object.keys(gaps).length ? gaps : null
 }
+
+/** המראה של סגנון שאינו של רושם, לתצוגה (doc/wordface.js)
+ * @param {Element[]} list @param {Set<string>} parts @param {(name: string) => number} band @param {boolean} plainRuns
+ * @returns {import('../../doc/wordface.js').WordFace | null} */
+function readFace(list, parts, band, plainRuns) {
+  /** @type {Record<string, any>} */
+  const areas = {}
+  for (const style of list)
+    for (const node of Array.from(style.children).filter(n => n.localName === 'tblStylePr')) {
+      const now = (areas[attr(node, 'type') || ''] ||= { borders: {} }),
+        { borders, fill, ink, bold } = readArea(node)
+      put(now.borders, borders)
+      if (fill) now.fill = fill
+      if (ink) now.ink = ink
+      if (bold != null && !plainRuns) now.bold = bold
+    }
+  /** @type {any} */
+  const whole = {
+    fill: list.reduce((fill, s) => readFill(child(s, 'tcPr')) || fill, null),
+    ink: list.reduce((ink, s) => fromWordColor(attr(child(child(s, 'rPr'), 'color'), 'val')) || ink, null)
+  }
+  const seen = face => face.fill || face.ink || face.bold || Object.keys(face.borders || {}).length
+  for (const [type, face] of Object.entries(areas)) if (!seen(face)) delete areas[type]
+  if (!seen(whole) && !Object.keys(areas).length) return null
+  return {
+    parts: [...parts],
+    rowBand: band('tblStyleRowBandSize'),
+    colBand: band('tblStyleColBandSize'),
+    whole,
+    areas
+  }
+}
+/** יש בטבלה אותיות שנכתב בהן במפורש "בלי הדגשה". העורך לא מציג את זה, ולכן שם ההדגשה של הסגנון לא מוצגת @param {Element[][]} grid */
+const areaRuns = grid =>
+  grid.flat().some(cell =>
+    Array.from(cell.getElementsByTagNameNS('*', 'r')).some(run => {
+      const bold = child(child(run, 'rPr'), 'b')
+      return bold && !isOn(bold)
+    })
+  )
 
 /** @param {Element} table @param {Element[][]} grid התאים בכל שורה @param {number} columns
  * @param {{ styles: Map<string, Element>, plain: boolean }} options plain – רק הקווים של הטבלה כולה והתאים עצמם,
@@ -150,7 +184,8 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
       look: look || null,
       indent: ltr ? null : cleanIndent(Number(attr(child(props, 'tblInd'), 'w')) / TWIPS_PER_MM),
       pad: tablePad(pad),
-      gaps: plain ? readGaps(list) : null
+      gaps: plain ? readGaps(list) : null,
+      face: plain && !look ? readFace(list, parts, band, areaRuns(grid)) : null
     },
     declared: direct ? SHAPE_KINDS.find(kind => sameShape(whole, kind)) || null : null,
     native,

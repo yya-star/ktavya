@@ -1,0 +1,56 @@
+{
+ "open": [
+  "h1 rgb(31, 78, 121) rgb(255, 255, 255) 700",
+  "h2 rgb(31, 78, 121) rgb(255, 255, 255) 700",
+  "a1 rgb(222, 235, 247) rgb(26, 26, 26) 700",
+  "a2 rgb(222, 235, 247) rgb(26, 26, 26) 400",
+  "b1 rgba(0, 0, 0, 0) rgb(26, 26, 26) 700",
+  "b2 rgb(255, 255, 0) rgb(26, 26, 26) 400",
+  "c1 rgb(222, 235, 247) rgb(26, 26, 26) 700",
+  "c2 rgb(222, 235, 247) rgb(26, 26, 26) 400",
+  "2px solid rgb(255, 0, 0)"
+ ],
+ "untouched": true,
+ "active": [
+  true,
+  false,
+  true,
+  true
+ ],
+ "added": [
+  "h1 rgb(31, 78, 121) rgb(255, 255, 255) 700",
+  "h2 rgb(31, 78, 121) rgb(255, 255, 255) 700",
+  "a1 rgb(222, 235, 247) rgb(26, 26, 26) 700",
+  "a2 rgb(222, 235, 247) rgb(26, 26, 26) 400",
+  " rgba(0, 0, 0, 0) rgb(26, 26, 26) 700",
+  " rgba(0, 0, 0, 0) rgb(26, 26, 26) 400",
+  "b1 rgb(222, 235, 247) rgb(26, 26, 26) 700",
+  "b2 rgb(255, 255, 0) rgb(26, 26, 26) 400",
+  "c1 rgba(0, 0, 0, 0) rgb(26, 26, 26) 700",
+  "c2 rgba(0, 0, 0, 0) rgb(26, 26, 26) 400",
+  "2px solid rgb(255, 0, 0)"
+ ],
+ "addedFile": [
+  true,
+  1
+ ],
+ "noHeader": [
+  "h1 rgb(222, 235, 247) rgb(26, 26, 26) 700",
+  "h2 rgb(222, 235, 247) rgb(26, 26, 26) 400",
+  "a1 rgba(0, 0, 0, 0) rgb(26, 26, 26) 700",
+  "a2 rgba(0, 0, 0, 0) rgb(26, 26, 26) 400"
+ ],
+ "noHeaderFile": "<w:tblPr><w:tblStyle w:val=\"Foreign\"/><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblLook w:val=\"0480\" w:firstRow=\"0\" w:lastRow=\"0\" w:firstColumn=\"1\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr>",
+ "back": true,
+ "cleared": [
+  "h1 rgba(0, 0, 0, 0) rgb(26, 26, 26) 400",
+  "h2 rgba(0, 0, 0, 0) rgb(26, 26, 26) 400",
+  "a1 rgba(0, 0, 0, 0) rgb(26, 26, 26) 400"
+ ],
+ "clearedFile": "<w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"888888\"/></w:tblBorders></w:tblPr>",
+ "converted": [
+  null,
+  null
+ ],
+ "errors": []
+}
