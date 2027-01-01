@@ -86,6 +86,25 @@
    "פתיחה.ktav"
   ]
  ],
+ "wordMoved": [
+  "ברכות ראשון",
+  "וורד.docx"
+ ],
+ "wordRenamed": [
+  "ערב",
+  "וורד.docx"
+ ],
+ "wordSaved": [
+  true,
+  false,
+  [
+   "א.ktav"
+  ]
+ ],
+ "wordUndone": [
+  "ערב",
+  "וורד.docx"
+ ],
  "book": [
   false,
   "סוף עוד חדש ראשון"

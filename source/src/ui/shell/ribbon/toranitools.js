@@ -2,9 +2,8 @@
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
 import { commands, runCommand } from '../../../commands.js'
-import { shownSystems } from '../../../doc/notetypes.js'
+import { usableSystems } from '../../../doc/notetypes.js'
 import { keyName } from '../../../editor/notes.js'
-import { WORD_SYSTEMS } from '../../../word/wordmode.js'
 import { cmdIcon } from '../../icons.js'
 import { menu } from '../../dom.js'
 import { noteTypeItems } from '../../notes/quicknotes.js'
@@ -33,8 +32,7 @@ const small = (attrs, html, label) =>
   )
 const sized = group => (group?.id === 'h_torah' ? small : big)
 
-const noteTypes = () =>
-  docState.meta ? shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id)) : []
+const noteTypes = () => (docState.meta ? usableSystems(docState.meta) : [])
 // הסוג האחרון שנוסף בחיבור הזה; לפני ההערה הראשונה – הסוג הראשון
 const noteType = () => {
   const types = noteTypes()

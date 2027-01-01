@@ -3,6 +3,7 @@
 // פונקציה טהורה על המסמך: מחזירה ממצאים עם עריכות מוכנות ({from,to,text}); ההחלה והתצוגה – ב"בדיקה לפני הדפסה" (ui/pages/preflight.js).
 import { sourcesOf } from './sources.js'
 import { listTargets } from './targets.js'
+import { inlineChange } from '../editor/track/marks.js'
 import { isDocField, isField } from './pagefield.js'
 
 const HEB = 'א-ת',
@@ -26,6 +27,7 @@ export function consistency(doc, meta) {
   const ids = new Set(listTargets(doc, meta).map(t => t.id)),
     sources = new Set(sourcesOf(meta).map(s => s.id))
   doc.descendants((n, pos) => {
+    if (inlineChange(n, 'del')) return false
     if (n.type.name === 'xref' && n.attrs.to && !isField(n.attrs.to) && !isDocField(n.attrs.to) && !ids.has(n.attrs.to))
       out.push({ sev: 'warn', msg: 'הפניה ליעד שנמחק' + (n.attrs.cache ? ': ' + n.attrs.cache : ''), pos })
     if (n.type.name === 'cite' && !sources.has(n.attrs.src))
@@ -44,6 +46,7 @@ export function consistency(doc, meta) {
     /** @type {{[k: string]: Edit[]}} */
     const by = { [ascii]: [], [heb]: [] }
     doc.descendants((n, pos) => {
+      if (inlineChange(n, 'del')) return false
       if (!n.isText) return true
       for (const m of (n.text || '').matchAll(re))
         by[m[1]].push({ from: pos + (m.index || 0), to: pos + (m.index || 0) + 1, text: '' })
@@ -68,6 +71,7 @@ export function consistency(doc, meta) {
   const dbl = [],
     punct = []
   doc.descendants((n, pos) => {
+    if (inlineChange(n, 'del')) return false
     if (!n.isText) return true
     const t = n.text || ''
     for (const m of t.matchAll(DOUBLE))
