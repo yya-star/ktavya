@@ -332,6 +332,33 @@ export class DiskHandle {
       }
     }
   }
+  /** כתיבה בחלקים, לקובץ שארוך מבקשה אחת ומהזיכרון (bigwrite.go). היעד מתחלף רק ב־close @param {number} [step] */
+  async createStream(step = 8 * 1024 * 1024) {
+    const { id } = await api('/api/file/big', { do: 'begin', path: this.path })
+    let rest = new Blob(),
+      at = 0
+    const send = async part => {
+      await api('/api/file/big', { do: 'part', id, at, b64: await blobToB64(part) })
+      at += part.size
+    }
+    return {
+      /** @param {Blob} part */
+      async write(part) {
+        rest = new Blob([rest, part])
+        while (rest.size >= step) {
+          await send(rest.slice(0, step))
+          rest = rest.slice(step)
+        }
+      },
+      async close() {
+        if (rest.size) await send(rest)
+        await api('/api/file/big', { do: 'end', id, at })
+      },
+      async abort() {
+        await api('/api/file/big', { do: 'cancel', id })
+      }
+    }
+  }
   async queryPermission() {
     return 'granted'
   }

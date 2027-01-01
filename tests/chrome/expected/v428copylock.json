@@ -47,6 +47,13 @@
    0
   ]
  ],
+ "cloud": [
+  true,
+  true,
+  true,
+  true,
+  false
+ ],
  "away": [
   true,
   false,
