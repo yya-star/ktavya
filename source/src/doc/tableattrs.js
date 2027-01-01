@@ -33,9 +33,9 @@ const GAPS = ['before', 'after', 'line']
 const parseGaps = text => {
   const list = (text || '')
     .split(' ')
-    .map((v, i) => [GAPS[i], parseFloat(v)])
-    .filter(([name, v]) => name && Number.isFinite(v) && v >= 0)
-  return list.length ? Object.fromEntries(list) : null
+    .map((v, i) => ({ name: GAPS[i], v: parseFloat(v) }))
+    .filter(({ name, v }) => name && v >= 0)
+  return list.length ? Object.fromEntries(list.map(({ name, v }) => [name, v])) : null
 }
 const GAP_VARS = { before: ['--gap-before', 'pt'], after: ['--gap-after', 'pt'], line: ['--gap-line', ''] }
 /** @param {Record<string, number>} gaps */

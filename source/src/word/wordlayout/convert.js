@@ -51,6 +51,8 @@ export function convertContent(doc, objects, partId = () => newId(), blank = fal
   doc.descendants((n, pos) => {
     // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
     if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
+    // ריווח של סגנון טבלה הוא תצוגה של מסמך Word
+    if (n.attrs.gaps) tr.setNodeAttribute(tr.mapping.map(pos), 'gaps', null)
     if (blank && n.isText)
       for (const m of (n.text || '').matchAll(OBJECTS)) {
         const at = tr.mapping.map(pos + m.index)

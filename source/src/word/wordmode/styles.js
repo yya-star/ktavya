@@ -51,10 +51,11 @@ function paragraphProps(st, p, isNew) {
   if (isNew && !p.has('bidi')) p.set('bidi', '<w:bidi/>')
   const sp = []
   // מה שהסגנון לא קבע בעצמו ולא השתנה לא נכתב: בתוך טבלה הוא לפי סגנון הטבלה
-  if (st.spaceBefore != null && !isOpen(st, 'before')) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
-  if (st.spaceAfter != null && !isOpen(st, 'after')) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
+  const open = name => !isNew && isOpen(st, name)
+  if (st.spaceBefore != null && !open('before')) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
+  if (st.spaceAfter != null && !open('after')) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
   if (st.lineExact) sp.push(`w:line="${Math.round(st.lineExact * 20)}" w:lineRule="exact"`)
-  else if (st.lh && !isOpen(st, 'line')) sp.push(`w:line="${Math.round((st.lh / 1.2) * 240)}" w:lineRule="auto"`)
+  else if (st.lh && !open('line')) sp.push(`w:line="${Math.round((st.lh / 1.2) * 240)}" w:lineRule="auto"`)
   put('spacing', sp.length && `<w:spacing ${sp.join(' ')}/>`)
   const size = st.size || 11,
     tw = em => Math.round(em * size * 20)

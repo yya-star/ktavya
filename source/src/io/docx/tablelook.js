@@ -74,6 +74,7 @@ function chain(styles, id) {
 /** ריווח הפסקאות שקובע סגנון הטבלה. בסגנון הנפוץ של Word אין בטבלה רווח אחרי פסקה, גם כשיש במסמך
  * @param {Element[]} list @returns {Record<string, number> | null} */
 function readGaps(list) {
+  /** @type {Record<string, number>} */
   const gaps = {}
   for (const style of list) {
     const node = child(child(style, 'pPr'), 'spacing')

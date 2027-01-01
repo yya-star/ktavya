@@ -208,7 +208,7 @@ export async function wordContext(read, styles, numbering) {
   function resolve(id) {
     if (resolved.has(id)) return resolved.get(id)
     const c = chain(id)
-    const p = { ...dP },
+    const p = /** @type {any} */ ({ ...dP }),
       r = { ...dR },
       set = {}
     for (const s of c) {
