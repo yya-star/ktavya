@@ -514,6 +514,7 @@ const SUITE = [
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
+  S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
