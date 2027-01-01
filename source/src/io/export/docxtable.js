@@ -150,6 +150,7 @@ export function writeTable(table, block, original = null, named = false, looks =
   const restyle =
     !!original &&
     (!same(original.look, table.attrs.look) ||
+      (!!original.face && !table.attrs.face) ||
       (!!style && (original.rebuilt || headsOf(original) !== headings || !same(original.borders, table.attrs.borders))))
   if (style && (restyle || !original)) looks?.add(style.look.id)
   // ל־Word יש שורת כותרת מעוצבת אחת, וקווים שנקבעו לכל הטבלה אינם גוברים בו על הקווים של חלקי הסגנון

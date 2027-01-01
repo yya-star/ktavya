@@ -127,7 +127,7 @@ export function showLooks(root = document) {
       cell.innerHTML = lookPicture(text)
     }
     cell.toggleAttribute('disabled', limit)
-    cell.setAttribute('aria-pressed', String(now?.look.id === cell.dataset.look))
+    cell.setAttribute('aria-pressed', String(now?.look?.id === cell.dataset.look))
   }
   for (const box of boxes) box.setAttribute('aria-checked', String(!!now?.parts.has(box.dataset.lookPart || '')))
 }

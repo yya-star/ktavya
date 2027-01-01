@@ -42,7 +42,7 @@ function setCells(key, value) {
 }
 
 /** הרקע של תא שבחרו לו "ללא". סגנון הטבלה צובע תאים, ולכן שם צריך לכתוב שהתא שקוף */
-export const noFill = table => (readLook(table.attrs.look) ? 'transparent' : null)
+export const noFill = table => (readLook(table.attrs.look) || table.attrs.face ? 'transparent' : null)
 
 export const TABLE_BORDERS = [
   ['all', 'כל הגבולות', '▦'],
