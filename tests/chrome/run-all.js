@@ -37,6 +37,9 @@ const D = (name, extra) => S(name + '-now', name + '.js', {}, { defaults: true, 
 const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
+  // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
+  S('shared-docs', null, {}, { node: true }),
+  S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   // יסודות
@@ -368,6 +371,7 @@ const SUITE = [
   S('v392stylestools', null, {}, { defaults: true }),
   S('v392stylesword', null, {}, { defaults: true, fixw: true }),
   S('v392view', null, {}, { defaults: true }),
+  S('v407chapters', null, {}, { defaults: true }),
   S('v392viewtree', null, {}, { defaults: true }),
   S('v392viewmode', null, {}, { defaults: true }),
   S('v392viewword', null, {}, { defaults: true, fix: true }),
@@ -462,6 +466,7 @@ const SUITE = [
   S('v404wordrecord', null, {}, { defaults: true, fixw: true, shared: true, fallback: true }),
   S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v407gotoline', null, {}, { defaults: true }),
+  S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   S('v388same'),
   S('v380d'),
   S('v376s', 'v376s.js', {}, { node: true, defaults: true }),
@@ -650,6 +655,19 @@ async function runScenario(browser, t) {
     await p.evaluateOnNewDocument(f => {
       window.FIXV32 = f
     }, fix)
+  }
+  if (t.notedocs) {
+    const d = path.join(here, '..', 'shared'),
+      files = {}
+    for (const f of fs.readdirSync(d).filter(f => f.endsWith('.docx')))
+      files[f] = fs.readFileSync(path.join(d, f)).toString('base64')
+    const expected = JSON.parse(fs.readFileSync(path.join(d, 'note-docs.json'), 'utf8'))
+    await p.evaluateOnNewDocument(
+      f => {
+        window.NOTEDOCS = f
+      },
+      { expected, files }
+    )
   }
   if (t.compat)
     await p.evaluateOnNewDocument(

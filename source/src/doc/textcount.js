@@ -2,6 +2,7 @@
 // ספירת מילים, תווים ופסקאות בגוף ובביאורים, לכל החיבור או לקטע המסומן.
 // הספירה של פסקה נשמרת לפי הצומת שלה: אחרי הקלדה נספרת מחדש רק הפסקה שהשתנתה, גם בחיבור גדול.
 import { resolvedDoc } from '../editor/track/resolve.js'
+import { headingTree } from './headingtree.js'
 
 /** chars – כולל רווחים; bare – בלי רווחים; paras – פסקאות שיש בהן טקסט; notes – כמה ביאורים (בסיכום של ביאורים)
  * @typedef {{ words: number, chars: number, bare: number, paras: number, notes: number }} Tally */
@@ -76,6 +77,25 @@ export function countDoc(doc) {
     return false
   })
   return out
+}
+
+/** הספירה לפי פרק: כל כותרת עד הרמה upTo פותחת פרק, וכותרת נמוכה ממנה נספרת בתוכו. כל פסקה נספרת בפרק אחד בלבד, ולכן
+ * סכום הפרקים שווה ל־countDoc. heading: null – מה שלפני הכותרת הראשונה, רק כשיש שם טקסט
+ * @param {PMNode} doc @param {number} upTo @returns {Array<{ heading: import('./headingtree.js').Heading | null, count: Count }>} */
+export function countChapters(doc, upTo) {
+  const final = resolvedDoc(doc),
+    heads = headingTree(final).filter(h => h.level <= upTo)
+  const ends = [...heads.map(h => h.pos), final.content.size]
+  const out = [null, ...heads].map((heading, i) => {
+    const count = { body: empty(), systems: new Map() }
+    final.nodesBetween(heading?.pos ?? 0, ends[i], node => {
+      if (!node.isTextblock) return true
+      merge(count, countBlock(node))
+      return false
+    })
+    return { heading, count }
+  })
+  return total(out[0].count).chars ? out : out.slice(1)
 }
 
 /** הטקסט המסומן: כל הטווחים (גם תאים בטבלה ובחירה מרובה). בתוך ביאור – הטקסט שלו הוא "הגוף"
