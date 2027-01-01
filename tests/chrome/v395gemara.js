@@ -59,6 +59,44 @@ try {
       text = p.querySelector('.flow-wrap').getBoundingClientRect()
     return Math.abs(text.left - page.left - (page.right - text.right)) < 1
   })
+  o.margins = [meta.layout.page.inner, meta.layout.page.outer]
+  // פירוש אחד: ארבע שורות פתיחה לכל הרוחב, והפירוש בשני הצדדים. גוף קצר ופירוש ארוך: שורה ריקה אחת בין הגוף להמשך
+  // שמתחתיו, גם כשבתוכה שומר הדף. שום מילה לא חסרה
+  // (כל טור נפרד בדף, ולכן משווים את האותיות בלי הסדר)
+  const letters = text => [...text.replace(/\s/g, '')].sort().join('')
+  const laneText = (pp, s) =>
+    pp
+      .flatMap(p => [...p.querySelectorAll(`[data-nid^="${s}"]`)])
+      .map(e => e.textContent)
+      .join('')
+  for (const [name, sizes, body] of [
+    ['inner', { s1: 700 }, 300],
+    ['outer', { s2: 700 }, 300],
+    ['long inner', { s1: 1500 }, 200],
+    ['long outer', { s2: 1500 }, 200],
+    ['both long', { s1: 900, s2: 900 }, 200],
+    ['short', { s1: 8 }, 200],
+    ['three pages', { s1: 4000 }, 900]
+  ]) {
+    const notes = Object.entries(sizes).map(([s, n]) => note(s, n, 1)),
+      text = S.nodes.paragraph.create({ id: 'p' }, [S.text(words(4) + ' '), ...notes, S.text(' ' + words(body))]),
+      own = (await layoutDocument(S.nodes.doc.create(null, [text]), meta, measure, out, {})).pages,
+      page = own[0],
+      box = e => e.getBoundingClientRect(),
+      lines = [...page.querySelectorAll('.flow-wrap > .flow-piece .ln')],
+      end = Math.max(...lines.map(e => box(e).bottom)),
+      under = page.querySelector('.flow-wide, .flow-pair'),
+      crowns = [...page.querySelectorAll('.flow-crown .flow-lane')],
+      wrap = page.querySelector('.flow-wrap')
+    ;(o.single ||= {})[name] = {
+      pages: own.length,
+      crown: crowns.map(c => c.querySelectorAll('.ln').length),
+      wide: crowns.length === 1 && Math.abs(box(crowns[0]).width - box(wrap).width) < 1,
+      sides: page.querySelectorAll('.flow-side').length,
+      below: under && Math.round(((box(under).top - end) / box(lines[0]).height) * 10) / 10,
+      whole: Object.keys(sizes).map((s, i) => letters(laneText(own, s)) === letters(notes[i].textContent))
+    }
+  }
   // ב־Word: בלי כותרת 1 ראש העמוד הוא שם החיבור (STYLEREF היה מציג שם שגיאה), ובחזרה לרושם – {פרק} כמו שהיה
   const { exportDOCX } = await import('ky/src/io/export.js'),
     { readDocx } = await import('ky/src/io/docx.js'),
