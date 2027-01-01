@@ -56,6 +56,7 @@ const SUITE = [
   S('v420ownart', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
+  S('exeversion', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
