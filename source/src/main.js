@@ -50,7 +50,7 @@ import { openPalette } from './ui/shell/palette.js'
 import { layoutTrial } from './ui/pages/layoutTrial.js'
 import { proofReview } from './ui/pages/proofReview.js'
 import { bookmarks } from './ui/bookmarks.js'
-import { askForeign } from './ui/notes/foreignnotes.js'
+import { askConvert } from './ui/notes/foreignnotes.js'
 import { openNotesForm } from './ui/notes/notesform.js'
 import { LeafletView } from './ui/leaflet/leafview.js'
 import { newDocDialog } from './ui/leaflet/newdoc.js'
@@ -367,8 +367,8 @@ class KtavYadApp {
     app.file = {
       convertWord: async () => {
         const tab = app.tab,
-          choice = tab?.meta.word && (await askForeign())
-        if (choice && app.tab === tab) await F.convertWord(tab, choice)
+          asked = tab?.meta.word && (await askConvert())
+        if (asked && app.tab === tab) await F.convertWord(tab, asked.choice, asked.sections)
       },
       save: F.save,
       saveAs: F.saveAs,

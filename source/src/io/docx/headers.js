@@ -12,6 +12,8 @@ const TYPES = [
   ['even', 'even'],
   ['first', 'first']
 ]
+export const HEAD_CUT =
+  'בכותרת עליונה או תחתונה אחת לפחות יש יותר משלוש שורות, או כמה תמונות באותו מקום. השורות והתמונות הנוספות לא הומרו.'
 const NUMBER = /(עמוד )?\{עמוד\}( מתוך \{עמודים\})?/g
 
 async function relations(read, path) {

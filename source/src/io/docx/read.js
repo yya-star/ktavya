@@ -40,7 +40,7 @@ import { joinVertical, readRowSize, readTableWidth } from './tablesize.js'
 import { readTableLook } from './tablelook.js'
 import { lean } from './tablelean.js'
 import { inked } from '../export/docxtablelook.js'
-import { readHeads } from './headers.js'
+import { HEAD_CUT, readHeads } from './headers.js'
 import { sectionReader } from './sections.js'
 import { dividerReader } from './dividers.js'
 import { titleReader } from './titles.js'
@@ -59,9 +59,6 @@ import { NoteKinds } from '../../word/wordmode/notesystems.js'
 import { ForeignNotes } from '../../word/foreignnotes.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
-
-const HEAD_CUT =
-  'בכותרת עליונה או תחתונה אחת לפחות יש יותר משלוש שורות, או כמה תמונות באותו מקום. השורות והתמונות הנוספות לא הומרו.'
 
 export async function readDocx(buffer, opts = {}) {
   const read = zipParts(buffer)
