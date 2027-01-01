@@ -1,6 +1,6 @@
 // הגדרות חיבור: מערכות הערות, סגנונות, עימוד ותבניות
 import { clone } from '../util.js'
-import { HEAD_LOOKS } from '../ornaments/data/heads.js'
+import { HEAD_LOOKS } from '../shared/ornaments/data/heads.js'
 import { FOOT_NEW } from './hfedges.js'
 import { PAGE_SIZES } from './papersizes.js'
 import { TAB_GAP } from './tabplan.js'

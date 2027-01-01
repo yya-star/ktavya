@@ -8,7 +8,7 @@ import { newItem } from '../shared/useritems.js'
 import { el } from '../util.js'
 import { confirmDlg } from './dom.js'
 
-/** @typedef {import('../ornaments/format.js').Piece} Piece */
+/** @typedef {import('../shared/ornaments/format.js').Piece} Piece */
 /** @typedef {{ rec: Piece, entry: import('../io/useritems.js').Entry }} Mine */
 
 /** @type {Mine[]} */

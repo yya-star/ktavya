@@ -1,6 +1,6 @@
 // @ts-check
 // דפי השער שבחיבור: איזה מהם הוא השער של הספר, ואיפה הוא. משותף לפקודות, לגלריה ולתבניות העימוד
-import { cleanArt } from '../ornaments/titleart.js'
+import { cleanArt } from '../shared/ornaments/titleart.js'
 import { schema } from './schema.js'
 
 /** צורות של שער. דף הקדשה, שער פנימי ועמוד ריק הם דפים אחרים, ולא השער */
@@ -30,7 +30,7 @@ export function findCover(doc, at) {
 }
 
 /** העיצוב של השער כמו שהוא נשמר בתבנית עימוד. art: null – בלי עיטור; undefined – לא ידוע (תבנית ישנה או מתוכנה אחרת)
- * @typedef {{ look: string, art?: import('../ornaments/titleart.js').TitleArt | null }} CoverStyle */
+ * @typedef {{ look: string, art?: import('../shared/ornaments/titleart.js').TitleArt | null }} CoverStyle */
 /** @param {Page | null} page @returns {CoverStyle | undefined} */
 export const coverStyle = page =>
   page ? { look: page.node.attrs.look, art: cleanArt(page.node.attrs.art) } : undefined
