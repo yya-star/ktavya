@@ -5,13 +5,27 @@ import { services } from '../../../ctx/services.js'
 import { zipParts } from '../../../io/docx/parts.js'
 import { eachSection, lastSection } from '../../../word/wordmode/sections.js'
 
-/** @typedef {{ n: number, gap: number, rule: boolean, type: string, notes: number }} Section */
+/** @typedef {{ w: number, h: number, top: number, bottom: number, inner: number, outer: number}} PageSize */
+/** @typedef {{ n: number, gap: number, rule: boolean, type: string, notes: number, page: PageSize | null }} Section */
 
 const MAX = 6
 const mm = twips => (twips * 25.4) / 1440
 const tagOf = (xml, name) => new RegExp(`<w:${name}\\b[^>]*>`).exec(xml)?.[0] || ''
 const val = (tag, name = 'val') => new RegExp(`\\bw:${name}="([^"]*)"`).exec(tag)?.[1]
 
+/** הדף של המקטע במ״מ, או null כשהוא לא כתוב או חורג (כמו io/docx/parts.js pageGeometry) @param {string} xml @returns {PageSize | null} */
+function readPage(xml) {
+  const size = tagOf(xml, 'pgSz'),
+    margins = tagOf(xml, 'pgMar'),
+    at = (tag, name, other = 0) => mm(Number(val(tag, name) || other) || 0),
+    [w, h] = [at(size, 'w'), at(size, 'h')],
+    // שוליים עליונים שליליים ב־Word: המרחק קבוע, גם כשהכותרת גבוהה
+    [top, bottom] = ['top', 'bottom'].map(k => Math.abs(at(margins, k, 1440))),
+    [inner, outer] = ['right', 'left'].map(k => at(margins, k, 1440))
+  if (!(w >= 70 && h >= 70 && w <= 600 && h <= 600)) return null
+  if (Math.min(inner, outer) < 0 || h - top - bottom < 45 || w - inner - outer < 45) return null
+  return { w, h, top, bottom, inner, outer }
+}
 /** @param {string} xml w:sectPr @returns {Section} */
 export function readSection(xml) {
   const cols = tagOf(xml, 'cols'),
@@ -24,7 +38,8 @@ export function readSection(xml) {
     rule: /^(1|true|on)$/.test(val(cols, 'sep') || ''),
     type: val(tagOf(xml, 'type')) || 'nextPage',
     // 0 – טורי ההערות כמו טורי הטקסט, וכך גם כשלא כתוב דבר
-    notes: Number(/<w15:footnoteColumns\b[^>]*?:val="(\d+)"/.exec(xml)?.[1]) || 0
+    notes: Number(/<w15:footnoteColumns\b[^>]*?:val="(\d+)"/.exec(xml)?.[1]) || 0,
+    page: readPage(xml)
   }
 }
 
@@ -101,6 +116,9 @@ export function wordRuns(doc, pkg) {
     const after = runs[i + 1]
     if (!after) return
     r.next = START[after.sect.type] || 'page'
+    // דף בגודל אחר הוא תמיד עמוד חדש
+    const [a, b] = [r.sect.page, after.sect.page]
+    if (a && b && (Math.abs(a.w - b.w) > 1 || Math.abs(a.h - b.h) > 1) && !/^(odd|even)$/.test(r.next)) r.next = 'page'
     if (r.next === 'column' && (r.sect.n < 2 || after.sect.n !== r.sect.n)) r.next = 'page'
   })
   return runs
