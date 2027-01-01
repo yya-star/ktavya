@@ -164,6 +164,8 @@ export function writeTable(table, block, original = null, named = false, looks =
     const source = original?.rows[r]
     xml +=
       '<w:tr>' +
+      // חריגות של השורה ממראה הטבלה; גבולות חדשים לכל הטבלה מבטלים אותן
+      ((!reset && source?.ex) || '') +
       rowProperties(
         row,
         r < headings || !!(source?.header && row.firstChild?.type.name === 'table_header'),
