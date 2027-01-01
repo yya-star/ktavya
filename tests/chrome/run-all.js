@@ -11,6 +11,7 @@ const fs = require('fs'),
   os = require('os'),
   { execFileSync, spawn } = require('child_process')
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const here = __dirname,
   fixdir = path.join(here, '..', 'fixtures'),
   expdir = path.join(here, 'expected')
@@ -383,6 +384,7 @@ const SUITE = [
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
   S('v426objectmark', null, {}, { defaults: true }),
+  S('v427pasteobjects', null, {}, { defaults: true }),
   S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
@@ -764,8 +766,22 @@ async function runScenario(browser, t) {
       },
       JSON.parse(fs.readFileSync(path.join(fixdir, 'compat.json'), 'utf8'))
     )
+  // settle(ms) – המתנה בתוך תרחיש: הזמן שביקשו, ואחריו עד שהדף פנוי. במחשב עמוס חלון או עימוד שהתחילו להיבנות
+  // עדיין לא גמורים אחרי זמן קבוע. דף פנוי = ארבעה שעונים קצרים ברצף שלא איחרו; אחרי עשר שניות ממשיכים בכל מקרה
+  await p.evaluateOnNewDocument(() => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms))
+    window.settle = async ms => {
+      await sleep(ms)
+      const until = performance.now() + 10000
+      for (let free = 0; free < 4 && performance.now() < until;) {
+        const from = performance.now()
+        await sleep(15)
+        free = performance.now() - from < 35 ? free + 1 : 0
+      }
+    }
+  })
   await p.goto('file://' + html)
-  await new Promise(r => setTimeout(r, 2500))
+  await opened(p, 2500)
   const code = fs.readFileSync(path.join(here, t.file), 'utf8')
   let res
   try {

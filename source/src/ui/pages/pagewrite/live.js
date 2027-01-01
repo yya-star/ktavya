@@ -188,7 +188,7 @@ export class PWLive {
       ...clipboardProps,
       handlePaste: editorHooks.handlePaste,
       transformPasted: editorHooks.transformPasted,
-      transformPastedHTML: html => editorHooks.transformPastedHTML(html)
+      transformPastedHTML: (html, view) => editorHooks.transformPastedHTML(html, view)
     })
     row.live = noteView
     row.el.classList.add('live')

@@ -10,7 +10,7 @@ const { zipParts } = await import('ky/src/io/docx/parts.js')
 const { styleEntries } = await import('ky/src/ui/styles/stylelist.js')
 const { editStyleCard } = await import('ky/src/ui/styles/stylecard.js')
 const { headingNumberDialog } = await import('ky/src/ui/styles/headingnumber.js')
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = ms => settle(ms)
 const o = {}
 const head = (level, name) => S.nodes.heading.create({ id: newId(), level }, S.text(name))
 const para = (text, attrs = {}) => S.nodes.paragraph.create({ id: newId(), ...attrs }, S.text(text))
