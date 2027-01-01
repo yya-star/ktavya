@@ -1,10 +1,10 @@
 {
  "word": {
   "key": "__word",
-  "pages": 2,
+  "pages": 3,
   "preview": [
    "Word",
-   2
+   3
   ],
   "arranged": {
    "second": [
@@ -12,12 +12,12 @@
     1
    ],
    "twoOnSheet": [
-    2,
-    2
+    3,
+    3
    ],
    "booklet": [
     1,
-    1
+    2
    ]
   },
   "besideLayout": true,
