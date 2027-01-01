@@ -8,10 +8,10 @@ export function lateNotes(items, lanes, places, offset) {
   /** @type {Map<number, number[]>} */
   const late = new Map()
   for (const item of items)
-    for (const note of item.notes || []) {
+    for (const [i, note] of (item.notes || []).entries()) {
       // כותרת בשוליים עומדת ליד השורה שלה, וציון שבתוך ביאור נמצא בעמוד של אותו ביאור
       if (note.inner || lanes[note.lane].side) continue
-      const from = places.page(item.key, note.off),
+      const from = places.page(item.key, item.marks?.[i] ?? note.off),
         to = places.page(note.id)
       if (from == null || to == null || to <= from) continue
       const list = late.get(from)
