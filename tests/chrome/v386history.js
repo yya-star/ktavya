@@ -31,7 +31,7 @@ try {
     return new Response(JSON.stringify(out))
   }
   const entries = j => j.ids.map(docId => ({ draft: { docId, json }, versions: [{ json, label: 'test' }] }))
-  const first = await prepareRestore(diskApi, 'sample', 3)
+  const first = await prepareRestore(diskApi, new TextEncoder().encode('sample'), 3)
   let interrupted = false
   try {
     await first.run(driveStore, entries(first))
@@ -40,7 +40,7 @@ try {
   }
   const id = first.ids[1]
   await driveStore.putDraft({ docId: id, json: 'changed' })
-  const retry = await prepareRestore(diskApi, 'sample', 3)
+  const retry = await prepareRestore(diskApi, new TextEncoder().encode('sample'), 3)
   const opened = await retry.run(driveStore, entries(retry))
   const count = p => [...db.keys()].filter(k => k.startsWith(p)).length
   const complete =

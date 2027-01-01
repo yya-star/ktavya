@@ -6127,5 +6127,12 @@
   "רק בגוף": "Only in the main text",
   "רק בסוג ביאור אחד": "Only in one kind of note",
   "אפשרויות ▾ ●": "Options ▾ ●",
-  "אפשרויות ▴ ●": "Options ▴ ●"
+  "אפשרויות ▴ ●": "Options ▴ ●",
+  "קורא את הטיוטות…": "Reading the drafts…",
+  "קורא את הטיוטות… {n} מתוך {m}": "Reading the drafts… {n} of {m}",
+  "הטיוטה לא נקראה ולכן לא ירדה.": "The draft could not be read, so it was not downloaded.",
+  "גיבוי גדול": "Large backup",
+  "בחירת מקום": "Choose a location",
+  "הגיבוי גדול מכדי לרדת מהדפדפן. אפשר לבחור מקום במחשב, והוא ייכתב ישר לשם.": "The backup is too large to download from the browser. You can choose a location on this computer, and it will be written straight there.",
+  "כותב את הגיבוי. השאירו את החלון פתוח עד להודעה שהסתיים.": "Writing the backup. Keep the window open until you are told it is finished."
 }
