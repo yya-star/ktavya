@@ -40,6 +40,7 @@ const SUITE = [
   S('shared-items', null, {}, { node: true }),
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
+  S('shared-ornaments', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
   S('layout-rules', null, {}, { node: true }),
@@ -56,6 +57,7 @@ const SUITE = [
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
+  S('v421stylenotes', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
   S('exeversion', null, {}, { node: true }),
@@ -374,6 +376,7 @@ const SUITE = [
   S('v419backups', null, {}, { defaults: true }),
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
+  S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
@@ -563,7 +566,8 @@ const SUITE = [
   S('v413hangtext', null, {}, { defaults: true }),
   S('v410leafletmove', 'v410leafletmove.js', {}, { node: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
-  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 }),
+  S('v422notesonpage', null, {}, { node: true, defaults: true, timeout: 300 })
 ]
 // ---------- נרמול: מסירים מה שמשתנה מהרצה להרצה (זמנים, מזהים אקראיים, קבצים בקידוד base64) ----------
 const DROP = new Set(['b64', 'ms', 't', 'time', 'dt', 'elapsed', 'files'])

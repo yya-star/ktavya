@@ -128,7 +128,10 @@ const launch = ud =>
       document.querySelector('.pages-wrap').textContent.includes('שלוםקק') &&
       document.querySelector('.op-caret').style.display
   )
-  const nm = await p.evaluate(() => {
+  // החלונית הצפה, כפי שנבחרה בהגדרות; הכתיבה על הדף עצמו ב־v422
+  const nm = await p.evaluate(async () => {
+    const { userPrefs } = await import('ky/src/ctx/prefs.js')
+    userPrefs.prefs.notesOnPage = false
     const n = document.querySelector('.pages-wrap .flow-piece [data-nid]')
     const q = n.getBoundingClientRect()
     return { x: q.x + q.width / 2, y: q.y + q.height / 2 }
@@ -178,7 +181,13 @@ const launch = ud =>
     }
   })
   await p.goto('file://' + html)
-  await w(7500)
+  // הפתיחה ממתינה למאגר שש שניות, ומחשב עמוס מאחר עוד: ממתינים להודעה ולא לזמן קבוע
+  await p
+    .waitForFunction(() => [...document.querySelectorAll('.toast')].some(t => /מאגר הטיוטות/.test(t.textContent)), {
+      timeout: 30000
+    })
+    .catch(() => {})
+  await w(300)
   r.dbHang = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     return {

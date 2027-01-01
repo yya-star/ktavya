@@ -2,7 +2,7 @@
 // מפרידים מקובץ שיצא מרושם (io/export/docxdivider.js): הפסקה חוזרת להיות מפריד, עם הכיתוב כמו שהוא עכשיו ב־Word
 import { WRAP, lookOf } from '../../doc/dividers.js'
 import { schema } from '../../doc/schema.js'
-import { cleanDivider, dividerArt } from '../../ornaments/dividerart.js'
+import { cleanDivider, dividerArt } from '../../shared/ornaments/dividerart.js'
 import { newId } from '../../util.js'
 import { DIVIDER_ART, DIVIDER_MARK } from '../export/docxdivider.js'
 import { ART_NAME } from '../export/docxart.js'

@@ -8,7 +8,7 @@ import { baseStyle, directAttrs, lookMarks } from '../../doc/textlook.js'
 import { hangName } from '../styles/styleparts.js'
 import { describe, displayName } from '../styles/stylelist.js'
 import { HEADING_DECOS } from '../../doc/model.js'
-import { capLook } from '../../ornaments/data/caps.js'
+import { capLook } from '../../shared/ornaments/data/caps.js'
 
 const ALIGN = { justify: 'לשני הצדדים', right: 'לימין', left: 'לשמאל', center: 'למרכז' }
 const DIR = { rtl: 'מימין לשמאל', ltr: 'משמאל לימין', auto: 'לפי הטקסט' }

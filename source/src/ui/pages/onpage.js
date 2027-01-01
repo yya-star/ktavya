@@ -4,7 +4,7 @@
 // לחיצה על טקסט בעמוד מציבה את הסמן במקום המקביל בעורך; הסמן והסימון מצוירים מעל העמוד (ui/pages/pagetext.js).
 // חצים למעלה ולמטה, Home, End ודפדוף הולכים לפי השורות של העמוד, ולא לפי אלה של העורך המוסתר.
 // כל הקלדה מופיעה מיד בעמוד (תיקון זמני של הטקסט בשורה), והעימוד המלא מתעדכן ברקע תוך רגע.
-// ביאורים: לחיצה על ציון או על טקסט ביאור בעמוד פותחת את הביאור בחלונית צפה.
+// ביאורים: כותבים בהם באותה דרך, על הדף עצמו (ui/pages/onpagenotes.js). ביאור שבתוך ביאור נפתח בחלונית צפה.
 import { TextSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -12,18 +12,31 @@ import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { findNote, openNoteById } from '../../editor/notes.js'
 import { goInNote } from './innote.js'
+import {
+  nextNote,
+  noteAround,
+  notesIn,
+  pageNote,
+  selectInNote,
+  selectionNow,
+  sideStep,
+  writesNotes,
+  writingView
+} from './onpagenotes.js'
 import { drawNear } from './linepages.js'
 import { PageDrag } from './pagedrag.js'
-import { PageText, indexAt, lettersOf, offsetAt, textBox, wordAround } from './pagetext.js'
+import { NOTE, PageText, indexAt, lettersOf, offsetAt, textBox, wordAround } from './pagetext.js'
 
 const KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
 // כמה מגובה החלונית עוברים בדפדוף, וכמה גוללים בכל צעד של גרירה אל מחוץ לחלונית
 const PAGE_STEP = 0.85,
-  DRAG_STEP = 30
+  DRAG_STEP = 30,
+  WAIT = 600, // אלפיות שנייה
+  MOST_RUN = 60 // ביאורים קצרים באותה שורה
 
 /**
  * @typedef {import('prosemirror-model').Node} PMNode
- * @typedef {{ id: string, node: PMNode, start: number, index: number, lineEnd?: boolean }} Place מקום בפסקה: start – תחילת התוכן שלה במסמך
+ * @typedef {{ id: string, node: PMNode, start: number, index: number, lineEnd?: boolean }} Place מקום בפסקה או בביאור: start – תחילת התוכן שלה במסמך
  */
 
 export const onPageActive = () =>
@@ -35,7 +48,7 @@ export const onPageActive = () =>
 
 /** @type {WeakMap<PMNode, Map<string, { node: PMNode, start: number }>>} */
 const blocks = new WeakMap()
-/** הפסקאות של המסמך לפי מזהה @param {PMNode} doc */
+/** הפסקאות והביאורים של המסמך לפי מזהה @param {PMNode} doc */
 function blocksOf(doc) {
   let all = blocks.get(doc)
   if (all) return all
@@ -43,6 +56,7 @@ function blocksOf(doc) {
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
     if (node.attrs.id) all.set(node.attrs.id, { node, start: pos + 1 })
+    for (const x of notesIn(node)) all.set(x.id, { node: x.node, start: pos + 1 + x.offset + 1 })
     return false
   })
   blocks.set(doc, all)
@@ -52,6 +66,8 @@ function blocksOf(doc) {
 /** @param {PMNode} doc @param {number} pos @returns {Place | null} */
 function placeAt(doc, pos) {
   if (pos < 0 || pos > doc.content.size) return null
+  const note = noteAround(doc, pos)
+  if (note) return { ...note, index: indexAt(lettersOf(note.node), pos - note.start) }
   const $p = doc.resolve(pos)
   for (let d = 1; d <= $p.depth; d++) {
     const node = $p.node(d)
@@ -64,7 +80,7 @@ function placeAt(doc, pos) {
 /** @param {Place} p */
 const posOf = p => p.start + offsetAt(lettersOf(p.node), p.index)
 
-/** הפסקה היחידה שהשתנתה בין שני מסמכים, או null @param {PMNode} a @param {PMNode} b @returns {[PMNode, PMNode] | null} */
+/** הפסקה היחידה שהשתנתה בין שני מסמכים, או הביאור היחיד שהשתנה בה; או null @param {PMNode} a @param {PMNode} b @returns {[PMNode, PMNode] | null} */
 function changedBlock(a, b) {
   while (!a.isTextblock) {
     if (a.childCount !== b.childCount) return null
@@ -77,7 +93,12 @@ function changedBlock(a, b) {
     b = b.child(first)
     if (a.type !== b.type || a.attrs.id !== b.attrs.id || a.isLeaf) return null
   }
-  return b.isTextblock && a.attrs.id ? [a, b] : null
+  if (!b.isTextblock || !a.attrs.id) return null
+  const was = notesIn(a),
+    now = notesIn(b),
+    other = a.childCount === b.childCount ? b.content.content.filter((n, i) => n !== a.child(i)) : [],
+    i = other.length === 1 ? now.findIndex(x => x.node === other[0]) : -1
+  return i >= 0 && was[i]?.node.sameMarkup(now[i].node) ? [was[i].node, now[i].node] : [a, b]
 }
 
 export class OnPage {
@@ -104,6 +125,10 @@ export class OnPage {
     /** הסמן בסוף שורה, כשאותו מקום במסמך הוא גם תחילת השורה הבאה @type {number | null} */
     this.lineEnd = null
     this.follow = false
+    /** ביאור חדש שנכתב בחלונית עד העימוד @type {any} */
+    this.waiting = null
+    /** ביאור שעובר עכשיו לחלונית @type {PMNode | null} */
+    this.refused = null
     this.objects = new PageDrag(this)
     this.wrap.addEventListener('mousedown', e => this.down(e), true)
     window.addEventListener('mousemove', e => this.move(e))
@@ -115,13 +140,23 @@ export class OnPage {
       this.drawSoon()
     })
     events.on('layout', r => {
+      const nv = pageNote()
+      // ביאור חדש מופיע עכשיו בפעם הראשונה: גוללים אליו
+      if (nv && !this.blockOf(nv.node.attrs.id)) this.follow = true
       this.result = r
       this.shown = docState.view?.state.doc || null
       this.since = []
       this.ensureLayer()
+      this.keepNote()
       this.draw()
     })
     events.on('doc', tr => this.changed(tr))
+    for (const name of ['noteOpen', 'noteClose'])
+      events.on(name, nv => {
+        this.follow = true
+        this.drawSoon()
+        if (name === 'noteOpen' && nv) this.waitFor(nv)
+      })
     events.on('tab', () => this.clear())
     window.addEventListener('focus', () => this.drawSoon())
     // רוחב החלונית משתנה גם כשנפתח סרגל, והעמודים זזים איתו
@@ -184,11 +219,74 @@ export class OnPage {
     return found
   }
 
-  /** המקום בגוף הקרוב לנקודה: בשורה שתחתיה, או הקרובה ביותר באותו עמוד @returns {Place | null} */
-  hit(x, y) {
+  // ---------- ביאורים ----------
+  /** לערוך את הביאור על הדף? ביאור שעוד לא נראה בעמודים (חדש) – כן, עד העימוד הבא (keepNote)
+   * @param {{ node: PMNode, outerView: any }} nv */
+  takes(nv) {
+    if (!this.active || !writesNotes() || nv.outerView !== docState.view || nv.node === this.refused) return false
+    return !!this.shown && (!this.blockOf(nv.node.attrs.id) || this.hasNote(nv.node.attrs.id))
+  }
+  /** הביאור מצויר בעמודים, ואפשר לכתוב בו @param {string} id */
+  hasNote(id) {
+    const node = this.blockOf(id)?.node
+    if (node?.type.name !== 'note') return false
+    this.reveal({ id, node, start: 0, index: 0 })
+    return this.text.hosts(id).length > 0
+  }
+  /** אחרי עימוד: ביאור שהעמודים לא מציגים עובר לחלונית הצפה, וביאור חדש שחיכה בה חוזר לעמוד */
+  keepNote() {
+    const nv = docState.activeInner
+    if (!nv?.innerView || nv.innerView.composing || !this.active) return
+    const drawn = this.hasNote(nv.node.attrs.id)
+    if (nv.onPage && !drawn) this.reopen(nv, false)
+    else if (!nv.onPage && nv === this.waiting && drawn) this.reopen(nv, true)
+    this.waiting = null
+  }
+  /** בחיבור גדול העימוד נמשך, וביאור חדש לא נראה עד שהוא נגמר: עד אז כותבים בו בחלונית @param {any} nv */
+  waitFor(nv) {
+    if (!nv.onPage || this.blockOf(nv.node.attrs.id)) return
+    setTimeout(() => {
+      if (pageNote() !== nv || nv.innerView.composing || this.blockOf(nv.node.attrs.id)) return
+      this.reopen(nv, false)
+      this.waiting = nv
+    }, WAIT)
+  }
+  /** אותו ביאור בעורך אחר: הבחירה והמקום לחזור אליו נשארים @param {any} nv @param {boolean} onPage */
+  reopen(nv, onPage) {
+    const { anchor, head } = nv.innerView.state.selection,
+      { isNew, returnGap, returnDelta, returnAfter } = nv
+    this.refused = onPage ? null : nv.node
+    nv.close()
+    nv.open()
+    this.refused = null
+    Object.assign(nv, { isNew, returnGap, returnDelta, returnAfter })
+    const { tr, doc } = nv.innerView.state
+    nv.innerView.dispatch(tr.setSelection(TextSelection.create(doc, anchor, head)))
+  }
+  /** הביאורים שמצוירים בתוך האלמנט @param {Element} root */
+  notesDrawn(root) {
+    const own = /** @type {HTMLElement[]} */ ([root.closest(NOTE), ...root.querySelectorAll(NOTE)].filter(Boolean))
+    return own.flatMap(host => {
+      const id = host.dataset.nid || '',
+        node = this.blockOf(id)?.node
+      return node ? [{ host, id, node, within: root.contains(host) ? undefined : root }] : []
+    })
+  }
+
+  /** המקום הקרוב לנקודה: בשורה שתחתיה, או הקרובה ביותר באותו עמוד. נקודה שבתוך ביאור – בביאור
+   * @param {number} x @param {number} y @param {string | null} [only] רק בביאור הזה @returns {Place | null} */
+  hit(x, y, only = null) {
     const t = document.elementFromPoint(x, y),
       page = t && this.wrap.contains(t) && t.closest('.page')
     if (!page) return null
+    const inside = writesNotes() && t.closest(NOTE)
+    if (only)
+      return this.near(
+        this.notesDrawn(page).filter(n => n.id === only),
+        x,
+        y
+      )
+    if (inside) return this.near(this.notesDrawn(t.closest('.ln') || inside), x, y)
     const line = t.closest('.ln') || t.closest('[data-bid]')
     return this.pastEdge(this.near((line && this.drawnIn(line)) || [], x, y) || this.near(this.drawnIn(page), x, y), x)
   }
@@ -218,7 +316,7 @@ export class OnPage {
       e.preventDefault()
       return e.stopPropagation()
     }
-    if (note) {
+    if (note && (t.closest('.nmark') || !writesNotes() || !this.hasNote(note.dataset.nid || ''))) {
       e.preventDefault()
       e.stopPropagation()
       return this.openNote(note, e)
@@ -233,7 +331,7 @@ export class OnPage {
       return this.select(this.toDoc({ ...at, index: a }), this.toDoc({ ...at, index: z }))
     }
     const pos = this.toDoc(at),
-      anchor = e.shiftKey ? docState.view.state.selection.anchor : pos
+      anchor = e.shiftKey ? selectionNow().anchor : pos
     this.select(anchor, pos, { lineEnd: at.lineEnd })
     this.drag = { anchor }
   }
@@ -243,9 +341,10 @@ export class OnPage {
     const box = this.pane.getBoundingClientRect()
     if (e.clientY < box.top + 10) this.pane.scrollTop -= DRAG_STEP
     else if (e.clientY > box.bottom - 10) this.pane.scrollTop += DRAG_STEP
-    const at = this.hit(e.clientX, Math.max(box.top + 2, Math.min(box.bottom - 2, e.clientY))),
+    const y = Math.max(box.top + 2, Math.min(box.bottom - 2, e.clientY)),
+      at = this.hit(e.clientX, y, pageNote()?.node.attrs.id),
       pos = at && this.toDoc(at)
-    if (pos != null && docState.view.state.selection.head !== pos) this.select(this.drag.anchor, pos)
+    if (pos != null && selectionNow().head !== pos) this.select(this.drag.anchor, pos)
   }
 
   /** ציון פותח את הביאור; לחיצה בתוך הטקסט של הביאור – במקום שלחצו בו @param {HTMLElement} e @param {MouseEvent} at */
@@ -265,11 +364,18 @@ export class OnPage {
       { doc, tr } = view.state
     this.goal = goal
     this.lineEnd = lineEnd ? head : null
+    this.follow = true
+    // סימון לא חוצה את הגבול של הביאור
+    const note = noteAround(doc, anchor) || noteAround(doc, head)
+    if (note && writesNotes()) {
+      const into = pos => Math.max(note.start, Math.min(pos, note.end))
+      if (anchor !== into(anchor)) anchor = into(head)
+      if (selectInNote(note.id, anchor, into(head))) return this.draw()
+    }
     const a = doc.resolve(Math.min(anchor, doc.content.size)),
       h = doc.resolve(Math.min(head, doc.content.size))
     view.dispatch(tr.setSelection(a.parent.inlineContent ? TextSelection.between(a, h) : TextSelection.near(h)))
     view.focus({ preventScroll: true })
-    this.follow = true
     this.draw()
   }
 
@@ -278,18 +384,21 @@ export class OnPage {
   key(e) {
     if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt') return
     const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing
+    const side = plain && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+    if (side && !e.defaultPrevented && this.active && pageNote()?.innerView.hasFocus() && sideStep(this, e.key))
+      return e.preventDefault()
     if (!plain || !KEYS.includes(e.key)) {
       this.goal = this.lineEnd = null
       return
     }
     // מקש שהעורך או תפריט פתוח כבר טיפלו בו
-    if (e.defaultPrevented || !this.active || !docState.view.hasFocus() || !this.shown) return
+    if (e.defaultPrevented || !this.active || !writingView().hasFocus() || !this.shown) return
     if (this.go(e.key, e.shiftKey)) e.preventDefault()
   }
 
   /** @param {string} key @param {boolean} extend */
   go(key, extend) {
-    const sel = docState.view.state.selection,
+    const sel = selectionNow(),
       head = this.toPage(sel.head)
     if (!head) return false
     const c = this.caretAt(head, sel.head === this.lineEnd)
@@ -326,7 +435,13 @@ export class OnPage {
     let place = head,
       index = down ? z : a - 1
     while (index > 0 && index < letters.chars.length && /\s/.test(letters.chars[index])) index += down ? 1 : -1
-    if (index < 0 || index >= letters.chars.length) {
+    const inNote = head.node.type.name === 'note'
+    if (inNote && (index < 0 || index >= letters.chars.length)) {
+      const next = this.noteLine(head, c, down)
+      if (!next) return { ...head, index: down ? z : a }
+      place = next
+      index = next.index
+    } else if (index < 0 || index >= letters.chars.length) {
       const edge = down ? head.start + head.node.content.size + 1 : head.start - 1,
         found = this.shown && TextSelection.findFrom(this.shown.resolve(edge), down ? 1 : -1, true),
         next = found && this.shown && placeAt(this.shown, found.head)
@@ -340,6 +455,9 @@ export class OnPage {
       line = n && (n instanceof HTMLElement ? n : n.parentElement)?.closest('.ln'),
       host = there?.host || text.hosts(place.id)[0]
     if (!host) return { ...place, index }
+    // בשורה יכולים להיות כמה ביאורים ברצף
+    const run = inNote && line && this.near(this.notesDrawn(line), x, (there.box.top + there.box.bottom) / 2)
+    if (run) return run
     // בטבלה ממשיכים לתא שמתחת (או מעל) הסמן, ולא לתא הבא בסדר הטקסט
     if (host.closest('td, th') && place !== head) {
       const r = (there?.n instanceof HTMLElement ? there.n : host).getBoundingClientRect(),
@@ -353,6 +471,30 @@ export class OnPage {
         (box.top + box.bottom) / 2
       )
     return { ...place, index: at ? at.index : index }
+  }
+
+  /** הביאור הראשון מאותו סוג שעומד בשורה אחרת, והמקום בו @returns {Place | null} */
+  noteLine(head, c, down) {
+    let id = head.id
+    for (let turn = 0; turn < MOST_RUN && this.shown; turn++) {
+      const next = nextNote(this.shown, id, down ? 1 : -1)
+      if (!next) return null
+      const size = lettersOf(next.node).chars.length
+      let at = { ...next, index: down ? 0 : Math.max(0, size - 1) },
+        box = this.caretAt(at)
+      if (box && box.line === c.line && box.line) {
+        // הביאור מתחיל באותה שורה: השורה הבאה שלו, אם יש לו
+        const [a, z] = this.text.ends(next.id, next.node, c.line, c.top, c.bottom),
+          on = down ? z : a - 1
+        if (on < 0 || on >= size) {
+          id = next.id
+          continue
+        }
+        at = { ...at, index: on }
+      }
+      return at
+    }
+    return null
   }
 
   // ---------- ציור ----------
@@ -378,10 +520,10 @@ export class OnPage {
     this.wipe()
     if (!this.active || !this.shown) return
     this.ensureLayer()
-    const { view } = docState,
-      sel = view.state.selection,
+    const view = writingView(),
+      sel = selectionNow(),
       head = this.toPage(sel.head)
-    if (this.objects.draw()) return
+    if (!pageNote() && this.objects.draw()) return
     if (!sel.empty) this.drawSelection(this.toPage(sel.from), this.toPage(sel.to))
     const follow = this.follow
     this.follow = false

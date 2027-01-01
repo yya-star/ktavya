@@ -49,11 +49,15 @@ const open = async key => {
   await until(() => !/מחשב/.test(status()))
 }
 const button = (root, i) => [...root.querySelectorAll('.dlg-foot .btn')][i]
+// במסמך יש ציור ותיבה, ולכן לפני ההדפסה נשאלת שאלה (printask.js)
+const unseen = () => [...document.querySelectorAll('.dlg')].find(d => d.getAttribute('aria-label') === 'לפני ההדפסה')
 const print = async key => {
   printed = null
   await open(key)
   const s = status()
   button(box(), 0).click()
+  await until(() => printed || unseen())
+  if (unseen()) button(unseen(), 0).click()
   await until(() => printed)
   return { status: s, ...printed }
 }
