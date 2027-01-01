@@ -1,48 +1,42 @@
 {
- "_result": {
-  "plain": "pages",
-  "buttons": [
-   [
-    "רציף",
-    true
-   ],
-   [
-    "עמודים",
-    true
-   ],
-   [
-    "עמודי Word",
-    true
-   ]
+ "plain": "pages",
+ "buttons": [
+  [
+   "רציף",
+   true
   ],
-  "pressed": [
-   "true",
-   "false"
+  [
+   "עמודים",
+   true
   ],
-  "small": [
-   "pages",
-   "pages",
-   "pages"
-  ],
-  "template": "flow",
-  "pressedFlow": "true",
-  "basic": "pages",
-  "again": "flow",
-  "print": "pages",
-  "gemara": "pages",
-  "unchosen": "pages",
-  "chosen": "pages",
-  "chosenStays": "pages",
-  "back": "pages",
-  "nextBook": "pages",
-  "shortcut": "flow",
-  "migrated": {
-   "print": "flow"
-  },
-  "fresh": {}
+  [
+   "עמודי Word",
+   true
+  ]
+ ],
+ "pressed": [
+  "true",
+  "false"
+ ],
+ "small": [
+  "pages",
+  "pages",
+  "pages"
+ ],
+ "template": "flow",
+ "pressedFlow": "true",
+ "basic": "pages",
+ "again": "flow",
+ "print": "pages",
+ "gemara": "pages",
+ "unchosen": "pages",
+ "chosen": "pages",
+ "chosenStays": "pages",
+ "back": "pages",
+ "nextBook": "pages",
+ "shortcut": "flow",
+ "migrated": {
+  "print": "flow"
  },
- "_errors": [
-  "actions is not defined",
-  "actions is not defined"
- ]
+ "fresh": {}
 }

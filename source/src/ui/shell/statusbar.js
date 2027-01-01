@@ -104,7 +104,7 @@ export class StatusBar {
           'data-write': mode,
           'aria-pressed': 'false',
           title: MODE_TITLES[mode],
-          onclick: () => this.chooseMode(mode)
+          onclick: () => this.chooseMode(mode, actions)
         },
         name
       )
@@ -413,8 +413,8 @@ export class StatusBar {
     if (mode === 'flow') return docState.meta?.word ? 'במסמך Word כותבים על עמודים, ואין בו תצוגה רציפה' : ''
     return mode !== 'word' || docState.meta?.word ? '' : 'רק במסמך Word ‏(‎.docx). בחיבור רושם (KTAV) עוד אי אפשר'
   }
-  /** @param {string} mode */
-  chooseMode(mode) {
+  /** @param {string} mode @param {any} actions */
+  chooseMode(mode, actions) {
     const why = this.notHere(mode)
     if (why) services.toast(why)
     else if (docState.meta?.word) chooseWordPages(mode === 'word')
