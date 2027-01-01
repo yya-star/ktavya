@@ -509,9 +509,12 @@ const SUITE = [
   S('v395gemara'),
   S('v409notegap', null, {}, { defaults: true }),
   S('v409templates'),
+  S('v412foldedgroups', null, {}, { defaults: true }),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
+  S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 }),
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true })
 ]
