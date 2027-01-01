@@ -1,0 +1,149 @@
+{
+ "buttons": [
+  "כתיבה",
+  "על הדף",
+  "זה לצד זה"
+ ],
+ "click": {
+  "onpage": {
+   "on": "על הדף",
+   "pressed": "onpage",
+   "onpage": true,
+   "pages": true,
+   "writing": false,
+   "more": "עוד ▾"
+  },
+  "split": {
+   "on": "זה לצד זה",
+   "pressed": "split",
+   "onpage": false,
+   "pages": true,
+   "writing": true,
+   "more": "עוד ▾"
+  },
+  "back": {
+   "on": "על הדף",
+   "pressed": "onpage",
+   "onpage": true,
+   "pages": true,
+   "writing": false,
+   "more": "עוד ▾"
+  },
+  "write": {
+   "on": "כתיבה",
+   "pressed": "write",
+   "onpage": false,
+   "pages": false,
+   "writing": true,
+   "more": "עוד ▾"
+  }
+ },
+ "keys": {
+  "F6": {
+   "on": "זה לצד זה",
+   "pressed": "split",
+   "onpage": false,
+   "pages": true,
+   "writing": true,
+   "more": "עוד ▾"
+  },
+  "onpage": {
+   "on": "על הדף",
+   "pressed": "onpage",
+   "onpage": true,
+   "pages": true,
+   "writing": false,
+   "more": "עוד ▾"
+  },
+  "F7": {
+   "on": "",
+   "pressed": "",
+   "onpage": false,
+   "pages": true,
+   "writing": false,
+   "more": "עמודים ▾"
+  },
+  "F5": {
+   "on": "כתיבה",
+   "pressed": "write",
+   "onpage": false,
+   "pages": false,
+   "writing": true,
+   "more": "עוד ▾"
+  }
+ },
+ "zoom": {
+  "onpage": true,
+  "fits": true,
+  "split": true
+ },
+ "menu": [
+  "עמודיםF7",
+  "הערות ברצףF8"
+ ],
+ "pages": {
+  "on": "",
+  "pressed": "",
+  "onpage": false,
+  "pages": true,
+  "writing": false,
+  "more": "עמודים ▾"
+ },
+ "word": {
+  "hidden": true,
+  "shown": {
+   "on": "כתיבה",
+   "pressed": "write",
+   "onpage": false,
+   "pages": false,
+   "writing": true,
+   "more": "עוד ▾"
+  },
+  "refused": true,
+  "split": {
+   "on": "זה לצד זה",
+   "pressed": "split",
+   "onpage": false,
+   "pages": false,
+   "writing": true,
+   "more": "עוד ▾",
+   "pane": true
+  },
+  "write": {
+   "on": "כתיבה",
+   "pressed": "write",
+   "onpage": false,
+   "pages": false,
+   "writing": true,
+   "more": "עוד ▾",
+   "pane": false
+  }
+ },
+ "leaflet": {
+  "hidden": true,
+  "onpage": false
+ },
+ "wordAgain": {
+  "hidden": true,
+  "onpage": false
+ },
+ "book": {
+  "hidden": false,
+  "on": "על הדף",
+  "pressed": "onpage",
+  "onpage": true,
+  "pages": true,
+  "writing": false,
+  "more": "עוד ▾"
+ },
+ "print": {
+  "on": "כתיבה",
+  "pressed": "write",
+  "onpage": false,
+  "pages": false,
+  "writing": true,
+  "more": "עוד ▾",
+  "layout": "pages",
+  "told": true
+ }
+}
