@@ -3,7 +3,7 @@ import { undo } from 'prosemirror-history'
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
-import { isFinal } from '../../editor/finaldoc.js'
+import { isReadOnly } from '../../editor/finaldoc.js'
 import { moveNotes } from '../../editor/notes/convert.js'
 import { moveNoteNode, wordEnd } from '../../editor/markermove.js'
 import { noteTypes } from './convertnotes.js'
@@ -113,7 +113,7 @@ export class DeskMove {
     if (!n) return this.bar.replaceChildren()
     const to = el(
       'select',
-      { class: 'rsel', 'aria-label': 'העברת המסומנות לסוג', disabled: isFinal() || null },
+      { class: 'rsel', 'aria-label': 'העברת המסומנות לסוג', disabled: isReadOnly() || null },
       el('option', { value: '' }, 'העברה אל…'),
       ...noteTypes().map(s => el('option', { value: s.id }, s.name))
     )
@@ -154,7 +154,7 @@ export class DeskMove {
         type: 'button',
         class: 'desk-place-btn',
         title: 'בחירת מילה אחרת בטקסט, וההערה תעמוד אחריה',
-        disabled: isFinal() || null,
+        disabled: isReadOnly() || null,
         onclick: () => this.openPlace(card)
       },
       'שינוי מקום'
