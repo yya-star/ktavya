@@ -130,8 +130,10 @@ export function rowSlice(b, from, to) {
     inner = boxes.at(-1)
   if (outer.tagName === 'TABLE') {
     if (from) outer.classList.add('table-cont')
+    const columns = b.el.querySelector(':scope > colgroup')
     // רוחב העמודות נקבע לפי השורה הראשונה, ובהמשך הטבלה היא אחרת
-    if (widths) {
+    if (columns) outer.prepend(columns.cloneNode(true))
+    else if (widths) {
       // טבלה לפי תוכן: בכל חלק שלה תאים אחרים, והרוחב נשאר של הטבלה השלמה
       if (outer.dataset.fit === 'contents')
         outer.style.cssText += `table-layout:fixed;width:${widths.reduce((a, w) => a + w, 0)}px`

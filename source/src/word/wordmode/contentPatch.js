@@ -6,7 +6,7 @@ import { readHighlight } from '../../io/highlight.js'
 import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
-import { OBJECT_TEXT } from '../../doc/objectmark.js'
+import { OBJECT_TEXTS } from '../../doc/objectmark.js'
 
 const MATH = /\/math$/
 const BREAK = 'ktBreak'
@@ -179,8 +179,11 @@ function readUnits(paragraph, items) {
       const name = el.localName
       if (DRAWN.includes(name)) {
         if (/^(word_object|inline_image):/.test(items[at] || '')) add(el, 1, whole)
-        else if (same(OBJECT_TEXT)) add(el, OBJECT_TEXT.length, whole || el)
-        else return false
+        else {
+          const mark = OBJECT_TEXTS.find(same)
+          if (!mark) return false
+          add(el, mark.length, whole || el)
+        }
         continue
       }
       let text = null
