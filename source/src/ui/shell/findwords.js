@@ -10,9 +10,9 @@ import {
   NOTE,
   FIELD,
   GRAPHIC
-} from './findcodes.js'
-import { wildMatcher } from './findwild.js'
-import { wordFinder } from './findforms.js'
+} from '../../shared/findcodes.js'
+import { wildMatcher } from '../../shared/findwild.js'
+import { wordFinder } from '../../shared/findforms.js'
 import { inlineChange } from '../../editor/track/marks.js'
 
 const BREAKS = { page_break: '\f', column_break: '\u000b', section_break: '\u001d' }
