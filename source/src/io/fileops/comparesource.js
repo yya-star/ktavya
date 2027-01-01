@@ -26,7 +26,7 @@ async function fromDocx(name, bytes) {
   return { title, doc: result.doc, meta: metaFromDocx(title, result, !result.ktMeta), orphans: [] }
 }
 /** @param {string} text @returns {Promise<Document>} */
-async function fromText(text) {
+export async function fromText(text) {
   const parsed = parseFile(text)
   if (parsed.meta.leaflet) throw new Error('זה עלון. אפשר להשוות ולשלב חיבורים ומסמכי Word.')
   if (parsed.wordPkg) return fromWord(parsed.doc, parsed.meta, parsed.wordPkg)
@@ -56,6 +56,17 @@ export async function readDocument(file) {
   return { title: name, doc, meta, orphans: [] }
 }
 
+/** התוכן של לשונית כמו שהוא עכשיו @param {any} tab @param {string} [label] השם שבלשונית @returns {Promise<Document>} */
+export async function documentOf(tab, label = tab.fileName || tab.meta.title) {
+  const state = tab === docState.tab ? docState.view.state : tab.state
+  if (tab.meta.word) {
+    // בשם שבלשונית: הכותרת שבמאפיינים של קובץ Word היא לפעמים אחרת
+    const document = await fromWord(state.doc, tab.meta, tab.wordPkg)
+    return { ...document, title: label.replace(/\.do[ct][xm]?(?= |$)/i, '') }
+  }
+  return { title: tab.meta.title, doc: state.doc, meta: tab.meta, orphans: orphanKey.getState(state)?.bin || [] }
+}
+
 /** @returns {Choice[]} החיבורים הפתוחים, הנוכחי ראשון. בעלון אין מעקב אחר שינויים */
 export function openDocuments() {
   /** @type {Map<string, number>} */
@@ -74,15 +85,7 @@ export function openDocuments() {
     .map(({ tab, label }) => ({
       key: 'tab:' + tab.docId,
       label,
-      load: async () => {
-        const state = tab === docState.tab ? docState.view.state : tab.state
-        if (tab.meta.word) {
-          // בשם שבלשונית: הכותרת שבמאפיינים של קובץ Word היא לפעמים אחרת
-          const document = await fromWord(state.doc, tab.meta, tab.wordPkg)
-          return { ...document, title: label.replace(/\.do[ct][xm]?(?= |$)/i, '') }
-        }
-        return { title: tab.meta.title, doc: state.doc, meta: tab.meta, orphans: orphanKey.getState(state)?.bin || [] }
-      }
+      load: () => documentOf(tab, label)
     }))
 }
 

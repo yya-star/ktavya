@@ -172,16 +172,27 @@ async function loadAll(pickers) {
 }
 
 /** פותח את המסמך המאוחד עם רשימת השינויים, ומעליו הסיכום
- * @param {string} title @param {import('../../editor/compare/index.js').Merged} merged @param {any[]} orphans */
-const openMerged = (title, merged, orphans) => () => {
-  if (hasChanges(merged.doc)) {
-    merged.meta.title = title
-    setDisplay('all')
-    addTab(makeTab(merged.doc, merged.meta, { dirty: true, orphans }))
-    services.ui.sidePane('changes')
+ * @param {string} title @param {import('../../editor/compare/index.js').Merged} merged @param {any[]} orphans
+ * @param {{ handle: any, text: string } | null} [target] הקובץ שאליו התוצאה נשמרת, ותוכנו עכשיו */
+export const openMerged =
+  (title, merged, orphans, target = null) =>
+  () => {
+    if (hasChanges(merged.doc)) {
+      merged.meta.title = title
+      setDisplay('all')
+      const tab = makeTab(merged.doc, merged.meta, { dirty: true, orphans })
+      if (target) {
+        tab.handle = target.handle
+        tab.fileName = target.handle.name
+        tab.lastWritten = target.text
+        // בלי שמירה אוטומטית לקובץ עד שהמשתמש עובר על השינויים
+        tab.restoredDirty = true
+      }
+      addTab(tab)
+      services.ui.sidePane('changes')
+    }
+    compareSummary(title, merged)
   }
-  compareSummary(title, merged)
-}
 
 const choicesNow = async () => ({ documents: openDocuments(), versions: await savedVersions().catch(() => []) })
 

@@ -26,6 +26,7 @@ function draftRecord(tab) {
     ...(tab.lastWritten != null ? { textSig: writtenSig(tab) } : tab.textSig ? { textSig: tab.textSig } : {}),
     ...(tab.locked ? { locked: true } : {}),
     ...(tab.wordHash ? { wordHash: tab.wordHash } : {}),
+    ...(tab.away ? { away: tab.away } : {}),
     ...(tab.fileStamp ? { fileStamp: tab.fileStamp } : {})
   }
 }

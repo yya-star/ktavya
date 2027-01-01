@@ -6,6 +6,7 @@ import { restoreDraftTab } from './restore.js'
 import { sameTarget } from './target.js'
 import { saving } from './save.js'
 import { sha256 } from './content.js'
+import { askAway, setAway } from './inuse.js'
 import { DOMSerializer } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
@@ -28,7 +29,7 @@ import {
   pickFileInput
 } from '../storage.js'
 import { orphanKey } from '../../editor/plugins.js'
-import { el, newId } from '../../util.js'
+import { el, newId, textStamp } from '../../util.js'
 import { dialog, promptDlg, toast } from '../../ui/dom.js'
 import { closeNote } from '../../editor/notes.js'
 import { MetadataStep } from '../../editor/metastep.js'
@@ -78,7 +79,14 @@ export async function openWord(file, handle = null, buffer = null) {
   const wordHash = handle ? await sha256(bytes) : null
   const match = await findSource(handle)
   const prev = replaceable(match) ? match.tab : null
-  if (match && !prev) handle = null
+  if (match && !prev && docState.tabs.includes(match.tab)) {
+    switchTab(match.tab)
+    toast('המסמך כבר פתוח – עברנו אליו, עם השינויים שעוד לא נשמרו')
+    return match.tab
+  }
+  const away = match ? null : await askAway(handle, file.name, wordHash, true)
+  if (away === 'cancel') return null
+  if ((match && !prev) || away) handle = null
   const name = result.title || file.name.replace(/\.docx$/i, '')
   const meta = wordMeta(name, result)
   meta.word.warnings = result.warnings
@@ -91,6 +99,7 @@ export async function openWord(file, handle = null, buffer = null) {
     wordHash: handle ? wordHash : null,
     wordFile: file.name
   })
+  if (away) await setAway(tab, away)
   if (handle) tab.fileStamp = { lastModified: file.lastModified, size: file.size }
   if (prev) {
     const i = docState.tabs.indexOf(prev)
@@ -98,7 +107,7 @@ export async function openWord(file, handle = null, buffer = null) {
     switchTab(tab)
     await saveDraft(tab)
   } else addTab(tab)
-  toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
+  if (!away) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
   return tab
 }
 
@@ -505,6 +514,14 @@ export async function openText(text, fileName, handle = null) {
   let docId = parsed.docId || newId('d'),
     unsavedDraft = false
   const target = await tabForHandle(handle)
+  const away = target ? null : await askAway(handle, fileName, textStamp(text), !parsed.meta.leaflet)
+  if (away === 'cancel') return
+  if (away) {
+    const tab = fromFile({ fileName })
+    await setAway(tab, away)
+    addTab(tab)
+    return
+  }
   if (target) docId = target.docId
   const existing = target || docState.tabs.find(t => t.docId === docId)
   if (existing) {

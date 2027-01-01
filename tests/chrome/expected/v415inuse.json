@@ -1,0 +1,143 @@
+{
+ "dialog": {
+  "title": "קובץ בשימוש",
+  "text": "ספר נעול.ktav פתוח ב־Word אצל משתמש אחר, ולכן הוא נעול לעריכה.",
+  "options": [
+   "read*",
+   "merge",
+   "wait"
+  ]
+ },
+ "cancelled": {
+  "tabs": 2,
+  "text": "קובץ רגיל",
+  "editable": true,
+  "bound": true,
+  "dirty": false,
+  "mode": "",
+  "bar": ""
+ },
+ "read": {
+  "tabs": 3,
+  "text": "תוכן ראשון",
+  "editable": false,
+  "bound": false,
+  "dirty": false,
+  "mode": "read",
+  "bar": "לקריאה בלבד. ״ספר נעול.ktav״ פתוח ב־Word אצל משתמש אחר. | עריכה בעותק"
+ },
+ "editCopy": {
+  "tabs": 3,
+  "text": "תוכן ראשון!",
+  "editable": true,
+  "bound": false,
+  "dirty": true,
+  "mode": "",
+  "bar": ""
+ },
+ "wait": {
+  "tabs": 4,
+  "text": "תוכן ראשון",
+  "editable": false,
+  "bound": false,
+  "dirty": false,
+  "mode": "wait",
+  "bar": "לקריאה בלבד. ״ספר נעול.ktav״ פתוח ב־Word אצל משתמש אחר. תופיע הודעה כשיתפנה. | עריכה בעותק"
+ },
+ "freed": true,
+ "freedBar": "הקובץ ״ספר נעול.ktav״ פנוי עכשיו לעריכה. | מעבר לעריכה | עריכה בעותק",
+ "editing": {
+  "tabs": 4,
+  "text": "תוכן ראשוןנוסף במקום אחר",
+  "editable": true,
+  "bound": true,
+  "dirty": false,
+  "mode": "",
+  "bar": ""
+ },
+ "saveLocked": {
+  "tabs": 4,
+  "text": "תוכן ראשוןנוסף במקום אחר ועוד",
+  "editable": true,
+  "bound": true,
+  "dirty": true,
+  "mode": "",
+  "bar": "אי אפשר לשמור: הקובץ ״ספר נעול.ktav״ פתוח ב־Word אצל משתמש אחר. סגרו אותו שם ונסו שוב, או שמרו בשם אחר. | שמירה בשם | הורדת עותק",
+  "disk": [
+   "תוכן ראשון",
+   "נוסף במקום אחר"
+  ]
+ },
+ "changed": "הקובץ השתנה מחוץ לרושם",
+ "changedDisk": [
+  "נשמר במקום אחר"
+ ],
+ "copy": {
+  "tabs": 5,
+  "text": "שורה שלי",
+  "editable": true,
+  "bound": false,
+  "dirty": true,
+  "mode": "merge",
+  "bar": "זה עותק לעריכה. ״עותק פשוט.ktav״ פתוח ב־Word אצל משתמש אחר. כשהקובץ יתפנה תופיע כאן הודעה, ואפשר יהיה לשלב."
+ },
+ "copyFreed": true,
+ "copySaved": {
+  "tabs": 5,
+  "text": "שורה שלי",
+  "editable": true,
+  "bound": true,
+  "dirty": false,
+  "mode": "",
+  "bar": "",
+  "disk": [
+   "שורה שלי"
+  ]
+ },
+ "restored": "merge",
+ "merged": {
+  "tabs": 7,
+  "text": "פסקה ראשונה כאן שלהםפסקה שנייה כאן שלי",
+  "editable": true,
+  "bound": true,
+  "dirty": true,
+  "mode": "",
+  "bar": "ב־3 חיבורים יש שינויים מההפעלה הקודמת שלא נשמרו לקובץ.",
+  "disk": [
+   "פסקה ראשונה כאן שלהם",
+   "פסקה שנייה כאן"
+  ]
+ },
+ "authors": [
+  [
+   "משתמש אחר",
+   "ins",
+   "שלהם"
+  ],
+  [
+   "העותק שלי",
+   "ins",
+   "שלי"
+  ]
+ ],
+ "word": {
+  "editable": false,
+  "bound": false,
+  "mode": "wait",
+  "bar": "ב־3 חיבורים יש שינויים מההפעלה הקודמת שלא נשמרו לקובץ.\nלקריאה בלבד. ״מסמך של Word.docx״ פתוח ב־Word אצל משתמש אחר. תופיע הודעה כשיתפנה. | עריכה בעותק"
+ },
+ "wordEditing": {
+  "editable": true,
+  "bound": true,
+  "mode": ""
+ },
+ "wordAgain": true,
+ "held": [
+  "לשילוב.ktav",
+  "מסמך של Word.docx",
+  "ספר נעול.ktav",
+  "עותק פשוט.ktav",
+  "פתוח.ktav"
+ ],
+ "errors": []
+}

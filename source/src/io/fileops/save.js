@@ -15,6 +15,7 @@ import { noteRecent } from './recent.js'
 import { sameTarget, reserveTarget } from './target.js'
 import { inspectFile, sha256, sameBytes, unchanged } from './content.js'
 import { lockText, lockedFile } from '../filelock.js'
+import { lockedMessage } from './inuse.js'
 import { plainOf, restoreLock } from './filepassword.js'
 
 // הודעת כישלון שמירה ברורה. 423 = הקובץ נעול (פתוח ב־Word או בתוכנה אחרת, או מוגן מפני כתיבה) – windows-exe-go/server.go
@@ -185,7 +186,8 @@ async function saveDocument(tab, opts) {
   try {
     payload = await payloadFor(tab, word)
     if (!current()) return null
-    let copy = !!opts.copy
+    // חיבור שנפתח כשהקובץ היה בשימוש מוצע לשמירה בשם אחר
+    let copy = !!opts.copy || (!!tab.away && !source)
     // בחלון השמירה אפשר לבחור שוב את קובץ המקור – גם ב"שמירה בשם" מתייחסים אליו כמקור.
     for (;;) {
       const picked = !target
@@ -208,7 +210,7 @@ async function saveDocument(tab, opts) {
       try {
         before = await inspectFile(target, word)
       } catch (e) {
-        if (e.status === 423) return stop(saveError(e))
+        if (e.status === 423) return stop(await lockedMessage(target, saveError(e)))
         reason = readMessage
       }
       if (!current()) return null
@@ -256,6 +258,7 @@ async function saveDocument(tab, opts) {
       } else await writeHandle(target, payload.text, before.hash, check)
       if (!current()) return null
       tab.handle = target
+      if (tab.away && tab.away.mode !== 'merge') tab.away = null
       tab.fileName = target.name
       if (word) {
         tab.wordFile = target.name
@@ -285,6 +288,7 @@ async function saveDocument(tab, opts) {
     }
   } catch (e) {
     if (e.name === 'AbortError') return null
+    if (e.status === 423 && target) return stop(await lockedMessage(target, saveError(e)))
     return stop(e.status === 409 ? changedMessage : saveError(e))
   } finally {
     release?.()
