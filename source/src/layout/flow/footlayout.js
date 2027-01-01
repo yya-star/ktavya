@@ -5,7 +5,10 @@ import { measureIndent, typeset } from '../typography.js'
 import { MM } from '../../util.js'
 import { Stream, elem, px, countLines } from './stream.js'
 import { FootLanes, NOTE_LANES } from './footlanes.js'
+import { lastLinePart } from './lineends.js'
 import { noteSystem, sideConf } from '../../doc/notelook.js'
+
+const FULL_LINE = 0.7 // שורה שנחתכה לפני ציון וממלאת לפחות חלק כזה מהרוחב נמתחת עד הקצה
 
 export class FootLayout extends FootLanes {
   static longChains = true
@@ -60,6 +63,7 @@ export class FootLayout extends FootLanes {
     this.mixed = this.items.some(x => x.rec && !x.end && x.cols !== cols)
     this.fillPage = L.fillPage !== false
     this.relaxed = false
+    this.roomy = null // נשאר בעמוד רווח גדול; notes – הגובה של הביאורים שבתחתיתו
     this.loose = false // שורה בודדת של פסקה מותרת בקצה העמוד
     // whole – ניסיון שבו כל ביאור שהציון שלו בעמוד נשלם בו; splitNote – בבדיקה האחרונה ביאור נמשך לעמוד הבא
     this.whole = false
@@ -409,7 +413,12 @@ export class FootLayout extends FootLanes {
       let cutEnd = best.e
       // חיתוך באמצע שורה (בגלל עוגן של ביאור): חוזרים לסוף השורה השלמה הקודמת
       const here = lines(start, cutEnd)
-      if (lines(start, cutEnd + 1) === here) cutEnd = (here > 1 ? lastWithin(here - 1, cutEnd - 1) : null) ?? start
+      const midLine = lines(start, cutEnd + 1) === here
+      if (midLine) lines(start, cutEnd)
+      // נשאר רווח גדול, והציון שאין לו מקום עומד סמוך לסוף השורה: השורה נגמרת לפניו
+      const nearEnd =
+        midLine && this.loose && lastLinePart(probe.querySelector('.flow-piece')?.firstElementChild) >= FULL_LINE
+      if (midLine && !nearEnd) cutEnd = (here > 1 ? lastWithin(here - 1, cutEnd - 1) : null) ?? start
       const rest = cutEnd > start ? lines(cutEnd, last) : widows
       if (rest < widows) {
         // מעבירים שורות שלמות לעמוד הבא, כדי שלא תישאר שורה בודדת בראש העמוד

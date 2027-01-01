@@ -97,7 +97,7 @@ export class BandLayout extends InnerNotes {
     }
     const bottoms = streams.map((st, i) => {
       if (st.isBody) hosts[i].classList.add('lane-body')
-      return run(st, i, cap)
+      return run(st, i, !st.isBody && this.sideCap ? this.sideCap : cap)
     })
     if (balance && streams.length > 1) {
       // הרצועה נגמרת בגובה הזרם הקצר שהסתיים; זרמים שנמשכו מעבר לו מצוירים מחדש עד הגובה הזה
@@ -255,8 +255,9 @@ export class BandLayout extends InnerNotes {
   }
 
   // מקביל: כל פסקה עם הביאורים הימניים שלה בשורה אחת
-  parallel(B, S, led, need) {
+  parallel(B, S, led) {
     const rightLane = S.right,
+      all = rightLane.stop,
       recs = this.laneRecs.right
     while (B.pending) {
       const cap = this.room() - 1
@@ -266,12 +267,15 @@ export class BandLayout extends InnerNotes {
       B.stop = B.i + 1
       let rightStop = 0
       while (rightStop < recs.length && recs[rightStop].gi <= rec.gi) rightStop++
-      rightLane.stop = Math.min(need.right, rightStop)
+      rightLane.stop = Math.min(all, rightStop)
+      // הפסקה שנחתכת: הביאורים שמולה לא לוקחים את המקום של אלה שבתחתית
+      if (this.roomy && B.i === B.records.length - 1) this.sideCap = Math.max(20, cap - this.roomy.notes)
       const done = this.band([B, rightLane], [1, 1], 'flow-parallel', cap, led, false)
+      this.sideCap = null
       B.stop = stop
       if (!done || B.i < B.records.indexOf(rec) + 1 || rightLane.pending) break
     }
-    rightLane.stop = need.right
+    rightLane.stop = all
     // בסוף החיבור לא נשאר גוף, אבל נוסח מקביל שנמשך מהעמוד הקודם ממשיך בטור שלו
     if (!B.records.length && rightLane.pending) {
       const cap = this.room() - 1
@@ -315,12 +319,14 @@ export class BandLayout extends InnerNotes {
         recs = this.laneRecs.right
       let rightStop = need.right
       while (rightStop < recs.length && recs[rightStop].gi <= gi) rightStop++
-      S.right.stop = need.right = rightStop
+      S.right.stop = rightStop
+      // נשאר רווח גדול: די בביאורים שהציון שלהם כבר בעמוד, והשאר ממשיכים מול המשך הפסקה בעמוד הבא
+      if (!this.roomy) need.right = rightStop
     }
     const B = this.bodyStream(cut),
       led = []
     B.isBody = true
-    if (this.template === 'parallel') this.parallel(B, S, led, need)
+    if (this.template === 'parallel') this.parallel(B, S, led)
     else this.around(B, S, led)
     this.pieces = [...body.querySelectorAll('.flow-piece')]
       .filter(x => this.giOf.has(x.dataset.flowId))
@@ -502,7 +508,8 @@ export class BandLayout extends InnerNotes {
     }
     if (cur.bi >= items.length) {
       res = this.test(empty, { force: true })
-      if (!res.led.length) throw Error('ביאור אינו נכנס לעמוד במידות שנבחרו')
+      // הטקסט והפירושים נגמרו, ונשארו רק הערות שוליים: עמוד נוסף בשבילן (placeMargin)
+      if (!res.led.length && !this.lanes.margin.pending) throw Error('ביאור אינו נכנס לעמוד במידות שנבחרו')
       this.commitLanes(res.S)
       return { best: empty, led: res.led }
     }
