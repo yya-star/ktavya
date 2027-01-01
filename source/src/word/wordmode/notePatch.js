@@ -1,6 +1,7 @@
 // @ts-check
 // הערה שנערכה במצב Word: כמו בפסקה של הגוף, בקובץ משתנה רק מה שנערך. נשארים מאפייני הציון (סגנון וצבע),
 // סגנון כל פסקה בהערה, הציון שבראשה, והמאפיינים שבתוך הטקסט.
+import { markXml, ownMark, takeMark } from '../../io/docx/notemark.js'
 import { patchContent } from './contentPatch.js'
 
 const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -113,10 +114,17 @@ export function patchNote({ node, kind, id, record, items, roots, render, seenSh
   reference.setAttributeNS(NS, 'w:id', String(id))
   const paragraphs = kids(source, 'p')
   if (restyle) changeStyles(run, paragraphs, kind, restyle)
+  const was = ownMark(reference),
+    now = node.attrs.mark || null,
+    same = (was?.mark || null) === now
+  if (now) reference.setAttributeNS(NS, 'w:customMarkFollows', '1')
+  else reference.removeAttributeNS(NS, 'customMarkFollows')
+  const sign = now ? (same && was ? was.parts.map(out).join('') : markXml(now)) : '',
+    first = was && paragraphs[0] && takeMark(paragraphs[0], was.mark, kind)
   const refPr = kids(run, 'rPr').map(out).join('')
   const props = paragraphs.map(p => kids(p, 'pPr').map(out).join(''))
   const made = {
-    ref: `<w:r>${refPr}${out(reference)}</w:r>`,
+    ref: `<w:r>${refPr}${out(reference)}${sign}</w:r>`,
     refPr: '',
     pPr: props[0] || '',
     head: '',
@@ -126,6 +134,7 @@ export function patchNote({ node, kind, id, record, items, roots, render, seenSh
   const mark = Array.from(paragraphs[0].getElementsByTagNameNS(NS, kind + 'Ref'))[0]
   made.refPr = mark ? kids(mark.parentElement, 'rPr').map(out).join('') : ''
   made.head = takeHead(paragraphs[0])
+  if (now) made.head = made.head.replace(`<w:${kind}Ref/>`, () => (same && first ? out(first) : markXml(now)))
   // טבלה או פקד בתוך ההערה – לא מטופלים כאן
   if (!record[2] || paragraphs.length !== source.children.length) return made
   const content = paragraphs

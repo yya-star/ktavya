@@ -129,6 +129,24 @@ impl Engine {
         Some(serde_json::json!({ "path": pos.path.0, "off": before + units(text, pos.off), "note": note }).to_string())
     }
 
+    /// The picture, shape or text box of the body that a press grabs. `inside` tells that the press
+    /// is on the text of a text box, which grabs it only at its border. `origin` is the place that
+    /// offsets from the column and the paragraph are counted from.
+    pub fn object(&self, page: usize, x: f32, y: f32) -> Option<String> {
+        const EDGE: f32 = 4.0;
+        let grabbed = self.laid.object_at(page, x, y, EDGE);
+        let inside = grabbed.is_none();
+        let o = grabbed.or_else(|| self.laid.find_object_on_page(page, |o| o.story == StoryRef::Body && o.text_box.is_some() && o.rect.contains(o.unspin(x, y))))?;
+        self.object_json(&o, inside)
+    }
+
+    /// The same of the object at a place in the text, or nothing when no object stands there.
+    #[wasm_bindgen(js_name = objectAt)]
+    pub fn object_at(&self, path: &[u32], off: usize, near: usize) -> Option<String> {
+        let o = self.laid.object(&self.pos(path, off)?, near)?;
+        self.object_json(&o, false)
+    }
+
     /// Page, x, top and height of the caret. `near` is the page to prefer, for a repeated heading.
     pub fn caret(&self, path: &[u32], off: usize, near: usize) -> Option<Vec<f32>> {
         let c = self.laid.caret_on(&self.pos(path, off)?, near)?;
@@ -167,6 +185,20 @@ impl Engine {
     pub fn pdf(&self, title: String) -> Result<Vec<u8>, JsError> {
         let opts = wordcraft_pdf::PdfOptions { title: Some(title), include_markup: true, ..Default::default() };
         wordcraft_pdf::export_layout(&self.doc, &self.laid, &opts).map_err(|e| JsError::new(&e.to_string()))
+    }
+}
+
+impl Engine {
+    fn object_json(&self, o: &wordcraft_layout::hit::ObjectHit, inside: bool) -> Option<String> {
+        let text = &self.doc.para(o.story, &o.path)?.text;
+        let r = o.rect;
+        Some(
+            serde_json::json!({
+                "path": o.path.0, "off": units(text, o.off), "page": o.page, "inside": inside, "floating": o.floating(),
+                "rect": [r.x, r.y, r.w, r.h], "origin": [o.origin.x, o.origin.y], "box": o.text_box.is_some(),
+            })
+            .to_string(),
+        )
     }
 }
 

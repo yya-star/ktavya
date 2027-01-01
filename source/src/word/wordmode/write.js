@@ -11,6 +11,8 @@ import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
+import { patchNoteSettings } from './noteSettings.js'
+import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
 import { CommentPatch } from './commentPatch.js'
 import { TrackPatch, patchTrackSetting } from './trackPatch.js'
@@ -21,6 +23,7 @@ import { patchProps } from './corePatch.js'
 import { writeAround } from './around.js'
 import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
+import { placeDrawing } from './drawingPlace.js'
 import { documentPictures } from './pictures.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
@@ -206,7 +209,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        const xml = placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        const xml = placeObject(
+          c.attrs.key,
+          placeDrawing(writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement), c.attrs.place)
+        )
         s += track && isRow(c) ? track.row(xml, c) : signed && /^<w:r[ >]/.test(xml) ? trackObjectRun(c, xml) : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
@@ -218,7 +224,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
     if (o && o[0] === noteSig(n)) return o[1]
-    const kind = sysKind(n.attrs.sys),
+    const { mark } = n.attrs,
+      kind = sysKind(n.attrs.sys),
       part = noteParts[kind],
       own = kindStyles(meta, n.attrs.sys, P)
     const id = part.next++
@@ -248,7 +255,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const refPr = `<w:rPr>${ref ? `<w:rStyle w:val="${X(ref)}"/>` : '<w:vertAlign w:val="superscript"/>'}<w:rtl/></w:rPr>`
     const pp = kept?.pPr || `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
     const head =
-      kept?.head || `<w:r>${kept?.refPr || refPr}<w:${kind}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`
+      kept?.head ||
+      `<w:r>${kept?.refPr || refPr}${mark ? markXml(mark) : `<w:${kind}Ref/>`}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
@@ -256,7 +264,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       .map((p, i) => (track ? track.noteLine(p, n, i, documentElement) : p))
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
-    return kept?.ref || `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
+    return kept?.ref || `<w:r>${refPr}${referenceXml(kind, id, mark)}</w:r>`
   }
   const signedText = k => (track ? trackRuns(k, textRuns(k.text, k.marks)) : textRuns(k.text, k.marks))
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
@@ -422,12 +430,16 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
     const original = P.orig?.[n.attrs.id]
-    if (original && original[0] === nodeSig(n)) {
+    const { place } = n.attrs,
+      plain = place ? n.type.create({ ...n.attrs, place: null }) : n
+    if (original && original[0] === nodeSig(plain)) {
       report.kept++
-      return track && (original[5] || '') !== changeSig(n) ? track.block(original[1], n) : original[1]
+      const xml = placeDrawing(original[1], place)
+      return track && (original[5] || '') !== changeSig(n) ? track.block(xml, n) : xml
     }
     report.images++
-    return signedBlock(n, images.image(n))
+    // תמונה שנערכה אחר כך בחלון שלה: הגודל הוא זה שנקבע שם
+    return signedBlock(n, placeDrawing(images.image(n), place && { ...place, w: undefined, h: undefined }))
   }
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)
@@ -519,6 +531,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   // לפני סימן המים, שנכתב בתוך הכותרות
   patchHeads({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
+  patchNoteSettings({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
   const tracking = meta.settings.track === true
