@@ -51,6 +51,7 @@ o.shapes = ['mb', 'regular', 'gemara', 'sa'].map(k => {
   const box = document.createElement('div'),
     ctx = {
       meta: d.meta,
+      asks: () => true,
       nameOf: s => s.title,
       colorOf: () => '#123456',
       changed: d.commit,

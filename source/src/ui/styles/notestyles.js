@@ -52,7 +52,7 @@ export function createSystemStyleEditor(sys, { onBodyStyle = null } = {}) {
     )
   ]
   const lastChk = chk(d.lastCenter, set('lastCenter')),
-    indentChk = chk(d.smartIndent, set('smartIndent'), 'שורה שנייה ואילך עד המילה השנייה')
+    indentChk = chk(d.smartIndent, set('smartIndent'), 'שורה שנייה בלבד, עד המילה השנייה')
   const paraTab = [...row('שורה אחרונה במרכז', lastChk), ...row('הזחה מיוחדת', indentChk)]
   const pages = [
     ['גופן', fontTab],

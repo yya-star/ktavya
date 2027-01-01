@@ -7,7 +7,8 @@ import { fillArea } from './notes.js'
 import { fillPair, tilted } from './pair.js'
 import { stretchPage, stretchRoom } from './fill.js'
 import { makeSides, colsTo, endsOf, under } from './sidecols.js'
-import { secondIndent } from './shape.js'
+import { hangOf } from '../../doc/hangindent.js'
+import { secondAt, secondIndent } from './shape.js'
 import { notSupported } from './support.js'
 
 const FIT = 0.05,
@@ -130,7 +131,7 @@ export class Around extends Flow {
       [before, after] = near.some(Boolean) && it.style ? it.style.room : [0, 0],
       over = Math.max(0, -before - (st.l ? 0 : it.style?.indent || 0)),
       own = letter ? it.cap.w : over,
-      start = own + (st.k === 1 ? st.second || 0 : 0) + (beside && fig.atStart ? fig.w : 0),
+      start = own + (secondAt(it.shape, st.k) ? st.second || 0 : 0) + (beside && fig.atStart ? fig.w : 0),
       end = (beside && !fig.atStart ? fig.w : 0) + Math.max(0, -after)
     let line = this.line(it, st.l, near, start, end)
     const closes = line.next === it.seg.length,
@@ -144,7 +145,13 @@ export class Around extends Flow {
       Object.assign(e, { glued: true, low: Math.max(e.low, y + line.h + under) }).next.near = near
     if (!e.closes && letter) e.next.held = near
     if (!st.l && it.shape?.second && !e.closes)
-      e.next.second = secondIndent(this.measure(it), it, line, this.C.around.cw - this.taken(near))
+      e.next.second = secondIndent(
+        this.measure(it),
+        it,
+        // הרוחב כבר בלי הפירושים, ולכן גם הכניסות של השורה נמדדות מהטור
+        hangOf(it.shape.second) ? { ...line, start, end } : line,
+        this.C.around.cw - this.taken(near)
+      )
     return e
   }
   measure(it) {

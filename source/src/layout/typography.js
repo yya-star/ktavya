@@ -1,3 +1,4 @@
+import { hangStart } from '../doc/hangindent.js'
 import { fitTabsIn, tabRules } from './tabfit.js'
 
 // A float with a rectangular exclusion on line two only.
@@ -96,6 +97,67 @@ export function measureIndent(p, apply = true) {
   if (apply) p.style.setProperty('--ky-indent', width + 'px')
   return width
 }
+// הזחה תלויה לפי הטקסט (doc/hangindent.js): רווח פנימי ברוחב שנמדד בשורה הראשונה, והיא עצמה יוצאת ממנו בחזרה.
+// השורה הראשונה לא זזה, ולכן המידה לא תלויה בהזחה שכבר הוחלה.
+const HANG_MARKS = '.nref,.nmark,.sl,.hnum,.ProseMirror-widget,.note-pop'
+/** @param {HTMLElement} p @returns {{ hang: number, pad: number }} ההזחה, והרווח הפנימי של הפסקה בלעדיה */
+function measureHang(p) {
+  const style = getComputedStyle(p),
+    rtl = style.direction !== 'ltr',
+    now = parseFloat(style.getPropertyValue('--ky-hang')) || 0,
+    pad = Math.max(0, parseFloat(style.paddingInlineStart) - now) || 0,
+    walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT),
+    nodes = []
+  let text = '',
+    leadEnd = 0
+  for (let n; (n = /** @type {Text} */ (walker.nextNode()));) {
+    const mark = n.parentElement.closest(HANG_MARKS)
+    if (mark && p.contains(mark)) continue
+    nodes.push({ n, from: text.length })
+    text += n.data
+    if (n.parentElement.closest('.lead')) leadEnd = text.length
+  }
+  const at = hangStart(text, p.dataset.hang, leadEnd)
+  if (at < 0) return { hang: 0, pad }
+  const boxOf = i => {
+    const { n, from } = nodes.findLast(x => x.from <= i),
+      range = document.createRange(),
+      // המילה כולה: בלועזית שבתוך עברית האות הראשונה היא בצד השני של המילה
+      word = /^\S+/.exec(n.data.slice(i - from))
+    range.setStart(n, i - from)
+    range.setEnd(n, i - from + (word ? word[0].length : 1))
+    return range.getClientRects()[0] || range.getBoundingClientRect()
+  }
+  const first = boxOf(text.search(/\S/)),
+    after = boxOf(at),
+    rect = firstLineBox(p, first),
+    sum = keys => keys.reduce((a, k) => a + (parseFloat(style[k]) || 0), 0),
+    frame = sum(['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']),
+    // הרווח הפנימי משתנה עם ההזחה, ולכן הרוחב נלקח כולו
+    zoom = rect.width / ((parseFloat(style.width) || 0) + (style.boxSizing === 'border-box' ? 0 : frame) || rect.width),
+    lh = parseFloat(style.lineHeight),
+    middle = r => (r.top + r.bottom) / 2
+  // דיבור המתחיל שנמשך לשורה השנייה, או שממלא כמעט את כל הראשונה
+  if (Math.abs(middle(first) - middle(after)) >= lh * zoom * 0.54) return { hang: 0, pad }
+  const edge = rtl ? rect.right - after.right : after.left - rect.left,
+    hang = edge / zoom - pad - parseFloat(style.borderInlineStartWidth || '0')
+  return { hang: hang > 0 && hang <= (rect.width / zoom) * 0.65 ? hang : 0, pad }
+}
+const hangCss = ({ hang, pad }) =>
+  `--ky-hang:${hang}px;padding-inline-start:${pad + hang}px !important;text-indent:${-hang}px !important`
+// פסקה שנחתכת בין עמודים: החלק הבא שלה מוזח כמו שנמדד בחלק שפותח אותה
+const hangs = new Map()
+function setHang(p) {
+  const key = p.dataset.bid
+  if (p.classList.contains('hang-rest')) {
+    const was = hangs.get(key)
+    if (was?.hang) p.style.cssText += ';' + hangCss(was) + ';text-indent:0 !important'
+    return
+  }
+  const got = measureHang(p)
+  hangs.set(key, got)
+  if (got.hang) p.style.cssText += ';' + hangCss(got)
+}
 export function installTypography(app) {
   let frame = 0
   const style = document.createElement('style')
@@ -121,7 +183,7 @@ export function installTypography(app) {
     const nodes = new Map()
     app.view?.state.doc.forEach(n => n.attrs.id && nodes.set(n.attrs.id, n))
     const rules = []
-    for (const p of document.querySelectorAll('.paper p.smart-indent,.note-editor.smart-indent')) {
+    for (const p of document.querySelectorAll('.paper p.smart-indent,.paper p.hang-indent,.note-editor.smart-indent')) {
       const key = p.dataset.bid ? 'b:' + p.dataset.bid : 'n:' + p.dataset.noteId
       if (!p.getClientRects().length) {
         if (last.has(key)) rules.push(last.get(key))
@@ -133,10 +195,19 @@ export function installTypography(app) {
       const node = p.dataset.bid ? nodes.get(p.dataset.bid) : null
       const sig = p.className + '|' + p.clientWidth + '|' + (node ? '' : p.textContent)
       const was = seen.get(key)
+      const isHang = p.classList.contains('hang-indent')
       const rule =
         was && was.sig === sig && (!node || was.node === node)
           ? was.rule
-          : '.ProseMirror ' + selector + ',.ProseMirror' + selector + '{--ky-indent:' + measureIndent(p, false) + 'px}'
+          : isHang
+            ? '.ProseMirror ' + selector + '{' + hangCss(measureHang(p)) + '}'
+            : '.ProseMirror ' +
+              selector +
+              ',.ProseMirror' +
+              selector +
+              '{--ky-indent:' +
+              measureIndent(p, false) +
+              'px}'
       seen.set(key, { sig, node, rule })
       last.set(key, rule)
       rules.push(rule)
@@ -266,6 +337,7 @@ export function measureGoblet(p, opts = {}) {
 }
 export function typeset(root) {
   fitTabsIn(root)
+  for (const p of root.querySelectorAll('.hang-indent,.hang-rest')) setHang(p)
   for (const p of root.querySelectorAll('.smart-indent')) {
     p.classList.remove('one-line')
     measureIndent(p)

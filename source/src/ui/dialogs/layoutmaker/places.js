@@ -1,10 +1,11 @@
 // נושא "מי עומד איפה" ביוצר התבניות: צורת הדף בציור, ולכל מקום בדף – איזה מפרש עומד בו (doc/notegroups.js)
 import { el } from '../../../util.js'
-import { assign, outOf, setShape, slotsOf } from '../../../doc/notegroups.js'
+import { outOf, placeAt, setShape, slotsOf } from '../../../doc/notegroups.js'
 import { sel } from '../controls.js'
 import { templateFigure, unnamed } from '../../shell/pageshapes.js'
 import { SECTION_PLACES } from '../settings/sectiongroups.js'
 import { choice, question } from './parts.js'
+import { placeMap } from './placemap.js'
 
 const shapePic = id => templateFigure(id, unnamed).outerHTML
 const SHAPES = [
@@ -41,14 +42,14 @@ export function places(ctx) {
     choice(
       SHAPES,
       L.template,
-      done(k => setShape(L, k)),
+      done(k => setShape(L, k, s => s.systems?.length > 0 && ctx.asks(s))),
       'places'
     )
   )
   if (L.template === 'parallel')
     return [shapes, el('p', { class: 'hint' }, 'בטקסט מקביל ההערה הראשונה עומדת מול הטקסט, והשאר מתחתיו.')]
-  const sections = L.sections.filter(s => s.systems?.length),
-    slots = slotsOf(L)
+  const sections = L.sections.filter(s => s.systems?.length && ctx.asks(s)),
+    slots = slotsOf(L).filter(x => !x.section || ctx.asks(x.section))
   const row = (slot, n) => {
     const s = slot.section,
       name = nameOfSlot(slot, n),
@@ -62,7 +63,7 @@ export function places(ctx) {
     const pick = sel(
       [['', s && outOf(s) === 'hidden' ? 'ללא – לא יודפס' : none], ...list],
       s?.id || '',
-      done(id => assign(L, slot, sections.find(x => x.id === id) || null))
+      done(id => placeAt(L, slot, sections.find(x => x.id === id) || null))
     )
     pick.setAttribute('aria-label', slot.area === 'bottom' || slot.area === 'end' ? AREA_SHORT[slot.area] + name : name)
     return el(
@@ -88,12 +89,18 @@ export function places(ctx) {
   const off = sections.filter(s => s.position === 'hidden').map(ctx.nameOf)
   return [
     shapes,
+    question('המקום של כל סוג הערות', placeMap(ctx, sections)),
     el(
-      'p',
-      { class: 'hint' },
-      'כל מפרש עומד במקום אחד. כשבוחרים מפרש למקום תפוס, השניים מתחלפים, והעיצוב של כל אחד נשאר שלו.'
-    ),
-    ...Object.keys(AREAS).map(area),
-    off.length ? el('p', { class: 'hint' }, 'לא מודפסים: ' + off.join(', ')) : null
+      'details',
+      { class: 'pm-list', open: ctx.listOpen, ontoggle: e => (ctx.listOpen = e.target.open) },
+      el('summary', {}, 'בחירה מרשימה'),
+      el(
+        'p',
+        { class: 'hint' },
+        'כל מפרש עומד במקום אחד. כשבוחרים מפרש למקום תפוס, השניים מתחלפים, והעיצוב של כל אחד נשאר שלו.'
+      ),
+      ...Object.keys(AREAS).map(area),
+      off.length ? el('p', { class: 'hint' }, 'לא מודפסים: ' + off.join(', ')) : null
+    )
   ]
 }

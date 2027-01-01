@@ -260,6 +260,7 @@ class KtavYadApp {
       importLayoutTemplates,
       layoutWizard: id => layoutWizard(id),
       layoutMaker: id => layoutMaker(id),
+      docTemplate: () => layoutMaker(null, { own: true }),
       palette: openPalette,
       find: r => find.open(r),
       settings: tab => settingsDialog(tab),

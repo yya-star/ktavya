@@ -5,6 +5,7 @@ import { docState } from '../../ctx/doc.js'
 import { attrToLine } from '../../commands/format.js'
 import { spansOf } from '../../commands/textrange.js'
 import { baseStyle, directAttrs, lookMarks } from '../../doc/textlook.js'
+import { hangName } from '../styles/styleparts.js'
 import { describe, displayName } from '../styles/stylelist.js'
 import { HEADING_DECOS } from '../../doc/model.js'
 import { capLook } from '../../ornaments/data/caps.js'
@@ -22,7 +23,7 @@ const ATTRS = {
   indent: ['כניסה', em],
   indentEnd: ['כניסה מהסוף', em],
   firstIndent: ['שורה ראשונה', em],
-  indent2: ['הזחת שורה שנייה', onOff],
+  indent2: ['הזחת שורה שנייה', v => hangName(v) || onOff(v)],
   lastCenter: ['שורה אחרונה במרכז', onOff],
   spaceBefore: ['רווח לפני', points],
   spaceAfter: ['רווח אחרי', points],

@@ -8,12 +8,13 @@ import { mbLayoutLook } from '../../../doc/mblook.js'
 import { lookOfRecord } from '../../../doc/layoutstyle.js'
 import { lookOf, replaceLook, setLook } from '../../../doc/looks.js'
 import { MINE, layoutFromRecord } from '../../../doc/mylayout.js'
-import { myLayoutById } from '../../../io/layoutstore.js'
+import { freeName, myLayoutById } from '../../../io/layoutstore.js'
 import { fitKind } from './parts.js'
 
 const MAX_UNDO = 100
 
-export function makeDraft(source, editId) {
+/** @param {any} source @param {string | null} [editId] תבנית שמורה שמתחילים ממנה @param {boolean} [own] להתחיל מהעימוד של החיבור */
+export function makeDraft(source, editId, own = false) {
   const { title } = source,
     systems = clone(source.systems)
   const meta = { title, systems, styles: clone(source.styles), settings: clone(source.settings || {}), layout: null }
@@ -61,9 +62,10 @@ export function makeDraft(source, editId) {
     if (look) setLook(meta, look)
     st.styled = !rec || !!look
     st.base = key
-    st.name =
+    st.name = freeName(
       meta.layout.mine?.name ||
-      (key === 'doc' ? 'העימוד שלי' : (templateList().find(t => t[0] === key)?.[1].name || 'תבנית') + ' – שלי')
+        (key === 'doc' ? 'העימוד שלי' : (templateList().find(t => t[0] === key)?.[1].name || 'תבנית') + ' – שלי')
+    )
     commit(null, true)
   }
   /** אחרי כל שינוי: סוג המנוע מתאים למקומות המדורים, והמצב הקודם נשמר לביטול */
@@ -89,7 +91,7 @@ export function makeDraft(source, editId) {
     return true
   }
   const mine = source.layout.mine
-  start(editId ? MINE + editId : mine && myLayoutById(mine.id) ? MINE + mine.id : 'doc')
+  start(editId ? MINE + editId : !own && mine && myLayoutById(mine.id) ? MINE + mine.id : 'doc')
   return {
     meta,
     st,

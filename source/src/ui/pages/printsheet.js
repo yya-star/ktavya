@@ -86,7 +86,8 @@ function fragmentOnSheet(source, copy, top) {
   // הרווח שלפני הפסקה ואחריה (גם של יישור הטורים) – רק בגיליון שבו היא מתחילה ובגיליון שבו היא נגמרת
   const bare = side => ['margin', 'padding'].forEach(k => copy.style.setProperty(k + '-' + side, '0', 'important'))
   if (continuation) {
-    copy.style.textIndent = '0'
+    // ההזחה התלויה לפי הטקסט נקבעת בכלל שגובר על העיצוב של הפסקה (layout/typography.js)
+    copy.style.setProperty('text-indent', '0', 'important')
     bare('top')
   }
   if (cut) bare('bottom')
