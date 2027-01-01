@@ -27,6 +27,7 @@ import {
   child,
   imageSizes,
   pageGeometry,
+  PICTURE_LOST,
   readImages,
   readKtavyaMeta,
   readKtavyaHints,
@@ -61,7 +62,9 @@ export async function readDocx(buffer, opts = {}) {
     ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml'))
   )
   imageSizes.clear()
-  const images = await readImages(read),
+  const warnings = new Set(),
+    unseen = () => warnings.add(PICTURE_LOST)
+  const images = await readImages(read, unseen),
     { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
@@ -159,7 +162,6 @@ export async function readDocx(buffer, opts = {}) {
       if (word(note, kind) && !attr(note, 'type')) notes.set(reference + ':' + attr(note, 'id'), note)
     }
   }
-  const warnings = new Set()
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 },
     bySys = {}
@@ -169,7 +171,7 @@ export async function readDocx(buffer, opts = {}) {
   const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
-  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s))
+  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s), unseen)
   if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות

@@ -1,6 +1,7 @@
 // Preserve relationship and media identity when only the caption, anchor
 // or crop changes. Drawing IDs are distinct even when the pixels are shared.
 import { wordImages } from '../../io/export/docximages.js'
+import { fingerprint, originOf } from '../../io/pictures/origin.js'
 import { X } from '../../io/export/xmlesc.js'
 import { captionParagraph } from '../../io/export/docxfields.js'
 
@@ -29,6 +30,10 @@ export function documentPictures(page, { files, text, freeRel, freeDrawing, medi
     for (const { data, rid, name } of sources.get(bytes.length) || []) {
       if (bytes.every((b, i) => b === data[i])) return { id: freeDrawing(), name, rid }
     }
+    // תמונה שצוירה מקובץ EMF, ‏WMF או TIFF: המסמך ממשיך להפנות לקובץ עצמו
+    const origin = type === 'png' && originOf(bytes),
+      source = origin && sources.get(parseInt(origin, 36))?.find(f => fingerprint(f.data) === origin)
+    if (source) return { id: freeDrawing(), name: source.name, rid: source.rid }
     const rid = freeRel('rIdKtavya')
     let name = 'ktavya-image' + (media.length + 1) + '.' + type
     while (files['word/media/' + name]) name = 'k' + name
