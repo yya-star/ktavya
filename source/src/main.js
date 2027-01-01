@@ -404,7 +404,6 @@ class KtavYadApp {
     document.getElementById('ky-look')?.setAttribute('media', lab ? 'not all' : 'all')
     document.getElementById('ky-look-lab')?.setAttribute('media', lab ? 'all' : 'not all')
     document.body.classList.toggle('look-lab', lab)
-    document.body.classList.toggle('onpage-ui', !!app.prefs.onPageUI)
   }
 }
 

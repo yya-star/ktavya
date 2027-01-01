@@ -16,17 +16,17 @@ import { runCommand } from '../../commands.js'
 import { LiveStatus, countAll, livePages, selectedWords } from './statuslive.js'
 import { countText, moreItems, shownItems, statusShown, statusTidy } from './statusmore.js'
 
-// שלוש תצוגות עיקריות בקבוצת כפתורים אחת; "על הדף" ו"ביאורים ברצף" בתפריט "עוד ▾" שליד
+// מתג של שלושה מצבים: איפה כותבים. "עמודים" (צפייה בלבד) ו"ביאורים ברצף" בתפריט "עוד ▾" שליד
 const VIEWS = [
-  ['write', 'כתיבה', 'F5'],
-  ['split', 'כתיבה ועימוד', 'F6'],
-  ['pages', 'עמודים', 'F7']
+  ['write', 'כתיבה', 'כתיבה בלבד, בלי העימוד (F5)'],
+  ['onpage', 'על הדף', 'כתיבה ישירות בעמודי הספר המעומדים (Shift+F7)'],
+  ['split', 'זה לצד זה', 'כתיבה, ולצידה העימוד (F6)']
 ]
 // איפה הביאורים נפתחים (בורר שני, ליד דפים/רציף) – שלוש עיקריות, ושתיים ב"▾"
 const NOTE_MAIN = ['line', 'popup', 'inline'],
   NOTE_MORE = ['paragraph', 'panel']
 const MORE_VIEWS = [
-  ['onpage', 'על הדף', 'Shift+F7', 'כתיבה ישירות בעמודי הספר המעומדים', 'pen-line'],
+  ['pages', 'עמודים', 'F7', 'עמודי הספר לבדם, לצפייה', 'file'],
   ['notes', 'ביאורים ברצף', 'F8', 'עריכת כל הביאורים ברצף', 'layout-list']
 ]
 
@@ -58,7 +58,7 @@ export class StatusBar {
     for (const [k, name, title] of VIEWS)
       this.viewBtns[k] = el(
         'button',
-        { class: 'seg', onclick: () => actions.setView(k), title, 'aria-pressed': 'false' },
+        { class: 'seg', 'data-view': k, onclick: () => actions.setView(k), title, 'aria-pressed': 'false' },
         name
       )
     this.moreBtn = el(
@@ -271,15 +271,14 @@ export class StatusBar {
   }
 
   viewItems(actions) {
-    return MORE_VIEWS.filter(([k]) => k !== 'onpage' || (userPrefs.prefs.onPageUI && !plPrintPages())).map(
-      ([k, label, key, title, ic]) => ({
-        html: svg(ic) + ' ' + label,
-        key,
-        title,
-        cls: this.view === k ? 'on' : '',
-        run: () => actions.setView(k)
-      })
-    )
+    return MORE_VIEWS.map(([k, label, key, title, ic]) => ({
+      html: svg(ic) + ' ' + label,
+      key,
+      title,
+      cls: this.view === k ? 'on' : '',
+      // מ"על הדף" אל "עמודים" עוברים דרך הפקודה: שתיהן אותה תצוגה, וההבדל הוא רק אם כותבים בה
+      run: () => (k === 'pages' ? runCommand('view_pages') : actions.setView(k))
+    }))
   }
 
   menuItems(actions) {
@@ -364,6 +363,8 @@ export class StatusBar {
       b.classList.toggle('on', k === view)
       b.setAttribute('aria-pressed', String(k === view))
     }
+    // במסמך Word ובעלון אין כתיבה בתוך העמוד המעומד
+    this.viewBtns.onpage.hidden = !!docState.meta?.word || !!docState.meta?.leaflet
     const more = MORE_VIEWS.find(([k]) => k === view)
     this.moreBtn.classList.toggle('on', !!more)
     this.moreBtn.innerHTML = more ? svg(more[4]) + ' ' + more[1] + ' ▾' : 'עוד ▾'
