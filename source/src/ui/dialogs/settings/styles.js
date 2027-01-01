@@ -135,7 +135,7 @@ export function tStyles(c, redraw, ctx) {
           specialIndentCtl(
             { firstIndent: s.firstIndent, indent2: s.indent2 },
             ch => {
-              s.indent2 = !!ch.indent2
+              s.indent2 = ch.indent2 || false
               if (ch.firstIndent) s.firstIndent = ch.firstIndent
               else delete s.firstIndent
               if (ch.hang && !s.indent) s.indent = ch.hang

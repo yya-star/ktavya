@@ -1,0 +1,85 @@
+{
+ "editor": {
+  "colon": true,
+  "lead": true,
+  "box": true,
+  "long": true,
+  "none": true,
+  "late": true,
+  "wide": true,
+  "second": true
+ },
+ "typed": true,
+ "charGone": true,
+ "lines": {
+  "colon": true,
+  "lead": true,
+  "box": true,
+  "long": true,
+  "none": true,
+  "late": true,
+  "wide": true,
+  "second": true,
+  "split": true
+ },
+ "previous": {
+  "colon": true,
+  "lead": true,
+  "box": true,
+  "long": true,
+  "none": true,
+  "late": true,
+  "wide": true,
+  "second": true,
+  "split": true
+ },
+ "columns": {
+  "colon": true,
+  "long": true,
+  "split": true
+ },
+ "gemara": true,
+ "shown": [
+  "to",
+  ":",
+  false
+ ],
+ "char": "to:-",
+ "fieldHidden": true,
+ "byLead": "lead",
+ "cleared": false,
+ "wordHanging": [
+  true,
+  true
+ ],
+ "back": [
+  [
+   "to::",
+   null
+  ],
+  [
+   "lead",
+   null
+  ],
+  [
+   false,
+   null
+  ],
+  [
+   "to::",
+   null
+  ],
+  [
+   "to::",
+   null
+  ]
+ ],
+ "find": [
+  3,
+  -1,
+  -1,
+  3,
+  -1,
+  -1
+ ]
+}

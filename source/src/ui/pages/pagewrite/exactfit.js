@@ -21,8 +21,11 @@ function contentWidth(dom, ratio) {
 }
 
 // פסקה שנחתכת בגבול עמוד: גובה השורה עובר לטקסט שבה, כמו בדפי הכתיבה (render.js freeLine)
-function lineInText(e, node) {
-  const line = lineOf(e, node)
+function lineInText(ctx, e, node) {
+  // אותה פסקה נחתכת בכמה ניסיונות של אותו עמוד, והקריאה מהדפדפן מחשבת מחדש את העיצוב של העותק
+  const known = (ctx.cutLines ||= new Map())
+  if (!known.has(node)) known.set(node, lineOf(e, node))
+  const line = known.get(node)
   if (!line) return
   const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
     texts = []
@@ -43,10 +46,14 @@ function edgeBlock(frag, last) {
   return e
 }
 
-// גובה ההערות של העמוד. הערות בטורים מוערכות עם מרווח לאיזון (notesacc.js headFor), ולכן הן נמדדות בבלוק שלהן
+// גובה ההערות של העמוד. הערות בטורים מוערכות עם מרווח לאיזון (notesacc.js headFor), ולכן הן נמדדות בבלוק שלהן.
+// הבלוק מוכן כאן, והגובה נקרא רק אחרי שגם הטקסט בעותק: כך הדפדפן מחשב את שניהם בפריסה אחת
 function notesHeight(pw, ctx, page) {
   const { heights } = ctx
-  if (!heights.cols.size || !page.notes.length) return page.est
+  if (!heights.cols.size || !page.notes.length) return () => page.est
+  const known = (ctx.noteBlocks ||= new Map()),
+    key = page.notes.map(n => [n.id, n.from, n.count, n.to].join()).join('|')
+  if (known.has(key)) return () => known.get(key)
   const acc = new NotesAcc(heights),
     bySys = new Map(),
     rows = (ctx.noteRows ||= new Map())
@@ -57,9 +64,10 @@ function notesHeight(pw, ctx, page) {
     bySys.get(n.sys).push(part ? pw.clipEl(n, acc) : rows.get(n.id))
   }
   pw.mnotes.replaceChildren(...[...bySys].map(([s, list]) => el('div', { class: 'pw-sys', 'data-sys': s }, ...list)))
-  const height = pw.mnotes.getBoundingClientRect().height / ctx.ratio
-  pw.mnotes.replaceChildren()
-  return height
+  return () => {
+    known.set(key, pw.mnotes.getBoundingClientRect().height / ctx.ratio)
+    return known.get(key)
+  }
 }
 
 // טבלה שנחתכת בין עמודים לא נמדדת נכון בעותק, והיא נשארת לתיקון שאחרי הציור
@@ -74,8 +82,10 @@ function hasTable(ctx, from, page) {
 /** כמה העמוד יגלוש אחרי הציור; שלילי – כמה נשאר בו ריק */
 function overOf(pw, ctx, from, page) {
   // העמוד שנמדד אחרון עדיין בעותק
-  if (ctx.measured?.page !== page)
-    ctx.measured = { page, over: exactOver(pw, ctx, from, page) + notesHeight(pw, ctx, page) - page.est }
+  if (ctx.measured?.page !== page) {
+    const notes = notesHeight(pw, ctx, page)
+    ctx.measured = { page, over: exactOver(pw, ctx, from, page) + notes() - page.est }
+  }
   return ctx.measured.over
 }
 
@@ -115,7 +125,7 @@ const spread = cols => Math.max(...cols.map(c => c.bottom)) - Math.min(...cols.m
 function crooked(ctx) {
   const last = ctx.exactFlow.lastElementChild,
     cols = isRun(last) ? columnsOf(ctx, last) : []
-  return cols.length < ctx.colInfo.n ? 0 : spread(cols) / ctx.colLh
+  return cols.length < ctx.colInfo.n || spread(cols) < EVEN ? 0 : spread(cols) / ctx.colLh
 }
 
 const PAD_MAX = 1 // שורות: הרווח הנוסף הגדול ביותר לפני פסקה אחת
@@ -176,9 +186,13 @@ function straighten(ctx, room) {
   return out
 }
 
+/** עמוד חדש מתחיל בלי מרווח הביטחון (measure.js colPen), כי settlePage בודקת אותו מיד @param {any} pw @param {any} ctx */
+export const startCap = (pw, ctx) => (ctx.exact ? 0 : -pw.colPen(ctx))
+
 const CROOKED = 0.2 // שורות: הפרש קטן מזה בין הטורים נשאר
 const HOLE = 1.6 // ולכל היותר כך נשאר ריק מעל ההערות
 const TRIES = 4
+const FULL_LINE = 0.7 // גם שורה באות קטנה מאות הגוף
 
 /**
  * העמוד שחושב (got), אחרי בדיקה שלו בבלוק טורים משלו: עמוד שיגלוש מתקצר, עמוד שנשאר בו מקום לעוד שורה מתמלא, ועמוד
@@ -189,7 +203,13 @@ const TRIES = 4
  */
 export function settlePage(pw, ctx, state, got, from, key) {
   const open = page => page.brk && !page.brk.forced && page.brk.kind !== 'endpage'
-  if (got.page.brk?.blank || hasTable(ctx, from, got.page)) return got
+  if (got.page.brk?.blank) return got
+  if (hasTable(ctx, from, got.page)) {
+    // העמוד לא נבדק כאן, ולכן הוא מחושב עם מרווח הביטחון
+    if (pw.capCut.has(key)) return got
+    ctx.cap = 0
+    return pw.onePage(ctx, state)
+  }
   const exact = docState.meta.settings?.colExact !== false
   // מיישר את הטורים של העמוד, ומחזיר את ההפרש שנשאר, בשורות. כשהיישור כבוי – רק הבדיקה, כדי שגבולות העמודים לא ישתנו
   const even = page => {
@@ -202,10 +222,11 @@ export function settlePage(pw, ctx, state, got, from, key) {
     even(got.page)
     return got
   }
-  const at = cap => {
+  // wanted – איזה עמוד שווה בדיקה; אחר לא נמדד, והעמוד שנמדד אחרון נשאר בעותק
+  const at = (cap, wanted = _ => true) => {
     ctx.cap = cap
     const next = pw.onePage(ctx, state)
-    return { ...next, cap, over: overOf(pw, ctx, from, next.page) }
+    return wanted(next.page) && { ...next, cap, over: overOf(pw, ctx, from, next.page) }
   }
   let best = { ...got, cap: ctx.cap, over: overOf(pw, ctx, from, got.page) }
   for (let t = 0; t < TRIES && best.over > 0.5; t++) best = at(best.cap + best.over + 1)
@@ -213,9 +234,11 @@ export function settlePage(pw, ctx, state, got, from, key) {
   // מילוי: קודם כל המקום שנשאר, ואם זה יותר מדי – בכל ניסיון פחות שורה
   const line = ctx.colLh / ctx.colInfo.n
   let room = -best.over
+  // טורים ישרים: עוד שורה מוסיפה לגובה העמוד שורה שלמה, ובפחות מזה אין מה לנסות
+  if (room < ctx.colLh * FULL_LINE && !crooked(ctx)) room = 0
   for (let t = 0; t < TRIES && room > line * 0.9 && open(best.page); t++) {
-    const more = at(best.cap - room)
-    if ((more.page.brk?.pos ?? Infinity) <= best.page.brk.pos) break
+    const more = at(best.cap - room, page => (page.brk?.pos ?? Infinity) > best.page.brk.pos)
+    if (!more) break
     if (more.over > 0.5) room -= line
     else {
       best = more
@@ -230,8 +253,11 @@ export function settlePage(pw, ctx, state, got, from, key) {
     const { page } = less
     // בדיוק מתחת לגובה שהעמוד תופס עכשיו
     const full = page.endY - page.y0 + page.est + page.endH
-    less = at(ctx.g.contentH - pw.colPen(ctx) - page.headH - full + 1)
-    if (!open(less.page) || less.page.brk.pos >= page.brk.pos || -less.over > ctx.colLh * HOLE) break
+    less = at(
+      ctx.g.contentH - pw.colPen(ctx) - page.headH - full + 1,
+      shorter => open(shorter) && shorter.brk.pos < page.brk.pos
+    )
+    if (!less || -less.over > ctx.colLh * HOLE) break
     const now = even(less.page)
     if (now < bad - 0.1) [best, bad] = [less, now]
   }
@@ -307,7 +333,7 @@ export function exactOver(pw, ctx, from, page) {
   }
   const flow = ctx.exactFlow
   flow.replaceChildren(frag)
-  for (const [e, node] of cuts) lineInText(e, node)
+  for (const [e, node] of cuts) lineInText(ctx, e, node)
   const need = flow.getBoundingClientRect().height
   const allowed = ctx.g.contentH - (page.headH || 0) - (page.est || 0) - (page.endH || 0)
   return need - allowed

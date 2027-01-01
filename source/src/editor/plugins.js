@@ -1,5 +1,6 @@
 // תוספי עורך: מזהים יציבים, מספור, דיבור המתחיל, סל הערות יתומות
 import { leadStop } from '../doc/leadto.js'
+import { hangOf } from '../doc/hangindent.js'
 import { Plugin, PluginKey } from 'prosemirror-state'
 import { ReplaceStep } from 'prosemirror-transform'
 import { Decoration, DecorationSet } from 'prosemirror-view'
@@ -217,8 +218,14 @@ export function leadCss(meta, node) {
 }
 
 function blockDecos(node, pos, meta, decos) {
-  if (node.attrs.indent2 ?? styleOf(meta, node)?.indent2)
-    decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'smart-indent' }, { lead: true }))
+  const indent2 = node.attrs.indent2 ?? styleOf(meta, node)?.indent2
+  if (hangOf(indent2)) {
+    // ליד אות פתיחה השורות כבר נכנסות פנימה
+    if (!node.attrs.dropcap)
+      decos.push(
+        Decoration.node(pos, pos + node.nodeSize, { class: 'hang-indent', 'data-hang': indent2 }, { lead: true })
+      )
+  } else if (indent2) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'smart-indent' }, { lead: true }))
   const { n, until } = leadOf(meta, node)
   const r = leadRange(node, n, until)
   if (r && r.to > r.from) {
