@@ -26,7 +26,7 @@ o.box = !!box
 const sel = document.querySelectorAll('.dlg select')
 const before = box?.querySelectorAll('li').length || 0
 for (const s of [...sel].slice(0, 2)) {
-  s.value = 'footnote'
+  s.value = 'omit'
   s.dispatchEvent(new Event('change'))
 }
 await w(100)
