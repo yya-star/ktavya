@@ -58,7 +58,12 @@ const docx = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/parted.d
         const inside =
           id &&
           marked.split('w:id="' + id + '" w:name="' + name + '"/>')[1].split('<w:bookmarkEnd w:id="' + id + '"/>')[0]
-        return id ? [inside.replace(/<[^>]*>/g, ''), /w:type="page"/.test(inside)] : null
+        return id
+          ? [
+              [...inside.matchAll(/<w:t[ >][^<]*/g)].map(m => m[0].replace(/^[^>]*>/, '')).join(''),
+              /w:type="page"/.test(inside)
+            ]
+          : null
       }
     out.bookmarks = blocks.map((n, i) => around('חלק' + i))
     out.targetsFound = [...marked.matchAll(/PAGEREF (\S+)/g)].map(m => marked.includes('w:name="' + m[1] + '"'))
