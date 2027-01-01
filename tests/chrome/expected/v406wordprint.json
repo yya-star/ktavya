@@ -1,0 +1,29 @@
+{
+ "usualBuilt": true,
+ "mb": {
+  "pages": true,
+  "size": [
+   "482,680"
+  ],
+  "lines": true,
+  "moved": 0
+ },
+ "gemara": {
+  "pages": true,
+  "size": [
+   "482,680"
+  ],
+  "lines": true,
+  "moved": 0
+ },
+ "parallel": {
+  "pages": true,
+  "size": [
+   "482,680"
+  ],
+  "lines": true,
+  "moved": 0
+ },
+ "usualSame": true,
+ "viewStays": true
+}

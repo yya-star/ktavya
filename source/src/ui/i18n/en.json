@@ -1522,6 +1522,7 @@
   "הבחירה נשמרת בקובץ ה־Word עם התבנית. הטקסט והסגנונות לא משתנים.": "The choice is saved in the Word file with the template. The text and styles do not change.",
   "הגדרות העימוד שבקובץ לא ניתנות לקריאה, ולכן הבחירה לא נרשמה.": "The layout settings in the file cannot be read, so the choice was not recorded.",
   "תצוגת עימוד. בשמירה נרשמות בקובץ ה־Word הבחירות של \"מקום ומראה\" בלבד": "Layout view. Saving records only the \"Place and look\" choices in the Word file",
+  "הדפסת העמודים שבתצוגה, או שמירה שלהם כ־PDF": "Print the pages in this view, or save them as PDF",
   "מסמך Word פתוח": "Open Word document",
   "עימוד של מסמכי Word (ניסיוני)": "Page layout for Word documents (experimental)",
   "תצוגת עימוד תורני של מסמך Word, בלי לשנות את הקובץ. עדיין בבנייה": "Torah page layout view of a Word document, without changing the file. Still being built",

@@ -16,7 +16,8 @@ import { placeInSource } from '../../word/wordlayout/place.js'
 import { parseRecord, recordable, templateIn } from '../../word/wordlayout/record.js'
 import { menu } from '../dom.js'
 import { ChoicesPanel } from './wordlayoutpanel.js'
-import { drawNear, mountPages, nearScreen } from './linepages.js'
+import { drawAll, drawNear, mountPages, nearScreen } from './linepages.js'
+import { printBook } from './printbook.js'
 
 // אחרי הפסקה בכתיבה: קצרה במסמך קטן, וארוכה ככל שהעימוד עצמו ארוך
 const SHORT = 300,
@@ -68,6 +69,11 @@ class WordLayoutView {
       el('button', { class: 'tb-btn', title: 'הקטנה', onclick: () => this.setZoom(this.zoom - 0.1) }, '−'),
       el('button', { class: 'tb-btn', title: 'הגדלה', onclick: () => this.setZoom(this.zoom + 0.1) }, '+'),
       el('button', { class: 'tb-btn', title: 'התאמה לרוחב', onclick: () => this.fit() }, '↔'),
+      el(
+        'button',
+        { class: 'btn sm wl-print', title: 'הדפסת העמודים שבתצוגה, או שמירה שלהם כ־PDF', onclick: () => this.print() },
+        'הדפסה / PDF'
+      ),
       el('button', { class: 'tb-btn', title: 'סגירת תצוגת העימוד', onclick: () => close() }, '✕')
     )
     this.wrap = el('div', { class: 'pages-wrap' })
@@ -157,6 +163,7 @@ class WordLayoutView {
       if (stale()) return this.redo()
       this.result = r
       this.shown = copy
+      this.laid = doc
       this.show(r, output)
       this.took = performance.now() - start
       const { pageSizes, heads } = this.facts
@@ -187,6 +194,28 @@ class WordLayoutView {
         this.later()
       }
     }
+  }
+
+  /** העמודים שבתצוגה, אחרי עימוד מלא. ההדפסה הרגילה (Ctrl+P) היא של דפי העורך, ולא משתנה */
+  print() {
+    const view = this,
+      state = {
+        get running() {
+          return !!view.running
+        },
+        get result() {
+          return view.result
+        },
+        get laidDoc() {
+          return view.laid
+        },
+        partial: false
+      }
+    const run = async () => {
+      await view.run()
+      drawAll(view.result)
+    }
+    return printBook(state, this.wrap, run, { page: () => view.shown.meta.layout.page, exact: true })
   }
 
   // המסמך או התבנית השתנו באמצע העימוד

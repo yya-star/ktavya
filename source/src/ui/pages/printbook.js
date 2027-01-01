@@ -4,7 +4,19 @@ import { services } from '../../ctx/services.js'
 import { printRoot } from './pdfprint.js'
 import { paperOf, paperRules } from './papersize.js'
 
+/** מה שמעוגן לתחתית העמוד מקבל מקום קבוע מלמעלה @param {Element} src העמוד שבתצוגה @param {Element} copy */
+function holdPlaces(src, copy) {
+  ;[...src.children].forEach((child, i) => {
+    const at = getComputedStyle(child),
+      twin = copy.children[i]
+    if (at.position !== 'absolute' || !twin.style) return
+    Object.assign(twin.style, { top: at.top, height: at.height, bottom: 'auto' })
+  })
+}
+
 // הדפסה: אותו חישוב עימוד, ללא זום
+// opts.page, opts.exact – לתצוגת העימוד של מסמך Word (wordlayout.js): הדף, כשהוא אינו של ההגדרות של החיבור, ומה שעומד
+// בתחתית נשאר במקומו גם אחרי קיצור העמוד
 // opts (הפקה לדפוס): bleed – גלישה במ״מ, marks – סימני חיתוך ופרטי עמוד בשוליים, from/to – טווח עמודים
 export async function printBook(state, wrap, run, opts = {}) {
   const book = docState.tab
@@ -44,7 +56,7 @@ export async function printBook(state, wrap, run, opts = {}) {
     document.body.append(root)
   }
   root.innerHTML = ''
-  const P = docState.meta.layout.page
+  const P = opts.page?.() || docState.meta.layout.page
   const bleed = Math.max(0, +opts.bleed || 0),
     slug = opts.marks ? 12 : 0,
     off = bleed + slug
@@ -80,6 +92,7 @@ export async function printBook(state, wrap, run, opts = {}) {
       W = paper.w + 2 * off,
       H = paper.h + 2 * off
     c.style.transform = ''
+    if (opts.exact) holdPlaces(src, c)
     c.querySelectorAll('.page-num-tag,.lm-mark,.op-layer').forEach(x => x.remove())
     c.classList.remove('flash')
     if (!off) {
