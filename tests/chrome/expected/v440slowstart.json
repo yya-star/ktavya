@@ -1,0 +1,12 @@
+{
+ "opened": {
+  "waiting": true,
+  "start": true,
+  "end": false
+ },
+ "usual": {
+  "waiting": true,
+  "start": false,
+  "end": true
+ }
+}

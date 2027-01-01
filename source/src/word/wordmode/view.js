@@ -140,10 +140,7 @@ export const WORD_OFF = new Set([
   ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
   'doc_spacing_reset',
   'design_default',
-  // הכותרות, מספרי העמודים והמקטעים נשמרים כמו בקובץ המקורי
-  'header_footer',
-  'header_edit',
-  'footer_edit',
+  // בכותרות של מסמך Word עורכים את מה שבקובץ (ui/dialogs/wordheads.js); מקטעים נשמרים כמו שהם
   'header_remove',
   'footer_remove',
   'pagenum_top',
@@ -221,6 +218,7 @@ export function wordPackage(bytes, W) {
     b64: btoa(bin),
     orig: W.orig,
     parted: W.parted || {},
+    around: W.around, // פקדי תוכן וסימונים שסביב הפסקאות (around.js)
     comments: W.comments || {}, // הערות המגיה שבקובץ (commentPatch.js)
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},

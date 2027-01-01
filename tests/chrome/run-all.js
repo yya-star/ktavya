@@ -171,6 +171,8 @@ const SUITE = [
   S('v436booktab', null, {}, { node: true, timeout: 120 }),
   S('v430wordtrack', null, {}, { node: true, timeout: 120 }),
   S('v430trackpages', null, {}, { node: true, timeout: 180 }),
+  S('v431wordheads', null, {}, { node: true, timeout: 120 }),
+  S('v431headpages', null, {}, { node: true, timeout: 120 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
@@ -397,6 +399,8 @@ const SUITE = [
   S('v420drafts', null, {}, { defaults: true }),
   S('v426objectmark', null, {}, { defaults: true }),
   S('v427pasteobjects', null, {}, { defaults: true }),
+  S('v439untouched', null, {}, { defaults: true }),
+  S('v440linkfield', null, {}, { defaults: true }),
   S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v421autosave', null, {}, { defaults: true }),
@@ -405,6 +409,7 @@ const SUITE = [
   S('v428copylock', null, {}, { defaults: true }),
   S('v436bigbackup', null, {}, { defaults: true }),
   S('v439headedit', 'v439headedit.js', {}, { node: true, defaults: true, timeout: 300 }), // עכבר אמיתי
+  S('v440slowstart', 'v440slowstart.js', {}, { node: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
@@ -455,6 +460,7 @@ const SUITE = [
   S('v392pagebook', null, {}, { defaults: true }),
   S('v392pagehead', null, {}, { defaults: true }),
   S('v392pagedocx', null, {}, { defaults: true }),
+  S('v441headsconv', null, {}, { defaults: true }),
   S('v392track', null, {}, { defaults: true }),
   S('v392trackdocx', null, {}, { defaults: true }),
   S('v392trackview', null, {}, { defaults: true }),
@@ -500,6 +506,7 @@ const SUITE = [
   S('v393editing', null, {}, { defaults: true }),
   S('v393monkey', null, {}, { defaults: true, fallback: true, timeout: 600 }),
   S('v393code', null, {}, { defaults: true }),
+  S('v440latestore', 'v440latestore.js', {}, { node: true, defaults: true }), // מאגר הטיוטות עונה באיחור
   S('v393mini', 'v393mini.js', {}, { node: true, defaults: true }), // עכבר אמיתי
   S('v393ux', null, {}, { defaults: true }),
   S('v394panefit', null, {}, { defaults: true }),

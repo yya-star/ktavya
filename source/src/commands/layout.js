@@ -740,7 +740,8 @@ def(
   'כותרת עליונה ותחתונה…',
   'עימוד',
   () => {
-    import('../ui/dialogs/headers.js').then(m => m.headersDialog())
+    if (docState.meta?.word) import('../ui/dialogs/wordheads.js').then(m => m.wordHeadsDialog('header'))
+    else import('../ui/dialogs/headers.js').then(m => m.headersDialog())
     return true
   },
   {

@@ -18,6 +18,7 @@ import { printLayoutOn } from './printlayout.js'
 function open({ part, page, side, first, pos }) {
   const limit = wordCommandLimit('header_footer', docState)
   if (limit) return toast(limit)
+  if (docState.meta.word) return runCommand(part === 'top' ? 'header_edit' : 'footer_edit')
   const { view } = docState,
     { state } = view
   // הכותרות יכולות להיות של מקטע, ולכן הסמן עובר למקטע של העמוד
