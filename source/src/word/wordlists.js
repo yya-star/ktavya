@@ -8,6 +8,7 @@ import { editorHooks } from '../ctx/editor.js'
 import { X } from '../io/export/xmlesc.js' // עותק אחד שמסנן גם תווי בקרה
 import { abstractXml } from '../io/export/docxnumbering.js'
 import { LEVELS, STEP, bulletLevel, firstRef, kindLevel, toWord } from '../doc/listformat.js'
+import { numLevels } from './wordnumbers.js'
 import { MetadataStep } from '../editor/metastep.js'
 
 const cycle = (level, ...kinds) => toWord(kindLevel(kinds[level % kinds.length], level))
@@ -49,8 +50,9 @@ export function effNum(node, meta = docState.meta) {
   const e = node.attrs.wnum || w.styleNum?.[node.attrs.style || meta.settings.defaultStyle] || null
   if (!e || e === '0') return null
   const [numId, l] = e.split(':')
-  const num = w.nums[numId]
-  return num && w.abs[num.abs] ? { numId, ilvl: +l || 0, num, lv: w.abs[num.abs] } : null
+  const num = w.nums[numId],
+    lv = numLevels(w, numId)
+  return lv ? { numId, ilvl: +l || 0, num, lv } : null
 }
 
 /** תבנית חדשה ומופע שלה. ערכים שלא נקבעו מקבלים את ברירת המחדל
@@ -85,6 +87,9 @@ export function newNum(abs, starts) {
   w.added.nums.push(numId)
   return numId
 }
+
+/** מופע שמתחיל מחדש. מופע שמגדיר רמות בעצמו נשאר איתן @param {any} e effNum @param {Record<string, number>} starts */
+export const restartedNum = (e, starts) => (e.num.own ? newList(l => e.lv[l], starts) : newNum(e.num.abs, starts))
 
 /** @returns {[any, number][]} */
 export function selectedBlocks(state) {
@@ -201,7 +206,7 @@ export function wordRestart() {
     }
     target = prev.numId
   } else {
-    target = newNum(e.num.abs, { [e.ilvl]: e.lv[e.ilvl]?.start ?? 1 })
+    target = restartedNum(e, { [e.ilvl]: e.lv[e.ilvl]?.start ?? 1 })
   }
   const tr = state.tr
   state.doc.nodesBetween(from, state.doc.content.size, (n, pos) => {
