@@ -1,0 +1,87 @@
+{
+ "drawn": true,
+ "rects": [
+  [
+   true,
+   true,
+   112,
+   102,
+   120,
+   50
+  ],
+  [
+   true,
+   false,
+   417,
+   180,
+   40,
+   30
+  ],
+  [
+   true,
+   true,
+   272,
+   233,
+   80,
+   60
+  ]
+ ],
+ "chosen": [
+  "word_object",
+  "square",
+  1
+ ],
+ "moved": [
+  30,
+  20,
+  120,
+  50
+ ],
+ "inline": [
+  "word_object",
+  "inline",
+  1
+ ],
+ "freed": [
+  true,
+  0,
+  true
+ ],
+ "third": [
+  "image",
+  "topBottom",
+  1
+ ],
+ "sized": [
+  [
+   80,
+   60
+  ],
+  [
+   120,
+   90
+  ]
+ ],
+ "left": [
+  "",
+  null,
+  0
+ ],
+ "undone": [
+  [
+   "112,102,120,50",
+   null
+  ],
+  [
+   "417,180,40,30",
+   null
+  ],
+  [
+   "272,233,80,60",
+   null
+  ]
+ ],
+ "same": true,
+ "text": "טקסט בתיבה",
+ "errors": []
+}
