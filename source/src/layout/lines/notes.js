@@ -10,6 +10,10 @@ const FIT = 0.05,
   // כשהטורים לא נגמרים יחד: הרווחים בין המילים לעומת הרגיל, מהשינוי הקטן לגדול. שורה אחת פחות או יותר סוגרת את ההפרש
   SCALES = [0.97, 1.04, 0.94, 1.08, 0.91, 1.12, 0.88, 1.16, 0.86, 1.2, 1.25],
   LONGEST = 2, // כמה רצפים מנסים לבד
+  // מדור של שורות אחדות: אין בו די רווחים לשינוי קטן, ולכן בסוף מנסים גם שינוי גדול יותר. אחרי היישור לשני הצדדים
+  // הרווחים בטור צר שונים ממילא משורה לשורה
+  FAR = [0.83, 1.32, 0.8, 1.4, 1.5, 1.6],
+  FAR_LONGEST = 4,
   // ואם גם זה לא מספיק – יותר רווח בין השורות
   WIDER = { part: 0.14, most: 2.6 },
   SAME = 0.6, // פיקסלים: הפרש שלא נראה
@@ -30,13 +34,14 @@ export class Stream {
   }
 
   /** אותו זרם ברווחים אחרים בין המילים */
-  scaled(only = null) {
-    if (!this.others.has(only))
+  scaled(only = null, scales = SCALES) {
+    const key = only + (scales === SCALES ? '' : '+')
+    if (!this.others.has(key))
       this.others.set(
-        only,
-        SCALES.map(k => new Stream(this.notes, this.measure, this.width, k, only))
+        key,
+        scales.map(k => new Stream(this.notes, this.measure, this.width, k, only))
       )
-    return this.others.get(only)
+    return this.others.get(key)
   }
   /** הרצף של ביאור n; ביאור בשורה חדשה הוא רצף לעצמו */
   runOf(n) {
@@ -282,8 +287,8 @@ export function fillArea(lane, at, need, room, joined = false, even = false) {
   const own = evened(got, room)
   if (own.off <= SAME) return own.area
   const reached = (a, b) => a.n > b.n || (a.n === b.n && a.l >= b.l)
-  const attempt = only => {
-    for (const stream of lane.stream.scaled(only)) {
+  const attempt = (only, scales = SCALES) => {
+    for (const stream of lane.stream.scaled(only, scales)) {
       const other = fillOnce({ ...lane, stream }, at, need, room, joined)
       // לא פחות טקסט בעמוד
       if (!other || other.cols.length < 2 || !reached(other.area.end, area.end)) continue
@@ -300,8 +305,9 @@ export function fillArea(lane, at, need, room, joined = false, even = false) {
     const run = lane.stream.runOf(first)
     runs.set(run, (runs.get(run) || 0) + 1)
   }
+  const longest = [...runs].sort((x, y) => y[1] - x[1]).map(x => x[0])
   if (runs.size > 1)
-    for (const [run] of [...runs].sort((x, y) => y[1] - x[1]).slice(0, LONGEST)) {
+    for (const run of longest.slice(0, LONGEST)) {
       const one = attempt(run)
       if (one) return one
     }
@@ -316,7 +322,12 @@ export function fillArea(lane, at, need, room, joined = false, even = false) {
       if (now && now.off <= SAME) return now.area
     }
   const wide = evened(got, room, WIDER)
-  return wide.off <= SAME ? wide.area : own.area
+  if (wide.off <= SAME) return wide.area
+  for (const run of longest.slice(0, FAR_LONGEST)) {
+    const one = (longest.indexOf(run) >= LONGEST && attempt(run)) || attempt(run, FAR)
+    if (one) return one
+  }
+  return own.area
 }
 // off – בכמה הטורים עדיין לא נגמרים יחד
 function evened({ area, cols }, room, limit) {

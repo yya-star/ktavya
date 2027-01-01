@@ -1,6 +1,6 @@
 {
  "on": true,
- "noneWhileTyping": true,
+ "evenWhileTyping": true,
  "rules": true,
  "equal": true,
  "browserUneven": true,

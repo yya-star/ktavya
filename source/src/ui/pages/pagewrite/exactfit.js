@@ -191,10 +191,11 @@ export function settlePage(pw, ctx, state, got, from, key) {
   const open = page => page.brk && !page.brk.forced && page.brk.kind !== 'endpage'
   if (got.page.brk?.blank || hasTable(ctx, from, got.page)) return got
   const exact = docState.meta.settings?.colExact !== false
-  // מיישר את הטורים של העמוד, ומחזיר את ההפרש שנשאר, בשורות
+  // מיישר את הטורים של העמוד, ומחזיר את ההפרש שנשאר, בשורות. כשהיישור כבוי – רק הבדיקה, כדי שגבולות העמודים לא ישתנו
   const even = page => {
-    const over = overOf(pw, ctx, from, page)
-    if (exact) page.pads = straighten(ctx, page.brk ? Math.max(0, -over) : Infinity)
+    const over = overOf(pw, ctx, from, page),
+      pads = straighten(ctx, page.brk ? Math.max(0, -over) : Infinity)
+    page.pads = exact ? pads : []
     return crooked(ctx)
   }
   if (pw.capCut.has(key)) {

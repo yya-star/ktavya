@@ -116,16 +116,23 @@ const PARA_PART = 0.5, // כמה רווח מותר להוסיף לפני פסק�
   LINE_MAX = 1.8 // ולכל היותר בפיקסלים
 
 const GRID_NEAR = 0.5 // פיקסלים: פער שהוא שורות שלמות
-const ROW_TAKEN = 0.25 // פסקה שהעיגול לרשת כבר הוסיף לפניה יותר מחלק זה של שורה לא מקבלת שורה ריקה נוספת
+const ROW_TAKEN = 0.25, // פסקה שהעיגול לרשת כבר הוסיף לפניה יותר מחלק זה של שורה מקבלת שורה ריקה רק כשאין אחרות
+  GAP_MOST = 2 // ולא יותר מכך שורות ריקות בסך הכול לפני פסקה אחת
 
 // ברשת השורות: טור שחסרות בו שורות שלמות מקבל שורה ריקה לפני פסקאות שבו, והשורות נשארות זו מול זו.
 // rows – היחידה → התוספת שלפניה; null – הפער אינו שורות שלמות, או שאין בטור מספיק פסקאות
 function wholeRows(units, from, e, missing, pitch) {
   const count = Math.round(missing / pitch)
   if (count < 1 || Math.abs(missing - count * pitch) > GRID_NEAR) return null
-  const starts = []
-  for (let i = from + 1; i < e; i++)
-    if (!units[i].l && !units[i].tied && !((units[i].added || 0) > pitch * ROW_TAKEN)) starts.push(i)
+  const may = [],
+    free = []
+  for (let i = from + 1; i < e; i++) {
+    const { l, tied, before, added = 0 } = units[i]
+    if (l || tied || before + pitch > pitch * GAP_MOST + GRID_NEAR) continue
+    may.push(i)
+    if (added <= pitch * ROW_TAKEN) free.push(i)
+  }
+  const starts = free.length < count ? may : free
   if (starts.length < count) return null
   // מפוזרות לאורך הטור
   const rows = new Map()

@@ -4,5 +4,5 @@
  "noCapCut": true,
  "fullPages": true,
  "safeNoOverflow": true,
- "exactFuller": true
+ "safeFull": true
 }

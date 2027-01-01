@@ -178,6 +178,8 @@ export function balanceCols(el, pm, info, ratio, pages = []) {
   // הגדרות › למפתחים: 'typing' – האיזון הקודם, בכל עימוד בזמן הכתיבה (בלי היתר לשורה בודדת בקצה טור)
   const typing = userPrefs.prefs?.colAlign === 'typing'
   if (info && !info.aligned && !typing && info.kept == null) {
+    // מוסתר / בהדפסה אין מה למדוד: הכללים הקיימים נשארים לעותק ההדפסה
+    if (!pm?.getClientRects().length || matchMedia('print').matches) return
     const rules = docState.meta?.settings?.colExact === false ? '' : pageRules(pages)
     if (el && el.textContent !== rules) el.textContent = rules
     return

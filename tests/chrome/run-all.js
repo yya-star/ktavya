@@ -498,6 +498,7 @@ const SUITE = [
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
   S('v410pagegaps', null, {}, { defaults: true }),
+  S('v410noteslines', null, {}, { defaults: true }),
   S('v395gemara'),
   S('v404leafletturn')
 ]

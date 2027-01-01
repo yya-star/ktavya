@@ -51,9 +51,8 @@ o.fullPages = ex.filter(x => x.inline).every(x => x.fill < lh)
 await open('safe')
 const sf = pagesInfo()
 o.safeNoOverflow = sf.every(x => x.over <= 0.5)
-// בהערכה הזהירה נשאר בעמודים יותר מקום פנוי (בלי העמוד האחרון – בו מה שנשאר מהחיבור)
-const free = list => list.slice(0, -1).reduce((a, x) => a + x.fill, 0)
-o.exactFuller = free(ex) < free(sf)
+// גם בהערכה הזהירה כל עמוד נבדק ומתמלא, ולא נשאר בו מקום לעוד שורה
+o.safeFull = sf.filter(x => x.inline).every(x => x.fill < lh)
 app.prefs.colEstimate = 'exact'
 app.ui.setView('write')
 return o

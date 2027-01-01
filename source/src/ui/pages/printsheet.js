@@ -83,7 +83,13 @@ function fragmentOnSheet(source, copy, top) {
     }
   }
   copy.replaceChildren(piecesOf(range, source))
-  if (continuation) copy.style.textIndent = '0'
+  // הרווח שלפני הפסקה ואחריה (גם של יישור הטורים) – רק בגיליון שבו היא מתחילה ובגיליון שבו היא נגמרת
+  const bare = side => ['margin', 'padding'].forEach(k => copy.style.setProperty(k + '-' + side, '0', 'important'))
+  if (continuation) {
+    copy.style.textIndent = '0'
+    bare('top')
+  }
+  if (cut) bare('bottom')
   // השורה האחרונה בגיליון של פסקה שממשיכה אינה השורה האחרונה של הפסקה – מיושרת לשני הצדדים כמו בדף הכתיבה
   if (cut && getComputedStyle(source).textAlign === 'justify') copy.style.textAlignLast = 'justify'
   if (continuation && source.matches('ol,ul,blockquote')) continueItem(source, copy, after)
