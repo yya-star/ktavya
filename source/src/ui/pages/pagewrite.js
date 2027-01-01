@@ -14,6 +14,7 @@ import { events } from '../../ctx/events.js'
 import { el, composeParts } from '../../util.js'
 import { pwKey, MM, topNotes, carrySig, noteCols, noteGapsPx } from './pagewrite/shared.js'
 import { PWMeasure } from './pagewrite/measure.js'
+import { PWFill } from './pagewrite/fillcols.js'
 import { PWSides } from './pagewrite/sides.js'
 import { PWRender } from './pagewrite/render.js'
 import { PWLive } from './pagewrite/live.js'
@@ -341,6 +342,16 @@ export class PageWrite {
   invalidate() {
     this.needFull = true
   }
+  /** עמוד שלא השתנה: המקומות שלו אחרי מה שנכתב מאז @param {any} p @param {Map<any, number>} mapped */
+  carryPage(p, mapped) {
+    if (p.brk) p.brk.pos = mapped.get(p.uid)
+    for (const b of [...(p.colBreaks || []), ...(p.spans || [])]) b.pos = mapped.get(b.id) ?? b.pos
+    p.notes = p.notes.map(n =>
+      this.noteById.has(n.id)
+        ? { ...this.noteById.get(n.id), from: n.from, count: n.count, band: n.band, col: n.col }
+        : n
+    )
+  }
   paginate(force = false) {
     clearTimeout(this.timer)
     this.cutSince = 0
@@ -392,7 +403,9 @@ export class PageWrite {
           ])
         : geometry.join(',')
     const gsig = sign()
-    const side = !!colInfo && sideMeasure()
+    // מסמך Word: כל טור מתמלא עד סוף העמוד (pagewrite/fillcols.js). נמדד תמיד בצד
+    const fills = !!colInfo?.fill,
+      side = !!colInfo && (fills || sideMeasure())
     // עמודים שגלשו אחרי הציור (render.js colFix) – מחשבים מהראשון ועד אחרי האחרון
     const redo = side ? this.redo : null
     this.redo = null
@@ -475,6 +488,7 @@ export class PageWrite {
     const old = this.pages
     const mapped = new Map()
     for (const d of pst.set.find()) if (d.spec.pwUid != null) mapped.set(d.spec.pwUid, d.from)
+    const carried = p => this.carryPage(p, mapped)
     let startPage = 0,
       state = null
     // מספור מחדש (ביאור נוסף או נמחק) משנה ציונים בגוף אחרי השינוי; ציון שרוחבו השתנה מסמן גם את הפסקה שלו כמשתנה
@@ -510,7 +524,7 @@ export class PageWrite {
         }
         if (b <= df) k = j + 1
       }
-      startPage = Math.max(0, k - 1)
+      if (!full) startPage = Math.max(0, k - 1) // גבול שנמחק עם הטקסט: מחשבים הכל מההתחלה
     }
     if (side && !full && pst.dirty) this.capCut = moveCaps(this.capCut, old, mapped, dirty)
     const pane = this.ws.editorPane,
@@ -525,8 +539,8 @@ export class PageWrite {
       const b0 = base()
       const rows = colInfo && !side ? colRows(view.dom, colInfo) : null
       ctx.colInfo = colInfo
-      ctx.colLh = colInfo ? this.bodyLh(view.dom) / ratio : 0
-      ctx.exact = !!colInfo && exactCols()
+      ctx.colLh = colInfo && !fills ? this.bodyLh(view.dom) / ratio : 0
+      ctx.exact = !!colInfo && !fills && exactCols()
       const measureFrom = pos => {
         ctx.flow?.close()
         const flow = (ctx.flow = new ColFlow(this, view, colInfo, pos))
@@ -565,7 +579,7 @@ export class PageWrite {
         old.forEach((p, j) => {
           if (p.brk && j >= startPage) {
             const b = mapped.get(p.uid)
-            if (b != null) oldIdx.set(p.brk.kind + ':' + b + carrySig(p.carryOut), j)
+            if (b != null) oldIdx.set(brkKey(p, b), j)
           }
         })
       const dirtyTo = full ? Infinity : dirty.to
@@ -577,12 +591,12 @@ export class PageWrite {
         if (side) {
           const prev = fresh.at(-1) || (startPage ? old[startPage - 1] : null)
           capKey = startKey(prev, fresh.length ? null : mapped)
-          ctx.cap = this.capCut.get(capKey) ?? startCap(this, ctx)
+          ctx.cap = this.capCut.get(capKey) ?? (fills ? 0 : startCap(this, ctx))
         }
         for (let tries = 0; ; tries++) {
           ctx.maxEnd = 0
           ctx.k = startPage + fresh.length
-          ;({ page, next } = this.onePage(ctx, state))
+          ;({ page, next } = fills ? this.fillPage(ctx, state) : this.onePage(ctx, state))
           if (win.all || ctx.maxEnd <= this.windowEndPos(win, old, mapped) || tries > 40) break
           this.extendWindow(win, old, win.to + 4, ctx)
         }
@@ -603,14 +617,14 @@ export class PageWrite {
           }
           ctx.capAdj = 0
           from = page.brk?.pos ?? from
-        } else if (side) {
+        } else if (side && !fills) {
           ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey))
           from = page.brk?.pos ?? from
         }
         fresh.push(page)
         if (!page.brk) break
         if (!full && page.brk.pos > dirtyTo) {
-          const j = oldIdx.get(page.brk.kind + ':' + page.brk.pos + carrySig(page.carryOut))
+          const j = oldIdx.get(brkKey(page, page.brk.pos))
           if (j != null && this.tailSame(old, j + 1, heights)) {
             tail = old.slice(j + 1)
             break
@@ -625,18 +639,8 @@ export class PageWrite {
       for (const p of this.pageEls.values()) p.el.parentElement?.classList.remove('pw-m')
       pane.scrollTop = st
     }
-    for (const p of tail) {
-      if (p.brk) p.brk.pos = mapped.get(p.uid)
-      p.notes = p.notes.map(n =>
-        this.noteById.has(n.id) ? { ...this.noteById.get(n.id), from: n.from, count: n.count } : n
-      )
-    }
-    for (const p of old.slice(0, startPage)) {
-      if (p.brk) p.brk.pos = mapped.get(p.uid)
-      p.notes = p.notes.map(n =>
-        this.noteById.has(n.id) ? { ...this.noteById.get(n.id), from: n.from, count: n.count } : n
-      )
-    }
+    tail.forEach(carried)
+    old.slice(0, startPage).forEach(carried)
     const pages = [...old.slice(0, startPage), ...fresh, ...tail]
     this.needFull = false
     this.doc0 = doc
@@ -671,5 +675,8 @@ function styleFonts(o, out = new Set()) {
   return out
 }
 
+// גבול של עמוד, לחיפוש המקום שבו העימוד חוזר להיות כמו שהיה. לעמוד ריק ולעמוד שלפניו אותו מקום בחיבור
+const brkKey = (page, pos) => page.brk.kind + (page.brk.blank ? '_' : '') + ':' + pos + carrySig(page.carryOut)
+
 // החלקים: מדידה, כותרות צד, ציור, עריכה חיה, שוליים
-composeParts(PageWrite, [PWMeasure, PWSides, PWRender, PWLive, PWMargin])
+composeParts(PageWrite, [PWMeasure, PWFill, PWSides, PWRender, PWLive, PWMargin])

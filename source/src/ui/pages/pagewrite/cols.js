@@ -10,6 +10,7 @@ import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { services } from '../../../ctx/services.js'
 import { wideTable } from './coltables.js'
+import { wordColumns } from './wordcols.js'
 
 const SPAN_ALWAYS = new Set(['title_page', 'page_break', 'section_break'])
 
@@ -72,9 +73,16 @@ const ownCss = o =>
 const infoCache = new WeakMap()
 export function currentCols(doc) {
   const pw = services.pageWrite
-  if (!pw?.active || !docState.meta || !colsActive(docState.meta) || userPrefs.prefs?.view === 'notes') return null
+  if (
+    !pw?.active ||
+    !docState.meta ||
+    (!docState.meta.word && !colsActive(docState.meta)) ||
+    userPrefs.prefs?.view === 'notes'
+  )
+    return null
   const m = docState.meta,
     B = m.layout.body
+  if (m.word) return wordColumns(doc, docState.tab?.wordPkg) // כמו בקובץ, בלי איזון
   const sig = [
     m.layout.template,
     B.columns,
@@ -140,6 +148,7 @@ ${P}>.pw-span,${P}>.pw-w,${P} .pw-w.pw-cin{column-span:all}
 ${[P, '.pw-print-cols', '.pw-pane-cols'].map(p => p + '>[data-bid]').join()}{orphans:1;widows:1}
 .pw-print-cols,.pw-pane-cols{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
 .pw-print-cols>.pw-span,.pw-print-cols>.pw-w,.pw-print-cols .pw-w.pw-cin,.pw-pane-cols>.pw-span{column-span:all}
+${P}>.pw-cspan,.pw-print-cols>.pw-cspan,.pw-pane-cols>.pw-cspan{column-span:all}
 .pw-print-cols .pw-w,.pw-print-cols .pw-cspc{visibility:hidden}`
 }
 

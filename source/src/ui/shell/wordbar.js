@@ -1,4 +1,6 @@
-// סרגל "מסמך Word" – מוצג מעל חלון העבודה כשהלשונית הפעילה היא מסמך Word במצב תאימות
+// הפס הצהוב שמעל חלון העבודה, לפי סוג הקובץ: מסמך Word – מצב תאימות; חיבור שנשמר כ־‎.ktav – לא נפתח ב־Word, עם המרה;
+// עלון – מצב ניסיוני.
+// ✕ מסיר אותו מהחיבור הזה עד שייפתח שוב, ו"אל תציג שוב" – מכל הקבצים מהסוג הזה (ההעדפות wordBar, ktavBar ו־leafletBar).
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -6,9 +8,21 @@ import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
 import { WORD_OFF } from '../../word/wordmode.js'
+import { exportAs } from '../../io/fileops/export.js'
+import { icon } from '../svgicon.js'
 
 const conversionHint =
   'חיבור רושם יחליף את לשונית ה־Word. קובץ ה־Word המקורי לא ישתנה. שמרו את החיבור החדש כקובץ ‎.ktav.'
+
+const closed = new WeakSet() // לשוניות שהפס הוסר מהן
+
+/** סוג הפס של הלשונית, או '' כשאין @returns {'word' | 'ktav' | 'leaflet' | ''} */
+function barOf(tab, meta) {
+  if (!tab || !meta || closed.has(tab)) return ''
+  if (meta.leaflet) return userPrefs.prefs.leafletBar === false ? '' : 'leaflet'
+  if (meta.word) return userPrefs.prefs.wordBar === false ? '' : 'word'
+  return /\.ktav$/i.test(tab.fileName || '') && userPrefs.prefs.ktavBar !== false ? 'ktav' : ''
+}
 
 export class WordBar {
   constructor() {
@@ -16,10 +30,19 @@ export class WordBar {
     this.el = el(
       'div',
       { class: 'word-bar hidden', role: 'status', dir: 'rtl' },
-      el('span', { class: 'wb-ic', 'aria-hidden': 'true' }, 'W'),
+      (this.badge = el('span', { class: 'wb-ic', 'aria-hidden': 'true' }, 'W')),
       this.msg,
+      (this.toWord = el(
+        'button',
+        {
+          class: 'btn pri wb-export',
+          title: 'נוצר קובץ Word חדש. החיבור וקובץ ה־‎.ktav לא משתנים',
+          onclick: () => exportAs('docx', { pick: true })
+        },
+        'המרה ל־Word'
+      )),
       (this.more = el('button', { class: 'btn wb-more', onclick: () => this.details() }, 'מה לא זמין?')),
-      el(
+      (this.convert = el(
         'button',
         {
           class: 'btn pri wb-convert',
@@ -28,7 +51,15 @@ export class WordBar {
           onclick: () => services.file.convertWord()
         },
         'המרה לחיבור רושם'
-      )
+      )),
+      el('button', { class: 'btn wb-never', onclick: () => this.never() }, 'אל תציג שוב'),
+      el('button', {
+        class: 'wb-close',
+        title: 'הסרת הפס',
+        'aria-label': 'הסרת הפס',
+        html: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+        onclick: () => this.close()
+      })
     )
     this.style = el(
       'style',
@@ -39,22 +70,45 @@ export class WordBar {
     events.on('tab', () => this.sync())
     events.on('meta', () => this.sync())
     events.on('tabs', () => this.sync())
+    events.on('format-bar', () => this.sync())
     events.on('word-layout', () => this.syncLayout())
   }
   sync() {
-    const word = !!docState.meta?.word
+    const word = !!docState.meta?.word,
+      bar = barOf(docState.tab, docState.meta)
     document.body.classList.toggle('word-doc', word)
-    this.el.classList.toggle('hidden', !word)
+    this.el.classList.toggle('hidden', !bar)
+    for (const b of [this.more, this.convert]) b.hidden = !word
+    this.toWord.hidden = bar !== 'ktav'
+    this.badge.textContent = bar === 'leaflet' ? '!' : 'W'
     this.syncLayout()
+    if (bar === 'ktav')
+      this.msg.textContent =
+        'חיבור רושם (‎.ktav) – הפורמט הזה לא נתמך ב־Word. אפשר להמיר את החיבור לקובץ Word (‎.docx).'
+    if (bar === 'leaflet')
+      this.msg.textContent =
+        'העלון במצב ניסיוני: ייתכנו בו תקלות, והוא עוד עשוי להשתנות. כדאי לשמור לעתים קרובות, ולבדוק את הדפים לפני הדפסה.'
     if (word)
       this.msg.textContent =
         'מסמך Word – מצב תאימות. המסמך מוצג בצורתו ובתבניתו, וחלק מהיכולות של רושם אינן זמינות בפורמט הזה. השמירה (Ctrl+S) היא לקובץ ‎.docx' +
         (docState.tab?.wordFile ? ' (' + docState.tab.wordFile + ')' : '') +
         '.'
   }
+  close() {
+    closed.add(docState.tab)
+    this.sync()
+  }
+  never() {
+    const bar = barOf(docState.tab, docState.meta)
+    if (!bar) return
+    userPrefs.prefs[bar + 'Bar'] = false
+    userPrefs.savePrefs()
+    this.sync()
+    services.toast('הפס לא יוצג שוב. אפשר להחזיר אותו בהגדרות, ליד "פתיחת מסמכי Word".')
+  }
   // תצוגת העימוד (ניסיוני): הכפתור נוצר, והקוד שלה נטען, רק כשהמתג שב"הגדרות › למפתחים" דולק
   syncLayout() {
-    if (!userPrefs.prefs.wordLayout) {
+    if (!userPrefs.prefs.wordLayout || !docState.meta?.word) {
       this.layout?.remove()
       this.layout = null
       return
