@@ -8,9 +8,19 @@ import { fontSelect } from '../../doc/fonts.js'
 import { buildForm } from '../../shared/designform/form.js'
 import { dialog } from '../dom.js'
 import { headsTab } from './designform/heads.js'
+import { notesTab } from './designform/notes.js'
 import { pageTab } from './designform/page.js'
 import { textTab } from './designform/text.js'
 import { settingsRollback } from './settings.js'
+
+/** כמה הערות יש בחיבור מכל סוג */
+function noteCounts() {
+  const counts = new Map()
+  docState.view?.state.doc.descendants(node => {
+    if (node.type.name === 'note') counts.set(node.attrs.sys, (counts.get(node.attrs.sys) || 0) + 1)
+  })
+  return counts
+}
 
 export function designFormDialog() {
   const { meta } = docState
@@ -21,7 +31,8 @@ export function designFormDialog() {
   }
   const rollback = settingsRollback(meta, true),
     heads = headsTab(meta),
-    tabs = [pageTab(meta, services.toast), textTab(meta), heads],
+    notes = notesTab(meta, noteCounts()),
+    tabs = [pageTab(meta, services.toast), textTab(meta), heads, notes],
     root = el('div', { class: 'design-form' })
   /** @param {Record<string, any>} values כל לשונית לוקחת מהם את השדות שלה */
   const assign = values => tabs.forEach(t => t.assign(values))
@@ -32,17 +43,24 @@ export function designFormDialog() {
     paper: () => [meta.layout.page.w, meta.layout.page.h],
     assign,
     set: (k, x) => assign({ [k]: x }),
-    setHead: heads.setHead
+    setHead: heads.setHead,
+    ...notes.actions
   }
   // נבנה מחדש בכל ציור: הרשימות, וגם מה שמוסתר, תלויים בחיבור
   const parts = () => {
     const own = tabs.map(t => t.parts)
-    return Object.assign({ direct: true, TABS: ['page', 'text', 'heads'] }, ...own, {
+    return Object.assign({ direct: true, TABS: ['page', 'text', 'heads', 'notes'] }, ...own, {
       hidden: own.flatMap(p => p.hidden || []),
-      locked: k => own.map(p => p.locked?.(k)).find(Boolean) || ''
+      locked: (k, system) => own.map(p => p.locked?.(k, system)).find(Boolean) || ''
     })
   }
-  const book = { page: null, base: {}, systems: [] },
+  const book = {
+      page: null,
+      base: {},
+      get systems() {
+        return notes.systems
+      }
+    },
     picker = { field: (value, empty, on) => fontSelect({ empty, current: value }, on) }
   const draw = () => buildForm(root, settings, book, picker, parts(), { changed, close: () => d.close() })
   function changed() {

@@ -133,7 +133,7 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
   const field = (label, input, key = '') => {
     if (parts.hidden?.includes(key)) return null
     const f = plain(label, input),
-      why = key && parts.locked?.(key)
+      why = key && parts.locked?.(key, system)
     if (why) {
       input.disabled = true
       f.title = why
@@ -341,7 +341,8 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
         select(v.side[k], options, x => {
           settings.setSide(k, x)
           changed()
-        })
+        }),
+        'sideHead'
       )
     const L = parts.layoutOf(book, settings),
       sec = L.sections.find(x => x.systems[0] === s.id),
@@ -392,7 +393,10 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       )
     }
     return [
-      plain && (list.length > 1 || ['gemara', 'sa'].includes(v.template)) && group('מי עומד איפה', places()),
+      plain &&
+        !parts.hidden?.includes('places') &&
+        (list.length > 1 || ['gemara', 'sa'].includes(v.template)) &&
+        group('מי עומד איפה', places()),
       list.length > 1 &&
         pick(
           'מערכת',
@@ -400,37 +404,41 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
           system,
           id => (system = id)
         ),
-      field('מוצגת בעימוד', check(c.show, own('show', true))),
+      parts.noteHint && el('p', { class: 'hint' }, parts.noteHint),
+      field('מוצגת בעימוד', check(c.show, own('show', true)), 'noteShow'),
       c.show && [
-        field('מקום', select(c.place, parts.placesOf(v.template), own('place', true))),
-        field('ציון', select(c.mark, MARKS, own('mark', true))),
-        field('גופן', font(c.font, 'כמו בכתיבה', own('font'))),
-        field('גודל', number(c.size, 5, 30, 0.5, own('size'))),
+        field('מקום', select(c.place, parts.placesOf(v.template), own('place', true)), 'notePlace'),
+        field('ציון', select(c.mark, MARKS, own('mark', true)), 'noteMark'),
+        field('גופן', font(c.font, parts.direct ? null : 'כמו בכתיבה', own('font')), 'noteFont'),
+        field('גודל', number(c.size, 5, 30, 0.5, own('size')), 'noteSize'),
         bottom &&
           v.template !== 'mb' &&
           field(
             'טורים',
-            select(sec.columns, COLS, x => own('cols', true)(+x))
+            select(sec.columns, COLS, x => own('cols', true)(+x)),
+            'noteCols'
           ),
         margin && !sec.marginSide && [beside('צד', 'side', SIDE_PLACES), beside('מראה', 'look', SIDE_LOOKS)],
         group('אותיות', extra.letters),
         group(
           'שורות ופסקאות',
-          (!margin || sec.marginSide) && field('הערות זו אחר זו באותה שורה', check(c.runIn, own('runIn', true))),
+          (!margin || sec.marginSide) &&
+            field('הערות זו אחר זו באותה שורה', check(c.runIn, own('runIn', true)), 'runIn'),
           extra.lines
         ),
         group(
           'פתיחה ושם',
-          field('תחילת ההערה', select(c.lead, LEADS, own('lead', true))),
+          field('תחילת ההערה', select(c.lead, LEADS, own('lead', true)), 'lead'),
           extra.opening,
-          (!margin || sec.marginSide) && field('שם המערכת מעל ההערות', check(sec.showTitle, own('title', true))),
+          (!margin || sec.marginSide) &&
+            field('שם המערכת מעל ההערות', check(sec.showTitle, own('title', true)), 'noteTitle'),
           extra.title
         ),
         c.mark !== 'none' &&
           group(
             'מספור',
-            field('מספור', select(c.reset, RESETS, own('reset'))),
-            field('ציון בצבע המערכת', check(c.ink, own('ink')))
+            field('מספור', select(c.reset, parts.RESETS || RESETS, own('reset')), 'noteMark'),
+            field('ציון בצבע המערכת', check(c.ink, own('ink')), 'noteMark')
           ),
         group(
           'טורים ומקום',
@@ -444,11 +452,13 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
                 check(v.side.bold, x => {
                   settings.setSide('bold', x)
                   changed()
-                })
+                }),
+                'sideHead'
               )
             ],
           extra.place,
-          bottom && field('קו לפני המערכת הזו', select(c.rule, [['', 'כמו בכולן'], ...RULE_STYLES], own('rule')))
+          bottom &&
+            field('קו לפני המערכת הזו', select(c.rule, [['', 'כמו בכולן'], ...RULE_STYLES], own('rule')), 'noteRule')
         )
       ],
       ['gemara', 'sa'].includes(v.template) &&
@@ -460,7 +470,15 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
             changed(true)
           })
         ),
-      part('כל ההערות', field('קו בין הטקסט להערות', select(v.rule, [['', 'כמו בתבנית'], ...RULE_STYLES], set('rule'))))
+      part(
+        'כל ההערות',
+        field(
+          'קו בין הטקסט להערות',
+          select(v.rule, parts.direct ? RULE_STYLES : [['', 'כמו בתבנית'], ...RULE_STYLES], set('rule'))
+        ),
+        // תוכנה שיש בה קו אחד בדפי הכתיבה וקו אחר בעימוד הספר
+        parts.BOOK_RULES && field('קו בעימוד הספר', select(v.bookRule, parts.BOOK_RULES, set('bookRule')))
+      )
     ]
   }
 

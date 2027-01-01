@@ -19,7 +19,7 @@
   "classic": [
    [
     9,
-    "גופן, גודל, צפיפות, טורים, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז",
+    "גופן, גודל, צפיפות, טורים, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז, סוף הטורים באותו גובה",
     7
    ],
    []
@@ -51,7 +51,7 @@
   "sa": [
    [
     9,
-    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז",
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז, סוף הטורים באותו גובה",
     7
    ],
    []
@@ -59,11 +59,77 @@
   "gemara": [
    [
     9,
-    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז",
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז, סוף הטורים באותו גובה",
     7
    ],
    []
   ]
+ },
+ "notes": {
+  "parallel": {
+   "הערות א׳": 13,
+   "הערות ב׳": 13,
+   "הערות ג׳": 13,
+   "הערות שוליים": 13,
+   "הערות סוף": 12,
+   "כותרת צד": 14
+  },
+  "regular": {
+   "הערות א׳": 25,
+   "הערות ב׳": 25,
+   "הערות ג׳": 23,
+   "הערות שוליים": 25,
+   "הערות סוף": 24,
+   "כותרת צד": 25
+  },
+  "classic": {
+   "הערות א׳": 23,
+   "הערות ב׳": 23,
+   "הערות ג׳": 23,
+   "הערות שוליים": 23,
+   "הערות סוף": 24,
+   "כותרת צד": 25
+  },
+  "mb": {
+   "משנה ברורה": 27,
+   "ביאור הלכה": 29,
+   "שער הציון": 23,
+   "הערות שוליים": 23,
+   "הערות סוף": 24,
+   "כותרת צד": 25
+  },
+  "friedman": {
+   "ביאור": 39,
+   "הרחבה": 39,
+   "ציונים": 32,
+   "הערות שוליים": 32,
+   "הערות סוף": 29,
+   "כותרת צד": 33
+  },
+  "nehardea": {
+   "פירוש פנימי": 36,
+   "פירוש חיצוני": 35,
+   "ציונים": 34,
+   "הערות שוליים": 34,
+   "הערות סוף": 30,
+   "כותרת צד": 32
+  },
+  "sa": {
+   "ביאור": 38,
+   "הרחבה": 38,
+   "ציונים": 28,
+   "הערות שוליים": 28,
+   "הערות סוף": 29,
+   "כותרת צד": 30
+  },
+  "gemara": {
+   "פירוש פנימי": 38,
+   "פירוש חיצוני": 38,
+   "ציונים": 29,
+   "הערות שוליים": 29,
+   "הערות סוף": 30,
+   "כותרת צד": 31
+  }
  },
  "changed": {
   "גודל A5": [
@@ -167,6 +233,110 @@
   true,
   "בחיבור נבחר מספור היררכי לכל הכותרות"
  ],
+ "sections": {
+  "regular הערות א׳ מוצגת בעימוד false": [
+   "layout.sections.0.position"
+  ],
+  "regular הערות א׳ מקום end": [
+   "layout.sections.0.position"
+  ],
+  "regular הערות א׳ ציון num": [
+   "systems.0.labelFmt",
+   "systems.0.markFmt"
+  ],
+  "regular הערות ב׳ גופן David": [
+   "layout.sections.1.font"
+  ],
+  "regular הערות ב׳ גודל 12": [
+   "layout.sections.1.fontSize"
+  ],
+  "regular הערות ב׳ טורים 3": [
+   "layout.sections.0.columns",
+   "layout.sections.1.columns",
+   "layout.sections.2.columns",
+   "layout.sections.3.columns"
+  ],
+  "regular הערות א׳ הערות זו אחר זו באותה שורה ": [
+   "layout.sections.0.runIn"
+  ],
+  "regular הערות ב׳ תחילת ההערה 2": [
+   "layout.sections.1.lead"
+  ],
+  "regular הערות ב׳ מספור h2": [
+   "systems.1.reset"
+  ],
+  "regular הערות ב׳ ציון בצבע המערכת ": [
+   "systems.1.markColor"
+  ],
+  "regular הערות ב׳ ריווח שורות 1.6": [
+   "layout.sections.1.lh"
+  ],
+  "regular הערות ב׳ ריווח שורות ": [],
+  "regular הערות ב׳ יישור right": [
+   "layout.sections.1.align"
+  ],
+  "regular הערות ב׳ שורה אחרונה במרכז ": [
+   "layout.sections.1.lastCenter"
+  ],
+  "regular כותרת צד צד left": [
+   "settings.sideHead.side"
+  ],
+  "regular כותרת צד מראה box": [
+   "settings.sideHead.look"
+  ],
+  "regular כותרת צד מודגש ": [
+   "settings.sideHead.bold"
+  ],
+  "regular כותרת צד באיזה שול outer": [
+   "layout.sections.5.marginSide"
+  ],
+  "regular הערות א׳ קו בין הטקסט להערות double": [
+   "settings.noteRule"
+  ],
+  "regular הערות א׳ קו בעימוד הספר stars": [
+   "settings.toraniRule"
+  ],
+  "gemara פירוש פנימי מקום outer": [
+   "layout.sections.0.position",
+   "layout.sections.1.position"
+  ],
+  "gemara פירוש פנימי רוחב הפירושים, באחוזים מהטקסט 30": [
+   "layout.body.sideWidth"
+  ],
+  "gemara פירוש פנימי רוחב הפירושים, באחוזים מהטקסט ": [],
+  "gemara פירוש פנימי שומר דף לטקסט ": [
+   "layout.body.catchword"
+  ],
+  "mb שער הציון שם המערכת מעל ההערות ": [
+   "layout.sections.2.showTitle"
+  ]
+ },
+ "arranged": [
+  "x1:inner x2:outer x3:bottom x4:bottom x5:end x6:margin review:hidden",
+  "x2:inner x1:outer x3:bottom x4:bottom x5:end x6:margin review:hidden",
+  "x2:inner x1:outer x4:bottom x3:bottom x5:end x6:margin review:hidden",
+  {
+   "pairs": []
+  }
+ ],
+ "print": {
+  "labels": [
+   "ציון",
+   "טורים",
+   "מספור",
+   "ציון בצבע המערכת",
+   "קו לפני המערכת הזו",
+   "קו בין הטקסט להערות"
+  ],
+  "טורים": [
+   "systems.1.pwCols"
+  ],
+  "קו לפני המערכת הזו": [
+   "systems.1.pwCols",
+   "systems.1.separator"
+  ],
+  "back": []
+ },
  "columns": {
   "קו בין הטורים": [
    "layout.body.colRule"
