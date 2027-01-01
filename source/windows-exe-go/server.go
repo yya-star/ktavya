@@ -218,13 +218,34 @@ func atomicWriteChecked(path string, data []byte, check func() error) error {
 	return writeWithCheck(path, data, check, os.Rename)
 }
 
+// הטביעה של קובץ ריק: כך העורך מתאר קובץ שנבחר בחלון השמירה ועוד לא קיים (windows-wails/bridge.js)
+var emptyHash = hex.EncodeToString(sha256.New().Sum(nil))
+
+func missing(path string) bool {
+	_, err := os.Lstat(path)
+	return errors.Is(err, os.ErrNotExist)
+}
+
 func saveDocument(path string, data []byte, expected string) error {
 	if expected == "" {
 		return atomicWrite(path, data)
 	}
+	if strings.EqualFold(expected, emptyHash) && missing(path) {
+		return createDocument(path, data)
+	}
 	return writeWithCheck(path, data, func() error { return verifyExpected(path, expected) }, func(tmp, dest string) error {
 		return replaceDocument(tmp, dest, expected)
 	})
+}
+
+// קובץ חדש: אין מה להחליף, וקובץ שנוצר באותו שם בינתיים לא נדרס
+func createDocument(path string, data []byte) error {
+	return writeWithCheck(path, data, func() error {
+		if !missing(path) {
+			return errChanged
+		}
+		return nil
+	}, moveNew)
 }
 
 // An error after replacement must never retry the same write.
