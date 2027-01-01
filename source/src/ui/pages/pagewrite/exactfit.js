@@ -186,6 +186,9 @@ function straighten(ctx, room) {
   return out
 }
 
+/** עמוד חדש מתחיל בלי מרווח הביטחון (measure.js colPen), כי settlePage בודקת אותו מיד @param {any} pw @param {any} ctx */
+export const startCap = (pw, ctx) => (ctx.exact ? 0 : -pw.colPen(ctx))
+
 const CROOKED = 0.2 // שורות: הפרש קטן מזה בין הטורים נשאר
 const HOLE = 1.6 // ולכל היותר כך נשאר ריק מעל ההערות
 const TRIES = 4

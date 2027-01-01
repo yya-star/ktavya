@@ -24,7 +24,7 @@ import { tallZones } from '../../doc/headers.js'
 import { headPages, zonesHeight } from '../../layout/hfzones.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
-import { exactCols, exactOver, settlePage } from './pagewrite/exactfit.js'
+import { exactCols, exactOver, settlePage, startCap } from './pagewrite/exactfit.js'
 import { forgetLines } from './pagewrite/linenums.js'
 import { redrawSheets } from './pagewrite/sheets.js'
 import { ColFlow, sameKinds, sideMeasure, startKey, moveCaps } from './pagewrite/colflow.js'
@@ -575,7 +575,7 @@ export class PageWrite {
         if (side) {
           const prev = fresh.at(-1) || (startPage ? old[startPage - 1] : null)
           capKey = startKey(prev, fresh.length ? null : mapped)
-          ctx.cap = this.capCut.get(capKey) ?? (ctx.exact ? 0 : -this.colPen(ctx)) // עמוד חדש – בלי מרווח הביטחון: settlePage בודקת אותו מיד
+          ctx.cap = this.capCut.get(capKey) ?? startCap(this, ctx)
         }
         for (let tries = 0; ; tries++) {
           ctx.maxEnd = 0
