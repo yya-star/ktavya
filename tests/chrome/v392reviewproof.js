@@ -51,6 +51,13 @@ runCommand('spellcheck')
 await w(50)
 o.on = attrs()
 o.explained = /לחיצה ימנית/.test(document.querySelector('.toast')?.textContent || '')
+// איפה מוסיפים עברית: בדפדפן – בהגדרות שלו, ובחלון של רושם – בהגדרות Windows
+const where = () => {
+  const text =
+    [...document.querySelectorAll('.toast')].map(t => t.textContent).find(t => t.includes('אם אין סימון')) || ''
+  return [text.includes('הגדרות הדפדפן'), text.includes('לשפות של Windows')]
+}
+o.inBrowser = where()
 o.active = commands.get('spellcheck').active()
 closeNote(docState.activeInner)
 await w(100)
@@ -173,4 +180,13 @@ runCommand('read_aloud')
 await w(60)
 current.onend()
 o.selection = [said.map(x => x[0]), !bar()]
+
+// אותה הודעה בחלון של רושם
+document.querySelectorAll('.toast').forEach(t => t.remove())
+const { installWindowFrame } = await import('ky/src/ui/shell/windowframe.js')
+installWindowFrame({ own: false, act: async () => ({}), post() {} })
+runCommand('spellcheck')
+if (!commands.get('spellcheck').active()) runCommand('spellcheck')
+await w(50)
+o.inWindow = where()
 return o
