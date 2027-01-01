@@ -60,6 +60,9 @@ import { ForeignNotes } from '../../word/foreignnotes.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
+const HEAD_CUT =
+  'בכותרת עליונה או תחתונה אחת לפחות יש יותר משלוש שורות, או כמה תמונות באותו מקום. השורות והתמונות הנוספות לא הומרו.'
+
 export async function readDocx(buffer, opts = {}) {
   const read = zipParts(buffer)
   const [main, styles, footnotes, endnotes, numbering] = await Promise.all(
@@ -178,7 +181,18 @@ export async function readDocx(buffer, opts = {}) {
   const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
-  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s), unseen)
+  const heads = WM
+    ? null
+    : await readHeads(
+        read,
+        main,
+        S.allSects,
+        settings,
+        saved,
+        s => !!titles?.isTitle(s),
+        unseen,
+        () => warnings.add(HEAD_CUT)
+      )
   if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
