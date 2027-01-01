@@ -495,6 +495,15 @@ def(
   }
 )
 def(
+  'notes_split',
+  'פיצול הערות לסוגים…',
+  'הערות',
+  () => {
+    import('../ui/notes/splitnotes.js').then(m => m.splitNotesDialog())
+  },
+  { icon: '⑂', desc: 'מחלק את ההערות לסוגים לפי צבע, גופן, מילות פתיחה או סגנון. מתאים למסמך Word שכל ההערות בו יחד' }
+)
+def(
   'brackets_smaller',
   'הקטנת סוגריים',
   'עיצוב',

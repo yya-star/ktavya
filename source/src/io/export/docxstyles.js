@@ -1,5 +1,5 @@
 // @ts-check
-// styles.xml – ברירות מחדל, כותרות 1–4, סגנון לכל מערכת ביאורים ("כתביא – <שם>"), הערות, תוכן ומפתח.
+// styles.xml – ברירות מחדל, כותרות 1–4, סגנון לכל מערכת ביאורים ("רושם – <שם>"), הערות, תוכן ומפתח.
 import { X } from './xmlesc.js'
 import { textStylesXml } from './docxtextstyles.js'
 import { lookRunProps, styleSpacing } from './docxlook.js'
@@ -30,15 +30,19 @@ ${sysStyles()}${textStylesXml(meta, mf)}${tables}${toc}
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="7A4B12"/></w:rPr></w:style>
 </w:styles>`
   function sysStyles() {
+    // הגופן והגודל בסגנון ולא בכל ריצה (docxRuns.js), כדי ששינוי הסגנון ב־Word ישנה את כל ההערות מאותו סוג
+    const N = P.note || body0,
+      font = X(mf(N.font)),
+      noteLook = `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/><w:sz w:val="${Math.round(N.size * 2)}"/><w:szCs w:val="${Math.round(N.size * 2)}"/></w:rPr>`
     return meta.systems
       .filter(s => ['footnote', 'endnote'].includes(modeOf(s.id)))
       .map(s => {
         const en = modeOf(s.id) === 'endnote',
           k = sysKey(s.id),
           col = /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color.slice(1) : null
-        const nm = X('כתביא – ' + s.name)
+        const nm = X('רושם – ' + s.name)
         return (
-          `<w:style w:type="paragraph" w:customStyle="1" w:styleId="KtavyaNote_${k}"><w:name w:val="${nm}"/><w:basedOn w:val="${en ? 'EndnoteText' : 'FootnoteText'}"/><w:qFormat/></w:style>` +
+          `<w:style w:type="paragraph" w:customStyle="1" w:styleId="KtavyaNote_${k}"><w:name w:val="${nm}"/><w:basedOn w:val="${en ? 'EndnoteText' : 'FootnoteText'}"/><w:qFormat/>${noteLook}</w:style>` +
           `<w:style w:type="character" w:customStyle="1" w:styleId="KtavyaRef_${k}"><w:name w:val="${nm} – ציון"/><w:basedOn w:val="${en ? 'EndnoteReference' : 'FootnoteReference'}"/><w:rPr>${col ? `<w:color w:val="${col}"/>` : ''}</w:rPr></w:style>`
         )
       })

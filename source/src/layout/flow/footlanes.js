@@ -340,9 +340,11 @@ export class FootLanes {
         return { best: cut, bestRes: r, stopAtBreak: b.stopAtBreak }
     }
     // חזרה לחיתוך המקורי, באותו מצב שבו הוא נמצא (גם במילוי עמוד)
-    this.relaxed = relaxed
+    this.relaxed = !!relaxed
+    this.roomy = relaxed?.roomy || null
     const back = this.test(best)
     this.relaxed = false
+    this.roomy = null
     return { best, bestRes: back, stopAtBreak }
   }
 
@@ -427,7 +429,7 @@ export class FootLanes {
       if (best) best = this.adjustCut(best)
       if (this.hasFloats) this.keepFloats(best)
       let bestRes = best ? this.test(best) : null
-      let relaxedBest = false
+      let relaxedBest = null // ההיתרים שבהם נמצא החיתוך, כשהוא מהניסיון השני
       // מילוי עמוד: נשאר רווח ריק בין הגוף לביאורים? ניסיון שני שבו הביאור האחרון רשאי להתחיל בשורה אחת
       // (לא "בעמוד הבא"), כדי שהגוף ימשיך עד הביאורים. מתקבל רק אם הוא ממלא יותר
       if (best && bestRes.ok && this.fillPage && !this.atEnd(best)) {
@@ -444,6 +446,8 @@ export class FootLanes {
             this.deferred = [...fl0[1]]
           }
           this.relaxed = true
+          if (free > this.lineH() * LOOSE_FROM)
+            this.roomy = { notes: this.notes.getBoundingClientRect().height + this.notesGap }
           let r2 = null,
             b2 = this.findCut()
           if (b2.best) {
@@ -472,10 +476,11 @@ export class FootLanes {
               best = adjusted
               bestRes = r2
               stopAtBreak = b2.stopAtBreak
-              relaxedBest = true
+              relaxedBest = { roomy: this.roomy }
             } else r2 = null
           }
           this.relaxed = false
+          this.roomy = null
           if (!r2) {
             best = keep.best
             stopAtBreak = keep.stopAtBreak
@@ -510,7 +515,10 @@ export class FootLanes {
       if (fillOpts.pair) alignPair(this.notes, pairBelow(this.L))
       if (fillOpts.fill && !last && !(this.hasFloats && this.fbot.children.length)) stretchBody(this)
       if (fillOpts.sides) relaxBreaks(flow.col)
+      const before = flow.ledger.length
       this.placeMargin(best)
+      // עמוד שיש בו רק הערות שוליים מתקדם גם הוא
+      placed += flow.ledger.length - before
       if (this.hasFloats && this.fbot.children.length) {
         this.fbot.style.marginTop = 'auto'
         if (this.notes.children.length) this.notes.style.marginTop = px(this.notesGap)
