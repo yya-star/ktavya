@@ -193,6 +193,7 @@ export function printOptions() {
     if (!made) toast('אין עמודים מתאימים לבחירה הזאת. בדקו את מספרי העמודים.')
     return made
   }
+  const picks = count => pickPages(plan, count)
   const d = dialog({
     title: 'אפשרויות הדפסה',
     size: 'mid print-options',
@@ -217,7 +218,7 @@ export function printOptions() {
             import('./printselection.js').then(m => setTimeout(m.printSelection, 50))
             return
           }
-          beforeNextPrint(root => arrange(root))
+          beforeNextPrint(root => arrange(root), picks)
           const pages = chosen
           setTimeout(() => (pages ? pages.print() : writing ? printWriting() : printCurrent()), 50)
         }
@@ -229,7 +230,7 @@ export function printOptions() {
             toast('הטקסט המסומן מודפס ישירות, בלי תצוגה מקדימה של רושם')
             return false
           }
-          import('./printpreview.js').then(m => m.printPreview({ arrange, pages: chosen, writing }))
+          import('./printpreview.js').then(m => m.printPreview({ arrange, picks, pages: chosen, writing }))
         }
       },
       { label: 'ביטול' }

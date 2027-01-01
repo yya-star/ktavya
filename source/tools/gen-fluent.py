@@ -83,7 +83,7 @@ CMD = {
 # old glyphs in ribbon menus -> Fluent icon
 GLYPH = {'🖨': 'print', '⇪': 'arrow_export_rtl', '☰': 'panel_right', '📖': 'book_open', '✿': 'document_multiple'}
 # interface controls (title bar, launchers)
-UI = {'up': 'chevron_up', 'down': 'chevron_down', 'all': 'chevron_double_down', 'spacing': 'text_line_spacing', 'search': 'search', 'launcher': 'arrow_up_left', 'more': 'chevron_down', 'back': 'arrow_right', 'file': 'document', 'marker': 'highlight', 'select': 'cursor', 'borders': 'border_all'}
+UI = {'up': 'chevron_up', 'down': 'chevron_down', 'all': 'chevron_double_down', 'spacing': 'text_line_spacing', 'search': 'search', 'launcher': 'arrow_up_left', 'more': 'chevron_down', 'back': 'arrow_right', 'file': 'document', 'marker': 'highlight', 'select': 'cursor', 'borders': 'border_all', 'notebook': 'notebook'}
 
 
 def load(name):

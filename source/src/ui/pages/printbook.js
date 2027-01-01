@@ -2,6 +2,7 @@ import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { printRoot } from './pdfprint.js'
+import { askUnseen } from './printask.js'
 import { paperOf, paperRules } from './papersize.js'
 
 /** מה שמעוגן לתחתית העמוד מקבל מקום קבוע מלמעלה @param {Element} src העמוד שבתצוגה @param {Element} copy */
@@ -48,6 +49,10 @@ export async function printBook(state, wrap, run, opts = {}) {
   if ((opts.from || 1) > count || (opts.to && (opts.to > count || opts.to < (opts.from || 1)))) {
     services.toast('בחיבור יש ' + count + ' עמודים. יש לבחור טווח בתוכם.')
     return
+  }
+  if (!opts.into) {
+    const { from, to } = opts
+    if (!(await askUnseen({ result: state.result, template: !!opts.exact, from, to, total: count }))) return
   }
   // into – בונים את הגיליונות בתוך רכיב אחר (תצוגה מקדימה) בלי לפתוח את חלון ההדפסה
   let root = opts.into || document.getElementById('print-root')
