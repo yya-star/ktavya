@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestReplaceDocument(t *testing.T) {
@@ -47,5 +48,24 @@ func TestReplaceDocument(t *testing.T) {
 	previous, _ := os.ReadFile(conflict.backup)
 	if string(saved) != "new" || string(previous) != "external" {
 		t.Fatal("lost one side of conflict")
+	}
+}
+
+func TestRemoveEmptyWaits(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "זמנית")
+	p := filepath.Join(dir, "x")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		os.Remove(p)
+	}()
+	removeEmpty(dir)
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Fatal("the folder was left behind", err)
 	}
 }

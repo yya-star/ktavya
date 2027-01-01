@@ -213,6 +213,7 @@ export class PWRender {
   render(pages, g, sides, settings, fresh) {
     const view = docState.view
     const hadFocus = this.live?.innerView?.hasFocus()
+    if (sides.length) this.near.release()
     // בפריסת הדפסה הערות השוליים תמיד הכי למטה
     const sysOrder = printLayoutOn() ? bottomOrder(docState.meta.systems) : docState.meta.systems.map(s => s.id)
     const seen = new Set()
@@ -388,15 +389,65 @@ export class PWRender {
       view.state.tr.setMeta(pwKey, { set: DecorationSet.create(view.state.doc, decos) }).setMeta('addToHistory', false)
     )
     // קריאות ואחריהן כתיבות: יישור הגבולות לרוחב הדף והמילוי – רק בעמודים חדשים או בגבול חדש
-    const ratio = this.ratio()
-    const pr = this.paper.getBoundingClientRect()
-    const fixes = []
+    const ratio = this.ratio(),
+      isNew = page => {
+        const w = this.pageEls.get(page.uid).el.parentElement
+        return !!w && (fresh.has(page) || all || !w.dataset.fixed)
+      },
+      renewed = new Set(pages.filter(isNew))
+    const fix = (from, to) => {
+      this.fixEnds(pages.slice(from, to + 1).filter(isNew), g, ratio, page => fresh.has(page) || all)
+      this.splitIndents(ratio)
+    }
+    // כשרק חלק מהעמודים בסידור, כל קבוצה מתוקנת ונמדדת בפעם אחת, אחרי כללי היישור (near.js)
+    const near = this.near.on,
+      ends = { heights: [], spans: new Map() }
+    if (!near) fix(0, pages.length - 1)
+    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
+    const upToDate = aligned && this.alignedDoc === view.state.doc
+    const kept = aligned ? this.alignCss.get(docState.tab) : null
+    balanceCols(
+      this.balEl,
+      docState.view?.dom,
+      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
+      ratio,
+      pages
+    )
+    if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
+    if (near)
+      this.near.each(
+        pages,
+        page => renewed.has(page),
+        (from, to) => {
+          fix(from, to)
+          this.measureEnds(pages, from, to, ratio, ends)
+        }
+      )
+    // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
+    alignHeights(this, pages, g, true)
+    if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio, near ? ends : undefined)
+    alignHeights(this, pages, g) // הטקסט באמצע העמוד או בתחתיתו
+    mirrorIndents(this) // הזחות מראה לפסקה
+    drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
+    // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
+    if (fillPlRefs(this, numbers)) {
+      if ((this.refPasses = (this.refPasses || 0) + 1) <= 2) {
+        this.needFull = true
+        this.schedule()
+      }
+    } else this.refPasses = 0
+    this.assignHomes()
+    this.renderSides(sides, g)
+    if (hadFocus && this.live?.innerView && !this.live.innerView.hasFocus()) this.live.innerView.focus()
+  }
+
+  // גבולות העמודים ברוחב הדף, והמקום הפנוי שבסוף כל עמוד. recalc – עמוד שהתוכן שלו השתנה
+  fixEnds(pages, g, ratio, recalc) {
+    const pr = this.paper.getBoundingClientRect(),
+      fixes = []
     for (const page of pages) {
       const p = this.pageEls.get(page.uid),
         w = p.el.parentElement
-      if (!w) continue
-      const isNew = fresh.has(page) || all || !w.dataset.fixed
-      if (!isNew) continue
       const r = w.getBoundingClientRect(),
         cs = getComputedStyle(w)
       const rtl = getComputedStyle(w.parentElement || w).direction !== 'ltr'
@@ -418,7 +469,7 @@ export class PWRender {
         dr: (pr.right - r.right) / ratio,
         dl: (r.left - pr.left) / ratio,
         nh,
-        recalc: fresh.has(page) || all
+        recalc: recalc(page)
       })
     }
     for (const f of fixes) {
@@ -441,34 +492,6 @@ export class PWRender {
         )
       this.setFill(f.p, f.pg)
     }
-    this.splitIndents(ratio)
-    // טורים שווים בדיוק – מחושבים רק ב"יישור טורים" (ui/pages/colalign.js); אחרי שינוי בחיבור הכללים נשארים כמו שהם
-    const upToDate = aligned && this.alignedDoc === view.state.doc
-    const kept = aligned ? this.alignCss.get(docState.tab) : null
-    balanceCols(
-      this.balEl,
-      docState.view?.dom,
-      colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, tight: upToDate && this.alignTight, kept },
-      ratio,
-      pages
-    )
-    if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
-    // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
-    alignHeights(this, pages, g, true)
-    if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio)
-    alignHeights(this, pages, g) // הטקסט באמצע העמוד או בתחתיתו
-    mirrorIndents(this) // הזחות מראה לפסקה
-    drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
-    // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
-    if (fillPlRefs(this, numbers)) {
-      if ((this.refPasses = (this.refPasses || 0) + 1) <= 2) {
-        this.needFull = true
-        this.schedule()
-      }
-    } else this.refPasses = 0
-    this.assignHomes()
-    this.renderSides(sides, g)
-    if (hadFocus && this.live?.innerView && !this.live.innerView.hasFocus()) this.live.innerView.focus()
   }
 
   // ---------- מסמך Word בטורים (fillcols.js) ----------
@@ -635,15 +658,22 @@ export class PWRender {
   // ולכן תחום ההזחה (typography.js, ‎--ky-s) מתחיל אחריו – בשורה השנייה האמיתית שבראש העמוד הבא.
   // בלי זה הגבול (רחב כמו הדף) לא נכנס ליד ההזחה, נדחק למטה, והעמוד יוצא ארוך מהמחושב.
   splitIndents(ratio) {
-    const rules = []
+    const known = this.indentRules || new Map(),
+      rules = new Map()
     for (const w of this.paper.querySelectorAll('p.smart-indent > span.pw-w.pw-inline')) {
       const p = w.parentElement
       if (!p.dataset.bid) continue
+      // עמוד שמחוץ לסידור (near.js) נשאר עם הכלל שלו
+      if (!w.getClientRects().length) {
+        if (known.has(p.dataset.bid)) rules.set(p.dataset.bid, known.get(p.dataset.bid))
+        continue
+      }
       const lh = parseFloat(getComputedStyle(p).lineHeight) || 0
       const wr = w.getBoundingClientRect(),
         top = (wr.top - p.getBoundingClientRect().top) / ratio
       if (top < lh * 1.88)
-        rules.push(
+        rules.set(
+          p.dataset.bid,
           '.pw-on:not(.pw-measure) .ProseMirror [data-bid="' +
             CSS.escape(p.dataset.bid) +
             '"]{--ky-s:calc(1.5lh + ' +
@@ -651,7 +681,8 @@ export class PWRender {
             'px)}'
         )
     }
-    const css = rules.join('\n')
+    this.indentRules = rules
+    const css = [...rules.values()].join('\n')
     if (this.indentEl && this.indentEl.textContent !== css) this.indentEl.textContent = css
   }
 
@@ -735,22 +766,32 @@ export class PWRender {
     p.endBox.hidden = !list.length
   }
 
+  // גובה העמודים from עד to, ו־spans: מראש כל אחד מהם עד ראש העמוד הבא
+  measureEnds(pages, from, to, ratio, ends = { heights: [], spans: new Map() }) {
+    const { heights, spans } = ends
+    let top = from
+      ? this.pageEls.get(pages[from - 1].uid).gap.getBoundingClientRect().bottom
+      : this.paper.getBoundingClientRect().top
+    for (let k = from; k <= to; k++) {
+      const p = this.pageEls.get(pages[k].uid)
+      if (!p?.el.isConnected) continue
+      const next = p.gap.getBoundingClientRect().bottom
+      heights[k] = (p.foot.getBoundingClientRect().bottom - top) / ratio
+      spans.set(pages[k].uid, (next - top) / ratio)
+      top = next
+    }
+    return ends
+  }
+
   // בטורים הגובה האמיתי של עמוד ידוע רק אחרי האיזון: מתקנים את המילוי, ועמוד שחרג מקבל capCut ועימוד חוזר אחד
   // קודם מודדים את כל העמודים ורק אחר כך כותבים: מדידה אחרי כל כתיבה מחשבת מחדש את פריסת החיבור כולו
   // בכל עמוד, ובחיבור של מאות עמודים זה נמשך דקות. גובה העמוד תלוי רק במילוי שלו, לא בעמודים שלפניו.
-  colFix(pages, g, ratio) {
-    const part = !!this.colInfo && (this.colInfo.fill || sideMeasure())
-    let top = this.paper.getBoundingClientRect().top,
-      over = false,
+  colFix(pages, g, ratio, ends = this.measureEnds(pages, 0, pages.length - 1, ratio)) {
+    const { heights, spans } = ends,
+      part = !!this.colInfo && (this.colInfo.fill || sideMeasure())
+    let over = false,
       first = -1,
       last = -1
-    const heights = pages.map(pg => {
-      const p = this.pageEls.get(pg.uid)
-      if (!p?.el.isConnected) return null
-      const h = (p.foot.getBoundingClientRect().bottom - top) / ratio
-      top = p.gap.getBoundingClientRect().bottom
-      return h
-    })
     pages.forEach((pg, k) => {
       const p = this.pageEls.get(pg.uid)
       if (heights[k] == null) return
@@ -767,10 +808,13 @@ export class PWRender {
           if (first < 0) first = k
           last = k
         }
+        const was = pg.fill || 0
         pg.fill = Math.max(least, fill)
+        spans.set(pg.uid, spans.get(pg.uid) + Math.max(0, pg.fill) - Math.max(0, was))
         this.setFill(p, pg)
       }
     })
+    this.near.settle(pages, spans)
     const big = pages.length > BIG_DOC_PAGES,
       rounds = part ? (big ? 3 : 12) : big ? 1 : 3
     if (over && (this.colFixes = (this.colFixes || 0) + 1) <= rounds) {

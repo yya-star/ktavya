@@ -93,14 +93,39 @@ shared('e.js', 'export const e = 1\n')
 o.refused = take(commit(), ...both)
 o.still = check()
 
+// מנוע העימוד: רק מה שהקבצים שביקשו מייבאים, עם סגנונות הדף והחבילות. בפעם הבאה מספיק ה־commit
+const engine = path.join(dir, 'app', 'engine'),
+  file = (name, data) => write(path.join(clone, 'source'), name, data),
+  engineFiles = () => Object.keys(JSON.parse(fs.readFileSync(path.join(engine, 'LOCK.json'), 'utf8')).files)
+file('package.json', '{ "version": "9.1.0" }')
+for (const f of ['runtime.js', 'runtime-LICENSE.txt', 'NOTICES.md']) file('vendor/' + f, 'x\n')
+file('src/styles/01.css', '.page {}\n')
+file('src/layout/a.js', "import 'fflate'\nexport const a = () => import('../doc/b.js')\n")
+file('src/doc/b.js', 'export const b = 1\n')
+file('src/ui/window.js', 'export const w = 1\n')
+const engineTake = (...args) => take(...args, '--engine', engine),
+  third = commit()
+o.engineFirst = engineTake(third)
+o.engine = engineTake(third, '--entry', 'layout/a.js')
+const engineLock = JSON.parse(fs.readFileSync(path.join(engine, 'LOCK.json'), 'utf8'))
+o.engineLock = { version: engineLock.version, entries: engineLock.entries, paths: engineFiles() }
+file('src/doc/b.js', "import './c.js'\n")
+o.engineMissing = engineTake(commit())
+file('src/doc/c.js', 'export const c = 1\n')
+o.engineNext = [engineTake(commit()), engineFiles().includes('src/doc/c.js')]
+fs.appendFileSync(path.join(engine, 'src/doc/c.js'), '//\n')
+o.engineChanged = clean(python(tool, 'check', engine).out)
+
 // הקבצים שבמאגר עצמו: אותם כללים
-const lib = path.join(source, 'src', 'shared'),
-  own = path.join(dir, 'own')
-fs.cpSync(lib, own, { recursive: true })
-write(own, 'LOCK.json', JSON.stringify({ files: {} }))
-o.repository = clean(python(tool, 'check', own).out)
-  .split('\n')
-  .filter(x => !x.endsWith(': not in LOCK.json'))
+const ownFolders = [path.join(source, 'src', 'shared'), path.join(root, 'tests', 'shared')]
+o.repository = ownFolders.flatMap((from, i) => {
+  const own = path.join(dir, 'own' + i)
+  fs.cpSync(from, own, { recursive: true })
+  write(own, 'LOCK.json', JSON.stringify({ files: {} }))
+  return clean(python(tool, 'check', own).out)
+    .split('\n')
+    .filter(x => !x.endsWith(': not in LOCK.json'))
+})
 
 // הבנייה של רושם נעצרת על ייבוא חסר, גם כשהוא נפתח רק בלחיצה
 const copy = path.join(dir, 'source')

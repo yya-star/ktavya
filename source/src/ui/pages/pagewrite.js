@@ -21,6 +21,7 @@ import { installSideEdge } from './pagewrite/sideedge.js'
 import { PWRender } from './pagewrite/render.js'
 import { PWLive } from './pagewrite/live.js'
 import { PWMargin } from './pagewrite/margin.js'
+import { NearPages } from './pagewrite/near.js'
 import { printLayoutOn } from './printlayout.js'
 import { SMALL_DOC_SIZE } from '../shell/docview-state.js'
 import { hfEdges, bodyMargins } from '../../doc/hfedges.js'
@@ -81,6 +82,7 @@ export class PageWrite {
       this.schedule()
     })
     events.on('meta', () => {
+      this.near.release()
       this.headCache.clear()
       this.headsOf = null
       this.padH = null
@@ -91,6 +93,7 @@ export class PageWrite {
     })
     events.on('decor', () => redrawSheets(this))
     events.on('tab', () => {
+      this.near.release()
       this.unmount()
       this.needFull = true
       this.schedule(30)
@@ -114,6 +117,7 @@ export class PageWrite {
     this.installMargin()
     installSideEdge(this)
     this.installArrowWatch()
+    this.near = new NearPages(this) // בחיבור גדול בטורים רק העמודים שליד המסך בסידור
   }
 
   get wanted() {
@@ -129,6 +133,7 @@ export class PageWrite {
   // נקרא מ־Workspace.applyLayout
   sync() {
     const on = this.wanted
+    this.near.release()
     if (on === this.active) {
       if (on) this.schedule(30)
       return
@@ -186,6 +191,7 @@ export class PageWrite {
   // מעבר לעמוד (פריסת הדפסה). עמוד k מתחיל אחרי הרווח שבסוף העמוד הקודם
   pageTop(k) {
     if (k <= 0) return this.paper.getBoundingClientRect().top
+    if (this.near.on) return this.near.top(k)
     const prev = this.pages[k - 1] && this.pageEls.get(this.pages[k - 1].uid)
     return prev ? prev.gap.getBoundingClientRect().bottom : null
   }
@@ -423,6 +429,7 @@ export class PageWrite {
       colSig !== (this.colSig || '') ||
       (!!colInfo && !!pst.dirty && !(side && sameKinds(this.colInfo, colInfo, pst.dirty)))
     if (!full && !pst.dirty && redo == null) return
+    if (this.near.on && (full || !this.near.fits)) this.near.release()
     if (full) {
       this.fontsSeen = loadedFonts()
       forgetLines()
@@ -505,6 +512,9 @@ export class PageWrite {
       else dirty = dirty ? { from: Math.min(from, dirty.from), to: Math.max(to, dirty.to) } : { from, to }
     }
     if (!full && dirty) {
+      // ציון שמספרו השתנה נמדד במקומו
+      if (all.some(n => this.markW.has(n.id) && this.markW.get(n.id).mark !== (docState.labels.get(n.id)?.mark || '')))
+        this.near.release()
       for (const n of all) {
         const m = this.markW.get(n.id),
           mark = docState.labels.get(n.id)?.mark || ''
