@@ -11,6 +11,9 @@ import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
 import { CommentPatch } from './commentPatch.js'
+import { TrackPatch, patchTrackSetting } from './trackPatch.js'
+import { blockChange } from '../../editor/track/marks.js'
+import { startChanges, trackObjectRun, trackRuns } from '../../io/export/docxtrack.js'
 import { patchLayoutRecord } from './layoutPart.js'
 import { patchProps } from './corePatch.js'
 import { writeTable } from '../../io/export/docxtable.js'
@@ -29,12 +32,12 @@ import { measurePt } from '../../io/export/textwidth.js'
 import { dividerWriter } from '../../io/export/docxdivider.js'
 import { columnRoom } from '../../io/export/docxsection.js'
 import { wordRuns } from '../../io/export/docxRuns.js'
-import { nodeSig, attrSig } from '../wordimport.js'
+import { nodeSig, noteSig, attrSig, changeSig } from '../wordimport.js'
 import { X as escX } from '../../io/export/xmlesc.js'
 import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
-import { renumberNotes, finishParts } from './parts.js'
+import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
@@ -104,6 +107,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       0
     ),
     refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true })
+
+  // במסמך שנפתח בגרסה שלא קראה את השינויים במעקב הם נשארים כמו שהם בקובץ
+  const track = meta.word.tracked ? new TrackPatch(documentElement, docXml) : null
+  startChanges()
 
   const comments = await new CommentPatch(doc, meta, P, { files, text, root: documentElement, read }).ready()
 
@@ -176,30 +183,48 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     )
     return `<w:hyperlink xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rid}" w:history="1">${xml}</w:hyperlink>`
   }
-  function runs(node) {
+  /** signed – עם השינויים במעקב; בלעדיהם הם נכתבים אחר כך (trackPatch.js) */
+  function runs(node, signed = false) {
     let s = ''
+    const own = (c, xml) => (signed ? trackRuns(c, xml) : xml)
     const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
-      if (c.isText) s += linkWrap(c, textRuns(c.text, c.marks))
-      else if (c.type.name === 'hard_break') s += '<w:r><w:br/></w:r>'
-      else if (c.type.name === 'xref') s += refs.xref(c, t => textRuns(t, c.marks))
-      else if (c.type.name === 'seq') s = caption.number(s + seqField(c.attrs, t => textRuns(t, c.marks)))
-      else if (c.type.name === 'cite') s += citeField(c.attrs, t => textRuns(t, c.marks))
-      else if (c.type.name === 'index_entry') s += xeField(c.attrs)
+      if (c.isText) s += linkWrap(c, own(c, textRuns(c.text, c.marks)))
+      else if (c.type.name === 'hard_break') s += own(c, '<w:r><w:br/></w:r>')
+      else if (c.type.name === 'xref')
+        s += own(
+          c,
+          refs.xref(c, t => textRuns(t, c.marks))
+        )
+      else if (c.type.name === 'seq')
+        s = caption.number(
+          s +
+            own(
+              c,
+              seqField(c.attrs, t => textRuns(t, c.marks))
+            )
+        )
+      else if (c.type.name === 'cite')
+        s += own(
+          c,
+          citeField(c.attrs, t => textRuns(t, c.marks))
+        )
+      else if (c.type.name === 'index_entry') s += own(c, xeField(c.attrs))
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
-        s += placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        const xml = placeObject(c.attrs.key, writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement))
+        s += track && isRow(c) ? track.row(xml, c) : signed && /^<w:r[ >]/.test(xml) ? trackObjectRun(c, xml) : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += images.inline(c)
-      } else if (c.type.name === 'note') s += noteRun(c)
+        s += own(c, images.inline(c))
+      } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
   }
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
-    if (o && o[0] === nodeSig(n)) return o[1]
+    if (o && o[0] === noteSig(n)) return o[1]
     const kind = sysKind(n.attrs.sys),
       part = noteParts[kind],
       own = kindStyles(meta, n.attrs.sys, P)
@@ -217,6 +242,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
+        track,
         restyle: o[3] && o[3] !== n.attrs.sys ? own : null
       })
     report.newNotes++
@@ -233,14 +259,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
-      .map(
-        (ks, i) =>
-          `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? textRuns(k.text, k.marks) : '')).join('')}</w:p>`
-      )
+      .map((ks, i) => `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? signedText(k) : '')).join('')}</w:p>`)
+      .map((p, i) => (track ? track.noteLine(p, n, i, documentElement) : p))
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
     return kept?.ref || `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
   }
+  const signedText = k => (track ? trackRuns(k, textRuns(k.text, k.marks)) : textRuns(k.text, k.marks))
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
   function noteRuns(node, br) {
     let s = ''
@@ -351,18 +376,24 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     if (n.children.some(isRow)) return aroundTables(n)
     if (inGroup.has(n) && !apart.has(n)) return ''
     const o = P.orig?.[n.attrs.id]
-    if (o && o[0] === nodeSig(n)) {
+    if (o && o[0] === nodeSig(n) && (o[5] || '') === changeSig(n)) {
       report.kept++
       return wrote(n, asTarget(o[1], n))
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, runs, P.runShade)
+    const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
-      const made = editedPara(node, i ? null : o, group.records, parts?.[i])
+      const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))
       return wrote(node, asTarget(comments.place(made, node, headEnd(made)), node))
     })
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
+  }
+  /** הפסקה עם השינויים במעקב שבמסמך. תוכן שנכתב כולו מחדש נכתב כבר איתם */
+  function signedPara(n, content, make) {
+    if (!track) return make(content)
+    const done = content == null ? null : track.paragraph(make(content), n)
+    return done ?? track.ending(make(runs(n, true)), n)
   }
   /** פסקה שאין לה כיוון בקובץ היא ב־Word משמאל לימין, גם כשהעורך מציג אותה לפי האותיות. כיוון שהמשתמש בחר קובע */
   const rtlInWord = (/** @type {any} */ n, /** @type {any} */ snapshot) =>
@@ -394,11 +425,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const original = P.orig?.[n.attrs.id]
     if (original && original[0] === nodeSig(n)) {
       report.kept++
-      return original[1]
+      return track && (original[5] || '') !== changeSig(n) ? track.block(original[1], n) : original[1]
     }
     report.images++
-    return images.image(n)
+    return signedBlock(n, images.image(n))
   }
+  /** תמונה, מעבר או קו שנוספו או נמחקו */
+  const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)
   const parted = partedParagraphs(doc, P.parted)
   function block(n) {
     if (parted.has(n)) {
@@ -410,13 +443,14 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     if (t === 'paragraph' || t === 'heading') return para(n)
     if (t === 'table') return writeTable(n, block, formats(n))
     if (t === 'image') return image(n)
-    if (t === 'page_break') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
-    if (t === 'column_break') return '<w:p><w:r><w:br w:type="column"/></w:r></w:p>'
-    // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים
+    if (t === 'page_break') return signedBlock(n, '<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    if (t === 'column_break') return signedBlock(n, '<w:p><w:r><w:br w:type="column"/></w:r></w:p>')
+    // נכנסים להעתקה מחיבור רושם; נכתבים כשדות אמיתיים. הם אינם נושאים שינוי ב־Word, ומה שנמחק יורד
+    if (['toc', 'index_block', 'bib_block'].includes(t) && blockChange(n, 'del')) return ''
     if (t === 'toc') return refs.blocks.toc(n, t => textRuns(t, []))
     if (t === 'index_block') return refs.blocks.index(n, t => textRuns(t, []))
     if (t === 'bib_block') return refs.blocks.bibliography(n, t => textRuns(t, []))
-    if (t === 'divider') return rules.divider(n, columnRoom({}, meta.layout.page))
+    if (t === 'divider') return signedBlock(n, rules.divider(n, columnRoom({}, meta.layout.page)))
     let s = ''
     n.forEach(c => {
       if (c.isBlock)
@@ -452,6 +486,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
+  const tracking = meta.settings.track === true
+  if (track && tracking) addSettings({ files, text })
+  const settings = text('word/settings.xml')
+  if (track && settings) files['word/settings.xml'] = strToU8(patchTrackSetting(settings, tracking))
   const out = zipSync(files, { level: quick ? 0 : 6 })
   return { bytes: out, report }
 }

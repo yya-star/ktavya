@@ -82,6 +82,7 @@ export function tableFormats(tables = {}) {
         const original = source.rows[nearest(rows, r)]
         return {
           trPr: original.trPr,
+          tc: original.tc,
           header: original.header,
           size: original.size,
           fills: original.fills && mapped.map(c => original.fills[c]),

@@ -12,10 +12,10 @@ import { TRACK_ICONS } from '../ui/trackicons.js'
 import { def } from './registry.js'
 
 const GROUP = 'סקירה'
-/** פקודה של המעקב: לא במסמך Word ולא בעלון @param {() => any} run */
+/** פקודה של המעקב: לא בעלון, ולא בטיוטה ישנה של מסמך Word @param {() => any} run */
 const tracking = run => () => {
   if (!canTrack()) {
-    services.toast('מעקב אחר שינויים זמין בחיבור רושם. מסמך Word אפשר להמיר לחיבור, ובעלון אין מעקב')
+    services.toast('כאן אין מעקב אחר שינויים. בטיוטה של מסמך Word מגרסה קודמת הוא יפעל אחרי שמירה ופתיחה מחדש')
     return true
   }
   run()

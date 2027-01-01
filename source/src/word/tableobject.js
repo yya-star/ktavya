@@ -23,7 +23,8 @@ export const rowTexts = part =>
 
 const child = (node, tag) => node && [...node.children].find(n => n.localName === tag)
 
-const rowsIn = (part, table) =>
+/** השורות שבחלק, בלי אלה של טבלה שבתוך תא @param {Element} part @param {Element | null} table */
+export const rowsIn = (part, table) =>
   (part.localName === 'tr' ? [part] : all(part, 'tr')).filter(row => closest(row, 'tbl') === table)
 
 // תאי השורה: [מספר הפסקאות, מספר העמודות, יש תמונה]

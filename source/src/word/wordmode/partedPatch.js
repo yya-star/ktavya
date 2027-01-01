@@ -1,7 +1,7 @@
 // @ts-check
 // פסקה של Word שתמונה או מעבר עמוד שבתוכה חילקו אותה בפתיחה לכמה בלוקים (io/docx/wordpara.js). כשלא נגעו באף אחד מהם
 // היא נשמרת כמו שהייתה בקובץ, עם כל מה שרושם לא מציג: צורות, SmartArt והמקום המדויק של התמונה
-import { nodeSig } from '../wordimport.js'
+import { changeSig, nodeSig } from '../wordimport.js'
 import { elementText } from '../../io/docx/xmltext.js'
 
 // מעבר עמוד שבתוך תיבת טקסט אינו מחלק את הפסקה
@@ -10,7 +10,11 @@ const INNER = /<(w:drawing|w:pict|w:object|mc:AlternateContent)\b[\s\S]*?<\/\1>/
 
 const isBreak = n => n.type.name === 'page_break'
 
-/** @typedef {{ ids: string[], sigs: string[], xml: string }} Parted
+/** @param {any} x @param {Parted} rec @param {number} k */
+const same = (x, rec, k) =>
+  x.attrs.id === rec.ids[k] && nodeSig(x) === rec.sigs[k] && changeSig(x) === (rec.tcs?.[k] || '')
+
+/** @typedef {{ ids: string[], sigs: string[], tcs?: string[], xml: string }} Parted
  * @param {import('prosemirror-model').Node} doc @param {Record<string, Parted>} [parted]
  * @returns {Map<any, { xml: string, nodes: any[] } | null>} מה לכתוב במקום כל בלוק כזה: הראשון בשם כולם, והשאר כלום */
 export function partedParagraphs(doc, parted = {}) {
@@ -21,7 +25,7 @@ export function partedParagraphs(doc, parted = {}) {
       const rec = parted[n.attrs.id]
       if (!rec) return n.isTextblock ? undefined : visit(n)
       const now = parent.children.slice(i, i + rec.ids.length)
-      if (now.length === rec.ids.length && now.every((x, k) => x.attrs.id === rec.ids[k] && nodeSig(x) === rec.sigs[k]))
+      if (now.length === rec.ids.length && now.every((x, k) => same(x, rec, k)))
         now.forEach((x, k) => whole.set(x, k ? null : { xml: rec.xml, nodes: now }))
     })
   if (Object.keys(parted).length) visit(doc)
