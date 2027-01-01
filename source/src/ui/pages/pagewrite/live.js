@@ -18,7 +18,7 @@ import { refreshNoteLabels } from '../../../editor/plugins.js'
 import { bracketLivePlugin } from '../../../editor/bracketlive.js'
 import { topNotes } from './shared.js'
 import { clipboardProps } from '../../../editor/clipattrs.js'
-import { isFinal, refusesEdit } from '../../../editor/finaldoc.js'
+import { isReadOnly, refusesEdit } from '../../../editor/finaldoc.js'
 import { trackComposePlugin } from '../../../editor/track/compose.js'
 import { noteEdit, tracked } from '../../../editor/track/dispatch.js'
 
@@ -161,7 +161,7 @@ export class PWLive {
       }),
       dispatchTransaction: tr => this.dispatchInner(noteView, tr),
       nodeViews: { note: (n, v, gp) => new NoteView(n, v, gp) },
-      editable: () => !isFinal(),
+      editable: () => !isReadOnly(),
       attributes: {
         class: 'pw-ed' + (s.smartIndent ? ' smart-indent' : ''),
         dir: 'rtl',

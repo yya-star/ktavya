@@ -636,7 +636,7 @@ export const RIBBON = [
       },
       { id: 'ref_cross', name: 'קישורים והפניות', items: ['xref:big', 'bookmarks:lbl', 'link:lbl'] },
       { id: 'ref_fig', name: 'כיתובים ואיורים', items: ['caption_add:big', 'figures_toc:lbl', FREE_CAPTIONS] },
-      { id: 'ref_index', name: 'מפתח עניינים', items: ['index_mark:lbl', 'index_insert:lbl'] },
+      { id: 'ref_index', name: 'מפתח עניינים', items: ['index_mark:lbl', 'index_insert:lbl', 'source_refs:lbl'] },
       {
         id: 'ref_sources',
         name: 'ביבליוגרפיה',

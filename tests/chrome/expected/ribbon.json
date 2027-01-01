@@ -1,5 +1,5 @@
 {
- "n": 584,
+ "n": 585,
  "missing": [],
  "cmds": [
   "align_center",
@@ -522,6 +522,7 @@
   "snapshot",
   "soft_hyphen",
   "sort_blocks",
+  "source_refs",
   "sources_list",
   "sources_manage",
   "space_after",
@@ -1100,6 +1101,7 @@
   "references/ref_fig▾כיתוב חופשי/figures_list",
   "references/ref_index/index_mark",
   "references/ref_index/index_insert",
+  "references/ref_index/source_refs",
   "references/ref_sources/cite_insert",
   "references/ref_sources/sources_manage",
   "references/ref_sources/bib_insert",

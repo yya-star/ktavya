@@ -19,6 +19,7 @@ export function formatBars() {
     'div',
     { class: 'chk-set' },
     box('wordBar', 'במסמך Word: מצב תאימות'),
-    box('ktavBar', 'בחיבור ‎.ktav: לא נתמך ב־Word')
+    box('ktavBar', 'בחיבור ‎.ktav: לא נתמך ב־Word'),
+    box('leafletBar', 'בעלון: מצב ניסיוני')
   )
 }

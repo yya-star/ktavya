@@ -30,6 +30,7 @@ const DOCUMENT_PANES = [
   ['changes', 'שינויים', 'document_edit', changesCount, changesCount], // מעקב אחר שינויים: כשיש שינויים או כשהיא פתוחה
   ['clips', 'היסטוריית העתקות', 'clipboard_task_list', null, () => false], // מופיעה בסרגל רק כשהיא פתוחה
   ['objects', 'אובייקטים', 'image', null, () => false], // כמו ההיסטוריה
+  ['sources', 'מראי מקומות', 'book_open', null, () => false],
   ['feedback', 'משוב', 'document_question_mark', null, () => FEEDBACK_PANE && userPrefs.prefs.paneExtras]
 ]
 

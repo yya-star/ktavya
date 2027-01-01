@@ -360,6 +360,36 @@
     font-size: 24px;
     text-align: center;
   }
+  .src-kind {
+    padding: 8px 8px 2px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .src-book {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .src-book > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 3px;
+  }
+  .src-place {
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .src-place:hover,
+  .src-place:focus-visible {
+    border-color: var(--v-accent, var(--acc));
+    outline: none;
+  }
+
   .obj-row small {
     display: block;
     overflow: hidden;

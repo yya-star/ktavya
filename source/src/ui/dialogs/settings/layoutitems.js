@@ -105,6 +105,16 @@ export function itemOff(id, L) {
   return ''
 }
 
+// לשורה יש הסבר וכפתור משלה, או שהיא עושה דבר גם כשצורת הדף אחרת
+const NO_LOCK = new Set(['vAlign', 'mbNew'])
+/** למה השורה נעולה בחלון "הגדרות עימוד", או ''. נעול רק מה שלא משנה שום עמוד: חיבור שהמנוע החדש לא תומך בו עובר למנוע
+ * הקודם, ושם "ביאורים תחתונים" פועל גם בגמרא ובשולחן ערוך @param {string} id @param {any} L */
+export function itemLock(id, L) {
+  if (NO_LOCK.has(id)) return ''
+  if (id === 'notesPlace' && L.body.engine !== 'classic' && (L.template === 'sa' || L.template === 'gemara')) return ''
+  return itemOff(id, L)
+}
+
 /** שדות המדור (noteSections.js, bodynotes.js, mblook.js) */
 export const SECTION_FIELDS = [
   'position columns widthFrac sideBySide runIn font fontSize lh align title showTitle sep lead leadN',
