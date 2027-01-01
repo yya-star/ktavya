@@ -1,6 +1,5 @@
-# מסמך Word קטן לבדיקה v431wordtables: טבלה עם תאים ממוזגים לרוחב, לגובה ולשניהם, עם רקע, גבול ותא המשך מעוצב; טבלה רגילה
-# באחוזים; טבלה שאחד מתאי ההמשך שלה אינו ריק;
-# וטבלה שאחת משורותיה מתחילה בהיסט. usage: python make_tables.py
+# מסמך Word קטן לבדיקה v431wordtables ולבדיקה v432wordlooks: טבלה עם תאים ממוזגים לרוחב, לגובה ולשניהם, עם רקע, גבול ותא המשך מעוצב; טבלה רגילה
+# באחוזים, עם סגנון של הקובץ; טבלה שאחד מתאי ההמשך שלה אינו ריק; וטבלה שאחת משורותיה מתחילה בהיסט. usage: python make_tables.py
 import pathlib, zipfile
 
 NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -37,7 +36,12 @@ merged = table(
     (cell('', 1500, NEXT + fill('D0E8FF')), cell('ב3', 3000, '<w:noWrap/>'), cell('', 3000, wide(2) + NEXT)),
     (cell('', 1500, NEXT + fill('D0E8FF')), cell('ב4', 3000), cell('ג4', 1200), cell('ד4', 1800)))
 plain = table('w:w="5000" w:type="pct"', (3000, 3000, 3000),
-              *([cell(f'{a}{n}', 1667, kind='pct') for a in 'חטי'] for n in (1, 2, 3)))
+              *([cell(f'{a}{n}', 1667, kind='pct') for a in 'חטי'] for n in (1, 2, 3))).replace(
+                  '<w:tblPr>', '<w:tblPr><w:tblStyle w:val="Fancy"/>').replace(
+                  '</w:tblPr>', '<w:tblLook w:val="04A0"/></w:tblPr>')
+styles = (f'{HEAD}<w:styles {NS}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+          '<w:style w:type="table" w:customStyle="1" w:styleId="Fancy"><w:name w:val="Fancy"/>'
+          f'<w:tblStylePr w:type="firstRow"><w:tcPr>{fill("C00000")}</w:tcPr></w:tblStylePr></w:style></w:styles>')
 odd = table('w:w="6000" w:type="dxa"', (3000, 3000), (cell('למעלה', 3000, START), cell('לידו', 3000)),
             (cell('תוכן נסתר', 3000, NEXT), cell('מתחת', 3000)))
 # שורה שמתחילה בהיסט: הטבלה כולה נשמרת כאובייקטים, שורה לכל אובייקט
@@ -53,10 +57,16 @@ parts = {
     '[Content_Types].xml': f'{HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
     '<Default Extension="xml" ContentType="application/xml"/>'
-    f'<Override PartName="/word/document.xml" ContentType="{TYPES}document.main+xml"/></Types>',
+    f'<Override PartName="/word/document.xml" ContentType="{TYPES}document.main+xml"/>'
+    f'<Override PartName="/word/styles.xml" ContentType="{TYPES}styles+xml"/></Types>',
     '_rels/.rels': f'{HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
     'Target="word/document.xml"/></Relationships>',
+    'word/_rels/document.xml.rels':
+    f'{HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+    'Target="styles.xml"/></Relationships>',
+    'word/styles.xml': styles,
     'word/document.xml': f'{HEAD}<w:document {NS}><w:body>{body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
     '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>'
     '</w:sectPr></w:body></w:document>',

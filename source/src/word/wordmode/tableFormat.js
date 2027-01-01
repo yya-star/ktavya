@@ -162,6 +162,7 @@ function rebuild(source, node, grid, hits) {
   }
   return {
     ...source,
+    rebuilt: true,
     pre: source.pre.replace(
       GRID,
       () => `<w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`

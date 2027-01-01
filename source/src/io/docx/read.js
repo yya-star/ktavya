@@ -513,10 +513,10 @@ export async function readDocx(buffer, opts = {}) {
       )
     )
     counts.tables++
-    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared, !!WM),
+    const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look, !!WM),
       tableNode = WM ? read0 : wholeTableChange(read0),
       nodes = tableNode.content.content,
-      { fit: _, look: __, ...original } = tableNode.attrs
+      { fit: _, ...original } = tableNode.attrs
     if (W) {
       const first = tableNode.firstChild?.firstChild?.firstChild,
         tcPrOf = cell => (child(cell, 'tcPr') ? xmlOf(child(cell, 'tcPr')) : '')
