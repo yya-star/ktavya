@@ -187,6 +187,27 @@ func TestCloseUnderContention(t *testing.T) {
 	}
 }
 
+func TestBackupFolderPicker(t *testing.T) {
+	h := testHost(t)
+	dir := t.TempDir()
+	h.picker = func(string, string) (string, error) { return dir, nil }
+	// נתיב שהדף שולח לא נכנס לשום מקום
+	r := call(h, "/_shell/pick", `{"kind":"folder","name":"/forged","dir":"/forged"}`, h.token)
+	if r.Code != 200 || strings.Contains(r.Body.String(), "forged") {
+		t.Fatal(r.Code, r.Body)
+	}
+	if body := call(h, "/api/backup/state", `{}`, h.token).Body.String(); !strings.Contains(body, `"state":"ok"`) {
+		t.Fatal(body)
+	}
+	h.picker = func(string, string) (string, error) { return "", nil }
+	if !strings.Contains(call(h, "/_shell/pick", `{"kind":"folder"}`, h.token).Body.String(), "cancelled") {
+		t.Fatal("cancel")
+	}
+	if body := call(h, "/api/backup/state", `{}`, h.token).Body.String(); !strings.Contains(body, `"state":"ok"`) {
+		t.Fatal("cancelling keeps the folder", body)
+	}
+}
+
 func TestOnePickerAtATime(t *testing.T) {
 	h := testHost(t)
 	entered, release := make(chan struct{}), make(chan struct{})
