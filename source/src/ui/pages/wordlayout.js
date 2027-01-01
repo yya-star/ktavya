@@ -11,6 +11,7 @@ import { closeNote, openNoteById } from '../../editor/notes.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { MM, el } from '../../util.js'
 import { LayoutCopy, missing, recordOf } from '../../word/wordlayout/copy.js'
+import { lackLines } from '../../word/wordlayout/lacks.js'
 import { wordFacts } from '../../word/wordlayout/notestyles.js'
 import { placeInSource } from '../../word/wordlayout/place.js'
 import { parseRecord, recordable, templateIn } from '../../word/wordlayout/record.js'
@@ -285,17 +286,6 @@ class WordLayoutView {
     const place = placeInSource(this.shown.doc, docState.view.state.doc, id, chars, start)
     if (place) go(place)
   }
-}
-
-/** @param {{ drawings: number, boxes: number, rows: number }} count @param {number} pageSizes @param {boolean} heads */
-function lackLines({ drawings, boxes, rows }, pageSizes, heads) {
-  return [
-    drawings && 'ציורים שבמקומם כתוב "תמונה או אובייקט": ' + drawings,
-    boxes && 'תיבות טקסט שמהן מוצג הטקסט בלבד: ' + boxes,
-    rows && 'שורות של טבלה מורכבת שמהן מוצג הטקסט בלבד: ' + rows,
-    pageSizes > 1 && 'במסמך יש דפים בגדלים שונים, וכאן כולם בגודל של הראשון',
-    heads && 'הכותרת העליונה והתחתונה של Word לא מוצגות'
-  ].filter(Boolean)
 }
 
 /** @param {HTMLElement} root @param {Range} range */
