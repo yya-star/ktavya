@@ -1,19 +1,13 @@
 // @ts-check
-// חיפוש כמו ב־Word על הטקסט הרציף: תווים כלליים, כל הקודים, קידומת וסיומת, התעלמות מרווחים וצורות מילה.
-import {
-  hasCode,
-  codeMatches,
-  plainPattern,
-  wildItems,
-  wildNeeds,
-  PatternError,
-  NOTE,
-  FIELD,
-  GRAPHIC
-} from './findcodes.js'
-import { wildMatcher } from './findwild.js'
-import { wordFinder } from './findforms.js'
+// חיפוש כמו ב־Word בחיבור של רושם: החיבור כטקסט רציף, והתוצאות כטווחים במסמך. ההתאמה עצמה משותפת (shared/findtext.js).
+import * as text from '../../shared/findtext.js'
 import { inlineChange } from '../../editor/track/marks.js'
+
+// התווים שמייצגים צמתים בטקסט הרציף
+const NOTE = '\ufffc',
+  FIELD = '\ue001',
+  GRAPHIC = '\ue002'
+const CHARS = { note: NOTE, field: FIELD, graphic: GRAPHIC }
 
 const BREAKS = { page_break: '\f', column_break: '\u000b', section_break: '\u001d' }
 const OBJECTS = {
@@ -24,7 +18,6 @@ const OBJECTS = {
   toc: FIELD,
   index_block: FIELD
 }
-const LETTER = /[\p{L}\p{M}\p{N}_]/u
 
 /** @typedef {{ text: string, start: number[], end: number[], nid: string | null, brk?: boolean }} Run */
 
@@ -94,16 +87,9 @@ const show = t =>
     .replace(/\u000b/g, ' ⤓ מעבר טור ')
     .replace(/\u001d/g, ' ⤓ מעבר מקטע ')
 
-/** מילה שלמה, תחילת מילה או סוף מילה */
-export function edgesOk(text, a, b, o) {
-  const before = a > 0 && LETTER.test(text[a - 1]),
-    after = b < text.length && LETTER.test(text[b])
-  return !((o.word || o.prefix) && before) && !((o.word || o.suffix) && after)
-}
-
 /** האם השאילתה צריכה את החיפוש הזה, ולא את החיפוש הפשוט */
 export const needsWords = (q, o) =>
-  !!o.full && !o.regex && (o.wild || o.forms || o.sounds || o.space || q === '^a' || hasCode(q))
+  !!o.full && !o.regex && (o.wild || o.forms || o.sounds || o.space || q === '^a' || text.hasCode(q, CHARS))
 
 // הערות מגיה הן סימון על הטקסט, לא תו
 function commentHits(doc) {
@@ -128,93 +114,31 @@ function noteAt(doc, pos) {
 }
 
 /** הסבר לתבנית שגויה, או '' */
-export function patternProblem(q, o) {
-  if (!o.full || !o.wild || o.regex || !q) return ''
-  try {
-    wildMatcher(wildItems(q))
-    return ''
-  } catch (e) {
-    return e instanceof PatternError ? e.message : 'התבנית לא תקינה'
-  }
-}
+export const patternProblem = (q, o) => (!o.full || o.regex ? '' : text.patternProblem(q, o, CHARS))
 
-/** @param {any} doc @param {string} q @param {any} opts @param {(s: string, o: any) => { out: string, map: number[] }} normalize
- * @param {RegExp} NIK */
-export function wordSearch(doc, q, opts, normalize, NIK) {
+/** @param {any} doc @param {string} q @param {any} opts */
+export function wordSearch(doc, q, opts) {
   if (q === '^a') return commentHits(doc)
-  if (patternProblem(q, opts)) return []
-  // בתבנית כל תו נחשב, כמו ב־Word. ניקוד בטקסט לא מפריע, אלא אם הוא כתוב בתבנית
-  const o = opts.wild ? { nikud: opts.nikud && !NIK.test(q), cs: true, controls: opts.controls } : { ...opts }
-  // קוד של סימן ניקוד או של רווח מחפש את הסימן עצמו, ולכן אי אפשר להתעלם ממנו
-  if (codeMatches(q, NIK)) o.nikud = false
-  if (/\^[wst]/.test(q)) o.space = false
-  const words = !opts.wild && (opts.forms || opts.sounds) ? wordFinder(q, opts) : null
-  /** @type {(text: string, from: number) => any} */
-  let next = () => null
-  if (opts.wild) next = wildMatcher(wildItems(q))
-  else if (!words) {
-    const src = plainPattern(q, s => normalize(s, o).out)
-    if (!src) return []
-    const re = new RegExp(src, 'gud' + (o.cs ? '' : 'i'))
-    next = (text, from) => {
-      re.lastIndex = from
-      return re.exec(text)?.indices || null
-    }
-  }
-  const needs = opts.wild ? wildNeeds(q) : []
+  const find = text.textFinder(q, opts, CHARS)
+  if (!find) return []
   const hits = []
   for (const s of wordRuns(doc, opts.notes)) {
-    const n = words ? { out: s.text, map: null } : normalize(s.text, o)
-    const at = i => (n.map ? n.map[i] : i)
-    // סוף הטווח כולל את סימני הניקוד שאחרי האות האחרונה
-    const range = (a, b) => {
-      if (a === b) {
-        const p = a < n.out.length ? s.start[at(a)] : s.end[at(a - 1)]
-        return { from: p, to: p, i: at(a), j: at(a) }
-      }
-      const i = at(a)
-      let j = at(b - 1) + 1
-      if (o.nikud) while (j < s.text.length && NIK.test(s.text[j])) j++
-      return { from: s.start[i], to: s.end[j - 1], i, j }
+    const at = ([i, j]) => {
+      if (i < j) return [s.start[i], s.end[j - 1]]
+      const p = i < s.text.length ? s.start[i] : s.end[i - 1]
+      return [p, p]
     }
-    const add = (a, b, groups) => {
-      const r = range(a, b)
+    for (const { from: i, to: j, groups } of find(s.text)) {
+      const [from, to] = at([i, j])
       hits.push({
-        from: r.from,
-        to: r.to,
+        from,
+        to,
         nid: s.nid,
-        groups,
-        pre: show(s.text.slice(Math.max(0, r.i - 25), r.i)),
-        match: show(s.text.slice(r.i, Math.min(r.j, r.i + 200))),
-        post: show(s.text.slice(r.j, r.j + 25))
+        groups: groups?.map(g => g && at(g)),
+        pre: show(s.text.slice(Math.max(0, i - 25), i)),
+        match: show(s.text.slice(i, Math.min(j, i + 200))),
+        post: show(s.text.slice(j, j + 25))
       })
-    }
-    if (words) {
-      for (const [a, b] of words(s.text)) add(a, b)
-      continue
-    }
-    if (needs.some(c => !n.out.includes(c))) continue
-    let m,
-      from = 0
-    while (from <= n.out.length && (m = next(n.out, from))) {
-      const [a, b] = m[0]
-      if (a === b) {
-        // תו מחוץ לטווח הבסיסי (סמל) תופס שני מקומות, וחיפוש מאמצע שלו חוזר לתחילתו
-        from = a + ((n.out.codePointAt(a) || 0) > 0xffff ? 2 : 1)
-        continue
-      }
-      from = b
-      // כשמתעלמים מרווחים, גבולות המילה נבדקים בטקסט המקורי
-      if (!opts.wild && !(o.space ? edgesOk(s.text, at(a), at(b - 1) + 1, opts) : edgesOk(n.out, a, b, opts))) continue
-      add(
-        a,
-        b,
-        m.slice(1).map(g => {
-          if (!g) return null
-          const r = range(g[0], g[1])
-          return [r.from, r.to]
-        })
-      )
     }
   }
   return hits

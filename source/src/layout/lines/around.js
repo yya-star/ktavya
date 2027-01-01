@@ -348,9 +348,12 @@ export class Around extends Flow {
     const over = Math.max(0, ...sides.cols.map(c => (c ? c.end - low : 0))),
       line = Math.max(0, ...sides.cols.map(c => c?.units[0]?.line.h || 0)) || 16,
       // מתחת לגוף נשארת שורה ריקה, ולידה הטור הצר ממשיך: כך ההמשך הרחב צמוד לטור שלו
-      { pair, catching } = this.C.around,
+      { pair, catching, crownAfter } = this.C.around,
+      // הרווח שמתחת לגוף כמו הרווח שמעליו, כשהתבנית קובעת אותו. שומר הדף של הגוף עומד בתוכו
+      blank = crownAfter ? Math.max(crownAfter * line, catching.letter) : Math.max(pair.below, catching.body),
       base =
-        under(sides, low, line, catching.body) || Math.max(full, low + (low ? Math.max(pair.below, catching.body) : 0)),
+        under(sides, low, line, crownAfter ? blank : catching.body, !!crownAfter) ||
+        Math.max(full, low + (low ? blank : 0)),
       wide = room - base
     const build = (depth, h, below) => {
       const { crown, heads, lead, solo } = sides,

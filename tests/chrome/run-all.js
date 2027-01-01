@@ -38,6 +38,7 @@ const SUITE = [
   // הספריות המשותפות (Node בלבד)
   S('shared-gematria', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
+  S('shared-find', null, {}, { node: true }),
   // מסמכי הבדיקה המשותפים: היוצר (Node ו־Python), ופתיחה ושמירה ברושם
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
@@ -468,6 +469,7 @@ const SUITE = [
   S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v407gotoline', null, {}, { defaults: true }),
   S('v409panespeed', null, {}, { defaults: true }),
+  S('v410findscope', null, {}, { defaults: true }),
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   S('v388same'),
   S('v380d'),
@@ -500,6 +502,8 @@ const SUITE = [
   S('v394notekeep', null, {}, { defaults: true, fixw: true }),
   S('v394onpagespace', null, {}, { defaults: true }),
   S('v395gemara'),
+  S('v409templates'),
+  S('v411lastlines', null, {}, { defaults: true, fallback: true }),
   S('v404leafletturn'),
   S('v413hangtext', null, {}, { defaults: true }),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true })
