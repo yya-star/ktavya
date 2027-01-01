@@ -2,7 +2,7 @@
 // חלק header או footer של Word → שלושת האזורים של רושם (doc/headerzones.js): מה שלפני הטאב הראשון, בין הטאבים ואחריהם.
 // פסקה בלי טאבים – לפי היישור שלה; שורה של טבלה – תא לכל אזור. שדות מוכרים חוזרים להיות שדות, והשאר – הטקסט שלהם
 import { ZONE_LINES, zoneToken } from '../../doc/headers.js'
-import { attr, child, imageData, isOn, word } from './parts.js'
+import { attr, child, isOn, pictureData, word } from './parts.js'
 import { EMU_PER_MM, R_NS } from '../ooxml.js'
 import { fromWordColor } from '../../doc/colors.js'
 
@@ -142,8 +142,9 @@ function rowZones(row, rtl) {
 
 /** קורא חלק שלם. bytes – קובץ תמונה לפי הקשר שלו בחלק
  * @param {Element} root w:hdr או w:ftr @param {(rid: string) => Promise<{ bytes: Uint8Array, path: string } | null>} bytes
+ * @param {() => void} [missing] נקראת כשתמונה, או חלק ממנה, לא תוצג
  * @returns {Promise<{ zones: string[], looks: any[], pics: any[], rule: boolean }>} */
-export async function readZones(root, bytes) {
+export async function readZones(root, bytes, missing) {
   /** @type {{ cells: Cell[], rule: boolean }[]} */
   const lines = []
   const walk = node => {
@@ -162,7 +163,8 @@ export async function readZones(root, bytes) {
     [0, 1, 2].map(async i => {
       const pic = at(i).flatMap(c => c.pics)[0],
         file = pic && (await bytes(pic.rid)),
-        src = file && imageData(file.bytes, file.path)
+        src = file && (await pictureData(file.bytes, file.path, missing))
+      if (file && !src) missing?.()
       return src && /^data:image\/(png|jpe?g|gif);/.test(src) ? { src, w: pic.w, h: pic.h } : null
     })
   )

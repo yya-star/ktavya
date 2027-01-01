@@ -34,11 +34,18 @@
  },
  "crowded": {
   "mb": "ok",
-  "regular": "ok"
+  "regular": "ok",
+  "late": [
+   "regular"
+  ]
  },
  "many": {
   "mb": "ok",
-  "regular": "ok"
+  "regular": "ok",
+  "late": [
+   "mb",
+   "regular"
+  ]
  },
  "table": {
   "mb": "ok",

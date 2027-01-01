@@ -27,6 +27,7 @@ import {
   child,
   imageSizes,
   pageGeometry,
+  PICTURE_LOST,
   readImages,
   readKtavyaMeta,
   readKtavyaHints,
@@ -51,6 +52,7 @@ import { wordObjectInline, drawingInline } from './drawings.js'
 import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
+import { NoteKinds } from '../../word/wordmode/notesystems.js'
 import { changeKind, lineMarks, markChange, paragraphChange, readChange, wholeTableChange } from './track.js'
 import { CAP_MARK, hintsByParagraph, applyHint } from '../../doc/wordhints.js'
 
@@ -60,7 +62,9 @@ export async function readDocx(buffer, opts = {}) {
     ['document', 'styles', 'footnotes', 'endnotes', 'numbering'].map(part => read('word/' + part + '.xml'))
   )
   imageSizes.clear()
-  const images = await readImages(read),
+  const warnings = new Set(),
+    unseen = () => warnings.add(PICTURE_LOST)
+  const images = await readImages(read, unseen),
     { title = '', ...props } = await readCore(read)
   const ktMeta = await readKtavyaMeta(read)
   // מצב תאימות Word – סגנונות, מספור וגופנים של המסמך עצמו; פסקאות שלא נערכו נשמרות בשמירה כמו במקור
@@ -92,7 +96,9 @@ export async function readDocx(buffer, opts = {}) {
   const systems = (ktMeta?.systems || defaultSystems()).map(s => ({ ...s }))
   const addedSystems = []
   const sysKey = sid => String(sid).replace(/[^A-Za-z0-9]/g, '') || 'x'
+  const WN = WM ? new NoteKinds(WM) : null // סוגי ההערות של מסמך Word, לפי הסגנונות שלו
   function systemOf(styleIds, fallback) {
+    if (WN) return fallback === 's4' ? WN.of(styleIds[0], styleIds[1]) : fallback
     for (const sid of styleIds.filter(Boolean)) {
       const byId = /^Ktavya(?:Note|Ref)_(\w+)$/.exec(sid)
       if (byId) {
@@ -156,7 +162,6 @@ export async function readDocx(buffer, opts = {}) {
       if (word(note, kind) && !attr(note, 'type')) notes.set(reference + ':' + attr(note, 'id'), note)
     }
   }
-  const warnings = new Set()
   let curHeading = false
   const counts = { footnotes: 0, endnotes: 0, tables: 0 },
     bySys = {}
@@ -166,7 +171,7 @@ export async function readDocx(buffer, opts = {}) {
   const S = sectionReader(main, counts, { saved, mirror, titles }),
     { sectionAfter } = S // מקטעים
   // כותרות ומספרי עמודים. במצב Word הם נשארים בקובץ כמו שהם
-  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s))
+  const heads = WM ? null : await readHeads(read, main, S.allSects, settings, saved, s => !!titles?.isTitle(s), unseen)
   if (heads) S.setMore(heads.sections)
   const LR = listReader(numbering, counts),
     { numDefs, numInfo } = LR // רשימות ממוספרות
@@ -707,6 +712,7 @@ export async function readDocx(buffer, opts = {}) {
   const revisions = child(settings, 'trackRevisions')
   if (W) {
     WR.finish()
+    W.noteKinds = WN.finish()
     W.sect = sect && word(sect.parentNode, 'body') ? xmlOf(sect) : ''
   }
   return {

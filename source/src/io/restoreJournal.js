@@ -4,8 +4,9 @@ import { sha256 } from './fileops/content.js'
 import { versionSummary } from './versionHistory.js'
 
 // לכל גיבוי שנקטע יש מרחב מזהים קבוע. תוכן הספרים נשאר בקובץ שהמשתמש בחר.
-export async function prepareRestore(api, text, count) {
-  const digest = await sha256(new TextEncoder().encode(text))
+/** @param {any} api @param {ArrayBuffer | Uint8Array} file תוכן הקובץ @param {number} count */
+export async function prepareRestore(api, file, count) {
+  const digest = await sha256(file)
   if (!digest) throw Error('לא ניתן לזהות את קובץ הגיבוי בבטחה.')
   const key = 'restore/' + digest
   const raw = (await api('/api/kv/get', { keys: [key] }))[key]
