@@ -74,6 +74,17 @@
 - **נשאר של רושם,** ב־`source/src/ornaments`: הכללים לפי סגנונות החיבור (`looks.js`) והמפריד כאלמנט של העורך (`dividerdom.js`).
 - הבדיקה: `tests/chrome/shared-ornaments.js`.
 
+## טופס העיצוב
+בתיקייה `source/src/shared/designform`: הטופס של גודל הדף, הטקסט, הכותרות, המפרשים ותוכן העניינים. הוא לא מכיר עורך או מנוע: כל מה שהוא צריך מהם נכנס כפרמטר, וכל שינוי יוצא דרך `settings`.
+
+- **`form.js`:** ‏`buildForm(root, settings, book, picker, parts, { changed, close })`. הוא נבנה במסמך של `root`. ‏`changed(again)` נקרא אחרי כל שינוי; `again` – גם השדות עצמם צריכים להיבנות מחדש.
+- **`fields.js`:** ‏`createFields(ui, rules)` – השדות של מפרש אחד. ‏`rules`: ‏`sectionOff`, ‏`shownChars`, ‏`storedChars` ו־`RULE_STYLES`, ברושם מ־`ui/dialogs/settings/layoutitems.js`, ‏`doc/leadto.js` ו־`doc/notelook.js`.
+- **`places.js`:** ‏`buildPlaces(groups, el, L, who, chosen, on)` – "מי עומד איפה". ‏`groups` הוא `doc/notegroups.js`. ‏`pageOf` מחזיר את הסידור לשמירה.
+- **`dom.js`:** בניית אלמנטים. טקסט נכנס תמיד כטקסט, לא כ־HTML.
+- **`parts`** – הרשימות לבחירה (`PAPERS`, ‏`MARKS`, ‏`DECOS` ועוד, כל אחת `[ערך, שם]`), ‏`placesOf`, ‏`layoutOf`, ‏`keysOf`, ‏`indexHint` (המשפט שמוצג כשאין ערכים למפתח), ושלוש הפונקציות שלמעלה אחרי שקיבלו את הפרמטר הראשון שלהן. **`settings`** – ‏`values` ופעולות השינוי. דוגמה שלמה של שניהם: `tests/chrome/shared-form.js`.
+- **קבצים שעברו מרושם אופיס** (`src/features/design-form/pane/form.js`, ‏`fields.js` ו־`places.js` מ־`src/features/commentary/pane`, ‏`pageOf` מ־`arrange.js`, ו־`src/shared/dom.js`). נבדק: כולם של הפרויקט, בלי קוד של ONLYOFFICE ובלי קריאה אליו. בהעברה השתנו: המנוע נכנס כפרמטר ולא בייבוא, המסמך נלקח מ־`root`, והמשפט על המפתח נמסר מהתוכנה. ‏`icon` לא עבר, כי הוא כותב HTML.
+- **לא עברו:** `settings.js` ו־`buildMeta`, שתלויים במסמך ובמנוע של כל תוכנה, והעיצוב ב־CSS.
+
 ## הערות שהוקלדו ביד
 - `typednotes.js`: ‏`findTyped(פסקאות)` מוצא סימנים בטקסט, כמו (א), ורשימה של אותם סימנים בהמשך. מוחזר מה שייך למה, ומה נשאר בלי בן זוג. הוא לא משנה דבר: כל תוכנה בונה את הפסקאות ומבצעת את ההמרה.
 - `ordered.js`: ההתאמה לפי הסדר. גם ייבוא הביאורים של רושם (`io/codes/match.js`) משתמש בו, ולא כותבים מנוע נוסף.

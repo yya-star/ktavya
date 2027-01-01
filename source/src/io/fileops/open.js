@@ -282,7 +282,8 @@ export function metaFromDocx(
     comments,
     textStyles,
     props,
-    track
+    track,
+    bySys
   },
   keepPage
 ) {
@@ -295,7 +296,7 @@ export function metaFromDocx(
   }
   if (textStyles && Object.keys(textStyles).length) meta.styles.wchars = { ...meta.styles.wchars, ...textStyles }
   if (systems?.length) meta.systems = systems
-  if (noteProps) applyNoteProps(meta.systems, noteProps)
+  if (noteProps) applyNoteProps(meta, noteProps, bySys)
   // בחיבור ישן שיוצא מרושם אין tabStop, והטאבים שלו נשארים כמו שהיו (doc/tabplan.js)
   if (ktMeta?.settings && !ktMeta.settings.tabStop && tabStop === TAB_GAP) delete meta.settings.tabStop
   else if (tabStop) meta.settings.tabStop = tabStop
@@ -443,6 +444,7 @@ function previewDocx(
             tabStop,
             footCols,
             noteProps,
+            bySys,
             decor,
             heads,
             vAlign,
