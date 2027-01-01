@@ -4731,6 +4731,7 @@
   "אפשרויות הדפסה": "Print options",
   "עמודים מסוימים, הבחירה, זוגיים, עותקים, וכמה עמודים על כל דף": "Specific pages, the selection, even pages, copies, and pages per sheet",
   "מילים שגויות מסומנות בקו אדום. להצעות תיקון: לחיצה ימנית על המילה › \"הצעות איות\", או Shift+לחיצה ימנית. אם אין סימון בעברית, צריך להפעיל עברית בבדיקת האיות שבהגדרות הדפדפן.": "Misspelled words are underlined in red. For suggestions: right-click the word › \"Spelling suggestions\", or Shift+right-click. If Hebrew is not marked, turn on Hebrew in the browser's spell check settings.",
+  "מילים שגויות מסומנות בקו אדום. להצעות תיקון: לחיצה ימנית על המילה › \"הצעות איות\", או Shift+לחיצה ימנית. אם אין סימון בעברית, צריך להוסיף עברית לשפות של Windows: הגדרות › זמן ושפה › שפה ואזור › הוספת שפה.": "Misspelled words are underlined in red. For suggestions: right-click the word › \"Spelling suggestions\", or Shift+right-click. If Hebrew is not marked, add Hebrew to the Windows languages: Settings › Time & language › Language & region › Add a language.",
   "בדיקת האיות כבויה": "Spell check is off",
   "סימון שגיאות כתיב לפי המילון של הדפדפן. הצעות התיקון – בלחיצה ימנית על המילה": "Marks spelling errors using the browser's dictionary. Suggestions: right-click the word",
   "הצעות איות": "Spelling suggestions",

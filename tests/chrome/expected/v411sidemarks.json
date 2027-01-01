@@ -1,0 +1,40 @@
+{
+ "untouched": {
+  "keys": "sideHead sideHeadEven sideHeadOdd toraniRule",
+  "side": "left",
+  "bold": false
+ },
+ "place": {
+  "keys": "sideHead toraniRule",
+  "side": "right",
+  "bold": false
+ },
+ "twice": {
+  "keys": "sideHead toraniRule",
+  "side": "right",
+  "bold": true
+ },
+ "undone": {
+  "keys": "sideHead sideHeadEven sideHeadOdd toraniRule",
+  "side": "left",
+  "bold": false
+ },
+ "byDoc": {
+  "keys": "toraniRule"
+ },
+ "byDocUndone": {
+  "keys": "sideHead sideHeadEven sideHeadOdd toraniRule",
+  "side": "left",
+  "bold": false
+ },
+ "otherMark": {
+  "keys": "sideHead sideHeadEven sideHeadOdd toraniRule",
+  "side": "left",
+  "bold": false
+ },
+ "closed": [
+  true,
+  true,
+  4
+ ]
+}

@@ -362,6 +362,7 @@ const SUITE = [
   S('v390'),
   S('v390n'),
   S('v390p'),
+  S('v411sidemarks', null, {}, { defaults: true }),
   S('v391'),
   S('v392'),
   S('v392b', null, {}, { defaults: true }),

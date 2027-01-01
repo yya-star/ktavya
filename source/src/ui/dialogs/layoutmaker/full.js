@@ -153,10 +153,13 @@ function rule(ctx) {
 
 function sideHeads(ctx) {
   const own = ctx.meta.layout.marks?.sideHead
+  const change = (k, v) => {
+    ctx.setMark('sideHead', { ...ctx.meta.layout.marks.sideHead, [k]: v })
+    ctx.changed()
+  }
   const pick = (k, list, name) => {
     const s = sel(list, own[k] ?? '', v => {
-      own[k] = v
-      ctx.changed()
+      change(k, v)
     })
     s.setAttribute('aria-label', name)
     return s
@@ -165,8 +168,7 @@ function sideHeads(ctx) {
     chk(
       !!own[k],
       v => {
-        own[k] = v
-        ctx.changed()
+        change(k, v)
       },
       label
     )
@@ -203,14 +205,12 @@ function sideHeads(ctx) {
       'כותרות הצד: גופן וגודל',
       flex(
         sel('font-opt', own.font || '', v => {
-          own.font = v
-          ctx.changed()
+          change('font', v)
         }),
         num(
           own.size || null,
           v => {
-            own.size = v ? Math.max(5, Math.min(40, v)) : 0
-            ctx.changed()
+            change('size', v ? Math.max(5, Math.min(40, v)) : 0)
           },
           0.5,
           5,
