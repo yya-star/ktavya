@@ -599,8 +599,7 @@ export class PWRender {
     c.style.marginTop = -(from * (this.lhPx || 0)) + 'px'
     return c
   }
-  setHome(row, clip) {
-    const clips = this.clipsOf(row.id)
+  setHome(row, clip, clips = this.clipsOf(row.id)) {
     if (!clips.includes(clip)) return
     const had = row.live?.innerView?.hasFocus()
     if (row.el.parentElement !== clip) {
@@ -617,14 +616,20 @@ export class PWRender {
     if (had) row.live.innerView.focus()
   }
   assignHomes() {
-    const ids = new Set([...this.paper.querySelectorAll('.pw-clip')].map(c => c.dataset.nid))
-    for (const id of ids) {
-      const row = this.rows.get(id),
-        clips = this.clipsOf(id)
-      if (!row || !clips.length) continue
+    // חיפוש אחד לכל הביאורים: חיפוש לכל ביאור עובר בכל פעם על כל הדפים
+    const byNote = new Map()
+    for (const c of this.paper.querySelectorAll('.pw-clip')) {
+      const id = c.dataset.nid
+      if (!byNote.has(id)) byNote.set(id, [])
+      byNote.get(id).push(c)
+    }
+    for (const [id, clips] of byNote) {
+      const row = this.rows.get(id)
+      if (!row) continue
+      clips.sort((a, b) => a.dataset.from - b.dataset.from)
       const home =
         (row.live && row.homeClip && clips.find(c => c.dataset.from === row.homeClip.dataset.from)) || clips[0]
-      this.setHome(row, home)
+      this.setHome(row, home, clips)
     }
   }
   relocateLive() {
