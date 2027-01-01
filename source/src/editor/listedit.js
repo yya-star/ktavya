@@ -1,7 +1,7 @@
 // @ts-check
 // שינוי רשימות בחיבור רושם: החלת תבנית וביטול. כל פעולה מחזירה טרנזקציה אחת (צעד ביטול אחד), או הודעה כשאי אפשר לבצע
 // אותה. ערך המספור והכניסות – listvalue.js. במסמך Word – word/wordlistedit.js
-import { Selection, TextSelection } from 'prosemirror-state'
+import { TextSelection } from 'prosemirror-state'
 import { Fragment } from 'prosemirror-model'
 import { schema } from '../doc/schema.js'
 import { newId } from '../util.js'
@@ -79,7 +79,9 @@ function replaceKeeping(tr, from, to, nodes) {
   const now = texts(tr.doc, from, from + content.size)
   if (ends.every(e => e && now[e.i] != null)) {
     const [a, b] = ends.map(e => tr.doc.resolve(now[e.i] + e.off))
-    tr.setSelection(a.parent.inlineContent && b.parent.inlineContent ? TextSelection.between(a, b) : Selection.near(b))
+    tr.setSelection(
+      a.parent.inlineContent && b.parent.inlineContent ? TextSelection.between(a, b) : TextSelection.near(b)
+    )
   }
   return tr
 }

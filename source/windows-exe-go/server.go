@@ -73,6 +73,7 @@ type server struct {
 	marks          openMarks   // הקבצים שפתוחים כאן, כדי שרושם במחשב אחר יידע (inuse.go)
 	plugins        *pluginHost // החלקים המקומיים של תוספים (plugins.go)
 	notes          notebooks   // המחברות של המשתמש (notebooks.go)
+	backupView     string      // תיקייה שנבחרה רק לשחזור ממנה, עד הסגירה (backup.go)
 }
 
 type pendingOpen struct {

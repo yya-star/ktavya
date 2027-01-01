@@ -7,6 +7,7 @@ import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { newId, el } from '../util.js'
 import { store, serializeTab, parseFile, canFS, downloadBlob, downloadText, pickFileInput } from './storage.js'
+import { askChoice } from './fileops/choice.js'
 import { FSA } from './fileops/picker.js'
 import { LibraryWriter, readLibrary, readable } from './libraryfile.js'
 import { makeTab, addTab } from './fileops.js'
@@ -88,6 +89,14 @@ export async function backup() {
 }
 let restoring = false
 export async function restore() {
+  if (/** @type {any} */ (window).roshemFolder) {
+    const from = await askChoice('שחזור גיבוי', 'מאיפה לשחזר?', [
+      { label: 'מקובץ של גיבוי נייד', value: 'file', cls: 'pri' },
+      { label: 'מתיקייה של עותקים', value: 'folder' }
+    ])
+    if (!from) return
+    if (from === 'folder') return (await import('../ui/folderbackup.js')).restoreFromFolder()
+  }
   const f = await pickFileInput('.kybackup')
   if (!f || restoring) return
   restoring = true
