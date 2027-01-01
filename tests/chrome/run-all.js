@@ -123,6 +123,7 @@ const SUITE = [
   S('docxreal', null, {}, { fix: true }),
   S('v420olddoc', null, {}, { defaults: true, olddoc: true }),
   S('v427olddrawings', null, {}, { defaults: true, olddoc: true }),
+  S('v428mergedcols', null, {}, { defaults: true }),
   S('docxout', null, {}, { post: 'docxcheck' }),
   S('keys', 'keys.js', {}, { node: true, timeout: 600 }),
   S('office26'),
@@ -528,6 +529,7 @@ const SUITE = [
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
+  S('v423tallnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
   S('v425sidemenu', null, {}, { defaults: true }),

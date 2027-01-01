@@ -566,8 +566,8 @@ export class PageWrite {
         state = this.stateAt(ctx, old[startPage - 1].brk.kind, mapped.get(old[startPage - 1].uid))
         const co = old[startPage - 1].carryOut
         if (state && co) {
-          const n = this.noteById.get(co.n.id)
-          if (n) state.carry = { n, from: co.from }
+          const [n, ...more] = [co.n, ...(co.more || [])].map(x => this.noteById.get(x.id))
+          if (n && more.every(Boolean)) state.carry = { n, from: co.from, ...(more.length && { more }) }
           else state = null
         }
         if (!state) {

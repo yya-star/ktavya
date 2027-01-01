@@ -11,6 +11,7 @@ export class NotesAcc {
     this.sys = new Map()
     this.split = null
     this.locked = null
+    this.more = [] // הערות שהציון שלהן בעמוד והן מתחילות בטור או בעמוד הבא (fillcols.js)
   }
   // מערכת בטורים: בלוק הביאורים שלה מתאזן בין הטורים, ולכן כל שורה תופסת 1/טורים מהגובה
   cols(n) {
@@ -93,6 +94,7 @@ export class NotesAcc {
   }
   // האם ns נכנס במקום room; אם רק בחלוקת ביאור – מחזיר את החלוקה (הביאור הארוך ביותר שאפשר)
   fit(notes, room) {
+    if (this.more.length && notes.length) return null
     const total = this.with(notes)
     if (total <= room) return { split: null }
     const H = this.H
@@ -115,7 +117,19 @@ export class NotesAcc {
     }
     return best ? { split: { id: best.id, k: best.k } } : null
   }
+  /** כמה הערות באותה שורה, שגם בחלוקה אין להן מקום: כמה מהן נכנסות (keep). השאר מתחילות בטור או בעמוד הבא, לפי הסדר */
+  defer(notes, room) {
+    for (let keep = notes.length - 1; keep > 0; keep--) {
+      const res = this.fit(notes.slice(0, keep), room)
+      if (res) return { ...res, keep }
+    }
+    return { split: null, keep: 0 }
+  }
   add(notes, res) {
+    if (res?.keep != null) {
+      this.more.push(...notes.slice(res.keep))
+      notes = notes.slice(0, res.keep)
+    }
     if (this.joins(notes)) {
       const item = this.list[this.split.idx]
       this.h += this.partH(item, item.from || 0, null) - this.itemH(item)
@@ -159,6 +173,25 @@ export class NotesAcc {
     this.sys.set(n.sys, (this.sys.get(n.sys) || 0) + 1)
     if (count != null) this.locked = { n, from: from + count }
   }
+  /** מה שממשיך מהעמוד הקודם, עד max שורות מההערה הראשונה, וההערות שעוד לא התחילו, עד הגובה room
+   * @param {{ n: any, from: number, more?: any[] }} carry @param {number} max @param {number} room */
+  resume(carry, max, room) {
+    const { n, from, more = [] } = carry,
+      { lh, rowPad } = this.H
+    this.addPart(n, from, this.lines(n) - from > max ? max : null)
+    for (let q = 0; q < more.length; q++) {
+      const next = more[q]
+      if (!this.locked && this.with([next]) <= room) {
+        this.add([next])
+        continue
+      }
+      const k = Math.floor(((room - this.h - this.headFor(next.sys)) * this.cols(next) - rowPad / 2) / lh),
+        part = !this.locked && k >= 2 && k < this.lines(next)
+      if (part) this.addPart(next, 0, k)
+      this.more = more.slice(part ? q + 1 : q)
+      return
+    }
+  }
   // סוף המסמך: אין עמוד הבא, הביאור נשאר שלם
   unsplit() {
     if (!this.split) return
@@ -169,9 +202,9 @@ export class NotesAcc {
   }
   carryOut() {
     const c = this.split || this.locked
-    if (!c) return null
+    if (!c) return this.more.length ? { n: this.more[0], from: 0, more: this.more.slice(1) } : null
     const { from, count, ...n } = c.n
-    return { n, from: c.from }
+    return { n, from: c.from, ...(this.more.length && { more: this.more }) }
   }
   addItems(items) {
     for (const item of items) {
@@ -185,7 +218,8 @@ export class NotesAcc {
       h: this.h,
       sys: new Map(this.sys),
       split: this.split && { ...this.split },
-      locked: this.locked
+      locked: this.locked,
+      more: [...this.more]
     }
   }
   restore(s) {
@@ -194,5 +228,6 @@ export class NotesAcc {
     this.sys = s.sys
     this.split = s.split ? { ...s.split, n: s.list[s.split.idx] } : null
     this.locked = s.locked
+    this.more = s.more
   }
 }
