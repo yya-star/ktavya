@@ -38,7 +38,10 @@ merged = table(
 plain = table('w:w="5000" w:type="pct"', (3000, 3000, 3000),
               *([cell(f'{a}{n}', 1667, kind='pct') for a in 'חטי'] for n in (1, 2, 3))).replace(
                   '<w:tblPr>', '<w:tblPr><w:tblStyle w:val="Fancy"/>').replace(
-                  '</w:tblPr>', '<w:tblLook w:val="04A0"/></w:tblPr>')
+                  '</w:tblPr>', '<w:tblLook w:val="04A0"/></w:tblPr>').replace(
+                  # רוחב העמודות לפני שינוי במעקב: רשת בתוך הרשת
+                  '</w:tblGrid>', '<w:tblGridChange w:id="0"><w:tblGrid>' + '<w:gridCol w:w="2000"/>' * 2
+                  + '</w:tblGrid></w:tblGridChange></w:tblGrid>')
 styles = (f'{HEAD}<w:styles {NS}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
           '<w:style w:type="table" w:customStyle="1" w:styleId="Fancy"><w:name w:val="Fancy"/>'
           f'<w:tblStylePr w:type="firstRow"><w:tcPr>{fill("C00000")}</w:tcPr></w:tblStylePr></w:style></w:styles>')

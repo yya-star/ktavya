@@ -5,6 +5,7 @@
 import { TableGrid } from '../../doc/tablegrid.js'
 import { allWidths, TWIPS_PER_PX } from '../../doc/tablewidths.js'
 import { patchCellWidth } from '../../io/export/docxtablesize.js'
+import { elementAt, elementText } from '../../io/docx/xmltext.js'
 import { property } from '../../io/export/docxprops.js'
 
 /** @typedef {{ r: number, i: number, col: number, colspan: number, rowspan: number }} Spot תא בטבלה המקורית
@@ -76,7 +77,11 @@ const filled = indices =>
     return index
   })
 
-const GRID = /<w:tblGrid\b[^>]*>[\s\S]*?<\/w:tblGrid>/
+/** @param {string} pre @param {string} grid */
+function withGrid(pre, grid) {
+  const at = elementAt(pre, 'w:tblGrid')
+  return at ? pre.slice(0, at.start) + grid + pre.slice(at.end) : pre
+}
 const COLUMN = /<w:gridCol\b[^>]*(?:\/>|>[\s\S]*?<\/w:gridCol>)/g
 const sum = list => list.reduce((a, b) => a + b, 0)
 
@@ -84,7 +89,9 @@ const sum = list => list.reduce((a, b) => a + b, 0)
  * @param {any} source @param {TableGrid} grid @param {number[]} columns @returns {number[]} */
 function gridWidths(source, grid, columns) {
   if (allWidths(grid.widths)) return grid.widths.map(w => Math.round(Number(w) * TWIPS_PER_PX))
-  const old = (source.pre.match(GRID)?.[0].match(COLUMN) || []).map(c => Number(/w:w="(\d+)"/.exec(c)?.[1]) || 0)
+  // בלי העמודות הקודמות שבשינוי במעקב (tblGridChange)
+  const now = elementText(source.pre, 'w:tblGrid').split('<w:tblGridChange', 1)[0],
+    old = (now.match(COLUMN) || []).map(c => Number(/w:w="(\d+)"/.exec(c)?.[1]) || 0)
   if (source.fit === 'contents' || old.length === columns.length)
     return columns.map(c => old[c] || Math.round(sum(old) / (old.length || 1)))
   return columns.map(() => Math.round(sum(old) / columns.length))
@@ -163,10 +170,7 @@ function rebuild(source, node, grid, hits) {
   return {
     ...source,
     rebuilt: true,
-    pre: source.pre.replace(
-      GRID,
-      () => `<w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
-    ),
+    pre: withGrid(source.pre, `<w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`),
     widths: source.widths && fromColumn.map(c => source.widths[c]),
     rows: made
   }

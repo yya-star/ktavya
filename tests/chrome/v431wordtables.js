@@ -54,7 +54,9 @@ const press = async change => {
 const problems = xml => {
   const found = []
   for (const table of tablesIn(xml)) {
-    const columns = table.match(/<w:gridCol\b/g).length
+    // בלי הרשת הקודמת שבשינוי במעקב
+    const columns = table.split('<w:tblGridChange', 1)[0].match(/<w:gridCol\b/g).length
+    if (table.split('<w:tblGrid>').length !== table.split('</w:tblGrid>').length) found.push('רשת שבורה')
     let above = new Map()
     for (const row of table.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)) {
       const now = new Map()
