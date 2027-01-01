@@ -2,7 +2,7 @@
 // השורות עצמן הן של הגדרות › עימוד ומדורים (settings/layout.js), ולכן החיפוש בהגדרות מוצא אותן גם שם.
 import { el } from '../../util.js'
 import { officeRibbon } from '../shell/ribbon/places.js'
-import { appendLayoutRows } from './settings/layoutgroups.js'
+import { appendLayoutRows, lockRows } from './settings/layoutgroups.js'
 import { layoutModeRows } from './settings/write.js'
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -95,9 +95,11 @@ export function layoutSettingsDialog(topic = last) {
     }
     preview.replaceChildren(el('strong', {}, 'שני עמודים זה מול זה'), layoutSketch(layout, nameOf, colorOf))
   }
+  let relock = () => {}
   const changed = () => {
     editorHooks.metaChanged()
     drawPreview()
+    relock()
   }
   const ctx = { meta, changed, ux: true, organized }
 
@@ -232,11 +234,10 @@ export function layoutSettingsDialog(topic = last) {
       )
     )
     const [, name, , about] = TOPICS.find(t => t[0] === tab),
-      body = el('div', { class: 'set-topic' })
-    ;(builders[tab] || plain)(
-      body,
-      layoutRows(ctx, draw).filter(r => r.topic === tab)
-    )
+      body = el('div', { class: 'set-topic' }),
+      rows = layoutRows(ctx, draw).filter(r => r.topic === tab)
+    relock = lockRows(rows, meta)
+    ;(builders[tab] || plain)(body, rows)
     content.replaceChildren(el('h2', { class: 'set-title' }, name), el('p', { class: 'set-about' }, about), body)
     grid.classList.toggle('ly-wide', tab === 'sections')
     content.scrollTop = y

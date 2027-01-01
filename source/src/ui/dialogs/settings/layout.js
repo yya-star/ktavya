@@ -1,4 +1,4 @@
-import { appendLayoutRows } from './layoutgroups.js'
+import { appendLayoutRows, lockRows } from './layoutgroups.js'
 import { settingsPage } from './pages.js'
 import { tWrite } from './write.js'
 import { pageSizePicker, marginButtons } from './pageControls.js'
@@ -943,7 +943,8 @@ export function tLayout(c, redraw, ctx) {
     myLayoutCards(meta, k => services.ui.setTemplate(k), redraw)
   )
   if (!ctx.organized) templates.append(...enginePicker(changed, redraw))
-  const rows = layoutRows(ctx, redraw)
+  const rows = layoutRows({ ...ctx, changed: () => (changed(), relock()) }, redraw),
+    relock = lockRows(rows, meta)
   if (!ctx.organized) {
     c.append(el('div', { class: 'frm' }, ...rows.flatMap(r => r.nodes)))
     noteSections(c, redraw, ctx)
