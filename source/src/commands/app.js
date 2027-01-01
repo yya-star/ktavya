@@ -331,7 +331,7 @@ def(
     import('../ui/dialogs/designform.js').then(m => m.designFormDialog())
     return true
   },
-  { icon: '▤✎', desc: 'גודל הדף, השוליים, הכותרת העליונה ומספר העמוד, בטופס אחד' }
+  { icon: '▤✎', desc: 'הדף, הטקסט, הכותרות, ההערות ותוכן העניינים, בטופס אחד' }
 )
 def('text_height', 'הטקסט לגובה העמוד…', 'פריסה', () => services.ui.layoutSettings('text'), {
   icon: '↕',

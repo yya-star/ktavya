@@ -6251,7 +6251,7 @@
   "{n} פריטים לא יודפסו כמו ב־Word (עמ׳ {p}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word (pages {p}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
   "עיצוב החיבור…": "Document design…",
   "עיצוב החיבור": "Document design",
-  "גודל הדף, השוליים, הכותרת העליונה ומספר העמוד, בטופס אחד": "Page size, margins, header and page number, in one form",
+  "הדף, הטקסט, הכותרות, ההערות ותוכן העניינים, בטופס אחד": "Page, text, headings, notes and contents, in one form",
   "עיצוב החיבור זמין בחיבור של רושם. במסמך הזה העיצוב נקבע בלשונית \"פריסה\".": "Document design is available in a Roshem document. In this document the design is set on the Layout tab.",
   "שם החיבור בעמוד ימני, הפרק בשמאלי": "Document name on right pages, chapter on left pages",
   "נקבע בכותרת העליונה והתחתונה של החיבור": "Set in the document's header and footer",
@@ -6323,5 +6323,11 @@
   "כותרות הצד נקבעו לחוד לעמודים ימניים ולשמאליים": "Side headings are set separately for right and left pages",
   "הערת צד ממוספרת נכתבת כטקסט רגיל, בצד שלה": "A numbered side note is set as plain text, on its own side",
   "בפריסת הדפסה, הגופן והגודל של ההערות הם של הסגנון \"גוף הערה\". המקום והצורה של כל סוג פועלים בעימוד הספר.": "In print layout, the font and size of the notes belong to the Note text style. The place and form of each type apply in the book layout.",
-  "מספר הטורים אחד לכל ההערות שבתחתית העמוד, עד שמסדרים אותן ב\"מי עומד איפה\".": "The number of columns is shared by all notes at the bottom of the page, until they are arranged under “Who stands where”."
+  "מספר הטורים אחד לכל ההערות שבתחתית העמוד, עד שמסדרים אותן ב\"מי עומד איפה\".": "The number of columns is shared by all notes at the bottom of the page, until they are arranged under “Who stands where”.",
+  "תוכן ומפתח": "Contents and index",
+  "במקום שבו הוא עומד": "Where it stands now",
+  "עד רמה": "Down to level",
+  "מפתח עניינים בסוף": "Subject index at the end",
+  "כדי שיהיה מפתח עניינים, מסמנים קודם את הערכים שלו בטקסט, בלשונית \"הפניות\".": "To get a subject index, first mark its entries in the text, on the References tab.",
+  "כשמעקב השינויים פועל, מוסיפים ומוחקים את תוכן העניינים ואת המפתח בחיבור עצמו, בלשונית \"הפניות\"": "While changes are tracked, add and delete the contents and the index in the work itself, on the References tab"
 }

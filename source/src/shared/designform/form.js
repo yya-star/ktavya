@@ -487,20 +487,23 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
       'תוכן עניינים',
       select(
         v.toc,
-        [
+        asDoc([
           ['doc', 'כמו במסמך'],
+          // הוכנס ביד במקום אחר בחיבור
+          ...(v.toc === 'here' ? [['here', 'במקום שבו הוא עומד']] : []),
           ['start', 'בתחילת החיבור'],
           ['end', 'בסוף החיבור'],
           ['', 'בלי']
-        ],
+        ]),
         set('toc', true)
-      )
+      ),
+      'toc'
     ),
-    ['start', 'end'].includes(v.toc) && field('עד רמה', number(v.tocDepth, 1, 4, 1, set('tocDepth'))),
+    ['start', 'end', 'here'].includes(v.toc) && field('עד רמה', number(v.tocDepth, 1, 4, 1, set('tocDepth')), 'toc'),
     book.marked.size
-      ? field('מפתח עניינים בסוף', check(v.index, set('index')))
+      ? field('מפתח עניינים בסוף', check(v.index, set('index')), 'index')
       : el('p', { class: 'hint' }, parts.indexHint),
-    field('מפתח מקורות בסוף', check(v.sources, set('sources'))),
+    field('מפתח מקורות בסוף', check(v.sources, set('sources')), 'sources'),
     v.sources &&
       el(
         'p',

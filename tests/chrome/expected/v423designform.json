@@ -319,6 +319,57 @@
    "pairs": []
   }
  ],
+ "refs": {
+  "labels": [
+   "תוכן עניינים"
+  ],
+  "steps": [
+   [
+    "כדי שיהיה מפתח עניינים, מסמנים קודם את הערכים שלו בטקסט, בלשונית \"הפניות\".",
+    "title_page page_break paragraph paragraph"
+   ],
+   [
+    "תוכן עניינים start",
+    "title_page page_break toc paragraph paragraph",
+    "start",
+    "2"
+   ],
+   [
+    "עד רמה 3",
+    "title_page page_break toc paragraph paragraph",
+    "start",
+    "3"
+   ],
+   [
+    "תוכן עניינים end",
+    "title_page page_break paragraph paragraph toc paragraph",
+    "end",
+    "3"
+   ],
+   [
+    "תוכן עניינים ",
+    "title_page page_break paragraph paragraph paragraph",
+    "",
+    null
+   ]
+  ],
+  "back": true,
+  "undone": true,
+  "here": [
+   "here",
+   [
+    "תוכן עניינים",
+    "עד רמה",
+    "מפתח עניינים בסוף"
+   ]
+  ],
+  "moved": [
+   "title_page page_break toc paragraph paragraph paragraph index_block paragraph",
+   "dash",
+   "title_page page_break toc paragraph paragraph paragraph paragraph"
+  ],
+  "tracked": true
+ },
  "print": {
   "labels": [
    "ציון",

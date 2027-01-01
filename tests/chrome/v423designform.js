@@ -1,4 +1,4 @@
-// "עיצוב החיבור" (ui/dialogs/designform.js), הלשוניות "דף", "טקסט", "כותרות" ו"הערות": פתיחה וסגירה לא משנות דבר באף תבנית, שינוי אחד נוגע רק בשדה
+// "עיצוב החיבור" (ui/dialogs/designform.js), הלשוניות "דף", "טקסט", "כותרות", "הערות" ו"תוכן ומפתח": פתיחה וסגירה לא משנות דבר באף תבנית, שינוי אחד נוגע רק בשדה
 // שלו, וביטול ו"שחזור המצב בפתיחה" מחזירים
 const { app } = await import('ky/src/ctx.js'),
   { runCommand } = await import('ky/src/commands.js'),
@@ -195,6 +195,62 @@ o.arranged.push(at())
 box().querySelector('.place-row[data-area=bottom] .place-tool[aria-label="למטה"]').click()
 o.arranged.push(at(), app.meta.layout.groups)
 await close('שחזור המצב בפתיחה')
+
+// תוכן העניינים והמפתח הם בלוקים במסמך: כל שינוי הוא צעד אחד בביטול, ו"שחזור המצב בפתיחה" מחזיר גם אותם
+const blocks = () => app.view.state.doc.content.content.map(n => n.type.name).join(' '),
+  { schema } = await import('ky/src/doc/schema.js'),
+  { nodes } = schema,
+  text = s => nodes.paragraph.create({ id: 'p' + s }, schema.text('ענן קשת ' + s))
+app.view.dispatch(
+  app.view.state.tr.replaceWith(0, app.view.state.doc.content.size, [
+    nodes.title_page.create(null, text('א')),
+    nodes.page_break.create({ id: 'pb' }),
+    text('ב'),
+    text('ג')
+  ])
+)
+await open()
+tab('refs')
+const source = app.view.state.doc
+o.refs = { labels: labels(), steps: [[box().querySelector('#fields .hint').textContent, blocks()]] }
+for (const [name, value] of [
+  ['תוכן עניינים', 'start'],
+  ['עד רמה', '3'],
+  ['תוכן עניינים', 'end'],
+  ['תוכן עניינים', '']
+]) {
+  change(name, value)
+  o.refs.steps.push([name + ' ' + value, blocks(), control('תוכן עניינים').value, control('עד רמה')?.value])
+}
+await close('שחזור המצב בפתיחה')
+o.refs.back = app.view.state.doc.eq(source)
+await open()
+tab('refs')
+change('תוכן עניינים', 'start')
+await close('סיום')
+undo()
+o.refs.undone = app.view.state.doc.eq(source)
+// הוכנס ביד באמצע, ויש ערכים למפתח
+app.view.dispatch(
+  app.view.state.tr
+    .insert(source.content.size - source.lastChild.nodeSize, nodes.toc.create({ id: 't', depth: 1, leader: 'dash' }))
+    .insert(source.content.size, nodes.paragraph.create({ id: 'e' }, nodes.index_entry.create({ term: 'קשת' })))
+)
+await open()
+tab('refs')
+o.refs.here = [control('תוכן עניינים').value, labels()]
+change('מפתח עניינים בסוף', true)
+change('תוכן עניינים', 'start')
+o.refs.moved = [blocks(), app.view.state.doc.child(2).attrs.leader]
+change('מפתח עניינים בסוף', false)
+o.refs.moved.push(blocks())
+await close('סיום')
+app.meta.settings.track = true
+await open()
+tab('refs')
+o.refs.tracked = control('תוכן עניינים').disabled
+await close('סיום')
+app.meta.settings.track = false
 
 // בפריסת הדפסה: סוגי ההערות, ורק מה שפועל בדפי הכתיבה
 app.ui.setTemplate('regular')

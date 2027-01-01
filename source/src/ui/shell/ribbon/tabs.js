@@ -778,7 +778,14 @@ export const RIBBON = [
         id: 'l_more',
         displayOrder: 10,
         name: 'מדורים והגדרות',
-        items: ['layout_settings:big', 'body_notes:big', 'layout_wizard:lbl', 'layout_save_mine:lbl', '@profile']
+        items: [
+          'design_form:big',
+          'layout_settings:big',
+          'body_notes:big',
+          'layout_wizard:lbl',
+          'layout_save_mine:lbl',
+          '@profile'
+        ]
       }
     ]
   },
