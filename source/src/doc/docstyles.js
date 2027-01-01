@@ -8,13 +8,18 @@ import { wordCSS } from '../word/wordmode/view.js' // ישירות מהמקור,
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
 import { lineCss, spacingCss } from './spacing.js'
+import { writingLast } from './lastlines.js'
 
 /** ריווח השורות של כותרת שלא נקבע לה בסגנון */
 export const HEADING_LH = 1.35
 
-/** התבנית ממרכזת את השורה האחרונה בכל פסקאות הפנים (layout.body.lastCenter). בפריסת הדפסה – רק בעימוד ('.pv'),
- *  כי דפי הכתיבה לא לפי התבנית */
-export const centerLast = (meta, scope = '.ky-doc') => !!meta.layout?.body?.lastCenter && byLayout(meta, scope)
+/** התבנית ממרכזת את השורה האחרונה בכל פסקאות הפנים (layout.body.lastCenter). בפריסת הדפסה זה בעימוד ('.pv'),
+ *  ודפי הכתיבה לפי writingLast */
+export const centerLast = (meta, scope = '.ky-doc') =>
+  byLayout(meta, scope) ? !!meta.layout?.body?.lastCenter : writingLast(meta)
+/** אותו כלל בכותרות, והיוצאים ממנו: רשימות, טבלאות וטאבים */
+export const centerHeads = (meta, scope = '.ky-doc') =>
+  byLayout(meta, scope) ? !!meta.layout?.body?.lastHeads : writingLast(meta)
 /** העיצוב של עמודי העימוד, או של דפי כתיבה שהולכים לפי התבנית */
 const byLayout = (meta, scope) => scope === '.pv' || !meta.settings?.printLayout
 
@@ -46,7 +51,11 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
   const P = meta.styles.para
   const def = P[meta.settings.defaultStyle] || P.body
   const out = []
-  const center = centerLast(meta, scope)
+  const center = centerLast(meta, scope),
+    heads = centerHeads(meta, scope),
+    // גם דפי הספר נושאים ky-doc, והמרכוז של דפי הכתיבה לא שייך להם. ‎:where – בלי להעלות את הקדימות
+    writing = byLayout(meta, scope) ? '' : scope + ':where(:not(.pv))'
+  const onPages = own => out.push(`${writing} ${own}{text-align-last:center}`)
   const letters = st =>
     `font-family:${cssFont(st.font)}, "Noto Serif Hebrew", serif;font-size:${st.size}pt;` +
     lineCss(st.size, st.lh, meta)
@@ -54,15 +63,16 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
     const r = [letters(st)]
     if (st.align) r.push(`text-align:${st.align}`)
     const byRule = center && !st.lastCenter && st !== P.note && st.align === 'justify'
-    r.push(`text-align-last:${st.lastCenter || byRule ? 'center' : 'auto'}`)
+    r.push(`text-align-last:${st.lastCenter || (byRule && !writing) ? 'center' : 'auto'}`)
     if (st.spaceAfter != null || st.spaceBefore) r.push(`margin:${st.spaceBefore || 0}pt 0 ${st.spaceAfter || 0}pt 0`)
     if (st.indent) r.push(`margin-inline-start:${st.indent}em`)
     if (st.firstIndent) r.push(`text-indent:${st.firstIndent}em`)
     r.push(...styleLookCSS(st))
     out.push(`${sel}{${r.join(';')}}`)
+    if (byRule && writing) onPages(sel.slice(scope.length + 1))
     // פריט ברשימה ותא בטבלה הם לרוב שורה אחת, ובמרכז הם היו מתרחקים מהמספר ומהעמודה; ושורה עם טאבים הייתה זזה
     // מהתחנות. lastHeads – רק בפריסה חדשה
-    if (byRule && meta.layout.body.lastHeads) {
+    if (byRule && heads) {
       const own = sel.slice(scope.length + 1)
       out.push(`${scope} :is(li,td,th) ${own},${scope} ${own}[data-gap]{text-align-last:auto}`)
     }
@@ -79,13 +89,14 @@ export function docCSS(meta, scope = '.ky-doc', looks = null) {
       lineCss(h.size, h.lh || HEADING_LH, meta),
       `text-align:${h.align || 'center'}`
     ]
-    if (meta.layout?.body?.lastHeads && byLayout(meta, scope)) r.push('text-align-last:center')
+    if (heads && !writing) r.push('text-align-last:center')
     if (h.spaceBefore != null) r.push(`margin-top:${h.spaceBefore}pt`)
     if (h.spaceAfter != null) r.push(`margin-bottom:${h.spaceAfter}pt`)
     if (h.indent) r.push(`margin-inline-start:${h.indent}em`)
     r.push(...styleLookCSS(h))
     if (h.color && !h.word) r.push(`--hd-ink:${h.color}`) // העיטור בצבע הכותרת
     out.push(`${scope} h${lv}{${r.join(';')}}`)
+    if (heads && writing) onPages('h' + lv)
   }
   out.push(...looksCSS(meta, scope, looks)) // כותרות מעוטרות ומסגרות של אותיות פתיחה
   const C = meta.styles.chars

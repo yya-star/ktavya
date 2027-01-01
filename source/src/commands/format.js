@@ -15,8 +15,8 @@ import { services } from '../ctx/services.js'
 import { editorHooks } from '../ctx/editor.js'
 import { events } from '../ctx/events.js'
 import { BOOK_SPACING, applyBookSpacing } from '../doc/model.js'
+import { centerHeads, centerLast, HEADING_LH } from '../doc/docstyles.js'
 import { hangOf } from '../doc/hangindent.js'
-import { centerLast, HEADING_LH } from '../doc/docstyles.js'
 import { lhToWord, lineUnit, wordToLh } from '../doc/spacing.js'
 import { V, def, markActive, run } from './registry.js'
 import { spansOf } from './textrange.js'
@@ -186,6 +186,7 @@ export function effective(node, key) {
   if (node.type.name === 'heading') {
     const st = meta.styles.heading[node.attrs.level] || {}
     if (key === 'deco') return node.attrs.deco || st.deco
+    if (key === 'lastCenter') return !!st.lastCenter || centerHeads(meta)
     return st[key] ?? null
   }
   return null

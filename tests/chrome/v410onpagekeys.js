@@ -30,9 +30,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     const { runCommand } = await import('ky/src/commands.js')
     runCommand('view_onpage')
   })
-  // העימוד הראשון נמשך יותר במחשב עמוס: ממתינים לשורות עצמן, ולזה שהן נשארות במקומן
+  // העימוד הראשון נמשך יותר במחשב עמוס: ממתינים לעמודים של החיבור שנפתח (עד אז נראים העמודים של הקודם),
+  // לשורות עצמן, ולזה שהן נשארות במקומן
   await p.waitForFunction(
-    () => {
+    async () => {
+      const { services } = await import('ky/src/ctx/services.js'),
+        { docState } = await import('ky/src/ctx/doc.js')
+      if (services.pv?.onPage?.shown !== docState.view.state.doc) return false
       const lines = [...document.querySelectorAll('.pages-wrap .ln')].map(l => l.getBoundingClientRect()),
         seen = lines.map(r => Math.round(r.top)).join(),
         ready = lines.filter(r => r.width > 300 && r.height > 5).length > 5 && seen === window.linesSeen
