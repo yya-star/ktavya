@@ -91,14 +91,21 @@ let busy = false
 /** הדפסת #print-root: במפעיל – PDF ותצוגה מקדימה; אחרת – חלון ההדפסה של הדפדפן */
 // שינוי חד־פעמי בעמודים לפני ההדפסה הבאה (הדפסת חוברת – ui/pages/booklet.js, אפשרויות הדפסה – printoptions.js). נמחק אחרי דקה אם ההדפסה לא הגיעה לכאן
 let pending = null,
+  picks = null,
   pendingTimer = 0
-export function beforeNextPrint(fn) {
+/** @param {((root: any) => any) | null} fn null – ההדפסה בוטלה
+ * @param {((total: number) => number[] | null) | null} [which] אילו עמודים השינוי משאיר; בלעדיו – כולם */
+export function beforeNextPrint(fn, which = null) {
   pending = fn
+  picks = which
   clearTimeout(pendingTimer)
-  pendingTimer = setTimeout(() => {
-    pending = null
-  }, 60000)
+  if (fn)
+    pendingTimer = setTimeout(() => {
+      pending = null
+    }, 60000)
 }
+/** העמודים שיישארו בהדפסה הבאה, מ־1; null – כולם @param {number} total */
+export const pendingPages = total => (pending && picks ? picks(total) : null)
 
 export async function printRoot() {
   const root = document.getElementById('print-root')

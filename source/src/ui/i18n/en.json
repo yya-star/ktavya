@@ -6205,5 +6205,15 @@
   "הגדרות שאינן ציור": "definitions that are not a drawing",
   "גיליון סגנונות": "a style sheet",
   "גיליון סגנונות שאי אפשר לקרוא": "a style sheet that cannot be read",
-  "רכיב שאינו צורה ({x})": "something that is not a shape ({x})"
+  "רכיב שאינו צורה ({x})": "something that is not a shape ({x})",
+  "לפני ההדפסה": "Before printing",
+  "להדפיס בכל זאת": "Print anyway",
+  "פריט אחד לא יודפס כמו ב־Word. במקום ציור מודפס ציון.": "One item will not print as in Word. A mark is printed in place of a drawing.",
+  "פריט אחד לא יודפס כמו ב־Word (עמ׳ {n}). במקום ציור מודפס ציון.": "One item will not print as in Word (page {n}). A mark is printed in place of a drawing.",
+  "{n} פריטים לא יודפסו כמו ב־Word. במקום ציור מודפס ציון.": "{n} items will not print as in Word. A mark is printed in place of a drawing.",
+  "{n} פריטים לא יודפסו כמו ב־Word (עמ׳ {p}). במקום ציור מודפס ציון.": "{n} items will not print as in Word (pages {p}). A mark is printed in place of a drawing.",
+  "פריט אחד לא יודפס כמו ב־Word. במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "One item will not print as in Word. A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
+  "פריט אחד לא יודפס כמו ב־Word (עמ׳ {n}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "One item will not print as in Word (page {n}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
+  "{n} פריטים לא יודפסו כמו ב־Word. במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word. A mark is printed in place of a drawing, and only the text of a box or a complex table is printed.",
+  "{n} פריטים לא יודפסו כמו ב־Word (עמ׳ {p}). במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.": "{n} items will not print as in Word (pages {p}). A mark is printed in place of a drawing, and only the text of a box or a complex table is printed."
 }
