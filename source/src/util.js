@@ -1,5 +1,5 @@
 // כלי עזר כלליים: מזהים, גימטריה, מספור, ניקוד
-import { writeGematria } from './shared/gematria.js'
+import { writeGematria, reorderNumber } from './shared/gematria.js'
 
 export { parseGematria } from './shared/gematria.js'
 
@@ -9,30 +9,15 @@ export function newId(prefix = 'b') {
   return prefix + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6) + idCounter.toString(36)
 }
 
-// צירופים שנמנעים מהם במספור (כמו בשנים: תשד״מ ולא תשמ״ד, תרח״צ ולא תרצ״ח). לפי הגדרת החיבור (settings.numReorder)
-export const NUMBER_REORDER = [
-  ['רעב', 'ערב'],
-  ['רעה', 'ערה'],
-  ['רצח', 'רחצ'],
-  ['שמד', 'שדמ'],
-  ['רע', 'ער'],
-  ['שד', 'דש']
-]
+// החלפת צירופים שנמנעים מהם במספור – לפי הגדרת החיבור (settings.numReorder)
 let reorderOn = () => false
 /** מאיפה לקרוא אם ההחלפה פעילה (נקבע פעם אחת באתחול) @param {() => boolean} fn */
 export function setNumberReorderSource(fn) {
   reorderOn = fn
 }
-function reorder(s) {
-  for (const [bad, good] of NUMBER_REORDER) if (s.endsWith(bad)) return s.slice(0, -bad.length) + good
-  return s
-}
-
-/** ההחלפה של צירופים כשהיא פעילה, לכתיבה ולקריאה מחמירה */
-export const numberFix = () => (reorderOn() ? reorder : undefined)
 
 // מספר לאותיות עבריות (ללא גרשיים)
-export const gematria = n => writeGematria(n, numberFix())
+export const gematria = n => writeGematria(n, reorderOn() ? reorderNumber : undefined)
 
 // עם גרש / גרשיים: א׳, י״א
 export function gematriaG(n) {

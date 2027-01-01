@@ -4,14 +4,18 @@ import { schema } from '../doc/schema.js'
 import { services } from '../ctx/services.js'
 import { TEXT_LANGS } from '../doc/textlang.js'
 import { passNextMenu, setSpellcheck, spellOn } from '../editor/spellcheck.js'
+import { windowHost } from '../ui/shell/windowframe.js'
 import { REVIEW_ICONS } from '../ui/reviewicons.js'
 import { V, def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
 import { spansOf } from './textrange.js'
 
-const HOW =
-  'מילים שגויות מסומנות בקו אדום. להצעות תיקון: לחיצה ימנית על המילה › "הצעות איות", או Shift+לחיצה ימנית. ' +
-  'אם אין סימון בעברית, צריך להפעיל עברית בבדיקת האיות שבהגדרות הדפדפן.'
+const MARKED =
+  'מילים שגויות מסומנות בקו אדום. להצעות תיקון: לחיצה ימנית על המילה › "הצעות איות", או Shift+לחיצה ימנית. '
+const IN_BROWSER = MARKED + 'אם אין סימון בעברית, צריך להפעיל עברית בבדיקת האיות שבהגדרות הדפדפן.'
+// בחלון של רושם אין הגדרות דפדפן: המילונים הם של Windows
+const IN_WINDOW =
+  MARKED + 'אם אין סימון בעברית, צריך להוסיף עברית לשפות של Windows: הגדרות › זמן ושפה › שפה ואזור › הוספת שפה.'
 
 def(
   'spellcheck',
@@ -19,7 +23,7 @@ def(
   'סקירה',
   () => {
     setSpellcheck(!spellOn())
-    services.toast(spellOn() ? HOW : 'בדיקת האיות כבויה', [], spellOn() ? 9000 : 3000)
+    services.toast(spellOn() ? (windowHost ? IN_WINDOW : IN_BROWSER) : 'בדיקת האיות כבויה', [], spellOn() ? 9000 : 3000)
     return true
   },
   {

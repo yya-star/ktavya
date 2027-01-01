@@ -1,0 +1,173 @@
+{
+  "about": [
+    "קובצי דוגמה של תיקיית התוכן של המשתמש. המבנה והכללים: docs/shared-libs.md, \"הפריטים של המשתמש\".",
+    "state הוא מה שכל תוכנה עושה בקובץ: ok – מוצג ופועל; newer – מוצג בשמו, לא פועל ולא נערך; skip – לא מוצג. בכל המצבים הקובץ נשאר בתיקייה.",
+    "keeps: שדות שהתוכנה לא מכירה, ושחייבים להישאר בקובץ אחרי עריכה ושמירה."
+  ],
+  "files": [
+    {
+      "folder": "searches",
+      "name": "ענף ועלה-s1.json",
+      "state": "ok",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "search",
+        "id": "s1",
+        "name": "ענף ועלה",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "find": "ענף",
+          "options": {
+            "nikud": true,
+            "word": true
+          }
+        }
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "תבנית-s2.json",
+      "state": "ok",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "search",
+        "id": "s2",
+        "name": "תבנית",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "find": "(<[א-ת]@) ([0-9]@)>",
+          "replace": "\\2 \\1",
+          "options": {
+            "wild": true
+          }
+        }
+      }
+    },
+    {
+      "folder": "replacements",
+      "name": "ניקוי-r1.json",
+      "state": "ok",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "replacements",
+        "id": "r1",
+        "name": "ניקוי",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "pairs": [
+            {
+              "find": "^p^p",
+              "replace": "^p"
+            },
+            {
+              "find": "ענף",
+              "replace": "עלה",
+              "options": {
+                "word": true
+              }
+            },
+            {
+              "find": "אבן",
+              "replace": "",
+              "off": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "שדה נוסף-s3.json",
+      "state": "ok",
+      "keeps": [
+        "color",
+        "data.hint"
+      ],
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "search",
+        "id": "s3",
+        "name": "שדה נוסף",
+        "updated": "2027-01-01T08:00:00Z",
+        "color": "green",
+        "data": {
+          "find": "אבן",
+          "hint": "נהר"
+        }
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "מגרסה עתידית-s4.json",
+      "state": "newer",
+      "item": {
+        "format": "roshem-item",
+        "v": 2,
+        "kind": "search",
+        "id": "s4",
+        "name": "מגרסה עתידית",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "terms": [
+            {
+              "near": "ענף"
+            },
+            {
+              "near": "עלה"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "סוג אחר-x1.json",
+      "state": "skip",
+      "why": "סוג שאינו מוכר",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "shortcuts",
+        "id": "x1",
+        "name": "סוג אחר",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {}
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "תבנית ריקה-s5.json",
+      "state": "skip",
+      "why": "אין מה לחפש",
+      "item": {
+        "format": "roshem-item",
+        "v": 1,
+        "kind": "search",
+        "id": "s5",
+        "name": "תבנית ריקה",
+        "updated": "2027-01-01T08:00:00Z",
+        "data": {
+          "find": ""
+        }
+      }
+    },
+    {
+      "folder": "searches",
+      "name": "קטוע.json",
+      "state": "skip",
+      "why": "הקובץ קטוע",
+      "text": "{\"format\":\"roshem-item\",\"v\":1,\"kind\":\"search\",\"id\":\"s6\""
+    },
+    {
+      "folder": "searches",
+      "name": "זר.json",
+      "state": "skip",
+      "why": "לא קובץ של רושם",
+      "text": "{\"name\":\"ענף\"}"
+    }
+  ]
+}

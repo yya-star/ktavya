@@ -23,8 +23,13 @@ o.afterTorani = { printMode: app.meta.settings.printMode, writing: writingPrintS
 const U = await import('ky/src/util.js')
 const nums = [15, 16, 115, 270, 272, 298, 304, 344, 670, 698, 704, 744, 5744]
 o.plain = nums.map(n => U.gematriaG(n))
+// רשימה שנוצרת בהקלדה – רק מספר כמו שהחיבור כותב אותו
+const { autoListKind } = await import('ky/src/editor/autolist.js')
+const typed = () => ['א.', 'טו)', 'יה.', 'על.', 'רעב.', 'ערב.'].map(x => autoListKind(x)?.order || 0)
+o.typed = [typed()]
 app.meta.settings.numReorder = true
 o.reordered = nums.map(n => U.gematriaG(n))
+o.typed.push(typed())
 app.meta.settings.numReorder = false
 const fresh = newDocMeta('ב')
 o.newDoc = { footerEdge: fresh.layout.page.footerEdge, colGap: fresh.layout.body.colGap }
