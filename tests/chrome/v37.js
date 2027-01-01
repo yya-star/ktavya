@@ -1,5 +1,6 @@
 // אותיות מיוחדות, דיבור המתחיל אוטומטי, שמות קדושים, איחוד Word, קישוט מספר עמוד, גופנים חסרים, מה חדש וסיור
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const fs = require('fs')
 const path = require('path')
 const html = process.argv[2]
@@ -26,7 +27,7 @@ const w = ms => new Promise(r => setTimeout(r, ms))
     } catch (e) {}
   })
   await p.goto('file://' + html)
-  await w(2200)
+  await opened(p, 2200)
   const fx = n => fs.readFileSync(path.join(__dirname, '../fixtures', n)).toString('base64')
   const r = await p.evaluate(
     async (f1, f2, f3) => {

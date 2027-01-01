@@ -2,6 +2,7 @@
 // וגם בזמן כתיבה בתוך המסגרת – בלי לצאת ממנה ובלי לאבד את הסמן
 // usage: node v410leafletmove.js <KtavYad.html>
 const puppeteer = require('puppeteer-core'),
+  opened = require('./opened.js'),
   path = require('path')
 const html = path.resolve(process.argv[2] || path.join(__dirname, '../../source/KtavYad.html'))
 const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -18,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   p.on('pageerror', e => errs.push(String(e).slice(0, 150)))
   await p.setViewport({ width: 1400, height: 900 })
   await p.goto('file://' + html)
-  await wait(2000)
+  await opened(p, 2000)
   await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js')
     const { newLeaflet } = await import('ky/src/leaflet/model.js')
@@ -48,8 +49,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     }, s)
   const at = id => ev(id => (f => [f.x, f.y])(app.leaflet.frame(id)), id)
   const sel = id => `.ly-frame[data-id="${id}"]`
+  // דף עמוס מצייר את התוצאה מאוחר יותר: בודקים שוב עד שהיא מגיעה, עד שש שניות
+  const soon = async check => {
+    for (let i = 0; i < 40; i++) {
+      if (await check()) return true
+      await wait(150)
+    }
+    return false
+  }
   // גרירה שמאלה ולמטה; מחזיר אם המסגרת זזה כך
-  const drag = async (id, x, y) => {
+  const drag = async (id, x, y, stays = false) => {
     const was = await at(id)
     await p.mouse.move(x, y)
     await p.mouse.down()
@@ -59,8 +68,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     }
     await p.mouse.up()
     await wait(350)
-    const now = await at(id)
-    return now[0] < was[0] - 2 && now[1] > was[1] + 5
+    const moved = async () => {
+      const now = await at(id)
+      return now[0] < was[0] - 2 && now[1] > was[1] + 5
+    }
+    return stays ? moved() : soon(moved)
   }
   const from = async (id, dx, dy) => {
     const r = await box(sel(id))
@@ -74,21 +86,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   const off = async id => {
     await ev(id => app.leaflet.select(id), id)
     await wait(150)
-    return ev(id => {
-      const t = app.leaflet.frameEl(id).getBoundingClientRect()
-      const c = [...document.querySelectorAll('.moveable-direction.moveable-control')].map(x =>
-        x.getBoundingClientRect()
-      )
-      const xs = c.map(r => r.x + r.width / 2),
-        ys = c.map(r => r.y + r.height / 2)
-      const d = [
-        Math.min(...xs) - t.left,
-        Math.max(...xs) - t.right,
-        Math.min(...ys) - t.top,
-        Math.max(...ys) - t.bottom
-      ]
-      return Math.max(...d.map(Math.abs)) < 1
-    }, id)
+    const fits = () =>
+      ev(id => {
+        const t = app.leaflet.frameEl(id).getBoundingClientRect()
+        const c = [...document.querySelectorAll('.moveable-direction.moveable-control')].map(x =>
+          x.getBoundingClientRect()
+        )
+        const xs = c.map(r => r.x + r.width / 2),
+          ys = c.map(r => r.y + r.height / 2)
+        const d = [
+          Math.min(...xs) - t.left,
+          Math.max(...xs) - t.right,
+          Math.min(...ys) - t.top,
+          Math.max(...ys) - t.bottom
+        ]
+        return Math.max(...d.map(Math.abs)) < 1
+      }, id)
+    return soon(fits)
   }
   const o = { handles: [] }
   o.scrollbar = await ev(() => app.leaflet.scroller.clientLeft > 0)
@@ -129,7 +143,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   o.afterClick = await writing()
   o.typedTogether = await ev(() => app.view.state.doc.textContent.includes('אבג'))
   const inside = await box(sel('b'))
-  o.insideDoesNotMove = !(await drag('b', inside.x + 80, inside.y + 60))
+  o.insideDoesNotMove = !(await drag('b', inside.x + 80, inside.y + 60, true))
 
   o.locked = await ev(() => {
     app.leaflet.exitEdit()
