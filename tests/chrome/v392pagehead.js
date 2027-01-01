@@ -169,6 +169,10 @@ area.dispatchEvent(
   new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: a.right - 20, clientY: a.top + 20 })
 )
 await w(400)
+// הכותרת נפתחת לכתיבה במקומה (v439headedit.js), ומשם אל החלון
+o.onPage = [document.activeElement.getAttribute('aria-label'), !!document.querySelector('.pw-hfedit')]
+;[...document.querySelectorAll('.hfe-bar button')].find(b => b.textContent === 'אפשרויות…').click()
+await w(400)
 o.fromPage = document.activeElement.getAttribute('aria-label')
 o.scopes = [...(dlg().querySelector('.hfz-scope select')?.options || [])].map(x => x.textContent).join()
 await press('ביטול')
