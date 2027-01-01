@@ -30,6 +30,7 @@ export class CommentPatch {
     this.text = io.text
     this.root = io.root
     this.read = io.read
+    this.tracked = !!meta.word.tracked
     this.doc = doc
     this.live = commentsOf(meta)
     /** @type {Record<string, { num: string, text: string, done?: boolean }> | undefined} */
@@ -81,7 +82,7 @@ export class CommentPatch {
       at(ends, off + node.childAfter(off).node.nodeSize, rangeEnd, true)
     }
     if (!marks.length) return xml
-    const made = insertInContent(xml, node, this.root, marks)
+    const made = insertInContent(xml, node, this.root, marks, this.tracked)
     if (made) return made
     const all = end =>
         marks

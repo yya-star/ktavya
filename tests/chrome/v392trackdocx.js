@@ -156,6 +156,6 @@ out.word.saved = [
   (saved.match(/<w:del /g) || []).length,
   (saved.match(/<w:delText/g) || []).length,
   (saved.match(/<w:moveFrom /g) || []).length,
-  /after!<\/w:t>/.test(saved)
+  /<w:ins [^>]*><w:r>(?:<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)?<w:t[^>]*>!<\/w:t><\/w:r><\/w:ins>/.test(saved)
 ]
 return out

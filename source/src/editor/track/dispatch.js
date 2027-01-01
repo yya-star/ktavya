@@ -7,8 +7,8 @@ import { display, setDisplay } from './display.js'
 import { closeComposition, isComposing } from './compose.js'
 import { authorName } from '../../doc/author.js'
 
-/** במסמך Word השינויים שבקובץ נשמרים כמו שהם ולא נערכים כאן, ובעלון אין רישום @param {any} [meta] */
-export const canTrack = (meta = docState.meta) => !!meta && !meta.word && !meta.leaflet
+/** בטיוטה של מסמך Word מגרסה שלא קראה את השינויים הם נשמרים כמו שהם, ובעלון אין רישום @param {any} [meta] */
+export const canTrack = (meta = docState.meta) => !!meta && (!meta.word || !!meta.word.tracked) && !meta.leaflet
 export const recording = (meta = docState.meta) => canTrack(meta) && meta.settings?.track === true
 
 /** @param {string} author */

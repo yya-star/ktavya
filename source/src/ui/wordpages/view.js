@@ -8,6 +8,7 @@ import { userPrefs } from '../../ctx/prefs.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { writeWordDocx } from '../../word/wordmode.js'
+import { shownDoc } from '../../editor/track/display.js'
 import { goInNote } from '../pages/innote.js'
 import { PageEngine } from './engine.js'
 import { fontsIn } from './fontnames.js'
@@ -157,7 +158,7 @@ export class WordPages {
       began = performance.now()
     this.whole = false
     clearTimeout(this.settle)
-    const { bytes } = await writeWordDocx(doc, tab.meta, tab.wordPkg, { quick: true })
+    const { bytes } = await writeWordDocx(shownDoc(doc), tab.meta, tab.wordPkg, { quick: true })
     this.wrote = performance.now() - began
     if (this.closed) return
     await this.engine.addFonts(await fontsIn(bytes))

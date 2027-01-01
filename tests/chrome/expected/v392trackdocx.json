@@ -68,21 +68,21 @@
  "word": {
   "mode": true,
   "text": [
-   "Before added after",
-   "",
-   " x moved"
+   "Before added gone after",
+   "whole paragraph",
+   "moved x moved"
   ],
-  "marks": false,
+  "marks": true,
   "off": [
-   null,
-   true
+   true,
+   false
   ],
   "saved": [
-   1,
+   2,
    5,
    3,
    1,
-   true
+   false
   ]
  }
 }

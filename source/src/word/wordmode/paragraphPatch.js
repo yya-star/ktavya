@@ -14,7 +14,7 @@ const digest = value => {
 }
 
 export function paragraphSnapshot(node) {
-  const { id, wl, ...other } = slimAttrs(node.type.name, node.attrs)
+  const { id, wl, tc, ...other } = slimAttrs(node.type.name, node.attrs)
   const direct = fields.map(name => {
     const value = other[name] ?? null // מאפיין חדש חסר כשאינו בשימוש, וגם בפסקאות שנשמרו לפני שהיה קיים
     delete other[name]

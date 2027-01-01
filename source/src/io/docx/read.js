@@ -9,7 +9,7 @@ import { dropStyleLang } from '../../doc/textlang.js'
 import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
-import { alignOf, wordContext, nodeSig } from '../../word/wordimport.js'
+import { alignOf, wordContext, changeSig, nodeSig, noteSig } from '../../word/wordimport.js'
 import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
@@ -294,19 +294,12 @@ export async function readDocx(buffer, opts = {}) {
       )
       return node.textContent ? [schema.text(node.textContent, marks)] : []
     }
-    if (!WM && changeKind(node))
+    if (changeKind(node))
       return markChange(
         node,
         Array.from(node.children).flatMap(c => inline(c, marks, inNote))
       )
-    if (
-      word(node, 'pPr') ||
-      word(node, 'rPr') ||
-      word(node, 'instrText') ||
-      word(node, 'del') ||
-      word(node, 'moveFrom') ||
-      (WM && word(node, 'delText'))
-    )
+    if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || (WM && word(node, 'delInstrText')))
       return []
     if (word(node, 't') || word(node, 'delText')) return markedText(schema, node.textContent || '', marks)
     if (word(node, 'tab')) return markedText(schema, '\t', marks)
@@ -394,7 +387,7 @@ export async function readDocx(buffer, opts = {}) {
       }
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
       const content = paras.flatMap((p, i) => {
-        const marks = i && !WM ? lineMarks(paras[i - 1]) : []
+        const marks = i ? lineMarks(paras[i - 1]) : []
         return [...(i ? [line().mark(marks)] : []), ...noteItem(p, !i, marks), ...inline(p, [], true)]
       })
       const mark = WM ? null : ownMark(node, content)
@@ -414,7 +407,7 @@ export async function readDocx(buffer, opts = {}) {
       if (sys === 's4') foreign?.see(nn.attrs.id, pStyle, rStyle)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
       if (W && word(node.parentNode, 'r'))
-        W.notes[nn.attrs.id] = [nodeSig(nn), xmlOf(node.parentNode), contentRecord(nn), sys]
+        W.notes[nn.attrs.id] = [noteSig(nn), xmlOf(node.parentNode), contentRecord(nn), sys]
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))
@@ -514,10 +507,7 @@ export async function readDocx(buffer, opts = {}) {
     // במצב Word תא ההמשך נשאר תא לעצמו, כי כל תא נכתב חזרה למקומו
     const cellsOf = WM ? made.map(cells => cells.map(c => c.node)) : joinVertical(made)
     const lines = cellsOf.map((cells, i) =>
-      schema.nodes.table_row.createChecked(
-        { ...readRowSize(rows[i]), tc: WM ? null : readChange(child(rows[i], 'trPr')) },
-        cells
-      )
+      schema.nodes.table_row.createChecked({ ...readRowSize(rows[i]), tc: readChange(child(rows[i], 'trPr')) }, cells)
     )
     counts.tables++
     const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared, !!WM),
@@ -545,6 +535,7 @@ export async function readDocx(buffer, opts = {}) {
             pads: nodes[i].content.content.map(cell => cell.attrs.pad),
             turns: nodes[i].content.content.map(cell => cell.attrs.turn),
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
+            tc: changeSig(nodes[i]),
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
             cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))
           }))

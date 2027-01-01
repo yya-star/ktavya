@@ -2,44 +2,66 @@
 // "עמודי Word": איזו פסקה בעמוד היא איזו פסקה במסמך, ואיזו אות היא איזה מקום בה.
 // המנוע קורא את הקובץ שנכתב מהמסמך, ולכן הפסקאות באותו סדר. לפעמים יש ביניהן פסקה שיש רק באחד מהם
 // (למשל בטבלה שנשמרת כמו במקור), ואז ממשיכים מהפסקה הבאה שהטקסט שלה זהה.
+// בתצוגה בלי סימוני שינויים (editor/track/display.js) מה שמוסתר אינו בקובץ, ופסקה שהסוף שלה מוסתר מחוברת לבאה אחריה.
+import { display, isShownOut } from '../../editor/track/display.js'
 
 /**
  * @typedef {import('prosemirror-model').Node} PMNode
  * @typedef {{ path: number[], text: string, objects: string[], spots?: { text: string, at: number[] } }} PagePara
- * @typedef {{ node: PMNode, start: number }} DocPara
+ * @typedef {{ nodes: PMNode[], starts: number[], start: number, size: number }} DocPara
  */
 
 /** סימן של דבר שאינו אות: ציון הערה, תמונה */
 export const THING = '\ufffc'
 const LOOK_AHEAD = 60
 
-/** @type {WeakMap<PMNode, { text: string, at: number[] }>} */
+/** @typedef {{ text: string, at: number[], view: string }} Spots */
+/** @type {WeakMap<PMNode, Spots>} */
 const spots = new WeakMap()
 /** הטקסט של פסקה כמו שהמנוע רואה אותו, והמקום של כל תו בה @param {PMNode} node */
 export function spotsOf(node) {
+  const view = display()
   let s = spots.get(node)
-  if (s) return s
+  if (s?.view === view) return s
   let text = ''
   /** @type {number[]} */
   const at = []
   node.forEach((c, offset) => {
+    if (isShownOut(c)) return
     if (c.isText) for (let i = 0; i < /** @type {string} */ (c.text).length; i++) at.push(offset + i)
     else at.push(offset)
     text += c.isText ? c.text : c.type.name === 'hard_break' ? '\n' : THING
   })
   at.push(node.content.size)
-  s = { text, at }
+  s = { text, at, view }
   spots.set(node, s)
   return s
+}
+/** כמו spotsOf, גם כשהפסקה שבעמוד היא כמה פסקאות במסמך @param {DocPara} para */
+function spotsIn({ nodes, starts, start }) {
+  if (nodes.length === 1) return spotsOf(nodes[0])
+  const parts = nodes.map(spotsOf)
+  return {
+    text: parts.map(p => p.text).join(''),
+    at: parts.flatMap((p, i) => (i < parts.length - 1 ? p.at.slice(0, -1) : p.at).map(x => x + starts[i] - start))
+  }
 }
 
 /** הפסקאות של הגוף, בלי אלה שבתוך הערות @param {PMNode} doc */
 export function docParas(doc) {
   /** @type {DocPara[]} */
   const out = []
-  doc.descendants((node, pos) => {
-    if (!node.isTextblock) return !node.isLeaf
-    out.push({ node, start: pos + 1 })
+  /** @type {PMNode | null} */
+  let open = null // הסוף של הפסקה הקודמת מוסתר
+  doc.descendants((node, pos, parent) => {
+    if (!node.isTextblock) return !node.isLeaf && !isShownOut(node)
+    const last = out[out.length - 1]
+    if (open && open === parent) {
+      last.nodes.push(node)
+      last.starts.push(pos + 1)
+      last.size = pos + 1 + node.content.size - last.start
+    } else out.push({ nodes: [node], starts: [pos + 1], start: pos + 1, size: node.content.size })
+    open = isShownOut(node) ? parent : null
     return false
   })
   return out
@@ -135,7 +157,7 @@ export class Places {
   }
 
   pair() {
-    const a = this.paras.map(p => sign(spotsOf(p.node).text)),
+    const a = this.paras.map(p => sign(spotsIn(p).text)),
       b = this.pages.map(p => sign(pageSpots(p).text))
     /** @type {number[]} */
     this.toPage = a.map(() => -1)
@@ -202,9 +224,9 @@ export class Places {
     const page = this.pages[this.toPage[p]]
     if (!page) return null
     if (p !== k) return { path: page.path, off: page.text.length }
-    const { node, start } = this.paras[k],
-      { text, at } = spotsOf(node),
-      inside = Math.max(0, Math.min(node.content.size, pos - start))
+    const { start, size } = this.paras[k],
+      { text, at } = spotsIn(this.paras[k]),
+      inside = Math.max(0, Math.min(size, pos - start))
     let i = at.findIndex(x => x >= inside)
     if (i < 0) i = text.length
     const there = pageSpots(page),
@@ -223,8 +245,8 @@ export class Places {
     const para = this.paras[this.toDoc[p]]
     if (!para) return null
     // טקסט שהעורך אינו מחזיק כטקסט (תיבת טקסט, טבלה בתוך תא): אין שם מקום לסמן
-    if (p !== j) return sign(pageSpots(this.pages[j]).text) ? null : para.start + para.node.content.size
-    const { text, at } = spotsOf(para.node),
+    if (p !== j) return sign(pageSpots(this.pages[j]).text) ? null : para.start + para.size
+    const { text, at } = spotsIn(para),
       there = pageSpots(this.pages[j]),
       i = there.at.findIndex(x => x >= off)
     return para.start + at[Math.min(at.length - 1, across(there.text, text, i < 0 ? there.text.length : i))]
