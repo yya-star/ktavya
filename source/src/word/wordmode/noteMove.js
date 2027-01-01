@@ -18,7 +18,10 @@ export class NoteMover {
   /** @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, pkg: any,
    *   noteParts: Record<string, any> }} o */
   constructor({ files, text, pkg, noteParts }) {
-    Object.assign(this, { files, text, pkg, noteParts })
+    this.files = files
+    this.text = text
+    this.pkg = pkg
+    this.noteParts = noteParts
     /** סגנונות שחסרים בקובץ: [הסוג של הסגנון, מזהה, שם, הסגנון שהוא עותק שלו] @type {Map<string, string[]>} */
     this.styles = new Map()
     /** @type {Record<string, { from: Kind, rels: Map<string, string> }>} */
