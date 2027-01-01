@@ -1,4 +1,5 @@
 import { trackRow } from './docxtrack.js'
+import { patchRowChange } from '../../word/wordmode/trackPatch.js'
 import { tableHeaderCount } from '../../doc/tableheaders.js'
 import { same } from '../../doc/tableedges.js'
 import { property } from './docxprops.js'
@@ -37,7 +38,7 @@ const span = cell => Math.max(1, cell.attrs.colspan || 1)
 function rowProperties(row, repeated, original, table) {
   if (!original)
     return '<w:trPr>' + rowSize(row.attrs) + (repeated ? '<w:tblHeader/>' : '') + trackRow(row, table) + '</w:trPr>'
-  const trPr = patchRowSize(original, row.attrs)
+  const trPr = patchRowChange(patchRowSize(original, row.attrs), row, table, original.tc, trackRow(row, table))
   const wasHeader = original.header ?? /<w:tblHeader\b(?![^>]*w:val="(?:0|false|off)")/.test(original.trPr)
   if (wasHeader === repeated) return trPr
   return property(trPr, 'trPr', 'tblHeader', repeated ? '<w:tblHeader/>' : '', 'tblCellSpacing|jc|hidden|ins|del')

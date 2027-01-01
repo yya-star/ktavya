@@ -55,11 +55,13 @@ async function backupToFile(name) {
     return false
   let out
   try {
+    /** @type {any} */
     const target = await FSA.showSaveFilePicker({
       suggestedName: name,
       types: [{ description: 'גיבוי של רושם', accept: { 'application/json': ['.kybackup'] } }]
     })
-    out = await target.createWritable()
+    // בתוכנה המותקנת הקובץ נכתב דרך המפעיל
+    out = await (target.createStream ? target.createStream() : target.createWritable())
     services.toast('כותב את הגיבוי. השאירו את החלון פתוח עד להודעה שהסתיים.')
     const library = new LibraryWriter(part => out.write(part))
     const unread = await writeAll(library)
@@ -69,7 +71,7 @@ async function backupToFile(name) {
   } catch (e) {
     await out?.abort?.().catch(() => {})
     if (e.name === 'AbortError') return false
-    throw e
+    throw e.status === 507 ? Error('אין מקום בכונן.') : e
   }
 }
 const unreadNote = n => (n ? ' טיוטות שלא נקראו ואינן בגיבוי: ' + n + '.' : '')

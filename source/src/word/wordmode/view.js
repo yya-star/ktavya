@@ -174,20 +174,7 @@ export const WORD_OFF = new Set([
   'section_odd',
   'doc_cols_1',
   'doc_cols_2',
-  'doc_cols_3',
-  // השינויים שבקובץ נשמרים כמו שהם (contentPatch.js), ולא נערכים כאן
-  'track_changes',
-  'change_next',
-  'change_prev',
-  'change_accept',
-  'change_reject',
-  'change_accept_all',
-  'change_reject_all',
-  'changes_pane',
-  'track_view_all',
-  'track_view_final',
-  'track_view_original',
-  'track_print_final'
+  'doc_cols_3'
 ])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 
@@ -217,7 +204,14 @@ export function wordMeta(name, result) {
   meta.settings.defaultStyle = W.defaultPara && para[W.defaultPara] ? W.defaultPara : 'body'
   Object.assign(meta.settings, { pwSep: 'short', pwTitles: false })
   meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
-  meta.word = { v: 1, canResizePage: result.canResizePage === true, decor: decorMarks(result.decor), noteKinds: true }
+  meta.word = {
+    v: 1,
+    canResizePage: result.canResizePage === true,
+    decor: decorMarks(result.decor),
+    noteKinds: true,
+    tracked: true
+  }
+  if (result.track) meta.settings.track = true
   keepDecor(meta, result.decor)
   if (result.noteProps) applyNoteProps(meta, result.noteProps)
   addKinds(meta, W.noteKinds || [])

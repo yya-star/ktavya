@@ -5,6 +5,7 @@
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { el } from '../../util.js'
+import { shownDoc } from '../../editor/track/display.js'
 import { paperRules } from '../pages/papersize.js'
 import { arranging, pendingPages, printPdf, printRoot } from '../pages/pdfprint.js'
 import { writeWordDocx } from '../../word/wordmode.js'
@@ -40,7 +41,7 @@ export class WordPrint {
     try {
       await engine.start()
       const { tab } = this,
-        doc = docState.view.state.doc,
+        doc = shownDoc(docState.view.state.doc),
         bytes = tab.meta.word
           ? (await writeWordDocx(doc, tab.meta, tab.wordPkg, { quick: true })).bytes
           : await paneDocx(doc, tab.meta),

@@ -83,6 +83,7 @@ export function tableFormats(tables = {}) {
         return {
           ex: original.ex,
           trPr: original.trPr,
+          tc: original.tc,
           header: original.header,
           size: original.size,
           fills: original.fills && mapped.map(c => original.fills[c]),
