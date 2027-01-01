@@ -40,6 +40,7 @@ export class NotebookPane {
     /** @type {Map<string, model.Link['state']>} */
     this.states = new Map()
     this.turn = 0
+    this.look = ''
     this.searching = 0
     this.strip = el('div', { class: 'nb-strip', role: 'toolbar', 'aria-label': 'מחברת ומקטעים', hidden: true })
     this.q = el('input', {
@@ -143,12 +144,26 @@ export class NotebookPane {
   draw() {
     this.syncStrip()
     this.head.hidden = !this.view
-    if (!this.view) return this.drawStart()
+    if (!this.view) {
+      this.look = ''
+      return this.drawStart()
+    }
     const order = model.readOrder(this.view.meta) || model.readOrder('')
     this.sections = model.sectionsOf(this.view, order, this.states)
     this.section = this.current.id
     userPrefs.prefs.notebook = { root: this.view.root, section: this.section }
     userPrefs.savePrefs()
+    // בחזרה לחלון הרשימה נקראת שוב. אם לא השתנה בה דבר היא לא מצוירת מחדש, אחרת הלחיצה שהחזירה לחלון הולכת לאיבוד
+    const look = JSON.stringify([
+      this.view.root,
+      this.view.name,
+      this.view.more,
+      this.section,
+      !!this.q.value.trim(),
+      this.sections.map(s => [s.id, s.pages.map(p => p.path), s.links.map(l => [l.path, l.state])])
+    ])
+    if (look === this.look) return
+    this.look = look
     this.drawStrip()
     if (!this.q.value.trim()) this.drawPages()
   }
@@ -256,6 +271,7 @@ export class NotebookPane {
   }
 
   drawPages() {
+    this.searching++ // חיפוש שעוד רץ לא מוסיף את התוצאות שלו לרשימת הדפים
     const { pages, links } = this.current
     this.body.replaceChildren(
       ...pages.map(p => this.pageRow(p)),
@@ -493,6 +509,7 @@ export class NotebookPane {
     const q = this.q.value.trim(),
       token = ++this.searching
     if (!q) return this.drawPages()
+    this.look = ''
     const all = this.sections.flatMap(s => [
       ...s.pages.map(p => ({ ...p, where: s.title, link: false })),
       ...s.links.filter(l => !l.state).map(l => ({ path: l.path, title: l.title, where: s.title, link: true }))

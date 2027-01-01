@@ -16,7 +16,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ky422-')),
 for (const d of [home, build, path.join(book, 'ברכות'), path.join(book, 'שבת')]) fs.mkdirSync(d, { recursive: true })
 const go = path.join(__dirname, '../../source/windows-exe-go')
 for (const n of fs.readdirSync(go))
-  if (/.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
+  if (/\.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
 fs.copyFileSync(process.argv[2], path.join(build, 'KtavYad.html'))
 try {
   execFileSync('go', ['build', '-o', bin, '.'], {
@@ -91,6 +91,11 @@ const write = (dir, name, text) => {
     await p.goto(url, { waitUntil: 'load' })
     await p.waitForSelector('.ProseMirror')
     await until(async () => (window.app = (await import('ky/src/ctx.js')).app).tab)
+    await until(() => {
+      const plain = [...document.querySelectorAll('button')].find(b => /מסמך רגיל/.test(b.textContent))
+      plain?.click()
+      return !!plain
+    })
     out.notLoadedAtStart = !(await p.$('.nb-strip'))
 
     await p.$eval('.side-ic[data-pane=notebook]', x => x.click())
@@ -102,8 +107,15 @@ const write = (dir, name, text) => {
     out.sections = await p.$$eval('.nb-tab', l => l.map(x => x.textContent))
     out.pages = await rows()
 
+    // חזרה לחלון בלי שינוי בתיקייה לא מחליפה את השורות, ולכן לחיצה שמחזירה לחלון לא הולכת לאיבוד
+    out.sameRows = await p.evaluate(async () => {
+      const row = document.querySelector('.nb-row')
+      window.dispatchEvent(new Event('focus'))
+      await new Promise(done => setTimeout(done, 700))
+      return row.isConnected
+    })
+
     const tabs0 = await p.evaluate(() => window.app.tabs.length)
-    await press('א')
     await p.click('.nb-row')
     await title('א')
     await p.click('.nb-row:nth-of-type(2)')

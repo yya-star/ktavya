@@ -8,7 +8,8 @@
   "א",
   "ב"
  ],
- "oneTab": 1,
+ "sameRows": true,
+ "oneTab": 2,
  "marked": "ב",
  "newFirst": [
   "דף חדש 2",
