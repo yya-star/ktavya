@@ -105,6 +105,14 @@ func TestPickerAuthority(t *testing.T) {
 			t.Fatal(name, got)
 		}
 	}
+	// "שמירה בסוג אחר"
+	for _, kind := range saveKinds {
+		exported := filepath.Join(t.TempDir(), "יצוא"+kind)
+		h.picker = func(string, string) (string, error) { return exported, nil }
+		if r := call(h, "/_shell/pick", `{"kind":"`+kind+`","name":"יצוא`+kind+`"}`, h.token); r.Code != 200 {
+			t.Fatal(kind, r.Code)
+		}
+	}
 	h.picker = func(string, string) (string, error) { return "", nil }
 	if !strings.Contains(call(h, "/_shell/pick", `{"kind":"open"}`, h.token).Body.String(), "cancelled") {
 		t.Fatal("cancel")
