@@ -4,7 +4,7 @@ import { el } from '../../util.js'
 import { printRoot } from './pdfprint.js'
 import { askUnseen } from './printask.js'
 import { offerAlign } from './colalign.js'
-import { sheetContext, buildSheets } from './printsheet.js'
+import { sheetContext, buildSheets, sizedPages } from './printsheet.js'
 import { display, printedDisplay } from '../../editor/track/display.js'
 
 // opts.into – בונים את הגיליונות לתוך אלמנט (תצוגה מקדימה) ולא מדפיסים; מחזיר { W, H, count, from }
@@ -24,7 +24,7 @@ async function printSheets(opts) {
   const ctx = sheetContext(pw)
   const P = ctx.P
   const root = document.getElementById('print-root') || el('div', { id: 'print-root' })
-  root.replaceChildren(el('style', {}, '@page{size:' + P.w + 'mm ' + P.h + 'mm;margin:0}'))
+  root.replaceChildren(el('style', {}, '@page{size:' + P.w + 'mm ' + P.h + 'mm;margin:0}' + sizedPages(pw.pages)))
   document.body.append(root)
   root.classList.add('preparing-sheets')
   try {

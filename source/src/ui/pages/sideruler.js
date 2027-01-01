@@ -49,7 +49,7 @@ export class SideRuler {
       middle = pane.top + pane.height / 2
     let k = pw.currentPage()
     while (k + 1 < pw.pages.length && (pw.pageTop(k + 1) ?? Infinity) < middle) k++
-    const g = pw.geom(),
+    const g = pw.pages[k].g || pw.geom(),
       scale = this.ws.paper.getBoundingClientRect().width / (this.ws.paper.offsetWidth || 1) || 1,
       top = pw.pageTop(k)
     return top == null ? null : { pane, scale, top, height: g.H * scale, above: g.top * scale, below: g.bottom * scale }

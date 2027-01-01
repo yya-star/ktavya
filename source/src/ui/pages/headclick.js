@@ -38,12 +38,13 @@ export function watchWritingHeads(pw) {
     // לא על טקסט, ביאור או כותרת צד: רק על השוליים של הדף
     if (e.target !== pw.paper && !e.target.closest('.pw-top,.pw-foot,.pw-first-header')) return
     const ratio = pw.ratio(),
-      g = pw.geom(),
+      usual = pw.geom(),
       box = pw.paper.getBoundingClientRect()
     for (let k = 0; k < pw.pages.length; k++) {
       const top = pw.pageTop(k)
       if (top == null) return
-      const y = (e.clientY - top) / ratio
+      const y = (e.clientY - top) / ratio,
+        g = pw.pages[k].g || usual
       if (y < 0) return
       if (y > g.H) continue
       const part = y <= g.top ? 'top' : y >= g.H - g.bottom ? 'bottom' : null

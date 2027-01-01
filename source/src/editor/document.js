@@ -30,6 +30,7 @@ import { findPlugin } from '../ui/shell/find.js'
 import { bidiPlugin } from './bidi.js'
 import { pageWritePlugin } from '../ui/pages/pagewrite.js'
 import { plColsPlugin } from '../ui/pages/pagewrite/cols.js'
+import { pageSizesPlugin } from '../ui/pages/pagewrite/pagesizes.js'
 import { colsTagPlugin } from './colstag.js'
 import { refViews } from '../ui/pages/pagewrite/refs.js'
 import { wordNumPlugin } from '../word/wordmode.js'
@@ -91,6 +92,7 @@ export class DocumentEditor {
       bidiPlugin,
       pageWritePlugin,
       plColsPlugin,
+      pageSizesPlugin,
       colsTagPlugin,
       wordNumPlugin(),
       tableRowsPlugin,

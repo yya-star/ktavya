@@ -148,3 +148,11 @@ body:not(.show-marks) .ProseMirror section.titlepage [data-track]::after {
 .pw-on .ky-doc section.titlepage.tp-art::before {
   display: none;
 }
+/* מסמך Word שיש בו דף רחב יותר (pagewrite/pagesizes.js): מקום משני הצדדים, כדי שאפשר יהיה לגלול עד הקצה שלו */
+.paper.pw-on.pw-sized {
+  margin-inline: max(var(--pw-over, 0px) + 12px, (100% - var(--pw-w)) / 2);
+}
+.pw-sized .pw-gap {
+  background: none;
+  box-shadow: none;
+}
