@@ -7,6 +7,7 @@ import { schema } from '../../doc/schema.js'
 import { docCSS } from '../../doc/docstyles.js'
 import { exportHTML } from '../../io/export.js'
 import { el } from '../../util.js'
+import { askUnseen } from './printask.js'
 import { printRoot } from './pdfprint.js'
 
 /** המסמך של הבחירה, או null @param {any} view @returns {any} */
@@ -25,6 +26,7 @@ export async function printSelection() {
     services.toast('סמנו קודם את הטקסט להדפסה')
     return false
   }
+  if (!(await askUnseen({ doc }))) return false
   const { meta } = docState,
     P = meta.layout.page
   const page = new DOMParser().parseFromString(exportHTML(doc, meta), 'text/html')

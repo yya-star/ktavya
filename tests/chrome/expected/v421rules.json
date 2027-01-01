@@ -3,6 +3,7 @@
   "notesRunOn": true,
   "cutToEdge": true,
   "alignColumns": true,
+  "respaceOdd": false,
   "facingLines": true,
   "evenSpaces": true,
   "tightSpaces": false,
@@ -87,6 +88,7 @@
    "alignColumns: more ← true"
   ],
   "basic": [
+   "respaceOdd: true ← false",
    "facingLines: false ← true",
    "evenSpaces: false ← true",
    "noteGaps: false ← true"

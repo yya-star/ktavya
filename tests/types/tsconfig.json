@@ -30,6 +30,7 @@
     "sortable.d.ts",
     "../../source/src/io/disk.js",
     "../../source/src/io/fileops.js",
+    "../../source/src/ui/notebooks/pane.js",
     "../../source/src/ui/pages/onpage.js",
     "../../source/src/ui/pages/pagewrite.js",
     "../../source/src/io/fileops/tabs.js",
