@@ -406,6 +406,7 @@ const SUITE = [
   S('v428copylock', null, {}, { defaults: true }),
   S('v436bigbackup', null, {}, { defaults: true }),
   S('v439headedit', 'v439headedit.js', {}, { node: true, defaults: true, timeout: 300 }), // עכבר אמיתי
+  S('v440slowstart', 'v440slowstart.js', {}, { node: true }),
   S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
