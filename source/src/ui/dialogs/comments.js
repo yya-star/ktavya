@@ -29,7 +29,7 @@ function commit(list, docChange) {
   view.dispatch(tr)
 }
 
-const canEdit = () => !!docState.view?.editable && !docState.meta?.word
+const canEdit = () => !!docState.view?.editable
 function newEntry(text, author = authorName()) {
   const own = userPrefs.prefs.authorInitials
   return { id: newId('c'), author, ...(own ? { initials: own } : {}), date: new Date().toISOString(), text }
@@ -89,6 +89,10 @@ function commentSpan(state) {
 export function addComment() {
   const view = docState.activeView?.() || docState.view // גם בתוך ביאור פתוח
   if (!canEdit()) return false
+  if (docState.meta.word && view !== docState.view) {
+    toast('במסמך Word אפשר להוסיף הערת מגיה על הטקסט עצמו, ולא בתוך הערת שוליים.')
+    return false
+  }
   const span = commentSpan(view.state)
   if (!span) {
     toast('סמנו את הטקסט שעליו ההערה, או עמדו עם הסמן בתוך מילה')
