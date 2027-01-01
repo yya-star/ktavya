@@ -313,7 +313,7 @@ export class NoteView {
       head.className = 'note-pop-head'
       head.style.setProperty('--nc', s.color)
       const l = docState.labels.get(this.node.attrs.id)
-      head.innerHTML = `<span class="np-sys"></span><span class="np-lab"></span><span class="np-hint">Esc או ${keyName(s.key)} לחזרה</span>`
+      head.innerHTML = `<span class="np-sys"></span><span class="np-lab"></span><span class="np-hint">${leaveKeys(s)} לחזרה</span>`
       const path = [s.name]
       let owner = this.outerView
       while (owner && owner !== docState.view) {
@@ -505,6 +505,8 @@ export class NoteView {
 }
 
 const ARROWS = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
+/** המקשים שסוגרים את חלון ההערה; לסוג הערה ממסמך Word אין מקש משלו @param {{ key?: string }} sys */
+export const leaveKeys = sys => 'Esc' + (sys.key ? ' או ' + keyName(sys.key) : '')
 export function keyName(k) {
   if (!k) return ''
   return k

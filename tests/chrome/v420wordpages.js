@@ -150,6 +150,18 @@ const start = args =>
   await p.keyboard.press('Escape')
   out.noteClosed = await until(() => !document.querySelector('.note-editor'))
   await engineText()
+  // הערה שכבר במסמך, מסוג בלי מקש משלו
+  out.noteHint = await p.evaluate(async () => {
+    const { app } = await import('ky/src/ctx.js'),
+      { goInNote } = await import('ky/src/ui/pages/innote.js'),
+      bare = app.meta.systems.filter(s => !s.key).map(s => s.id),
+      found = []
+    app.view.state.doc.descendants(n => void (bare.includes(n.attrs.sys) && found.push(n.attrs.id)))
+    await goInNote(found[0], 0)
+    return document.querySelector('.note-panel.open .hint').textContent
+  })
+  await p.keyboard.press('Escape')
+  await until(() => !document.querySelector('.note-editor'))
   out.zoom = await p.evaluate(async () => {
     const { app } = await import('ky/src/ctx.js'),
       sheet = document.querySelector('.wp-sheet'),

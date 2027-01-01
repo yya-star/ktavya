@@ -9,6 +9,7 @@
  "sameAsWhole": true,
  "noteInView": true,
  "noteClosed": true,
+ "noteHint": "Esc לחזרה לטקסט",
  "zoom": true,
  "greyInBook": true,
  "back": true,
