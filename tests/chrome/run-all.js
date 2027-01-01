@@ -469,6 +469,7 @@ const SUITE = [
   S('v405wordchoices', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v407gotoline', null, {}, { defaults: true }),
   S('v409panespeed', null, {}, { defaults: true }),
+  S('v410findscope', null, {}, { defaults: true }),
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
   S('v388same'),
   S('v380d'),
