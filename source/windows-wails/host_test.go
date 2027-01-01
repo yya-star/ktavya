@@ -199,6 +199,14 @@ func TestBackupFolderPicker(t *testing.T) {
 	if body := call(h, "/api/backup/state", `{}`, h.token).Body.String(); !strings.Contains(body, `"state":"ok"`) {
 		t.Fatal(body)
 	}
+	shown := ""
+	h.reveal = func(dir string) { shown = dir }
+	if call(h, "/_shell/folder", `{"dir":"/forged"}`, h.token).Code != 200 || !strings.HasPrefix(shown, dir) {
+		t.Fatal("show", shown)
+	}
+	if call(h, "/_shell/pick", `{"kind":"folder-view"}`, h.token).Code != 200 {
+		t.Fatal("view")
+	}
 	h.picker = func(string, string) (string, error) { return "", nil }
 	if !strings.Contains(call(h, "/_shell/pick", `{"kind":"folder"}`, h.token).Body.String(), "cancelled") {
 		t.Fatal("cancel")

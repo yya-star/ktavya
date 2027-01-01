@@ -102,6 +102,26 @@ func (b *backupState) ready() error {
 	return nil
 }
 
+// outerFolder: כשנבחרה התיקייה של העותקים עצמה, זאת שמסביבה
+func outerFolder(dir string) string {
+	if filepath.Base(dir) == backupName && backupID(dir) != "" {
+		return filepath.Dir(dir)
+	}
+	return dir
+}
+
+// viewBackup: תיקייה מחלון הבחירה, לשחזור בלבד. לא נכתב בה דבר, וההגדרה לא משתנה
+func (s *server) viewBackup(dir string) error {
+	backupMu.Lock()
+	defer backupMu.Unlock()
+	dir = outerFolder(dir)
+	if !filepath.IsAbs(dir) || backupID(filepath.Join(dir, backupName)) == "" {
+		return errBackupElse
+	}
+	s.backupView = dir
+	return nil
+}
+
 // chooseBackup נקראת רק עם תיקייה מחלון הבחירה. תיקייה שכבר יש בה עותקים ממשיכה עם הסימון שלה
 func (s *server) chooseBackup(dir string) error {
 	backupMu.Lock()
@@ -109,10 +129,7 @@ func (s *server) chooseBackup(dir string) error {
 	if !filepath.IsAbs(dir) || !isDir(dir) {
 		return errBackupGone
 	}
-	// נבחרה התיקייה של העותקים עצמה, ולא זאת שמסביבה
-	if filepath.Base(dir) == backupName && backupID(dir) != "" {
-		dir = filepath.Dir(dir)
-	}
+	dir = outerFolder(dir)
 	b, err := s.loadBackup()
 	if err != nil {
 		return err
@@ -133,6 +150,16 @@ func (s *server) chooseBackup(dir string) error {
 		}
 	}
 	return s.saveBackup(b)
+}
+
+// backupFolder: התיקייה של העותקים, כשהיא מחוברת
+func (s *server) backupFolder() string {
+	backupMu.Lock()
+	defer backupMu.Unlock()
+	if b, err := s.loadBackup(); err == nil && b.ready() == nil {
+		return b.root()
+	}
+	return ""
 }
 
 func docSuffix(doc string) string {
@@ -368,6 +395,7 @@ func (s *server) backupRoutes(m *http.ServeMux) {
 	type query struct {
 		Doc, Title, Ext, B64, File string
 		Files                      []string
+		View                       bool // מהתיקייה שנבחרה לשחזור
 	}
 	handle := func(path string, run func(r *http.Request, q query) (any, error)) {
 		m.HandleFunc(path, s.guard(func(w http.ResponseWriter, r *http.Request) {
@@ -384,9 +412,13 @@ func (s *server) backupRoutes(m *http.ServeMux) {
 			writeJSON(w, out)
 		}))
 	}
-	current := func() (*backupState, error) {
+	current := func(view bool) (*backupState, error) {
 		backupMu.Lock()
 		defer backupMu.Unlock()
+		if view {
+			b := &backupState{Dir: s.backupView, ID: backupID(filepath.Join(s.backupView, backupName))}
+			return b, b.ready()
+		}
 		b, err := s.loadBackup()
 		if err != nil {
 			return nil, err
@@ -394,7 +426,7 @@ func (s *server) backupRoutes(m *http.ServeMux) {
 		return b, b.ready()
 	}
 	handle("/api/backup/state", func(*http.Request, query) (any, error) {
-		b, err := current()
+		b, err := current(false)
 		if b == nil {
 			return nil, err
 		}
@@ -438,7 +470,7 @@ func (s *server) backupRoutes(m *http.ServeMux) {
 		return map[string]any{"dropped": gone}, err
 	})
 	handle("/api/backup/list", func(r *http.Request, q query) (any, error) {
-		b, err := current()
+		b, err := current(q.View)
 		if err != nil {
 			return nil, err
 		}
@@ -451,7 +483,7 @@ func (s *server) backupRoutes(m *http.ServeMux) {
 			fail(w, 400, "bad")
 			return
 		}
-		b, err := current()
+		b, err := current(q.View)
 		if err != nil {
 			failBackup(w, err)
 			return

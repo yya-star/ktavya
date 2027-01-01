@@ -1,5 +1,6 @@
 // @ts-check
 // לשוניות: יצירה, מעבר, סגירה, יציאה מהיישום, כותרת החלון
+import { disk } from '../disk.js'
 import { TextSelection } from 'prosemirror-state'
 import { loadDocView } from '../../ui/shell/docview.js'
 import { schema } from '../../doc/schema.js'
@@ -250,6 +251,7 @@ export async function closeTab(tab, opts = {}) {
   else if (docState.tab === tab) switchTab(docState.tabs[Math.max(0, i - 1)])
   rememberTabs()
   events.emit('tabs')
+  events.emit('tab-closed', tab)
   return true
 }
 
@@ -356,6 +358,7 @@ export async function exitApp() {
     toast('היציאה בוטלה. טיוטת ״' + failed.meta.title + '״ לא נשמרה. שמרו לקובץ או נסו שוב.', [], 8000)
     return false
   }
+  if (disk.on) await (await import('../foldercopy.js')).copiesBeforeExit()
   if (docState.tabs.some(t => saving.has(t) || (t.dirty && approved.get(t) !== (t.revision || 0)))) {
     toast('נוספו שינויים בזמן היציאה. בדקו אותם לפני הסגירה.')
     return false
