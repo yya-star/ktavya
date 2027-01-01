@@ -65,8 +65,9 @@ with tempfile.TemporaryDirectory(prefix='ktavya-w3-') as folder:
         for f in here.glob(pat): shutil.copyfile(f,work/f.name)
     syso = work/'rsrc_windows_amd64.syso'
     version_resource.add_version(syso,syso,version)
-    for name in ('server','folder','folder_windows','folder_other','folder_test','inuse','inuse_windows','inuse_other','inuse_test','inuse_windows_test','fonts','migrate','pdf','hide_other','hide_windows','replace_other','replace_windows','replace_windows_test','resetprefs','plugins','templates','templates_test','useritems','useritems_test','server_test','pdf_test','plugins_test'):
+    for name in ('server','folder','folder_windows','folder_other','folder_test','inuse','inuse_windows','inuse_other','inuse_test','inuse_windows_test','fonts','migrate','pdf','hide_other','hide_windows','replace_other','replace_windows','replace_windows_test','resetprefs','plugins','templates','templates_test','useritems','useritems_test','server_test','pdf_test','plugins_test','word-pages','word-pages_test'):
         shutil.copyfile(old/(name+'.go'),work/(name+'.go'))
+    for name in ('word-pages.wasm.gz','word-pages-glue.js','word-pages-worker.js'): shutil.copyfile(old/name,work/name)
     run(sys.executable,src/'build.py',work/'KtavYad.html')
     if args.test:
         run('go','test','-tags=hosttest','-count=1','-v','./...')
