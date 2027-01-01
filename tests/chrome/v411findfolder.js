@@ -263,7 +263,7 @@ const write = (dir, name, ...texts) => {
     readsThen = reads
   await w(900)
   out.stopped = {
-    told: /נעצר אחרי \d+ מתוך 19 קבצים$/.test(halted.count),
+    told: /נעצר אחרי \d+ מתוך \d+ קבצים$/.test(halted.count),
     some: halted.list.length > 0 && halted.list.length < 24,
     same: JSON.stringify(await look()) === JSON.stringify(halted),
     quiet: reads === readsThen

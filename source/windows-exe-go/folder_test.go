@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -12,6 +13,31 @@ import (
 	"strings"
 	"testing"
 )
+
+// קישור תיקייה: ב־Windows junction, שלא דורש הרשאה
+func linkFolder(t *testing.T, link, target string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, target).CombinedOutput(); err != nil {
+			t.Fatalf("junction: %v %s", err, out)
+		}
+	} else if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// הסוגים כמו ש־Go נותן אותם ב־Windows: קובץ של OneDrive וקישור תיקייה נראים אותו דבר, עד שבודקים לאן מגיעים
+func TestPlainFile(t *testing.T) {
+	for _, c := range []struct {
+		mode  fs.FileMode
+		toDir bool
+		want  bool
+	}{{0666, false, true}, {fs.ModeIrregular | 0666, false, true}, {fs.ModeIrregular | 0666, true, false}, {fs.ModeSymlink, false, false}, {fs.ModeDir, true, false}, {fs.ModeDir | fs.ModeIrregular, true, false}, {fs.ModeNamedPipe, false, false}} {
+		if got := plainFile(c.mode, func() bool { return c.toDir }); got != c.want {
+			t.Errorf("%v %v: %v", c.mode, c.toDir, got)
+		}
+	}
+}
 
 func TestFolder(t *testing.T) {
 	root := t.TempDir()
@@ -32,18 +58,35 @@ func TestFolder(t *testing.T) {
 	linked := filepath.Join(dir, "קישור.docx")
 	hasLink := os.Symlink(outside, linked) == nil // ב־Windows נדרשת הרשאה, ולקישור תיקייה (junction) לא
 	folderLink := filepath.Join(dir, "תיקייה")
-	if runtime.GOOS == "windows" {
-		if out, err := exec.Command("cmd", "/c", "mklink", "/J", folderLink, root).CombinedOutput(); err != nil {
-			t.Fatalf("junction: %v %s", err, out)
-		}
-	} else if err := os.Symlink(root, folderLink); err != nil {
+	linkFolder(t, folderLink, root)
+
+	list, more, err := listFolder(dir, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-
-	list, more := listFolder(dir, nil)
-	var got []string
+	var got, skipped []string
 	for _, f := range list {
-		got = append(got, filepath.ToSlash(filepath.Join(f.Dir, f.Name)))
+		if name := filepath.ToSlash(filepath.Join(f.Dir, f.Name)); f.Skip == "" {
+			got = append(got, name)
+		} else {
+			skipped = append(skipped, f.Skip+" "+name)
+		}
+	}
+	wantSkipped := "link תיקייה"
+	if hasLink {
+		wantSkipped = "link קישור.docx, " + wantSkipped
+	}
+	if s := strings.Join(skipped, ", "); s != wantSkipped {
+		t.Fatalf("links are reported: %s", s)
+	}
+	// התיקייה של החיבור היא עצמה קישור
+	around := filepath.Join(root, "דרך קישור")
+	linkFolder(t, around, dir)
+	if l, _, err := listFolder(around, nil); err != nil || len(l) != len(list) || !inFolder(around, filepath.Join(around, "א.ktav")) {
+		t.Fatalf("a folder that is a link: %d %v", len(l), err)
+	}
+	if _, _, err := listFolder(filepath.Join(root, "חסרה"), nil); err == nil {
+		t.Fatal("a missing folder")
 	}
 	if want := "1/2/3/4/ו.ktav א.ktav ב.DOCX פרקים/ד.docx"; strings.Join(got, " ") != want || !more {
 		t.Fatalf("list: %v %v", got, more)
@@ -102,12 +145,12 @@ func TestFolderLimits(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if files, more := listFolder(dir, nil); len(files) != folderFiles || !more {
+	if files, more, _ := listFolder(dir, nil); len(files) != folderFiles || !more {
 		t.Fatalf("number of files: %d %v", len(files), more)
 	}
 	stop := make(chan struct{})
 	close(stop)
-	if files, _ := listFolder(dir, stop); len(files) != 0 {
+	if files, _, _ := listFolder(dir, stop); len(files) != 0 {
 		t.Fatalf("a request that was dropped: %d", len(files))
 	}
 

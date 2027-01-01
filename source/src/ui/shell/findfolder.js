@@ -10,10 +10,15 @@ import { readDocx } from '../../io/docx.js'
 import { openFile, switchTab } from '../../io/fileops.js'
 import { wordMeta, labelDoc } from '../../word/wordmode.js'
 
-/** @typedef {{ path: string, name: string, dir: string, mtime: number, size: number }} FolderFile */
+/** @typedef {{ path: string, name: string, dir: string, mtime: number, size: number, skip?: string }} FolderFile */
 /** @typedef {{ doc: any, meta: any, problem?: string }} Parsed */
 
 export const FOLDER = 'folder'
+const SKIPPED = {
+  link: 'קישור, והחיפוש לא נכנס לקישורים',
+  cloud: 'נמצא רק בענן, וצריך לפתוח אותו פעם אחת כדי שיירד למחשב',
+  denied: 'אין גישה'
+}
 const MOST_BYTES = 32 * 1024 * 1024, // כמו בפתיחה של מסמך Word
   KEPT_BYTES = 24 * 1024 * 1024,
   ROWS_PER_FILE = 60,
@@ -52,6 +57,7 @@ function keep(key, parsed, size) {
 
 /** @param {string} from @param {FolderFile} file @returns {Promise<Parsed>} */
 async function readOne(from, file) {
+  if (file.skip) return { doc: null, meta: null, problem: SKIPPED[file.skip] || 'אין גישה' }
   if (file.size > MOST_BYTES) return { doc: null, meta: null, problem: 'הקובץ גדול מדי' }
   const key = [file.path, file.mtime, file.size].join('|'),
     had = kept.get(key)
@@ -127,7 +133,7 @@ export async function searchFolder(bar, row) {
     count.textContent = sum() + (stopped ? ` · נעצר אחרי ${done} מתוך ${files.length} קבצים` : '')
     if (skipped.length)
       res.append(
-        el('div', { class: 'fgroup' }, 'קבצים שלא נבדקו · ' + skipped.length),
+        el('div', { class: 'fgroup' }, 'לא נבדקו · ' + skipped.length),
         ...skipped.map(([name, why]) => el('div', { class: 'fmore' }, el('bdi', {}, name), ' – ' + why))
       )
     if (list.more) res.append(el('div', { class: 'fmore' }, 'יש בתיקייה עוד קבצים. נבדקו רק הראשונים.'))
