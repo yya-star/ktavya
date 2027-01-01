@@ -32,7 +32,7 @@ const env = {
   ...process.env,
   KTAVYA_HOME_BASE: home,
   KTAVYA_PORT: String(47990 + Math.floor(Math.random() * 20)),
-  KTAVYA_GRACE_MS: '1500',
+  KTAVYA_GRACE_MS: '15000', // ארוך מהטעינה מחדש גם במחשב עמוס, אחרת השרת נסגר באמצע הבדיקה
   KTAVYA_FIRST_MS: '60000'
 }
 const start = args =>
