@@ -1,5 +1,7 @@
 // @ts-check
 // שמירה נאמנה ל־docx (writeWordDocx)
+import { elementAt, elementText, withoutElement } from '../../io/docx/xmltext.js'
+import { lastSection } from './sections.js'
 import { patchParagraph } from './paragraphPatch.js'
 import { partedParagraphs, partedTargets } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
@@ -48,17 +50,7 @@ function leadingPPr(pxml) {
   if (!m) return ''
   let i = m[0].length
   while (/\s/.test(pxml[i])) i++
-  if (!pxml.startsWith('<w:pPr', i) || /[\w]/.test(pxml[i + 6])) return ''
-  const re = /<(\/?)w:pPr\b[^>]*?(\/?)>/g
-  re.lastIndex = i
-  let depth = 0,
-    mm
-  while ((mm = re.exec(pxml))) {
-    if (mm[1]) depth--
-    else if (!mm[2]) depth++
-    if (depth === 0) return pxml.slice(i, re.lastIndex)
-  }
-  return ''
+  return /^<w:pPr(?=[\s/>])/.test(pxml.slice(i, i + 7)) ? elementText(pxml.slice(i), 'w:pPr') : ''
 }
 
 /** איפה נגמרים המאפיינים של הפסקה, או 0 @param {string} xml */
@@ -67,17 +59,17 @@ const headEnd = xml => {
   return ppr ? xml.indexOf(ppr) + ppr.length : 0
 }
 
-const SECTION = /<w:sectPr\b(?:[^>]*\/>|[\s\S]*?<\/w:sectPr>)/
+const SECTION = 'w:sectPr'
 /** מאפיינים של פסקה, לפסקה חדשה שנפתחה אחריה: בלי מה ששייך רק לה (סוף מקטע, שינוי במעקב) @param {string} ppr */
 const carriedPPr = ppr =>
-  ppr
-    .replace(/<w:pPrChange\b[\s\S]*<\/w:pPrChange>/, '')
-    .replace(SECTION, '')
-    .replace(/<w:(ins|del|moveFrom|moveTo)\b(?:[^>]*\/>|[\s\S]*?<\/w:\1>)/g, '')
+  withoutElement(ppr.replace(/<w:pPrChange\b[\s\S]*<\/w:pPrChange>/, ''), SECTION).replace(
+    /<w:(ins|del|moveFrom|moveTo)\b(?:[^>]*\/>|[\s\S]*?<\/w:\1>)/g,
+    ''
+  )
 
 /** סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה @param {string[]} xml @param {string} section */
 function sectionLast(xml, section) {
-  const plain = xml.map(x => x.replace(SECTION, ''))
+  const plain = xml.map(x => withoutElement(x, SECTION))
   plain.push(
     /** @type {string} */ (plain.pop())
       .replace(/^(<w:p\b[^>]*>)(?:<w:pPr\/>|(?!<w:pPr\b))/, '$1<w:pPr></w:pPr>')
@@ -103,12 +95,9 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const head = docXml.slice(0, bodyOpen.index + bodyOpen[0].length)
   const bodyEnd = docXml.lastIndexOf('</w:body>')
   let sect = ''
-  const sIdx = docXml.lastIndexOf('<w:sectPr', bodyEnd)
-  if (sIdx > 0) {
-    const gt = docXml.indexOf('>', sIdx)
-    const end = docXml[gt - 1] === '/' ? gt + 1 : docXml.indexOf('</w:sectPr>', sIdx) + 11
-    if (end > sIdx && /^\s*$/.test(docXml.slice(end, bodyEnd))) sect = docXml.slice(sIdx, end)
-  }
+  const sIdx = lastSection(docXml, bodyEnd),
+    sEnd = sIdx < 0 ? 0 : elementAt(docXml, SECTION, sIdx)?.end
+  if (sEnd && /^\s*$/.test(docXml.slice(sEnd, bodyEnd))) sect = docXml.slice(sIdx, sEnd)
   const tail = docXml.slice(bodyEnd)
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
@@ -422,7 +411,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   /** @param {string[]} xml @param {any[]} records */
   function keepSection(xml, records) {
     const section = records
-      .map(r => SECTION.exec(leadingPPr(r[1]))?.[0])
+      .map(r => elementText(leadingPPr(r[1]), SECTION))
       .filter(Boolean)
       .at(-1)
     return (section ? sectionLast(xml, section) : xml).join('')
@@ -483,7 +472,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const isNew = (/** @type {number} */ i) =>
     !!doc.children[i]?.isTextblock && !P.orig?.[doc.children[i].attrs.id] && !inGroup.has(doc.children[i])
   for (let i = 0; i < blocks.length - 1; i++) {
-    const section = isNew(i + 1) && !isNew(i) && SECTION.exec(leadingPPr(blocks[i]))?.[0]
+    const section = isNew(i + 1) && !isNew(i) && elementText(leadingPPr(blocks[i]), SECTION)
     if (!section) continue
     let last = i + 1
     while (isNew(last + 1)) last++
