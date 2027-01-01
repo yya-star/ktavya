@@ -32,7 +32,10 @@ const run = async (doc, mode, meta = metaOf('sa')) => {
   Object.assign(app.prefs, { bookFill: mode, bookPair: mode, noteGaps: mode, bookSides: mode })
   out.replaceChildren()
   const got = await layoutDocument(doc, meta, measure, out)
-  o.issues = (o.issues || 0) + got.issues.length
+  // פירוש שעמוד שלם של פירוש אחר קדם לו מתחיל בעמוד הבא, ועל זה יש הודעה. שום הודעה אחרת לא צפויה
+  const late = got.issues.filter(i => i.kind === 'late').length
+  o.issues = (o.issues || 0) + got.issues.length - late
+  o.late = (o.late || 0) + late
   // קטע שיורד מתחת לאזור הטקסט
   if (mode === 'on')
     for (const p of got.pages) {
