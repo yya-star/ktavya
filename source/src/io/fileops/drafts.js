@@ -10,15 +10,16 @@ import { parseFile, serializeTab, store } from '../storage.js'
 import { textStamp } from '../../util.js'
 import { rememberPlace } from '../../editor/place.js'
 import { rememberTabs } from './session.js'
+import { tabJSONLater } from './draftjson.js'
 
 // ---------- טיוטות ----------
-/** @returns {import('./restore.js').DraftRecord} */
-function draftRecord(tab) {
-  const state = tab === docState.tab ? docState.view.state : tab.state
+const stateOf = tab => (tab === docState.tab ? docState.view.state : tab.state)
+/** @param {any} tab @param {string} [json] @returns {import('./restore.js').DraftRecord} */
+function draftRecord(tab, json = JSON.stringify(serializeTab(tab, stateOf(tab)))) {
   return {
     docId: tab.docId,
     title: tab.meta.title,
-    json: JSON.stringify(serializeTab(tab, state)),
+    json,
     modified: new Date().toISOString(),
     fileName: tab.fileName,
     dirtyFile: tab.dirty,
@@ -124,23 +125,34 @@ function reportFailure(tab, kind, error) {
 
 // שמירות טיוטה של אותו חיבור בתור – כתיבה מאוחרת לא נדרסת על ידי כתיבה קודמת שהסתיימה אחריה.
 // התוכן נלקח ברגע הבקשה; חיבורים שונים נשמרים במקביל.
+// gentle – הטקסט נכתב בחלקים, בלי לעצור את ההקלדה. רק לשמירה שאף אחד לא ממתין לה.
 const pendingDrafts = new Map()
-export async function saveDraft(tab = docState.tab) {
+export async function saveDraft(tab = docState.tab, gentle = false) {
   if (!tab) return false
   if (tab.placeholder) return true
   cancelDraftTimer(tab)
   if (tab === docState.tab) tab.state = docState.view.state
   const revision = tab.revision || 0
-  let record
+  let record, ready
   try {
-    record = draftRecord(tab)
+    ready = gentle ? tabJSONLater(tab, stateOf(tab)) : null
+    ready?.catch(() => {}) // הכישלון מטופל בתור, למטה
+    record = draftRecord(tab, ready ? '' : undefined)
   } catch (error) {
     reportFailure(tab, 'draft', error)
     events.emit('saved')
     return false
   }
   const prev = pendingDrafts.get(record.docId)?.catch(() => false) || Promise.resolve()
-  const job = prev.then(() => writeDraft(tab, record, revision))
+  const job = prev.then(async () => {
+    try {
+      if (ready) record.json = await ready
+    } catch (error) {
+      reportFailure(tab, 'draft', error)
+      return false
+    }
+    return writeDraft(tab, record, revision)
+  })
   pendingDrafts.set(record.docId, job)
   try {
     return await job
@@ -189,6 +201,9 @@ async function writeDraft(tab, record, revision) {
   }
   return true
 }
+// מתי נשמרת טיוטה מעצמה: בהפסקה בכתיבה, במעבר לחלון אחר, ובהקלדה רצופה – לפי ההגדרה (prefs.draftMin)
+// הטיוטה הראשונה מאז שהחיבור נפתח לא מחכה: בלעדיה חיבור חדש לא נמצא עדיין במחשב
+export const draftTiming = { first: 1200, firstTyping: 3500, pause: 30000, minute: 60000 }
 // Each tab has its own idle timer and a fixed deadline during continuous typing.
 // Wait for the previous write before serializing another automatic snapshot.
 const draftTimers = new WeakMap()
@@ -212,12 +227,29 @@ export function scheduleDraft(tab = docState.tab) {
     if (pending) await pending.catch(() => false)
     if (draftTimers.get(tab) !== timers) return
     cancelDraftTimer(tab)
-    if (tab.draftDirty && docState.tabs.includes(tab)) await saveDraft(tab)
+    if (tab.draftDirty && docState.tabs.includes(tab)) await saveDraft(tab, true)
   }
   if (timers.waiting) return
   clearTimeout(timers.idle)
-  timers.idle = setTimeout(flush, 1200)
-  if (userPrefs.prefs?.boundedDrafts !== false && !timers.deadline) timers.deadline = setTimeout(flush, 3500)
+  const first = !tab.lastDraftSave && !pendingDrafts.has(tab.docId)
+  timers.idle = setTimeout(flush, first ? draftTiming.first : draftTiming.pause)
+  if (userPrefs.prefs?.boundedDrafts !== false && !timers.deadline)
+    timers.deadline = setTimeout(
+      flush,
+      first ? draftTiming.firstTyping : (userPrefs.prefs?.draftMin || 10) * draftTiming.minute
+    )
+}
+
+/** ההגדרה השתנתה: הזמן נספר מחדש לפיה */
+export function restartDraftTimers() {
+  for (const tab of docState.tabs) {
+    cancelDraftTimer(tab)
+    if (tab.draftDirty) scheduleDraft(tab)
+  }
+}
+/** מעבר לחלון אחר */
+export function saveDraftsAway() {
+  for (const tab of docState.tabs) if (tab.draftDirty && !pendingDrafts.has(tab.docId)) saveDraft(tab, true)
 }
 
 export function markChanged(tab = docState.tab) {

@@ -99,9 +99,13 @@ export class NoteKinds {
 /** מוסיף למסמך את סוגי ההערות שלו, אחרי הערות השוליים הרגילות. series – נספרות יחד איתן
  * @param {any} meta @param {Kind[]} kinds */
 export function addKinds(meta, kinds) {
-  const at = meta.systems.findIndex(s => s.id === FOOT)
+  const at = meta.systems.findIndex(s => s.id === FOOT),
+    last = Math.max(
+      at,
+      meta.systems.findLastIndex(s => s.word)
+    )
   meta.systems.splice(
-    at + 1,
+    last + 1,
     0,
     ...kinds.map(({ id, name, color, text, mark, own }) => ({
       ...JSON.parse(JSON.stringify(meta.systems[at])),

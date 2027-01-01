@@ -45,6 +45,8 @@ import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
 import { plainKinds } from '../../word/wordmode/notesystems.js'
+import { foreignOf, placeForeign } from '../../word/foreignnotes.js'
+import { foreignSection } from '../../ui/notes/foreignnotes.js'
 import { convertContent, loadPictures } from '../../word/wordlayout/convert.js'
 import { FSA, ownExt, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
@@ -115,14 +117,21 @@ export async function openWord(file, handle = null, buffer = null, { quiet = fal
 }
 
 // המרה לחיבור רושם: עותק חדש עם כל היכולות (המסמך המקורי נשאר פתוח)
-export async function convertWord(tab = docState.tab) {
+/** choice – הסוג של כל סגנון הערות זר; בלעדיה הוא מצטרף להערות השוליים (word/foreignnotes.js) */
+export async function convertWord(tab = docState.tab, choice = null) {
   if (!tab?.meta.word) return
   if (tab === docState.tab) tab.state = docState.view.state
   const meta = JSON.parse(JSON.stringify(tab.meta))
   delete meta.word
   meta.settings.pwTitles = true
   await loadPictures(tab.state.doc)
-  const doc = plainKinds(convertContent(tab.state.doc, tab.wordPkg?.objects), meta)
+  const foreign = choice ? foreignOf(tab.state.doc, meta) : []
+  const doc = placeForeign(
+    plainKinds(convertContent(tab.state.doc, tab.wordPkg?.objects), meta),
+    meta,
+    foreign,
+    choice || {}
+  )
   // החיבור החדש מחליף את לשונית ה־Word באותו מקום (קובץ ה־Word עצמו לא משתנה), ומיד מוצע לשמור אותו כקובץ ‎.ktav
   const nt = makeTab(doc, meta, { dirty: true })
   const base = (tab.fileName || tab.wordFile || meta.title || 'חיבור').replace(/\.docx?$/i, '')
@@ -338,6 +347,7 @@ function previewDocx(
     heads,
     vAlign,
     systems,
+    foreignNotes,
     ktMeta,
     bookmarks,
     comments,
@@ -417,6 +427,7 @@ function previewDocx(
     : null
   // קובץ שלא יצא מרושם: מיפוי הסגנונות שבו לסגנונות של רושם
   const styleMap = !ktMeta && wordStyles ? styleMapSection(wordStyles, newDocMeta('').styles.para) : null
+  const kinds = foreignSection(foreignNotes, { systems }, doc)
   const convert = el(
     'button',
     {
@@ -443,7 +454,8 @@ function previewDocx(
           },
           keepPage.checked
         )
-        const mapped = styleMap ? applyStyleMap(doc, wordStyles, styleMap.value()) : doc
+        const placed = kinds ? placeForeign(doc, meta, foreignNotes, kinds.value()) : doc,
+          mapped = styleMap ? applyStyleMap(placed, wordStyles, styleMap.value()) : placed
         addTab(makeTab(mapped, meta, { dirty: true }))
         finish()
         toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ רושם באמצעות Ctrl+S.')
@@ -453,7 +465,17 @@ function previewDocx(
   )
   pane.append(
     el('div', { class: 'dlg-head' }, title),
-    el('div', { class: 'dlg-body' }, summary, stats, pageChoice, styleMap?.el || null, report, preview),
+    el(
+      'div',
+      { class: 'dlg-body' },
+      summary,
+      stats,
+      pageChoice,
+      styleMap?.el || null,
+      kinds?.el || null,
+      report,
+      preview
+    ),
     el(
       'div',
       { class: 'dlg-foot' },

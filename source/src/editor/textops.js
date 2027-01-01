@@ -2,6 +2,7 @@
 // פעולות על טקסט בכל החיבור: מציאת זוגות סוגריים, והחלת סגנון על מילה שנמצאה בחיפוש.
 // כל פעולה היא עסקה אחת, כך ש־Ctrl+Z מבטל אותה בשלמותה.
 import { schema } from '../doc/schema.js'
+import { inlineChange } from './track/marks.js'
 import { search } from '../ui/shell/findMatches.js'
 
 export const BRACKETS = { round: ['(', ')'], square: ['[', ']'], curly: ['{', '}'] }
@@ -9,6 +10,7 @@ const NOTE_CHAR = '￼'
 
 export class TextScanner {
   // מקטעי טקסט: כל פסקה, ובנפרד תוכן כל ביאור (אם withNotes). ביאור בתוך פסקה מסומן בתו ממלא מקום.
+  // מה שנמחק במעקב אחר שינויים אינו חלק מהטקסט
   static segments(doc, withNotes) {
     const segs = []
     // עורך של ביאור אחד: הביאור עצמו הוא המקטע
@@ -17,6 +19,7 @@ export class TextScanner {
       let text = '',
         posMap = []
       node.forEach((child, off) => {
+        if (inlineChange(child, 'del')) return
         const p = pos + 1 + off
         if (child.isText) {
           text += child.text
@@ -44,6 +47,7 @@ export class TextScanner {
     let text = ''
     const posMap = []
     node.forEach((child, off) => {
+      if (inlineChange(child, 'del')) return
       text += child.isText ? child.text : NOTE_CHAR
       if (child.isText) for (let i = 0; i < child.text.length; i++) posMap.push(pos + 1 + off + i)
       else posMap.push(-1)

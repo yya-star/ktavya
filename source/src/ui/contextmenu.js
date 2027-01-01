@@ -1,6 +1,6 @@
 // תפריטי לחיצה ימנית (בעורך, בעמוד ובביאור)
 import { NodeSelection, TextSelection } from 'prosemirror-state'
-import { shownSystems } from '../doc/notetypes.js'
+import { usable, usableSystems } from '../doc/notetypes.js'
 import { isPicture } from '../doc/inlinepicture.js'
 import { docState } from '../ctx/doc.js'
 import { userPrefs } from '../ctx/prefs.js'
@@ -17,7 +17,7 @@ import { moveMarkerBy } from '../editor/markermove.js'
 import { menu } from '../ui/dom.js'
 import { spellOn, takeNextMenu } from '../editor/spellcheck.js'
 import { editPrintedFragment } from '../ui/pages/fragmentedit.js'
-import { WORD_OFF, WORD_SYSTEMS } from '../word/wordmode.js'
+import { WORD_OFF } from '../word/wordmode.js'
 import { CELL_PLACES } from '../commands/cellalign.js'
 import { EDGE_MENU, TABLE_DELETE, TABLE_INSERT } from './shell/ribbon/tablegroups.js'
 import { editorAt } from './editorat.js'
@@ -212,7 +212,7 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
     }
   }
   if (!docState.meta.leaflet && !table && !note) {
-    const series = shownSystems(docState.meta).filter(s => !docState.meta.word || WORD_SYSTEMS.has(s.id))
+    const series = usableSystems(docState.meta)
     // כל הסדרות בתפריט משנה אחד – כדי שהתפריט לא יתארך
     if (series.length)
       base.push({
@@ -298,7 +298,7 @@ function markerItems(id) {
     items.push({ label: 'הזזת הציון מילה קדימה', run: move(1) }, { label: 'הזזת הציון מילה אחורה', run: move(-1) })
   if (mark && userPrefs.prefs.uxNotes !== false) {
     const s = docState.meta.systems.find(system => system.id === mark.node.attrs.sys)
-    if (s && !s.nestedOnly && (!docState.meta.word || WORD_SYSTEMS.has(s.id)))
+    if (s && !s.nestedOnly && usable(docState.meta, s.id))
       items.push({ label: 'מערכת ' + s.name, sub: systemMenuItems(s) })
   }
   if (docState.activeInner) items.push(command('back_to_anchor'))

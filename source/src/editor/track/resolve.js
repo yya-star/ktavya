@@ -82,6 +82,23 @@ export function resolvedDoc(doc, final = true) {
 /** הטקסט בלי מה שנמחק @param {Node} node */
 export const finalText = node => (hasChanges(node) ? clean(node, 'del').textContent : node.textContent)
 
+/** בלי מה שנמחק @param {readonly Node[]} nodes תוכן של שורה @returns {Node[]} */
+export const finalInline = nodes => nodes.filter(child => !changeOf(child, 'del'))
+
+/** הצומת כולו נמחק, עד סופו @param {Node} node @returns {boolean} */
+function gone(node) {
+  if (node.isInline || isWhole(node)) return !!changeOf(node, 'del')
+  return node.isTextblock
+    ? !!changeOf(node, 'del') && node.children.every(gone)
+    : !!node.childCount && node.children.every(gone)
+}
+/** בלוקים שכלי עומד לסדר או להמיר: בלי מה שנמחק, שנשאר במקומו ואינו חלק מהנוסח
+ * @param {readonly Node[]} nodes @returns {readonly Node[]} */
+export function finalBlocks(nodes) {
+  if (!nodes.some(hasChanges)) return nodes
+  return finalSlice(new Slice(Fragment.from(nodes.filter(node => !gone(node))), 0, 0)).content.content
+}
+
 /** מה שמועתק ומודבק: הנוסח הסופי, בלי סימוני שינוי @param {Slice} slice */
 export function finalSlice(slice) {
   if (!slice.content.content.some(hasChanges)) return slice

@@ -12,6 +12,9 @@ import { TABLE_ICONS } from '../ui/shell/ribbon/tableicons.js'
 import { V, def } from './registry.js'
 import { inTable } from './tablecontext.js'
 import { tableNode } from './tableinsert.js'
+import { blockChange } from '../editor/track/marks.js'
+import { recording } from '../editor/track/dispatch.js'
+import { finalBlocks } from '../editor/track/resolve.js'
 import { canWrite, commit, stillSelected } from './transaction.js'
 
 /** הפסקה, חתוכה בכל מופע של separator, פסקה לכל תא. החלק הראשון שומר על המזהה שלה @returns {any[]} */
@@ -61,19 +64,24 @@ function tableRows(paragraphs, separator, columns) {
   )
 }
 
+// כשהמעקב פועל ממירים את הנוסח הסופי: מה שכבר נמחק נשאר מחוק, ולא חוזר עם ההמרה
+const standing = nodes => (recording() ? finalBlocks(nodes) : nodes)
+
 /** הפסקאות שנבחרו, והמקום של כולן; null – יש ביניהן משהו שאינו טקסט */
 function chosenText(state) {
   const { $from, $to } = state.selection
   if (!$from.depth || !$to.depth) return null
   const from = $from.before(1),
     to = $to.after(1),
-    paragraphs = []
+    found = []
   let plain = true
   state.doc.nodesBetween(from, to, node => {
-    if (node.isTextblock) paragraphs.push(node)
+    if (recording() && !node.isTextblock && blockChange(node, 'del')) return false
+    if (node.isTextblock) found.push(node)
     else if (node.type.name === 'table' || node.isAtom) plain = false
     return plain && !node.isTextblock
   })
+  const paragraphs = standing(found)
   return plain && paragraphs.some(p => p.content.size) ? { from, to, paragraphs } : null
 }
 
@@ -134,10 +142,12 @@ function tableText(table, separator) {
 }
 
 const tableToText = inTable((v, { node, pos }) => {
-  const { state } = v
+  const { state } = v,
+    [table] = standing([node])
+  if (!table) return stop('הטבלה כבר סומנה כמחוקה.')
   tableToTextDialog(separator => {
     if (!stillSelected(v, state)) return stop('הבחירה השתנתה. יש להציב את הסמן בטבלה מחדש.')
-    const lines = tableText(node, separator),
+    const lines = tableText(table, separator),
       tr = state.tr.replaceWith(pos, pos + node.nodeSize, lines),
       end = pos + lines.reduce((sum, p) => sum + p.nodeSize, 0)
     tr.setSelection(TextSelection.create(tr.doc, pos + 1, end - 1))

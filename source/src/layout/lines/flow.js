@@ -6,6 +6,7 @@ import { fillArea } from './notes.js'
 import { fillPair, tilted } from './pair.js'
 import { Inner } from './inner.js'
 import { partLines } from './partline.js'
+import { respaced } from './respace.js'
 import { balance, split, leftover, stretch, uneven, holes } from './columns.js'
 import { heightOf, offGrid, snap } from './grid.js'
 import { justifyPage, stretchPage, stretchRoom, rowRoom } from './fill.js'
@@ -363,7 +364,43 @@ export class Flow {
         if (this.pending()) return null
       }
     }
-    return this.nudge(this.even(got.pick, got.pool), got.all)
+    return this.nudge(this.levelled(this.even(got.pick, got.pool)), got.all)
+  }
+
+  // טורי גוף שנשארו לא ישרים: פסקה אחת מרוויחה או מפסידה שורה (respace.js)
+  levelled(pick) {
+    if (!this.C.respace || !this.C.align || !pick.run) return pick
+    let now = this.unevenRuns(pick)
+    while (now.length) {
+      const better = this.respace(pick, now)
+      if (!better) break
+      pick = better.pick
+      now = better.runs
+    }
+    return pick
+  }
+  unevenRuns(cut) {
+    return this.bodyRuns(cut).filter(run => run.left >= 1)
+  }
+  // ניסיון אחד שהשאיר פחות רצפים לא ישרים, בלי להוריד טקסט מהעמוד. הפסקה החדשה נשארת ב־items
+  respace(pick, runs) {
+    const { items } = this,
+      reach = c => [c.b, c.l ? items[c.b].lines[c.l - 1].to : 0],
+      [b, to] = reach(pick)
+    for (const run of runs)
+      for (const { was, now } of respaced(run.pieces, this.C.measureOf(run.band))) {
+        const at = items.indexOf(was, this.at.b)
+        items[at] = now
+        const got = this.best(),
+          other = got && this.even(got.pick, got.pool)
+        if (other) {
+          const [b2, to2] = reach(other),
+            left = (b2 > b || (b2 === b && to2 >= to)) && this.unevenRuns(other)
+          if (left && left.length < runs.length) return { pick: other, runs: left }
+        }
+        items[at] = was
+      }
+    return null
   }
 
   // הרווח שנשאר מתחת לגוף כולו מתחלק בתוכו (stretched)
@@ -526,6 +563,7 @@ export class Flow {
       height = balance(units, units.length, cols, units[0].h, Math.max(this.C.height, units[0].h)),
       ends = split(units, units.length, cols, height),
       extra = this.C.align ? stretch(units, ends, this.pitch(run.band), this.C.align === 'more') : []
+    run.left = this.C.align ? leftover(units, ends, this.pitch(run.band), this.C.align === 'more') : 0
     const first = run.pieces[0],
       last = run.pieces.at(-1)
     run.top = first.from ? 0 : first.block.top - first.block.padTop

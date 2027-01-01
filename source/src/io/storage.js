@@ -17,7 +17,8 @@ import { disk, ls, driveStore } from './disk.js'
 export const GENERATOR = 'רושם 0.4.0'
 
 // ---------- סידור לקובץ ----------
-export function serializeTab(tab, state) {
+// doc – מה שנכתב במקום הטקסט, כשהוא מוכן בנפרד (fileops/draftjson.js)
+export function serializeTab(tab, state, doc = null) {
   const { orphanKey } = tab._keys
   const st = state || tab.state
   const meta = { ...tab.meta },
@@ -29,7 +30,7 @@ export function serializeTab(tab, state) {
     docId: tab.docId,
     saved: new Date().toISOString(),
     meta,
-    doc: slimJSON(st.doc.toJSON()),
+    doc: doc ?? slimJSON(st.doc.toJSON()),
     ...(ornaments ? { ornaments } : {}),
     orphans: (orphanKey.getState(st) || { bin: [] }).bin,
     // מסמך Word – החבילה המקורית (לשמירה נאמנה חזרה ל־‎.docx)
@@ -447,7 +448,9 @@ export const PREF_DEFAULTS = {
   startNew: false,
   startScreen: true, // בפתיחה: מסך עם מסמך חדש ואחרונים, במקום הלשוניות מהפעם הקודמת
   keptDrafts: [], // טיוטות שלא נשמרו לקובץ ועוד לא נפתחו מאז – מוצגות במסך הפתיחה
-  autosaveMin: 5,
+  autosaveMin: 5, // שמירה אוטומטית לקובץ, בדקות; 0 – כבויה (המתג שבשורת הכותרת)
+  autosaveLast: 5, // הזמן שיחזור כשמדליקים את המתג
+  draftMin: 10, // טיוטה בהקלדה רצופה, בדקות (io/fileops/drafts.js)
   spread: false,
   zoomFit: '', // הזום של חלון הכתיבה עוקב אחרי החלון: 'width', 'text' או 'page'; ריק – אחוז קבוע (ui/view/zoomfit.js)
   outlineTab: 'struct',
@@ -592,6 +595,8 @@ const PREF_CHECKS = {
   openTabs: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   activeTab: v => v === null || typeof v === 'string',
   autosaveMin: v => [0, 1, 2, 5, 10, 15].includes(v),
+  autosaveLast: v => [1, 2, 5, 10, 15].includes(v),
+  draftMin: v => [1, 2, 5, 10, 15].includes(v),
   modules: v => isObj(v) && Object.values(v).every(x => typeof x === 'boolean'),
   autoList: v => typeof v === 'boolean',
   typing: isObj, // תיקון ועיצוב בזמן ההקלדה (editor/typing/prefs.js)

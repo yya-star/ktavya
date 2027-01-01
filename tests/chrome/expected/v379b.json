@@ -48,7 +48,7 @@
   "undo",
   "redo"
  ],
- "qaPlace": "qa-cmds",
+ "qaPlace": "autosave",
  "gears": 1,
  "toolsOpen": true,
  "noteMenu": [

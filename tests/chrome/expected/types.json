@@ -17,6 +17,8 @@
   "findwords.js",
   "shared.js",
   "notesacc.js",
+  "notekinds.js",
+  "foreignnotes.js",
   "matrix.js",
   "dib.js",
   "gditext.js",

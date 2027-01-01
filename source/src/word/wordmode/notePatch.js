@@ -55,15 +55,47 @@ function takeHead(p) {
   return head.map(out).join('')
 }
 
+/** סגנון של פסקה או של ריצה: התגית הראשונה במאפיינים @param {Element} el @param {string} id */
+function setStyle(el, id) {
+  const para = is(el, 'p'),
+    name = para ? 'pStyle' : 'rStyle'
+  let props = kids(el, para ? 'pPr' : 'rPr')[0]
+  if (!props) {
+    if (!id) return
+    props = el.ownerDocument.createElementNS(NS, para ? 'w:pPr' : 'w:rPr')
+    el.prepend(props)
+  }
+  for (const old of kids(props, name)) old.remove()
+  if (!id) return
+  const style = el.ownerDocument.createElementNS(NS, 'w:' + name)
+  style.setAttributeNS(NS, 'w:val', id)
+  props.prepend(style)
+}
+const paraStyle = p =>
+  kids(p, 'pPr')
+    .flatMap(x => kids(x, 'pStyle'))[0]
+    ?.getAttributeNS(NS, 'val') || ''
+
+/** הערה שעברה לסוג אחר: הציון, הציון שבראש ההערה, והפסקאות שהיו בסגנון של הסוג הקודם. צבע ועיצוב ישירים נשארים
+ * @param {Element} run @param {Element[]} paragraphs @param {string} kind @param {{ text: string, mark: string }} to */
+function changeStyles(run, paragraphs, kind, to) {
+  setStyle(run, to.mark)
+  const from = paragraphs.length ? paraStyle(paragraphs[0]) : ''
+  for (const p of paragraphs) {
+    if (paraStyle(p) === from) setStyle(p, to.text)
+    for (const mark of p.getElementsByTagNameNS(NS, kind + 'Ref')) setStyle(mark.parentElement, to.mark)
+  }
+}
+
 /**
  * @param {{ node: any, kind: string, id: number, record: any[], items: Map<string, string>, roots: string[],
- *   render: (node: any) => string, seenShade?: boolean }} o
+ *   render: (node: any) => string, seenShade?: boolean, restyle?: { text: string, mark: string } | null }} o
  *   record – W.notes: [חתימה, ריצת הציון, התוכן בפתיחה]; items – ההערות שבקובץ; roots – תגי הפתיחה של
- *   document.xml ושל חלק ההערות, בשביל הגדרות הקידומות
+ *   document.xml ושל חלק ההערות, בשביל הגדרות הקידומות; restyle – הסגנונות של הסוג שההערה עברה אליו
  * @returns {{ ref: string, refPr: string, pPr: string, head: string, note: string | null } | null}
  *   null כשאין מקור; note הוא null כשהמבנה לא מוכר ויש לכתוב את תוכן ההערה מחדש
  */
-export function patchNote({ node, kind, id, record, items, roots, render, seenShade }) {
+export function patchNote({ node, kind, id, record, items, roots, render, seenShade, restyle }) {
   const names = new Map()
   for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
   const root = `<w:document${[...names.values()].join('')}>`
@@ -78,8 +110,9 @@ export function patchNote({ node, kind, id, record, items, roots, render, seenSh
   const source = old && parse(old)?.firstElementChild
   if (!source) return null
   reference.setAttributeNS(NS, 'w:id', String(id))
-  const refPr = kids(run, 'rPr').map(out).join('')
   const paragraphs = kids(source, 'p')
+  if (restyle) changeStyles(run, paragraphs, kind, restyle)
+  const refPr = kids(run, 'rPr').map(out).join('')
   const props = paragraphs.map(p => kids(p, 'pPr').map(out).join(''))
   const made = {
     ref: `<w:r>${refPr}${out(reference)}</w:r>`,
