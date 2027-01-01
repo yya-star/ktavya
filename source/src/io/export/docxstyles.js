@@ -4,11 +4,12 @@ import { X } from './xmlesc.js'
 import { bodyStyle } from '../../doc/bodylook.js'
 import { textStylesXml } from './docxtextstyles.js'
 import { lookRunProps, styleSpacing } from './docxlook.js'
+import { defaultStyles } from '../../doc/model.js'
 
 // NS – מרחבי השמות של המסמך; mf – מיפוי גופנים; modeOf / sysKey – מ־docx.js; tables – סגנונות הטבלאות שבמסמך
 export function wordStyles(meta, { NS, mf, modeOf, sysKey, tables = '', toc = '' }) {
   const P = meta.styles.para
-  const body0 = bodyStyle(meta)
+  const body0 = bodyStyle(meta) || defaultStyles().para.body
   const H = meta.styles.heading
   // כותרת שמתחילה עמוד (doc/pagerules.js) – w:pageBreakBefore בסגנון. אי־זוגי/זוגי אין בסגנון של Word – עמוד חדש בלבד (docxwarn)
   const cs = meta.layout.chapterStart

@@ -555,13 +555,46 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
     patch.replace(h, parts)
   }
   patch.finish((from, to) => map.subarray(from, to).every(x => x < 0))
-  const serializer = new XMLSerializer()
-  const known = [...root.matchAll(/\sxmlns(?::\w+)?="[^"]*"/g)].map(m => ' ' + m[0].trim())
-  return patch.split().map(content => {
-    let text = content.map(el => serializer.serializeToString(el)).join('')
-    for (const ns of known) text = text.split(ns).join('')
-    return text
-  })
+  return patch.split().map(content => content.map(el => serialize(el, root)).join(''))
+}
+
+/** בלי ההגדרות של הקידומות, שכבר כתובות בתג הפתיחה @param {Node} el @param {string} root */
+function serialize(el, root) {
+  let text = new XMLSerializer().serializeToString(el)
+  for (const [ns] of root.matchAll(/\sxmlns(?::\w+)?="[^"]*"/g)) text = text.split(' ' + ns.trim()).join('')
+  return text
+}
+
+/**
+ * סימונים שאינם תוכן (טווח של הערת מגיה), במקום מסוים בטקסט של פסקה כתובה. שאר הפסקה לא משתנה.
+ * @param {string} xml הפסקה כמו שהיא נכתבת @param {any} node אותה פסקה במסמך @param {string} root תג הפתיחה של document.xml
+ * @param {{ at: number, xml: string, end: boolean }[]} marks at – המקום בתוכן של הפסקה; end – אחרי מה שלפניו, ולא לפני מה שאחריו
+ * @returns {string | null} null כשהמבנה לא מוכר */
+export function insertInContent(xml, node, root, marks) {
+  const parse = text => new DOMParser().parseFromString(root + text + '</w:document>', 'application/xml')
+  const doc = parse(xml),
+    [p, ...more] = doc.documentElement.children
+  if (!is(p, 'p') || more.length || doc.getElementsByTagName('parsererror').length) return null
+  const { items, where } = newItems([node]),
+    units = readUnits(p, items)
+  if (!units?.length) return null
+  const patch = new ParagraphPatch(p, units, null, false, [])
+  for (const mark of marks) {
+    const found = where.findIndex(w => w.from >= mark.at),
+      at = found < 0 ? items.length : found
+    patch.cutAt(at)
+    const unit = mark.end
+      ? patch.units.findLast(u => u.at < at)
+      : patch.units.find(u => u.at + u.size > at) || patch.units.at(-1)
+    const made = [...parse(mark.xml).documentElement.children].map(el => doc.importNode(el, true))
+    if (!mark.end) patch.holder(unit).before(...made)
+    else {
+      let last = patch.holder(unit)
+      while (isClosing(last.nextElementSibling)) last = last.nextElementSibling
+      last.after(...made)
+    }
+  }
+  return serialize(p, root)
 }
 
 // ---------- חלוקה וצירוף ----------
