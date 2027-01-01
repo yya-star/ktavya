@@ -3,18 +3,36 @@
 // אם הוא גבוה מהמקום שנשאר אחרי הביאורים, העמוד מחושב שוב עם פחות מקום, מיד (pagewrite.js). כך אין צורך במרווח
 // הביטחון (measure.js colPen) ובסבבי התיקון אחרי הציור (render.js colFix), שבכל אחד מהם עימוד מלא נוסף.
 // עמוד אחד = עותק קטן ופריסה אחת שלו (אלפיות שנייה), בלי לגעת בדפי הכתיבה עצמם.
+import { docState } from '../../../ctx/doc.js'
 import { userPrefs } from '../../../ctx/prefs.js'
 import { el } from '../../../util.js'
 import { NotesAcc } from './notesacc.js'
+import { MM, lineOf } from './shared.js'
 
 const BLOCK = /^(P|H[1-6]|LI|BLOCKQUOTE|PRE)$/
 
 export const exactCols = () => userPrefs.prefs?.colEstimate === 'exact'
 
 // רוחב התוכן של העורך (בלי ריפוד, בלי זום)
-function contentWidth(dom) {
-  const cs = getComputedStyle(dom)
-  return dom.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+function contentWidth(dom, ratio) {
+  const cs = getComputedStyle(dom),
+    sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+  return dom.getBoundingClientRect().width / ratio - sides.reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0)
+}
+
+// פסקה שנחתכת בגבול עמוד: גובה השורה עובר לטקסט שבה, כמו בדפי הכתיבה (render.js freeLine)
+function lineInText(e, node) {
+  const line = lineOf(e, node)
+  if (!line) return
+  const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
+    texts = []
+  while (walker.nextNode()) texts.push(walker.currentNode)
+  for (const t of texts) {
+    const span = el('span', { style: { lineHeight: `max(${line.px}px, ${line.ratio}em)` } })
+    t.replaceWith(span)
+    span.append(t)
+  }
+  e.style.lineHeight = '0'
 }
 
 // הבלוק הראשון / האחרון בעותק (פסקה בתוך רשימה – הפסקה עצמה)
@@ -25,44 +43,208 @@ function edgeBlock(frag, last) {
   return e
 }
 
-const NEAR_FULL = 2 // שורות: עמוד שנשאר בו יותר מזה לא יגלוש
-
-// הערות בטורים מוערכות עם מרווח לאיזון (notesacc.js headFor); כמה ממנו נשאר פנוי תלוי במספר השורות שמתחלקות בין הטורים
-function balanceSpare(page, heights) {
-  const { cols, lh } = heights
-  const acc = new NotesAcc(heights)
-  const lines = new Map()
+// גובה ההערות של העמוד. הערות בטורים מוערכות עם מרווח לאיזון (notesacc.js headFor), ולכן הן נמדדות בבלוק שלהן
+function notesHeight(pw, ctx, page) {
+  const { heights } = ctx
+  if (!heights.cols.size || !page.notes.length) return page.est
+  const acc = new NotesAcc(heights),
+    bySys = new Map(),
+    rows = (ctx.noteRows ||= new Map())
   for (const n of page.notes) {
-    const whole = !n.from && n.count == null
-    lines.set(n.sys, (lines.get(n.sys) || 0) + (whole ? acc.lines(n) : 0))
+    if (!bySys.has(n.sys)) bySys.set(n.sys, [pw.buildHead(n.sys, docState.meta.settings || {})])
+    const part = n.from || n.count != null
+    if (!part && !rows.has(n.id)) rows.set(n.id, pw.buildRow(n, false).el)
+    bySys.get(n.sys).push(part ? pw.clipEl(n, acc) : rows.get(n.id))
   }
-  let spare = 0
-  for (const [sys, count] of lines) {
-    const c = cols?.get(sys) || 1
-    spare += lh * ((count + c - 1) / c - Math.ceil(count / c))
-  }
-  return spare
+  pw.mnotes.replaceChildren(...[...bySys].map(([s, list]) => el('div', { class: 'pw-sys', 'data-sys': s }, ...list)))
+  const height = pw.mnotes.getBoundingClientRect().height / ctx.ratio
+  pw.mnotes.replaceChildren()
+  return height
 }
 
-/** כמה העמוד יגלוש אחרי הציור; 0 או שלילי – נכנס */
-export function sureOver(pw, ctx, from, page) {
-  // טבלה שנחתכת בין עמודים לא נמדדת נכון בעותק, והיא נשארת לתיקון שאחרי הציור
+// טבלה שנחתכת בין עמודים לא נמדדת נכון בעותק, והיא נשארת לתיקון שאחרי הציור
+function hasTable(ctx, from, page) {
   let table = false
   ctx.doc.nodesBetween(from, page.brk?.pos ?? ctx.doc.content.size, n => {
     table ||= n.type.name === 'table'
     return !table && !n.isTextblock
   })
-  if (table) return 0
-  const left = ctx.g.contentH - (page.endY - page.y0) - page.est - (page.headH || 0) - (page.endH || 0)
-  if (left > NEAR_FULL * ctx.colLh) return 0
-  return exactOver(pw, ctx, from, page, false) - balanceSpare(page, ctx.heights)
+  return table
+}
+/** כמה העמוד יגלוש אחרי הציור; שלילי – כמה נשאר בו ריק */
+function overOf(pw, ctx, from, page) {
+  // העמוד שנמדד אחרון עדיין בעותק
+  if (ctx.measured?.page !== page)
+    ctx.measured = { page, over: exactOver(pw, ctx, from, page) + notesHeight(pw, ctx, page) - page.est }
+  return ctx.measured.over
+}
+
+const isRun = e => !!e && !e.classList.contains('pw-span')
+
+/** רצף הטורים שנגמר ב־last בעמוד שנמדד אחרון: לכל טור – ראשו, תחתיתו והפסקאות שמתחילות בו מתחת לראשו */
+function columnsOf(ctx, last) {
+  const { n, gap } = ctx.colInfo,
+    box = ctx.exactFlow.getBoundingClientRect(),
+    step = (box.width + gap * MM) / n,
+    rtl = getComputedStyle(ctx.exactFlow).direction !== 'ltr',
+    cols = Array.from({ length: n }, () => ({ top: Infinity, bottom: 0, starts: [] }))
+  for (let e = last; isRun(e); e = e.previousElementSibling) {
+    const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
+      range = document.createRange()
+    let first = true
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      range.selectNodeContents(node)
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 2) continue
+        const x = (r.left + r.right) / 2,
+          i = Math.floor((rtl ? box.right - x : x - box.left) / step),
+          col = cols[Math.min(n - 1, Math.max(0, i))]
+        col.top = Math.min(col.top, r.top)
+        col.bottom = Math.max(col.bottom, r.bottom)
+        if (first) col.starts.push({ e, top: r.top })
+        first = false
+      }
+    }
+  }
+  for (const col of cols) col.starts = col.starts.filter(s => s.top > col.top + ctx.colLh / 2 && s.e.dataset.bid)
+  return cols.filter(col => col.bottom)
+}
+const spread = cols => Math.max(...cols.map(c => c.bottom)) - Math.min(...cols.map(c => c.bottom))
+
+/** ההפרש בין הטורים בתחתית העמוד שנמדד אחרון, בשורות */
+function crooked(ctx) {
+  const last = ctx.exactFlow.lastElementChild,
+    cols = isRun(last) ? columnsOf(ctx, last) : []
+  return cols.length < ctx.colInfo.n ? 0 : spread(cols) / ctx.colLh
+}
+
+const PAD_MAX = 1 // שורות: הרווח הנוסף הגדול ביותר לפני פסקה אחת
+const EVEN = 0.75 // פיקסלים: הפרש שלא רואים
+
+// שתי הדרכים ליישר את תחתית הטורים: רווח קטן לפני הפסקאות של הטור הקצר, או פחות רווח בין הפסקאות של הטור הארוך.
+// הרווח הוא ריפוד ולא שוליים: שוליים מתמזגים עם השוליים של הפסקה הקודמת
+function paddings(cols, lh) {
+  const low = Math.max(...cols.map(c => c.bottom)),
+    high = Math.min(...cols.map(c => c.bottom)),
+    grow = [],
+    shrink = []
+  for (const { bottom, starts } of cols) {
+    const more = (low - bottom) / starts.length,
+      less = (bottom - high) / starts.length
+    if (low - bottom > EVEN)
+      grow.push(...(more <= lh * PAD_MAX ? starts.map(s => [s.e, 'paddingTop', paddingOf(s.e) + more]) : [null]))
+    if (bottom - high > EVEN)
+      shrink.push(
+        ...(starts.length && starts.every(s => gapOver(s.e) >= less)
+          ? starts.map(s => [s.e, 'marginTop', -less])
+          : [null])
+      )
+  }
+  return [grow, shrink].filter(list => list.length && !list.includes(null))
+}
+const paddingOf = e => parseFloat(getComputedStyle(e).paddingTop) || 0
+// הרווח שלפני הפסקה, כשהוא בא מהפסקה שלפניה
+const gapOver = e => {
+  const prev = e.previousElementSibling ? parseFloat(getComputedStyle(e.previousElementSibling).marginBottom) || 0 : 0
+  return prev >= (parseFloat(getComputedStyle(e).marginTop) || 0) ? prev : 0
+}
+
+/** הרווחים שמיישרים את הטורים בעמוד שנמדד אחרון: כללי עיצוב לפי מזהה הפסקה. הפרש שלא נסגר נשאר כמו שהוא
+ * @param {any} ctx @param {number} room כמה העמוד יכול להתארך */
+function straighten(ctx, room) {
+  const out = [],
+    flow = ctx.exactFlow,
+    height = flow.getBoundingClientRect().height
+  for (let e = flow.lastElementChild; e; e = e.previousElementSibling) {
+    if (!isRun(e) || isRun(e.nextElementSibling)) continue
+    const cols = columnsOf(ctx, e)
+    if (cols.length < 2 || spread(cols) <= EVEN) continue
+    for (const list of paddings(cols, ctx.colLh)) {
+      const was = list.map(([p, key, px]) => {
+        const old = p.style[key]
+        p.style[key] = px + 'px'
+        return old
+      })
+      if (spread(columnsOf(ctx, e)) < spread(cols) - 0.5 && flow.getBoundingClientRect().height <= height + room) {
+        for (const [p, key, px] of list)
+          out.push({ bid: p.dataset.bid, css: (key === 'marginTop' ? 'margin-top:' : 'padding-top:') + px.toFixed(2) })
+        break
+      }
+      list.forEach(([p, key], i) => (p.style[key] = was[i]))
+    }
+  }
+  return out
+}
+
+const CROOKED = 0.2 // שורות: הפרש קטן מזה בין הטורים נשאר
+const HOLE = 1.6 // ולכל היותר כך נשאר ריק מעל ההערות
+const TRIES = 4
+
+/**
+ * העמוד שחושב (got), אחרי בדיקה שלו בבלוק טורים משלו: עמוד שיגלוש מתקצר, עמוד שנשאר בו מקום לעוד שורה מתמלא, ועמוד
+ * שטור אחד בו קצר מהאחרים בשורה מוותר על השורה הזו, אם הרווח שנשאר קטן. התיקון נשמר ב־capCut לפי תחילת העמוד, ולכן
+ * עמוד שלא השתנה לא נבדק שוב; גלישה שמתגלה רק אחרי הציור מתווספת לו (render.js colFix)
+ * @param {any} pw @param {any} ctx @param {any} state מצב ההתחלה של העמוד @param {{ page: any, next: any }} got
+ * @param {number} from @param {string} key
+ */
+export function settlePage(pw, ctx, state, got, from, key) {
+  const open = page => page.brk && !page.brk.forced && page.brk.kind !== 'endpage'
+  if (got.page.brk?.blank || hasTable(ctx, from, got.page)) return got
+  const exact = docState.meta.settings?.colExact !== false
+  // מיישר את הטורים של העמוד, ומחזיר את ההפרש שנשאר, בשורות. כשהיישור כבוי – רק הבדיקה, כדי שגבולות העמודים לא ישתנו
+  const even = page => {
+    const over = overOf(pw, ctx, from, page),
+      pads = straighten(ctx, page.brk ? Math.max(0, -over) : Infinity)
+    page.pads = exact ? pads : []
+    return crooked(ctx)
+  }
+  if (pw.capCut.has(key)) {
+    even(got.page)
+    return got
+  }
+  const at = cap => {
+    ctx.cap = cap
+    const next = pw.onePage(ctx, state)
+    return { ...next, cap, over: overOf(pw, ctx, from, next.page) }
+  }
+  let best = { ...got, cap: ctx.cap, over: overOf(pw, ctx, from, got.page) }
+  for (let t = 0; t < TRIES && best.over > 0.5; t++) best = at(best.cap + best.over + 1)
+
+  // מילוי: קודם כל המקום שנשאר, ואם זה יותר מדי – בכל ניסיון פחות שורה
+  const line = ctx.colLh / ctx.colInfo.n
+  let room = -best.over
+  for (let t = 0; t < TRIES && room > line * 0.9 && open(best.page); t++) {
+    const more = at(best.cap - room)
+    if ((more.page.brk?.pos ?? Infinity) <= best.page.brk.pos) break
+    if (more.over > 0.5) room -= line
+    else {
+      best = more
+      room = -best.over
+    }
+  }
+
+  // טורים שלא התיישרו, בדרך כלל כי אחד מהם קצר בשורה: בלי השורה האחרונה של העמוד הם נגמרים יחד
+  let bad = even(best.page),
+    less = best
+  for (let t = 1; t < ctx.colInfo.n && bad > CROOKED && open(best.page); t++) {
+    const { page } = less
+    // בדיוק מתחת לגובה שהעמוד תופס עכשיו
+    const full = page.endY - page.y0 + page.est + page.endH
+    less = at(ctx.g.contentH - pw.colPen(ctx) - page.headH - full + 1)
+    if (!open(less.page) || less.page.brk.pos >= page.brk.pos || -less.over > ctx.colLh * HOLE) break
+    const now = even(less.page)
+    if (now < bad - 0.1) [best, bad] = [less, now]
+  }
+  ctx.cap = best.cap
+  pw.capCut.set(key, best.cap)
+  return { page: best.page, next: best.next }
 }
 
 /**
  * כמה פיקסלים (CSS, בלי זום) התוכן של העמוד חורג מהמקום שלו; 0 או שלילי – נכנס.
- * from – תחילת העמוד במסמך; page – העמוד שחושב (measure.js onePage); aligned – אחרי "יישור טורים"
+ * from – תחילת העמוד במסמך; page – העמוד שחושב (measure.js onePage)
  */
-export function exactOver(pw, ctx, from, page, aligned) {
+export function exactOver(pw, ctx, from, page) {
   const to = page.brk ? page.brk.pos : ctx.doc.content.size
   if (to <= from || page.brk?.blank) return 0
   const view = ctx.view
@@ -79,11 +261,12 @@ export function exactOver(pw, ctx, from, page, aligned) {
   const frag = range.cloneContents()
   // גבולות העמודים הקודמים (במצב מדידה הם מחוץ לזרימה) – לא חלק מהתוכן
   for (const w of frag.querySelectorAll('.pw-w, .pw-cspc')) w.remove()
-  // המשך פסקה מהעמוד הקודם: בלי הזחה ובלי רווח מעל; פסקה שנחתכת: השורה האחרונה מיושרת לשני הצדדים, ובלי
-  // יישור טורים – אחריה השורה הנסתרת שדפי הכתיבה מוסיפים לפני הגבול (render.js)
+  // המשך פסקה מהעמוד הקודם: בלי הזחה ובלי רווח מעל; פסקה שנחתכת: השורה האחרונה מיושרת לשני הצדדים
+  const cuts = []
   if ($from.parent.isTextblock && from > $from.start()) {
     const e = edgeBlock(frag, false)
     if (e) {
+      cuts.push([e, $from.parent])
       Object.assign(e.style, { textIndent: '0', marginTop: '0' })
       // הזחת שורה שנייה: בדפי הכתיבה השורה השנייה בעמוד היא שורה באמצע הפסקה, בלי הזחה (כמו בעותק להדפסה)
       e.classList.remove('smart-indent')
@@ -95,7 +278,7 @@ export function exactOver(pw, ctx, from, page, aligned) {
       e.style.marginBottom = '0'
       if (getComputedStyle(view.nodeDOM($to.before()) || view.dom).textAlign === 'justify')
         e.style.textAlignLast = 'justify'
-      if (!aligned) e.append(el('span', { class: 'pw-cspc' }))
+      if (cuts[0]?.[0] !== e) cuts.push([e, $to.parent])
     }
   }
   if (!ctx.exactFlow) {
@@ -114,7 +297,7 @@ export function exactOver(pw, ctx, from, page, aligned) {
       boxSizing: 'content-box',
       paddingLeft: '0',
       paddingRight: '0',
-      width: contentWidth(view.dom) + 'px'
+      width: contentWidth(view.dom, ctx.ratio) + 'px'
     })
     const box = el('div', {}, flow)
     for (const v of ['--pw-w', '--pw-top', '--pw-bottom', '--pw-room', '--pw-in', '--pw-out'])
@@ -124,6 +307,7 @@ export function exactOver(pw, ctx, from, page, aligned) {
   }
   const flow = ctx.exactFlow
   flow.replaceChildren(frag)
+  for (const [e, node] of cuts) lineInText(e, node)
   const need = flow.getBoundingClientRect().height
   const allowed = ctx.g.contentH - (page.headH || 0) - (page.est || 0) - (page.endH || 0)
   return need - allowed

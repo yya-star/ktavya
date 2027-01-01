@@ -25,31 +25,16 @@ import { balanceCols, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
 import { colsAt } from './cols.js'
 
-// "יישור טורים": השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) תופסת שורה שלמה בסוף הטור האחרון, והטור נראה
-// קצר בשורה. בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה
-function freeLine(decos, view, pos) {
+// השורה הנסתרת שלפני גבול עמוד בתוך פסקה (pw-cspc) הייתה תופסת שורה שלמה בסוף הטור האחרון, והטור היה נראה קצר.
+// בפסקה הזו גובה השורה עובר מהפסקה לטקסט שבה, והשורה הנסתרת – שאין בה טקסט – בלי גובה.
+// line – גובה השורה של הפסקה, שנמדד במצב מדידה (measure.js): על המסך הוא כבר 0
+function freeLine(decos, view, { pos, line }) {
   const $p = view.state.doc.resolve(pos)
   if ($p.depth < 1 || !$p.parent.isTextblock) return
   const from = $p.before(),
-    dom = view.nodeDOM(from)
-  if (!dom?.style) return
-  const lh = parseFloat(dom.style.getPropertyValue('--pw-lh')) || parseFloat(getComputedStyle(dom).lineHeight)
-  if (!lh) return
-  decos.push(Decoration.node(from, $p.after(), { class: 'pw-cinp', style: '--pw-lh:' + lh.toFixed(2) + 'px' }))
+    style = `--pw-lh:${line.px.toFixed(2)}px;--pw-lr:${line.ratio.toFixed(4)}em`
+  decos.push(Decoration.node(from, $p.after(), { class: 'pw-cinp', style }))
   decos.push(Decoration.inline($p.start(), $p.end(), { class: 'pw-cinl' }))
-}
-
-// מסמך Word בטורים: השורה שלפני מעבר של טור או עמוד באמצע פסקה. היא אינה סוף הפסקה ולכן מיושרת לשני הצדדים בעזרת שורה נסתרת
-// (pw-cspc) בלי גובה, כמו ב־freeLine. lh – גובה השורה, כפי שנמדד בעותק
-function lineEnds(decos, doc, breaks) {
-  const done = new Set()
-  for (const { pos, lh } of breaks) {
-    const $p = doc.resolve(pos)
-    if (!lh || $p.depth < 1 || !$p.parent.isTextblock || done.has($p.before())) continue
-    done.add($p.before())
-    decos.push(Decoration.node($p.before(), $p.after(), { class: 'pw-cinp', style: '--pw-lh:' + lh.toFixed(2) + 'px' }))
-    decos.push(Decoration.inline($p.start(), $p.end(), { class: 'pw-cinl' }))
-  }
 }
 
 export class PWRender {
@@ -359,11 +344,11 @@ export class PWRender {
     const colInfo = this.colInfo,
       inCols = pos => colsAt(colInfo, pos) > 0, // גם בלוק עם טורים משלו
       aligned = !!colInfo && this.alignCss.has(docState.tab)
-    if (colInfo?.fill) this.fillDecos(decos, pages, sideOf, view.state.doc)
+    if (colInfo?.fill) this.fillDecos(decos, pages, sideOf, view)
     for (const page of pages)
       if (page.brk) {
         const cin = page.brk.kind === 'inline' && inCols(page.brk.pos)
-        if (cin && aligned) freeLine(decos, view, page.brk.pos)
+        if (cin && page.brk.line && !colInfo.fill) freeLine(decos, view, page.brk)
         if (cin)
           decos.push(
             Decoration.widget(page.brk.pos, () => el('span', { class: 'pw-cspc', contenteditable: 'false' }), {
@@ -464,7 +449,8 @@ export class PWRender {
       this.balEl,
       docState.view?.dom,
       colInfo && !colInfo.fill && { ...colInfo, aligned: upToDate, kept },
-      ratio
+      ratio,
+      pages
     )
     if (upToDate) this.alignCss.set(docState.tab, this.balEl?.textContent || '')
     // ביאורים בטורים: גם הגובה שלהם ידוע רק אחרי האיזון
@@ -497,7 +483,7 @@ export class PWRender {
     })
   }
   // המעברים בין הטורים: הדפדפן מאזן את הטורים שלפני כל גבול עמוד, ולכן כל מעבר נכפה במקום שחושב
-  fillDecos(decos, pages, sideOf, doc) {
+  fillDecos(decos, pages, sideOf, view) {
     const add = (b, cls, side) =>
       decos.push(
         Decoration.widget(b.pos, () => el(b.inline ? 'span' : 'div', { class: cls, contenteditable: 'false' }), {
@@ -511,18 +497,18 @@ export class PWRender {
     for (const pg of pages) {
       const side = (b, k) => sideOf.get(pg.uid) - 0.95 + b.seq / 1000 + k / 10000
       for (const b of pg.colBreaks || []) {
-        if (b.lh) add(b, 'pw-cspc', side(b, 0))
+        if (b.line) add(b, 'pw-cspc', side(b, 0))
         // הדפדפן מתעלם ממעבר טור שאין לפניו כלום
         if (b.lead) add(b, 'pw-c0', side(b, 1))
         add(b, 'pw-cb', side(b, 2))
       }
       for (const b of pg.spans || []) add(b, 'pw-cspan', side(b, 0))
     }
-    lineEnds(
-      decos,
-      doc,
-      pages.flatMap(pg => [...(pg.colBreaks || []), ...(pg.brk?.kind === 'inline' ? [pg.brk] : [])])
-    )
+    // השורה שלפני מעבר באמצע פסקה אינה סופה, ולכן היא מיושרת לשני הצדדים. פסקה שנחתכת פעמיים מסומנת פעם אחת
+    const cut = new Map()
+    for (const b of pages.flatMap(pg => [...(pg.colBreaks || []), ...(pg.brk?.kind === 'inline' ? [pg.brk] : [])]))
+      if (b.line) cut.set(view.state.doc.resolve(b.pos).start(), b)
+    for (const b of cut.values()) freeLine(decos, view, b)
   }
   // המקום הפנוי בעמוד; מתחת לאפס – הערות של טור אחד עולות לצד הטקסט של טור אחר
   setFill(p, pg) {

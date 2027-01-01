@@ -34,7 +34,7 @@ export function moveCaps(caps, old, mapped, dirty) {
   const out = new Map()
   old.forEach((page, j) => {
     const cap = caps.get(startKey(old[j - 1]))
-    if (!cap) return
+    if (cap == null) return
     const from = j ? mapped.get(old[j - 1].uid) : 0,
       to = mapped.get(page.uid) ?? Infinity
     if (from >= dirty.to || to + NEAR <= dirty.from) out.set(startKey(old[j - 1], mapped), cap)

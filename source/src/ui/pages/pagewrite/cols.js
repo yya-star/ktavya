@@ -140,10 +140,12 @@ export function spanDecos(doc, info) {
 
 export function colsCss(info) {
   if (!info) return ''
+  // בין טורי אותו עמוד מותרת שורה בודדת של פסקה: בלי זה פסקאות של 6 ו־8 שורות נשארות 6 מול 8
   // רק עורך הגוף (ילד ישיר של הדף). עורכי הביאורים וכותרות הצד יושבים בתוכו ולא מקבלים את הטורים שלו
   const P = '.pw-on.pw-cols>.ProseMirror'
   return `${P}{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
 ${P}>.pw-span,${P}>.pw-w,${P} .pw-w.pw-cin{column-span:all}
+${[P, '.pw-print-cols', '.pw-pane-cols'].map(p => p + '>[data-bid]').join()}{orphans:1;widows:1}
 .pw-print-cols,.pw-pane-cols{column-count:${info.n};column-gap:${info.gap}mm;column-fill:balance;${info.rule ? 'column-rule:0.5pt solid #222;' : ''}}
 .pw-print-cols>.pw-span,.pw-print-cols>.pw-w,.pw-print-cols .pw-w.pw-cin,.pw-pane-cols>.pw-span{column-span:all}
 ${P}>.pw-cspan,.pw-print-cols>.pw-cspan,.pw-pane-cols>.pw-cspan{column-span:all}

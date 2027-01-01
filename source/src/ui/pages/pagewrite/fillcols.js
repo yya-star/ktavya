@@ -71,7 +71,7 @@ export class PWFill {
               seq: seq++,
               pos: b ? b.pos : end,
               inline: b ? b.kind === 'inline' : brk?.kind === 'inline',
-              lh: b?.lh,
+              line: b?.line,
               lead: !k && !heightOf(cols[0])
             })
           }

@@ -72,6 +72,16 @@ function pwApply(tr, v) {
 }
 
 export const MM = 96 / 25.4
+/** גובה השורה של פסקה: בפיקסלים, ויחסית לגודל האות (לאות גדולה בתוך הפסקה); גובה קבוע בנקודות – בלי יחס
+ * @param {Element | null} dom @param {any} node */
+export function lineOf(dom, node) {
+  if (!dom) return null
+  const cs = getComputedStyle(dom),
+    px = parseFloat(cs.lineHeight)
+  if (!px) return null
+  const { lineExact, lineMin } = node.attrs
+  return { px, ratio: lineExact || lineMin ? 0 : px / parseFloat(cs.fontSize) }
+}
 export const noteCols = sysId => (printLayoutOn() ? noteColsOf(docState.meta, sysId) : 1)
 /** הרווח בין טורי ההערות בפיקסלים, לפי מספר הטורים (doc/notecolgap.js) */
 export function noteGapsPx() {

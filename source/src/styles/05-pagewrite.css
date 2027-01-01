@@ -584,14 +584,14 @@ tr.pw-w.pw-row > td {
 .pw-measure .pw-cspc {
   display: none;
 }
-/* "יישור טורים": בפסקה שנחתכת בגבול עמוד – גובה השורה בטקסט, והשורה הנסתרת (pw-cspc) בלי גובה */
+/* בפסקה שנחתכת בגבול עמוד – גובה השורה בטקסט, והשורה הנסתרת (pw-cspc) בלי גובה */
 .pw-on:not(.pw-measure) .pw-cinp,
 .pw-print-cols .pw-cinp {
   line-height: 0 !important;
 }
 .pw-on:not(.pw-measure) .pw-cinl,
 .pw-print-cols .pw-cinl {
-  line-height: var(--pw-lh) !important;
+  line-height: max(var(--pw-lh), var(--pw-lr)) !important;
 }
 /* מסמך Word בטורים: מעבר לטור הבא במקום שחושב, ורצועה בין שני מקטעים בטורים (pagewrite/fillcols.js) */
 .pw-c0 {
