@@ -40,6 +40,7 @@ const SUITE = [
   S('shared-items', null, {}, { node: true }),
   S('shared-typed', null, {}, { node: true }),
   S('shared-refs', null, {}, { node: true }),
+  S('shared-ornaments', null, {}, { node: true }),
   S('take-shared', null, {}, { node: true }),
   // מנוע העימוד מקבל את ההגדרות, ולא קורא אותן בעצמו
   S('layout-rules', null, {}, { node: true }),
@@ -153,6 +154,7 @@ const SUITE = [
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
+  S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),

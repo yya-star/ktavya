@@ -21,9 +21,9 @@ import {
   sideStrip,
   unitOf,
   wholeStrip
-} from '../../ornaments/dividerart.js'
-import { movePath } from '../../ornaments/path.js'
-import { lighter } from '../../ornaments/svg.js'
+} from '../../shared/ornaments/dividerart.js'
+import { movePath } from '../../shared/ornaments/path.js'
+import { lighter } from '../../shared/ornaments/svg.js'
 import { twips } from '../ooxml.js'
 import { ART_NAME, artBehind, artInline } from './docxart.js'
 
@@ -48,10 +48,10 @@ const SIDES = {
 /** גודל העיטור שבאמצע, כשאין כיתוב @type {Record<string, number>} */
 const GLYPH = { diamond: 0.8, leaves: 1.15, pearls: 0.7, ornament: 1.3 }
 
-/** קו בצד הכיתוב, במ״מ: מלבנים או נקודות @returns {import('../../ornaments/compose.js').Shape} */
+/** קו בצד הכיתוב, במ״מ: מלבנים או נקודות @returns {import('../../shared/ornaments/compose.js').Shape} */
 function sideShape({ px = 1, kind = undefined }, wide) {
   const h = px * MM_PER_PX,
-    /** @type {import('../../ornaments/path.js').Seg[]} */
+    /** @type {import('../../shared/ornaments/path.js').Seg[]} */
     path = [],
     bar = (y, t) => path.push(['M', 0, y], ['L', wide, y], ['L', wide, y + t], ['L', 0, y + t], ['Z'])
   if (kind === 'double') [0, (h * 2) / 3].forEach(y => bar(y, h / 3))
@@ -125,7 +125,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
       return rows.length && widthOf(longer) <= room ? [...rows.slice(0, -1), longer] : [...rows, word]
     }, /** @type {string[]} */ ([]))
 
-  /** מפריד מהספרייה @param {any} rec @param {import('../../ornaments/dividerart.js').DividerLook} look */
+  /** מפריד מהספרייה @param {any} rec @param {import('../../shared/ornaments/dividerart.js').DividerLook} look */
   function drawn(rec, look, room, index) {
     const { caption } = look,
       color = look.color || DIVIDER_INK,
@@ -199,7 +199,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
     return paragraph({}, caption ? runs + BREAK + text : runs)
   }
 
-  /** הצורות הוותיקות @param {import('../../ornaments/dividerart.js').DividerLook} look */
+  /** הצורות הוותיקות @param {import('../../shared/ornaments/dividerart.js').DividerLook} look */
   function classic(look, room, index) {
     const { kind, caption } = look,
       known = lookOf(kind)[0]
@@ -283,7 +283,7 @@ export function dividerWriter({ font, size, textRun, measure, bookmarkId, drawin
   }
   return { divider, dividers }
 }
-/** @param {import('../../ornaments/path.js').Seg[]} path */
+/** @param {import('../../shared/ornaments/path.js').Seg[]} path */
 const shifted = (path, dx, dy) => movePath(path, [1, 0, 0, 1, dx, dy])
-/** @returns {import('../../ornaments/path.js').Seg[]} */
+/** @returns {import('../../shared/ornaments/path.js').Seg[]} */
 const rectangle = (x, y, w, h) => [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']]

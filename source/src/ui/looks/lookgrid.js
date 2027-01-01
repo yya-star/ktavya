@@ -2,7 +2,7 @@
 // בחירה מתוך תמונות: רשת של מראות (lookGrid), ושדה בחלון שפותח אותה מעליו (lookField). הרשת עצמה – ui/gallery.js
 import { el } from '../../util.js'
 import { HEADING_DECOS } from '../../doc/model.js'
-import { CAP_LOOKS } from '../../ornaments/data/caps.js'
+import { CAP_LOOKS } from '../../shared/ornaments/data/caps.js'
 import { flat, gallery } from '../gallery.js'
 import { capThumb, headThumb } from './thumbs.js'
 

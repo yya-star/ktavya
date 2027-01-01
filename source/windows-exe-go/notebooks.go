@@ -42,6 +42,7 @@ type notebooks struct {
 	mu     sync.Mutex
 	loaded bool
 	list   notebookList
+	moves  []movedFile
 }
 
 func (s *server) notebooksFile() string { return filepath.Join(s.data, "notebooks.json") }
@@ -259,7 +260,7 @@ func saveNotebookMeta(root, text, stamp string) (string, error) {
 }
 
 type notebookRequest struct {
-	Root, Section, Name, Path, Text, Stamp, B64 string
+	Root, Section, Name, Path, Text, Stamp, Token, B64 string
 }
 
 func placeOf(p string) map[string]any {
@@ -267,8 +268,11 @@ func placeOf(p string) map[string]any {
 	return map[string]any{"path": p, "name": filepath.Base(p), "mtime": mt, "size": size}
 }
 
+// notebookHandle רושמת פעולה אחת של המחברות בשרת
+type notebookHandle func(name string, run func(q notebookRequest, r *http.Request) (any, error))
+
 func (s *server) notebookRoutes(m *http.ServeMux) {
-	handle := func(name string, run func(q notebookRequest, r *http.Request) (any, error)) {
+	var handle notebookHandle = func(name string, run func(q notebookRequest, r *http.Request) (any, error)) {
 		m.HandleFunc("/api/notebooks/"+name, s.guard(func(w http.ResponseWriter, r *http.Request) {
 			var q notebookRequest
 			if readJSON(r, &q) != nil {
@@ -308,6 +312,7 @@ func (s *server) notebookRoutes(m *http.ServeMux) {
 		return sectionDir(root, q.Section)
 	}
 
+	s.notebookMoves(handle, place)
 	handle("list", func(notebookRequest, *http.Request) (any, error) {
 		l, err := s.notebookLists()
 		out := []map[string]any{}

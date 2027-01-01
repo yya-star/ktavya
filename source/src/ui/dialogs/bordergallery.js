@@ -2,8 +2,8 @@
 // הגלריה של סגנונות הגבול בחלון "גבולות עמוד": עמודים קטנים עם אותו ציור כמו בחיבור, מחולקים לקבוצות (ui/gallery.js)
 import { BORDER, BORDER_STYLES } from '../../doc/pagedecor.js'
 import { borderSvg } from '../../layout/decor/border.js'
-import { GROUPS } from '../../ornaments/format.js'
-import { borderFrames, ornament } from '../../ornaments/registry.js'
+import { GROUPS } from '../../shared/ornaments/format.js'
+import { borderFrames, ornament } from '../../shared/ornaments/registry.js'
 import { el } from '../../util.js'
 import { gallery } from '../gallery.js'
 
