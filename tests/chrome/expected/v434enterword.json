@@ -1,4 +1,8 @@
 {
+ "nested": {
+  "style": "<w:styles><w:style w:type=\"paragraph\" w:styleId=\"A\"><w:name w:val=\"A\"/><w:pPr><w:jc w:val=\"center\"/><w:pPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:pPr><w:jc w:val=\"right\"/></w:pPr></w:pPrChange></w:pPr><w:rPr><w:b/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/><w:rPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:rPr><w:i/></w:rPr></w:rPrChange></w:rPr></w:style></w:styles>",
+  "header": "<w:hdr><w:p><w:pPr><w:jc w:val=\"left\"/><w:pPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:pPr><w:jc w:val=\"right\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:t>x</w:t></w:r></w:p></w:hdr>"
+ },
  "end": [
   [
    "plain english text",
@@ -114,6 +118,37 @@
   [
    "",
    "<w:pPr><w:rPr><w:b/></w:rPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:cols w:space=\"708\"/></w:sectPr></w:pPr>",
+   ""
+  ]
+ ],
+ "trackedSection": [
+  [
+   "tracked english text",
+   "<w:pPr/>",
+   ""
+  ],
+  [
+   "",
+   "<w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:sectPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:sectPrChange></w:sectPr></w:pPr>",
+   ""
+  ]
+ ],
+ "trackedSectionMiddle": [
+  [
+   "tracked",
+   "<w:pPr/>",
+   ""
+  ],
+  [
+   " english text",
+   "<w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:sectPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:sectPrChange></w:sectPr></w:pPr>",
+   ""
+  ]
+ ],
+ "trackedSectionJoined": [
+  [
+   "tail english texttracked english text",
+   "<w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:sectPrChange w:id=\"70\" w:author=\"a\" w:date=\"2026-01-01THH:MMZ\"><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:sectPrChange></w:sectPr></w:pPr>",
    ""
   ]
  ],
