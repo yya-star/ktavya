@@ -44,6 +44,7 @@ import { keepDecor } from '../../doc/pagedecor.js'
 import { takeProps } from '../../doc/docprops.js'
 import { sampleDoc } from '../../doc/sample.js'
 import { wordMeta, wordPackage, labelDoc } from '../../word/wordmode.js'
+import { bookNumbers } from '../../word/wordmode/noteSettings.js'
 import { plainKinds } from '../../word/wordmode/notesystems.js'
 import { foreignOf, placeForeign } from '../../word/foreignnotes.js'
 import { foreignSection } from '../../ui/notes/foreignnotes.js'
@@ -126,6 +127,7 @@ export async function convertWord(tab = docState.tab, choice = null, read = null
   if (tab === docState.tab) tab.state = docState.view.state
   const sections = read?.doc === tab.state.doc ? read : await readSections(tab.state.doc, tab.meta, tab.wordPkg)
   const meta = JSON.parse(JSON.stringify(tab.meta))
+  meta.systems = meta.systems.map(s => bookNumbers(meta, s))
   delete meta.word
   for (const st of Object.values(meta.styles.para)) delete st.open
   meta.settings.pwTitles = true

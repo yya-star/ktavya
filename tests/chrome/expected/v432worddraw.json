@@ -1,0 +1,71 @@
+{
+ "objects": [
+  "word_object",
+  "word_object",
+  "image"
+ ],
+ "moved": [
+  {
+   "kind": "anchor",
+   "has": "simplePos positionH positionV extent effectExtent wrapSquare docPr cNvGraphicFramePr graphic",
+   "at": "column 200, paragraph 5",
+   "size": "120x50 120x50"
+  },
+  {
+   "kind": "anchor behind",
+   "has": "simplePos positionH positionV extent wrapNone docPr cNvGraphicFramePr graphic",
+   "at": "column 12.5, paragraph -3",
+   "size": "40x30 40x30"
+  },
+  {
+   "kind": "anchor",
+   "has": "simplePos positionH positionV extent effectExtent wrapTopAndBottom docPr cNvGraphicFramePr graphic",
+   "at": "column 200, paragraph 10",
+   "size": "160x120 160x120"
+  }
+ ],
+ "fallback": [
+  true,
+  false
+ ],
+ "text": true,
+ "noExtras": true,
+ "rest": true,
+ "again": [
+  [
+   "word_object",
+   "square"
+  ],
+  [
+   "word_object",
+   "behind"
+  ],
+  [
+   "image",
+   "topBottom"
+  ]
+ ],
+ "sameAgain": true,
+ "wraps": [
+  {
+   "kind": "inline",
+   "has": "extent effectExtent docPr cNvGraphicFramePr graphic",
+   "at": "",
+   "size": "120x50 120x50"
+  },
+  {
+   "kind": "anchor",
+   "has": "simplePos positionH positionV extent wrapTopAndBottom docPr cNvGraphicFramePr graphic",
+   "at": "column 12.5, paragraph -3",
+   "size": "40x30 40x30"
+  },
+  {
+   "kind": "anchor",
+   "has": "simplePos positionH positionV extent effectExtent wrapTopAndBottom docPr cNvGraphicFramePr graphic",
+   "at": "column 200, paragraph 10",
+   "size": "160x120 160x120"
+  }
+ ],
+ "undone": true,
+ "errors": []
+}

@@ -791,6 +791,31 @@ section.titlepage.tp-full {
 .op-frame :is(.ih-se, .ih-sw) {
   bottom: -6px;
 }
+/* ציור ב"עמודי Word" (ui/wordpages/objects.js) */
+.op-frame :is(.ih-n, .ih-s) {
+  left: calc(50% - 5px);
+  cursor: ns-resize;
+}
+.op-frame .ih-n {
+  top: -6px;
+}
+.op-frame .ih-s {
+  bottom: -6px;
+}
+.op-frame.wp-fixed .ih {
+  display: none;
+}
+.wp-wrap {
+  position: absolute;
+  z-index: 6;
+  direction: rtl;
+  height: 28px;
+  font: 13px system-ui;
+  background: #fff;
+  border: 1px solid #b9b2a6;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px #0003;
+}
 .op-frame :is(.ih-ne, .ih-se, .ih-e) {
   right: -6px;
 }
