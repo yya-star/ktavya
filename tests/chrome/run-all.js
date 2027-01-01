@@ -129,6 +129,7 @@ const SUITE = [
   S('types', 'types.js', {}, { node: true, timeout: 300 }),
   S('server39', 'server39.js', {}, { node: true, timeout: 300 }),
   S('server400wait', 'server400wait.js', {}, { node: true, timeout: 300 }),
+  S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),
   S('prefs313', 'prefs313.js', {}, { node: true, timeout: 300 }),
@@ -505,7 +506,9 @@ const SUITE = [
   S('v395gemara'),
   S('v409notegap', null, {}, { defaults: true }),
   S('v409templates'),
+  S('v412foldedgroups', null, {}, { defaults: true }),
   S('v411lastlines', null, {}, { defaults: true, fallback: true }),
+  S('v412printtemplate', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v404leafletturn'),
   S('v409viewswitch', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v410onpagekeys', null, {}, { node: true, defaults: true, timeout: 300 })

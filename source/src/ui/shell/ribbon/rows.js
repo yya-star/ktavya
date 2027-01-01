@@ -35,12 +35,16 @@ function balance(box, height) {
   box.style.width = width + 'px'
 }
 
+// גובה הקבוצה ברצועה. בחלונית של קבוצה מקופלת הגובה נקבע לפי התוכן, ואי אפשר למדוד ממנו כמה שורות נכנסות
+const rowsHeight = new WeakMap()
+
 /** איזון מחדש אחרי שהתוויות ירדו או חזרו – אחרת הקבוצה נשארת ברוחב הקודם שלה */
 export function rebalance(group) {
   const body = group.querySelector(':scope > .rgroup-body:not(.ribbon-lines)')
+  const popped = group.classList.contains('ribbon-pop')
   for (const box of body?.querySelectorAll(':scope > .of-rows') || []) {
     box.style.width = ''
-    balance(box, body.getBoundingClientRect().height)
+    balance(box, (popped && rowsHeight.get(body)) || body.getBoundingClientRect().height)
   }
 }
 
@@ -50,6 +54,7 @@ export function arrangeRows(ribbon) {
     if (body.closest('.rgroup.folded')) continue
     const height = body.getBoundingClientRect().height
     if (height < 40) continue
+    rowsHeight.set(body, height)
     body.classList.add('of-cols')
     // Arrange the default Home ribbon by function after filtering hidden
     // controls. Keep automatic balancing for customized groups.
