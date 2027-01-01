@@ -172,7 +172,7 @@ export function writeTable(table, block, original = null, named = false, looks =
     const source = original?.rows[r]
     xml +=
       '<w:tr>' +
-      rowExceptions(style, reset, !!sizes) +
+      rowExceptions(source, reset, !!sizes) +
       rowProperties(
         row,
         r < headings || !!(source?.header && row.firstChild?.type.name === 'table_header'),
