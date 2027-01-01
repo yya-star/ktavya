@@ -6,6 +6,7 @@ import { PAGE_ICONS } from '../ui/pageicons.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
 import { def } from './registry.js'
 import { applyScoped, currentSection, hasSections } from './sectionscope.js'
+import { setWordColumns, wordSectionNow } from './wordsections.js'
 
 const setup = tab => () => {
   import('../ui/dialogs/pagesetup.js').then(m => m.pageSetupDialog(tab))
@@ -69,6 +70,7 @@ for (const [id, name, wide, icon] of [
     }
   )
 
+const columnsNow = () => (docState.meta?.word ? wordSectionNow().columns.n : docState.meta?.layout.body.columns || 1)
 for (const [cols, name, icon] of [
   [1, 'טור אחד', PAGE_ICONS.columns1],
   [2, 'שני טורים', PAGE_ICONS.columns2],
@@ -79,11 +81,12 @@ for (const [cols, name, icon] of [
     'טורים לחיבור: ' + name,
     'פריסה',
     () => {
+      if (docState.meta.word) return setWordColumns({ n: cols })
       import('../ui/dialogs/columns.js').then(m => {
         const { colGap, colRule } = docState.meta.layout.body
         m.applyColumns({ scope: 'doc', cols, gap: colGap, rule: colRule })
       })
       return true
     },
-    { icon, short: name, active: () => (docState.meta?.layout.body.columns || 1) === cols }
+    { icon, short: name, active: () => columnsNow() === cols }
   )

@@ -75,6 +75,9 @@ const blockAttrs = {
   ...late(['paragraph', 'heading'], { noLineNum: { default: null } }) // true – בלי מספור שורות (doc/pagedecor.js)
 }
 
+// במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
+const SECT = late(['paragraph', 'heading', 'image', 'page_break'], { sect: { default: null } })
+
 function blockDomAttrs(node, extra = {}) {
   const a = node.attrs
   const attrs = {
@@ -221,7 +224,7 @@ export const schema = new Schema({
       content: 'inline*',
       group: 'block',
       // capLook – מסגרת לאות הפתיחה (ornaments/data/caps.js); li – פריט ברשימה, בתא של טבלה (doc/flatlist.js)
-      attrs: { ...blockAttrs, ...late('paragraph', { capLook: { default: null }, li: { default: null } }) },
+      attrs: { ...blockAttrs, ...SECT, ...late('paragraph', { capLook: { default: null }, li: { default: null } }) },
       parseDOM: [
         { tag: 'p', getAttrs: parseBlockAttrs },
         { tag: 'div.blk', getAttrs: parseBlockAttrs }
@@ -236,6 +239,7 @@ export const schema = new Schema({
       defining: true,
       attrs: {
         ...blockAttrs,
+        ...SECT,
         level: { default: 1 },
         deco: { default: null },
         numbered: { default: true },
@@ -410,7 +414,7 @@ export const schema = new Schema({
     page_break: {
       group: 'block',
       atom: true,
-      attrs: { id: { default: null }, story: { default: null }, name: { default: null } },
+      attrs: { id: { default: null }, story: { default: null }, name: { default: null }, ...SECT },
       parseDOM: [
         {
           tag: 'div.pagebreak',
@@ -498,6 +502,7 @@ export const schema = new Schema({
         src: { default: '' },
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
         ...PICTURE_ATTRS,
+        ...SECT,
         ...late('image', { cap: { default: null } }) // מספור הכיתוב (doc/captions.js)
       },
       parseDOM: [

@@ -1,0 +1,266 @@
+{
+ "opened": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"5\" w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]",
+   "שלג ברד רוח",
+   "נחל ים[<w:headerReference w:type=\"default\" r:id=\"rId3\"/><w:type w:val=\"continuous\"/><דף/><w:cols w:num=\"2\" w:sep=\"1\" w:equalWidth=\"0\"><w:col w:w=\"3000\" w:space=\"500\"/><w:col w:w=\"5000\"/></w:cols><w:docGrid w:linePitch=\"360\"/><w:sectPrChange w:id=\"9\" w:author=\"א\"><w:sectPr><w:cols w:space=\"300\"/></w:sectPr></w:sectPrChange>]",
+   "עץ פרי",
+   "חול אבן",
+   "[<דף/><w:cols w:space=\"708\"/><w:titlePg/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 continuous",
+   "שלג ברד רוח/נחל ים 2 page",
+   "עץ פרי/חול אבן 1"
+  ]
+ },
+ "active": [
+  2
+ ],
+ "three": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"5\" w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]",
+   "שלג ברד רוח",
+   "נחל ים[<w:headerReference w:type=\"default\" r:id=\"rId3\"/><w:type w:val=\"continuous\"/><דף/><w:cols w:num=\"3\" w:sep=\"1\" w:space=\"500\"/><w:docGrid w:linePitch=\"360\"/><w:sectPrChange w:id=\"9\" w:author=\"א\"><w:sectPr><w:cols w:space=\"300\"/></w:sectPr></w:sectPrChange>]",
+   "עץ פרי",
+   "חול אבן",
+   "[<דף/><w:cols w:space=\"708\"/><w:titlePg/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 continuous",
+   "שלג ברד רוח/נחל ים 3 page",
+   "עץ פרי/חול אבן 1"
+  ],
+  "active": [
+   3
+  ]
+ },
+ "threeUndone": true,
+ "last": {
+  "file": "[<דף/><w:pgNumType w:fmt=\"lowerRoman\" w:start=\"1\"/><w:cols w:num=\"2\" w:space=\"708\"/><w:titlePg/>]",
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 continuous",
+   "שלג ברד רוח/נחל ים 2 page",
+   "עץ פרי/חול אבן 2"
+  ]
+ },
+ "lastUndone": true,
+ "noStart": "ענן גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]",
+ "columnsBox": [
+  "1",
+  "12.5",
+  "השינוי חל על המקטע שבו הסמן. הטורים ברוחב שווה."
+ ],
+ "columnsSet": "[<דף/><w:cols w:num=\"2\" w:sep=\"1\" w:space=\"567\"/><w:titlePg/>]",
+ "numbersBox": [
+  "decimal",
+  "123"
+ ],
+ "numbersSample": "אבג",
+ "numbersSet": "[<דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"1\"/><w:cols w:num=\"2\" w:sep=\"1\" w:space=\"567\"/><w:titlePg/>]",
+ "boxesUndone": true,
+ "joined": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"5\" w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]",
+   "שלג ברד רוח",
+   "נחל יםעץ פרי",
+   "חול אבן",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId3\"/><דף/><w:cols w:space=\"708\"/><w:titlePg/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 page",
+   "שלג ברד רוח/נחל יםעץ פרי/חול אבן 1"
+  ]
+ },
+ "joinedUndone": true,
+ "deleted": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשםשלג ברד רוח",
+   "נחל ים[<w:headerReference w:type=\"default\" r:id=\"rId3\"/><w:type w:val=\"continuous\"/><דף/><w:cols w:num=\"2\" w:sep=\"1\" w:equalWidth=\"0\"><w:col w:w=\"3000\" w:space=\"500\"/><w:col w:w=\"5000\"/></w:cols><w:docGrid w:linePitch=\"360\"/><w:sectPrChange w:id=\"9\" w:author=\"א\"><w:sectPr><w:cols w:space=\"300\"/></w:sectPr></w:sectPrChange>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשםשלג ברד רוח/נחל ים 2 page",
+   "עץ פרי/חול אבן 1"
+  ]
+ },
+ "cut": {
+  "file": [
+   "אחת פרי",
+   "חול אבן",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId3\"/><דף/><w:cols w:space=\"708\"/><w:titlePg/>]"
+  ],
+  "shown": [
+   "אחת פרי/חול אבן 1"
+  ]
+ },
+ "cutUndone": true,
+ "enter7": [
+  "ענן גשם",
+  "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"5\" w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]"
+ ],
+ "enterBack7": {
+  "file": true,
+  "lines": 6
+ },
+ "enter4": [
+  "ענן ",
+  "גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:fmt=\"hebrew1\" w:start=\"5\" w:chapStyle=\"1\"/><w:cols w:space=\"400\"/>]"
+ ],
+ "enterBack4": {
+  "file": true,
+  "lines": 6
+ },
+ "change_reject_all": {
+  "deleted": [
+   "אחת שתיים שלוש",
+   "ענן גשם[rId2]",
+   "שלג ברד רוח",
+   "נחל ים[rId3]",
+   "עץ פרי",
+   "חול אבן",
+   "[]"
+  ],
+  "entered": [
+   "אחת שתיים שלוש",
+   "ענן גשם",
+   "[rId2]",
+   "שלג ברד רוח",
+   "נחל ים[rId3]",
+   "עץ פרי",
+   "חול אבן",
+   "[]"
+  ],
+  "ran": true,
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם[rId2]",
+   "שלג ברד רוח",
+   "נחל ים[rId3]",
+   "עץ פרי",
+   "חול אבן",
+   "[]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 continuous",
+   "שלג ברד רוח/נחל ים 2 page",
+   "עץ פרי/חול אבן 1"
+  ]
+ },
+ "change_accept_all": {
+  "deleted": [
+   "אחת שתיים שלוש",
+   "ענן גשם[rId2]",
+   "שלג ברד רוח",
+   "נחל ים[rId3]",
+   "עץ פרי",
+   "חול אבן",
+   "[]"
+  ],
+  "entered": [
+   "אחת שתיים שלוש",
+   "ענן גשם",
+   "[rId2]",
+   "שלג ברד רוח",
+   "נחל ים[rId3]",
+   "עץ פרי",
+   "חול אבן",
+   "[]"
+  ],
+  "ran": true,
+  "file": [
+   "אחת ",
+   "פרי",
+   "חול אבן",
+   "[rId3]"
+  ],
+  "shown": [
+   "אחת /פרי/חול אבן 1"
+  ]
+ },
+ "added": {
+  "file": [
+   "אחת [<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:start=\"5\"/>]",
+   "שתיים שלוש",
+   "ענן גשם",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><w:type w:val=\"continuous\"/><דף/>]"
+  ],
+  "shown": [
+   "אחת  1 continuous",
+   "שתיים שלוש/ענן גשם 1"
+  ],
+  "cursor": "שתיים שלוש"
+ },
+ "addedColumns": {
+  "file": [
+   "אחת [<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:start=\"5\"/>]",
+   "ועוד שתיים שלוש",
+   "ענן גשם",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><w:type w:val=\"continuous\"/><דף/><w:cols w:num=\"2\" w:space=\"720\"/>]"
+  ],
+  "shown": [
+   "אחת  1 continuous",
+   "ועוד שתיים שלוש/ענן גשם 2"
+  ]
+ },
+ "addedUndone": true,
+ "again": 4,
+ "removed": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><w:type w:val=\"continuous\"/><דף/>]"
+  ],
+  "lines": [
+   "אחת שתיים שלוש",
+   "ענן גשם"
+  ]
+ },
+ "section_next": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן גשם[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:start=\"5\"/>]",
+   "",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן גשם 1 page",
+   " 1"
+  ]
+ },
+ "section_even": {
+  "file": [
+   "אחת שתיים שלוש",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:start=\"5\"/>]",
+   "ענן גשם",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><w:type w:val=\"evenPage\"/><דף/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ 1 even",
+   "ענן גשם 1"
+  ]
+ },
+ "section_odd": {
+  "file": [
+   "אחת שתיים שלוש",
+   "ענן[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><דף/><w:pgNumType w:start=\"5\"/>]",
+   " גשם",
+   "[<w:headerReference w:type=\"default\" r:id=\"rId2\"/><w:type w:val=\"oddPage\"/><דף/>]"
+  ],
+  "shown": [
+   "אחת שתיים שלוש/ענן 1 odd",
+   " גשם 1"
+  ]
+ },
+ "wide": [
+  "",
+  "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>",
+  "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>",
+  "",
+  "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>"
+ ],
+ "reopened": true
+}

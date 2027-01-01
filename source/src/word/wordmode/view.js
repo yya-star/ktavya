@@ -140,7 +140,7 @@ export const WORD_OFF = new Set([
   ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
   'doc_spacing_reset',
   'design_default',
-  // הכותרות, מספרי העמודים והמקטעים נשמרים כמו בקובץ המקורי
+  // הכותרות ומספרי העמודים שבהן נשמרים כמו בקובץ המקורי
   'header_footer',
   'header_edit',
   'footer_edit',
@@ -152,21 +152,13 @@ export const WORD_OFF = new Set([
   'pagenum_bottom_outer',
   'pagenum_bottom_inner',
   'pagenum_remove',
-  'pagenum_format',
   'page_field',
   'page_of_field',
   'field_title',
   'field_author',
   'field_file',
   'field_date',
-  'field_hdate',
-  'section_next',
-  'section_cont',
-  'section_even',
-  'section_odd',
-  'doc_cols_1',
-  'doc_cols_2',
-  'doc_cols_3'
+  'field_hdate'
 ])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 

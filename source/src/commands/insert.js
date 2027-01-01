@@ -21,16 +21,17 @@ def('page_break', 'מעבר עמוד', 'הוספה', () => insertBreak('page_bre
   icon: '⤓עמ׳',
   desc: 'הטקסט שאחרי הסמן מתחיל בעמוד הבא'
 })
+function tellWordSections() {
+  services.toast('במסמך Word מוסיפים מקטע ב״מעברים״ שבלשונית פריסה, וקובעים את הטורים והמספור של המקטע שבו הסמן.')
+  return false
+}
 // מעבר מקטע (ui/dialogs/section.js) ומעבר טור – כמו ב־Word (Ctrl+Shift+Enter)
 def(
   'section_break',
   'מעבר מקטע…',
   'הוספה',
   () => {
-    if (docState.meta.word) {
-      services.toast('במסמך Word במצב תאימות המקטעים נשמרים כמו שהם. להוספת מקטע – המרה לחיבור רושם')
-      return false
-    }
+    if (docState.meta.word) return tellWordSections()
     import('../ui/dialogs/section.js').then(m => m.sectionDialog(null))
     return true
   },
@@ -41,6 +42,7 @@ def(
   'מאפייני המקטע…',
   'הוספה',
   () => {
+    if (docState.meta.word) return tellWordSections()
     const v = V(),
       sel = v.state.selection,
       n = sel.node
