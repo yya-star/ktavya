@@ -12,7 +12,7 @@ const { goTests, fs, path, root, book, picked, trash, write, start } = require('
   const ls = d =>
     fs
       .readdirSync(d)
-      .filter(n => !n.startsWith('.') && !n.startsWith('~$'))
+      .filter(n => !n.startsWith('.') && !n.startsWith('~$') && !n.startsWith('Roshem-Recovery-'))
       .sort()
   const text = file => JSON.parse(fs.readFileSync(file, 'utf8')).doc.content[0].content[0].text
   const shows = list =>

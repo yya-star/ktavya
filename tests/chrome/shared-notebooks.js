@@ -47,9 +47,9 @@ const write = (dir, name, text) => {
 }
 /** בדיקות ה־Go של המחברות. ב־Windows הן עובדות מול סל המיחזור האמיתי @returns {boolean} */
 function goTests() {
-  const args = ['test', '-count=1', '-v', '-run', 'Notebook|MoveNew|Recycle', '.'],
+  const args = ['test', '-count=1', '-v', '-run', 'Notebook|MoveNew|Recycle|RemoveEmpty', '.'],
     log = execFileSync('go', args, { cwd: build, stdio: 'pipe', encoding: 'utf8' })
-  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 11 : 10)
+  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 12 : 10)
 }
 /** הדפדפן מול המפעיל, אחרי שמסך הפתיחה נסגר */
 async function start() {

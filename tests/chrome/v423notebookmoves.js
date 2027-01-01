@@ -16,7 +16,7 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
   const ls = d =>
     fs
       .readdirSync(d)
-      .filter(n => !n.startsWith('.') && !n.startsWith('~$'))
+      .filter(n => !n.startsWith('.') && !n.startsWith('~$') && !n.startsWith('Roshem-Recovery-'))
       .sort()
   const text = file =>
     JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -216,6 +216,13 @@ const { fs, path, root, book, picked, write, start } = require('./shared-noteboo
     await until(() => !window.app.tab.dirty)
     out.book = [fs.existsSync(book), text(path.join(root, 'שיעורי ערב', 'ערב', 'פתיחה.ktav'))]
     out.other = text(path.join(root, 'שיעורי ערב', 'שבת', 'א.ktav'))
+    // התיקייה שהשמירה יוצרת לרגע ב־Windows לא נשארת ליד הקבצים
+    const left = () =>
+      fs
+        .readdirSync(path.join(root, 'שיעורי ערב'), { recursive: true })
+        .filter(n => String(n).includes('Roshem-Recovery-'))
+    for (let i = 0; left().length && i < 50; i++) await new Promise(done => setTimeout(done, 100))
+    out.left = left()
     out.errors = errs
   } catch (e) {
     out.failed = [String(e).slice(0, 300), String(e.stack).match(/v42\d\w+\.js:\d+/g), await stuck()]
