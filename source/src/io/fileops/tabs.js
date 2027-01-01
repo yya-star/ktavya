@@ -205,10 +205,10 @@ export function switchTab(tab) {
   if (huge?.pages) layoutChanged = true
   editorHooks.applyDocCSS()
   // מצב חדש עם המטא של החיבור הזה
-  docState.view.updateState(tab.state)
+  // עם תצוגות צמתים חדשות, בציור אחד: בחיבור ארוך כל ציור של הטקסט נמשך שניות
+  editorHooks.refreshNodeViews(tab.state)
   // רק עכשיו: החלפת התצוגה מעדכנת את העורך, והמצב שבו נרשם בלשונית הפעילה
   if (huge?.pane) services.ui?.setView?.('write')
-  editorHooks.refreshNodeViews()
   docState.view.dispatch(docState.view.state.tr.setMeta('metaChanged', true).setMeta('addToHistory', false))
   userPrefs.prefs.activeTab = tab.docId
   userPrefs.savePrefs()
