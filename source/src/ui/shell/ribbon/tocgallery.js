@@ -1,6 +1,8 @@
 // @ts-check
 // הכפתור "תוכן עניינים": לחיצה מוסיפה, והחץ פותח גלריה של מראות מוכנים (doc/toclook.js) ואת שאר הפעולות.
 import { applyTocLook } from '../../../commands/toc.js'
+import { hasWordToc } from '../../../commands/wordtoc.js'
+import { docState } from '../../../ctx/doc.js'
 import { runCommand } from '../../../commands/keys.js'
 import { lookAttrs, lookOfToc, TOC_LOOKS } from '../../../doc/toclook.js'
 import { schema } from '../../../doc/schema.js'
@@ -49,11 +51,15 @@ export function tocButton(main) {
   )
   more.onclick = () => {
     if (more.getAttribute('aria-expanded') === 'true') return closePanel()
-    const now = findBlock('toc', a => !a.of)
+    const word = docState.meta.word,
+      now = word ? hasWordToc() : findBlock('toc', a => !a.of)
     openPanel(
       more,
       [
-        el('div', { class: 'toc-cards' }, ...TOC_LOOKS.map(l => card(l, now && lookOfToc(now.node.attrs)))),
+        // במסמך Word המראה הוא של הסגנונות שבקובץ
+        ...(word
+          ? []
+          : [el('div', { class: 'toc-cards' }, ...TOC_LOOKS.map(l => card(l, now && lookOfToc(now.node.attrs))))]),
         el(
           'div',
           { class: 'shape-links' },

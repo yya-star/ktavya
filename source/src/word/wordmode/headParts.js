@@ -23,8 +23,8 @@ const decode = bytes => new TextDecoder().decode(bytes)
 /** path – הקובץ של הכותרת; חסר – אין עדיין כותרת כזו. section – המקטע הראשון שהיא שלו, מ־0
  * @typedef {{ part: Part, type: PageType, section: number, path: string, isNew: boolean }} Slot */
 
-/** @param {any} pkg */
-async function reader(pkg) {
+/** הקבצים שבחבילה @param {any} pkg */
+export async function reader(pkg) {
   const read = zipParts(Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)).buffer)
   return {
     names: read.names(),
@@ -118,23 +118,18 @@ function rewrap(xml, written) {
   return new XMLSerializer().serializeToString(made)
 }
 
-/** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
-export async function openHead({ meta, wordPkg }, slot) {
-  const io = await reader(wordPkg),
-    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
-    [open, tag, names] = ROOT.exec(xml) || []
-  if (!open) throw Error('מבנה הכותרת אינו מוכר.')
-  const end = xml.lastIndexOf(`</w:${tag}>`)
-  if (end < 0) throw Error('מבנה הכותרת אינו מוכר.')
+/** פסקאות כמסמך Word קטן, עם הסגנונות והמספור של המסמך שהן שלו
+ * @param {Awaited<ReturnType<typeof reader>>} io @param {string} names המאפיינים של האלמנט הראשי @param {string} body
+ * @param {string} [rels] הקשרים של הפסקאות */
+export async function readBody(io, names, body, rels = '') {
   /** @type {Record<string, Uint8Array>} */
   const files = {
-    [DOC]: strToU8(
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${xml.slice(xml.indexOf(open) + open.length, end)}</w:body></w:document>`
-    )
-  }
-  const rels = slot.isNew ? '' : await io.text(relsOf(slot.path)),
+      [DOC]: strToU8(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${body}</w:body></w:document>`
+      ),
+      [DOC_RELS]: strToU8(rels || relsXml(''))
+    },
     wanted = new Set(targetsOf(rels).values())
-  files[DOC_RELS] = strToU8(rels || relsXml(''))
   for (const name of io.names)
     if (
       wanted.has(name) ||
@@ -143,8 +138,20 @@ export async function openHead({ meta, wordPkg }, slot) {
       const bytes = await io.bytes(name)
       if (bytes) files[name] = bytes
     }
-  const bytes = zipSync(files, { level: 0 }),
-    result = await readDocx(bytes.slice().buffer, { word: true }),
+  const bytes = zipSync(files, { level: 0 })
+  return { bytes, result: await readDocx(bytes.slice().buffer, { word: true }) }
+}
+
+/** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
+export async function openHead({ meta, wordPkg }, slot) {
+  const io = await reader(wordPkg),
+    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
+    [open, tag, names] = ROOT.exec(xml) || []
+  if (!open) throw Error('מבנה הכותרת אינו מוכר.')
+  const end = xml.lastIndexOf(`</w:${tag}>`)
+  if (end < 0) throw Error('מבנה הכותרת אינו מוכר.')
+  const rels = slot.isNew ? '' : await io.text(relsOf(slot.path)),
+    { bytes, result } = await readBody(io, names, xml.slice(xml.indexOf(open) + open.length, end), rels),
     headMeta = wordMeta('', result)
   let doc = result.doc,
     spare = ''

@@ -52,10 +52,6 @@ export const WORD_OFF = new Set([
   'title_page_gate',
   'title_page_full',
   'cover_remove',
-  'toc',
-  'toc_options',
-  'toc_update',
-  'toc_remove',
   'figures_toc',
   'index_insert',
   'bib_insert',
@@ -200,7 +196,7 @@ export function wordMeta(name, result) {
   meta.styles.wchars = W.chars
   meta.settings.defaultStyle = W.defaultPara && para[W.defaultPara] ? W.defaultPara : 'body'
   Object.assign(meta.settings, { pwSep: 'short', pwTitles: false })
-  meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum }
+  meta.wnum = { abs: W.num.abs, nums: W.num.nums, styleNum: W.styleNum, ...(W.ends.length ? { ends: W.ends } : {}) }
   meta.word = {
     v: 1,
     canResizePage: result.canResizePage === true,
