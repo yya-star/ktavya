@@ -180,7 +180,7 @@ o.word = {
 }
 caret(0, 0)
 o.wordOff = ['table_styles', 'table_look_clear', 'table_opt_header'].map(id => !!wordCommandLimit(id, docState))
-o.wordRun = ['table_styles', 'table_opt_rows'].map(id => runCommand(id))
+o.wordRun = [runCommand('table_opt_rows'), table().n.attrs.look, runCommand('undo'), table().n.attrs.look]
 Object.assign(pen, { style: 'single', width: 3, color: '#c00000' })
 runCommand('table_edge_left')
 runCommand('table_turn')
@@ -214,7 +214,7 @@ o.wordNone = {
 }
 const plain = (await readDocx(none.bytes.buffer, { word: true })).doc.content.content.find(n => n.type.name === 'table')
 o.wordNoneAgain = [plain.attrs.borders, plain.attrs.dir, plain.child(0).child(0).attrs.edges]
-// טבלה עם סגנון שהודבקה מחיבור רגיל נכתבת במראה המלא שלה
+// טבלה עם סגנון שהודבקה מחיבור רגיל: המראה בסגנון שב־styles.xml, והתאים והטקסט נקיים (v432wordlooks)
 const pasted = N.table.create({ look: 'band-blue header rows' }, grid().content)
 v.dispatch(v.state.tr.insert(v.state.doc.content.size, pasted))
 const mixed = await save()
@@ -223,6 +223,9 @@ o.wordPasted = [
   last.includes('w:fill="1F4E79"'),
   /<w:color w:val="FFFFFF"\/>/i.test(last),
   last.includes('w:tblStyle'),
+  new TextDecoder()
+    .decode(await zipParts(mixed.bytes.slice().buffer)('word/styles.xml', true))
+    .includes('w:fill="1F4E79"'),
   !new DOMParser().parseFromString(mixed.xml, 'application/xml').querySelector('parsererror')
 ]
 return o

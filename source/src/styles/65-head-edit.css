@@ -1,0 +1,59 @@
+/* כתיבה בכותרת העליונה או התחתונה במקומה (ui/pages/headedit.js) */
+.pw-hfedit {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 30;
+  background: inherit; /* צבע הדף */
+  padding-inline: var(--pw-in) var(--pw-out);
+}
+.pw-hfedit > .pw-zones {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  background: inherit;
+  outline: 1px dashed #7a93b8;
+  outline-offset: 3px;
+  overflow: visible;
+  cursor: text;
+}
+.pw-hfedit .hfz {
+  overflow: visible;
+  min-width: 48px;
+}
+.hfe-text {
+  display: inline-block;
+  min-width: 24px;
+  min-height: 1.3em;
+  outline: none;
+  white-space: pre;
+  user-select: text;
+}
+.hfe-field {
+  background: #d9dde3;
+  border-radius: 2px;
+  user-select: all;
+}
+.hfe-bar {
+  position: absolute;
+  inset-inline-start: var(--pw-in);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid #c9ced6;
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  font: 12px var(--ui-font);
+  box-shadow: 0 2px 6px #0002;
+}
+.pw-hfedit.top .hfe-bar {
+  top: calc(100% + 8px);
+}
+.pw-hfedit.bottom .hfe-bar {
+  bottom: calc(100% + 8px);
+}
+/* כמו ב־Word: הטקסט חלש בזמן שכותבים בכותרת */
+.pw-heads-open > .ProseMirror {
+  opacity: 0.55;
+}

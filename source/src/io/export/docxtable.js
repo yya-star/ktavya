@@ -5,6 +5,7 @@ import { same } from '../../doc/tableedges.js'
 import { property } from './docxprops.js'
 import { TableGrid } from '../../doc/tablegrid.js'
 import { tableFaces } from '../../doc/tableface.js'
+import { readLook } from '../../doc/tablelooks.js'
 import {
   cellBorders,
   cellDirection,
@@ -53,20 +54,27 @@ function rowProperties(row, repeated, original, table) {
 }
 
 // width – רוחב התא; בתא מקורי של Word הוא נכתב רק כשמידות הטבלה השתנו. face – המראה המחושב של תא בטבלה חדשה;
-// reset – בטבלה מקורית, צורת הגבולות של כולה השתנתה
-function cellProperties(cell, original, index, { continuation = false, width = '', face = null, reset = false }) {
-  const fill = color(cell.attrs.background)
+// reset – בטבלה מקורית, צורת הגבולות של כולה או הסגנון שלה השתנו
+function cellProperties(
+  cell,
+  original,
+  index,
+  { continuation = false, width = '', face = null, reset = false, restyle = false, styled = false }
+) {
+  // "בלי רקע" נכתב במפורש בטבלה עם סגנון, כי אחרת הסגנון צובע
+  const fillOf = value => (styled && value === 'transparent' ? 'auto' : color(value)),
+    fill = fillOf(cell.attrs.background)
   if (original) {
     let xml = original.cells[index]
     // Word suppresses text inside a continuation cell. Only reopen a merge
     // when the author actually entered content in that cell.
-    if (xml && xml.includes('vMerge') && (cell.childCount > 1 || cell.firstChild?.content.size)) {
+    if (xml && !continuation && xml.includes('vMerge') && (cell.childCount > 1 || cell.firstChild?.content.size)) {
       const direct = xml.split('<w:tcPrChange', 1)[0].match(/<w:vMerge\b[^>]*>/)?.[0]
       if (direct && !/w:val="restart"/.test(direct))
         xml = property(xml, 'tcPr', 'vMerge', '<w:vMerge w:val="restart"/>', '')
     }
     const prior = original.fills?.[index]
-    if (!((!original.fills && !fill) || color(prior) === fill))
+    if (restyle || !((!original.fills && !fill) || fillOf(prior) === fill))
       xml = property(
         xml,
         'tcPr',
@@ -97,13 +105,13 @@ function cellProperties(cell, original, index, { continuation = false, width = '
 }
 
 // טבלה שיובאה מ־Word: נשארת כמו שהייתה, חוץ ממה שהמשתמש שינה ברושם (מידות, גבולות, יישור)
-function originalTable(original, table, sizes) {
+function originalTable(original, table, sizes, restyle) {
   const at = original.pre.indexOf('<w:tblGrid')
   let pr = at < 0 ? original.pre : original.pre.slice(0, at),
     grid = at < 0 ? '' : original.pre.slice(at)
   if (!/^<w:tblPr/.test(pr)) return original.pre
   if (sizes) [pr, grid] = patchTableSize(pr, grid, sizes)
-  pr = patchTableLook(pr, original, table)
+  pr = patchTableLook(pr, original, table, restyle)
   return pr + grid
 }
 
@@ -117,41 +125,91 @@ function facesByPlace(table) {
   return ([r, i]) => rows[r][i]
 }
 
+const headsOf = original => {
+  const at = original.rows.findIndex(row => !row.header)
+  return at < 0 ? original.rows.length : at
+}
+// התא עם המראה המחושב שלו ככתוב בו, למקום שבו הסגנון של Word לא נותן אותו מראה
+const painted = (cell, face) =>
+  cell.type.create(
+    {
+      ...cell.attrs,
+      edges: { ...cell.attrs.edges, ...face.lines },
+      background: cell.attrs.background || face.fill || 'transparent'
+    },
+    cell.content
+  )
+
 /** @param {any} table @param {(node: any) => string} block @param {any} [original] הטבלה כפי שנקראה מקובץ Word
- * @param {boolean} [named] הסגנונות של רושם מוגדרים במסמך (docxtablelook.js lookStyles) */
-export function writeTable(table, block, original = null, named = false) {
+ * @param {boolean} [named] הסגנונות של רושם מוגדרים במסמך (docxtablelook.js lookStyles)
+ * @param {Set<string> | null} [looks] במסמך Word פתוח: הסגנונות שהטבלאות מפנות אליהם, ונכתבים במלואם (docxtablestyle.js) */
+export function writeTable(table, block, original = null, named = false, looks = null) {
+  const style = looks && readLook(table.attrs.look),
+    headings = tableHeaderCount(table)
+  // הסגנון נכתב מחדש גם כשהכותרת או השורות זזו: בקובץ ישן המראה של כל חלק כתוב בתאים עצמם
+  const restyle =
+    !!original &&
+    (!same(original.look, table.attrs.look) ||
+      (!!style && (original.rebuilt || headsOf(original) !== headings || !same(original.borders, table.attrs.borders))))
+  if (style && (restyle || !original)) looks?.add(style.look.id)
+  // ל־Word יש שורת כותרת מעוצבת אחת, וקווים שנקבעו לכל הטבלה אינם גוברים בו על הקווים של חלקי הסגנון
+  const paint = !!style && (!!table.attrs.borders || headings > 1)
   const sizes = !original || resized(original, table) ? tableSizes(table) : null
-  const reset = !!original && !same(original.borders, table.attrs.borders)
-  const faces = original ? null : facesByPlace(table)
+  const reset = restyle || (!!original && !same(original.borders, table.attrs.borders))
+  const computed = original && !(restyle && paint) ? null : facesByPlace(table),
+    faces = style && !paint ? () => ({ lines: {} }) : computed
+  const shown = (cell, at) => (paint && computed ? painted(cell, computed(at)) : cell),
+    styled = !!style
   let xml =
-    '<w:tbl>' + (original ? originalTable(original, table, sizes) : newTableProps(table, sizes, named) + sizes.grid)
+    '<w:tbl>' +
+    (original
+      ? originalTable(original, table, sizes, restyle)
+      : newTableProps(table, sizes, named || !!style) + sizes.grid)
   // ProseMirror omits cells covered by a rowspan. Word requires an empty
   // continuation cell in the same grid position on every subsequent row.
   const spans = new Map()
-  const headings = tableHeaderCount(table)
   table.forEach((row, _, r) => {
-    const style = original?.rows[r]
+    const source = original?.rows[r]
     xml +=
       '<w:tr>' +
-      rowExceptions(style, reset, !!sizes) +
+      rowExceptions(source, reset, !!sizes) +
       rowProperties(
         row,
-        r < headings || !!(style?.header && row.firstChild?.type.name === 'table_header'),
-        style,
+        r < headings || !!(source?.header && row.firstChild?.type.name === 'table_header'),
+        source,
         table
       )
     let column = 0
     function continuations() {
       while (spans.has(column)) {
-        const entry = spans.get(column)
-        xml +=
-          '<w:tc>' +
-          cellProperties(entry.cell, null, 0, {
-            continuation: true,
-            width: sizes.cell(entry.cell),
-            face: faces?.(entry.at)
-          }) +
-          '<w:p/></w:tc>'
+        const entry = spans.get(column),
+          kept = source?.conts?.[column]
+        // תא ההמשך של Word נשאר כמו שהיה, חוץ ממה שהשתנה בתא כולו
+        if (kept)
+          xml += kept.xml.replace(kept.tcPr, () =>
+            cellProperties(
+              shown(entry.cell, entry.at),
+              { ...original.rows[entry.at[0]], cells: { [entry.at[1]]: kept.tcPr } },
+              entry.at[1],
+              {
+                continuation: true,
+                width: sizes?.cell(entry.cell) || '',
+                reset,
+                restyle,
+                styled
+              }
+            )
+          )
+        else
+          xml +=
+            '<w:tc>' +
+            cellProperties(shown(entry.cell, entry.at), null, 0, {
+              continuation: true,
+              styled,
+              width: sizes.cell(entry.cell),
+              face: faces?.(entry.at)
+            }) +
+            '<w:p/></w:tc>'
         if (--entry.remaining === 0) spans.delete(column)
         column += span(entry.cell)
       }
@@ -161,16 +219,22 @@ export function writeTable(table, block, original = null, named = false) {
       const face = faces?.([r, i])
       let inner = ''
       cell.forEach(p => {
-        inner += block(inked(p, face))
+        inner += block(style && !(paint && r && r < headings) ? p : inked(p, face))
       })
       // תא ב־Word חייב להסתיים בפסקה
       if (inner.endsWith('</w:tbl>')) inner += '<w:p/>'
       xml +=
         '<w:tc>' +
-        cellProperties(cell, style, i, { width: sizes?.cell(cell) || '', face, reset }) +
+        cellProperties(shown(cell, [r, i]), source, i, {
+          width: sizes?.cell(cell) || '',
+          face,
+          reset,
+          restyle,
+          styled
+        }) +
         (inner || '<w:p/>') +
         '</w:tc>'
-      if (!style && cell.attrs.rowspan > 1) spans.set(column, { cell, at: [r, i], remaining: cell.attrs.rowspan - 1 })
+      if (cell.attrs.rowspan > 1) spans.set(column, { cell, at: [r, i], remaining: cell.attrs.rowspan - 1 })
       column += span(cell)
     })
     continuations()
