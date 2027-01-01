@@ -1,0 +1,30 @@
+{
+ "lines": {
+  "outside": true,
+  "inside": true,
+  "styled": true,
+  "plain": true,
+  "bigLine": "פי שניים",
+  "after": {
+   "outside": 10,
+   "inside": 0,
+   "styled": 6,
+   "direct": 5,
+   "plain": 10
+  }
+ },
+ "saved": {
+  "spacing": false,
+  "size": true
+ },
+ "long": {
+  "pages": true,
+  "betweenRows": true,
+  "fits": true
+ },
+ "chain": {
+  "pages": true,
+  "full": true
+ },
+ "errors": []
+}

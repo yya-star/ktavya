@@ -1,5 +1,6 @@
 // סרגל צף (ui/minibar), בחירת שורה בשוליים, בחירת משפט ולחיצה ימנית – עם עכבר ומקלדת אמיתיים
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 ;(async () => {
   const w = ms => new Promise(r => setTimeout(r, ms))
   const b = await puppeteer.launch({
@@ -16,7 +17,7 @@ const puppeteer = require('puppeteer-core')
       localStorage.setItem('ktav-studio-prefs', JSON.stringify({ startScreen: false }))
   })
   await p.goto(require('url').pathToFileURL(require('path').resolve(process.argv[2])).href)
-  await w(2500)
+  await opened(p)
   const fresh = () =>
     p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')

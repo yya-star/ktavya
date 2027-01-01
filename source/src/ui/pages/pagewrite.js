@@ -549,7 +549,7 @@ export class PageWrite {
       Y: null
     }
     if (endNotes.length && !full) goFull()
-    ctx.leaves = this.leaves(doc, printLayoutOn(), colInfo)
+    ctx.leaves = this.leaves(doc, printLayoutOn() || !!docState.meta.word, colInfo)
     // הגבולות הישנים אחרי מיפוי דרך השינויים
     const old = this.pages
     const mapped = new Map()
