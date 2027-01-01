@@ -136,9 +136,13 @@ export class TrackPatch {
     }
     // שדה שכל מה שהוא מציג נמחק, נמחק איתו
     for (const f of patch.fields) {
-      const same = f.to > f.from && uniform(f.from, f.to)
+      const same = f.to > f.from && uniform(f.from, f.to),
+        change = part => key(actualOf(inside(part, 'r') || part)),
+        // בשדה שאינו בעצמו שינוי, קוד שנוסף או נמחק הוא החלפה של הכתובת, והיא לא שייכת לטקסט
+        readdressed = change(f.parts[0]) === key({}) && !(same && wanted[f.from].del)
       for (const part of f.parts) {
         const run = inside(part, 'r')
+        if (readdressed && change(part) !== key({})) continue
         if (run && (same || actualOf(run).del)) settle(run, same ? wanted[f.from] : {})
       }
     }

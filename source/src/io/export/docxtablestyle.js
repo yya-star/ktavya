@@ -14,6 +14,9 @@ const part = (type, face, lines = '') =>
   (face.keep ? '' : `<w:shd w:val="clear" w:color="auto" w:fill="${face.fill ? hex(face.fill) : 'auto'}"/>`) +
   '</w:tcPr></w:tblStylePr>'
 
+/** הריווח של הפסקאות בטבלה, כמו בסגנונות של Word עצמו: בלי רווח אחרי פסקה, ושורה בודדת. נכתב גם ב־styleXml */
+export const STYLE_GAPS = { after: 0, line: 1 }
+
 /** @param {import('../../doc/tablelooks.js').Look} look */
 function styleXml({ id, name, band, header, total, lines }) {
   const sides = lines.sides ?? lines.outer
@@ -27,7 +30,7 @@ function styleXml({ id, name, band, header, total, lines }) {
   ]
   return (
     `<w:style w:type="table" w:customStyle="1" w:styleId="${LOOK_STYLE + id}"><w:name w:val="רושם – ${name}"/>` +
-    '<w:uiPriority w:val="99"/><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblStyleColBandSize w:val="1"/>' +
+    '<w:uiPriority w:val="99"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblStyleColBandSize w:val="1"/>' +
     `<w:tblBorders>${borders.map(([side, line]) => lineXml(side, line)).join('')}</w:tblBorders>` +
     '<w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
     part('firstRow', header, lines.under && lineXml('bottom', lines.under)) +

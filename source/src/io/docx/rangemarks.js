@@ -1,9 +1,10 @@
 // @ts-check
-// גבולות של הערת מגיה ושל סימנייה יכולים לעמוד בקובץ בין הפסקאות, ולא בתוכן. מסמך Word פתוח נשמר לפי הפסקאות שלו, ולכן
+// גבולות של הערת מגיה, של סימנייה ושל קטע שהוזז במעקב יכולים לעמוד בקובץ בין הפסקאות, ולא בתוכן. מסמך Word פתוח נשמר לפי הפסקאות שלו, ולכן
 // הם עוברים לפסקה הסמוכה: סוף – לסוף הפסקה שלפניו, ותחילה – לתחילת הפסקה שאחריו. הטווח נשאר אותו טווח.
-const START = ['commentRangeStart', 'bookmarkStart'],
-  END = ['commentRangeEnd', 'bookmarkEnd']
-const BLOCK = ['body', 'tc', 'sdtContent']
+const RANGES = ['commentRange', 'bookmark', 'moveFromRange', 'moveToRange', 'perm'],
+  START = RANGES.map(name => name + 'Start'),
+  END = RANGES.map(name => name + 'End')
+const BLOCK = ['body', 'tbl', 'tr', 'tc', 'sdtContent']
 
 /** הפסקה הקרובה לכיוון הזה @param {Element} mark @param {'previousElementSibling' | 'nextElementSibling'} way */
 function beside(mark, way) {

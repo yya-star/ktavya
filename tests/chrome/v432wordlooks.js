@@ -96,6 +96,8 @@ applyLook('band-blue')
       .querySelector('parsererror')
   )
   o.first = await same(bytes)
+  // ריווח הפסקאות של הסגנון: בעורך, ובקובץ שנקרא שוב
+  o.gaps = [view().state.doc, (await readDocx(bytes.slice().buffer, { word: true })).doc].map(d => plain(d).attrs.gaps)
 
   // הקובץ שנשמר נפתח ונערך: בלי נגיעה הטבלה זהה, ושורה שנוספה מקבלת את הפסים
   await open(bytes, 'looks.docx')

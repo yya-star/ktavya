@@ -59,7 +59,7 @@ const cuts = () =>
   JSON.stringify(
     pw.pages.map(p => [
       p.brk?.pos,
-      p.colBreaks.map(b => b.pos),
+      (p.colBreaks || []).map(b => b.pos),
       p.notes.map(n => [n.id, n.band, n.col, n.from, n.count])
     ])
   )

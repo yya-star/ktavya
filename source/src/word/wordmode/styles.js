@@ -4,6 +4,7 @@
 import { X } from '../../io/export/xmlesc.js' // ישירות מהמקור – בלי ייבוא מעגלי עם write.js
 import { elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { frameXml } from '../../io/export/docxframe.js'
+import { isOpen } from '../../doc/spacing.js'
 import { edgesOf, edgesXml, formatEdges } from '../../doc/paraborders.js'
 
 // הסדר שבו Word דורש את התגיות (CT_PPr, CT_RPr)
@@ -49,10 +50,12 @@ function paragraphProps(st, p, isNew) {
   // סגנון שהיה בקובץ בלי כיוון נשאר כך: אחרת כל הפסקאות שלו היו מתהפכות
   if (isNew && !p.has('bidi')) p.set('bidi', '<w:bidi/>')
   const sp = []
-  if (st.spaceBefore != null) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
-  if (st.spaceAfter != null) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
+  // מה שהסגנון לא קבע בעצמו ולא השתנה לא נכתב: בתוך טבלה הוא לפי סגנון הטבלה
+  const open = name => !isNew && isOpen(st, name)
+  if (st.spaceBefore != null && !open('before')) sp.push(`w:before="${Math.round(st.spaceBefore * 20)}"`)
+  if (st.spaceAfter != null && !open('after')) sp.push(`w:after="${Math.round(st.spaceAfter * 20)}"`)
   if (st.lineExact) sp.push(`w:line="${Math.round(st.lineExact * 20)}" w:lineRule="exact"`)
-  else if (st.lh) sp.push(`w:line="${Math.round((st.lh / 1.2) * 240)}" w:lineRule="auto"`)
+  else if (st.lh && !open('line')) sp.push(`w:line="${Math.round((st.lh / 1.2) * 240)}" w:lineRule="auto"`)
   put('spacing', sp.length && `<w:spacing ${sp.join(' ')}/>`)
   const size = st.size || 11,
     tw = em => Math.round(em * size * 20)
