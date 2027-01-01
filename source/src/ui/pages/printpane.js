@@ -175,7 +175,9 @@ export class PrintPane {
     // עמוד שחורג מהגיליון – במקומו ההודעה
     const failed = (k, e) =>
       el('div', { class: 'standard-print-shell' }, el('article', { class: 'standard-sheet pl-sheet-error' }, e.message))
-    const inner = buildSheets(ctx, indices, this.host, 'pw-pane-cols', failed)
+    // אחרי "יישור טורים" הכללים שלו חלים גם כאן, כמו בהדפסה (colbal.js), והגיליון לא מיושר שוב בדרך אחרת
+    const aligned = services.pageWrite.alignCss.has(docState.tab)
+    const inner = buildSheets(ctx, indices, this.host, 'pw-pane-cols' + (aligned ? ' pw-print-cols' : ''), failed)
     // כמה כל זרימה יכולה להתארך: עד הביאורים / הערות הסיום, ולכל היותר עד השוליים התחתונים
     const flows = [],
       rooms = []
@@ -189,7 +191,7 @@ export class PrintPane {
       flows.push(flow)
       rooms.push(limit - flow.getBoundingClientRect().bottom)
     }
-    alignSheets(flows, rooms)
+    if (!aligned) alignSheets(flows, rooms)
     return inner.map((s, i) => {
       const sheet = s.firstElementChild,
         k = indices[i]

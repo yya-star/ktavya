@@ -57,8 +57,11 @@ const pick = (label, options, value) => {
   return s
 }
 
+/** הסוגים שאפשר להעביר אליהם הערה */
+export const noteTypes = () => usableSystems(docState.meta)
+
 export function noteTypeDialog() {
-  const types = usableSystems(docState.meta),
+  const types = noteTypes(),
     { doc } = docState.view.state,
     count = id => {
       let n = 0

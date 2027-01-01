@@ -106,7 +106,8 @@ export function dividerDialog(pos = null, initKind) {
         under
       ),
       prev,
-      gallery.el
+      gallery.el,
+      gallery.own
     ),
     buttons: [{ label: cur ? 'עדכון' : 'הוספה', cls: 'pri', click: ok }, { label: 'ביטול' }]
   })
