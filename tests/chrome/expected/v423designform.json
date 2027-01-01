@@ -1,35 +1,59 @@
 {
  "opened": {
   "parallel": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "regular": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, טורים, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "classic": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, טורים, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "mb": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז, סוף הטורים באותו גובה"
+   ],
    []
   ],
   "friedman": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "nehardea": [
-   10,
+   [
+    10,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "sa": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ],
   "gemara": [
-   9,
+   [
+    9,
+    "גופן, גודל, צפיפות, ריווח שורות, רווח בין פסקאות, מספור הפסקאות, שורה אחרונה במרכז"
+   ],
    []
   ]
  },
@@ -65,10 +89,59 @@
   ],
   "צורת המספר daf": [
    "layout.page.pageNumFmt"
+  ],
+  "גופן David": [
+   "styles.para.body.font"
+  ],
+  "גודל 14": [
+   "styles.para.body.size"
+  ],
+  "צפיפות airy": [
+   "sections.lh",
+   "styles.para.body.lh",
+   "styles.para.body.spaceAfter",
+   "styles.para.dibur.lh",
+   "styles.para.dibur.spaceAfter",
+   "styles.para.note.lh",
+   "styles.para.seif.lh",
+   "styles.para.seif.spaceAfter",
+   "styles.para.source.lh",
+   "styles.para.source.spaceAfter",
+   "styles.para.summary.lh",
+   "styles.para.summary.spaceAfter"
+  ],
+  "טורים 2": [
+   "layout.body.columns",
+   "sections.columns",
+   "sections.runIn"
+  ],
+  "ריווח שורות 1.6": [
+   "styles.para.body.lh"
+  ],
+  "רווח בין פסקאות 5": [
+   "styles.para.body.spaceAfter"
+  ],
+  "מספור הפסקאות seif": [
+   "styles.para.body.num"
+  ],
+  "שורה אחרונה במרכז null": [
+   "layout.body.lastCenter"
   ]
  },
  "undone": [],
  "restored": [],
+ "columns": {
+  "קו בין הטורים": [
+   "layout.body.colRule"
+  ],
+  "סוף הטורים באותו גובה": [
+   "layout.body.alignCols"
+  ],
+  "כותרות בתוך הטור": [
+   "layout.body.headInCols"
+  ],
+  "restored": []
+ },
  "own": [
   [],
   true

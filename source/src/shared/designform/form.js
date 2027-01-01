@@ -249,7 +249,7 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
         v.template === 'mb' ||
         [...book.systems].sort((a, b) => a.main - b.main).some((s, i) => settings.of(s, i).cols > 1)
     return [
-      field('גופן', font(v.font, 'כמו בכתיבה', set('font'))),
+      field('גופן', font(v.font, parts.direct ? null : 'כמו בכתיבה', set('font'))),
       field('גודל', number(v.size || book.base.size || 12, 6, 40, 0.5, set('size'))),
       field(
         'צפיפות',
@@ -262,21 +262,24 @@ export function buildForm(root, settings, book, picker, parts, { changed, close 
           }
         )
       ),
+      parts.textHint && el('p', { class: 'hint' }, parts.textHint),
       free &&
         field(
           'טורים',
-          select(v.cols, [[0, 'כמו במסמך'], ...COLS], x => set('cols', true)(+x))
+          select(v.cols, parts.direct ? COLS : [[0, 'כמו במסמך'], ...COLS], x => set('cols', true)(+x))
         ),
-      several && field('שורות הטורים זו מול זו', check(v.colGrid, set('colGrid', true))),
+      several && field('שורות הטורים זו מול זו', check(v.colGrid, set('colGrid', true)), 'colGrid'),
       more(
         field('ריווח שורות', number(v.lh, 0.8, 3, 0.05, set('lh', true))),
         field('רווח בין פסקאות', number(v.gap, 0, 40, 1, set('gap', true))),
         field('מספור הפסקאות', select(v.paraNum, PARA_NUMS, set('paraNum'))),
-        field('שורה אחרונה במרכז', check(v.lastCenter, set('lastCenter'))),
-        field('להצר רווחים כשמילה כמעט נכנסת', check(v.shrink, set('shrink'))),
+        field('שורה אחרונה במרכז', check(v.lastCenter, set('lastCenter')), 'lastCenter'),
+        field('להצר רווחים כשמילה כמעט נכנסת', check(v.shrink, set('shrink')), 'shrink'),
         several && field('קו בין הטורים', check(v.colRule, set('colRule'))),
-        beside && !(several && v.colGrid) && field('סוף הטורים באותו גובה', check(v.alignCols, set('alignCols'))),
-        several && field('כותרות בתוך הטור', check(v.headIn, set('headIn')))
+        beside &&
+          !(several && v.colGrid) &&
+          field('סוף הטורים באותו גובה', check(v.alignCols, set('alignCols')), 'alignCols'),
+        several && field('כותרות בתוך הטור', check(v.headIn, set('headIn')), 'headIn')
       )
     ]
   }

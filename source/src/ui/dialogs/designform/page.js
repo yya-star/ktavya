@@ -69,8 +69,6 @@ export function pageTab(meta, say) {
         ...{ pageNum: P.pageNum || '', pageNumFmt: P.pageNumFmt || 'heb', firstDaf: P.firstDaf || 2, cover: '' }
       }
     },
-    /** @returns {[number, number]} */
-    paper: () => [page().w, page().h],
     /** @param {Record<string, any>} values */
     assign(values) {
       for (const [k, x] of Object.entries(values)) {

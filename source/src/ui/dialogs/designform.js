@@ -4,9 +4,11 @@ import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { services } from '../../ctx/services.js'
+import { fontSelect } from '../../doc/fonts.js'
 import { buildForm } from '../../shared/designform/form.js'
 import { dialog } from '../dom.js'
 import { pageTab } from './designform/page.js'
+import { textTab } from './designform/text.js'
 import { settingsRollback } from './settings.js'
 
 export function designFormDialog() {
@@ -17,22 +19,29 @@ export function designFormDialog() {
     return null
   }
   const rollback = settingsRollback(meta, true),
-    page = pageTab(meta, services.toast),
+    tabs = [pageTab(meta, services.toast), textTab(meta)],
     root = el('div', { class: 'design-form' })
+  /** @param {Record<string, any>} values כל לשונית לוקחת מהם את השדות שלה */
+  const assign = values => tabs.forEach(t => t.assign(values))
   const settings = {
     get values() {
-      return { template: meta.layout.template, heads: {}, side: {}, pages: {}, systems: {}, ...page.values }
+      return Object.assign({ heads: {}, side: {}, pages: {}, systems: {} }, ...tabs.map(t => t.values))
     },
-    paper: page.paper,
-    assign: page.assign,
-    set: (k, x) => page.assign({ [k]: x })
+    paper: () => [meta.layout.page.w, meta.layout.page.h],
+    assign,
+    set: (k, x) => assign({ [k]: x })
   }
-  // הרשימות תלויות בחיבור, ולכן מועברות כ־getter ונקראות שוב בכל בנייה
-  const parts = Object.defineProperties(
-    { direct: true, TABS: ['page'], SPACING: {} },
-    Object.getOwnPropertyDescriptors(page.parts)
-  )
-  const draw = () => buildForm(root, settings, { page: null }, null, parts, { changed, close: () => d.close() })
+  // נבנה מחדש בכל ציור: הרשימות, וגם מה שמוסתר, תלויים בחיבור
+  const parts = () => {
+    const own = tabs.map(t => t.parts)
+    return Object.assign({ direct: true, TABS: ['page', 'text'] }, ...own, {
+      hidden: own.flatMap(p => p.hidden || []),
+      locked: k => own.map(p => p.locked?.(k)).find(Boolean) || ''
+    })
+  }
+  const book = { page: null, base: {}, systems: [] },
+    picker = { field: (value, empty, on) => fontSelect({ empty, current: value }, on) }
+  const draw = () => buildForm(root, settings, book, picker, parts(), { changed, close: () => d.close() })
   function changed() {
     editorHooks.metaChanged()
     draw()

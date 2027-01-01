@@ -6262,5 +6262,13 @@
   "בימין": "On the right",
   "מתחלפים בין ימין לשמאל": "Mirrored on facing pages",
   "הדף הראשון": "First leaf",
-  "שוליים, במ״מ": "Margins, in mm"
+  "שוליים, במ״מ": "Margins, in mm",
+  "צפיפות": "Density",
+  "לפי מידה": "Custom",
+  "עוד אפשרויות": "More options",
+  "רווח בין פסקאות": "Space between paragraphs",
+  "מספור הפסקאות": "Paragraph numbering",
+  "סוף הטורים באותו גובה": "Columns end at the same height",
+  "כותרות בתוך הטור": "Headings inside the column",
+  "הגופן, הגודל והרווחים הם של הסגנון \"גוף\". סגנון אחר משנים בסגנונות.": "The font, size and spacing belong to the Body style. Change other styles under Styles."
 }

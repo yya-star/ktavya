@@ -36,3 +36,26 @@
 .design-form .pairs label {
   grid-template-columns: 1fr 70px;
 }
+.design-form .tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.design-form .tabs button {
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.design-form .tabs button[aria-selected='true'] {
+  border-bottom-color: var(--v-accent, var(--acc));
+  font-weight: 600;
+}
+.design-form summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
