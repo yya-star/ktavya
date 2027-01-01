@@ -236,6 +236,66 @@ export class Places {
     return { path: page.path, off }
   }
 
+  /** המקום בעמודים של תמונה או ציור שעומדים ב־pos. תמונה בפסקה משלה אינה פסקה של טקסט, והיא נמצאת לפי הסדר בין הפסקאות
+   * @param {number} pos @returns {{ path: number[], off: number } | null} */
+  objectSpot(pos) {
+    const node = this.doc.nodeAt(pos)
+    if (!node) return null
+    if (node.isInline) {
+      const spot = this.toPages(pos),
+        page = spot && this.pages[/** @type {number} */ (this.byPath.get(spot.path.join()))]
+      if (!spot || !page) return null
+      // לפני הציור יכולה לעמוד סימנייה, שאינה במסמך
+      const off = page.text.indexOf(THING, spot.off)
+      return off < 0 ? null : { path: spot.path, off }
+    }
+    const k = this.paraAt(pos),
+      before = k >= 0 && this.paras[k].start <= pos ? k : -1,
+      spots = this.loneSpots(before),
+      i = this.loneNodes(before).indexOf(pos)
+    return i < 0 || this.loneNodes(before).length !== spots.length ? null : spots[i]
+  }
+  /** @param {number[]} path @param {number} off @returns {number | null} */
+  objectAt(path, off) {
+    const j = this.byPath.get(path.join())
+    if (j == null) return null
+    if (this.toDoc[j] >= 0) {
+      const pos = this.toDocument(path, off)
+      for (const at of pos == null ? [] : [pos, pos - 1])
+        if (at >= 0 && /^(word_object|inline_image)$/.test(this.doc.nodeAt(at)?.type.name || '')) return at
+      return null
+    }
+    let p = j
+    while (p >= 0 && this.toDoc[p] < 0) p--
+    const before = p < 0 ? -1 : this.toDoc[p],
+      nodes = this.loneNodes(before),
+      spots = this.loneSpots(before),
+      i = spots.findIndex(s => s.path.join() === path.join())
+    return i < 0 || nodes.length !== spots.length ? null : nodes[i]
+  }
+  /** המקומות של תמונות בפסקה משלהן, מהפסקה הזאת ועד הבאה @param {number} k */
+  loneNodes(k) {
+    const from = k < 0 ? 0 : this.paras[k].start + this.paras[k].size,
+      to = this.paras[k + 1]?.start ?? this.doc.content.size
+    /** @type {number[]} */
+    const found = []
+    this.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.type.name === 'image' && pos >= from && pos < to) found.push(pos)
+      return !node.isTextblock
+    })
+    return found
+  }
+  /** @param {number} k */
+  loneSpots(k) {
+    const out = []
+    for (let j = k < 0 ? 0 : this.toPage[k] + 1; j < this.pages.length && this.toDoc[j] < 0; j++) {
+      const page = this.pages[j],
+        off = page.text.indexOf(THING)
+      if (off >= 0 && page.objects.includes(THING)) out.push({ path: page.path, off })
+    }
+    return out
+  }
+
   /** @param {number[]} path @param {number} off @returns {number | null} */
   toDocument(path, off) {
     const j = this.byPath.get(path.join())

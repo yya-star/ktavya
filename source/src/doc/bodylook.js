@@ -6,6 +6,9 @@ const same = (a, b) => (a || '') === (b || '')
 /** @param {any} meta */
 export const normalStyle = meta => meta.styles.para[meta.settings.defaultStyle || 'body'] || meta.styles.para.body
 
+/** סגנון הגוף. בחיבור שהומר ממסמך Word הוא הסגנון הרגיל של המסמך, ואין סגנון "גוף" נוסף @param {any} meta */
+export const bodyStyle = meta => meta.styles.para.body || normalStyle(meta)
+
 /** @param {any} meta @param {Record<string, any>} look שדה ← הערך החדש; null – בלי ערך */
 export function setBodyLook(meta, look) {
   const before = { ...normalStyle(meta) }

@@ -24,8 +24,16 @@ function barOf(tab, meta) {
   return /\.ktav$/i.test(tab.fileName || '') && userPrefs.prefs.ktavBar !== false ? 'ktav' : ''
 }
 
+/** הפס דוחף את חלון העבודה. גלילה באותו מרחק משאירה את השורה שכותבים בה במקומה על המסך @param {number} by */
+function keepPlace(by) {
+  for (const pane of document.querySelectorAll('.main > :is(.editor-pane, .pages-pane, .desk-pane, .wp-pane)'))
+    pane.scrollTop += by
+}
+
 export class WordBar {
   constructor() {
+    /** @type {any} הלשונית שהפס מוצג לפיה עכשיו */
+    this.tab = null
     this.msg = el('span', { class: 'wb-msg' })
     this.el = el(
       'div',
@@ -75,7 +83,11 @@ export class WordBar {
   }
   sync() {
     const word = !!docState.meta?.word,
-      bar = barOf(docState.tab, docState.meta)
+      bar = barOf(docState.tab, docState.meta),
+      // הפס מופיע או נעלם בחיבור שכבר מוצג (שמירה ראשונה, הסרה), ולא עם מעבר ללשונית אחרת
+      shifts = this.tab === docState.tab && this.el.classList.contains('hidden') === !!bar,
+      was = shifts ? this.el.offsetHeight : 0
+    this.tab = docState.tab
     document.body.classList.toggle('word-doc', word)
     this.el.classList.toggle('hidden', !bar)
     for (const b of [this.more, this.convert]) b.hidden = !word
@@ -93,6 +105,7 @@ export class WordBar {
         'מסמך Word – מצב תאימות. המסמך מוצג בצורתו ובתבניתו, וחלק מהיכולות של רושם אינן זמינות בפורמט הזה. השמירה (Ctrl+S) היא לקובץ ‎.docx' +
         (docState.tab?.wordFile ? ' (' + docState.tab.wordFile + ')' : '') +
         '.'
+    if (shifts) keepPlace(this.el.offsetHeight - was)
   }
   close() {
     closed.add(docState.tab)
@@ -149,6 +162,7 @@ export class WordBar {
             'הערות שוליים והערות סיום',
             'טבלאות ותמונות, חיפוש והחלפה, כלי טקסט',
             'עריכת הכותרות העליונות והתחתונות של המסמך, ועמוד ראשון שונה',
+            'הזזה, שינוי גודל וגלישת טקסט של תמונות, צורות ותיבות טקסט ב״עמודי Word״',
             'הערות מגיה ומעקב אחר שינויים, עם אלה שכבר נמצאים בקובץ'
           ].map(t => el('li', {}, t))
         ),

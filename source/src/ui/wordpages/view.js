@@ -14,6 +14,7 @@ import { goInNote } from '../pages/innote.js'
 import { PageEngine } from './engine.js'
 import { fontsIn } from './fontnames.js'
 import { Places, THING, spotsOf } from './places.js'
+import { PageObjects } from './objects.js'
 import { plainEdit } from './quickedit.js'
 
 const KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
@@ -55,6 +56,9 @@ export class WordPages {
     this.drag = null
     /** @type {number | null} */
     this.goal = null
+    /** הכפתור של העכבר לחוץ */
+    this.pressed = false
+    this.objects = new PageObjects(this)
     this.near = 0
     this.follow = true
     /** לחיצות ומקשי תנועה ממתינים לתשובת המנוע, זה אחר זה */
@@ -85,7 +89,10 @@ export class WordPages {
     this.hear(this.pane, 'contextmenu', e => this.menu(e))
     this.hear(this.pane, 'scroll', () => this.paintSoon(), { passive: true })
     this.hear(window, 'mousemove', e => this.move(e))
-    this.hear(window, 'mouseup', () => (this.drag = null))
+    this.hear(window, 'mouseup', () => {
+      this.drag = null
+      this.pressed = false
+    })
     this.hear(window, 'focus', () => this.drawSoon())
     this.hear(window, 'keydown', e => this.hold(e), true)
     this.hear(document, 'keydown', e => this.key(e))
@@ -350,6 +357,16 @@ export class WordPages {
     return pos == null ? null : this.since.reduce((at, step) => step.map(at), pos)
   }
 
+  /** @param {number} pos מקום של תמונה או ציור במסמך */
+  objectSpot(pos) {
+    return this.places && this.places.objectSpot(this.since.reduceRight((at, step) => step.invert().map(at), pos))
+  }
+  /** @param {Spot} spot */
+  objectAt(spot) {
+    const pos = this.places?.objectAt(spot.path, spot.off)
+    return pos == null ? null : this.since.reduce((at, step) => step.map(at), pos)
+  }
+
   drawSoon() {
     this.drawing ||= requestAnimationFrame(() => {
       this.drawing = 0
@@ -364,8 +381,10 @@ export class WordPages {
       turn = (this.turn = (this.turn || 0) + 1),
       head = this.toPages(sel.head)
     if (!head) return
-    const from = sel.empty ? null : this.toPages(sel.from),
-      to = sel.empty ? null : this.toPages(sel.to)
+    await this.objects.draw(sel)
+    const thing = !!this.objects.shown,
+      from = sel.empty || thing ? null : this.toPages(sel.from),
+      to = sel.empty || thing ? null : this.toPages(sel.to)
     /** @type {any[][]} */
     const calls = [['caret', head.path, head.off, this.near]]
     if (from && to) calls.push(['marked', from.path, from.off, to.path, to.off])
@@ -373,7 +392,7 @@ export class WordPages {
     if (this.closed || turn !== this.turn) return
     this.layer.querySelectorAll('.op-sel').forEach(x => x.remove())
     if (marked) this.drawMarked(marked)
-    const on = c && this.pages[c[0]] && view.hasFocus() && !docState.activeInner
+    const on = c && this.pages[c[0]] && view.hasFocus() && !docState.activeInner && !thing
     this.caret.style.display = on ? 'block' : 'none'
     if (!c || !this.pages[c[0]]) return
     this.near = c[0]
@@ -460,10 +479,14 @@ export class WordPages {
       return // פס הגלילה
     e.preventDefault()
     const { clientX: x, clientY: y, detail, shiftKey } = e
-    this.inTurn(() => this.press(x, y, detail, shiftKey))
+    this.pressed = true
+    this.inTurn(() => this.press(x, y, detail, shiftKey, e))
   }
-  /** @param {number} x @param {number} y @param {number} clicks @param {boolean} extend */
-  async press(x, y, clicks, extend) {
+  /** @param {number} x @param {number} y @param {number} clicks @param {boolean} extend @param {MouseEvent} e */
+  async press(x, y, clicks, extend, e) {
+    const at = this.point(x, y)
+    await this.settled()
+    if (at && !extend && (await this.objects.press(at, clicks, e))) return
     const part = clicks === 2 && this.marginAt(x, y)
     if (part) return void runCommand(part + '_edit')
     const spot = await this.hit(x, y)

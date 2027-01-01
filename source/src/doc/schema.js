@@ -365,7 +365,8 @@ export const schema = new Schema({
         w: { default: 0 },
         h: { default: 0 },
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
-        grid: { default: null } // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
+        grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
+        ...late('word_object', { place: { default: null } }) // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
       },
       leafText: n => n.attrs.label || 'תמונה',
       toDOM(n) {
@@ -498,7 +499,8 @@ export const schema = new Schema({
         src: { default: '' },
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
         ...PICTURE_ATTRS,
-        ...late('image', { cap: { default: null } }) // מספור הכיתוב (doc/captions.js)
+        // cap – מספור הכיתוב (doc/captions.js); place – מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
+        ...late('image', { cap: { default: null }, place: { default: null } })
       },
       parseDOM: [
         {

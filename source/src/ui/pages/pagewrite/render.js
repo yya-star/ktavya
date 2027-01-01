@@ -20,6 +20,7 @@ import { alignHeights } from './valign.js'
 import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
 import { zoneSig, zoneSpans } from '../../../layout/hfzones.js'
+import { setSize } from './pagesizes.js'
 import { sideMeasure, startKey } from './colflow.js'
 import { balanceCols, knownRules, BIG_DOC_PAGES } from './colbal.js'
 import { markGroup, GROUPS, noteGroup } from '../../../editor/notes/groups.js'
@@ -236,6 +237,8 @@ export class PWRender {
     pages.forEach((pg, k) => {
       const p = this.pageEl(pg.uid)
       p.el.classList.toggle('last', !pg.brk)
+      setSize(p.el.style, pg.g)
+      setSize(p.top.style, pages[k + 1]?.g || (pg.g && g))
       if (printLayout) this.setHead(p.top, heads[k + 1], k + 1)
       else p.top.textContent = header
       const num = printLayout
@@ -475,7 +478,9 @@ export class PWRender {
     for (const f of fixes) {
       // גבול באמצע פסקה מקבל שוליים שליליים בצד הסוף: תיבת השוליים שלו קצרה מעט מהשורה, וכך הוא נכנס גם ליד הזחה של שורה שנייה
       // (תיבה רחבה מהשורה ולו בשבר פיקסל נדחקת אל מתחת לצף). המיקום על המסך לא משתנה.
-      const start = f.rtl ? f.mr - f.dr : f.ml - f.dl
+      // דף בגודל אחר יוצא משני צדי הדף באותה מידה
+      const size = f.pg.g || g,
+        start = (f.rtl ? f.mr - f.dr : f.ml - f.dl) - (size.W - g.W) / 2
       const endM = f.inline ? Math.min(0, f.lineW - f.W - start - 2) + 'px' : '0px'
       if (f.rtl) {
         f.w.style.marginRight = start + 'px'
@@ -488,7 +493,7 @@ export class PWRender {
       if (f.recalc || f.pg.fill == null)
         f.pg.fill = Math.max(
           -(f.pg.slack || 0),
-          g.contentH - (f.pg.bodyH ?? f.pg.endY - f.pg.y0) - f.nh - (f.pg.headH || 0)
+          size.contentH - (f.pg.bodyH ?? f.pg.endY - f.pg.y0) - f.nh - (f.pg.headH || 0)
         )
       this.setFill(f.p, f.pg)
     }
@@ -801,7 +806,7 @@ export class PWRender {
     pages.forEach((pg, k) => {
       const p = this.pageEls.get(pg.uid)
       if (heights[k] == null) return
-      const d = heights[k] - g.H
+      const d = heights[k] - (pg.g || g).H
       if (Math.abs(d) > 0.5) {
         const fill = (pg.fill || 0) - d,
           least = -(pg.slack || 0)
@@ -851,6 +856,8 @@ export class PWRender {
     w.className = 'pw-w pw-' + kind
     w.contentEditable = 'false'
     w.dataset.pwUid = String(uid) // לכללי איזון הטורים (colbal.js)
+    const size = this.pageByUid?.get(uid)?.g
+    if (size) setSize(w.style, size)
     w.append(p.el)
     return w
   }

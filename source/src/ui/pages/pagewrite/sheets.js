@@ -29,7 +29,7 @@ function boxOf(g, shift) {
 export function dressSheet(pw, k, sheet) {
   const { meta } = docState,
     labels = pw.lineLabels?.[k]
-  putDecor(sheet, pageDecor(meta, k, boxOf(pw.geom(), mirrorShift(meta, k))))
+  putDecor(sheet, pageDecor(meta, k, boxOf(pw.pages?.[k]?.g || pw.geom(), mirrorShift(meta, k))))
   putLabels(sheet, labels ? labelsLayer(labels, decorOf(meta).lines, meta) : null)
 }
 
@@ -39,9 +39,11 @@ export function drawSheets(pw, pages, g, ratio) {
   const { meta } = docState,
     d = decorOf(meta),
     mirror = printLayoutOn() && !!meta.layout.page.mirror && pages.length > 0,
-    on = mirror || (pages.length > 0 && (hasBackdrop(d) || !!d.lines))
+    sized = pages.some(pg => pg.g),
+    on = mirror || sized || (pages.length > 0 && (hasBackdrop(d) || !!d.lines))
   pw.paper.classList.toggle('pw-mirror', mirror)
   pw.paper.classList.toggle('pw-sheeted', on)
+  pw.paper.classList.toggle('pw-sized', sized)
   pw.lineLabels = on ? lineLabels(pw, g, ratio) : null
   if (!on) {
     pw.sheets?.remove()
@@ -58,12 +60,13 @@ export function drawSheets(pw, pages, g, ratio) {
   const kids = pages.flatMap((pg, k) => {
     if (tops[k] == null) return []
     const dx = mirrorShift(meta, k),
+      size = pg.g || g,
       sheet = old[k] || el('div', { class: 'pw-sheet' })
     Object.assign(sheet.style, {
       top: (tops[k] - top0) / ratio + 'px',
-      height: g.H + 'px',
-      left: -dx + 'px',
-      width: g.W + 'px'
+      height: size.H + 'px',
+      left: (g.W - size.W) / 2 - dx + 'px',
+      width: size.W + 'px'
     })
     dressSheet(pw, k, sheet)
     pw.pageEls.get(pg.uid)?.num.classList.toggle('even', dx !== 0)

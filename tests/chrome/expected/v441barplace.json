@@ -1,0 +1,70 @@
+{
+ "pages": {
+  "body": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "close": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "note": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "tab": [
+   true,
+   0
+  ]
+ },
+ "flow": {
+  "body": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "close": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "note": {
+   "bar": true,
+   "moved": 0,
+   "seen": [
+    true,
+    true
+   ]
+  },
+  "tab": [
+   true,
+   0
+  ]
+ },
+ "onpage": {
+  "bar": true,
+  "moved": 0,
+  "seen": [
+   true,
+   true
+  ]
+ }
+}
