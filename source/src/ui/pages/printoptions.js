@@ -12,8 +12,7 @@ import { PER_SHEET, pickPages, sheetGrid, sheetsOf } from './pagepick.js'
 import { beforeNextPrint } from './pdfprint.js'
 import { printCurrent, printWriting, usesWritingPages } from './printmode.js'
 import { PRINT_TPL } from './printlayout.js'
-import { currentPrintKey, pagesBy, templateSelect } from './templatepages.js'
-import { WORD_TPL } from '../wordpages/pane.js'
+import { currentPrintKey, needsPages, pagesBy, templateSelect } from './templatepages.js'
 
 const PAPER_NAMES = [
   ['', 'כגודל העמוד'],
@@ -112,7 +111,7 @@ export function printOptions() {
   const template = templateSelect(usual, take)
   /** @param {string} key */
   async function take(key) {
-    const pages = key !== WORD_TPL && (key === usual || key === PRINT_TPL) ? null : pagesBy(key)
+    const pages = !needsPages(key) && (key === usual || key === PRINT_TPL) ? null : pagesBy(key)
     chosen = pages
     writing = key !== usual && key === PRINT_TPL
     failed = ''
@@ -250,7 +249,7 @@ export function printOptions() {
       draw()
     })
   }
-  if (usual === WORD_TPL) void take(usual)
+  if (needsPages(usual)) void take(usual)
   else if (!total) count()
   return d
 }

@@ -12,7 +12,7 @@ import { standardPrint } from './standardprint.js'
 import { refreshXrefs } from '../../editor/xref.js'
 import { printWriting, usesWritingPages, previewUsesWritingPages } from './printmode.js'
 import { PRINT_TPL } from './printlayout.js'
-import { currentPrintKey, pagesBy, templateSelect } from './templatepages.js'
+import { currentPrintKey, needsPages, pagesBy, templateSelect } from './templatepages.js'
 import { WORD_TPL } from '../wordpages/pane.js'
 
 // opts.pages – עמודים לפי תבנית שנבחרה להדפסה הזאת (templatepages.js); opts.writing – דפי הכתיבה, גם כשהחיבור מודפס לפי תבנית
@@ -24,7 +24,7 @@ export async function printPreview(opts = {}) {
   refreshXrefs()
   // פריסת הדפסה – הגיליונות של דפי הכתיבה (אותו בונה כמו ההדפסה), בלי גלישה וסימני חיתוך
   const ux = userPrefs.prefs.uxPrint !== false
-  const chosen = opts.pages || (!opts.writing && currentPrintKey() === WORD_TPL ? pagesBy(WORD_TPL) : null),
+  const chosen = opts.pages || (!opts.writing && needsPages(currentPrintKey()) ? pagesBy(currentPrintKey()) : null),
     word = chosen?.key === WORD_TPL
   const pl = !chosen && (opts.writing || previewUsesWritingPages())
   const tab = docState.tab

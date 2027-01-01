@@ -41,13 +41,13 @@ function allCss() {
     })
     .join('\n')
 }
-const toDataUrl = blob =>
-  new Promise((res, rej) => {
-    const r = new FileReader()
-    r.onload = () => res(r.result)
-    r.onerror = rej
-    r.readAsDataURL(blob)
-  })
+/** הדף אינו רשאי לקרוא כתובת blob: ב־fetch ‏(connect-src), ולכן התמונה מצוירת מחדש @param {HTMLImageElement} img */
+async function toDataUrl(img) {
+  await img.decode()
+  const canvas = el('canvas', { width: img.naturalWidth, height: img.naturalHeight })
+  canvas.getContext('2d').drawImage(img, 0, 0)
+  return canvas.toDataURL()
+}
 
 /** #print-root כדף HTML עצמאי: תמונות blob: ו־canvas הופכים ל־data: (Edge הנסתר הוא דף אחר ולא רואה אותם) */
 export async function standaloneHtml(root) {
@@ -61,9 +61,10 @@ export async function standaloneHtml(root) {
       dstCanvas[i]?.replaceWith(img)
     } catch (e) {}
   })
-  for (const img of copy.querySelectorAll('img[src^="blob:"]')) {
+  const srcImages = root.querySelectorAll('img[src^="blob:"]')
+  for (const [i, img] of [...copy.querySelectorAll('img[src^="blob:"]')].entries()) {
     try {
-      img.src = await toDataUrl(await (await fetch(img.src)).blob())
+      img.src = await toDataUrl(srcImages[i])
     } catch (e) {
       services.logError?.(e, 'pdf: תמונה')
     }
@@ -89,10 +90,9 @@ export async function standaloneHtml(root) {
 
 /** PDF מוכן (עמודי Word): אל חלון ההדפסה של הדפדפן, ומי שבחר PDF רואה אותו קודם @param {Blob} pdf */
 export function printPdf(pdf) {
-  const via = once || userPrefs.prefs.printVia,
-    url = URL.createObjectURL(pdf)
+  const via = once || userPrefs.prefs.printVia
   once = ''
-  if (via === 'pdf') return void showPdf(url)
+  if (via === 'pdf') return void showPdf(pdf)
   document.querySelector('.pdf-direct')?.remove()
   const frame = el('iframe', { class: 'pdf-direct', title: 'הדפסה', 'aria-hidden': 'true', tabindex: '-1' })
   frame.onload = () => {
@@ -102,10 +102,10 @@ export function printPdf(pdf) {
     } catch (e) {
       services.logError?.(e, 'pdf: direct')
       frame.remove()
-      showPdf(url)
+      showPdf(pdf)
     }
   }
-  frame.src = url
+  frame.src = URL.createObjectURL(pdf)
   document.body.append(frame)
 }
 
@@ -164,12 +164,23 @@ export async function printRoot() {
   showPdf(res.url)
 }
 
-/** תצוגה מקדימה של ה־PDF בתוך רושם */
-export function showPdf(url) {
-  const frame = el('iframe', { class: 'pdf-frame', title: 'תצוגה מקדימה להדפסה', 'data-pdf': url })
+/** @param {string | Blob} pdf כתובת של המפעיל, או הקובץ עצמו @returns {Promise<Blob>} */
+const readPdf = async pdf => {
+  if (pdf instanceof Blob) return pdf
+  const r = await fetch(pdf)
+  if (!r.ok) throw new Error('PDF ' + r.status)
+  return r.blob()
+}
+
+/** תצוגה מקדימה של ה־PDF בתוך רושם @param {string | Blob} pdf */
+export function showPdf(pdf) {
+  const frame = el('iframe', {
+    class: 'pdf-frame',
+    title: 'תצוגה מקדימה להדפסה',
+    'data-pdf': pdf instanceof Blob ? '' : pdf
+  })
   // ה־PDF נטען כ־blob ולא מהכתובת עצמה – תוכנות הורדה (IDM ודומיהן) תופסות קישור ל־PDF ומורידות אותו במקום להציג
-  fetch(url)
-    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('PDF ' + r.status))))
+  readPdf(pdf)
     .then(b => {
       frame.src = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })) + '#view=FitH'
     })
@@ -216,7 +227,7 @@ export function showPdf(url) {
         label: 'שמירה כ־PDF…',
         close: false,
         click: () => {
-          savePdf(url, name)
+          savePdf(pdf, name)
           return false
         }
       },
@@ -226,8 +237,8 @@ export function showPdf(url) {
   return d
 }
 
-async function savePdf(url, name) {
-  const blob = await (await fetch(url)).blob()
+async function savePdf(pdf, name) {
+  const blob = await readPdf(pdf)
   const picker = /** @type {any} */ (window).showSaveFilePicker // File System Access API (Edge/Chrome)
   if (picker) {
     try {

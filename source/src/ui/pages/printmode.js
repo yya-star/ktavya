@@ -11,6 +11,10 @@ import { wordPaneOn } from '../wordpages/pane.js'
 
 /** ההדפסה הולכת לפי חלונית העימוד: "Word" שנבחר בה, או מסמך Word שלא נבחר לו עימוד אחר */
 export const printsWord = () => wordPaneOn() || (wordPagesOffered() && !wordPagesRefused())
+/** התבנית של העימוד התורני שפתוח ליד מסמך Word (wordlayout.js) @returns {string} */
+export const wordLayoutKey = () =>
+  (docState.meta?.word && /** @type {HTMLSelectElement | null} */ (document.querySelector('.wl-pane select'))?.value) ||
+  ''
 const printWord = () => import('../wordpages/print.js').then(m => new m.WordPrint().print())
 
 export function writingPrintSelected(meta = docState.meta) {
@@ -35,8 +39,7 @@ export function printCurrent() {
   if (docState.meta?.leaflet) return services.leaflet.print()
   refreshXrefs() // שדה תאריך בחיבור שנשאר פתוח מאתמול
   // עימוד תורני שפתוח ליד מסמך Word: הוא מה שמודפס
-  if (docState.meta?.word && document.querySelector('.wl-pane'))
-    return import('./wordlayout.js').then(m => m.wordLayoutView().print())
+  if (wordLayoutKey()) return import('./wordlayout.js').then(m => m.wordLayoutView().print())
   if (printsWord()) return printWord()
   if (userPrefs.prefs.uxPrint !== false) return usesWritingPages() ? printWriting() : services.ui.printBook()
   if (docState.meta?.word) return services.ui.printBook()

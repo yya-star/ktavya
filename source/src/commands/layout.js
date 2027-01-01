@@ -377,7 +377,8 @@ def(
   'תצוגה מקדימה להדפסה',
   'קובץ',
   () => {
-    if (userPrefs.prefs.view === 'write' && !previewUsesWritingPages()) services.ui.setView('split')
+    if (userPrefs.prefs.view === 'write' && !docState.meta?.word && !previewUsesWritingPages())
+      services.ui.setView('split')
     import('../ui/pages/printpreview.js').then(m => m.printPreview())
   },
   { icon: '🔍', desc: 'הגיליונות בדיוק כפי שיודפסו או יישמרו כ־PDF, עם גלישה וסימני חיתוך לפי הבחירה' }

@@ -97,6 +97,10 @@ export class WordPrint {
     } catch (e) {
       console.error(e)
       services.logError?.(e, 'wordprint')
+      if (this.tab.meta.word && !into && docState.tab === this.tab) {
+        services.toast('ההדפסה של עמודי Word נכשלה, והמסמך מודפס מהעמודים של רושם.')
+        return services.ui.printBook()
+      }
       services.toast('ההדפסה של עמודי Word נכשלה. אפשר להדפיס בתבנית אחרת, או לשמור כקובץ Word ולהדפיס ממנו.')
     }
   }
