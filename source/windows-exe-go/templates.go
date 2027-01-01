@@ -29,13 +29,15 @@ var (
 
 type templateOnDisk struct{ path, id, text string }
 
-// templatesDir: התיקייה המשותפת. בפרופיל נפרד (בדיקות, התקנת ניסיון) – תיקייה משלו, כדי לא לגעת בתבניות של המשתמש
-func (s *server) templatesDir() string {
+func (s *server) templatesDir() string { return s.sharedDir("templates") }
+
+// sharedDir: תיקייה בתוכן שמשותף לתוכנות. בפרופיל נפרד (בדיקות, התקנת ניסיון) – תיקייה משלו, כדי לא לגעת בתוכן של המשתמש
+func (s *server) sharedDir(name string) string {
 	base := os.Getenv("LOCALAPPDATA")
 	if base != "" && normPath(s.home) == normPath(filepath.Join(base, "Ktavya")) {
-		return filepath.Join(base, "Roshem", "templates")
+		return filepath.Join(base, "Roshem", name)
 	}
-	return filepath.Join(s.home, "templates")
+	return filepath.Join(s.home, name)
 }
 
 // unread – קבצים שלא נקראו: העורך לא מוחק תבניות כשיש כאלה

@@ -101,7 +101,7 @@ export function replaceHit(tr, h, rv, o = {}) {
     if (!(tail && tr.doc.nodeAt(pos)?.isTextblock)) tr.insert(pos, schema.nodes.paragraph.create())
     pos++
   }
-  const lastBreak = pieces.findLastIndex(p => 'code' in p && p.code !== 'c' && p.code !== 'l')
+  const lastBreak = pieces.map(p => 'code' in p && p.code !== 'c' && p.code !== 'l').lastIndexOf(true)
   pieces.forEach((p, i) => {
     if (!('code' in p) || !BREAK_NODES[p.code]) enter()
     if ('text' in p) grow(() => tr.insert(pos, schema.text(p.text, marks)))
@@ -114,6 +114,23 @@ export function replaceHit(tr, h, rv, o = {}) {
     else pos = breakAt(tr, pos, p.code, i === pieces.length - 1, i === lastBreak ? tail : null)
   })
   return { from, to: pos }
+}
+
+/** כל התוצאות, מהסוף להתחלה. one מחליפה אחת ומחזירה את העסקה
+ * @param {any} tr @param {any[]} hits @param {(tr: any, hit: any) => any} one */
+export function replaceHits(tr, hits, one) {
+  const done = tr.mapping.maps.length
+  let changedFrom = Infinity
+  for (const h of [...hits].sort((a, b) => b.from - a.from)) {
+    // תוצאה בגוף שיש בתוכה ביאור שכבר הוחלף בו משהו: הסוף שלה זז
+    const at = p => tr.mapping.slice(done).map(p, -1)
+    tr = one(
+      tr,
+      changedFrom < h.to ? { ...h, from: at(h.from), to: at(h.to), groups: h.groups?.map(g => g && g.map(at)) } : h
+    )
+    changedFrom = h.from
+  }
+  return tr
 }
 
 // מעבר פסקה, עמוד, טור או מקטע. בביאור, שהוא שורה אחת של תוכן, נכנסת שבירת שורה

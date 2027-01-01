@@ -33,6 +33,10 @@ def(
   { icon: '⇥', active: () => userPrefs.prefs.notesSide === 'right' }
 )
 def('replace', 'החלפה', 'סקירה', () => services.ui.find(true), { key: 'Mod-h', icon: '🔁' })
+def('replace_lists', 'רשימות החלפה…', 'סקירה', () => {
+  import('../ui/dialogs/replacelists.js').then(m => m.replaceListsDialog())
+  return true
+})
 def('save', 'שמירה', 'קובץ', () => services.file.save(), { key: 'Mod-s', icon: '💾' })
 def('save_as', 'שמירה בשם', 'קובץ', () => services.file.saveAs(), { key: 'Mod-Shift-s', icon: '💾…' })
 def('close_tab', 'סגירת המסמך', 'קובץ', () => services.file.closeTab(docState.tab), { key: 'Mod-w', icon: '✕' })

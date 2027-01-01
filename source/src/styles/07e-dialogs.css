@@ -1618,3 +1618,43 @@ body.theme-dark .dlg textarea {
   background: var(--acc, #8a5a1c);
   transition: width 0.25s;
 }
+/* רשימות החלפה */
+.rl-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rl input[type='text'] {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+}
+.rl-rows {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.rl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rl-row input[type='text'] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.rl-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+.rl-acts {
+  display: flex;
+  gap: 4px;
+  min-width: 64px;
+  justify-content: flex-end;
+}

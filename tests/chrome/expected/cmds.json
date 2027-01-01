@@ -1,5 +1,5 @@
 {
- "n": 718,
+ "n": 719,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -485,6 +485,7 @@
   "redo": "-",
   "repeat_last": "doc",
   "replace": "-",
+  "replace_lists": "dlg:רשימות החלפה",
   "restore": "-",
   "rule_style": "dlg:עיצוב כותרות צד ומפריד ההערות",
   "sample": "dlg:חיבורים לדוגמה",

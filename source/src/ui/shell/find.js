@@ -15,9 +15,10 @@ import { search } from './findMatches.js'
 import { userPrefs } from '../../ctx/prefs.js'
 import { FULL_FIND_CODES, FULL_REPLACE_CODES, WILD_CODES, PatternError } from '../../shared/findcodes.js'
 import { patternProblem } from './findwords.js'
-import { replaceHit, usesClipboard, clipboardSlice } from './findreplace.js'
+import { replaceHit, replaceHits, usesClipboard, clipboardSlice } from './findreplace.js'
 import { emptyLook, applyLook } from './findlook.js'
 import { lookForm } from './findlookform.js'
+import { savedButton } from './findsaved.js'
 import { FOLDER, searchFolder } from './findfolder.js'
 import { keptTicks, keepTicks, ticksChanged, fillScopes, inNotes, inScope } from './findscope.js'
 export { search }
@@ -265,6 +266,7 @@ export class FindBar {
         'div',
         { class: 'fhead' },
         el('span', { class: 'ftabs', role: 'tablist' }, this.findTab, this.toggle),
+        o.full && savedButton(this),
         el('button', { class: 'btn sm fclose', title: 'סגירה (Esc)', onclick: () => this.close() }, '✕')
       ),
       el(
@@ -776,21 +778,8 @@ export class FindBar {
     if (docState.activeInner) closeNote(docState.activeInner)
     const hits = this.inDirection(this.hits)
     if (this.findOnly(hits)) return
-    let tr = v.state.tr,
-      changedFrom = Infinity
-    for (const h of [...hits].sort((a, b) => b.from - a.from)) {
-      // תוצאה בגוף שיש בתוכה ביאור שכבר הוחלף בו משהו: הסוף שלה זז
-      const at = p => tr.mapping.map(p, -1)
-      const moved = changedFrom < h.to
-      tr = this.replaced(
-        tr,
-        moved ? { ...h, from: at(h.from), to: at(h.to), groups: h.groups?.map(g => g && g.map(at)) } : h,
-        rv
-      )
-      changedFrom = h.from
-    }
     const n = hits.length
-    v.dispatch(tr)
+    v.dispatch(replaceHits(v.state.tr, hits, (tr, h) => this.replaced(tr, h, rv)))
     services.toast(`הוחלפו ${n} מופעים (אפשר לבטל ב-Ctrl+Z)`)
     this.doSearch()
   }
@@ -864,11 +853,7 @@ export class FindBar {
           {
             class: 'btn sm',
             onclick: () => {
-              const none = this.o.full ? emptyLook() : emptyFormat()
-              Object.assign(this.fmt.find, none.find)
-              Object.assign(this.fmt.repl, none.repl)
-              this.formatRow()
-              this.markFormat()
+              this.clearFormat()
               this.doSearch()
             }
           },
@@ -890,6 +875,14 @@ export class FindBar {
         : []),
       el('div', { class: 'hint' }, 'בלי טקסט לחיפוש – נמצא כל הטקסט בעיצוב. שדה החלפה ריק עם עיצוב – רק העיצוב משתנה.')
     )
+  }
+
+  clearFormat() {
+    const none = this.o.full ? emptyLook() : emptyFormat()
+    Object.assign(this.fmt.find, none.find)
+    Object.assign(this.fmt.repl, none.repl)
+    if (!this.fmtRow.hidden) this.formatRow()
+    this.markFormat()
   }
 
   searchesFormat() {

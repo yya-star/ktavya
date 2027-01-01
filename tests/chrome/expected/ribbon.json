@@ -485,6 +485,7 @@
   "redo",
   "repeat_last",
   "replace",
+  "replace_lists",
   "restore",
   "rule_style",
   "sample",
