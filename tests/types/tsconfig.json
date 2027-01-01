@@ -9,11 +9,20 @@
     "strict": false,
     "noImplicitAny": false,
     "skipLibCheck": true,
-    "lib": ["es2022", "dom", "dom.iterable"],
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
     "typeRoots": [],
     "paths": {
-      "ky/src/*": ["../../source/src/*"],
-      "*": ["./node_modules/*", "./node_modules/@types/*"]
+      "ky/src/*": [
+        "../../source/src/*"
+      ],
+      "*": [
+        "./node_modules/*",
+        "./node_modules/@types/*"
+      ]
     }
   },
   "files": [
