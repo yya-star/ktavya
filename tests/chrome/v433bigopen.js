@@ -57,7 +57,8 @@ o.drawn = drawn < content.length * 1.6 || drawn
 const ends = () => pw.pages.map(p => p.brk && p.brk.kind + p.brk.pos).join()
 const [first, ...fixes] = passes
 o.first = [first.full, first.reused]
-o.fixes = fixes.length > 0 && fixes.every(p => !p.full)
+// בדרך כלל אין סבבי תיקון (v437colfirst), והתיקון עצמו נבדק למטה
+o.fixes = fixes.every(p => !p.full)
 
 // תיקון של שני עמודים רחוקים: העמודים שביניהם לא מחושבים
 const quick = ends(),

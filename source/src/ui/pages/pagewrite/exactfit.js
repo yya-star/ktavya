@@ -211,6 +211,33 @@ function shorten(pw, ctx, state, got, key, end) {
   return next
 }
 
+// גובה השורה שעובר לטקסט (lineInText) חל בעותק גם על ציוני ההערות, ושורה עם ציון בפסקה שנחתכת גבוהה בו בכמה פיקסלים
+// מבדפים. כאן העותק נמדד בלי זה: האם העמוד גולש באמת
+function reallyOver(ctx, over) {
+  const flow = ctx.exactFlow,
+    height = () => flow.getBoundingClientRect().height / ctx.ratio,
+    was = height()
+  for (const e of flow.querySelectorAll('.nref span[style]')) e.style.lineHeight = ''
+  return over + height() - was > 0.5
+}
+
+// העמוד שנבחר עדיין גולש. הוא מתקצר כבר כאן באותו תיקון שהיה מקבל אחרי הציור, וכך נחסך ציור נוסף של כל הדפים
+function fitted(pw, ctx, state, best, key, even) {
+  const end = best.page.brk.pos
+  ctx.measured = null // העותק אולי כבר מיושר, או של עמוד אחר
+  even(best.page)
+  const { pads } = best.page
+  ctx.cap = best.cap
+  if (!reallyOver(ctx, best.over)) return best
+  ctx.cap = best.cap + best.over + 1
+  let next = pw.onePage(ctx, state)
+  even(next.page)
+  if (JSON.stringify(next.page.pads) !== JSON.stringify(pads)) return next
+  const shorter = shorten(pw, ctx, state, next, key, end)
+  if (shorter !== next) even(shorter.page)
+  return shorter
+}
+
 const CROOKED = 0.2 // שורות: הפרש קטן מזה בין הטורים נשאר
 const HOLE = 1.6 // ולכל היותר כך נשאר ריק מעל ההערות
 const TRIES = 4
@@ -292,8 +319,9 @@ export function settlePage(pw, ctx, state, got, from, key, stuck = null) {
     if (now < bad - 0.1) [best, bad] = [less, now]
   }
   ctx.cap = best.cap
-  pw.capCut.set(key, best.cap)
-  best.page.cap = best.cap
+  if (best.over > 0.5 && open(best.page)) best = fitted(pw, ctx, state, best, key, even)
+  pw.capCut.set(key, ctx.cap)
+  best.page.cap = ctx.cap
   return { page: best.page, next: best.next }
 }
 
