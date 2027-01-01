@@ -89,15 +89,16 @@ function changeStyles(run, paragraphs, kind, to) {
 }
 
 /**
- * @param {{ node: any, kind: string, id: number, record: any[], items: Map<string, string>, roots: string[],
+ * @param {{ node: any, kind: string, id: number, record: any[], source?: string | null, items: Map<string, string>, roots: string[],
  *   render: (node: any) => string, seenShade?: boolean, restyle?: { text: string, mark: string } | null,
  *   track?: import('./trackPatch.js').TrackPatch | null }} o
+ *   source – ההערה עצמה, כשהיא עברה מסוג אחר (noteMove.js)
  *   record – W.notes: [חתימה, ריצת הציון, התוכן בפתיחה]; items – ההערות שבקובץ; roots – תגי הפתיחה של
  *   document.xml ושל חלק ההערות, בשביל הגדרות הקידומות; restyle – הסגנונות של הסוג שההערה עברה אליו
  * @returns {{ ref: string, refPr: string, pPr: string, head: string, note: string | null } | null}
  *   null כשאין מקור; note הוא null כשהמבנה לא מוכר ויש לכתוב את תוכן ההערה מחדש
  */
-export function patchNote({ node, kind, id, record, items, roots, render, seenShade, restyle, track }) {
+export function patchNote({ node, kind, id, record, source: given, items, roots, render, seenShade, restyle, track }) {
   const names = new Map()
   for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
   const root = `<w:document${[...names.values()].join('')}>`
@@ -108,7 +109,7 @@ export function patchNote({ node, kind, id, record, items, roots, render, seenSh
   const run = parse(record[1])?.firstElementChild
   const reference = run && kids(run, kind + 'Reference')[0]
   if (!reference) return null
-  const old = items.get(reference.getAttributeNS(NS, 'id'))
+  const old = given || items.get(reference.getAttributeNS(NS, 'id'))
   const source = old && parse(old)?.firstElementChild
   if (!source) return null
   reference.setAttributeNS(NS, 'w:id', String(id))

@@ -55,7 +55,7 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
   // חלקי ההערות: נשארות ההפרדות וההערות שיש להן ציון במסמך, ומתווספות החדשות
   const ct = { xml: text('[Content_Types].xml') }
   let docRels = text('word/_rels/document.xml.rels')
-  if (!docRels && (rels.length || Object.values(noteParts).some(p => p.added.length)))
+  if (!docRels && (rels.length || Object.values(noteParts).some(p => p.added.length || p.items.size)))
     docRels = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
   if (docRels) docRels = docRels.replace(/<Relationships\b([^>]*?)\s*\/>/, '<Relationships$1></Relationships>')
   for (const kind of ['footnote', 'endnote']) {
@@ -63,7 +63,8 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
     const refd = new Set(
       [...body.matchAll(new RegExp(`<w:${kind}Reference\\b[^>]*?\\bw:id="(-?\\d+)"`, 'g'))].map(m => m[1])
     )
-    if (part.headX == null && !part.added.length) continue
+    // אחרי המספור מחדש גם הערות חדשות הן ב־items
+    if (part.headX == null && !part.added.length && !part.items.size) continue
     if (part.headX == null) {
       part.headX = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${kind}s xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:${kind} w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:${kind}><w:${kind} w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:${kind}>`
       part.tailX = `</w:${kind}s>`
