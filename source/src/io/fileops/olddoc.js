@@ -24,7 +24,7 @@ export async function docxOf(file) {
     toast('קורא את קובץ ה־‎.doc. בקובץ גדול זה לוקח כמה שניות.')
     await new Promise(done => setTimeout(done, 50))
   }
-  const { parts, lost } = convertDoc(new Uint8Array(await file.arrayBuffer()))
+  const { parts, lost } = await convertDoc(new Uint8Array(await file.arrayBuffer()))
   /** @type {Record<string, Uint8Array>} */
   const files = {}
   for (const [name, part] of Object.entries(parts)) files[name] = typeof part === 'string' ? strToU8(part) : part

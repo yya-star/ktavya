@@ -122,6 +122,7 @@ const SUITE = [
   S('startup', 'startup.js', {}, { node: true }),
   S('docxreal', null, {}, { fix: true }),
   S('v420olddoc', null, {}, { defaults: true, olddoc: true }),
+  S('v427olddrawings', null, {}, { defaults: true, olddoc: true }),
   S('docxout', null, {}, { post: 'docxcheck' }),
   S('keys', 'keys.js', {}, { node: true, timeout: 600 }),
   S('office26'),
@@ -717,13 +718,14 @@ async function runScenario(browser, t) {
       window.FIXW = f
     }, fix)
   }
-  // קובץ Word ישן: old-word.fodt שלנו, שנשמר כ־‎.doc ב־LibreOffice
+  // קובצי Word ישנים: קובצי fodt שלנו, שנשמרו כ־‎.doc ב־LibreOffice
   if (t.olddoc)
     await p.evaluateOnNewDocument(
-      f => {
-        window.OLDDOC = f
+      (text, drawings) => {
+        window.OLDDOC = text
+        window.OLDDRAWINGS = drawings
       },
-      fs.readFileSync(path.join(fixdir, 'old-word.doc')).toString('base64')
+      ...['old-word.doc', 'old-drawings.doc'].map(f => fs.readFileSync(path.join(fixdir, f)).toString('base64'))
     )
   // המפרטים ומסמכי הבדיקה המשותפים לשלוש התוכנות
   if (t.shared) {
