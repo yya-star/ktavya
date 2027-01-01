@@ -66,7 +66,7 @@ const READ_ONLY = new Set([
 ])
 // פקודות עריכה בקבוצות "סקירה", "הערות" ו"ביאורים"
 const ALSO =
-  /^(comment_(add|reply|done|delete)|lang_|notes_(form|to_)|brackets_to_notes|(typed|style)_to_notes|footnote_dialog|side_heading|note_(nested|mark|delete)$)/
+  /^(comment_(add|reply|done|delete)|lang_|notes_(form|to_|split$)|brackets_to_notes|(typed|style)_to_notes|footnote_dialog|side_heading|note_(nested|mark|delete)$)/
 /** פקודת עריכה במסמך סופי או פתוח לקריאה: הודעה מיד, ולא אחרי שממלאים את החלון שלה @param {{ id: string, group: string }} command */
 export function finalBlocks({ id, group }) {
   if (!isReadOnly()) return false

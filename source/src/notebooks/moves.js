@@ -3,7 +3,7 @@
 // אחריה הלשונית, רשימת האחרונים והקישורים בכל המחברות מצביעים למקום החדש.
 import { docState } from '../ctx/doc.js'
 import { events } from '../ctx/events.js'
-import { setDocTitle } from '../io/fileops/tabs.js'
+import { closeTab, setDocTitle } from '../io/fileops/tabs.js'
 import { saveCurrent, saving } from '../io/fileops/save.js'
 import { markChanged, saveDraft } from '../io/fileops/drafts.js'
 import { forgetRecent, noteRecent } from '../io/fileops/recent.js'
@@ -47,7 +47,8 @@ async function withTabs(tabs, act) {
   } finally {
     for (const tab of tabs) {
       saving.delete(tab)
-      if (tab.dirty) saveCurrent(tab, { quiet: true }).catch(e => console.warn('notebooks: שמירה', e))
+      if (tab.dirty && docState.tabs.includes(tab))
+        saveCurrent(tab, { quiet: true }).catch(e => console.warn('notebooks: שמירה', e))
     }
     if (tabs.length) events.emit('tabs')
   }
@@ -72,6 +73,22 @@ export function moveBack(path, token) {
     const place = await files.moveBack(token)
     for (const tab of tabs) await follow(tab, place.path)
     return place
+  })
+}
+
+/** הקובץ עובר לסל המיחזור עם כל מה שנכתב בו, ורק אחר כך הלשונית שלו נסגרת
+ * @param {string} path @returns {Promise<{ token: string, wasOpen: boolean }>} */
+export async function trashFile(path) {
+  const tabs = openAt(p => model.samePath(p, path)),
+    wasOpen = tabs.includes(docState.tab)
+  return withTabs(tabs, async () => {
+    const token = await files.trash(path)
+    // אות שהוקלדה בזמן המחיקה דוחה את הסגירה. סוגרים שוב, כדי שלא תישאר לשונית של קובץ שנמחק
+    for (const tab of tabs) {
+      saving.delete(tab)
+      for (let i = 0; i < 3 && !(await closeTab(tab, { force: true })); i++);
+    }
+    return { token, wasOpen }
   })
 }
 

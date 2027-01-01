@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,10 +40,11 @@ type notebookList struct {
 }
 
 type notebooks struct {
-	mu     sync.Mutex
-	loaded bool
-	list   notebookList
-	moves  []movedFile
+	mu      sync.Mutex
+	loaded  bool
+	list    notebookList
+	moves   []movedFile
+	deleted []deletedFile
 }
 
 func (s *server) notebooksFile() string { return filepath.Join(s.data, "notebooks.json") }
@@ -208,11 +210,19 @@ type notebookView struct {
 	Stamp    string            `json:"stamp"`
 }
 
+// התיקייה הזמנית שליד קובץ בזמן שמירה (replace_windows.go). היא לא מקטע
+const recoveryPrefix = "Roshem-Recovery-"
+
+func hiddenFolder(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "$") || strings.HasPrefix(name, recoveryPrefix)
+}
+
 func readNotebook(root string, stop <-chan struct{}) (*notebookView, error) {
 	files, more, err := listFolder(root, stop)
 	if err != nil {
 		return nil, err
 	}
+	files = slices.DeleteFunc(files, func(f folderFile) bool { return strings.HasPrefix(filepath.Base(f.Dir), recoveryPrefix) })
 	v := &notebookView{Root: root, Name: filepath.Base(root), Sections: []notebookSection{}, Files: files, More: more}
 	until := time.Now().Add(folderTime)
 	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -220,7 +230,7 @@ func readNotebook(root string, stop <-chan struct{}) (*notebookView, error) {
 			return nil
 		}
 		rel, _ := filepath.Rel(root, p)
-		if strings.HasPrefix(d.Name(), ".") || strings.HasPrefix(d.Name(), "$") || strings.Count(rel, string(filepath.Separator)) >= folderDepth {
+		if hiddenFolder(d.Name()) || strings.Count(rel, string(filepath.Separator)) >= folderDepth {
 			return filepath.SkipDir
 		}
 		if len(v.Sections) >= folderFiles || time.Now().After(until) {
@@ -291,6 +301,8 @@ func (s *server) notebookRoutes(m *http.ServeMux) {
 				fail(w, 404, "missing")
 			case errors.Is(err, errExists), errors.Is(err, errChanged):
 				fail(w, 409, err.Error())
+			case errors.Is(err, errNoBin), errors.Is(err, errStays):
+				fail(w, 422, err.Error())
 			case errors.Is(err, ErrLocked), isLockErr(err):
 				fail(w, 423, "locked: "+err.Error())
 			default:
@@ -313,6 +325,7 @@ func (s *server) notebookRoutes(m *http.ServeMux) {
 	}
 
 	s.notebookMoves(handle, place)
+	s.notebookTrash(handle)
 	handle("list", func(notebookRequest, *http.Request) (any, error) {
 		l, err := s.notebookLists()
 		out := []map[string]any{}

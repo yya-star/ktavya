@@ -241,6 +241,7 @@ export function wordPackage(bytes, W) {
   return {
     b64: btoa(bin),
     orig: W.orig,
+    parted: W.parted || {},
     objects: W.objects || {},
     boxTexts: W.boxTexts || {},
     sect: W.sect || '', // מאפייני המקטע האחרון, לטורים שבתצוגה (ui/pages/pagewrite/wordcols.js)
