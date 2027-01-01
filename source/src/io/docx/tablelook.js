@@ -74,7 +74,7 @@ function chain(styles, id) {
 /** @param {Element} table @param {Element[][]} grid התאים בכל שורה @param {number} columns
  * @param {{ styles: Map<string, Element>, plain: boolean }} options plain – רק הקווים של הטבלה כולה והתאים עצמם,
  * בלי אזורים מעוצבים (במסמך תאימות הטקסט נשאר כמו במקור, ורקע בלי צבע האותיות שלו עלול להסתיר אותו)
- * @returns {{ table: any, declared: string | null, cell: (row: number, index: number) => any }} */
+ * @returns {{ table: any, declared: string | null, native: boolean, cell: (row: number, index: number) => any }} */
 export function readTableLook(table, grid, columns, { styles, plain }) {
   const props = child(table, 'tblPr'),
     styleId = attr(child(props, 'tblStyle'), 'val') || null,
@@ -91,6 +91,8 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
   const all = { top: 0, bottom: height, left: 0, right: columns }
 
   const look = readLook(lookOfStyle(styleId)) && lookText(lookOfStyle(styleId) || '', parts)
+  // סגנון שהחלקים שלו מוגדרים במלואם (export/docxtablestyle.js): התא כותב רק מה ששונה ממנו
+  const native = !!look && list.some(style => child(style, 'tblStylePr'))
   const band = name => list.reduce((n, s) => Number(attr(child(child(s, 'tblPr'), name), 'val')) || n, 1)
   const areas =
     plain || look
@@ -133,14 +135,15 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
       pad: tablePad(pad)
     },
     declared: direct ? SHAPE_KINDS.find(kind => sameShape(whole, kind)) || null : null,
+    native,
     cell(r, i) {
       const place = places[r][i],
         tcPr = child(grid[r][i], 'tcPr'),
-        lines = { top: 'none', start: 'none', bottom: 'none', end: 'none' }
-      let fill = wholeFill,
+        lines = native ? {} : { top: 'none', start: 'none', bottom: 'none', end: 'none' }
+      let fill = native && child(tcPr, 'shd') ? 'transparent' : wholeFill,
         ink = null,
         bold = false
-      put(lines, inArea(whole, all, place))
+      if (!native) put(lines, inArea(whole, all, place))
       for (const { areaOf, borders, ...face } of areas) {
         const area = areaOf(place)
         if (!area) continue
@@ -153,8 +156,8 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
       put(lines, own)
       // תא שנמשך לגובה: אין קו בין החלקים שלו
       const below = grid[r + 1]?.findIndex((_, c) => places[r + 1][c].left === place.left)
-      if (merge(r, i) === 'next') lines.top = 'none'
-      if (merge(r, i) && below >= 0 && merge(r + 1, below) === 'next') lines.bottom = 'none'
+      if (!native && merge(r, i) === 'next') lines.top = 'none'
+      if (!native && merge(r, i) && below >= 0 && merge(r + 1, below) === 'next') lines.bottom = 'none'
       return {
         edges: cleanEdges(lines),
         pad: cellPad(readPad(child(tcPr, 'tcMar')), pad),

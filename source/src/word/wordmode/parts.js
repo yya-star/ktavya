@@ -3,6 +3,7 @@
 import { strToU8 } from 'fflate'
 import { numberingAdditions, patchNumbering } from '../wordlists.js'
 import { patchWordStyles } from './styles.js'
+import { putTableStyles } from '../../io/export/docxtablestyle.js'
 
 /** קו הפרדה או קו המשך, ולא הערה של הכותב. רק בתג הפותח: גם בתוך הערה יש w:type (מעבר שורה, רוחב טבלה) */
 const isLine = xml => /^<[^>]*\bw:type="(?!normal")/.test(xml)
@@ -48,9 +49,9 @@ export function renumberNotes(body, noteParts) {
 
 /**
  * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, body: string,
- *   noteParts: Record<string, any>, rels: string[], media: any[], meta: any, styles: any }} o
+ *   noteParts: Record<string, any>, rels: string[], media: any[], meta: any, styles: any, looks: Set<string> | null }} o
  */
-export function finishParts({ files, text, body, noteParts, rels, media, meta, styles }) {
+export function finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks }) {
   // חלקי ההערות: נשארות ההפרדות וההערות שיש להן ציון במסמך, ומתווספות החדשות
   const ct = { xml: text('[Content_Types].xml') }
   let docRels = text('word/_rels/document.xml.rels')
@@ -113,7 +114,7 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
   // סגנונות שנוצרו ברושם (סגנון חדש מהפסקה) או שעודכנו לפי פסקה – נכתבים ל־styles.xml
   const stx = text('word/styles.xml')
   if (stx) {
-    const nx = patchWordStyles(stx, styles.para)
+    const nx = putTableStyles(patchWordStyles(stx, styles.para), looks)
     if (nx !== stx) files['word/styles.xml'] = strToU8(nx)
   }
 }
