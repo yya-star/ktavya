@@ -11,6 +11,7 @@ import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
+import { patchHeads } from './headPatch.js'
 import { CommentPatch } from './commentPatch.js'
 import { TrackPatch, patchTrackSetting } from './trackPatch.js'
 import { blockChange } from '../../editor/track/marks.js'
@@ -515,6 +516,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
+  // לפני סימן המים, שנכתב בתוך הכותרות
+  patchHeads({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })

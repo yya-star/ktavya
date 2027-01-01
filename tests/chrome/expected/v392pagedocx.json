@@ -270,7 +270,7 @@
  "mode": true,
  "untouched": true,
  "written": "<w:sectPr w:rsidR=\"00AB12CD\"><w:headerReference w:type=\"default\" r:id=\"rId1\"/><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\" w:code=\"9\"/><w:pgMar w:top=\"680\" w:right=\"794\" w:bottom=\"680\" w:left=\"680\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/><w:pgNumType w:fmt=\"lowerRoman\"/></w:sectPr>",
- "blocked": "false,false,false,false",
+ "blocked": "false,false,false",
  "dialog": [
   "הגדרת עמוד",
   0,

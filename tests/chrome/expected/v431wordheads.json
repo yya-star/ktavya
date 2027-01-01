@@ -1,0 +1,125 @@
+{
+ "table": [
+  true,
+  true
+ ],
+ "opened": {
+  "slots": [
+   "כותרת עליונה · מקטע 1 ✓",
+   "כותרת תחתונה · מקטע 1",
+   "כותרת עליונה · מקטע 2"
+  ],
+  "text": [
+   "ספר הדוגמה\tעמוד 12",
+   "שורה שנייה"
+  ],
+  "fields": [
+   "מספר העמוד: 12"
+  ]
+ },
+ "untouched": true,
+ "fieldGone": [
+  "",
+  ""
+ ],
+ "header1": true,
+ "header2": true,
+ "footer": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "gallery": true,
+ "onlyHeads": [
+  "word/header1.xml",
+  "word/header2.xml",
+  "word/footer1.xml"
+ ],
+ "first": {
+  "slots": [
+   "כותרת עליונה · מקטע 1",
+   "כותרת עליונה · עמוד ראשון (חדשה) ✓",
+   "כותרת תחתונה · מקטע 1",
+   "כותרת תחתונה · עמוד ראשון (חדשה)",
+   "כותרת עליונה · מקטע 2"
+  ],
+  "text": [
+   ""
+  ],
+  "fields": []
+ },
+ "firstSaved": [
+  1,
+  true,
+  1,
+  [
+   "word/headerRoshem-first.xml"
+  ]
+ ],
+ "reopened": [
+  "כותרת עליונה · מקטע 1 ✓",
+  "כותרת עליונה · עמוד ראשון · מקטע 1",
+  "כותרת תחתונה · מקטע 1",
+  "כותרת תחתונה · עמוד ראשון (חדשה)",
+  "כותרת עליונה · מקטע 2"
+ ],
+ "reopenedFirst": [
+  "עמוד השער",
+  "שורה"
+ ],
+ "again": [
+  2,
+  true,
+  true
+ ],
+ "pasted": [
+  "12",
+  "גוף סוף",
+  "תא",
+  "ועוד"
+ ],
+ "toast": "לא הודבקו בכותרת: הערות שוליים, מבנה של טבלה.",
+ "links": [
+  [
+   "https://example.com/?a=1&amp;b=2",
+   "תמונה true",
+   false
+  ],
+  [
+   "תמונה true",
+   false
+  ],
+  [
+   false
+  ]
+ ],
+ "linkFiles": [
+  2,
+  true,
+  true,
+  true
+ ],
+ "linksAgain": true,
+ "none": {
+  "slots": [
+   "כותרת עליונה (חדשה)",
+   "כותרת תחתונה (חדשה) ✓"
+  ],
+  "text": [
+   ""
+  ],
+  "fields": []
+ },
+ "added": [
+  [
+   "word/footerRoshem-default.xml"
+  ],
+  true,
+  true,
+  true
+ ],
+ "undone": true,
+ "errors": []
+}

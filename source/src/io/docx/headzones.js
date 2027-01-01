@@ -1,6 +1,7 @@
 // @ts-check
 // חלק header או footer של Word → שלושת האזורים של רושם (doc/headerzones.js): מה שלפני הטאב הראשון, בין הטאבים ואחריהם.
-// פסקה בלי טאבים – לפי היישור שלה; שורה של טבלה – תא לכל אזור. שדות מוכרים חוזרים להיות שדות, והשאר – הטקסט שלהם
+// פסקה בלי טאבים – לפי היישור שלה; שורה של טבלה – תא לכל אזור; תיבת טקסט – באזור ריק של השורה שלה, ואם אין, בשורה נוספת.
+// שדות מוכרים חוזרים להיות שדות, והשאר – הטקסט שלהם
 import { ZONE_LINES, zoneToken } from '../../doc/headers.js'
 import { attr, child, isOn, pictureData, word } from './parts.js'
 import { EMU_PER_MM, R_NS } from '../ooxml.js'
@@ -101,6 +102,28 @@ function segments(p) {
   return out
 }
 
+/** הפסקאות של תיבות הטקסט שבפסקה. לכל תיבה יש ב־Word גם עותק לגרסאות ישנות, והוא לא נקרא
+ * @param {Element} node @returns {Element[]} */
+const boxParagraphs = node =>
+  [...node.children].flatMap(c =>
+    c.localName === 'Fallback'
+      ? []
+      : word(c, 'txbxContent')
+        ? [...c.getElementsByTagName('*')].filter(e => word(e, 'p'))
+        : boxParagraphs(c)
+  )
+const filled = c => !!(c.text.trim() || c.pics.length)
+/** @param {Element} p @returns {{ cells: Cell[], rule: boolean }[]} השורה של הפסקה, ושורות לתיבות שלא נכנסו בה */
+function withBoxes(p) {
+  const line = paragraphZones(p),
+    more = []
+  for (const box of boxParagraphs(p).map(paragraphZones))
+    if (box.cells.every((c, i) => !filled(c) || !filled(line.cells[i])))
+      line.cells = line.cells.map((c, i) => (filled(box.cells[i]) ? box.cells[i] : c))
+    else more.push(box)
+  return [line, ...more]
+}
+
 /** @param {Element} p @returns {{ cells: Cell[], rule: boolean }} */
 function paragraphZones(p) {
   const props = child(p, 'pPr'),
@@ -125,13 +148,17 @@ function paragraphZones(p) {
 /** @param {Element} row w:tr, הסדר לפי כיוון הטבלה @param {boolean} rtl */
 function rowZones(row, rtl) {
   const boxes = [...row.children].filter(c => word(c, 'tc')),
-    places = boxes.length === 1 ? [1] : boxes.length === 2 ? [0, 2] : [0, 1, 2],
+    last = boxes.length - 1,
+    // יותר משלושה תאים: הראשון והאחרון בצדדים, וכל השאר במרכז
+    place = i => (!last ? 1 : i === 0 ? 0 : i === last ? 2 : 1),
     cells = [cell(), cell(), cell()]
-  boxes.slice(0, 3).forEach((box, i) => {
-    const to = cells[rtl ? places[i] : 2 - places[i]]
+  boxes.forEach((box, i) => {
+    const to = cells[rtl ? place(i) : 2 - place(i)]
+    let beside = i > 1 && i < last
     for (const p of [...box.children].filter(c => word(c, 'p')))
-      for (const part of segments(p)) {
-        if (to.text && part.text.trim()) to.text += '\n'
+      for (const part of [...segments(p), ...boxParagraphs(p).flatMap(segments)]) {
+        if (to.text && part.text.trim()) to.text += beside ? ' ' : '\n'
+        if (part.text.trim()) beside = false
         to.text += part.text
         to.look ||= part.look
         to.pics.push(...part.pics)
@@ -143,13 +170,14 @@ function rowZones(row, rtl) {
 /** קורא חלק שלם. bytes – קובץ תמונה לפי הקשר שלו בחלק
  * @param {Element} root w:hdr או w:ftr @param {(rid: string) => Promise<{ bytes: Uint8Array, path: string } | null>} bytes
  * @param {() => void} [missing] נקראת כשתמונה, או חלק ממנה, לא תוצג
+ * @param {() => void} [cut] נקראת כשיש בחלק שורות או תמונות שאין להן מקום
  * @returns {Promise<{ zones: string[], looks: any[], pics: any[], rule: boolean }>} */
-export async function readZones(root, bytes, missing) {
+export async function readZones(root, bytes, missing, cut) {
   /** @type {{ cells: Cell[], rule: boolean }[]} */
   const lines = []
   const walk = node => {
     for (const c of node.children) {
-      if (word(c, 'p')) lines.push(paragraphZones(c))
+      if (word(c, 'p')) lines.push(...withBoxes(c))
       else if (word(c, 'tbl')) {
         const rtl = isOn(child(child(c, 'tblPr'), 'bidiVisual'))
         for (const row of [...c.children].filter(r => word(r, 'tr'))) lines.push(rowZones(row, rtl))
@@ -157,14 +185,17 @@ export async function readZones(root, bytes, missing) {
     }
   }
   walk(root)
-  const full = lines.filter(l => l.cells.some(c => c.text.trim() || c.pics.length)).slice(0, ZONE_LINES)
+  const used = lines.filter(l => l.cells.some(filled)),
+    full = used.slice(0, ZONE_LINES)
+  if (used.length > ZONE_LINES) cut?.()
   const at = i => full.map(l => l.cells[i])
   const pics = await Promise.all(
     [0, 1, 2].map(async i => {
-      const pic = at(i).flatMap(c => c.pics)[0],
+      const [pic, another] = at(i).flatMap(c => c.pics),
         file = pic && (await bytes(pic.rid)),
         src = file && (await pictureData(file.bytes, file.path, missing))
       if (file && !src) missing?.()
+      if (another) cut?.()
       return src && /^data:image\/(png|jpe?g|gif);/.test(src) ? { src, w: pic.w, h: pic.h } : null
     })
   )

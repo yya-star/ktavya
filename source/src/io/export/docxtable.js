@@ -36,6 +36,14 @@ function color(value) {
 const shading = fill => (fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : '')
 const span = cell => Math.max(1, cell.attrs.colspan || 1)
 
+// מאפייני הטבלה ששונים בשורה הזאת (w:tblPrEx). מה שהמשתמש שינה בטבלה כולה חל גם על השורה
+function rowExceptions(original, reset, resized) {
+  const stale = [...(reset ? ['tblBorders'] : []), ...(resized ? ['tblW', 'tblInd', 'tblLayout'] : [])]
+  let xml = original?.ex || ''
+  for (const tag of stale) xml = xml.replace(new RegExp(`<w:${tag}\\b(?:[^>]*/>|[\\s\\S]*?</w:${tag}>)`), '')
+  return xml
+}
+
 function rowProperties(row, repeated, original, table) {
   if (!original)
     return '<w:trPr>' + rowSize(row.attrs) + (repeated ? '<w:tblHeader/>' : '') + trackRow(row, table) + '</w:trPr>'
@@ -164,8 +172,7 @@ export function writeTable(table, block, original = null, named = false, looks =
     const source = original?.rows[r]
     xml +=
       '<w:tr>' +
-      // חריגות של השורה ממראה הטבלה; גבולות חדשים לכל הטבלה מבטלים אותן
-      ((!reset && source?.ex) || '') +
+      rowExceptions(source, reset, !!sizes) +
       rowProperties(
         row,
         r < headings || !!(source?.header && row.firstChild?.type.name === 'table_header'),

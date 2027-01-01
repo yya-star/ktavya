@@ -29,8 +29,14 @@ export const useLook = (part, id) => {
   const look = looksOf(part).find(l => l.id === id)
   return !!look && changePage(P => applyLook(P, part, look))
 }
+/** במסמך Word הכותרות הן של הקובץ, ולהן חלון משלהן @param {'header' | 'footer'} part */
+const wordHeads = part => {
+  import('../ui/dialogs/wordheads.js').then(m => m.wordHeadsDialog(part))
+  return true
+}
 const dialogAt = focus => () => {
   if (!ready()) return false
+  if (docState.meta.word) return wordHeads(focus.part === 'bottom' ? 'footer' : 'header')
   import('../ui/dialogs/headers.js').then(m => m.headersDialog(undefined, undefined, { focus }))
   return true
 }
