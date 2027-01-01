@@ -26,10 +26,12 @@ const before = await still()
 const maker = new LayoutCopy(),
   copy = await maker.make(source())
 const after = await still()
+// הציון של ציור בהערה הוא טקסט במסמך, ובעותק המקום שלו ריק
+const MARK = /\[תמונה או אובייקט\]|\u2063\u2060*/g
 const words = doc => {
   const list = []
   doc.descendants(n => {
-    if (n.isText) list.push(...n.text.split(/\s+/).filter(Boolean))
+    if (n.isText) list.push(...n.text.replace(MARK, '').split(/\s+/).filter(Boolean))
   })
   return list.sort().join(' ')
 }
@@ -58,7 +60,7 @@ out.labels = {
 // תיבת הטקסט היא אובייקט במסמך, ובעותק הטקסט שלה
 const boxes = []
 app.view.state.doc.descendants(n => {
-  if (n.type.name === 'word_object' && !n.attrs.src) boxes.push(...n.attrs.label.split(/\s+/))
+  if (n.type.name === 'word_object' && !n.attrs.src && !n.attrs.lost) boxes.push(...n.attrs.label.split(/\s+/))
 })
 out.words = words(copy.doc) === [...words(app.view.state.doc).split(' '), ...boxes].sort().join(' ')
 out.missing = missing(app.view.state.doc)

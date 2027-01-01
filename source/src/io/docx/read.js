@@ -49,7 +49,7 @@ import { readNoteProps } from '../export/docxnoteprops.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
-import { lostPictures } from './lostpicture.js'
+import { lostPictures, pictureOf } from './lostpicture.js'
 import { readObjects } from './objects.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
@@ -273,7 +273,8 @@ export async function readDocx(buffer, opts = {}) {
   function inline(node, marks = [], inNote = false) {
     // שומרים את הציור ואת שני ענפי התאימות כשעורכים טקסט סמוך.
     // תמונה שעומדת לבד היא עדיין צומת תמונה רגיל שאפשר לערוך.
-    if (WM && !inNote && ['AlternateContent', 'drawing', 'pict'].includes(node.localName)) {
+    const whole = ['AlternateContent', 'drawing', 'pict'].includes(node.localName)
+    if (WM && !inNote && (whole || (word(node, 'object') && !pictureOf(node)))) {
       const o = wordObjectInline(node, { W, images, lost, counts, warnings, textW, xmlOf, inline, line, text })
       if (o) return o
     }

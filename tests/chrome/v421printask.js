@@ -15,10 +15,10 @@ let printed = 0,
   marked = []
 window.print = () => {
   printed++
-  // העמודים שבהם הציון באמת מופיע
+  // העמודים שבהם הציור חסר: בדפי הכתיבה הציון שם ומוסתר, ובעמודים לפי תבנית במקומו תו בלי ציור
   marked = [...document.getElementById('print-root').children]
     .filter(n => n.tagName !== 'STYLE')
-    .flatMap((n, i) => (n.textContent.replace(/\s+/g, ' ').includes('תמונה או אובייקט') ? [i + 1] : []))
+    .flatMap((n, i) => (/תמונה או אובייקט|\u2063/.test(n.textContent.replace(/\s+/g, ' ')) ? [i + 1] : []))
   window.dispatchEvent(new Event('afterprint'))
 }
 const ask = () => [...document.querySelectorAll('.dlg')].find(d => d.getAttribute('aria-label') === 'לפני ההדפסה')

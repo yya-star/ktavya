@@ -356,6 +356,13 @@
   text-indent: 0;
   overflow-wrap: anywhere;
 }
+/* הציון נראה רק במקום שכותבים בו. המקום שלו נשאר, כדי שהעמודים יהיו כמו במסך */
+#print-root .wo-lost,
+.pp-dlg .wo-lost,
+.standard-print-shell .wo-lost,
+body:not(.onpage) .pages-pane .wo-lost {
+  visibility: hidden;
+}
 .word-object.wo-table {
   display: inline-grid;
   vertical-align: top;
