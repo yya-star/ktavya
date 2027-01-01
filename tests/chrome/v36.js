@@ -1,6 +1,7 @@
 // (1) פתיחה כשחלונית הצד על סגנונות/ביאורים לא נתקעת (באג אמיתי מ־Windows); (2) מאגר טיוטות שלא מגיב – פותחים חיבור חדש ולא נתקעים;
 // (3) כתיבה על הדף: לחיצה בעמוד, הקלדה מופיעה מיד, ביאור נפתח בלחיצה על ציון; (4) חלונית הסגנונות החדשה; (5) רצועה בלי גלילה, סרגל הביאורים בשורת הלשוניות
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const fs = require('fs')
 const path = require('path')
 const html = process.argv[2]
@@ -21,7 +22,7 @@ const launch = ud =>
   p.on('pageerror', e => errs.push(String(e).slice(0, 100)))
   await p.setViewport({ width: 1400, height: 900 })
   await p.goto('file://' + html)
-  await w(2000)
+  await opened(p, 2000)
   r.startup = {}
   for (const tab of ['styles', 'notes', 'orphans', 'struct']) {
     await p.evaluate(async t => {
@@ -31,7 +32,7 @@ const launch = ud =>
       app.savePrefs()
     }, tab)
     await p.goto('file://' + html)
-    await w(2200)
+    await opened(p, 2200)
     r.startup[tab] = await p.evaluate(async () => {
       const { app } = await import('ky/src/ctx.js')
       return !!app.ready && app.tabs.length > 0
@@ -164,9 +165,11 @@ const launch = ud =>
   p.on('dialog', d => d.accept())
   await p.setViewport({ width: 1400, height: 900 })
   await p.goto('file://' + html)
-  await w(2000)
+  await opened(p, 2000)
   await p.keyboard.type('טקסט', { delay: 20 })
   await w(1200)
+  // בלי טיוטה שמורה היומן נכתב שוב בסגירה, ואז החיבור חוזר ממנו ולא מחכה למאגר
+  await opened.until(p, () => window.__ky.tab.lastDraftSave && !window.__ky.tab.draftDirty)
   await p.evaluate(() => {
     for (const k of Object.keys(localStorage)) if (/journal/i.test(k)) localStorage.removeItem(k)
   })

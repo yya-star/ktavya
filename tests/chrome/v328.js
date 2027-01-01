@@ -3,6 +3,7 @@
 // כל עמוד בגובה הדף, וכל שורה בגיליון ההדפסה במקום שלה בדף הכתיבה (גם בטורים).
 // usage: node v328.js <KtavYad.html>
 const puppeteer = require('puppeteer-core')
+const opened = require('./opened.js')
 const w = ms => new Promise(r => setTimeout(r, ms))
 const SETUP = `
   const {app}=await import('ky/src/ctx.js');const w=ms=>new Promise(r=>setTimeout(r,ms))
@@ -14,7 +15,9 @@ const SETUP = `
   const long='והנה בגמרא מבואר שהדין כך הוא, ואף שיש מקום לומר אחרת, מכל מקום העיקר כדברי הראשונים. '
   const heights=()=>{const pw=app.pageWrite,g=pw.geom(),r=pw.ratio();let top=pw.paper.getBoundingClientRect().top
     return pw.pages.every(pg=>{const e=pw.pageEls.get(pg.uid);const hh=(e.foot.getBoundingClientRect().bottom-top)/r;top=e.gap.getBoundingClientRect().bottom;return Math.abs(hh-g.H)<=2.5})}
-  const open=async(kids,meta)=>{delete meta.settings.plPaginate;addTab(makeTab(S.nodes.doc.create(null,kids),meta));app.ui.setView('write');await w(3000)}
+  const open=async(kids,meta)=>{delete meta.settings.plPaginate;addTab(makeTab(S.nodes.doc.create(null,kids),meta));app.ui.setView('write');await w(3000)
+    // עד שהדפים יציבים: במחשב עמוס החלוקה לעמודים ולטורים נמשכת אחרי הזמן הקבוע
+    const at=()=>[...app.view.dom.children].map(x=>Math.round(x.getBoundingClientRect().bottom)).join();for(let i=0,same=0,was='';i<60&&same<4;i++){await w(250);const now=at();same=now===was?same+1:0;was=now}}
 `
 // שורות הטקסט בדפי הכתיבה (יחסית לראש כל עמוד) – נשמרות ב־window.__src לפני ההדפסה
 const GRAB = `
@@ -88,7 +91,7 @@ async function compare(p) {
     }
   })
   await p.goto('file://' + process.argv[2])
-  await w(2500)
+  await opened(p, 2500)
   const ev = code => p.evaluate(`(async()=>{${SETUP}const o={};${code};return o})()`)
   const printCheck = (c, pre) => {
     out[pre + 'PrintLines'] = c.lines > 40
