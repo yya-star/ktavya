@@ -27,6 +27,8 @@ export function templateName(meta) {
   )
 }
 
+export const newRecordId = () => Math.random().toString(36).slice(2, 10)
+
 /** העימוד של החיבור כתבנית. look – המראה שנשמר איתה (doc/layoutstyle.js); null – בלי מראה, והוא נשאר של החיבור;
  *  בלי הפרמטר – שמירה חוזרת משאירה את המראה שכבר היה בתבנית (io/layoutstore.js)
  * @param {any} meta @param {string} name @param {string} [desc] @param {Record<string, any> | null} [look]
@@ -38,7 +40,7 @@ export function layoutToRecord(meta, name, desc = '', look, cover) {
     s.roles = (s.systems || []).map(id => roles.get(id)).filter(Boolean)
     delete s.systems
   }
-  const id = L.mine?.id || Math.random().toString(36).slice(2, 10)
+  const id = L.mine?.id || newRecordId()
   delete L.mine
   delete L.preset
   delete L.ready

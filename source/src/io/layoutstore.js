@@ -2,7 +2,8 @@
 // קובץ תבנית לשיתוף: ‎.ktlayout – JSON עם תבנית אחת או יותר.
 import { disk, ls } from './disk.js'
 import { services } from '../ctx/services.js'
-import { checkRecord, layoutsInFile, RECORD_KIND } from '../doc/mylayout.js'
+import { TEMPLATES } from '../doc/model.js'
+import { checkRecord, layoutsInFile, newRecordId, RECORD_KIND } from '../doc/mylayout.js'
 import { missingInStyle } from '../doc/layoutstyle.js'
 import { missingInLayout } from '../doc/pagefields.js'
 import { installedPlugins, onPluginsChanged } from '../plugins/store.js'
@@ -107,7 +108,14 @@ export function deleteMyLayout(id) {
   write(ownLayouts().filter(r => r.id !== id))
   removeShared(id).catch(e => console.error('shared templates', e))
 }
-export const nameTaken = (name, exceptId) => ownLayouts().some(r => r.name === name.trim() && r.id !== exceptId)
+const taken = name => ownLayouts().some(r => r.name === name) || Object.values(TEMPLATES).some(t => t.name === name)
+/** השם לתבנית חדשה. תבנית שמורה ותבנית קבועה לא מוחלפות, ולכן שם תפוס מקבל מספר @param {string} name */
+export function freeName(name) {
+  const base = name.trim()
+  let out = base
+  for (let i = 2; taken(out); i++) out = base + ' (' + i + ')'
+  return out
+}
 
 export function exportMyLayout(id) {
   const rec = myLayoutById(id)
@@ -116,17 +124,24 @@ export function exportMyLayout(id) {
   downloadText(rec.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_') + FILE_EXT, text)
 }
 
-/** קריאת קובץ תבנית. missing – מה שהתבנית מבקשת ואין ברושם. תבנית עם מזהה שכבר קיים – מתעדכנת; עם שם קיים (ומזהה אחר) – מקבלת שם עם מספר */
+/** קריאת קובץ תבנית. missing – מה שהתבנית מבקשת ואין ברושם. שם שכבר קיים מקבל מספר */
 export function importLayoutsText(text) {
   const added = [],
     raw = JSON.parse(String(text).replace(/^\uFEFF/, '')),
     given = Array.isArray(raw?.templates) ? raw.templates : [raw]
   for (const [k, rec] of layoutsInFile(text).entries()) {
-    let name = rec.name,
-      i = 2
-    while (nameTaken(name, rec.id)) name = rec.name + ' (' + i++ + ')'
-    rec.name = name
-    added.push({ ...saveMyLayout(rec), missing: [...missingInStyle(given[k]?.style), ...missingInLayout(given[k]?.layout)] })
+    // תבנית שכבר שמורה לא מוחלפת: אותו קובץ פעם שנייה לא מוסיף דבר, וגרסה אחרת שלה נוספת לידה
+    const old = ownLayouts().find(r => r.id === rec.id)
+    if (old && old.saved === rec.saved) {
+      added.push({ ...old, missing: [] })
+      continue
+    }
+    if (old) rec.id = newRecordId()
+    rec.name = freeName(rec.name)
+    added.push({
+      ...saveMyLayout(rec),
+      missing: [...missingInStyle(given[k]?.style), ...missingInLayout(given[k]?.layout)]
+    })
   }
   return added
 }

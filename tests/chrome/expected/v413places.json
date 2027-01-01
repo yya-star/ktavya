@@ -1,0 +1,66 @@
+{
+ "title": "התבנית של המסמך הנוכחי",
+ "kinds": [
+  "הערות א׳",
+  "הערות ב׳"
+ ],
+ "start": [
+  "bottom: הערות א׳",
+  "bottom: הערות ב׳"
+ ],
+ "disabled": true,
+ "picking": [
+  true,
+  false
+ ],
+ "side": [
+  "inner: הערות א׳",
+  "bottom: הערות ב׳"
+ ],
+ "swap": [
+  "inner: הערות ב׳",
+  "bottom: הערות א׳"
+ ],
+ "margin-outer": [
+  "bottom: הערות א׳",
+  "margin-outer: הערות ב׳"
+ ],
+ "end": [
+  "bottom: הערות א׳",
+  "end: הערות ב׳"
+ ],
+ "hidden": [
+  "bottom: הערות א׳",
+  "hidden: הערות ב׳"
+ ],
+ "bottom": [
+  "bottom: הערות א׳",
+  "bottom: הערות ב׳"
+ ],
+ "undo": [
+  "bottom: הערות א׳",
+  "hidden: הערות ב׳"
+ ],
+ "pair": [
+  "bottom: הערות ב׳",
+  "bottom: הערות א׳"
+ ],
+ "saved": [
+  1,
+  "לניסיון",
+  "לניסיון"
+ ],
+ "again": [
+  2,
+  "לניסיון (2)"
+ ],
+ "untouched": true,
+ "builtin": "משנה ברורה (2)",
+ "sameFile": 0,
+ "newer": [
+  1,
+  "מקובץ (2)",
+  true
+ ],
+ "general": true
+}

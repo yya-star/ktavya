@@ -174,14 +174,23 @@ export function assign(L, slot, s) {
   // מצטרף לסוף האזור
   L.sections = [...L.sections.filter(x => x !== s), s]
 }
-/** צורת הדף בלי להתחיל מחדש: העיצוב של כל מפרש נשאר, ורק המקומות מתאימים לצורה @param {any} L @param {string} shape */
-export function setShape(L, shape) {
+/** מעמיד מפרש במקום אחר, לפי מה שרואים בדף: במשנה ברורה הזוג קבוע לפי המזהים, ולכן הסידור נשמר קודם בקבוצות
+ * @param {any} L @param {{ position: string, margin?: string, section: any }} slot @param {any} s */
+export function placeAt(L, slot, s) {
+  if (L.template === 'mb' && !L.body.laneBySection && !groupsOf(L)) startGroups(L)
+  assign(L, slot, s)
+}
+/** צורת הדף בלי להתחיל מחדש: העיצוב של כל מפרש נשאר, ורק המקומות מתאימים לצורה. used – המפרשים שיש להם הערות בחיבור;
+ * הם קודמים לעמוד בצדי הטקסט @param {any} L @param {string} shape @param {(s: any) => boolean} [used] */
+export function setShape(L, shape, used = filled) {
   const sides = shape === 'gemara' || shape === 'sa'
   if (sides)
     for (const position of ['inner', 'outer']) {
-      if (L.sections.some(s => SIDES[s.position] === SIDES[position] && filled(s))) continue
-      const next = L.sections.find(s => s.position === 'bottom' && filled(s))
-      if (next) assign(L, { position, section: null }, next)
+      const holder = L.sections.find(s => SIDES[s.position] === SIDES[position] && filled(s))
+      if (holder && used(holder)) continue
+      const below = L.sections.filter(s => s.position === 'bottom' && filled(s)),
+        next = below.find(used) || (holder ? null : below[0])
+      if (next) assign(L, { position, section: holder || null }, next)
     }
   // מי שעמד בצדדים עובר לראש התחתית, לפי הסדר
   else {
