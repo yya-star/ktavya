@@ -30,13 +30,6 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/notes4.d
     const until = async test => {
       for (let i = 0; i < 100 && !test(); i++) await new Promise(r => setTimeout(r, 30))
     }
-    /** ממלא את חלון ההערה ומאשר */
-    const fill = async text => {
-      await until(() => document.querySelector('.cmt-dialog textarea'))
-      document.querySelector('.cmt-dialog textarea').value = text
-      document.querySelector('.cmt-dialog button.pri').click()
-      await until(() => !document.querySelector('.cmt-dialog'))
-    }
     /** המקום של טקסט, ושל הציון הראשון אחריו */
     const find = text => {
       let at = -1,
@@ -47,12 +40,21 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/notes4.d
       })
       return { at, note }
     }
+    const box = () => document.querySelector('.cmt-dialog textarea')
+    /** מסמן, פותח את החלון, ממלא ומאשר. מיד אחרי שהחלון הקודם נסגר הדפדפן עוד יכול להזיז את הבחירה, ואז מסמנים שוב */
+    const ask = async (command, from, to, text) => {
+      for (let i = 0; i < 20 && !box(); i++) {
+        app.view.dispatch(app.view.state.tr.setSelection(TextSelection.create(app.view.state.doc, from, to)))
+        await runCommand(command)
+        if (!box()) await new Promise(r => setTimeout(r, 300))
+      }
+      box().value = text
+      document.querySelector('.cmt-dialog button.pri').click()
+      await until(() => !box())
+    }
     const comment = async (from, to, text) => {
-      app.view.dispatch(app.view.state.tr.setSelection(TextSelection.create(app.view.state.doc, from, to)))
-      await runCommand('comment_add')
-      await fill(text)
-      await runCommand('comment_reply')
-      await fill('תשובה: ' + text)
+      await ask('comment_add', from, to, text)
+      await ask('comment_reply', from, to, 'תשובה: ' + text)
     }
     await comment(find('צוק טירה מגדל').at, find('בית נחל ירח מפתח').at + 3, 'הערת שוליים באמצע')
     const last = find('חלון דלת פרח עץ')

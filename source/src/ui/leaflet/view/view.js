@@ -155,8 +155,10 @@ export class LVView {
     if (node) {
       const page = node.closest('.ly-page')
       mv.elementGuidelines = [page, ...page.querySelectorAll('.ly-frame')].filter(x => x !== node)
-      mv.updateRect()
     }
+    // Moveable מחליף מסגרת רק כעבור רגע. מדידה או גרירה לפני כן רושמות אצלו את המסגרת הקודמת, והיא חוזרת באמצע הגרירה
+    mv.forceUpdate()
+    if (node) mv.updateRect()
   }
 
   // שולי אחיזה וידית הזזה למסגרת שנבחרה או שכותבים בה. בתוך הטקסט העכבר שייך לכתיבה

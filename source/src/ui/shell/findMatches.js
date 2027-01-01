@@ -7,6 +7,10 @@ import { NIKUD as NIK, normalize, edgesOk } from '../../shared/findtext.js'
 import { needsWords, wordSearch } from './findwords.js'
 import { matchesLook, lookRuns } from './findlook.js'
 
+const NIKS = new RegExp(NIK.source, 'g'),
+  // תווי הכיווניות, כמו ב־normalize
+  CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g
+
 // אוסף מקטעי טקסט: כל פסקה וכל תוכן הערה בנפרד
 function segments(doc, withNotes) {
   const segs = []
@@ -77,6 +81,15 @@ function paragraphPattern(re, first, last) {
   return pattern === src ? re : new RegExp(pattern, re.flags)
 }
 
+// בדיקה מהירה אם הטקסט המחפש יכול להיות בקטע, בלי לבנות את מפת המקומות שלו. רק לאפשרויות הרגילות
+// האות Σ משתנה לפי מקומה במילה, ולכן קטע שיש בו כזו נבדק תמיד במלואו
+function mayContain(text, nq, o) {
+  if (o.punct || o.space || o.finals || text.includes('Σ')) return true
+  if (o.nikud) text = text.replace(NIKS, '')
+  if (o.controls === false) text = text.replace(CONTROLS, '')
+  return (o.cs ? text : text.toLowerCase()).includes(nq)
+}
+
 const literalNumbers = q => q.replace(/\^\^|\^(?=\d)/g, '^^')
 
 export function search(doc, q, o, meta = docState.meta) {
@@ -110,6 +123,7 @@ export function search(doc, q, o, meta = docState.meta) {
   if (!special && !re && !nq) return []
   const patterns = []
   for (const s of segs) {
+    if (!re && !mayContain(s.text, nq, o)) continue
     const n = re ? { out: s.text, map: s.text.split('').map((_, i) => i) } : normalize(s.text, o)
     const H = n.out
     const found = []
