@@ -147,6 +147,7 @@ const SUITE = [
   S('v411findfolder', null, {}, { node: true, timeout: 300 }),
   S('v420wordpages', null, {}, { node: true, timeout: 300 }),
   S('v421wordpane', null, {}, { node: true, timeout: 300 }),
+  S('v423nearpages', null, {}, { node: true, timeout: 300 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('dirty313', 'dirty313.js', {}, { node: true, timeout: 300 }),
   S('anchor313', 'anchor313.js', {}, { node: true, timeout: 300 }),

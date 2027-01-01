@@ -79,6 +79,7 @@ export class PWLive {
     let row = this.rows.get(id)
     const pos = this.posOf(id)
     if (pos == null) return false
+    this.near.reveal(pos)
     if (!row || !row.el.isConnected || row.node !== docState.view.state.doc.nodeAt(pos)) {
       this.paginate()
       row = this.rows.get(id)
