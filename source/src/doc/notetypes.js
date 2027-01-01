@@ -21,6 +21,12 @@ const byTemplate = meta => !meta.settings.printLayout || meta.settings.plPaginat
 /** המערכות שמציגים לבחירה */
 export const shownSystems = meta => meta.systems.filter(s => !s.nestedOnly && !s.spare)
 
+/** במסמך Word יש הערות שוליים, הערות סיום, וסוגי ההערות לפי הסגנונות שלו @param {any} meta @param {string} id */
+export const usable = (meta, id) =>
+  !meta.word || id === 's4' || id === 's5' || meta.systems.some(s => s.id === id && !!s.word)
+/** המערכות שאפשר להוסיף בהן הערה במסמך הזה @param {any} meta */
+export const usableSystems = meta => shownSystems(meta).filter(s => usable(meta, s.id))
+
 /** חיבור חדש: הסוגים נקראים בשמות של תבנית העימוד, ובפריסת הדפסה הדף חלק כמו ב־Word */
 export function newDocNotes(meta) {
   const torani = TORANI_TEMPLATES.has(meta.layout.template) && byTemplate(meta)

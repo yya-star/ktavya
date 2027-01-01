@@ -51,6 +51,8 @@ const SUITE = [
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
+  S('v422notekindmove', null, {}, { defaults: true, notedocs: true }),
+  S('v423foreignnotes', null, {}, { defaults: true, notedocs: true }),
   S('v418pagedrag', null, {}, { defaults: true }),
   S('v419deskmove', null, {}, { defaults: true }),
   S('v420ownart', null, {}, { defaults: true }),
