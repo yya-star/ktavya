@@ -381,7 +381,7 @@ export const schema = new Schema({
             {
               class: 'word-object wo-lost',
               contenteditable: 'false',
-              title: 'התמונה נשארת בקובץ כמו שהיא. הציון אינו נכתב במסמך.',
+              title: 'הפריט נשאר בקובץ, ומוצג ומודפס ב״עמודי Word״. בעימוד אחר המקום שלו ריק.',
               style: style + (height ? ';min-height:' + height + 'mm' : '')
             },
             a.label
