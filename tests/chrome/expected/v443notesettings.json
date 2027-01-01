@@ -157,5 +157,14 @@
    "<w:footnote w:id=\"5\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> חמש</w:t></w:r></w:p></w:footnote>"
   ]
  },
- "deleted": true
+ "deleted": true,
+ "long": [
+  "2",
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ]
 }
