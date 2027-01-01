@@ -1,4 +1,4 @@
-// המפעיל עצמו, תיקייה של מחברת ודפדפן, לבדיקות של המחברות (v422notebooks, v423notebookmoves). דרוש go.
+// המפעיל עצמו, תיקייה של מחברת ודפדפן, לבדיקות של המחברות (v422notebooks, v423notebookmoves, v424notebooktrash). דרוש go.
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
   os = require('os'),
@@ -9,8 +9,10 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ky422-')),
   book = path.join(root, 'שיעורים'),
   build = path.join(root, 'build'),
   picked = path.join(root, 'picked.txt'),
+  trash = path.join(root, 'סל'),
   bin = path.join(build, process.platform === 'win32' ? 'ktsrv.exe' : 'ktsrv')
-for (const d of [home, build, path.join(book, 'ברכות'), path.join(book, 'שבת')]) fs.mkdirSync(d, { recursive: true })
+for (const d of [home, trash, build, path.join(book, 'ברכות'), path.join(book, 'שבת')])
+  fs.mkdirSync(d, { recursive: true })
 const go = path.join(__dirname, '../../source/windows-exe-go')
 for (const n of fs.readdirSync(go))
   if (/\.(go|mod|sum|png|ico)$/.test(n)) fs.copyFileSync(path.join(go, n), path.join(build, n))
@@ -29,8 +31,9 @@ const env = {
   ...process.env,
   KTAVYA_HOME_BASE: home,
   KTAVYA_TEST_PICK: picked,
+  KTAVYA_TEST_BIN: trash, // מחוץ ל־Windows
   KTAVYA_PORT: String(47980 + Math.floor(Math.random() * 20)),
-  KTAVYA_GRACE_MS: '1500',
+  KTAVYA_GRACE_MS: '15000',
   KTAVYA_FIRST_MS: '60000'
 }
 const write = (dir, name, text) => {
@@ -41,6 +44,12 @@ const write = (dir, name, text) => {
     JSON.stringify({ format: 'ktav-yad', version: 1, docId: 'd-' + name, meta: { title: name }, doc })
   )
   return file
+}
+/** בדיקות ה־Go של המחברות. ב־Windows הן עובדות מול סל המיחזור האמיתי @returns {boolean} */
+function goTests() {
+  const args = ['test', '-count=1', '-v', '-run', 'Notebook|MoveNew|Recycle|RemoveEmpty', '.'],
+    log = execFileSync('go', args, { cwd: build, stdio: 'pipe', encoding: 'utf8' })
+  return (log.match(/^--- PASS/gm) || []).length === (process.platform === 'win32' ? 12 : 10)
 }
 /** הדפדפן מול המפעיל, אחרי שמסך הפתיחה נסגר */
 async function start() {
@@ -84,6 +93,13 @@ async function start() {
     plain?.click()
     return !!plain
   })
+  // מה שנראה בחלונית כשבדיקה נתקעה, כי בשרת אין דרך אחרת לדעת
+  const stuck = () =>
+    p.evaluate(() => ({
+      toasts: [...document.querySelectorAll('.toast')].map(x => x.textContent),
+      rows: [...document.querySelectorAll('.nb-row')].map(x => x.textContent),
+      dirty: window.app.tab?.dirty
+    }))
   const close = async () => {
     await browser.close().catch(() => {})
     launcher.kill()
@@ -94,6 +110,6 @@ async function start() {
       process.exit(0)
     }, 300)
   }
-  return { p, errs, until, shot, rows, press, title, close }
+  return { p, errs, until, shot, rows, press, title, stuck, close }
 }
-module.exports = { fs, path, root, book, picked, write, start }
+module.exports = { goTests, fs, path, root, book, picked, trash, write, start }

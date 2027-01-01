@@ -5,6 +5,7 @@ import { KIND_NAMES } from '../../objects/model.js'
 import { runCommand } from '../../commands.js'
 import { closeNote } from '../../editor/notes.js'
 import { docState } from '../../ctx/doc.js'
+import { services } from '../../ctx/services.js'
 import { isPicture } from '../../doc/inlinepicture.js'
 import { el } from '../../util.js'
 
@@ -76,6 +77,7 @@ function go(item) {
   )
   view.focus()
   if (table) runCommand('table_select_all')
+  services.pageWrite?.near.reveal(item.pos)
   const dom = view.nodeDOM(item.pos)
   if (dom instanceof HTMLElement) dom.scrollIntoView({ block: 'center' })
 }

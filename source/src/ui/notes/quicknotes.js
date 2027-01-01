@@ -1,4 +1,5 @@
 import { showSystemNotes } from '../shell/notelist.js'
+import { isSideHead } from '../../doc/notelook.js'
 import { addNoteType, showSystem, usableSystems } from '../../doc/notetypes.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { familiarUi } from '../shell/visual-flags.js'
@@ -11,6 +12,7 @@ import { runCommand, officeKeyOf, shortcutMap } from '../../commands.js'
 import { keyName, canNest } from '../../editor/notes.js'
 import { menu, promptDlg } from '../dom.js'
 import { newKind } from '../../word/wordmode/notekinds.js'
+import { currentSideNote, sideHeadItems } from './sideheads.js'
 import { selectNoteSystem } from '../dialogs/settings/systems.js'
 
 const PLACES = [
@@ -128,6 +130,23 @@ export function quickNotesBar() {
     )
   const back = action('חזרה לטקסט', 'back_to_anchor', 'חזרה לטקסט (Esc)')
   const child = action('＋ ביאור פנימי', 'note_nested', 'הוספת ביאור בתוך הביאור הנוכחי · Shift+F4')
+  // בזמן שכותרת צד פתוחה: העיצוב, המקום והרוחב שלה
+  const side = el(
+    'button',
+    {
+      type: 'button',
+      class: 'note-tool',
+      hidden: true,
+      'aria-haspopup': 'menu',
+      title: 'העיצוב, המקום בעמוד ורוחב השוליים של כותרות הצד',
+      onmousedown: e => e.preventDefault(),
+      onclick: () => {
+        const id = currentSideNote()
+        if (id) menu(side, sideHeadItems(id))
+      }
+    },
+    'עיצוב כותרות צד ▾'
+  )
   // מקום הסרגל (למעלה / למטה / בצד) וקיפול בחץ
   const toggle = el('button', {
     type: 'button',
@@ -182,12 +201,13 @@ export function quickNotesBar() {
     },
     'עוד ביאורים ▾'
   )
-  bar.append(toggle, buttons, more, add, child, back, chooser)
+  bar.append(toggle, buttons, more, add, child, side, back, chooser)
   function context() {
     const inner = docState.activeInner
     const enabled = !!inner?.innerView && !inner.innerView.isDestroyed && docState.activeView() === inner.innerView
     child.hidden = !enabled || !!docState.meta?.word
     back.hidden = !enabled
+    side.hidden = !enabled || !isSideHead(docState.sys(inner.node.attrs.sys))
     // טיוטת Word מגרסה קודמת לא זוכרת את הסגנון של ההערות, ולא נוספים בה סוגים
     add.hidden = !familiarUi() || (!!docState.meta?.word && !docState.meta.word.noteKinds) || enabled
     add.title = docState.meta?.word ? 'הוספת סוג הערות' : 'הוספת סוג הערות בשם שלכם: בתחתית הדף, בצד ימין או בצד שמאל'

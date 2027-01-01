@@ -265,6 +265,12 @@ const out = {}
     await (await import('ky/src/io/fileops.js')).saveDraft(app.tab)
     return app.tab.docId
   })
+  // הסימון "נסגרה כראוי" נכתב לשרת בזמן היציאה. בשרת עמוס הדף החדש קורא לפניו, ואז מוצגת הודעה אחרת במקום הפס
+  await p.evaluate(async () => {
+    const { ls } = await import('ky/src/io/disk.js')
+    ls.removeItem('ktav-studio-running')
+    await new Promise(r => queueMicrotask(() => ls.whenFlushed(r)))
+  })
   await p.reload({ waitUntil: 'domcontentloaded' })
   await until(async () => (await import('ky/src/ctx/runtime.js')).runtime.ready)
   await p.evaluate(async id => (await import('ky/src/io/fileops.js')).openDraft(id), draft)

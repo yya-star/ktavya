@@ -36,6 +36,10 @@ export const renameFolder = (root, section, name) => ask('rename', { root, secti
 export const move = (path, root, section, name = '') => ask('move', { path, root, section, name })
 /** @param {string} token @returns {Promise<Place>} */
 export const moveBack = token => ask('move-back', { token })
+/** לסל המיחזור @param {string} path @returns {Promise<string>} מזהה לביטול */
+export const trash = async path => (await ask('trash', { path })).token
+/** @param {string} token @returns {Promise<Place>} */
+export const restore = token => ask('restore', { token })
 /** מאשר את הקובץ לפתיחה ולשמירה @returns {Promise<Place>} */
 export const open = path => ask('open', { path })
 /** @returns {Promise<Place & { cancelled?: boolean }>} */
@@ -56,5 +60,9 @@ export function problem(e) {
   if (e?.status === 409) return 'יש כבר קובץ או תיקייה בשם הזה.'
   if (e?.status === 400) return 'אי אפשר להשתמש בשם או בקובץ הזה.'
   if (e?.status === 403) return 'אין לרושם גישה למקום הזה.'
+  if (e?.status === 422)
+    return /no-bin/.test(e.message)
+      ? 'בכונן הזה אין סל מיחזור, ולכן רושם לא מוחק ממנו. אפשר למחוק דרך סייר הקבצים.'
+      : 'הקובץ לא נמחק, והוא נשאר במקומו.'
   return 'הפעולה לא הצליחה: ' + (e?.message || e)
 }
