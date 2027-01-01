@@ -265,6 +265,22 @@ let wasm_bindgen = (function(exports) {
                 wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
             }
         }
+        /**
+         * The pages as a PDF for printing, with real text and vector drawings, as `draw` shows them.
+         * @param {string} title
+         * @returns {Uint8Array}
+         */
+        pdf(title) {
+            const ptr0 = passStringToWasm0(title, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_pdf(this.__wbg_ptr, ptr0, len0);
+            if (ret[3]) {
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+            return v2;
+        }
     }
     if (Symbol.dispose) Engine.prototype[Symbol.dispose] = Engine.prototype.free;
     exports.Engine = Engine;

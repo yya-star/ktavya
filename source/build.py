@@ -12,6 +12,7 @@ def module_url(source):
 modules = {}
 needs = {}
 wanted = []
+taken = []
 def imports(path, matches):
     name = matches.group(2)
     if name.startswith('.'):
@@ -26,6 +27,7 @@ for path in sorted((ROOT / 'src').rglob('*.js')):
     for names, name in re.findall(r"import\s*\{([^}]+)\}\s*from\s*'(prosemirror-[\w-]+|fflate)'",source):
         keys = {x.strip().split(' as ')[0] for x in names.split(',')}
         modules.setdefault(name,set()).update(keys)
+        taken += [(rel.as_posix(),name,key) for key in keys if key]
 # מילונים ונתונים (JSON) – מודול שמייצא את התוכן, כדי שהקובץ יישאר JSON רגיל שאפשר לערוך בנפרד
 for path in sorted((ROOT / 'src').rglob('*.json')):
     rel = path.relative_to(ROOT)
@@ -45,6 +47,9 @@ modules['sortablejs'] = module_url('var module={exports:{}},exports=module.expor
 modules['fuse'] = module_url((ROOT / 'vendor/fuse.basic.min.mjs').read_text(encoding='utf-8'))
 # ייבוא של קובץ שאינו קיים נכשל בדפדפן רק כשהמודול נטען, ולפעמים רק בלחיצה. לכן הבנייה נעצרת עליו
 lost = sorted({f'{path}: אין {name}' for name, path in wanted if name not in modules})
+# גם שם שהספרייה החיצונית לא מייצאת. בספריות של runtime.js הוא ערך ריק, והתקלה מתגלה רק כשקוראים לו
+offered = set(re.findall(r'(\w+):',(ROOT / 'vendor/runtime.js').read_text(encoding='utf-8').rsplit('window.KYDependencies={',1)[1]))
+lost += sorted(f'{path}: אין {key} ב־{name}' for path, name, key in taken if key not in offered)
 if lost:
     sys.stderr.reconfigure(encoding='utf-8')
     sys.exit('\n'.join(lost))

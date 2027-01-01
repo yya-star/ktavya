@@ -1,5 +1,5 @@
 // התבנית "Word" בחלונית העימוד, מול המפעיל עצמו: העמודים מצוירים, כל ההערות בתחתית העמוד, שינוי בטקסט מגיע אליהם,
-// החיבור וההדפסה לא משתנים, ויציאה ממנה או נפילה של המנוע מחזירות את התבנית של החיבור.
+// החיבור לא משתנה, ויציאה ממנה או נפילה של המנוע מחזירות את התבנית של החיבור.
 // usage: node v421wordpane.js <KtavYad.html>   (דרוש go)
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
@@ -103,7 +103,7 @@ const start = args =>
   await p.select('.tpl-sel', before[0])
   out.back = await until(book)
   out.backSame = (await state())[1] === before[1]
-  // ההדפסה לפי התבנית של החיבור גם כשמוצגת "Word"
+  // עימוד הספר נבנה לפי התבנית של החיבור גם כשמוצגת "Word"
   await p.select('.tpl-sel', '__word')
   await until(word)
   await p.evaluate(() => window.__app.pv.run(true))

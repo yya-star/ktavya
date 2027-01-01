@@ -24,6 +24,7 @@
   "lines": true,
   "moved": 0
  },
- "usualSame": true,
- "viewStays": true
+ "usualFollowsView": true,
+ "viewStays": true,
+ "usualSame": true
 }

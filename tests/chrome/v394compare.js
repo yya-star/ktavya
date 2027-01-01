@@ -383,14 +383,26 @@ await copyOf('כהן', () => {
   const list = Array.from({ length: 1500 }, words)
   const edited = list.map((x, i) => (i % 3 ? x : x.toSpliced(rnd(50), 1, 'חדש'))).filter((_, i) => i % 50 !== 7)
   const make = texts => doc(...texts.map(x => P(x.join(' '))))
-  let beats = 0
-  const beat = setInterval(() => beats++, 5)
   const started = performance.now()
   const r = await mergeCopies({ doc: make(list), meta: metaOf('א') }, [
     { source: { doc: make(edited), meta: metaOf('ב') }, author: 'כהן' }
   ])
-  clearInterval(beat)
-  o.big = [performance.now() - started < 10000, beats > 1, changesIn(r.doc).length]
+  const quick = performance.now() - started < 10000
+  // במחשב מהיר ההשוואה כולה נגמרת בהפסקות ספורות. כאן השעון קופץ בכל קריאה, ולכן יש הפסקה אחרי כל פסקה
+  let beats = 0,
+    jump = 0
+  const real = performance.now.bind(performance),
+    beat = setInterval(() => beats++, 5)
+  performance.now = () => real() + (jump += 30)
+  try {
+    await mergeCopies({ doc: make(list.slice(0, 100)), meta: metaOf('א') }, [
+      { source: { doc: make(edited.slice(0, 98)), meta: metaOf('ב') }, author: 'כהן' }
+    ])
+  } finally {
+    delete performance.now
+    clearInterval(beat)
+  }
+  o.big = [quick, beats > 1, changesIn(r.doc).length]
 }
 // בלי בחירה: החלון נשאר פתוח
 await start('compare_docs', async () => (document.querySelector('.cmp-doc').value = ''))
