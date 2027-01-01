@@ -3,6 +3,8 @@
 // 1. העימוד עם האיזון המדויק (pagewrite/colbal.js: שורה בודדת מותרת בקצה טור, ריווח זעיר בין פסקאות);
 // 2. קטע שעדיין לא שווה – בדרך כלל מספר שורות אי־זוגי – פסקה אחת בו מצטמצמת או מתרווחת מעט (track), כדי שתרוויח
 //    או תפסיד שורה; אם זה לא קירב את הטורים – חוזרים ומנסים פסקה או מידה אחרת במעבר הבא.
+// אחר כך, כשהטורים ישרים ככל האפשר, מנסים להסיר שורות בודדות של פסקה בקצה טור: במעט יותר רווח (colbal.js), ואם
+// צריך גם בצמצום או בריווח של פסקה. ניסיון שהשאיר פחות טורים ישרים – מבוטל.
 // בסוף כל שינויי הריווח נכנסים לפעולה אחת (Ctrl+Z אחד). אחרי שינוי בחיבור היישור נשאר כמו שהיה ולא מחושב מחדש
 // (כל חישוב כזה מעמד ומודד את כל החיבור); ליישור מחדש לוחצים שוב, ולפני הדפסה נשאלים.
 // כשמדפיסים לפי תבנית ולא את דפי הכתיבה – הלחיצה מיישרת גם את העמודים של התבנית: כל מה שמוגדר בה בשני טורים או יותר,
@@ -19,11 +21,13 @@ import { editorHooks } from '../../ctx/editor.js'
 import { basicMeta } from '../../doc/basiclayout.js'
 import { bookAlignBody } from './bookalign.js'
 import { plBasic, plPrintPages, printLayoutOn } from './printlayout.js'
-import { colSegments, BIG_DOC_PAGES } from './pagewrite/colbal.js'
+import { colBottoms, colSegments, BIG_DOC_PAGES } from './pagewrite/colbal.js'
 
 const PASSES = 12
 const STEPS = [3, 6, 10, 15, 20] // אלפיות em לריווח אותיות (ריווח המילים כפול – doc/schema.js)
 const TRACK_MAX = 20
+const LONE_PASSES = 8 // שורה בודדת: רק המידות הקטנות של הריווח
+const LONE_MS = 6000 // וזמן קצוב, כדי שהלחיצה לא תתארך
 const AUTO_DELAY = 3000 // אלפיות שנייה בלי שינוי בחיבור עד היישור האוטומטי
 
 // כמה מלאה השורה האחרונה של הפסקה (0–1): קצרה – קל לצמצם ולהעלות אותה; כמעט מלאה – קל לרווח ולהוסיף שורה
@@ -175,46 +179,82 @@ export async function alignColumns({ quiet = false } = {}) {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)))
   }
   const orig = new Map() // מזהה פסקה -> הריווח שהיה לפני היישור
+  pw.alignTight = false
   const tried = new Map() // מזהה קטע -> מספר הניסיונות שנעשו בו
   let left = 0
   try {
     win.set(0.05, 'מעמד…')
     await layout()
     const n = pw.colInfo?.n || 2
-    for (let pass = 0; pass < PASSES; pass++) {
-      if (stopped()) break
-      const bad = colSegments(view.dom, n).filter(s => s.spread > 1)
-      left = bad.length
-      win.set(0.1 + (0.85 * pass) / PASSES)
-      if (!bad.length) break
-      const before = new Map(bad.map(s => [s.key, s.spread]))
+    // ניסיון אחד בכל קטע שב־list. judge נקראת אחרי העימוד ומחזירה פונקציה (הקטע אחרי, הקטע לפני): true – חוזר לריווח הקודם. false – לא נשאר מה לנסות
+    const attempt = async (list, tried, judge) => {
+      const before = new Map(list.map(s => [s.key, s]))
       const tries = []
-      for (const s of bad) {
-        const list = candidates(s)
+      for (const s of list) {
+        const ways = candidates(s)
         const k = tried.get(s.key) || 0
-        if (k >= list.length) continue
+        if (k >= ways.length) continue
         tried.set(s.key, k + 1)
-        const c = list[k]
+        const c = ways[k]
         const now = trackOf(view.state.doc, c.bid)
         const next = Math.max(-TRACK_MAX, Math.min(TRACK_MAX, now + c.delta))
         if (next === now) continue
         if (!orig.has(c.bid)) orig.set(c.bid, now)
         tries.push({ seg: s.key, bid: c.bid, now, next })
       }
-      if (!tries.length) break
+      if (!tries.length) return false
       mine(new Map(tries.map(t => [t.bid, t.next])))
       await layout()
-      if (stopped()) break
-      // ניסיון שלא קירב את הטורים בקטע שלו – חוזר לריווח הקודם
+      if (stopped()) return false
       const after = colSegments(view.dom, n)
       const segOf = bid => after.find(s => s.blocks.some(e => e.dataset.bid === bid))
+      const bad = judge()
       const undo = tries.filter(t => {
         const s = segOf(t.bid)
-        return s && s.spread > 1 && s.spread >= (before.get(t.seg) ?? Infinity) - 0.5
+        return s && bad(s, before.get(t.seg))
       })
       if (undo.length) {
         mine(new Map(undo.map(t => [t.bid, t.now])))
         await layout()
+      }
+      return true
+    }
+    const unevenOf = segs => segs.filter(s => s.spread > 1)
+    for (let pass = 0; pass < PASSES; pass++) {
+      if (stopped()) break
+      const bad = unevenOf(colSegments(view.dom, n))
+      win.set(0.1 + (0.6 * pass) / PASSES)
+      if (!bad.length) break
+      const closer = (s, was) => s.spread <= 1 || s.spread < was.spread - 0.5
+      if (!(await attempt(bad, tried, () => (s, was) => !closer(s, was)))) break
+    }
+    // שורות בודדות – רק בלחיצה, לא ביישור האוטומטי
+    const t0 = performance.now(),
+      segs = quiet ? [] : colSegments(view.dom, n)
+    if (segs.some(s => s.lone)) {
+      // גם קטעים שהם רק המשך של פסקה מהעמוד הקודם
+      const uneven = () => colBottoms(view.dom, n).filter(b => Math.max(...b) - Math.min(...b) > 1).length
+      const least = uneven()
+      const loneTried = new Map()
+      win.set(0.7)
+      pw.alignTight = true
+      await layout()
+      if (!stopped() && uneven() > least) {
+        pw.alignTight = false
+        await layout()
+      }
+      for (let pass = 0; pass < LONE_PASSES && pw.alignTight; pass++) {
+        if (stopped() || pw.pages.length > BIG_DOC_PAGES || performance.now() - t0 > LONE_MS) break
+        win.set(0.75 + (0.2 * pass) / LONE_PASSES)
+        const lone = colSegments(view.dom, n).filter(s => s.lone && s.spread <= 1)
+        if (
+          !lone.length ||
+          !(await attempt(lone, loneTried, () => {
+            const spoiled = uneven() > least
+            return s => s.lone || spoiled
+          }))
+        )
+          break
       }
     }
     if (stopped()) {

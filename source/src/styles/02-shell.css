@@ -758,6 +758,77 @@ body.focus .ribbon-tabs {
   letter-spacing: -2px;
   padding-inline-end: 2px;
 }
+.desk-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  background: var(--acc-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.desk-move.hidden {
+  display: none;
+}
+.desk-pick {
+  margin: 0;
+  align-self: center;
+}
+.desk-place-btn {
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.desk-place-btn:hover {
+  text-decoration: underline;
+}
+.desk-place {
+  padding: 8px 12px;
+  background: var(--acc-soft);
+  border-bottom: 1px dashed #e6dccb;
+  font-size: 12px;
+}
+.desk-place-text {
+  max-height: 220px;
+  overflow: auto;
+  margin: 6px 0;
+  padding: 6px 10px;
+  background: var(--paper, #fffdf8);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font:
+    16px/1.8 'Frank Ruhl Libre',
+    serif;
+  color: #333;
+}
+.desk-place-text .w {
+  cursor: pointer;
+  border-radius: 3px;
+}
+.desk-place-text .w.ref {
+  color: var(--nc);
+  font-size: 0.75em;
+  vertical-align: super;
+}
+.desk-place-text .w.own {
+  font-weight: 700;
+  cursor: default;
+}
+.desk-place-text .w:not(.own):hover,
+.desk-place-text:focus .w.at {
+  background: color-mix(in srgb, var(--acc) 22%, transparent);
+}
+.desk-place-foot {
+  display: flex;
+  gap: 8px;
+}
+.desk-place-foot :last-child {
+  margin-inline-start: auto;
+}
 .desk-card.dragging {
   opacity: 0.45;
 }

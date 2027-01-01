@@ -6,6 +6,7 @@ import { shapesMarkup, svgOf } from '../../ornaments/svg.js'
 import { FRAME_KINDS, HEAD_KINDS, TAIL_KINDS } from '../../ornaments/titleart.js'
 import { el } from '../../util.js'
 import { flat, gallery } from '../gallery.js'
+import { ownBar, ownOrnaments } from '../ownornaments.js'
 import { translateText } from '../i18n/translate.js'
 
 /** @typedef {'frame' | 'head' | 'tail'} Slot */
@@ -39,17 +40,34 @@ export function slotPicker(onPick) {
   let slot = SLOTS[0],
     /** @type {any} */
     now = null
-  const tiles = gallery({ shelves: [], look: 'tiles', label: 'עיטור', onPick: id => onPick(slot[0], id || null) }),
+  const tiles = gallery({ shelves: [], look: 'tiles', label: 'עיטור', onPick: id => pick(id) }),
     tabs = SLOTS.map(s => el('button', { type: 'button', class: 'tg-slot', onclick: () => ((slot = s), draw()) }, s[1]))
+  const own = ownBar({
+    now: () => now?.[slot[0]],
+    changed: added => {
+      if (added) pick(added)
+      draw()
+    }
+  })
+  /** @param {string} id */
+  function pick(id) {
+    onPick(slot[0], id || null)
+    own.show()
+  }
   function draw() {
     const [key, name, kinds] = slot
     tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(SLOTS[i] === slot)))
     tiles.list.setAttribute('aria-label', name)
     tiles.el.classList.toggle('pieces', key !== 'frame')
+    own.el.hidden = key === 'frame'
     tiles.fill(
       flat([
         { id: '', name: 'בלי', draw: () => translateText('בלי') || 'בלי' },
-        ...ornamentsOf(...kinds).map(rec => ({ id: rec.id, name: rec.name, draw: () => picture(rec) }))
+        ...[...(key === 'frame' ? [] : ownOrnaments()), ...ornamentsOf(...kinds)].map(rec => ({
+          id: rec.id,
+          name: rec.name,
+          draw: () => picture(rec)
+        }))
       ])
     )
     mark()
@@ -57,10 +75,11 @@ export function slotPicker(onPick) {
   function mark() {
     tiles.mark(now?.[slot[0]] || '')
     tiles.reveal()
+    own.show()
   }
   draw()
   return {
-    el: el('div', { class: 'tg-slots' }, el('div', { class: 'tg-slot-row', role: 'group' }, ...tabs), tiles.el),
+    el: el('div', { class: 'tg-slots' }, el('div', { class: 'tg-slot-row', role: 'group' }, ...tabs), tiles.el, own.el),
     show(art) {
       now = art
       mark()

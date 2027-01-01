@@ -742,6 +742,61 @@ section.titlepage.tp-full {
 .op-caret.blink2 {
   animation: opblink2 1.05s steps(1) infinite;
 }
+/* התמונה המסומנת בעמוד (ui/pages/pagedrag.js) */
+.op-frame {
+  position: absolute;
+  outline: 2px solid var(--acc, #8a5a1c);
+  pointer-events: none;
+}
+.op-frame[data-size] {
+  background: rgba(80, 130, 220, 0.16);
+}
+.op-frame[data-size]::after {
+  content: attr(data-size);
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 12px system-ui;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.op-frame .ih {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 1.5px solid var(--acc, #8a5a1c);
+  border-radius: 2px;
+  pointer-events: auto;
+  cursor: nwse-resize;
+}
+.op-frame :is(.ih-ne, .ih-sw) {
+  cursor: nesw-resize;
+}
+.op-frame :is(.ih-e, .ih-w) {
+  top: calc(50% - 5px);
+  cursor: ew-resize;
+}
+.op-frame :is(.ih-ne, .ih-nw) {
+  top: -6px;
+}
+.op-frame :is(.ih-se, .ih-sw) {
+  bottom: -6px;
+}
+.op-frame :is(.ih-ne, .ih-se, .ih-e) {
+  right: -6px;
+}
+.op-frame :is(.ih-nw, .ih-sw, .ih-w) {
+  left: -6px;
+}
+body.onpage .pages-wrap.col-resize-hover :is(td, th, td *, th *) {
+  cursor: col-resize;
+}
+body.onpage .pages-wrap :is(.inpic, figure.img) {
+  cursor: pointer;
+}
 .op-sel {
   position: absolute;
   background: rgba(80, 130, 220, 0.28);

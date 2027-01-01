@@ -70,6 +70,7 @@ export class PageWrite {
     this.balEl = el('style', { id: 'pw-colbal-css' }) // איזון מדויק של הטורים (pagewrite/colbal.js)
     this.aligning = false // "יישור טורים" רץ עכשיו
     this.alignedDoc = null // החיבור כפי שהיה ב"יישור טורים" האחרון – כדי לשאול לפני הדפסה אם השתנה מאז (ui/pages/colalign.js)
+    this.alignTight = false // היישור האחרון מנסה גם בלי שורה בודדת בקצה טור
     // לשונית -> כללי היישור האחרון שלה. אחרי שינוי בחיבור הם נשארים כמו שהם: לא מבוטלים ולא מחושבים מחדש
     this.alignCss = new WeakMap()
     document.head.append(this.balEl)

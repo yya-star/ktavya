@@ -51,8 +51,12 @@ const SUITE = [
   S('shared-docs', null, {}, { node: true }),
   S('v408notedocs', null, {}, { defaults: true, notedocs: true }),
   S('v417notekinds', null, {}, { defaults: true, notedocs: true }),
+  S('v418pagedrag', null, {}, { defaults: true }),
+  S('v419deskmove', null, {}, { defaults: true }),
+  S('v420ownart', null, {}, { defaults: true }),
   // הרישיונות שבמתקינים (Node ו־Python)
   S('thirdparty', null, {}, { node: true }),
+  S('exeversion', null, {}, { node: true }),
   // יסודות
   S('smoke'),
   S('cmds'),
@@ -169,6 +173,7 @@ const SUITE = [
   S('v335'),
   S('v336'),
   S('v337'),
+  S('v420lone', null, {}, { defaults: true }),
   S('v338'),
   S('v338n'),
   S('v338x'),
@@ -363,6 +368,7 @@ const SUITE = [
   S('v419backups', null, {}, { defaults: true }),
   S('v419typing', null, {}, { defaults: true }),
   S('v420drafts', null, {}, { defaults: true }),
+  S('v422lostnotes', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v386warm', null, {}, { defaults: true }),
   S('v387stopped', null, {}, { defaults: true }),
   S('v387leak', null, {}, { defaults: true }),
