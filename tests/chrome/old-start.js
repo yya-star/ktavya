@@ -29,9 +29,13 @@ const seed = engine => {
     }
     return
   }
-  try {
-    localStorage.setItem(k, direct(localStorage.getItem(k)))
-  } catch (e) {}
+  // ההגדרות נוספות בקריאה, בלי לגעת באחסון לפני שהדף נטען: אחרי גישה מוקדמת כזאת Chrome סוגר לפעמים
+  // בלי לכתוב לדיסק את localStorage, ובבדיקה שסוגרת ופותחת את הדפדפן (restore213) הכול נעלם
+  const read = Storage.prototype.getItem
+  Storage.prototype.getItem = function (key) {
+    const text = read.call(this, key)
+    return key === k && this === window.localStorage ? direct(text) : text
+  }
 }
 const seeded = new WeakSet()
 const prepare = async p => {

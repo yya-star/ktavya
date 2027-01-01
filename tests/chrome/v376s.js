@@ -20,6 +20,8 @@ const os = require('os'),
     p.on('dialog', d => d.accept())
     p.on('pageerror', e => errors.push(String(e)))
     await p.goto(url + query)
+    // במחשב עמוס העלייה נמשכת יותר מההמתנה הקבועה, ואז עוד אין אף לשונית
+    await p.waitForFunction(() => window.__ky?.tab, { timeout: 60000 })
     await w(2500)
     r[name] = await act(p)
     if (errors.length) r[name + 'Errors'] = errors

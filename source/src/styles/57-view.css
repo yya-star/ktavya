@@ -122,9 +122,35 @@ body .dlg.gt-dlg {
 .wc-notes details {
   margin-top: 8px;
 }
-.wc-notes summary {
+.wc-notes summary,
+.wc-chapters summary {
   cursor: pointer;
   margin-bottom: 6px;
+}
+.wc-chapters {
+  margin-top: 8px;
+}
+.wc-chapters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.wc-chapters td:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+}
+/* חיבור עם פרקים או סוגי ביאור רבים: הטבלה נגללת, והחלון נשאר בגודלו */
+.wc-scroll {
+  max-height: 40vh;
+  overflow: auto;
+}
+.wc-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+.wc-scroll tr:last-child td {
+  font-weight: 600;
 }
 
 /* מצב קריאה */
