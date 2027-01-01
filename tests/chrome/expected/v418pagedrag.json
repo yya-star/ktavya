@@ -46,5 +46,19 @@
  "text": true,
  "markUndo": true,
  "opened": "n",
- "same": true
+ "same": true,
+ "closed": true,
+ "finalPicture": [
+  "image",
+  0
+ ],
+ "finalEdge": [
+  false,
+  0
+ ],
+ "finalMark": [
+  0,
+  "n"
+ ],
+ "finalSame": true
 }

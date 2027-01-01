@@ -1,10 +1,12 @@
 // @ts-check
 // כתיבה על הדף: שינוי גודל של תמונה, הזזת קו בין עמודות של טבלה, וגרירת ציון של ביאור – ישר על העמוד המעומד.
+// במסמך סופי או פתוח לקריאה אפשר רק לסמן תמונה ולפתוח ביאור: שום גרירה לא מתחילה.
 // בזמן הגרירה העמוד לא משתנה, ומוצגים רק מסגרת או קו. השינוי נכנס למסמך בשחרור, כפעולה אחת לביטול, והעימוד מתעדכן אחריו
 import { NodeSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { TableGrid } from '../../doc/tablegrid.js'
+import { isReadOnly } from '../../editor/finaldoc.js'
 import { findNote } from '../../editor/notes.js'
 import { ImageView } from '../../editor/imageview.js'
 import { moveNoteNode, wordEnd } from '../../editor/markermove.js'
@@ -54,7 +56,7 @@ export class PageDrag {
       if (!e.buttons) page.wrap.classList.toggle('col-resize-hover', page.active && !!this.edge(e))
     })
     page.wrap.addEventListener('dblclick', e => {
-      if (!page.active) return
+      if (!page.active || isReadOnly()) return
       const found = this.pictureAt(/** @type {Element} */ (e.target))
       if (found) this.edit(found)
     })
@@ -120,7 +122,7 @@ export class PageDrag {
   draw() {
     const sel = docState.view.state.selection
     if (!(sel instanceof NodeSelection) || !isEditablePicture(sel.node)) return false
-    const dom = this.domOf(sel.from)
+    const dom = !isReadOnly() && this.domOf(sel.from)
     if (!dom) return true
     this.shown = dom
     this.place(dom.getBoundingClientRect())
@@ -154,7 +156,7 @@ export class PageDrag {
     const { view } = docState,
       { selection } = view.state,
       dom = this.shown
-    if (!dom || !(selection instanceof NodeSelection) || !handle) return true
+    if (!dom || !(selection instanceof NodeSelection) || !handle || isReadOnly()) return true
     const pos = selection.from,
       node = selection.node,
       attrs = pictureAttrs(view.state.doc, pos, docState.meta),
@@ -187,6 +189,7 @@ export class PageDrag {
   // ---------- עמודה של טבלה ----------
   /** התא שקו הסוף שלו נמצא ליד העכבר @param {MouseEvent} e */
   edge(e) {
+    if (isReadOnly()) return null
     const cell = /** @type {HTMLElement | null} */ (
       /** @type {Element} */ (e.target).closest('.flow-piece td, .flow-piece th')
     )
@@ -254,7 +257,8 @@ export class PageDrag {
       { view } = docState,
       from = findNote(view.state.doc, id)?.pos
     // ציון שבתוך ביאור נשאר בו
-    if (from == null || mark.closest('.flow-notesbox') || insideNote(view.state.doc.resolve(from))) return false
+    if (from == null || isReadOnly() || mark.closest('.flow-notesbox') || insideNote(view.state.doc.resolve(from)))
+      return false
     const bar = el('div', { class: 'marker-drop' }),
       { doc } = view.state
     /** @type {number | null} */

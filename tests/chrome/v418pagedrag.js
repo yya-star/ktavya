@@ -144,7 +144,11 @@ for (const id of ['t', 'u']) {
   const now = widths(id)
   await settled()
   const shown = [0, 1, 2].map(i => at(`[data-bid="${id}1${i}"]`).closest('td').offsetWidth)
-  o['edge_' + id] = [hover, ...now.map((w, i) => Math.round(w - was[i])), shown.every((w, i) => Math.abs(w - now[i]) < 3)]
+  o['edge_' + id] = [
+    hover,
+    ...now.map((w, i) => Math.round(w - was[i])),
+    shown.every((w, i) => Math.abs(w - now[i]) < 3)
+  ]
   o[id + 'Undo'] = await undone(before)
 }
 
@@ -170,4 +174,32 @@ await click(at('.nmark[data-nid="n"]'))
 await wait(200)
 o.opened = app.activeInner?.node.attrs.id || null
 o.same = app.view.state.doc.eq(before)
+
+// מסמך סופי: תמונה מסתמנת וביאור נפתח, אבל אין ידיות, אין קו ואין גרירה
+const { closeNote } = await import('ky/src/editor/notes/view.js')
+if (app.activeInner) closeNote(app.activeInner)
+const { setFinal } = await import('ky/src/editor/finaldoc.js')
+o.closed = !app.activeInner
+setFinal(true)
+await settled()
+await click(at('figure img'))
+await wait(150)
+o.finalPicture = [app.view.state.selection.node?.type.name, pages().querySelectorAll('.op-frame').length]
+/** מה מוצג באמצע הגרירה */
+const during = async (from, x, y) => {
+  fire(from, 'mousedown', x, y)
+  for (const d of [20, 40]) fire(window, 'mousemove', x - d, y)
+  const shown = document.querySelectorAll('.col-resize-guide, .marker-drop, .marker-dragging').length
+  fire(window, 'mouseup', x - 40, y)
+  await wait(60)
+  return shown
+}
+const [td, ex, ey] = edgeOf('t', 0)
+fire(td, 'mousemove', ex, ey, { buttons: 0 })
+o.finalEdge = [pages().classList.contains('col-resize-hover'), await during(td, ex, ey)]
+at('.nmark[data-nid="n"]').scrollIntoView({ block: 'center' })
+o.finalMark = [await during(at('.nmark[data-nid="n"]'), ...middle(at('.nmark[data-nid="n"]')))]
+await wait(200)
+o.finalMark.push(app.activeInner?.node.attrs.id || null)
+o.finalSame = app.view.state.doc.eq(before)
 return o
