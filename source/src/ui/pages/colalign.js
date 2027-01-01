@@ -5,6 +5,9 @@
 //    או תפסיד שורה; אם זה לא קירב את הטורים – חוזרים ומנסים פסקה או מידה אחרת במעבר הבא.
 // בסוף כל שינויי הריווח נכנסים לפעולה אחת (Ctrl+Z אחד). אחרי שינוי בחיבור היישור נשאר כמו שהיה ולא מחושב מחדש
 // (כל חישוב כזה מעמד ומודד את כל החיבור); ליישור מחדש לוחצים שוב, ולפני הדפסה נשאלים.
+// כשמדפיסים לפי תבנית ולא את דפי הכתיבה – הלחיצה מיישרת גם את העמודים של התבנית: כל מה שמוגדר בה בשני טורים או יותר,
+// בגוף ובביאורים. שם היישור פועל תמיד בשינויים קטנים, והלחיצה (settings.colsFull) מתירה גם גדולים יותר; היא נשמרת
+// בחיבור, ולכן חלה גם על ההדפסה ועל כל עימוד אחריה.
 // אפשרות (prefs.colAutoAlign): יישור שקט כמה שניות אחרי שמפסיקים להקליד – בלי חלון, והקלדה באמצע עוצרת אותו.
 import { docState } from '../../ctx/doc.js'
 import { userPrefs } from '../../ctx/prefs.js'
@@ -12,7 +15,10 @@ import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
 import { el } from '../../util.js'
 import { dialog, toast } from '../dom.js'
-import { printLayoutOn } from './printlayout.js'
+import { editorHooks } from '../../ctx/editor.js'
+import { basicMeta } from '../../doc/basiclayout.js'
+import { bookAlignBody } from './bookalign.js'
+import { plBasic, plPrintPages, printLayoutOn } from './printlayout.js'
 import { colSegments, BIG_DOC_PAGES } from './pagewrite/colbal.js'
 
 const PASSES = 12
@@ -106,13 +112,49 @@ function progressWindow() {
   }
 }
 
+/** בתבנית שלפיה מדפיסים יש טורים שיש בהם טקסט */
+function bookHasCols(meta, doc) {
+  const { body, sections = [], groups } = (plBasic(meta) ? basicMeta(meta) : meta).layout,
+    // זוג פירושים זה לצד זה: כשרק אחד מהם בעמוד, הוא עומד בשני טורים
+    paired = new Set((groups?.pairs || []).flat())
+  if ((body.columns || 1) > 1) return true
+  const wide = new Set(
+    sections
+      .filter(s => ((s.columns || 1) > 1 || paired.has(s.id)) && s.position !== 'hidden')
+      .flatMap(s => s.systems || [])
+  )
+  let found = false
+  if (wide.size)
+    doc.descendants(n => {
+      found ||= n.type.name === 'note' && wide.has(n.attrs.sys)
+      return !found
+    })
+  return found
+}
+
+// מיישר את העמודים של התבנית. מחזיר הודעה, או null כשמדפיסים את דפי הכתיבה עצמם
+function alignBook() {
+  const { meta, view } = docState
+  if (!meta || !view || meta.leaflet || meta.word || plPrintPages(meta)) return null
+  if (!bookHasCols(meta, view.state.doc)) return 'אין בתבנית הזו טורים, ולכן אין מה ליישר.'
+  if (!bookAlignBody(meta)) return 'יישור הטורים כבוי בתבנית הזו. מדליקים אותו ב"הגדרות עימוד".'
+  if (!meta.settings.colsFull) {
+    meta.settings.colsFull = true
+    editorHooks.metaChanged()
+  }
+  services.pv?.alignBook?.()
+  return 'הטורים בתבנית יושרו.'
+}
+
 /** @param {{quiet?: boolean}} [opts] quiet – היישור האוטומטי: בלי חלון ובלי הודעה, לא נכנס ל־Ctrl+Z, ונעצר כשמקלידים */
 export async function alignColumns({ quiet = false } = {}) {
   const pw = services.pageWrite
   const view = docState.view
   if (!pw?.active || !printLayoutOn() || !pw.colInfo || !view) {
-    if (!quiet) toast('יישור טורים פועל בפריסת Word, בחיבור שיש בו טורים')
-    return false
+    if (quiet) return false
+    const said = alignBook()
+    toast(said || 'אין בחיבור הזה טורים, ולכן אין מה ליישר.')
+    return !!said
   }
   if (pw.aligning) return false
   pw.aligning = true
@@ -200,7 +242,7 @@ export async function alignColumns({ quiet = false } = {}) {
     win.done()
   }
   if (quiet) return true
-  services.pv?.alignBook?.()
+  alignBook()
   toast(left ? 'הטורים יושרו. ' + left + ' קטעים לא הגיעו לגובה שווה בדיוק.' : 'הטורים יושרו.')
   view.focus()
   return true

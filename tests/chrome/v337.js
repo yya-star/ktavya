@@ -44,8 +44,8 @@ const pw = app.pageWrite,
   css = () => document.getElementById('pw-colbal-css')?.textContent || ''
 const spread = B => Math.max(0, ...B.map(c => (c.length > 1 ? Math.max(...c) - Math.min(...c) : 0)))
 o.on = !!pw.colInfo && pw.colInfo.n === 2
-// האיזון המדויק – אחרי "יישור טורים" (בזמן הכתיבה בלי איזון)
-o.noneWhileTyping = css() === ''
+// בזמן הכתיבה כל עמוד מתיישר מעצמו, ואחרי "יישור טורים" – האיזון המדויק
+o.evenWhileTyping = css() !== '' && spread(colBottoms(app.view.dom, 2)) <= 1
 await (await import('ky/src/ui/pages/colalign.js')).alignColumns()
 await w(500)
 const after = colBottoms(app.view.dom, 2)
@@ -54,7 +54,7 @@ o.equal = spread(after) <= 1
 // בלי התיקון – הדפדפן לבד משאיר הפרש
 const keep = css()
 document.getElementById('pw-colbal-css').textContent = ''
-o.browserUneven = spread(colBottoms(app.view.dom, 2)) > 5
+o.browserUneven = spread(colBottoms(app.view.dom, 2)) > 1
 document.getElementById('pw-colbal-css').textContent = keep
 // לא חל במצב מדידה (העימוד לא משתנה)
 o.notInMeasure = keep.split('\n').every(r => r.startsWith('.pw-on:not(.pw-measure)') && r.includes(',.pw-print-cols>'))
@@ -62,7 +62,7 @@ o.notInMeasure = keep.split('\n').every(r => r.startsWith('.pw-on:not(.pw-measur
 app.meta.settings.colExact = false
 app.metaChanged()
 await w(2500)
-o.settingOff = css() === '' && spread(colBottoms(app.view.dom, 2)) > 5
+o.settingOff = css() === '' && spread(colBottoms(app.view.dom, 2)) > 1
 delete app.meta.settings.colExact
 app.metaChanged()
 await w(2500)

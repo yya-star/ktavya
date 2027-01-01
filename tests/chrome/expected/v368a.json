@@ -1,6 +1,5 @@
 {
- "typingUneven": true,
- "noRulesWhileTyping": true,
+ "typingEven": true,
  "progress": true,
  "aligned": true,
  "noProgressAfter": true,

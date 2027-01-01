@@ -1,0 +1,42 @@
+{
+ "basic": {
+  "pages": true,
+  "above": true,
+  "before": true,
+  "columns": true
+ },
+ "classic": {
+  "pages": true,
+  "above": true,
+  "before": true,
+  "columns": true
+ },
+ "mb": {
+  "pages": true,
+  "above": true,
+  "before": true,
+  "columns": true
+ },
+ "classicLong": {
+  "pages": true,
+  "above": true,
+  "before": true,
+  "columns": true
+ },
+ "mbLong": {
+  "pages": true,
+  "above": true,
+  "before": true,
+  "columns": true
+ },
+ "print": {
+  "pages": true,
+  "above": true,
+  "columns": true,
+  "straight": true
+ },
+ "typing": {
+  "broken": true,
+  "full": true
+ }
+}

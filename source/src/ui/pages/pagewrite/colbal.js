@@ -166,11 +166,24 @@ function shrink(used, lh, ratio) {
   return rules
 }
 
-/** מחשב ומחיל את הכללים. el = אלמנט ה־style, ratio = יחס התצוגה */
-export function balanceCols(el, pm, info, ratio) {
+/** היישור של כל עמוד, שנמדד עם העימוד שלו (exactfit.js straighten) @param {any[]} pages */
+const pageRules = pages =>
+  pages
+    .flatMap(p => p.pads || [])
+    .map(({ bid, css }) => sel({ dataset: { bid } }) + '{' + css + 'px!important}')
+    .join('\n')
+
+/** מחשב ומחיל את הכללים. el = אלמנט ה־style, ratio = יחס התצוגה. בלי "יישור טורים" – היישור של כל עמוד */
+export function balanceCols(el, pm, info, ratio, pages = []) {
   // הגדרות › למפתחים: 'typing' – האיזון הקודם, בכל עימוד בזמן הכתיבה (בלי היתר לשורה בודדת בקצה טור)
   const typing = userPrefs.prefs?.colAlign === 'typing'
-  if (info && !info.aligned && !typing && info.kept == null) info = null
+  if (info && !info.aligned && !typing && info.kept == null) {
+    // מוסתר / בהדפסה אין מה למדוד: הכללים הקיימים נשארים לעותק ההדפסה
+    if (!pm?.getClientRects().length || matchMedia('print').matches) return
+    const rules = docState.meta?.settings?.colExact === false ? '' : pageRules(pages)
+    if (el && el.textContent !== rules) el.textContent = rules
+    return
+  }
   const loose = info?.aligned ? LOOSE : ''
   if (!el) return
   if (!info || docState.meta?.settings?.colExact === false || !pm) {
