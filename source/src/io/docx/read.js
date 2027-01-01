@@ -48,6 +48,7 @@ import { headingLook } from './headinglook.js'
 import { listReader } from './lists.js'
 import { joinChapter, mergeCaptions } from './captions.js'
 import { readNoteProps } from '../export/docxnoteprops.js'
+import { ownMark } from './notemark.js'
 import { wordModeReader } from './wordpara.js'
 import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
@@ -318,6 +319,7 @@ export async function readDocx(buffer, opts = {}) {
       )
     if (word(node, 'pPr') || word(node, 'rPr') || word(node, 'instrText') || (WM && word(node, 'delInstrText')))
       return []
+    if (markParts.has(node)) return []
     if (word(node, 't') || word(node, 'delText')) return markedText(schema, node.textContent || '', marks)
     if (word(node, 'tab')) return markedText(schema, '\t', marks)
     if (word(node, 'noBreakHyphen')) return [schema.text('\u2011', marks)]
@@ -407,7 +409,7 @@ export async function readDocx(buffer, opts = {}) {
         const marks = i ? lineMarks(paras[i - 1]) : []
         return [...(i ? [line().mark(marks)] : []), ...noteItem(p, !i, marks), ...inline(p, [], true)]
       })
-      const mark = WM ? null : ownMark(node, content)
+      const mark = takeOwnMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
       const from = content[0]?.type.name === 'list_mark' ? 1 : 0
       while (content[from]?.isText && /^\s/.test(content[from].text)) {
@@ -437,22 +439,20 @@ export async function readDocx(buffer, opts = {}) {
     const added = marks.filter(m => m.type.name === 'ins')
     return num ? [schema.nodes.list_mark.create({ li: LR.noteItems.read(num) }, null, added)] : []
   }
+  /** סימנים של הערות, שנקראו עם הציון @type {WeakSet<Element>} */
+  const markParts = new WeakSet()
   // הערה עם סימן משלה: הסימן כתוב אחרי הציון, ושוב בתחילת ההערה
-  function ownMark(node, content) {
-    if (!['1', 'true', 'on'].includes(attr(node, 'customMarkFollows') || '')) return null
-    let mark = ''
-    for (let n = node.nextElementSibling; n; n = n.nextElementSibling)
-      if (word(n, 't')) {
-        mark += n.textContent
-        n.textContent = ''
-      }
-    mark = mark.trim().slice(0, 10)
-    const first = content[0]
-    if (mark && first?.isText && first.text.startsWith(mark)) {
+  function takeOwnMark(node, content) {
+    const own = ownMark(node)
+    if (!own) return null
+    const { mark, parts } = own,
+      first = content[0]
+    for (const part of parts) markParts.add(part)
+    if (first?.isText && first.text.startsWith(mark)) {
       const rest = first.text.slice(mark.length)
       content.splice(0, 1, ...(rest ? [schema.text(rest, first.marks)] : []))
     }
-    return mark || null
+    return mark
   }
   /** פסקה ממוספרת בתא: הפריט, וההזחה שלו במקום ההזחה של הפסקה @param {any} n */
   function itemOf(n) {
@@ -743,7 +743,7 @@ export async function readDocx(buffer, opts = {}) {
     doc = RR.resolve(doc)
     for (const [k, v] of Object.entries(RR.counts)) if (v) counts[k] = v
   }
-  const noteProps = sect ? readNoteProps(sect, child, attr) : null
+  const noteProps = sect || WM ? readNoteProps(sect, child, attr, WM && (settings || main)) : null
   const page = sect ? pageGeometry(sect, warnings, mirror) : null
   const tabStop = twipsToMm(attr(child(settings, 'defaultTabStop'), 'val')) || TAB_GAP
   if (addedSystems.length)
