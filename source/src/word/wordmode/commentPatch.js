@@ -34,8 +34,6 @@ export class CommentPatch {
     this.live = commentsOf(meta)
     /** @type {Record<string, { num: string, text: string, done?: boolean }> | undefined} */
     this.origin = pkg.comments
-    /** הערות חדשות שהטווח שלהן נכתב, תחילתו וסופו @type {Map<string, number>} */
-    this.placed = new Map()
   }
 
   async ready() {
@@ -54,7 +52,22 @@ export class CommentPatch {
     /** @type {Map<string, string | number>} */
     this.numbers = new Map(Object.entries(this.origin).map(([id, c]) => [id, c.num]))
     this.fresh = new Map(this.live.filter(c => !this.origin[c.id]).map(c => [c.id, c]))
-    this.events = this.fresh.size ? commentEvents(this.doc) : new WeakMap()
+    this.events = this.fresh.size ? commentEvents(this.doc, { noteAsText: true }) : new WeakMap()
+    /** מה שעוד לא נכתב מכל הערה חדשה, ואחרי איזו פסקה הוא היה צריך להיכתב @type {Map<string, { missing: Set<string>, after: number }>} */
+    this.waiting = new Map()
+    /** @type {Map<any, number>} */
+    this.order = new Map()
+    if (this.fresh.size) {
+      this.doc.descendants(n => {
+        if (n.isTextblock) this.order.set(n, this.order.size)
+        return !n.isTextblock
+      })
+      for (const id of this.fresh.keys())
+        this.waiting.set(id, { missing: new Set(['starts', 'ends']), after: Infinity })
+      for (const [n, i] of this.order)
+        for (const { ends } of this.events.get(n)?.values() || [])
+          for (const id of ends) if (this.waiting.has(id)) this.waiting.get(id).after = i
+    }
     return this
   }
 
@@ -64,17 +77,44 @@ export class CommentPatch {
     return this.numbers.get(id)
   }
 
+  /** הערה חדשה והתשובות שלה @param {string} id @param {(num: string | number) => string} wrap */
+  thread(id, wrap) {
+    const c = this.fresh.get(id)
+    return [c, ...(c.replies || [])].map(x => wrap(this.number(x.id))).join('')
+  }
+
+  /** הערות שהפסקה שלהן לא נכתבה כפסקה (למשל שורה בטבלה מורכבת) נכתבות בפסקה הבאה, ולא נעלמות
+   * @param {number} [now] המקום של הפסקה שנכתבת */
+  late(now = Infinity) {
+    let xml = ''
+    for (const [id, { missing, after }] of this.waiting) {
+      if (!missing.size || (after >= now && now !== Infinity)) continue
+      if (missing.has('starts')) xml += this.thread(id, rangeStart)
+      xml += this.thread(id, rangeEnd)
+      missing.clear()
+    }
+    return xml
+  }
+
   /** הטווחים של הערות חדשות, בפסקה שנכתבה @param {string} xml @param {any} node @param {number} head סוף מאפייני הפסקה */
   place(xml, node, head) {
+    if (!this.fresh.size || !xml.endsWith('</w:p>')) return xml
+    const made = this.ranges(xml, node, head),
+      late = this.late(this.order.get(node) ?? 0),
+      from = head || made.indexOf('>') + 1
+    return late ? made.slice(0, from) + late + made.slice(from) : made
+  }
+  /** @param {string} xml @param {any} node @param {number} head */
+  ranges(xml, node, head) {
     const events = this.events.get(node)
-    if (!events || !xml.endsWith('</w:p>')) return xml
+    if (!events) return xml
     const marks = []
     for (const [off, { starts, ends }] of events) {
       const at = (ids, offset, wrap, end) => {
-        for (const c of ids.map(id => this.fresh.get(id)).filter(Boolean)) {
-          this.placed.set(c.id, (this.placed.get(c.id) || 0) + 1)
-          const all = [c, ...(c.replies || [])].map(x => wrap(this.number(x.id))).join('')
-          marks.push({ at: offset, xml: all, end })
+        for (const id of ids) {
+          if (!this.fresh.has(id)) continue
+          this.waiting.get(id).missing.delete(end ? 'ends' : 'starts')
+          marks.push({ at: offset, xml: this.thread(id, wrap), end })
         }
       }
       at(starts, off, rangeStart, false)
@@ -94,14 +134,22 @@ export class CommentPatch {
 
   /** אחרי שהמסמך נכתב: קובצי ההערות, והטווחים של מה שנמחק ושל תשובות חדשות */
   finish() {
+    const late = this.fresh.size ? this.late() : ''
+    if (late)
+      this.edit(
+        x => {
+          const at = x.lastIndexOf('</w:p>', x.lastIndexOf('</w:body>'))
+          return at < 0 ? x : x.slice(0, at) + late + x.slice(at)
+        },
+        TEXT_PARTS.slice(0, 1)
+      )
     const entries = this.live.flatMap(c => [
       { c, root: c, was: this.origin[c.id] },
       ...(c.replies || []).map(r => ({ c: r, root: c, was: this.origin[r.id] }))
     ])
-    const ids = new Set(entries.map(e => e.c.id)),
-      written = id => !!this.origin[id] || this.placed.get(id) === 2
+    const ids = new Set(entries.map(e => e.c.id))
     const gone = Object.entries(this.origin).filter(([id]) => !ids.has(id)),
-      added = entries.filter(e => !e.was && written(e.root.id)),
+      added = entries.filter(e => !e.was),
       edited = entries.filter(e => e.was && e.was.text != null && e.was.text !== e.c.text),
       // "טופל" הוא של השיחה כולה, ורשום בהערה הראשונה
       marked = entries.filter(e => e.was && e.was.done != null && !!e.was.done !== !!e.root.done && e.c === e.root)
@@ -222,9 +270,9 @@ export class CommentPatch {
     )
   }
 
-  /** @param {(xml: string) => string} change */
-  edit(change) {
-    for (const name of TEXT_PARTS) {
+  /** @param {(xml: string) => string} change @param {string[]} [names] */
+  edit(change, names = TEXT_PARTS) {
+    for (const name of names) {
       const xml = this.text(name)
       if (!xml) continue
       const next = change(xml)
