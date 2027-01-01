@@ -1311,8 +1311,3 @@ body.side-resizing .outline {
   font-size: 11px;
   text-align: center;
 }
-
-/* "כתיבה על הדף" ברצועה – רק כשהיא מופעלת בהגדרות (prefs.onPageUI) */
-body:not(.onpage-ui) .rb[data-cmd='view_onpage'] {
-  display: none;
-}

@@ -1,4 +1,4 @@
-// "כתיבה על הדף" מוסתרת כברירת מחדל: לא בבורר התבניות, לא ברצועה; בהגדרה – אפשרות בסוף בורר התבניות
+// "כתיבה על הדף" ברצועה תמיד, ובסוף בורר התבניות רק כשבוחרים זאת בהגדרות
 const { app } = await import('ky/src/ctx.js')
 const w = ms => new Promise(r => setTimeout(r, ms))
 const opt = () => document.querySelector('.tpl-sel option[value="__onpage"]')

@@ -679,7 +679,7 @@ for (const [k, v] of Object.entries({
   move_down: 'פסקה למטה',
   transfer: 'העברה למערכת',
   view_write: 'כתיבה',
-  view_split: 'כתיבה ועימוד',
+  view_split: 'זה לצד זה',
   view_pages: 'עמודים',
   view_onpage: 'על הדף',
   view_notes: 'שולחן הביאורים',

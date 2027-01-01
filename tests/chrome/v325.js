@@ -70,17 +70,11 @@ await w(50)
 out.alertActed = window.__acted === 1 && document.querySelector('.alert-bar').classList.contains('hidden')
 // שורת המצב
 out.seg = [...document.querySelectorAll('.status .view-seg .seg')].map(b => b.textContent)
-// "על הדף" מופיעה בתפריט רק כשהיא מופעלת בהגדרות
-app.prefs.onPageUI = true
-document.querySelector('.seg-more').click()
-await w(150)
-const mi = [...document.querySelectorAll('.menu .mi')].find(m => m.textContent.includes('על הדף'))
-mi.click()
+document.querySelector('.status [data-view="onpage"]').click()
 await w(600)
 out.viewOnpage =
   document.body.classList.contains('onpage') &&
-  document.querySelector('.seg-more').classList.contains('on') &&
-  document.querySelector('.seg-more').textContent
+  [...document.querySelectorAll('.status [data-view].on')].map(b => b.textContent).join()
 out.layoutBtnHidden = document.querySelector('.status .wl-toggle').hidden
 app.ui.setView('write')
 await w(400)
