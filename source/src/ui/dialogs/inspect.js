@@ -5,6 +5,7 @@ import { clone, el } from '../../util.js'
 import { cleanMeta, cleanText, inspectDoc, namesIn } from '../../doc/inspect.js'
 import { orphanKey } from '../../editor/plugins.js'
 import { MetadataStep } from '../../editor/metastep.js'
+import { recording } from '../../editor/track/dispatch.js'
 import { closeNote } from '../../editor/notes.js'
 import { addTab, makeTab } from '../../io/fileops/tabs.js'
 import { store } from '../../io/storage.js'
@@ -54,6 +55,9 @@ export async function inspectDialog() {
     const parts = chosen()
     if (!parts.size) return stop('לא סומן דבר להסרה')
     if (docState.tab !== tab || view.state.doc !== state.doc) return stop('החיבור השתנה. פתחו שוב את הבדיקה.')
+    // מחיקה שנרשמת משאירה את הטקסט בקובץ
+    if (recording() && ['hidden', 'queries'].some(part => parts.has(part)))
+      return stop('המעקב פועל, ומה שיוסר יישאר בקובץ כטקסט מחוק. כבו את המעקב, או בחרו "ניקוי בעותק חדש".')
     const old = tab.metaSnapshot || JSON.stringify(meta)
     const tr = cleanText(view.state.tr, meta, parts)
     if (parts.has('orphans')) tr.setMeta(orphanKey, { set: [] })
