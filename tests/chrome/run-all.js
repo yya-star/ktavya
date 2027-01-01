@@ -123,6 +123,7 @@ const SUITE = [
   S('docxreal', null, {}, { fix: true }),
   S('v420olddoc', null, {}, { defaults: true, olddoc: true }),
   S('v427olddrawings', null, {}, { defaults: true, olddoc: true }),
+  S('v428mergedcols', null, {}, { defaults: true }),
   S('docxout', null, {}, { post: 'docxcheck' }),
   S('keys', 'keys.js', {}, { node: true, timeout: 600 }),
   S('office26'),
