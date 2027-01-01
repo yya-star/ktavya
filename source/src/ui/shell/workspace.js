@@ -14,6 +14,9 @@ import { confirmHugePages, hasColumns, isHugeDoc } from '../../io/fileops/tabs.j
 import { clampZoom } from '../view/zoomscale.js'
 import { fitBook, fitWriting, followsWindow, writingFit } from '../view/zoomfit.js'
 
+/** העימוד של מסמך Word פתוח (ui/pages/wordlayout.js) מוצג עכשיו ליד העורך */
+const wordLayoutOpen = () => !!document.querySelector('.wl-pane')
+
 export class Workspace {
   constructor() {
     this.outlinePane = el('div', { class: 'outline' })
@@ -77,6 +80,7 @@ export class Workspace {
     this.el.style.setProperty('--write-frac', userPrefs.prefs.writeFrac || Workspace.WRITE_FRAC)
     this.installDivider()
     this.installSideResizer()
+    events.on('word-layout', () => this.status && this.applyLayout())
     this.pinch = 0
     this.pinchFrame = 0
     /** @type {number | null} הזום שמילא את החלון בחיבור עם טורים (filledZoom) */
@@ -297,10 +301,7 @@ export class Workspace {
     } else this.applyLayout()
     if (on && userPrefs.prefs.onPage) {
       try {
-        if (this.pv.state.zoom < 0.95) {
-          this.pv.fitWidth()
-          if (this.pv.state.zoom > 1.25) this.pv.setZoom(1.25)
-        }
+        if (this.pv.state.zoom < 0.95) this.pv.fitWidth()
       } catch {}
       docState.view.focus({ preventScroll: true })
       this.pv.onPage?.draw()
@@ -327,6 +328,11 @@ export class Workspace {
     if (docState.meta?.leaflet && v !== 'write') {
       services.toast('בעלון העמודים מעוצבים בחופשיות, בלי עימוד תורני אוטומטי.')
       return
+    }
+    // כשהעימוד של מסמכי Word דולק, "זה לצד זה" הוא העימוד שליד העורך
+    if (docState.meta?.word && userPrefs.prefs.wordLayout && ['write', 'split'].includes(v)) {
+      if (wordLayoutOpen() !== (v === 'split')) import('../pages/wordlayout.js').then(m => m.toggle())
+      if (v === 'split') return
     }
     if (docState.meta?.word && v !== 'write') {
       services.toast(
@@ -395,9 +401,12 @@ export class Workspace {
     this.dock?.sync(dockId)
     // כתיבה על הדף = תצוגת עמודים + העורך מוסתר מחוץ למסך (מקבל את ההקלדה)
     const onpage = v === 'pages' && !!userPrefs.prefs.onPage && !word && !leaf
+    const switched = onpage !== document.body.classList.contains('onpage')
     document.body.classList.toggle('onpage', onpage)
+    // ההתאמה לרוחב מוגבלת רק כשכותבים על הדף, ולכן מחושבת שוב בכניסה וביציאה
+    if (switched && userPrefs.prefs.pageFit) this.pv?.fitWidth()
     this.status.sync({
-      view: onpage ? 'onpage' : v,
+      view: onpage ? 'onpage' : word && wordLayoutOpen() ? 'split' : v,
       zoom: v === 'pages' ? this.pv.state.zoom : zoom,
       outline,
       writeLayout: word ? 'pages' : userPrefs.prefs.writeLayout

@@ -64,7 +64,7 @@ const STEPS = [
   {
     sel: '.status-controls button:nth-of-type(n)',
     find: () => [...document.querySelectorAll('.status-controls button')].find(b => /על הדף/.test(b.textContent)),
-    text: '"על הדף": כותבים ומתקנים ישירות בעמודי הספר, כמו שיודפסו. "כתיבה ועימוד" מראה את העמודים לצד הכתיבה.'
+    text: '"על הדף": כותבים ומתקנים ישירות בעמודי הספר, כמו שיודפסו. "זה לצד זה" מראה את העמודים לצד הכתיבה.'
   },
   { sel: '.side-toggle', text: 'חלונית הצד: מבנה החיבור (קפיצה לכותרות), רשימת הביאורים והסגנונות.' },
   { sel: '.rtab-ic, .tb-search', text: '⌘ (או F2): חיפוש כל פקודה בשמה. ⚙: הגדרות. בהצלחה!' }
@@ -78,8 +78,8 @@ const guidedSteps = [
     text: 'כאן כותבים. לשמירה בקובץ לחצו Ctrl+S. טיוטה מקומית אינה מחליפה שמירה בקובץ.'
   },
   {
-    sel: '.status-controls .view-seg button[title="F6"]',
-    text: 'כתיבה ועימוד (F6) מציגה את עמודי הספר לצד אזור הכתיבה.'
+    sel: '.status-controls .view-seg button[data-view="split"]',
+    text: 'זה לצד זה (F6) מציגה את עמודי הספר לצד אזור הכתיבה.'
   },
   { sel: '.side-toggle', text: 'פתחו את חלונית הצד כדי לקפוץ לכותרת, למצוא ביאור או לבחור סגנון.' },
   {
