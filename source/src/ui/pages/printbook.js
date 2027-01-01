@@ -1,3 +1,4 @@
+import { hideMarks } from '../../doc/objectmark.js'
 import { el } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
@@ -100,6 +101,7 @@ export async function printBook(state, wrap, run, opts = {}) {
     if (opts.exact) holdPlaces(src, c)
     c.querySelectorAll('.page-num-tag,.lm-mark,.op-layer').forEach(x => x.remove())
     c.classList.remove('flash')
+    hideMarks(c)
     if (!off) {
       // Printer drivers round page sizes to whole points. Leave the final
       // millimetre to the driver; all content coordinates remain unchanged.

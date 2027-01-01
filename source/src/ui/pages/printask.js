@@ -3,6 +3,7 @@
 import { docState } from '../../ctx/doc.js'
 import { confirmDlg } from '../dom.js'
 import { services } from '../../ctx/services.js'
+import { blanksIn, OBJECTS, OBJECT_TEXT } from '../../doc/objectmark.js'
 import { beforeNextPrint, pendingPages } from './pdfprint.js'
 
 const MOST = 10 // מספרי עמודים בהודעה
@@ -23,16 +24,15 @@ function noteAt(doc, pos) {
   return null
 }
 
-// הציון שבמקום תמונה, מכל סוג (io/docx/drawings.js, io/docx/lostpicture.js). בלי רווחים: בעמוד השורות נחתכות בכל מקום
-const MARK = /\[תמונה[^\]]*\]/g
-const marksIn = text => text.replace(/\s+/g, '').match(MARK)?.length || 0
+// הציון בעמוד של החיבור עצמו, מכל סוג. בלי רווחים: השורות נחתכות בכל מקום. בעמוד של עותק במקומו תו בלי ציור
+const MARK = /\[(?:תמונה|תרשים|צורה|ציור|אובייקט)[^\]]*\]/g
+const marksIn = text => blanksIn(text) + (text.replace(/\s+/g, '').match(MARK)?.length || 0)
 
 /** העמוד בתוך פסקה או הערה שנמשכת על כמה עמודים: לפי הציון שלפני המיקום
  * @param {any} node @param {number} offset @param {[number, string][]} parts העמודים שלה והטקסט שלה בכל אחד */
 function pageInside(node, offset, parts) {
-  let before = marksIn(
-    node.textBetween(0, Math.min(offset, node.content.size), '', n => (n.attrs.lost ? n.attrs.label : ' '))
-  )
+  const text = node.textBetween(0, Math.min(offset, node.content.size), '', n => (n.attrs.lost ? OBJECT_TEXT : ' '))
+  let before = text.match(OBJECTS)?.length || 0
   for (const [page, text] of parts) {
     before -= marksIn(text)
     if (before < 0) return page
@@ -97,7 +97,9 @@ export async function askUnseen({ result, template = false, from = 1, to = Infin
   const go = await confirmDlg(
     'לפני ההדפסה',
     unseenText(pages) +
-      (template ? '. במקום ציור מודפס ציון, ומתיבה או מטבלה מורכבת מודפס הטקסט בלבד.' : '. במקום ציור מודפס ציון.'),
+      (template
+        ? '. במקום ציור יהיה מקום ריק, ומתיבה או מטבלה מורכבת יודפס הטקסט בלבד.'
+        : '. במקום ציור יהיה מקום ריק.'),
     'להדפיס בכל זאת'
   )
   if (!go) beforeNextPrint(null)

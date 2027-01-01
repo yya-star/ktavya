@@ -2,6 +2,7 @@
 // הביאורים ומספר העמוד. משמש להדפסה (standardprint.js) ולחלונית העימוד (printpane.js), שבונה מחדש רק עמודים
 // שהשתנו – ולכן המידות של בלוקי העורך נקראות רק כשצריך. המיקומים ביחידות CSS של הדף, בלי זום.
 import { docState } from '../../ctx/doc.js'
+import { hideMarks } from '../../doc/objectmark.js'
 import { el } from '../../util.js'
 import { mirrorShift } from './pagewrite/mirror.js'
 import { keepFloats } from './sheetfloats.js'
@@ -373,5 +374,6 @@ export function buildSheets(ctx, indices, host, flowClass = 'pw-print-cols', fai
   for (const p of plans) host.append(p.shell)
   const moves = plans.map(p => p.measure())
   for (const move of moves) move()
+  for (const p of plans) hideMarks(p.shell)
   return plans.map(p => p.shell)
 }
