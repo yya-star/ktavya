@@ -26,3 +26,9 @@ export function setInSection(section, name, xml) {
   const at = name === 'pgBorders' ? plain.search(new RegExp('<w:lnNumType\\b|' + AFTER.source)) : plain.search(AFTER)
   return plain.slice(0, at) + xml + plain.slice(at)
 }
+/** איפה מתחיל המקטע האחרון שלפני המקום הזה, ולא הגרסה הקודמת שבתוכו. ‎-1 כשאין @param {string} xml @param {number} [before] */
+export function lastSection(xml, before = xml.length) {
+  const at = xml.lastIndexOf('<w:sectPr', before),
+    change = at < 0 ? -1 : xml.lastIndexOf('<w:sectPrChange', at)
+  return change < 0 || xml.lastIndexOf('</w:sectPrChange>', at) > change ? at : xml.lastIndexOf('<w:sectPr', change - 1)
+}
