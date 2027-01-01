@@ -52,7 +52,7 @@ function cellProperties(cell, original, index, { continuation = false, width = '
     let xml = original.cells[index]
     // Word suppresses text inside a continuation cell. Only reopen a merge
     // when the author actually entered content in that cell.
-    if (xml && xml.includes('vMerge') && (cell.childCount > 1 || cell.firstChild?.content.size)) {
+    if (xml && !continuation && xml.includes('vMerge') && (cell.childCount > 1 || cell.firstChild?.content.size)) {
       const direct = xml.split('<w:tcPrChange', 1)[0].match(/<w:vMerge\b[^>]*>/)?.[0]
       if (direct && !/w:val="restart"/.test(direct))
         xml = property(xml, 'tcPr', 'vMerge', '<w:vMerge w:val="restart"/>', '')
@@ -134,15 +134,31 @@ export function writeTable(table, block, original = null, named = false) {
     let column = 0
     function continuations() {
       while (spans.has(column)) {
-        const entry = spans.get(column)
-        xml +=
-          '<w:tc>' +
-          cellProperties(entry.cell, null, 0, {
-            continuation: true,
-            width: sizes.cell(entry.cell),
-            face: faces?.(entry.at)
-          }) +
-          '<w:p/></w:tc>'
+        const entry = spans.get(column),
+          kept = style?.conts?.[column]
+        // תא ההמשך של Word נשאר כמו שהיה, חוץ ממה שהשתנה בתא כולו
+        if (kept)
+          xml += kept.xml.replace(kept.tcPr, () =>
+            cellProperties(
+              entry.cell,
+              { ...original.rows[entry.at[0]], cells: { [entry.at[1]]: kept.tcPr } },
+              entry.at[1],
+              {
+                continuation: true,
+                width: sizes?.cell(entry.cell) || '',
+                reset
+              }
+            )
+          )
+        else
+          xml +=
+            '<w:tc>' +
+            cellProperties(entry.cell, null, 0, {
+              continuation: true,
+              width: sizes.cell(entry.cell),
+              face: faces?.(entry.at)
+            }) +
+            '<w:p/></w:tc>'
         if (--entry.remaining === 0) spans.delete(column)
         column += span(entry.cell)
       }
@@ -161,7 +177,7 @@ export function writeTable(table, block, original = null, named = false) {
         cellProperties(cell, style, i, { width: sizes?.cell(cell) || '', face, reset }) +
         (inner || '<w:p/>') +
         '</w:tc>'
-      if (!style && cell.attrs.rowspan > 1) spans.set(column, { cell, at: [r, i], remaining: cell.attrs.rowspan - 1 })
+      if (cell.attrs.rowspan > 1) spans.set(column, { cell, at: [r, i], remaining: cell.attrs.rowspan - 1 })
       column += span(cell)
     })
     continuations()

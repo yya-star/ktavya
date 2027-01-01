@@ -130,7 +130,6 @@ export const WORD_OFF = new Set([
   'lang_none',
   'lang_clear',
   'image_wrap',
-  'table_delcells',
   'table_styles',
   'table_look_clear',
   'table_opt_header',

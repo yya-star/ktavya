@@ -464,7 +464,6 @@ export async function readDocx(buffer, opts = {}) {
       const m = child(child(cell, 'tcPr'), 'vMerge')
       return !!m && attr(m, 'val') !== 'restart'
     }
-    if (WM && own('vMerge').length) warnings.add('תאים ממוזגים לגובה יובאו כתא עליון עם הטקסט ותאים ריקים מתחתיו.')
     // תא ממוזג לרוחב (gridSpan) נשמר כתא רחב; כל השורות חייבות להגיע לאותו מספר עמודות
     const span = cell => Math.max(1, +attr(child(child(cell, 'tcPr'), 'gridSpan'), 'val') || 1)
     const widthOf = cells => cells.reduce((a, c) => a + span(c), 0)
@@ -506,10 +505,12 @@ export async function readDocx(buffer, opts = {}) {
         return { node, follows: continuation && !hasContent }
       })
     })
-    // במצב Word תא ההמשך נשאר תא לעצמו, כי כל תא נכתב חזרה למקומו
-    const cellsOf = WM ? made.map(cells => cells.map(c => c.node)) : joinVertical(made)
-    const lines = cellsOf.map((cells, i) =>
-      schema.nodes.table_row.createChecked({ ...readRowSize(rows[i]), tc: readChange(child(rows[i], 'trPr')) }, cells)
+    const joined = joinVertical(made, !!WM)
+    const lines = joined.map((cells, i) =>
+      schema.nodes.table_row.createChecked(
+        { ...readRowSize(rows[i]), tc: readChange(child(rows[i], 'trPr')) },
+        cells.map(c => c.node)
+      )
     )
     counts.tables++
     const read0 = lean(schema.nodes.table.createChecked({ ...look.table, fit }, lines), look.declared, !!WM),
@@ -517,7 +518,19 @@ export async function readDocx(buffer, opts = {}) {
       nodes = tableNode.content.content,
       { fit: _, look: __, ...original } = tableNode.attrs
     if (W) {
-      const first = tableNode.firstChild?.firstChild?.firstChild
+      const first = tableNode.firstChild?.firstChild?.firstChild,
+        tcPrOf = cell => (child(cell, 'tcPr') ? xmlOf(child(cell, 'tcPr')) : '')
+      // תאי ההמשך נכתבים חזרה כמו שהיו, לפי העמודה שלהם
+      const contsOf = r => {
+        const kept = new Set(joined[r].map(c => c.index)),
+          conts = {}
+        let column = 0
+        grid[r].forEach((cell, i) => {
+          if (!kept.has(i)) conts[column] = { tcPr: tcPrOf(cell), xml: xmlOf(cell) }
+          column += span(cell)
+        })
+        return conts
+      }
       if (first?.attrs.id)
         W.tables[first.attrs.id] = {
           pre: Array.from(table.children)
@@ -528,6 +541,8 @@ export async function readDocx(buffer, opts = {}) {
           fit,
           widths,
           complex: ['gridSpan', 'vMerge'].some(tag => own(tag).length > 0),
+          // כל תאי ההמשך הצטרפו לתא שמעליהם
+          joined: joined.every((cells, r) => cells.every(c => !vCont(grid[r][c.index]))),
           rows: rows.map((r, i) => ({
             size: readRowSize(r),
             header: nodes[i].firstChild?.type.name === 'table_header',
@@ -539,7 +554,8 @@ export async function readDocx(buffer, opts = {}) {
             ids: nodes[i].content.content.map(cell => cell.content.content.map(p => p.attrs.id).filter(Boolean)),
             tc: changeSig(nodes[i]),
             trPr: child(r, 'trPr') ? xmlOf(child(r, 'trPr')) : '',
-            cells: grid[i].map(c => (child(c, 'tcPr') ? xmlOf(child(c, 'tcPr')) : ''))
+            cells: joined[i].map(c => tcPrOf(grid[i][c.index])),
+            conts: contsOf(i)
           }))
         }
     }
