@@ -68,6 +68,7 @@ export class GlobalEvents {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flush()
     })
+    window.addEventListener('blur', () => F.saveDraftsAway())
     window.addEventListener('pagehide', flush)
     // X / Alt+F4 בחלון היישום – אם יש מסמך שלא נשמר לקובץ, הדפדפן שואל לפני סגירה
     window.addEventListener('beforeunload', e => {
