@@ -218,14 +218,17 @@ export function hashString(s) {
 }
 
 // חתימה קצרה לתוכן קובץ (FNV-1a + אורך) – לזיהוי שקובץ השתנה מחוץ לעורך גם אחרי הפעלה מחדש
-export function textStamp(t) {
-  let h = 0x811c9dc5
-  for (let i = 0; i < t.length; i++) {
+export const textStamp = t => stampEnd(t, stampPart(t))
+/** חלק מהחישוב, לטקסט ארוך (io/fileops/slices.js) @param {string} t @param {number} [h] מה שחושב עד from */
+export function stampPart(t, h = 0x811c9dc5, from = 0, to = t.length) {
+  for (let i = from; i < to; i++) {
     h ^= t.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
+    h = Math.imul(h, 0x01000193)
   }
-  return t.length.toString(36) + '.' + h.toString(36)
+  return h
 }
+/** @param {string} t @param {number} h */
+export const stampEnd = (t, h) => t.length.toString(36) + '.' + (h >>> 0).toString(36)
 
 /**
  * מחלקה גדולה שמחולקת לקבצים לפי נושא: כל קובץ מגדיר מחלקה עם קבוצת שיטות, וכאן הן מצטרפות

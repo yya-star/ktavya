@@ -366,12 +366,19 @@ export async function wordContext(read, styles, numbering) {
 // חתימות לזיהוי פסקאות שלא נערכו (כדי לשמור אותן ב־Word בדיוק כמו במקור)
 const h = s => hashString(s) + ':' + s.length
 // grid ריק לא נכנס לחתימה, כדי שטיוטות שנשמרו לפני שהיה קיים יישארו זהות למקור
-export const nodeSig = n =>
+const signature = n =>
   h(
     JSON.stringify(slimJSON(n.toJSON()), (k, v) =>
       k === 'wl' || k === 'tc' || (k === 'grid' && v === null) ? undefined : v
     )
   )
+/** צומת אינו משתנה, ולכן החתימה שלו מחושבת פעם אחת @type {WeakMap<any, string>} */
+const signatures = new WeakMap()
+export const nodeSig = n => {
+  let sig = signatures.get(n)
+  if (!sig) signatures.set(n, (sig = signature(n)))
+  return sig
+}
 export const attrSig = n =>
   h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, { ...n.attrs, tc: null }), id: 0, wl: 0 }))
 /** שינוי במעקב על סוף הפסקה או על הבלוק כולו. הוא אינו חלק מ־nodeSig */

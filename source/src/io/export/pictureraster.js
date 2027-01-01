@@ -44,3 +44,9 @@ export async function prepareImages(doc) {
     }
   made = next
 }
+/** החלפת התמונות המוכנות, לכתיבה שנעצרת באמצע (pausable.js) @param {typeof made} other @returns {typeof made} מה שהיה */
+export function swapImages(other) {
+  const was = made
+  made = other
+  return was
+}
