@@ -17,6 +17,7 @@ import { pwKey, MM, topNotes, carrySig, noteCols, noteGapsPx } from './pagewrite
 import { PWMeasure } from './pagewrite/measure.js'
 import { PWFill } from './pagewrite/fillcols.js'
 import { PWSides } from './pagewrite/sides.js'
+import { installSideEdge } from './pagewrite/sideedge.js'
 import { PWRender } from './pagewrite/render.js'
 import { PWLive } from './pagewrite/live.js'
 import { PWMargin } from './pagewrite/margin.js'
@@ -111,6 +112,7 @@ export class PageWrite {
       true
     )
     this.installMargin()
+    installSideEdge(this)
     this.installArrowWatch()
   }
 

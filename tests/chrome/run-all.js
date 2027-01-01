@@ -512,6 +512,7 @@ const SUITE = [
   S('v418wordpics', null, {}, { defaults: true }),
   S('v421trackbulk', null, {}, { defaults: true }),
   S('v425sidemenu', null, {}, { defaults: true }),
+  S('v426sidedrag', null, {}, { defaults: true }),
   S('v419wordnumbers', null, {}, { defaults: true }),
   S('v420lostpics', null, {}, { defaults: true }),
   S('v388same'),
