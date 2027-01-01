@@ -4,6 +4,7 @@
 // meta.settings.plPaginate === 'basic' (בחירה ברשימה של חלונית העימוד). החיבור עצמו לא משתנה: העימוד מקבל עותק.
 import { noteColsOf } from './model.js'
 import { MB_NOTES } from './mblook.js'
+import { byTemplate, centerLastLines } from './lastlines.js'
 
 export const isBasicLayout = meta =>
   !!meta && !meta.word && !meta.leaflet && meta.settings?.printLayout === true && meta.settings.plPaginate === 'basic'
@@ -62,14 +63,17 @@ export function basicMeta(meta) {
     // מה שמשנה ברורה קובעת מעצמה לביאורים שייך לתבנית ולא למסמך הרגיל
     const look = L.look === 'mb' ? MB_NOTES[sec.id] : null
     for (const k of FROM_SECTION) if (sec[k] !== undefined && !(look && look[k] === sec[k])) s[k] = sec[k]
+    if (byTemplate(L, sec)) delete s.lastCenter
     sections.push(s)
   }
   const body = { ...L.body }
   delete body.notesPlace
   delete body.engine
   delete body.lastCenter
+  delete body.lastHeads
   delete body.noteGap
   body.headInCols = true
   body.laneBySection = true
-  return { ...meta, layout: { ...L, template: 'regular', body, sections } }
+  const layout = { ...L, template: 'regular', body, sections }
+  return { ...meta, layout: S.basicLast ? centerLastLines(layout) : layout }
 }

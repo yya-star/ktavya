@@ -12,6 +12,7 @@ import { familiarUi } from '../shell/visual-flags.js'
 import { newDocNotes } from '../../doc/notetypes.js'
 import { mbStyles, startMbLook } from '../../doc/mblook.js'
 import { applyNewDocDesign } from '../../doc/newdocdesign.js'
+import { basicChosen } from '../../doc/lastlines.js'
 import { setWordEdges } from '../../doc/hfedges.js'
 import { isBasicLayout, bottomOrder } from '../../doc/basiclayout.js'
 
@@ -44,7 +45,7 @@ export function applyNewDocLayout(meta, preset = null) {
   // חלונית העימוד וההדפסה – "עימוד בסיסי" (doc/basiclayout.js); "פריסת הדפסה" ברשימת התבניות מחזירה את הקודם
   if (meta.settings.printLayout) {
     meta.settings.noteCols = 2
-    meta.settings.plPaginate = 'basic'
+    basicChosen(meta)
   } else if (startMbLook(meta)) mbStyles(meta)
   if (familiarUi()) newDocNotes(meta)
   // מה שהמשתמש קבע כברירת מחדל. תבנית שנבחרה קובעת את העמוד שלה

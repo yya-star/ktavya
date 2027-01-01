@@ -15,7 +15,8 @@ export const MB_NOTES = {
   x2: { lastCenter: true, indent2: 'label' },
   x3: { lastCenter: 'run' },
   x4: { lastCenter: 'run', sep: 'full' },
-  x5: { lastCenter: true }
+  x5: { lastCenter: true },
+  x6: { lastCenter: true }
 }
 const HEAD = '◆  {שם}  ◆'
 
@@ -53,6 +54,7 @@ export function mbLayoutLook(L) {
   if (L?.template !== 'mb' || !mbLookOn()) return L
   L.look = 'mb'
   L.body.lastCenter ??= true
+  L.body.lastHeads ??= true
   for (const s of L.sections) for (const [k, v] of Object.entries(MB_NOTES[s.id] || {})) s[k] ??= v
   const P = L.page
   if (!P.hfZones && P.header && (P.headerText || 'auto') === 'auto') {

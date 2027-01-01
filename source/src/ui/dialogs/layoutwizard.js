@@ -6,11 +6,13 @@ import { el, clone } from '../../util.js'
 import { docState } from '../../ctx/doc.js'
 import { services } from '../../ctx/services.js'
 import { PAGE_SIZES, ensureSystemsAssigned, readyLayout, templateList } from '../../doc/model.js'
+import { centerLastLines } from '../../doc/lastlines.js'
 import { COMMON_SIZES } from '../../doc/papersizes.js'
 import { mbLayoutLook } from '../../doc/mblook.js'
 import { MINE, layoutFromRecord } from '../../doc/mylayout.js'
 import { myLayouts, myLayoutById } from '../../io/layoutstore.js'
 import { dialog, toast } from '../dom.js'
+import { shownTemplates } from './templatelist.js'
 import { layoutSketch } from './layoutsketch.js'
 import { realPreview } from './layoutreal.js'
 import {
@@ -52,6 +54,7 @@ export function layoutWizard(editId = null) {
     else if (key.startsWith(MINE)) draft = layoutFromRecord(myLayoutById(key.slice(MINE.length)), systems)
     else {
       draft = mbLayoutLook(readyLayout(key, systems))
+      if (key !== 'mb') centerLastLines(draft)
       draft.page = { ...draft.page, ...pick(meta.layout.page, ['size', 'w', 'h']) }
     }
     const m = { systems, layout: draft }
@@ -126,7 +129,7 @@ export function layoutWizard(editId = null) {
 
   function stepBase() {
     const cards = [['doc', 'העימוד של החיבור הזה', 'כמו שהוא עכשיו']]
-    for (const [k, t] of templateList()) cards.push([k, t.name, t.desc])
+    for (const [k, t] of shownTemplates(meta)) cards.push([k, t.name, t.desc])
     for (const r of myLayouts()) cards.push([MINE + r.id, r.name, 'מהתבניות שלי'])
     return [
       question(
