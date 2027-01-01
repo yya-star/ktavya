@@ -8,6 +8,7 @@ import { isOpen, lineCss } from '../../doc/spacing.js'
 import { fontLine } from '../../doc/fontline.js'
 import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
+import { startNoteSettings } from './noteSettings.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
@@ -60,8 +61,6 @@ export const WORD_OFF = new Set([
   'figures_toc',
   'index_insert',
   'bib_insert',
-  'footnote_dialog',
-  'note_mark',
   'notes_to_end',
   'notes_to_foot',
   'side_heading',
@@ -203,6 +202,7 @@ export function wordMeta(name, result) {
   if (result.track) meta.settings.track = true
   keepDecor(meta, result.decor)
   if (result.noteProps) applyNoteProps(meta, result.noteProps)
+  startNoteSettings(meta, result.noteProps)
   addKinds(meta, W.noteKinds || [])
   if (result.comments?.length) meta.settings.comments = result.comments
   takeProps(meta, result.props)

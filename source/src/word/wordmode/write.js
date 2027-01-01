@@ -10,6 +10,8 @@ import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { patchDecor } from './decorPatch.js'
+import { patchNoteSettings } from './noteSettings.js'
+import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
 import { CommentPatch } from './commentPatch.js'
 import { TrackPatch, patchTrackSetting } from './trackPatch.js'
@@ -231,7 +233,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
     if (o && o[0] === noteSig(n)) return o[1]
-    const kind = sysKind(n.attrs.sys),
+    const { mark } = n.attrs,
+      kind = sysKind(n.attrs.sys),
       part = noteParts[kind],
       own = kindStyles(meta, n.attrs.sys, P)
     const id = part.next++
@@ -261,7 +264,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const refPr = `<w:rPr>${ref ? `<w:rStyle w:val="${X(ref)}"/>` : '<w:vertAlign w:val="superscript"/>'}<w:rtl/></w:rPr>`
     const pp = kept?.pPr || `<w:pPr>${txtStyle ? `<w:pStyle w:val="${X(txtStyle)}"/>` : ''}<w:bidi/></w:pPr>`
     const head =
-      kept?.head || `<w:r>${kept?.refPr || refPr}<w:${kind}Ref/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`
+      kept?.head ||
+      `<w:r>${kept?.refPr || refPr}${mark ? markXml(mark) : `<w:${kind}Ref/>`}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
@@ -269,7 +273,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       .map((p, i) => (track ? track.noteLine(p, n, i, documentElement) : p))
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
-    return kept?.ref || `<w:r>${refPr}<w:${kind}Reference w:id="${id}"/></w:r>`
+    return kept?.ref || `<w:r>${refPr}${referenceXml(kind, id, mark)}</w:r>`
   }
   const signedText = k => (track ? trackRuns(k, textRuns(k.text, k.marks)) : textRuns(k.text, k.marks))
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
@@ -521,6 +525,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   // לפני סימן המים, שנכתב בתוך הכותרות
   patchHeads({ files, text, meta, pkg: P })
   patchDecor({ files, text, meta })
+  patchNoteSettings({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
   const tracking = meta.settings.track === true

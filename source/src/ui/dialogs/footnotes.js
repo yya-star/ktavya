@@ -5,6 +5,8 @@ import { runCommand } from '../../commands/keys.js'
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { placeOf, RESETS, setPlace, setStart } from '../../doc/notenumbers.js'
+import { WORD_FORMATS } from '../../io/export/docxnoteprops.js'
+import { noteSettings, setNoteSettings } from '../../word/wordmode/noteSettings.js'
 import { allNotes, findNote } from '../../editor/notes.js'
 import { el, formatNumber, MARK_FORMATS } from '../../util.js'
 import { confirmDlg, dialog, toast } from '../dom.js'
@@ -32,20 +34,56 @@ function signField(value, on) {
   return el('span', { class: 'note-signs' }, input, ...SIGNS.map(pick))
 }
 
+// במסמך Word: מה שיש ב־Word עצמו
+const WORD_PLACES = {
+  foot: [
+    ['pageBottom', 'בתחתית העמוד'],
+    ['beneathText', 'מתחת לטקסט']
+  ],
+  end: [
+    ['docEnd', 'בסוף המסמך'],
+    ['sectEnd', 'בסוף כל מקטע']
+  ]
+}
+const WORD_RESETS = [
+  ['continuous', 'רציף בכל המסמך'],
+  ['eachSect', 'מתחיל מחדש בכל מקטע'],
+  ['eachPage', 'מתחיל מחדש בכל עמוד']
+]
+/** @param {string} kind @param {string} now */
+function places(kind, now) {
+  if (!docState.meta.word) {
+    if (kind === 'end') return null
+    const list = [
+      ['bottom', 'בתחתית העמוד'],
+      ['end', 'אחרי הטקסט, בסוף החיבור']
+    ]
+    return list.some(([id]) => id === now) ? list : [...list, [now, 'כמו שנקבע בהגדרות העימוד']]
+  }
+  const list = WORD_PLACES[kind]
+  return list.some(([id]) => id === now) ? list : [...list, [now, 'כמו שנקבע בקובץ']]
+}
+/** ב־Word הערות סיום אינן מתחילות מחדש בכל עמוד @param {string} kind @param {string} now */
+const resets = (kind, now) =>
+  docState.meta.word ? WORD_RESETS.filter(([id]) => kind === 'foot' || id !== 'eachPage' || id === now) : RESETS
+/** @param {'foot' | 'end'} kind */
+function settingsOf(kind) {
+  const { meta } = docState
+  if (meta.word) {
+    const { fmt, start, restart, pos } = noteSettings(meta, kind)
+    return { fmt, start, reset: restart, place: pos }
+  }
+  const s = systemByRole(kind)
+  return { fmt: s.markFmt, start: s.start || 1, reset: s.reset || 'none', place: placeOf(meta, s.id) }
+}
+
 export function footnotesDialog() {
   const kinds = /** @type {const} */ (['foot', 'end']).filter(systemByRole),
     names = { foot: 'הערות שוליים', end: 'הערות סוף' }
   if (!kinds.length) return toast('בחיבור אין הערות שוליים או הערות סוף.')
   const open = docState.activeInner?.node.attrs.sys,
-    draft = Object.fromEntries(
-      kinds.map(k => {
-        const s = systemByRole(k)
-        return [
-          k,
-          { fmt: s.markFmt, start: s.start || 1, reset: s.reset || 'none', place: placeOf(docState.meta, s.id) }
-        ]
-      })
-    )
+    { word } = docState.meta,
+    draft = Object.fromEntries(kinds.map(k => [k, settingsOf(k)]))
   let kind = kinds.find(k => systemByRole(k).id === open) || kinds[0],
     sign = ''
   const form = el('div', { class: 'frm' }),
@@ -56,26 +94,15 @@ export function footnotesDialog() {
     sample.textContent = [0, 1, 2].map(i => formatNumber(fmt, start + i, s.prefix, s.suffix)).join('   ')
   }
   function draw() {
-    const d = draft[kind]
+    const d = draft[kind],
+      where = places(kind, d.place),
+      formats = Object.entries(MARK_FORMATS).filter(([k]) => !word || k === d.fmt || WORD_FORMATS.includes(k))
     form.replaceChildren(
-      ...row(
-        'מיקום',
-        kind === 'foot'
-          ? sel(
-              [
-                ['bottom', 'בתחתית העמוד'],
-                ['end', 'אחרי הטקסט, בסוף החיבור'],
-                ...(['bottom', 'end'].includes(d.place) ? [] : [[d.place, 'כמו שנקבע בהגדרות העימוד']])
-              ],
-              d.place,
-              v => (d.place = v)
-            )
-          : el('span', {}, 'אחרי הטקסט, בסוף החיבור')
-      ),
+      ...row('מיקום', where ? sel(where, d.place, v => (d.place = v)) : el('span', {}, 'אחרי הטקסט, בסוף החיבור')),
       ...row(
         'צורת המספר',
         sel(
-          Object.entries(MARK_FORMATS).map(([k, f]) => [k, f.name]),
+          formats.map(([k, f]) => [k, f.name]),
           d.fmt,
           v => {
             d.fmt = v
@@ -98,7 +125,7 @@ export function footnotesDialog() {
       ),
       ...row(
         'מספור',
-        sel(RESETS, d.reset, v => (d.reset = v))
+        sel(resets(kind, d.reset), d.reset, v => (d.reset = v))
       ),
       ...row('תצוגה', sample),
       ...row(
@@ -108,7 +135,8 @@ export function footnotesDialog() {
       el(
         'div',
         { class: 'hint', style: { gridColumn: '1 / -1' } },
-        'הסימן המיוחד הוא רק להערה שמוסיפים עכשיו. שאר ההגדרות חלות על כל ההערות מהסוג הזה.'
+        'הסימן המיוחד הוא רק להערה שמוסיפים עכשיו. שאר ההגדרות חלות על כל ההערות מהסוג הזה.' +
+          (word ? ' התחלה מחדש בכל עמוד ומקום ההערות נראים ב"עמודי Word" וב־Word.' : '')
       )
     )
     drawSample()
@@ -138,6 +166,10 @@ export function footnotesDialog() {
     for (const k of kinds) {
       const s = systemByRole(k),
         d = draft[k]
+      if (word) {
+        setNoteSettings(docState.meta, k, { fmt: d.fmt, start: d.start, restart: d.reset, pos: d.place })
+        continue
+      }
       if (s.markFmt !== d.fmt) s.markFmt = s.labelFmt = d.fmt
       setStart(s, d.start)
       s.reset = d.reset
@@ -172,7 +204,7 @@ export function footnotesDialog() {
       {},
       tabs,
       form,
-      kinds.length > 1
+      kinds.length > 1 && !word
         ? el('button', { type: 'button', class: 'btn sm', onclick: convert }, 'המרת כל ההערות לסוג השני…')
         : null
     ),
