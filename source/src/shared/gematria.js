@@ -78,12 +78,30 @@ export function parseGematria(s) {
 
 const bare = (/** @type {string} */ s) => s.replace(/["'״׳]/g, '')
 
+/** צירופים שנמנעים מהם במספור (כמו בשנים: תשד״מ ולא תשמ״ד, תרח״צ ולא תרצ״ח) */
+export const NUMBER_REORDER = [
+  ['רעב', 'ערב'],
+  ['רעה', 'ערה'],
+  ['רצח', 'רחצ'],
+  ['שמד', 'שדמ'],
+  ['רע', 'ער'],
+  ['שד', 'דש']
+]
+
+/** ההחלפה של צירופים כאלה, ל־writeGematria @param {string} letters */
+export function reorderNumber(letters) {
+  for (const [bad, good] of NUMBER_REORDER) if (letters.endsWith(bad)) return letters.slice(0, -bad.length) + good
+  return letters
+}
+
 /**
- * קריאה מחמירה: רק מספר בכתיב הרגיל (יא ולא אי, טו ולא יה). גרשיים מותרים. 0 – אינו מספר
+ * קריאה מחמירה: רק מספר שכתוב נכון (יא ולא אי, טו ולא יה), גם כשצירוף שנמנעים ממנו הוחלף (ערב כמו רעב).
+ * גרשיים מותרים. 0 – אינו מספר
  * @param {string} s
- * @param {(letters: string) => string} [fix] כמו ב־writeGematria: כשניתנה, זה הכתיב הרגיל
  */
-export function readGematria(s, fix) {
-  const n = parseGematria(s)
-  return n > 0 && bare(writeGematria(n, fix)) === bare(s) ? n : 0
+export function readGematria(s) {
+  const n = parseGematria(s),
+    written = bare(s)
+  if (n <= 0) return 0
+  return [writeGematria(n), writeGematria(n, reorderNumber)].some(x => bare(x) === written) ? n : 0
 }
