@@ -1,0 +1,116 @@
+{
+ "wordList": [
+  "פריסת הדפסה (דפי הכתיבה)",
+  "עימוד בסיסי (לפי פריסת ההדפסה)",
+  "טקסט מקביל",
+  "משנה ברורה",
+  "שולחן ערוך",
+  "דף גמרא"
+ ],
+ "wordNow": "__print",
+ "word": {
+  "usual": [
+   true,
+   false
+  ],
+  "__basic": {
+   "pages": 3,
+   "own": true,
+   "size": "16px",
+   "last": "auto",
+   "counted": true,
+   "lost": [],
+   "lacks": true
+  },
+  "mb": {
+   "pages": 3,
+   "own": true,
+   "size": "16px",
+   "last": "auto",
+   "counted": true,
+   "lost": [],
+   "lacks": true
+  },
+  "friedman": {
+   "pages": 2,
+   "own": true,
+   "size": "16px",
+   "last": "auto",
+   "counted": true,
+   "lost": [],
+   "lacks": true
+  },
+  "nehardea": {
+   "pages": 2,
+   "own": true,
+   "size": "16px",
+   "last": "auto",
+   "counted": true,
+   "lost": [],
+   "lacks": true
+  },
+  "parallel": {
+   "pages": 4,
+   "own": true,
+   "size": "16px",
+   "last": "auto",
+   "counted": true,
+   "lost": [],
+   "lacks": true
+  }
+ },
+ "wordSame": {
+  "usual": true,
+  "meta": true,
+  "file": true,
+  "dirty": true
+ },
+ "bookNow": "__basic",
+ "book": {
+  "basic": {
+   "pages": 4,
+   "own": false,
+   "size": "17.3333px",
+   "last": "center",
+   "counted": true
+  },
+  "mb": {
+   "pages": 4,
+   "own": true,
+   "size": "17.3333px",
+   "last": "auto",
+   "counted": true
+  },
+  "paneKept": true,
+  "writing": [
+   true,
+   false
+  ]
+ },
+ "bookSame": true,
+ "mine": {
+  "pages": 4,
+  "own": true,
+  "size": "17.3333px",
+  "last": "auto",
+  "counted": true,
+  "listed": true
+ },
+ "preview": {
+  "key": "mb",
+  "same": true,
+  "back": [
+   "__basic",
+   true
+  ],
+  "printed": [
+   true,
+   true
+  ]
+ },
+ "asSwitched": [
+  true,
+  true,
+  true
+ ]
+}

@@ -1,5 +1,6 @@
 // תבניות העימוד האישיות בממשק: שמירת העימוד של החיבור כתבנית, בחירה, ייצוא, ייבוא ומחיקה
 import { el } from '../../util.js'
+import { Transform } from 'prosemirror-transform'
 import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { events } from '../../ctx/events.js'
@@ -26,12 +27,25 @@ onMyLayoutsChanged(() => events.emit('ribbon'))
 
 /** החלת תבנית אישית על החיבור הפתוח. מחזיר את שמה, או null אם לא נמצאה */
 export function useMyLayout(meta, key) {
+  const name = useLayoutRecord(meta, key)
+  if (!name) return null
+  const style = coverOfRecord(myLayoutById(key.slice(MINE.length)))
+  if (style) setCover(style)
+  return name
+}
+/** החלת תבנית אישית על נתוני חיבור, בלי לגעת בתוכן @param {any} meta @param {string} key @returns {string | null} */
+export function useLayoutRecord(meta, key) {
   const rec = myLayoutById(key.slice(MINE.length))
   if (!rec) return null
   applyMyLayout(meta, rec)
-  const style = coverOfRecord(rec)
-  if (style) setCover(style)
   return rec.name
+}
+/** המסמך עם עיצוב דף השער של התבנית האישית. המסמך שנמסר לא משתנה
+ * @param {import('prosemirror-model').Node} doc @param {string} key */
+export function recordLook(doc, key) {
+  const style = coverOfRecord(myLayoutById(key.slice(MINE.length))),
+    page = style && findCover(doc, docState.view.state.selection.$from)
+  return page ? new Transform(doc).setNodeMarkup(page.pos, null, coverAttrs(page, style)).doc : doc
 }
 
 const cover = () => {
@@ -41,10 +55,11 @@ const cover = () => {
 /** העיצוב של דף השער של החיבור הפתוח, אם יש בו */
 export const coverOf = () => coverStyle(cover())
 /** תבנית שלא נשמר בה מה העיטור לא נוגעת בעיטור שבשער @param {import('../../doc/cover.js').CoverStyle} style */
-function setCover({ look, art }) {
+const coverAttrs = (page, { look, art }) => ({ ...page.node.attrs, look, ...(art === undefined ? {} : { art }) })
+function setCover(style) {
   const page = cover()
   if (!page) return
-  const attrs = { ...page.node.attrs, look, ...(art === undefined ? {} : { art }) }
+  const attrs = coverAttrs(page, style)
   if (JSON.stringify(attrs) === JSON.stringify(page.node.attrs)) return
   const { view } = docState
   view.dispatch(view.state.tr.setNodeMarkup(page.pos, null, attrs))

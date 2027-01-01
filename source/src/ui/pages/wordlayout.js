@@ -11,10 +11,12 @@ import { closeNote, openNoteById } from '../../editor/notes.js'
 import { layoutDocument } from '../../layout/layout.js'
 import { MM, el } from '../../util.js'
 import { LayoutCopy, missing, recordOf } from '../../word/wordlayout/copy.js'
+import { lackLines } from '../../word/wordlayout/lacks.js'
 import { wordFacts } from '../../word/wordlayout/notestyles.js'
 import { placeInSource } from '../../word/wordlayout/place.js'
 import { parseRecord, recordable, templateIn } from '../../word/wordlayout/record.js'
 import { menu } from '../dom.js'
+import { goInNote } from './innote.js'
 import { ChoicesPanel } from './wordlayoutpanel.js'
 import { drawAll, drawNear, mountPages, nearScreen } from './linepages.js'
 import { printBook } from './printbook.js'
@@ -286,17 +288,6 @@ class WordLayoutView {
   }
 }
 
-/** @param {{ drawings: number, boxes: number, rows: number }} count @param {number} pageSizes @param {boolean} heads */
-function lackLines({ drawings, boxes, rows }, pageSizes, heads) {
-  return [
-    drawings && 'ציורים שבמקומם כתוב "תמונה או אובייקט": ' + drawings,
-    boxes && 'תיבות טקסט שמהן מוצג הטקסט בלבד: ' + boxes,
-    rows && 'שורות של טבלה מורכבת שמהן מוצג הטקסט בלבד: ' + rows,
-    pageSizes > 1 && 'במסמך יש דפים בגדלים שונים, וכאן כולם בגודל של הראשון',
-    heads && 'הכותרת העליונה והתחתונה של Word לא מוצגות'
-  ].filter(Boolean)
-}
-
 /** @param {HTMLElement} root @param {Range} range */
 function textBefore(root, range) {
   let count = 0
@@ -311,25 +302,6 @@ function textBefore(root, range) {
     count += n.textContent?.length || 0
   }
   return count
-}
-
-/** העורך של ההערה נפתח רגע אחרי הבחירה בה @param {string} id @param {number} offset */
-async function goInNote(id, offset) {
-  const { tab } = docState
-  if (!openNoteById(id)) return
-  for (let turn = 0; turn < 20; turn++) {
-    const { activeInner } = docState,
-      inner = activeInner?.innerView
-    if (docState.tab !== tab) return
-    if (inner && !inner.isDestroyed && activeInner.node.attrs.id === id) {
-      const { doc, tr } = inner.state
-      inner.dispatch(
-        tr.setSelection(TextSelection.near(doc.resolve(Math.min(offset, doc.content.size)))).scrollIntoView()
-      )
-      return inner.focus()
-    }
-    await new Promise(requestAnimationFrame)
-  }
 }
 
 /** @param {{ id: string, note: boolean, pos: number, offset: number }} place */

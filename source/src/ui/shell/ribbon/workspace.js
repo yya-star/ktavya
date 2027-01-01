@@ -84,6 +84,8 @@ function openFolded(group) {
   if (!button || !body) return
   group.classList.add('ribbon-pop')
   button.setAttribute('aria-expanded', 'true')
+  // בחלונית הכיתובים חוזרים, והרוחב שנמדד בלעדיהם צר מדי: הם גלשו מהמסגרת
+  rebalance(group)
   const r = button.getBoundingClientRect()
   body.style.top = Math.round(r.bottom + 2) + 'px'
   const width = body.getBoundingClientRect().width
