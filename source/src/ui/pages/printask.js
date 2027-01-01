@@ -2,7 +2,6 @@
 // אזהרה לפני הדפסה של מסמך Word שיש בו ציורים ותיבות שלא יודפסו כמו במסמך, עם מספרי העמודים
 import { docState } from '../../ctx/doc.js'
 import { confirmDlg } from '../dom.js'
-import { bookPageAt, pageOfPos, writingBreaks } from '../view/pagenow.js'
 import { services } from '../../ctx/services.js'
 import { beforeNextPrint, pendingPages } from './pdfprint.js'
 
@@ -41,9 +40,11 @@ function pageInside(node, offset, parts) {
   return parts[0][0]
 }
 
-/** @param {any} result @returns {(pos: number, note: string | null) => number} */
-const inBook = result => (pos, note) => {
-  const known = result.pageOf ? bookPageAt(result, pos, note) : -1
+/** @typedef {typeof import('../view/pagenow.js')} PageNow */
+
+/** @param {any} result @param {PageNow} now @returns {(pos: number, note: string | null) => number} */
+const inBook = (result, now) => (pos, note) => {
+  const known = result.pageOf ? now.bookPageAt(result, pos, note) : -1
   if (known >= 0) return known
   // פסקה של הערה, ושורה של טבלה מורכבת, לא תמיד מזוהות בעמוד בשמן. אז לפי מה שמסביב: ההערה, הציון שלה או הטבלה
   const $pos = docState.view.state.doc.resolve(pos)
@@ -70,10 +71,10 @@ const inBook = result => (pos, note) => {
   return -1
 }
 
-/** @param {number} pos @param {string | null} note */
-function inWriting(pos, note) {
+/** @param {PageNow} now @returns {(pos: number, note: string | null) => number} */
+const inWriting = now => (pos, note) => {
   const held = note ? services.pageWrite.pages.findIndex(p => p.notes?.some(n => n.id === note)) : -1
-  return held >= 0 ? held : pageOfPos(writingBreaks(), pos)
+  return held >= 0 ? held : now.pageOfPos(now.writingBreaks(), pos)
 }
 
 /** האם להדפיס. השאלה מופיעה רק כשבעמודים שמודפסים יש פריט כזה
@@ -83,8 +84,9 @@ function inWriting(pos, note) {
 export async function askUnseen({ result, template = false, from = 1, to = Infinity, total = 0, doc }) {
   if (!docState.meta?.word) return true
   const { unseenIn } = await import('../../word/wordlayout/copy.js'),
+    now = await import('../view/pagenow.js'), // ייבוא רגיל היה סוגר מעגל: העמוד הנוכחי תלוי בדרך ההדפסה
     source = doc || docState.view.state.doc,
-    page = result ? inBook(result) : inWriting,
+    page = result ? inBook(result, now) : inWriting(now),
     only = doc ? null : pendingPages(total)
   const pages = unseenIn(source)
     .filter(item => template || item.kind === 'drawings')
