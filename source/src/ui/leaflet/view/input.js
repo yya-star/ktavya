@@ -62,11 +62,18 @@ export class LVInput {
     let down = true
     const up = () => (down = false)
     window.addEventListener('mouseup', up, { once: true, capture: true })
-    const mv = await this.ensureMoveable()
-    await this.setTarget(node)
-    // Moveable מחליף מסגרת רק בציור הבא, וגרירה שמתחילה לפני כן מתבטלת
-    for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r))
-    window.removeEventListener('mouseup', up, { capture: true })
+    // ציור שממתין אחרי הקלדה מחליף את המסגרת, ולכן הוא נדחה כבר מהלחיצה ולא רק מתחילת הגרירה
+    this.busy = true
+    let mv
+    try {
+      mv = await this.ensureMoveable()
+      await this.setTarget(node)
+      // Moveable מחליף מסגרת רק בציור הבא, וגרירה שמתחילה לפני כן מתבטלת
+      for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r))
+    } finally {
+      this.busy = false
+      window.removeEventListener('mouseup', up, { capture: true })
+    }
     if (down && node.isConnected) mv.dragStart(e)
     else if (this.editing) this.endGrab()
   }
