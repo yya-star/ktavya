@@ -9,6 +9,7 @@ import { clone, hashString } from '../util.js'
 import { LOCKED_FORMAT } from './filelock.js'
 import { isTemplateRecord } from './templateRecord.js'
 import { versionSummary } from './versionHistory.js'
+import { surplusVersions } from './versionKeep.js'
 import { disk, ls, driveStore } from './disk.js'
 
 export const GENERATOR = 'רושם 0.4.0'
@@ -285,10 +286,9 @@ export const store = {
   async addVersion(docId, label, json, kind = 'manual') {
     const rec = { docId, label, kind, time: new Date().toISOString(), json, size: json.length, hash: hashString(json) }
     const r = await tx('versions', 'readwrite', s => req(s.add(rec)))
-    // שמירה על מספר מוגבל של גרסאות אוטומטיות
     if (kind === 'auto') {
-      const all = (await this.versionIndex(docId)).filter(v => v.kind === 'auto')
-      if (all.length > 15) for (const v of all.slice(0, all.length - 15)) await this.deleteVersion(v.vid)
+      const auto = (await this.versionIndex(docId)).filter(v => v.kind === 'auto')
+      for (const v of surplusVersions(auto)) await this.deleteVersion(v.vid)
     }
     return r
   },
