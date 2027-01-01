@@ -81,6 +81,17 @@
   false,
   false
  ],
+ "between": [
+  3,
+  3,
+  0,
+  3
+ ],
+ "whole": [
+  0,
+  true,
+  []
+ ],
  "random": [
   true,
   []

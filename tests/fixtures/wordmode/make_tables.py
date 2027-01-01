@@ -1,5 +1,6 @@
 # מסמך Word קטן לבדיקה v431wordtables: טבלה עם תאים ממוזגים לרוחב, לגובה ולשניהם, עם רקע, גבול ותא המשך מעוצב; טבלה רגילה
-# באחוזים; וטבלה שאחד מתאי ההמשך שלה אינו ריק. usage: python make_tables.py
+# באחוזים; טבלה שאחד מתאי ההמשך שלה אינו ריק;
+# וטבלה שאחת משורותיה מתחילה בהיסט. usage: python make_tables.py
 import pathlib, zipfile
 
 NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -39,7 +40,15 @@ plain = table('w:w="5000" w:type="pct"', (3000, 3000, 3000),
               *([cell(f'{a}{n}', 1667, kind='pct') for a in 'חטי'] for n in (1, 2, 3)))
 odd = table('w:w="6000" w:type="dxa"', (3000, 3000), (cell('למעלה', 3000, START), cell('לידו', 3000)),
             (cell('תוכן נסתר', 3000, NEXT), cell('מתחת', 3000)))
-body = para('לפני הטבלה') + merged + para('בין הטבלאות') + plain + para('עוד אחת') + odd + para('סוף')
+# שורה שמתחילה בהיסט: הטבלה כולה נשמרת כאובייקטים, שורה לכל אובייקט
+shifted = table('w:w="6000" w:type="dxa"', (3000, 3000),
+                (cell('שורה א', 3000), cell('ליד א', 3000)), (cell('שורה ב', 3000),),
+                (cell('שורה ג', 3000), cell('ליד ג', 3000)))
+shifted = shifted.replace('<w:tr><w:tc>', '<w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr><w:tc>').replace(
+    '<w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr>', '<w:tr>', 1)
+at = shifted.rindex('<w:trPr><w:gridBefore w:val="1"/></w:trPr>')
+shifted = shifted[:at] + shifted[at:].replace('<w:trPr><w:gridBefore w:val="1"/></w:trPr>', '', 1)
+body = para('לפני הטבלה') + merged + para('בין הטבלאות') + plain + para('עוד אחת') + odd + para('מורכבת') + shifted + para('סוף')
 parts = {
     '[Content_Types].xml': f'{HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'

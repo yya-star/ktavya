@@ -58,7 +58,7 @@ const problems = xml => {
     let above = new Map()
     for (const row of table.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)) {
       const now = new Map()
-      let col = 0
+      let col = Number(/<w:gridBefore w:val="(\d+)"/.exec(row)?.[1] || 0)
       for (const cell of row.match(/<w:tc>[\s\S]*?<\/w:tc>/g)) {
         const span = Number(/<w:gridSpan w:val="(\d+)"/.exec(cell)?.[1] || 1),
           merge = /<w:vMerge\b[^>]*>/.exec(cell)?.[0]
@@ -145,6 +145,20 @@ o.undone = kept((await save()).xml)
 // תא המשך שיש בו תוכן: המבנה חסום, והטקסט נשמר
 caret('מתחת')
 o.odd = [runCommand('table_merge'), runCommand('table_row')]
+
+// טבלה מורכבת: הסמן לא נעצר בין שתי שורות, ומה שמקלידים לא מחלק אותה
+{
+  const rows = []
+  view().state.doc.descendants((n, pos) => void (n.attrs.grid && rows.push([pos, pos + n.nodeSize])))
+  const place = pos => {
+    view().dispatch(view().state.tr.setSelection(TextSelection.create(view().state.doc, pos)))
+    return [rows[0][0], ...rows.map(r => r[1])].indexOf(view().state.selection.from)
+  }
+  o.between = [rows.length, place(rows[2][1]), place(rows[1][1]), place(rows[0][1])]
+  view().dispatch(view().state.tr.insertText('נכתב'))
+  const { xml } = await save()
+  o.whole = [xml.match(/<w:tbl>/g).length - original.match(/<w:tbl>/g).length, xml.includes('נכתב'), problems(xml)]
+}
 
 // פעולות מקריות, ושמירה אחרי כל אחת
 let seed = 11
