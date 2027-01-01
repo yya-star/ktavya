@@ -267,6 +267,24 @@ await open(MANY)
 at('שלג ברד רוח')
 runCommand('section_next')
 out.afterEnd = { file: await ends(), shown: shown() }
+// העתקה והדבקה לא מעבירות סוף מקטע: לא באותו מסמך, ולא למסמך אחר, שאין בו הכותרות שהמקטע מפנה אליהן
+{
+  const clipboardData = new DataTransfer(),
+    paste = async () => {
+      const { view } = app,
+        sections = async () => (await saved()).filter(x => x.includes('[')).length,
+        was = await sections()
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, view.state.doc.content.size - 1)))
+      view.pasteHTML(clipboardData.getData('text/html'))
+      return [was, await sections(), view.state.doc.childCount]
+    }
+  const { state, dom } = app.view
+  app.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, 1, state.doc.content.size - 1)))
+  dom.dispatchEvent(new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true }))
+  out.copied = [await paste()]
+  await open(ONE)
+  out.copied.push(await paste())
+}
 // ביטול בפסקה ממוספרת שסוגרת מקטע, כשהמספר שלה השתנה
 const style = '<w:pStyle w:val="L"/>'
 await open(
