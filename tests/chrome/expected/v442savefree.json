@@ -55,5 +55,29 @@
   true
  ],
  "signature": true,
+ "switched": {
+  "early": true,
+  "closed": false,
+  "result": "file",
+  "before": true,
+  "after": false,
+  "title": true,
+  "whole": true,
+  "dirty": true,
+  "kept": true,
+  "away": true
+ },
+ "switchedWord": {
+  "early": true,
+  "closed": false,
+  "result": "file",
+  "before": true,
+  "after": false,
+  "title": true,
+  "whole": true,
+  "dirty": true,
+  "kept": true,
+  "away": true
+ },
  "errors": []
 }

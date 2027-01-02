@@ -155,6 +155,69 @@ const files = names.map(name => [
     }
     o.next = [await saveCurrent(tab, { quiet: true }), tab.dirty, disk.includes('שנייה ראשונה ')]
     o.signature = tab.textSig === textStamp(disk)
+
+    // ---------- מעבר לשונית, שם חדש וסגירה באמצע שמירה: הקובץ הוא החיבור כולו כמו שהיה ברגע השמירה ----------
+    const { sha256 } = await import('ky/src/io/fileops/content.js')
+    const middle = async (own, start, textOf) => {
+      let bytes = new Uint8Array(start)
+      own.handle = {
+        name: own.meta.word ? 'מסמך.docx' : 'חיבור.ktav',
+        isSameEntry: async x => x === own.handle,
+        getFile: async () => new File([bytes], own.handle.name, { lastModified: 5 }),
+        createWritable: async () => {
+          const kept = []
+          return {
+            write: async x => kept.push(x),
+            close: async () => (bytes = new Uint8Array(await new Blob(kept).arrayBuffer())),
+            abort: async () => {}
+          }
+        }
+      }
+      if (own.meta.word) {
+        own.wordHash = await sha256(bytes)
+        own.fileStamp = null
+      }
+      const away = app.tabs.find(t => t !== own),
+        awayText = away.state.doc.textContent,
+        title = own.meta.title
+      type('מוקדם ')
+      let finished = false
+      const wanted = view.state.doc.textContent,
+        job = saveCurrent(own).then(r => ((finished = true), r))
+      await new Promise(r => setTimeout(r, 1))
+      const early = !finished
+      type('מאוחר ')
+      own.meta.title = 'שם אחר'
+      const closed = await F.closeTab(own)
+      F.switchTab(away)
+      type('בשכנה ')
+      const result = await job,
+        text = await textOf(bytes)
+      return {
+        early,
+        closed,
+        result,
+        before: text.includes('מוקדם '),
+        after: text.includes('מאוחר ') || text.includes('בשכנה '),
+        title: !text.includes('שם אחר') && (!!own.meta.word || text.includes(JSON.stringify(title))),
+        whole: !!own.meta.word || JSON.parse(text).doc.content.length === 900,
+        dirty: own.dirty,
+        kept: own.state.doc.textContent === 'מאוחר ' + wanted,
+        away: app.view.state.doc.textContent === 'בשכנה ' + awayText
+      }
+    }
+    o.switched = await middle(tab, await new Blob([disk]).arrayBuffer(), async bytes => new TextDecoder().decode(bytes))
+    const source = files.find(([name]) => name === 'notes4')
+    await open(source)
+    // העריכה הבאה בתחילת המסמך
+    o.switchedWord = await middle(
+      app.tab,
+      Uint8Array.from(atob(source[1]), c => c.charCodeAt(0)),
+      async bytes =>
+        Object.values(await parts(bytes))
+          .map(x => new TextDecoder().decode(x))
+          .join('\n')
+    )
     return o
   }, files)
   console.log(JSON.stringify({ ...out, errors }, null, 1))
