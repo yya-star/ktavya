@@ -66,6 +66,15 @@ export async function readText(file) {
   return text
 }
 
+/** קובץ המקור של מסמך Word כמו שהוא עכשיו. בזמן העצירה מתווספים לרשימות שלו אובייקטים, וחלקים שלו מוחלפים (עדכון של תוכן
+ * עניינים, עריכה של כותרת). הרשומות עצמן אינן משתנות @param {any} pkg */
+export function packageNow(pkg) {
+  const now = { ...pkg }
+  for (const key in now)
+    if (now[key] && typeof now[key] === 'object' && !Array.isArray(now[key])) now[key] = { ...now[key] }
+  return now
+}
+
 /** JSON.stringify של ערך גדול, שנכתב ל־out בחלקים. רק לנתונים פשוטים, בלי toJSON
  * @param {any} value @param {string[]} out @param {ReturnType<typeof slicer>} rest */
 export async function stringifySlices(value, out, rest) {

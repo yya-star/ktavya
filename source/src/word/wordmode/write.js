@@ -35,6 +35,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { Fragment } from 'prosemirror-model'
 import { zipParts } from '../../io/docx.js'
 import { offThread } from '../../io/offthread.js'
+import { packageNow } from '../../io/fileops/slices.js'
 import { pausable } from '../../io/export/pausable.js'
 import { freeIds } from './ids.js'
 import { measurePt } from '../../io/export/textwidth.js'
@@ -78,12 +79,15 @@ const carriedPPr = ppr =>
   )
 
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה. pause – שמירה בזמן ההקלדה (fileops/slices.js): היא נעצרת
- * בין חלק לחלק, וההגדרות הן של רגע ההתחלה
+ * בין חלק לחלק, וההגדרות וקובץ המקור הם של רגע ההתחלה
  * @param {any} doc @param {any} meta @param {any} P
  * @param {{ quick?: boolean, pause?: (now?: boolean) => Promise<unknown> | null }} [options] */
 export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {}) {
   const rest = pausable(pause)
-  if (pause) meta = structuredClone(meta)
+  if (pause) {
+    meta = structuredClone(meta)
+    P = packageNow(P)
+  }
   await prepareImages(doc)
   await rest(true)
   const src = b64ToBytes(P.b64)
