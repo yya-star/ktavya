@@ -181,7 +181,7 @@ export class PWLive {
       handleDOMEvents: {
         focus: () => {
           docState.activeInner = noteView
-          events.emit('selection')
+          events.emit('selection', 'focus')
           return false
         }
       },
