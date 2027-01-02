@@ -530,6 +530,8 @@ export class OnPage {
     if (!sel.empty) this.drawSelection(this.toPage(sel.from), this.toPage(sel.to))
     const follow = this.follow
     this.follow = false
+    // הסמן זז כשהמיקוד בחיפוש או בחלונית: הגלילה אליו מחכה לחזרה לעורך
+    if (follow && !view.hasFocus()) this.seen = null
     if (!head || !view.hasFocus()) return
     this.seen = view
     const atEnd = sel.head === this.lineEnd

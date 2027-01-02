@@ -1,5 +1,6 @@
 // חזרה לחלון אחרי גלילה: הדף נשאר במקום שגללו אליו ולא קופץ אל הסמן, ולכן לחיצה מיד אחרי החזרה נוחתת במה שרואים.
-// בכתיבה על הדף וב"עמודי Word", מול המפעיל עצמו. הקלדה עדיין גוללת אל הסמן.
+// בכתיבה על הדף וב"עמודי Word", מול המפעיל עצמו. הקלדה עדיין גוללת אל הסמן,
+// וכך גם חזרה לעורך אחרי שהסמן זז מתוך החיפוש.
 // usage: node v449windowback.js <KtavYad.html>   (דרוש go)
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
@@ -109,7 +110,9 @@ const start = args =>
       model = await import('ky/src/doc/model.js'),
       N = S.nodes,
       T = 'ענף ועלה בגינה ליד שער ירוק ופרח קטן על אבן לבנה בדרך אל הנחל '.repeat(12)
-    const ps = Array.from({ length: 30 }, (_, i) => N.paragraph.create({ id: 'p' + i }, S.text(T)))
+    const ps = Array.from({ length: 30 }, (_, i) =>
+      N.paragraph.create({ id: 'p' + i }, S.text((i === 28 ? 'תפוזים ' : '') + T))
+    )
     F.addTab(F.makeTab(N.doc.create(null, ps), model.newDocMeta('בדיקה')))
   })
   await run('view_onpage')
@@ -120,6 +123,34 @@ const start = args =>
   })
   await w(300)
   out.onPage = await leave('.pages-pane')
+  // מוצאים מילה בחיפוש, והמיקוד חוזר לעורך ב־Tab
+  const place = () =>
+    p.evaluate(async () => {
+      const { docState } = await import('ky/src/ctx/doc.js')
+      const { from, to } = docState.view.state.selection
+      return {
+        found: docState.view.state.doc.textBetween(from, to),
+        focus: docState.view.hasFocus(),
+        top: Math.round(document.querySelector('.pages-pane').scrollTop)
+      }
+    })
+  await p.keyboard.down('Control')
+  await p.keyboard.press('f')
+  await p.keyboard.up('Control')
+  await w(400)
+  await p.keyboard.type('תפוזים')
+  await p.keyboard.press('Enter')
+  await w(600)
+  const inSearch = await place()
+  let back = inSearch
+  for (let i = 0; i < 20 && !back.focus; i++) {
+    await p.keyboard.press('Tab')
+    await w(100)
+    back = await place()
+  }
+  await w(400)
+  back = await place()
+  out.search = { found: inSearch.found, outside: !inSearch.focus, back: back.focus, follows: back.top > 2000 }
   out.errors = errs
   console.log(JSON.stringify(out, null, 1))
   await browser.close()
