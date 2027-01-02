@@ -143,5 +143,16 @@ for (const [n, name] of [
   out[name].draggedAndEdited = await after(n, drag, 'image_flip_h')
   out[name].editedAndDragged = await after(n, 'image_flip_h', drag)
 }
+// תמונה אחרת במקומה: הקישור והשם נשארים, והציור הווקטורי של הקודמת לא
+canvas.width = 30
+canvas.getContext('2d').fillRect(0, 0, 30, 40)
+const src = canvas.toDataURL('image/png')
+out.replaced = [await after(0, { src, natW: 30, natH: 40 }), await after(1, { src, natW: 30, natH: 40 })]
+// עותק של התמונה: אותו ציור, במספר משלו
+const copyOf = () => {
+  const { tr, selection } = app.view.state
+  app.view.dispatch(tr.insert(tr.doc.content.size - 1, selection.node.type.create(selection.node.attrs)))
+}
+out.copied = await after(0, 'image_flip_h', copyOf)
 out.caption = await after(1, { caption: 'כיתוב חדש' })
 return out
