@@ -18,7 +18,8 @@ export function fontLine(font) {
   loaded = now
   if (!known.has(font)) {
     const probe = document.createElement('div')
-    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:${SIZE}px;line-height:normal`
+    // בזמן הדפסה כל מה שמחוץ לדפים המודפסים מוסתר, וגופן שנטען אז היה מקבל גובה אפס
+    probe.style.cssText = `display:block!important;position:absolute;visibility:hidden;white-space:pre;font-size:${SIZE}px;line-height:normal`
     probe.style.fontFamily = `${cssFont(font)}, "Noto Serif Hebrew", serif`
     probe.textContent = 'x'
     document.body.append(probe)

@@ -153,6 +153,22 @@ const start = args =>
       valid: !new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror')
     }
   })
+  // מקטע שנוסף כאן, במספור משלו: מספר העמוד בתוכן העניינים כתוב בצורה שלו
+  await p.evaluate(async () => {
+    const { app } = await import('ky/src/ctx.js'),
+      { TextSelection } = await import('prosemirror-state'),
+      { runCommand } = await import('ky/src/commands.js'),
+      { setWordNumbers } = await import('ky/src/commands/wordsections.js'),
+      { state } = app.view
+    let at = 0
+    state.doc.descendants((n, pos) => {
+      if (n.isTextblock && n.textContent === 'פרק שני') at = pos + 1
+    })
+    app.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, at)))
+    runCommand('section_next')
+    setWordNumbers({ fmt: 'lowerRoman', start: 5 })
+  })
+  out.section = await changes(() => run('toc_update'))
   out.errors = errs
   await browser.close()
   s.p.kill()

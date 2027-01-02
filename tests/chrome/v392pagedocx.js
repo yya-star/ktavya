@@ -197,7 +197,7 @@ const wordFile = {
   applyMarginPreset('צרים')
   runCommand('orient_landscape')
   o.written = await sectOf()
-  o.blocked = ['pagenum_bottom', 'section_next', 'page_field'].map(id => runCommand(id) || false).join()
+  o.blocked = ['pagenum_bottom', 'section_break', 'page_field'].map(id => runCommand(id) || false).join()
   runCommand('page_setup')
   await w(400)
   const d = [...document.querySelectorAll('.dlg')].at(-1)

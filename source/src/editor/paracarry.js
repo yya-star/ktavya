@@ -23,7 +23,8 @@ const NOT_CARRIED = new Set([
   'outline',
   'wnum',
   'wl',
-  'li'
+  'li',
+  'sect'
 ])
 
 /** @param {import('prosemirror-model').Node} par */

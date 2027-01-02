@@ -64,6 +64,7 @@ import { clipboardProps } from './clipattrs.js'
 import { trackComposePlugin } from './track/compose.js'
 import { tracked } from './track/dispatch.js'
 import { paintDisplay, trackDisplayPlugin } from './track/display.js'
+import { wordSectionsPlugin } from './wordsections.js'
 import { wordUnderlinePlugin } from './wordunderline.js'
 
 exactMarkUndo()
@@ -95,6 +96,7 @@ export class DocumentEditor {
       pageSizesPlugin,
       colsTagPlugin,
       wordNumPlugin(),
+      wordSectionsPlugin, // אחרי idPlugin: מזהה כל פסקה לפי המזהה שלה
       tableRowsPlugin,
       flatListPlugin, // רשימות בתאים ובביאורים
       leafletPlugin,

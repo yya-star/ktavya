@@ -614,6 +614,12 @@ tr.pw-w.pw-row > td {
   height: auto;
   min-width: 0;
 }
+/* בזמן מדידה שורת הגבול נשארת בטבלה בלי גובה: תא ממוזג סופר אותה (pagewrite/spanrows.js) */
+.pw-measure tr.pw-w.pw-row,
+tr.pw-w.pw-row.pw-m {
+  position: static !important;
+  visibility: collapse;
+}
 .pw-rowbox {
   display: block;
   width: 0;
