@@ -41,7 +41,7 @@ export function unseenIn(doc) {
     if (n.isText) for (const m of (n.text || '').matchAll(OBJECTS)) out.push({ kind: 'drawings', pos: pos + m.index })
     else if (n.type.name === 'word_object' && n.attrs.grid) out.push({ kind: 'rows', pos })
     else if (n.type.name === 'word_object' && n.attrs.lost) out.push({ kind: 'drawings', pos })
-    else if (n.type.name === 'word_object' && !n.attrs.src) out.push({ kind: 'boxes', pos })
+    else if (n.type.name === 'word_object' && !n.attrs.src && !n.attrs.math) out.push({ kind: 'boxes', pos })
   })
   return out
 }
