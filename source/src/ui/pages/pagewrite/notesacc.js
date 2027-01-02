@@ -36,6 +36,13 @@ export class NotesAcc {
     const lines = count ?? Math.max(1, this.lines(n) - from)
     return Math.ceil(lines / this.cols(n)) * H.lh + H.rowPad
   }
+  // כמה שורות של הביאור נכנסות בגובה room, מתוך rest. בטורים השורה האחרונה תופסת מקום בכל הטורים, גם כשרק אחד מהם מלא
+  linesIn(n, room, rest) {
+    const { lh, rowPad } = this.H,
+      cols = this.cols(n)
+    if (cols < 2) return Math.floor((room - rowPad / 2) / lh)
+    return Math.min(rest - 1, Math.floor((room - rowPad) / lh) * cols)
+  }
   // הגובה של החלק עצמו (בתוך הטור)
   realH(n, from, count) {
     const H = this.H
@@ -110,9 +117,8 @@ export class NotesAcc {
           ? this.partH(item, from, null)
           : this.itemH(item)
       const base = total - cur
-      const nc = this.cols(item)
-      const k = Math.floor(((room - base) * nc - H.rowPad / 2) / H.lh)
       const rest = this.lines(item) - from
+      const k = this.linesIn(item, room - base, rest)
       if (k >= 2 && rest - k >= 1 && (!best || rest > best.rest)) best = { id: item.id, k, rest }
     }
     return best ? { split: { id: best.id, k: best.k } } : null
@@ -176,8 +182,7 @@ export class NotesAcc {
   /** מה שממשיך מהעמוד הקודם, עד max שורות מההערה הראשונה, וההערות שעוד לא התחילו, עד הגובה room
    * @param {{ n: any, from: number, more?: any[] }} carry @param {number} max @param {number} room */
   resume(carry, max, room) {
-    const { n, from, more = [] } = carry,
-      { lh, rowPad } = this.H
+    const { n, from, more = [] } = carry
     this.addPart(n, from, this.lines(n) - from > max ? max : null)
     for (let q = 0; q < more.length; q++) {
       const next = more[q]
@@ -185,7 +190,7 @@ export class NotesAcc {
         this.add([next])
         continue
       }
-      const k = Math.floor(((room - this.h - this.headFor(next.sys)) * this.cols(next) - rowPad / 2) / lh),
+      const k = this.linesIn(next, room - this.h - this.headFor(next.sys), this.lines(next)),
         part = !this.locked && k >= 2 && k < this.lines(next)
       if (part) this.addPart(next, 0, k)
       this.more = more.slice(part ? q + 1 : q)
