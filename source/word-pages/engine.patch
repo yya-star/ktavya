@@ -1915,7 +1915,7 @@ index b2ed5d0..1c988cf 100644
 +    pb.bottom -= pb.notes_room() - before;
  }
 diff --git a/crates/layout/src/page.rs b/crates/layout/src/page.rs
-index 18a1edc..8252f16 100644
+index 18a1edc..7fadc51 100644
 --- a/crates/layout/src/page.rs
 +++ b/crates/layout/src/page.rs
 @@ -1,9 +1,9 @@
@@ -1939,7 +1939,7 @@ index 18a1edc..8252f16 100644
      /// Line numbering counter.
      pub(crate) line_no: u32,
      /// Index of the first body item of the current page (vertical alignment shifts from here).
-@@ -123,12 +125,21 @@ pub(crate) struct PageBuilder<'a> {
+@@ -123,19 +125,45 @@ pub(crate) struct PageBuilder<'a> {
      pub(crate) column_lines: Option<ColumnLines>,
      /// Set while a framed paragraph is placed in the flow: it takes the column's place across.
      pub(crate) frame_column: Option<FrameColumn>,
@@ -1962,10 +1962,20 @@ index 18a1edc..8252f16 100644
  pub(crate) struct ColumnLines {
      page: usize,
      top: f32,
-@@ -138,6 +149,16 @@ pub(crate) struct ColumnLines {
-     first_block: usize,
- }
- 
+     xs: Vec<f32>,
+     /// The first top-level block of the section's text on the page: its text is the page's
+     /// items from there on.
+-    first_block: usize,
++    pub(crate) first_block: usize,
++}
++
++impl ColumnLines {
++    /// The same lines when the block they start at is counted as `first_block`.
++    pub(crate) fn starting_at(&self, first_block: usize) -> ColumnLines {
++        ColumnLines { first_block, ..self.clone() }
++    }
++}
++
 +/// How a page of several columns held its footnotes (see [`PageBuilder::column_spill`]).
 +#[derive(Clone, Copy, Debug)]
 +pub(crate) struct NotesOutcome {
@@ -1974,12 +1984,10 @@ index 18a1edc..8252f16 100644
 +    pub(crate) spill: Option<f32>,
 +    /// The room its notes took (with their separator).
 +    pub(crate) used: f32,
-+}
-+
+ }
+ 
  /// Page borders, measured from the page edge (Word's default), so they surround the header,
- /// footer and line numbers. The first items of every printed page.
- pub(crate) fn page_border_rules(s: &SectionProps) -> Vec<Placed> {
-@@ -155,13 +176,58 @@ impl PageBuilder<'_> {
+@@ -155,13 +183,58 @@ impl PageBuilder<'_> {
      pub(crate) fn notes_h(&self) -> f32 {
          self.stack_h(&self.notes)
      }
@@ -2039,7 +2047,7 @@ index 18a1edc..8252f16 100644
      /// The lowest bottom of the body text and tables on the current page.
      pub(crate) fn body_floor(&self) -> f32 {
          let Some(pg) = self.pages.last() else { return self.top };
-@@ -176,10 +242,18 @@ impl PageBuilder<'_> {
+@@ -176,10 +249,18 @@ impl PageBuilder<'_> {
      /// below the body (`bottom`), the note that doesn't is split at a line and its rest, with
      /// the notes after it, continues on the next page.
      pub(crate) fn flush_notes(&mut self) {
@@ -2058,7 +2066,7 @@ index 18a1edc..8252f16 100644
          let total = self.notes_h();
          let x = self.sect.margin_left + self.sect.gutter;
          // The note area starts below the text (a page of continued notes alone: at its top). An
-@@ -254,11 +328,7 @@ impl PageBuilder<'_> {
+@@ -254,11 +335,7 @@ impl PageBuilder<'_> {
                      it.translate(x, top);
                      it
                  })),
@@ -2071,7 +2079,7 @@ index 18a1edc..8252f16 100644
              }
              for (n, ny) in placed {
                  for mut it in n.items {
-@@ -274,6 +344,106 @@ impl PageBuilder<'_> {
+@@ -274,6 +351,106 @@ impl PageBuilder<'_> {
              }
          }
      }
@@ -2178,7 +2186,7 @@ index 18a1edc..8252f16 100644
      /// A top-level block starts here (see `block_marks`).
      pub(crate) fn mark_block(&mut self) {
          if let Some(pg) = self.pages.last() {
-@@ -444,9 +614,11 @@ impl PageBuilder<'_> {
+@@ -444,9 +621,11 @@ impl PageBuilder<'_> {
              self.notes = std::mem::take(&mut self.carry);
          }
          self.max_y = self.top;
@@ -2190,7 +2198,7 @@ index 18a1edc..8252f16 100644
      }
      /// Start the lines between the current section's columns at `top` on this page, when it has
      /// them (Line between, `w:sep`).
-@@ -525,12 +697,12 @@ impl PageBuilder<'_> {
+@@ -525,12 +704,12 @@ impl PageBuilder<'_> {
          } else if self.web {
              f32::MAX / 8.0 - body_top
          } else {
@@ -2205,7 +2213,7 @@ index 18a1edc..8252f16 100644
      }
      /// Below the text on this page: the tallest column's bottom.
      pub(crate) fn text_bottom(&self) -> f32 {
-@@ -584,6 +756,7 @@ impl PageBuilder<'_> {
+@@ -584,6 +763,7 @@ impl PageBuilder<'_> {
      pub(crate) fn advance(&mut self, block: usize, body_top: f32) {
          if self.col + 1 < self.cols.len() {
              self.max_y = self.max_y.max(self.y);
@@ -2213,7 +2221,7 @@ index 18a1edc..8252f16 100644
              self.col += 1;
              self.y = self.top;
          } else {
-@@ -746,3 +919,15 @@ pub(crate) fn margin_y(f: &PageFrame) -> (f32, f32) {
+@@ -746,3 +926,15 @@ pub(crate) fn margin_y(f: &PageFrame) -> (f32, f32) {
  pub(crate) fn page_frame<'a>(pb: &PageBuilder<'a>, mirror: bool) -> PageFrame<'a> {
      PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror }
  }
@@ -3294,12 +3302,52 @@ index 13f59e6..98097f6 100644
          ctx.counters = self.counters.clone();
          ctx.eq_count = self.eq_count;
          ctx.fields.page = self.page_field;
+diff --git a/crates/layout/src/placed.rs b/crates/layout/src/placed.rs
+index b9151df..56e4738 100644
+--- a/crates/layout/src/placed.rs
++++ b/crates/layout/src/placed.rs
+@@ -112,6 +112,13 @@ pub enum Placed {
+     },
+ }
+ 
++/// Body path `path` when the blocks from `from` on have moved `by` places.
++pub(crate) fn shift_path(path: &mut Path, from: usize, by: isize) {
++    if let Some(block) = path.0.first_mut().filter(|b| **b as usize >= from) {
++        *block = block.saturating_add_signed(by as i32);
++    }
++}
++
+ impl Placed {
+     pub(crate) fn translate(&mut self, dx: f32, dy: f32) {
+         match self {
+@@ -149,6 +156,21 @@ impl Placed {
+         }
+     }
+ 
++    /// The same item when the body's blocks from `from` on have moved `by` places.
++    pub(crate) fn shift_blocks(&mut self, from: usize, by: isize) {
++        let path = match self {
++            Placed::Lines { story: StoryRef::Body, path, .. }
++            | Placed::Image { story: StoryRef::Body, path, .. }
++            | Placed::Graphic { story: StoryRef::Body, path, .. }
++            | Placed::Object { story: StoryRef::Body, path, .. }
++            | Placed::Cell { story: StoryRef::Body, table: path, .. } => path,
++            Placed::Shape { object: Some(pos), .. } if pos.story == StoryRef::Body => &mut pos.path,
++            Placed::Clip { items, .. } => return items.iter_mut().for_each(|it| it.shift_blocks(from, by)),
++            _ => return,
++        };
++        shift_path(path, from, by);
++    }
++
+     /// The page area of turned lines (`None` for anything else).
+     pub fn turned_bounds(&self) -> Option<Rect> {
+         let Placed::Lines { para, l0, l1, x, y, turn, .. } = self else { return None };
 diff --git a/crates/layout/src/resume.rs b/crates/layout/src/resume.rs
 new file mode 100644
-index 0000000..2abdc4a
+index 0000000..04572e5
 --- /dev/null
 +++ b/crates/layout/src/resume.rs
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,521 @@
 +//! Laying a document out again from the page before a change: the state at the start of each page
 +//! is kept from the last layout, and the new one goes on from there until a page starts as it did
 +//! then. The pages after that are the ones it had.
@@ -3312,9 +3360,9 @@ index 0000000..2abdc4a
 +use super::floats::EarlyFloats;
 +use super::flow::keeps_with_next;
 +use super::notes::NoteBox;
-+use super::page::PageBuilder;
++use super::page::{ColumnLines, PageBuilder};
 +use super::pass::Snap;
-+use super::placed::Placed;
++use super::placed::{Placed, shift_path};
 +use super::{Arc, Block, Blocks, Counters, Document, HashMap, InlineObject, LayoutCache, LayoutOptions, Page, SectionProps, ViewMode};
 +use wordcraft_doc::section::PageVAlign;
 +use wordcraft_doc::{CoreProps, NoteSeparators, Part, PartKind, Revision, Settings};
@@ -3374,6 +3422,49 @@ index 0000000..2abdc4a
 +    trail: Trail,
 +    mark: usize,
 +    changed: Range<usize>,
++    moved: Moved,
++}
++
++/// How the blocks after the changed ones have moved: those from `from` on, as they were counted
++/// then, are `by` places further on now.
++#[derive(Clone, Copy)]
++struct Moved {
++    from: usize,
++    by: isize,
++}
++
++impl Moved {
++    fn now(self, block: usize) -> usize {
++        if block >= self.from { block.saturating_add_signed(self.by) } else { block }
++    }
++
++    fn page(self, p: &mut Page) {
++        if self.by == 0 {
++            return;
++        }
++        p.first_block = self.now(p.first_block);
++        p.items.iter_mut().for_each(|it| it.shift_blocks(self.from, self.by));
++        p.float_tables.iter_mut().for_each(|t| shift_path(t, self.from, self.by));
++    }
++
++    /// The mark as it is counted now, unless objects on its page know their blocks.
++    fn mark(self, mut m: Mark) -> Option<Mark> {
++        if self.by == 0 {
++            return Some(m);
++        }
++        if !m.pb.excl.is_empty() || !m.pb.table_parts.is_empty() || m.pb.joint.is_some() {
++            return None;
++        }
++        m.block = self.now(m.block);
++        self.page(&mut m.last);
++        if let Some((block, _)) = &mut m.chain_start {
++            *block = self.now(*block);
++        }
++        if let Some(lines) = &mut m.pb.column_lines {
++            lines.first_block = self.now(lines.first_block);
++        }
++        Some(m)
++    }
 +}
 +
 +/// The marks of the layout being made, and where it came back to the last one's pages.
@@ -3456,7 +3547,8 @@ index 0000000..2abdc4a
 +        let (old, new) = (&self.body, &doc.body);
 +        let same = |(a, b): &(&Arc<Block>, &Arc<Block>)| Arc::ptr_eq(a, b);
 +        let mut from = old.iter().zip(new).take_while(same).count();
-+        let tail = if old.len() == new.len() { old.iter().rev().zip(new.iter().rev()).take_while(same).count() } else { 0 };
++        let room = old.len().min(new.len()) - from;
++        let tail = old.iter().rev().zip(new.iter().rev()).take(room).take_while(same).count();
 +        let mut to = (new.len() - tail).max(from);
 +        let sections = |b: &Blocks, end: usize| b.get(from..end).is_some_and(|b| b.iter().any(|b| ends_section(b)));
 +        if sections(old, old.len() - tail) || sections(new, new.len() - tail) {
@@ -3489,7 +3581,9 @@ index 0000000..2abdc4a
 +        let trail = trail.filter(|t| t.env == ctx.cache.env && t.runs < MAX_RUNS)?;
 +        let changed = trail.changed(ctx)?;
 +        let mark = trail.mark_before(ctx, changed.start)?;
-+        Some(Plan { trail, mark, changed })
++        let by = ctx.doc.body.len().checked_signed_diff(trail.body.len())?;
++        let moved = Moved { from: changed.end.checked_add_signed(-by)?, by };
++        Some(Plan { trail, mark, changed, moved })
 +    }
 +
 +    fn at(&self) -> Option<&Mark> {
@@ -3550,9 +3644,9 @@ index 0000000..2abdc4a
 +        let now = snap.is_none().then(|| Snap::take(pb, ctx));
 +        let Some(mark) = snap.or(now.as_ref()).and_then(|s| s.mark(pb, block)) else { return false };
 +        let was = self.same.take();
-+        if let Some(plan) = self.plan.as_ref().filter(|p| p.trail.body.len() == ctx.doc.body.len() && block > p.changed.end)
-+            && let Ok(i) = plan.trail.marks.binary_search_by_key(&block, |m| m.block)
-+            && plan.trail.marks.get(i).is_some_and(|m| m.same(&mark))
++        if let Some(plan) = self.plan.as_ref().filter(|p| block > p.changed.end)
++            && let Ok(i) = plan.trail.marks.binary_search_by_key(&block, |m| plan.moved.now(m.block))
++            && plan.trail.marks.get(i).is_some_and(|m| m.same(&mark, plan.moved))
 +        {
 +            // The page this one starts on began after the last mark, which was the same too.
 +            if was.is_some_and(|w| w + 1 == i) {
@@ -3593,7 +3687,7 @@ index 0000000..2abdc4a
 +        let mut fresh = 0..pages.len();
 +        let joined = self.joined;
 +        let mut frame = None;
-+        if let Some(Plan { trail, mark, .. }) = self.plan.take() {
++        if let Some(Plan { trail, mark, moved, .. }) = self.plan.take() {
 +            runs = trail.runs + 1;
 +            fresh.start = trail.marks.get(mark).map_or(0, |m| m.pages.saturating_sub(1)).min(pages.len());
 +            old = trail.pages;
@@ -3602,10 +3696,11 @@ index 0000000..2abdc4a
 +                    marks.push(m);
 +                } else if joined.is_some_and(|j| i >= j) {
 +                    if joined == Some(i) {
++                        old.iter_mut().skip(m.pages.saturating_sub(1)).for_each(|p| moved.page(p));
 +                        pages.extend(old.iter().skip(m.pages.saturating_sub(1)).cloned());
 +                        marks.append(&mut self.marks);
 +                    }
-+                    marks.push(m);
++                    marks.extend(moved.mark(m));
 +                }
 +            }
 +            for (new, old) in pages.iter_mut().zip(&old).take(fresh.start) {
@@ -3666,16 +3761,18 @@ index 0000000..2abdc4a
 +        Some(Mark { block, pages, pb: state, last, behind, front, counters, chain_start, eq_count, page_field, header_repeats })
 +    }
 +
-+    /// Whether all that is laid out from here on is the same as from `other`. Not where objects
++    /// Whether all that is laid out from `other` on is the same as from here, the last layout's
++    /// mark, but for the blocks having `moved`. Not where objects
 +    /// stand on the page with the text around them: the next page is another chance.
-+    fn same(&self, other: &Mark) -> bool {
++    fn same(&self, other: &Mark, moved: Moved) -> bool {
 +        let (a, b) = (&self.pb, &other.pb);
 +        let reserve = |m: &Mark| m.pb.note_reserve.iter().filter(|(p, _)| **p + 1 >= m.pages).map(|(p, h)| (*p, *h)).collect::<Vec<_>>();
-+        self.block == other.block
++        let lines = |c: &ColumnLines| c.starting_at(moved.now(c.first_block));
++        moved.now(self.block) == other.block
 +            && self.pages == other.pages
 +            && (self.eq_count, self.page_field, self.header_repeats) == (other.eq_count, other.page_field, other.header_repeats)
 +            && self.counters == other.counters
-+            && self.chain_start == other.chain_start
++            && self.chain_start.as_ref().map(|(b, c)| (moved.now(*b), c)) == other.chain_start.as_ref().map(|(b, c)| (*b, c))
 +            && [a, b].iter().all(|p| {
 +                p.excl.is_empty()
 +                    && p.float_tables.is_empty()
@@ -3695,7 +3792,7 @@ index 0000000..2abdc4a
 +            && a.cols == b.cols
 +            && a.prev == b.prev
 +            && a.para_end == b.para_end
-+            && a.column_lines == b.column_lines
++            && a.column_lines.as_ref().map(lines) == b.column_lines
 +            && same_notes(&a.notes, &b.notes)
 +            && same_notes(&a.carry, &b.carry)
 +            && reserve(self) == reserve(other)
@@ -4593,10 +4690,10 @@ index 0000000..cc45b96
 +}
 diff --git a/crates/layout/src/tests/resume.rs b/crates/layout/src/tests/resume.rs
 new file mode 100644
-index 0000000..8930fe8
+index 0000000..00c341f
 --- /dev/null
 +++ b/crates/layout/src/tests/resume.rs
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,122 @@
 +//! Going on from the last layout ([`crate::resume`]): after every edit the pages are the ones that
 +//! a new layout of the whole document gives.
 +
@@ -4653,6 +4750,33 @@ index 0000000..8930fe8
 +            let l = layout(&d, &mut c, &o);
 +            assert_whole(&l, &d, &format!("{columns} columns, edit {i}"));
 +            short += usize::from(c.changed_pages().is_some_and(|p| p.start > 0 && p.end < pages && p.len() < pages / 2));
++        }
++        assert!(short >= 4, "only {short} of 12 stopped before the end, {columns} columns");
++    }
++}
++
++#[test]
++fn a_new_paragraph_moves_the_numbers_of_the_ones_after_it() {
++    for columns in [1, 2] {
++        let mut d = book(columns);
++        let (mut c, o) = (LayoutCache::new(), LayoutOptions::default());
++        let pages = layout(&d, &mut c, &o).pages.len();
++        let mut short = 0;
++        for i in 0..12 {
++            let at = 100 + 2 * i;
++            if i % 3 == 2 {
++                let rest = d.para(StoryRef::Body, &Path::top(at + 1)).unwrap().clone();
++                d.remove_block(StoryRef::Body, &Path::top(at + 1)).unwrap();
++                d.para_mut(StoryRef::Body, &Path::top(at)).unwrap().append(rest);
++            } else {
++                d.split_paragraph(&Pos::body(at, 0)).unwrap();
++            }
++            let l = layout(&d, &mut c, &o);
++            assert_whole(&l, &d, &format!("{columns} columns, edit {i}"));
++            short += usize::from(c.changed_pages().is_some_and(|p| p.start > 0 && p.end < pages));
++            // What is kept of the pages after it has to be right for the next one too.
++            insert(&mut d, StoryRef::Body, &Path::top(150), "א");
++            assert_whole(&layout(&d, &mut c, &o), &d, &format!("{columns} columns, a letter after edit {i}"));
 +        }
 +        assert!(short >= 4, "only {short} of 12 stopped before the end, {columns} columns");
 +    }

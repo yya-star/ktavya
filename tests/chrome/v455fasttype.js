@@ -1,5 +1,5 @@
-// כתיבה ב"עמודי Word" שמזיזה את מה שאחריה, מול המפעיל עצמו: שורות שנוספות בפסקה, בתא ובהערת שוליים מגיעות למנוע בלי
-// שהקובץ נכתב מחדש, והמסמך והציור של כל העמודים אחריהן זהים למה שיוצא מכתיבה מחדש.
+// כתיבה ב"עמודי Word" שמזיזה את מה שאחריה, מול המפעיל עצמו: שורות שנוספות בפסקה, בתא ובהערת שוליים, Enter וחיבור פסקאות
+// מגיעים למנוע בלי שהקובץ נכתב מחדש, והמסמך והציור של כל העמודים אחריהם זהים למה שיוצא מכתיבה מחדש.
 // usage: node v455fasttype.js <KtavYad.html>   (דרוש go)
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
@@ -149,6 +149,21 @@ const start = args =>
       go(find(x => x.textContent.startsWith('פסקה 2 ')))
       await write()
       await check('line')
+      const press = async (key, keyCode) => {
+        view.someProp('handleKeyDown', f =>
+          f(view, new KeyboardEvent('keydown', { key, code: key, keyCode, bubbles: true, cancelable: true }))
+        )
+        await pages.settled()
+      }
+      go(find(x => x.textContent.startsWith('פסקה 9 ')) - 30)
+      await press('Enter', 13)
+      view.dispatch(view.state.tr.insertText('א'))
+      await pages.settled()
+      await check('enter')
+      view.dispatch(view.state.tr.delete(view.state.selection.from - 1, view.state.selection.from))
+      await press('Backspace', 8)
+      await write()
+      await check('joined')
       go(find(x => x.isTextblock && x.textContent === 'תא 1'))
       await write()
       await check('cell')
