@@ -14,6 +14,7 @@ import { knowStamp, saveDraft } from './drafts.js'
 import { tabJSONLater } from './draftjson.js'
 import { slicer, textFile } from './slices.js'
 import { noteRecent } from './recent.js'
+import { NEW_TITLE } from '../../doc/model.js'
 
 import { sameTarget, reserveTarget } from './target.js'
 import { inspectFile, sha256, sameBytes, unchanged } from './content.js'
@@ -137,6 +138,14 @@ async function downloadCopy(tab, name, payload) {
   return 'download'
 }
 
+/** השם החדש מוצג גם בכותרות של הדפים. זה לא שינוי שצריך לשמור, כי הוא כבר בקובץ */
+function showTitle(tab) {
+  tab.metaSnapshot = JSON.stringify(tab.meta)
+  services.file?.setDocTitle(tab.meta.title)
+  events.emit('meta')
+  services.pv?.schedule()
+}
+
 /** @param {SaveOptions} opts @returns {Promise<SaveResult>} */
 async function saveDocument(tab, opts) {
   const source = tab.handle,
@@ -164,6 +173,7 @@ async function saveDocument(tab, opts) {
   }
   if (tab === docState.tab) tab.state = docState.view.state
   let payload, release
+  const naming = { title: '', written: false }
   const stop = async message => {
     if (current()) {
       /** @type {{label:string,close:boolean,run:()=>unknown}[]} */
@@ -254,6 +264,14 @@ async function saveDocument(tab, opts) {
         if (!current() || !unchanged(before, await inspectFile(target, word), word) || !current())
           throw new Error(changedMessage)
       }
+      // שמירה ראשונה של חיבור שלא נתנו לו שם: שם הקובץ הוא גם שם החיבור, והוא נכתב בקובץ עצמו
+      if (picked && !word && !source && !tab.fileName && tab.meta.title === NEW_TITLE) {
+        const title = target.name.replace(/\.(ktav|alon)$/i, '').trim()
+        if (title && title !== NEW_TITLE) {
+          tab.meta.title = naming.title = title
+          payload = await payloadFor(tab, word)
+        }
+      }
       let stamp = null
       if (word) {
         const file = await writeVerified(target, payload.blob, before.hash, check, async file =>
@@ -261,6 +279,7 @@ async function saveDocument(tab, opts) {
         )
         stamp = { lastModified: file.lastModified, size: file.size }
       } else await writeHandle(target, payload.text, before.hash, check, payload.blob)
+      naming.written = true
       if (!current()) return null
       tab.handle = target
       if (tab.away && tab.away.mode !== 'merge') tab.away = null
@@ -287,6 +306,7 @@ async function saveDocument(tab, opts) {
           : (word ? 'נשמר כמסמך Word: ' : 'נשמר ואומת: ') + target.name + payload.detail
         toast(status, [], 7000)
       }
+      if (naming.title && tab === docState.tab) showTitle(tab)
       await saveDraft(tab, true)
       events.emit('tabs')
       events.emit('saved')
@@ -297,6 +317,8 @@ async function saveDocument(tab, opts) {
     if (e.status === 423 && target) return stop(await lockedMessage(target, saveError(e)))
     return stop(e.status === 409 ? changedMessage : saveError(e))
   } finally {
+    // הקובץ לא נכתב: החיבור עוד בלי שם
+    if (naming.title && !naming.written && tab.meta.title === naming.title) tab.meta.title = NEW_TITLE
     release?.()
   }
 }
