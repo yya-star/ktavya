@@ -1,6 +1,7 @@
 // Selective updates to paragraphs from a Word file. Formatting a selection
 // must not throw away bookmarks, field instructions, section breaks or tabs.
 import { hashString } from '../../util.js'
+import { serialize } from './contentPatch.js'
 import { slimAttrs, slimJSON } from '../../doc/lateattrs.js'
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum', 'edges', 'noLineNum']
@@ -98,12 +99,33 @@ function changedAttrs(node, original) {
     changed = new Set(
       [...Object.keys(was), ...Object.keys(now)].filter(k => JSON.stringify(was[k]) !== JSON.stringify(now[k]))
     )
+  // הזחה שכובתה: אין לה תגית, וביטולה אינו משנה דבר בקובץ
+  if (now.indent2 === false && !was.indent2) changed.delete('indent2')
   // סגנון של כותרת הופך את הפסקה לכותרת בעורך, וב־Word זה הסגנון בלבד
   if (changed.has('style')) for (const key of ['level', 'numbered']) changed.delete(key)
   else if (node.type.name !== original.type) return null
   if (now.breakBefore && now.breakBefore !== 'page') return null
   if (changed.has('dir') && now.align) changed.add('align')
   return [...changed].every(key => key in TAGS || key in SIZES) ? changed : null
+}
+
+/** מאפיינים שהעורך לא מחזיק, ולכן אינם יורדים גם כשהעיצוב של הפסקה נכתב מחדש. סוף המקטע ביניהם */
+const UNSEEN =
+  'suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN adjustRightInd snapToGrid textDirection textAlignment textboxTightWrap divId cnfStyle rPr sectPr'.split(
+    ' '
+  )
+/** @param {string} generated מאפייני הפסקה שנכתבו מהעורך @param {string} source המאפיינים שבקובץ @param {string} root */
+export function keepUnseen(generated, source, root) {
+  if (!source || !root || !UNSEEN.some(name => source.includes('<w:' + name))) return generated
+  const wrap = (/** @type {string} */ x) => '<w:p>' + x + '</w:p>',
+    xml = new DOMParser().parseFromString(root + wrap(generated) + wrap(source) + '</w:document>', 'application/xml')
+  const [props, old] = [...xml.documentElement.children].map(p => child(p, 'pPr'))
+  if (!props || !old || xml.getElementsByTagName('parsererror').length) return generated
+  for (const name of UNSEEN) {
+    const own = child(old, name)
+    if (own && !child(props, name)) setProperty(props, name, own)
+  }
+  return serialize(props, root)
 }
 
 export function patchParagraph(node, record, root, generated, renderRuns) {

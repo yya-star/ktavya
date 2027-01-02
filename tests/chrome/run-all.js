@@ -415,6 +415,7 @@ const SUITE = [
   S('v439untouched', null, {}, { defaults: true }),
   S('v440linkfield', null, {}, { defaults: true }),
   S('v448wordmarks', null, {}, { defaults: true }),
+  S('v449wordkeep', null, {}, { defaults: true }),
   S('v441wordsections', null, {}, { defaults: true }),
   S('v423designform', null, {}, { defaults: true, fallback: true }),
   S('v421printask', null, {}, { defaults: true, fixw: true, fallback: true }),
