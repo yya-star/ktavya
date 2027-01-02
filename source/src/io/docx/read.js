@@ -328,7 +328,7 @@ export async function readDocx(buffer, opts = {}) {
       const c = parseInt(attr(node, 'char') || '', 16)
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
     }
-    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page' }]
+    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page', el: node }]
     if (word(node, 'br') && attr(node, 'type') === 'column' && !WM) return inNote ? [line()] : [{ split: 'column' }]
     if (word(node, 'br') || word(node, 'cr')) return [line()]
     if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object'))

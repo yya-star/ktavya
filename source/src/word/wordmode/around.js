@@ -112,15 +112,25 @@ export function writeAround(xml, nodes, list, kept) {
       const inside = order.slice(next).filter(j => j < /** @type {number} */ (piece.end)),
         spots = inside.map(j => /** @type {number} */ (alive.get(j)))
       if (!spots.length) return
-      const from = Math.min(...spots)
-      let to = Math.max(...spots)
+      const end = piece.end,
+        ours = (/** @type {number} */ k) => at[k] < 0 || (at[k] >= i && at[k] <= end)
+      // פסקה שעברה למקום אחר: המעטפת נשארת סביב הרצף שבו עומד רוב מה שהיה בה, ולא בולעת את מה שביניהם
+      const runs = spots
+        .sort((a, b) => a - b)
+        .reduce((/** @type {number[][]} */ all, k) => {
+          const last = all.at(-1)?.at(-1)
+          if (last != null && xml.slice(last, k).every((x, n) => ours(last + n))) all.at(-1)?.push(k)
+          else all.push([k])
+          return all
+        }, [])
+      const run = runs.reduce((best, r) => (r.length > best.length ? r : best)),
+        from = run[0]
+      let to = run[run.length - 1]
       // Enter באמצע הפסקה האחרונה: גם החלק השני שלה היה בתוך המעטפת
       if (!NARROW.test(piece.o) && nodes[to].isTextblock && !kept(nodes[to]))
         while (nodes[to + 1]?.isTextblock && at[to + 1] < 0) to++
-      // בלוק שעבר לכאן ממקום אחר: המעטפת הייתה בולעת אותו
-      if (at.slice(from, to + 1).some(j => j >= 0 && (j < i || j > /** @type {number} */ (piece.end)))) return
       const had = list.slice(i, piece.end).filter(x => x.id != null).length,
-        whole = had === to - from + 1 && spots.length === had
+        whole = had === to - from + 1 && run.length === had
       if (!whole && NARROW.test(piece.o)) return
       before[from] += whole && nodes.slice(from, to + 1).every(kept) ? piece.o : edited(piece.o)
       closes.set(piece.end, to)
