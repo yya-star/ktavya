@@ -137,6 +137,56 @@ for (const [index, where] of [
       Object.keys(changed(await saved())).length
     ]
   }
+// מספר שהוא הפסקה היחידה בתא או בתיבת טקסט, או שבא אחרי טבלה: המבנה שנשאר חוקי ל־Word
+const { withNumber, withoutNumber } = await import('ky/src/word/wordmode/pageNumbers.js')
+const cell = inside => `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr>${inside}</w:tc>`,
+  table = (...cells) => `<w:tbl><w:tblPr/><w:tblGrid/><w:tr>${cells.map(cell).join('')}</w:tr></w:tbl>`,
+  gallery = inside =>
+    `<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Page Numbers (Bottom of Page)"/></w:docPartObj></w:sdtPr><w:sdtContent>${inside}</w:sdtContent></w:sdt>`,
+  textBox = inside => `<w:p><w:r><w:pict><w:txbxContent>${inside}</w:txbxContent></w:pict></w:r></w:p>`
+const FOOTERS = {
+  cell: table(p(run('ענן')), number(''), p(run('שלג'))) + p(),
+  cellGallery: table(p(run('ענן')), gallery(number(''))) + p(),
+  // פקד שעוטף תא שלם נשאר סביבו
+  cellInControl:
+    `<w:tbl><w:tblPr/><w:tblGrid/><w:tr><w:sdt><w:sdtContent>${cell(number(''))}</w:sdtContent></w:sdt></w:tr></w:tbl>` +
+    p(),
+  twiceWrapped: p(run('ענן')) + gallery(gallery(number(''))),
+  nested: table(table(p(run('ענן'))) + number('')) + p(),
+  textBox: textBox(number('')),
+  afterTable: table(p(run('ענן'))) + number(''),
+  galleryAfterTable: table(p(run('ענן'))) + gallery(number('')),
+  twoAfterTable: table(p(run('ענן'))) + number('') + number(''),
+  alone: number('')
+}
+/** כל תא, תיבת טקסט וכותרת נגמרים בפסקה */
+const legal = xml => {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+  return (
+    ['tc', 'txbxContent', 'ftr']
+      .flatMap(n => [...doc.getElementsByTagNameNS(W, n)])
+      .every(el => el.lastElementChild?.localName === 'p') &&
+    [...doc.getElementsByTagNameNS(W, 'sdtContent')].every(el => el.children.length) &&
+    [...doc.getElementsByTagNameNS(W, 'tr')].every(el => ![...el.children].some(c => c.localName === 'p'))
+  )
+}
+out.structure = Object.fromEntries(
+  Object.entries(FOOTERS).map(([name, inside]) => {
+    const xml = `<w:ftr xmlns:w="${W}">${inside}</w:ftr>`,
+      without = withoutNumber(xml),
+      moved = withNumber(xml, 'footer')
+    return [
+      name,
+      [
+        legal(without),
+        /PAGE/.test(without),
+        legal(moved),
+        moved.match(/PAGE/g).length,
+        legal(withNumber(xml, 'header'))
+      ]
+    ]
+  })
+)
 // כותרת ממוספרת לפי הסגנון שלה: בלי מספר, ושוב עם מספר
 const title = `<w:p><w:pPr><w:pStyle w:val="1"/><w:bidi/></w:pPr>${run('ענן')}</w:p>`
 await F.openFile(

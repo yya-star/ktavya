@@ -83,31 +83,52 @@ function onlyNumber(p) {
     .replace(/(^|[^\p{L}])(?:עמוד|דף|עמ['׳]|page)(?=[^\p{L}]|$)/giu, '$1')
   return !/[\p{L}\p{N}]/u.test(rest)
 }
-/** @param {Element} root */
+/** הפסקאות והטבלאות שבתוך אלמנט, גם כשהן עטופות בפקד תוכן @param {Element} el @returns {Element[]} */
+const blocksIn = el =>
+  [...el.children].flatMap(c => (/^(p|tbl)$/.test(c.localName) ? [c] : /Pr$/.test(c.localName) ? [] : blocksIn(c)))
+
+const inner = (/** @type {Element} */ box) => [...box.children].find(c => c.localName === 'sdtContent')
+
+/** מוחק את הפסקאות שאין בהן אלא מספר. Word דורש שתא, תיבת טקסט והכותרת עצמה ייגמרו בפסקה, ולכן פסקה שבלעדיה הם היו
+ * נשארים ריקים או נגמרים בטבלה רק מתרוקנת @param {Element} root @returns {Set<Element>} הפסקאות שהתרוקנו */
 function dropNumbers(root) {
-  for (const p of all(root, 'p')) if (onlyNumber(p)) p.remove()
-  // העטיפה שבה Word מסמן מספר עמוד שנבחר מהגלריה, כשלא נשאר בה דבר
-  for (const box of all(root, 'sdt')) if (!all(box, 'p').length && box.parentElement) box.remove()
-}
-/** @param {Element} root */
-const filled = root => {
-  if (!all(root, 'p').length) root.append(make(root, 'p'))
+  /** @type {Set<Element>} */
+  const emptied = new Set()
+  for (const p of all(root, 'p')) {
+    if (!onlyNumber(p)) continue
+    let holder = /** @type {Element} */ (p.parentElement)
+    while (holder !== root && !/^(tc|txbxContent)$/.test(holder.localName))
+      holder = /** @type {Element} */ (holder.parentElement)
+    let around = /** @type {Element} */ (p.parentElement)
+    const rest = blocksIn(holder).filter(b => b !== p)
+    if (rest.at(-1)?.localName === 'p') p.remove()
+    else {
+      for (const c of [...p.children]) if (c.localName !== 'pPr') c.remove()
+      emptied.add(p)
+    }
+    // העטיפה שבה Word מסמן מספר עמוד שנבחר מהגלריה, גם כפולה, כשלא נשאר בה אלא פסקה שהתרוקנה
+    while (around.localName === 'sdtContent' && [...around.children].every(c => emptied.has(c))) {
+      const box = /** @type {Element} */ (around.parentElement)
+      around = /** @type {Element} */ (box.parentElement)
+      box.replaceWith(.../** @type {Element} */ (inner(box)).children)
+    }
+  }
+  return emptied
 }
 /** @param {string} xml */
-export const withoutNumber = xml =>
-  edit(xml, root => {
-    dropNumbers(root)
-    filled(root)
-  })
+export const withoutNumber = xml => edit(xml, root => void dropNumbers(root))
 
 /** מספר העמוד במרכז, בפסקה משלו: בראש הכותרת העליונה או בסוף התחתונה @param {string} xml @param {Part} part */
 export const withNumber = (xml, part) =>
   edit(xml, root => {
-    dropNumbers(root)
+    const emptied = dropNumbers(root),
+      last = root.lastElementChild
+    // הפסקה של המספר הקודם מפנה את מקומה למספר החדש
+    if (part === 'footer' && last && emptied.has(last)) last.remove()
     const paragraphs = all(root, 'p'),
       [only] = paragraphs
     // כותרת ריקה: המספר נכנס לפסקה שלה
-    if (paragraphs.length === 1 && only.parentElement === root && !all(only, 'r').length) only.remove()
+    if (only && paragraphs.length === 1 && only.parentElement === root && !all(only, 'r').length) only.remove()
     const p = make(root, 'p'),
       look = make(root, 'pPr'),
       place = make(root, 'jc'),

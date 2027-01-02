@@ -98,10 +98,68 @@
   ],
   "last pagenum_remove": [
    {
-    "footer2": "<w:ftr><w:p/></w:ftr>"
+    "footer2": "<w:ftr><w:p><w:pPr><w:pStyle w:val=\"a\"/><w:jc w:val=\"center\"/></w:pPr></w:p></w:ftr>"
    },
    true,
    0
+  ]
+ },
+ "structure": {
+  "cell": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "cellGallery": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "nested": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "textBox": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "afterTable": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "galleryAfterTable": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "twoAfterTable": [
+   true,
+   false,
+   true,
+   1,
+   true
+  ],
+  "alone": [
+   true,
+   false,
+   true,
+   1,
+   true
   ]
  },
  "heading": [
