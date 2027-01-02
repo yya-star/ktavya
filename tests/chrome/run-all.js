@@ -173,6 +173,7 @@ const SUITE = [
   S('v444tablefit', null, {}, { node: true, timeout: 120 }),
   S('v449windowback', null, {}, { node: true, defaults: true, timeout: 120 }),
   S('v449floattable', null, {}, { node: true, timeout: 120 }),
+  S('v452formulawords', null, {}, { node: true, timeout: 120 }),
   S('v442wordwide', null, {}, { defaults: true, fixw: true }),
   S('v443convsections', null, {}, { defaults: true }),
   S('v444cuttable', null, {}, { node: true, timeout: 180 }),
