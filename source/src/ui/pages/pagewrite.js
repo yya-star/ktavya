@@ -90,11 +90,8 @@ export class PageWrite {
       forgetSizes()
       this.near.release()
       this.kept = null
-      this.headCache.clear()
       this.headsOf = null
-      this.padH = null
-      this.hcache = new WeakMap()
-      this.indentCache = new WeakMap()
+      this.forgetHeights()
       this.needFull = true
       this.schedule(30)
     })
@@ -360,6 +357,23 @@ export class PageWrite {
     return h > 0 ? h / 100 : 1
   }
 
+  /** גודל התצוגה. שבירת השורות והשברים של פיקסל תלויים בו, ולכן גם גבול של עמוד יכול לזוז איתו */
+  scaleNow() {
+    const ratio = this.ratio()
+    return this.shown ? ratio + '/' + window.devicePixelRatio : this.scale
+  }
+  /** גובה של הערות ושל כותרות נשמר בין עימודים. בהגדלה אחרת הוא מתעגל אחרת, ולכן מודדים אותו מחדש */
+  forgetHeights() {
+    this.headCache.clear()
+    this.padH = this.hfH = this.zoneRoom = null
+    this.hcache = new WeakMap()
+    this.indentCache = new WeakMap()
+  }
+  /** ההגדלה השתנתה: החלוקה שעל המסך נמדדה בגודל אחר, ובלי עימוד חדש היתה תלויה במה שהיה קודם */
+  rescaled() {
+    if (this.active && this.pages.length && this.scaleNow() !== this.scale) this.schedule(RESCALE)
+  }
+
   // ---------- מעבר עימוד ----------
   // full: מדידה מלאה (הפעלה, החלפת לשונית, שינוי הגדרות/גופנים). אחרת: מהעמוד שלפני השינוי, ועד שהחלוקה "מתכנסת"
   // (גבול עמוד חדש שווה לגבול ישן ואחריו לא השתנה דבר) – ומשם העמודים הישנים נשארים כמו שהם.
@@ -413,7 +427,10 @@ export class PageWrite {
     }
     const view = docState.view,
       doc = view.state.doc
-    const pst = pwKey.getState(view.state)
+    const pst = pwKey.getState(view.state),
+      scale = this.scaleNow()
+    if (scale !== this.heightsAt) this.forgetHeights()
+    this.heightsAt = scale
     const g = this.geom()
     // טורים בפריסת הדפסה (pagewrite/cols.js): נמדדים בעותק בצד (colflow.js), ולכן אפשר להתחיל מהעמוד ששונה.
     // בהגדרה "כל החיבור" (prefs.colPages) – המדידה בדפים עצמם, ותמיד מלאה: שם שורות הטורים מתאזנות על פני כל הקטע
@@ -458,6 +475,7 @@ export class PageWrite {
       !this.pages.length ||
       gsig !== this.gsig ||
       this.doc0 == null ||
+      this.scale !== scale ||
       colSig !== (this.colSig || '') ||
       (!!colInfo && !!pst.dirty && !(side && sameKinds(this.colInfo, colInfo, pst.dirty)))
     if (!full && !pst.dirty && redo == null) return
@@ -471,7 +489,7 @@ export class PageWrite {
     // capCut נשאר כל עוד המסמך והגאומטריה לא השתנו (למשל עימוד מחדש לפני הדפסה)
     const capReset =
       (verify && gsig !== this.gsig) ||
-      (!this.capFix &&
+      ((!this.capFix || this.doc0 !== doc) &&
         !partial &&
         (!!pst.dirty || gsig !== this.gsig || colSig !== (this.colSig || '') || this.doc0 !== doc))
     if (colSig !== (this.colSig || '')) {
@@ -511,9 +529,7 @@ export class PageWrite {
     this.lastHeights = heights
     this.noteColsOn = heights.cols.size > 0
     const anchor = this.scrollAnchor()
-    const ratio = this.ratio(),
-      // השברים של פיקסל תלויים בגודל התצוגה, ולכן גם גבול של עמוד יכול לזוז איתו
-      scale = ratio + '/' + window.devicePixelRatio
+    const ratio = this.ratio()
     // scroll – הגלילה שלפני המדידה. נכתבת רק אחרי הציור: כתיבה לפניו היתה מסדרת את כל הדפים הישנים פעם נוספת
     const draw = (pages, made, scroll = null) => {
       this.needFull = false
@@ -759,6 +775,7 @@ export class PageWrite {
 }
 
 const FAR = 4 // עמודים: קפיצה קצרה מזה לא חוסכת, כי העותק למדידה נבנה מחדש
+const RESCALE = 600 // אלפיות שנייה בין שינוי ההגדלה לעימוד, כדי לחכות לסוף של צביטה או גרירה במחוון
 const CUT_WAIT = 120, // אלפיות שנייה בין ההקלדה לעימוד, כשהיא בפסקה שנחתכת בין עמודים
   CUT_MOST = 500
 
