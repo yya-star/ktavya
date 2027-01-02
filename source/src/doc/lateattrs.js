@@ -29,6 +29,19 @@ export function slimAttrs(type, attrs) {
   return out
 }
 
+/** לחתימות של מסמך Word: צבע או גופן שבא מהערכה של המסמך (ref) נחתם לפי ההפניה, ולא לפי מה שהיא נותנת עכשיו. כך החלפת הערכה
+ * אינה עריכה של הפסקה @param {any} json תוצאה של slimJSON, והיא מתוקנת במקומה @returns {any} */
+export function byRef(json) {
+  if (Array.isArray(json)) json.forEach(byRef)
+  else if (json) {
+    for (const mark of json.marks || (json.attrs?.ref && !json.content ? [json] : []))
+      if (mark.attrs?.ref && LINKED.has(mark.type)) mark.attrs = { ref: mark.attrs.ref }
+    if (json.content) byRef(json.content)
+  }
+  return json
+}
+const LINKED = new Set(['color', 'font'])
+
 /** צומת או סימן בצורת JSON, על כל תוכנו. json – תוצאה חדשה של toJSON, והיא מתוקנת במקומה: החיבור כולו עובר כאן בכל
  * שמירה של הטיוטה @param {any} json @returns {any} */
 export function slimJSON(json) {

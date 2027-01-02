@@ -14,6 +14,8 @@ export function themeFontsDialog() {
       heading: now.heading || docState.meta.styles.heading[1].font,
       body: now.body || normalStyle(docState.meta).font
     }
+  const { word } = docState.meta
+  if (word && !now.heading) f.heading = f.body
   const title = el('div', { class: 'tf-title' }, 'כותרת לדוגמה'),
     text = el('div', {}, 'ועיקר הדברים. ככל שהלימוד מסודר והדברים כתובים בלשון בהירה, אפשר לעיין בהם בנחת.')
   const paint = () => {
@@ -33,7 +35,11 @@ export function themeFontsDialog() {
       {},
       el('div', { class: 'frm' }, ...row('גופן הכותרות', field('heading')), ...row('גופן הטקסט', field('body'))),
       el('div', { class: 'tf-sample', dir: 'rtl' }, title, text),
-      hint('הגופן של הטקסט חל גם על ההערות ועל סגנונות שנראו כמו הטקסט. גופן שנקבע ישירות על מילים לא משתנה.')
+      hint(
+        word
+          ? 'אלה גופני הערכה של הקובץ. משתנה כל מה שכתוב בהם, וסגנון או מילים שנקבע להם גופן אחר נשארים.'
+          : 'הגופן של הטקסט חל גם על ההערות ועל סגנונות שנראו כמו הטקסט. גופן שנקבע ישירות על מילים לא משתנה.'
+      )
     ),
     'החלה על כל החיבור',
     () => {

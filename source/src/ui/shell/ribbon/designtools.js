@@ -153,15 +153,12 @@ const swatch = p =>
   `<span class="tc-dots">${[...p.heads.slice(0, 2), p.tint].map(c => `<i style="background:${c || '#1a1a1a'}"></i>`).join('')}</span>`
 const colorItems = () => PALETTES.map(p => commandMenuItem('theme_color_' + p.id, { label: p.name, icon: swatch(p) }))
 const fontItems = () => {
-  const now = themeFonts(docState.meta),
-    limit = limitOf()
+  const now = themeFonts(docState.meta)
   return [
     ...FONT_PAIRS.map(([name, heading, body]) => ({
       label: name,
       icon: `<span style="font-family:${cssFont(heading).replace(/"/g, "'")};font-weight:700">א</span><span style="font-family:${cssFont(body).replace(/"/g, "'")}">ב</span>`,
       checked: now.heading === heading && now.body === body,
-      disabled: !!limit,
-      title: limit,
       run: () => useFonts(heading, body)
     })),
     '-',

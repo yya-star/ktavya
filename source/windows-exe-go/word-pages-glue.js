@@ -126,6 +126,26 @@ let wasm_bindgen = (function(exports) {
             return ret === 0 ? undefined : Drawn.__wrap(ret);
         }
         /**
+         * The same in the note at place `nth` in the text, whose text is `had`. Offsets count from
+         * the note's first letter, and one for the end of each of its paragraphs. False also when the
+         * note here has another text.
+         * @param {number} nth
+         * @param {string} had
+         * @param {number} off
+         * @param {number} del
+         * @param {string} text
+         * @param {number} like
+         * @returns {boolean}
+         */
+        editNote(nth, had, off, del, text, like) {
+            const ptr0 = passStringToWasm0(had, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            const ret = wasm.engine_editNote(this.__wbg_ptr, nth, ptr0, len0, off, del, ptr1, len1, like);
+            return ret !== 0;
+        }
+        /**
          * Put `text` in place of the `del` units at `off`, in the look of the letter that ends at
          * `like_off` of the paragraph `like`. False when it cannot be done here: an object stands in
          * what is deleted.

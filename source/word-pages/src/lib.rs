@@ -59,7 +59,10 @@ impl Engine {
         if !self.fresh {
             self.laid = layout(&self.doc, &mut self.cache, &LayoutOptions::default());
             self.fresh = true;
-            self.changed = None;
+            match (self.cache.changed_pages(), &mut self.changed) {
+                (Some(pages), Some(all)) => all.extend(pages.map(|p| p as u32)),
+                _ => self.changed = None,
+            }
         }
         self.laid.pages.iter().flat_map(|p| [p.w, p.h, p.number as f32]).collect()
     }
@@ -123,6 +126,38 @@ impl Engine {
             all.extend(pages.into_iter().map(|p| p as u32));
         }
         done
+    }
+
+    /// The same in the note at place `nth` in the text, whose text is `had`. Offsets count from
+    /// the note's first letter, and one for the end of each of its paragraphs. False also when the
+    /// note here has another text.
+    #[wasm_bindgen(js_name = editNote)]
+    pub fn edit_note(&mut self, nth: usize, had: &str, off: usize, del: usize, text: &str, like: usize) -> bool {
+        let Some(id) = self.notes().nth(nth) else { return false };
+        let Some(part) = self.doc.parts.get(&id) else { return false };
+        let Some(paras) = part.blocks.iter().map(|b| b.as_para().map(|p| p.text.as_str())).collect::<Option<Vec<_>>>() else { return false };
+        // The mark and a space stand before the text
+        let whole = paras.join("\n");
+        let Some(lead) = whole.strip_suffix(had).filter(|l| l.chars().all(|c| c == '\u{fffc}' || c.is_whitespace())) else { return false };
+        let lead = lead.encode_utf16().count();
+        let spot = |mut at: usize| {
+            for (i, t) in paras.iter().enumerate() {
+                let n = t.encode_utf16().count();
+                if at <= n {
+                    return Some((i, byte_at(t, at)?));
+                }
+                at -= n + 1;
+            }
+            None
+        };
+        let (Some((i, a)), Some((end, b)), Some((k, like))) = (spot(lead + off), spot(lead + off + del), spot(lead + like)) else { return false };
+        let Some(props) = part.blocks.get(k).and_then(|b| b.as_para()).map(|p| look_at(p, like)) else { return false };
+        if i != end || paras[i][a..b].contains('\u{fffc}') {
+            return false;
+        }
+        let Ok(p) = self.doc.para_mut(StoryRef::Part(id), &Path::top(i)) else { return false };
+        self.fresh = false;
+        (a == b || p.delete(a, b).is_ok()) && (text.is_empty() || p.insert_text(a, text, &props).is_ok())
     }
 
     /// Enter: the paragraph ends at `off`, and the rest of it is a new one after it. False when it
@@ -264,19 +299,17 @@ impl Engine {
         Some(Pos { story: StoryRef::Body, path, off })
     }
 
-    fn note_index(&self, part: u32) -> Option<usize> {
-        let (mut n, mut found) = (0, None);
+    /// The notes the text refers to, in order.
+    fn notes(&self) -> impl Iterator<Item = u32> {
+        let mut ids = Vec::new();
         each_para(&self.doc.body, &mut Vec::new(), &mut |_, p| {
-            for o in &p.objects {
-                if let InlineObject::NoteRef { id, .. } = o {
-                    if *id == part && found.is_none() {
-                        found = Some(n);
-                    }
-                    n += 1;
-                }
-            }
+            ids.extend(p.objects.iter().filter_map(|o| if let InlineObject::NoteRef { id, .. } = o { Some(*id) } else { None }));
         });
-        found
+        ids.into_iter()
+    }
+
+    fn note_index(&self, part: u32) -> Option<usize> {
+        self.notes().position(|id| id == part)
     }
 }
 

@@ -205,7 +205,7 @@ export class WordPages {
     this.since = this.since.slice(todo.reduce((n, { tr }) => n + tr.mapping.maps.length, 0))
     const calls = []
     for (const { tr, edit } of todo) {
-      const call = toEngine(places, edit, tr.doc)
+      const call = toEngine(places, edit, tr)
       if (!call) return void (this.whole = true)
       calls.push(call)
     }
