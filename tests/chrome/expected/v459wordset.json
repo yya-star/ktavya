@@ -13,6 +13,11 @@
   "h6": "Arial 12 false  justify 1.2 0 10 ",
   "fn": "Arial 10 false  justify 1.2 0 10 "
  },
+ "textBefore": [
+  "Arial 12",
+  "David 12",
+  "Arial 12"
+ ],
  "toast": "ערכת הסגנון \"כותרות מוצללות\" הוחלה על כל המסמך (Ctrl+Z מבטל)",
  "parts": [
   "word/styles.xml"
@@ -36,10 +41,15 @@
   "h6": "David Libre 12.5 true  right 1.2 8 2 ",
   "fn": "David Libre 10 false  justify 1.32 0 0 "
  },
+ "textAfter": [
+  "\"David Libre\" 12.5",
+  "David 12.5",
+  "Arial 12"
+ ],
  "now": "shaded",
  "pressed": [
-  null,
-  null
+  "false",
+  "true"
  ],
  "mixed": [
   "<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\" w:cstheme=\"minorBidi\" w:eastAsia=\"SimSun\"/><w:sz w:val=\"25\"/><w:szCs w:val=\"25\"/><w:lang w:bidi=\"he-IL\"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:before=\"0\" w:after=\"160\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults>",
@@ -53,10 +63,21 @@
   "h6": "David Libre 12.5 true  right 1.2 8 2 ",
   "fn": "Noto Rashi Hebrew 10 false  justify 1.32 0 0 "
  },
+ "mixedText": [
+  "\"Noto Rashi Hebrew\" 12.5",
+  "David 12.5",
+  "Arial 12"
+ ],
  "again": [
   "compact",
   false,
   "Frank Ruhl Libre 11 false  justify 1.25 0 0 "
+ ],
+ "typed": "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:eastAsia=\"SimSun\" w:cs=\"Arial\"/><w:sz w:val=\"24\"/><w:szCs w:val=\"24\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">סופה ים ברק</w:t></w:r></w:p>",
+ "undoneText": [
+  "Arial 12",
+  "David 12",
+  "Arial 12"
  ],
  "undone": [
   [],
@@ -75,7 +96,10 @@
   "62",
   "David Libre"
  ],
- "reopened": true,
+ "reopened": [
+  true,
+  true
+ ],
  "saved": {
   "para.body.font": "Arial",
   "para.body.size": 12,

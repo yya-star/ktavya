@@ -4,7 +4,7 @@
 // (רמת מתאר, מספור, טאבים, שמירה עם הפסקה הבאה) נשאר כמו בקובץ, וסגנון שאין בקובץ לא נוסף
 import { X } from '../../io/export/xmlesc.js'
 import { withoutElement } from '../../io/docx/xmltext.js'
-import { HEADING_LH } from '../../doc/docstyles.js'
+import { HEADING_LH } from '../../doc/spacing.js'
 import { edgesOf, edgesXml, formatEdges } from '../../doc/paraborders.js'
 import { P_ORDER, R_ORDER, innerOf, inOrder, parts } from './styles.js'
 

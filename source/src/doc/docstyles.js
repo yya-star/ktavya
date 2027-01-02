@@ -8,11 +8,8 @@ import { wordCSS } from '../word/wordmode/view.js' // ישירות מהמקור,
 import { ctxSpaceCSS } from './ctxspace.js'
 import { frameCss } from './paraframe.js'
 import { fontLine } from './fontline.js'
-import { lineCss, spacingCss } from './spacing.js'
+import { HEADING_LH, lineCss, spacingCss } from './spacing.js'
 import { writingLast } from './lastlines.js'
-
-/** ריווח השורות של כותרת שלא נקבע לה בסגנון */
-export const HEADING_LH = 1.35
 
 /** התבנית ממרכזת את השורה האחרונה בכל פסקאות הפנים (layout.body.lastCenter). בפריסת הדפסה זה בעימוד ('.pv'),
  *  ודפי הכתיבה לפי writingLast */

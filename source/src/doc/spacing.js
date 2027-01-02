@@ -39,6 +39,8 @@ export const cleanWordSpace = v => {
 // ריווח "יחיד" של Word הוא 1.2 מגודל הגופן. בסגנונות (lh) ובפסקאות של חיבור רושם המכפיל הוא מגודל הגופן;
 // בפסקה של מסמך Word (lineHeight) נשמר המכפיל של Word עצמו, כמו בקובץ, ולכן קריאה וכתיבה לא משנות אותו.
 export const SINGLE_LINE = 1.2
+/** ריווח השורות של כותרת שלא נקבע לה בסגנון */
+export const HEADING_LH = 1.35
 /** כמה מגודל הגופן שווה יחידה אחת של lineHeight בפסקה @param {any} meta */
 export const lineUnit = meta => (meta?.word ? SINGLE_LINE : 1)
 /** מכפיל של Word למכפיל מגודל הגופן, ובחזרה @param {number} w */

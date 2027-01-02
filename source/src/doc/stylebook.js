@@ -3,7 +3,7 @@
 // לשינוי שהפונקציה מקבלת – כך שביטול אחד מחזיר את שניהם (commands/metaedit.js).
 // מפתח של סגנון: 'h1'…'h4' לכותרת, או מזהה הסגנון ב־meta.styles.para
 import { newId } from '../util.js'
-import { HEADING_LH } from './docstyles.js'
+import { HEADING_LH } from './spacing.js'
 import { cleanStyleRecord } from './stylesafe.js'
 import { fromWordStyle, toWordStyle } from './styletake.js'
 

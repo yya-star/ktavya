@@ -4,7 +4,7 @@
 // נכתב כמקום ריק מעל השורה, כרווח וכהזחה, וריווח השורות מדויק, כדי שהטקסט יעמוד בתוך הציור. מה שנכתב ומה שהיה נשמרים ברמז, והקריאה
 // (io/docx/headinglook.js) מחזירה את הכותרת כמו שהייתה
 import { formatEdges } from '../../doc/paraborders.js'
-import { HEADING_LH } from '../../doc/docstyles.js'
+import { HEADING_LH } from '../../doc/spacing.js'
 import { CAP_BOX, capInk, capUnit, headInk } from '../../ornaments/looks.js'
 import { capLook } from '../../shared/ornaments/data/caps.js'
 import { headLook } from '../../shared/ornaments/data/heads.js'
