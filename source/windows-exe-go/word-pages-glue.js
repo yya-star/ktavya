@@ -396,6 +396,9 @@ let wasm_bindgen = (function(exports) {
             __wbg___wbindgen_throw_41e9ee4f547fc59a: function(arg0, arg1) {
                 throw new Error(getStringFromWasm0(arg0, arg1));
             },
+            __wbg_getRandomValues_436a51d0629d84e1: function() { return handleError(function (arg0, arg1) {
+                globalThis.crypto.getRandomValues(getArrayU8FromWasm0(arg0, arg1));
+            }, arguments); },
             __wbg_now_aa4ccb83129e9e55: function() {
                 const ret = Date.now();
                 return ret;
@@ -427,6 +430,12 @@ let wasm_bindgen = (function(exports) {
     const EngineFinalization = (typeof FinalizationRegistry === 'undefined')
         ? { register: () => {}, unregister: () => {} }
         : new FinalizationRegistry(ptr => wasm.__wbg_engine_free(ptr, 1));
+
+    function addToExternrefTable0(obj) {
+        const idx = wasm.__externref_table_alloc();
+        wasm.__wbindgen_externrefs.set(idx, obj);
+        return idx;
+    }
 
     function getArrayF32FromWasm0(ptr, len) {
         ptr = ptr >>> 0;
@@ -488,6 +497,15 @@ let wasm_bindgen = (function(exports) {
             cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
         }
         return cachedUint8ArrayMemory0;
+    }
+
+    function handleError(f, args) {
+        try {
+            return f.apply(this, args);
+        } catch (e) {
+            const idx = addToExternrefTable0(e);
+            wasm.__wbindgen_exn_store(idx);
+        }
     }
 
     function isLikeNone(x) {
