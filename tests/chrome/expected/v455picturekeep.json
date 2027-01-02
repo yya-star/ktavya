@@ -271,6 +271,8 @@
    "- <a:blip r:embed=\"rId5\">",
    "- <a:lum bright=\"10000\"/>",
    "- <a:extLst>",
+   "- <a:ext uri=\"{28A0092B-C50C-407E-A947-70E740481C1C}\">",
+   "- <a14:useLocalDpi val=\"0\"/>",
    "- <a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\">",
    "- <asvg:svgBlip r:embed=\"rId6\"/>",
    "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
@@ -285,6 +287,8 @@
    "- <a:blip r:embed=\"rId5\">",
    "- <a:lum bright=\"10000\"/>",
    "- <a:extLst>",
+   "- <a:ext uri=\"{28A0092B-C50C-407E-A947-70E740481C1C}\">",
+   "- <a14:useLocalDpi val=\"0\"/>",
    "- <a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\">",
    "- <asvg:svgBlip r:embed=\"rId6\"/>",
    "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
@@ -294,6 +298,26 @@
    "+ <a:ext cx=\"1140509\" cy=\"1520679\"/>",
    "הכול חזר"
   ]
+ ],
+ "ownLine": [
+  "+ <w:keepNext/>",
+  "+ <w:jc w:val=\"start\"/>",
+  "+ <w:p>",
+  "+ <w:pPr>",
+  "+ <w:bidi/>",
+  "הכול חזר"
+ ],
+ "intoText": [
+  "- <w:spacing w:before=\"240\" w:after=\"360\"/>",
+  "- <w:bookmarkStart w:id=\"4\" w:name=\"תמונה\"/>",
+  "- <w:bookmarkEnd w:id=\"4\"/>",
+  "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+  "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+  "- <w:p>",
+  "- <w:pPr>",
+  "+ <wp:extent cx=\"1140516\" cy=\"760344\"/>",
+  "+ <a:ext cx=\"1140516\" cy=\"760344\"/>",
+  "הכול חזר"
  ],
  "copied": [
   "- <a:xfrm>",
@@ -305,6 +329,9 @@
   "+ <wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/>",
   "+ <wp:docPr id=\"\" name=\"ציור 1\" title=\"שם\" descr=\"תיאור\">",
   "+ <a:hlinkClick r:id=\"rId7\"/>",
+  "+ <a:extLst>",
+  "+ <a:ext uri=\"{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}\">",
+  "+ <a16:creationId id=\"{00000000-0008-0000-0000-ID}\"/>",
   "+ <wp:cNvGraphicFramePr/>",
   "+ <a:graphic>",
   "+ <a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">",
@@ -316,6 +343,8 @@
   "+ <a:blip r:embed=\"rId5\">",
   "+ <a:lum bright=\"10000\"/>",
   "+ <a:extLst>",
+  "+ <a:ext uri=\"{28A0092B-C50C-407E-A947-70E740481C1C}\">",
+  "+ <a14:useLocalDpi val=\"0\"/>",
   "+ <a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\">",
   "+ <asvg:svgBlip r:embed=\"rId6\"/>",
   "+ <a:stretch>",

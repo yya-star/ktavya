@@ -20,9 +20,9 @@ canvas.getContext('2d').fillRect(0, 0, 60, 40)
 const png = Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0))
 
 // 90 על 60 נקודות
-const graphic = `<a:graphic><a:graphicData uri="${DRAW}picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="א"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId5"><a:lum bright="10000"/><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId6"/></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1143000" cy="762000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:effectLst><a:glow rad="63500"><a:srgbClr val="FF0000"/></a:glow></a:effectLst></pic:spPr></pic:pic></a:graphicData></a:graphic>`
+const graphic = `<a:graphic><a:graphicData uri="${DRAW}picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="א"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId5"><a:lum bright="10000"/><a:extLst><a:ext uri="{28A0092B-C50C-407E-A947-70E740481C1C}"><a14:useLocalDpi xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" val="0"/></a:ext><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId6"/></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1143000" cy="762000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:effectLst><a:glow rad="63500"><a:srgbClr val="FF0000"/></a:glow></a:effectLst></pic:spPr></pic:pic></a:graphicData></a:graphic>`
 const about = id =>
-  `<wp:extent cx="1143000" cy="762000"/><wp:effectExtent l="19050" t="0" r="0" b="0"/>@<wp:docPr id="${id}" name="ציור ${id}" title="שם" descr="תיאור"><a:hlinkClick r:id="rId7"/></wp:docPr><wp:cNvGraphicFramePr/>${graphic}`
+  `<wp:extent cx="1143000" cy="762000"/><wp:effectExtent l="19050" t="0" r="0" b="0"/>@<wp:docPr id="${id}" name="ציור ${id}" title="שם" descr="תיאור"><a:hlinkClick r:id="rId7"/><a:extLst><a:ext uri="{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}"><a16:creationId xmlns:a16="http://schemas.microsoft.com/office/drawing/2014/main" id="{00000000-0008-0000-0000-000002000000}"/></a:ext></a:extLst></wp:docPr><wp:cNvGraphicFramePr/>${graphic}`
 const drawing = xml => `<w:r><w:drawing>${xml}</w:drawing></w:r>`
 const inline = id =>
   drawing(`<wp:inline distT="0" distB="0" distL="0" distR="0">${about(id).replace('@', '')}</wp:inline>`)
@@ -148,6 +148,9 @@ canvas.width = 30
 canvas.getContext('2d').fillRect(0, 0, 30, 40)
 const src = canvas.toDataURL('image/png')
 out.replaced = [await after(0, { src, natW: 30, natH: 40 }), await after(1, { src, natW: 30, natH: 40 })]
+// מהשורה לשורה משלה, ובחזרה
+out.ownLine = await after(0, 'image_block')
+out.intoText = await after(1, 'image_inline')
 // עותק של התמונה: אותו ציור, במספר משלו
 const copyOf = () => {
   const { tr, selection } = app.view.state

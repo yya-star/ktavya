@@ -84,6 +84,13 @@ function merge(el, a, b) {
   }
 }
 
+/** שתי המידות של הציור: של המסגרת ושל התמונה שבתוכה. ext הוא גם השם של הרחבות (extLst) שבאות בקובץ לפניהן, ולכן לפי ההורה
+ * @param {Element} frame */
+function sizesIn(frame) {
+  const pic = childOf(childOf(childOf(frame, 'graphic'), 'graphicData'), 'pic')
+  return [childOf(frame, 'extent'), childOf(childOf(childOf(pic, 'spPr'), 'xfrm'), 'ext')]
+}
+
 /** before, after – מה שנכתב בלי המקור, אז ועכשיו @typedef {{ run: string, before: Element, after: Element }} Patched */
 /**
  * הציור המקורי עם מה שהשתנה בו, או null כשאין לו מקור
@@ -103,6 +110,8 @@ export function patchPicture(node, kept, write, root, freeId) {
     [a, b, own] = [before, after, source].map(frame)
   if (!a || !b || !own || !is(own.parentElement?.parentElement, 'r')) return null
   const file = (/** @type {Element} */ el) => el.getElementsByTagNameNS('*', 'blip')[0]?.getAttribute('r:embed'),
+    sizeOf = (/** @type {Element} */ el) => ['cx', 'cy'].map(k => childOf(el, 'extent')?.getAttribute(k)).join(),
+    size = sizeOf(own),
     same = kept.src ? kept.src === srcKey(node.attrs.src) : file(own) === file(b)
   if (a.localName === b.localName) merge(own, a, b)
   else {
@@ -120,11 +129,13 @@ export function patchPicture(node, kept, write, root, freeId) {
     // קובץ תמונה אחר: מה שהיה לקובץ הקודם (גם הציור הווקטורי שלו) לא שייך לו
     const [x, y] = [now, b].map(el => el.getElementsByTagNameNS('*', 'blip')[0])
     if (!same) x?.replaceWith(now.ownerDocument.importNode(y, true))
-    for (const name of ['extent', 'ext']) {
-      const [x, y] = [now, b].map(el => el.getElementsByTagNameNS('*', name)[0])
-      for (const side of ['cx', 'cy']) if (x && y) x.setAttribute(side, y.getAttribute(side) || '')
-    }
+    const sizes = sizesIn(b)
+    sizesIn(now).forEach((el, i) => {
+      for (const side of ['cx', 'cy']) el?.setAttribute(side, sizes[i]?.getAttribute(side) || '')
+    })
   }
+  // גודל באחוזים מהעמוד היה גובר על הגודל החדש
+  if (sizeOf(now) !== size) for (const c of [...now.children]) if (/^sizeRel[HV]$/.test(c.localName)) c.remove()
   childOf(now, 'docPr')?.setAttribute('id', String(freeId()))
   return { run: serialize(source.children[0], root), before, after }
 }
