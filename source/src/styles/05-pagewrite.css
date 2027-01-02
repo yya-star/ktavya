@@ -621,12 +621,31 @@ tr.pw-w.pw-row.pw-m {
   visibility: collapse;
 }
 .pw-rowbox {
+  position: relative;
   display: block;
   width: 0;
   direction: rtl;
 }
 .pw-rowbox > .pw-end {
+  position: relative;
   width: var(--pw-w);
+}
+/* תא ממוזג שעובר את הגבול (pagewrite/spanrows.js closeSpans) */
+.pw-spanend {
+  position: absolute;
+  inset-block: -1px;
+  box-sizing: border-box;
+  background: var(--paper);
+  box-shadow:
+    -1px 0 var(--paper),
+    1px 0 var(--paper);
+}
+.standard-sheet .pw-spanend {
+  background: #fff;
+  box-shadow:
+    -1px 0 #fff,
+    1px 0 #fff;
+  visibility: visible;
 }
 .standard-sheet tr.pw-w {
   visibility: hidden;
