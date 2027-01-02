@@ -118,7 +118,7 @@ const start = args =>
       const { schema, tr } = view.state,
         n = schema.nodes,
         para = text => n.paragraph.create(null, schema.text(text)),
-        many = Array.from({ length: 60 }, (_, i) => para(`פסקה ${i} ` + 'ועוד מילים בשורה '.repeat(3 + (i % 5)))),
+        many = Array.from({ length: 200 }, (_, i) => para(`פסקה ${i} ` + 'ועוד מילים בשורה '.repeat(3 + (i % 5)))),
         cells = [0, 1].map(i => n.table_cell.create(null, para('תא ' + i)))
       tr.insert(tr.doc.content.size, [n.table.create(null, n.table_row.create(null, cells)), ...many])
       view.dispatch(tr.insert(0, many.slice(0, 5)))
