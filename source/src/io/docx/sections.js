@@ -76,11 +76,18 @@ export function sectionReader(main, counts, { saved = null, mirror = false, titl
   // שער שהמקטע שלו נמשך אחריו
   const isInside = sp => !!titles?.sectOf(sp) && marks(sp).some(n => n.startsWith(TITLE_EDGE))
   const isStyle = sp => marks(sp).some(n => n.startsWith('_ktcols'))
+  // גם מקטע "רציף" מתחיל ב־Word בעמוד חדש, כשהדף שלו בגודל או בכיוון אחר
+  const resized = i =>
+    i > 0 &&
+    ['w', 'h'].some(k => {
+      const [was, now] = [i - 1, i].map(n => +attr(child(allSects[n], 'pgSz'), k) || 0)
+      return was && now && Math.abs(now - was) > 20
+    })
   // מאפייני המקטע שמתחיל אחרי allSects[i-1]: התחלה מ־allSects[i], והשאר מהקטע הראשון שאינו של סגנון
   function bodyAttrs(i) {
     let j = i
     while (j < allSects.length - 1 && (isStyle(allSects[j]) || isInside(allSects[j]))) j++
-    const start = sectAttrs(allSects[i]).start,
+    const start = resized(i) ? 'page' : sectAttrs(allSects[i]).start,
       a = { ...sectAttrs(allSects[j]), start }
     return start === 'continuous'
       ? { ...a, w: null, h: null }

@@ -1,9 +1,10 @@
 // @ts-check
-// הבחירה של סוגי ההערות, כשמסמך Word שיש בו סגנונות הערה זרים הופך לחיבור (word/foreignnotes.js)
+// לפני שמסמך Word הופך לחיבור: הבחירה של סוגי ההערות, כשיש בו סגנונות הערה זרים (word/foreignnotes.js), ומה שלא יעבור
 import { el } from '../../util.js'
 import { shownSystems } from '../../doc/notetypes.js'
 import { docState } from '../../ctx/doc.js'
 import { foreignOf } from '../../word/foreignnotes.js'
+import { readSections } from '../../word/wordlayout/convertSections.js'
 import { dialog } from '../dom.js'
 
 const HINT =
@@ -46,20 +47,40 @@ function section(found, names) {
 /** בתוך החלון של המרת קובץ. null כשאין סגנונות זרים @param {any[]} found @param {any} meta @param {any} doc */
 export const foreignSection = (found, meta, doc) => (found?.length ? section(found, targets(meta, doc)) : null)
 
-/** לפני ההמרה של מסמך Word פתוח. null – המשתמש ביטל
- * @returns {Promise<import('../../word/foreignnotes.js').Choice | null>} */
-export function askForeign() {
-  const { meta } = docState,
+/** לפני ההמרה של מסמך Word פתוח: הסוגים של ההערות הזרות, ומה שלא יעבור. כשאין מה לומר – בלי חלון. null – המשתמש ביטל
+ * @returns {Promise<{ choice: import('../../word/foreignnotes.js').Choice, sections: import('../../word/wordlayout/convertSections.js').Converted } | null>} */
+export async function askConvert() {
+  const { meta, tab } = docState,
     { doc } = docState.view.state,
-    found = foreignOf(doc, meta)
-  if (!found.length) return Promise.resolve({})
-  const part = section(found, targets(meta, doc))
+    found = foreignOf(doc, meta),
+    sections = await readSections(doc, meta, tab.wordPkg),
+    { lost } = sections
+  if (!found.length && !lost.length) return { choice: {}, sections }
+  const part = found.length ? section(found, targets(meta, doc)) : null
   return new Promise(resolve =>
     dialog({
-      title: 'סוגי ההערות בחיבור',
+      title: lost.length ? 'המרה לחיבור רושם' : 'סוגי ההערות בחיבור',
       size: 'small',
-      body: part.el,
-      buttons: [{ label: 'המרה', cls: 'pri', click: () => resolve(part.value()) }, { label: 'ביטול' }],
+      body: el(
+        'div',
+        {},
+        lost.length > 0 &&
+          el(
+            'div',
+            {},
+            el('p', {}, 'המסמך המקורי לא ישתנה. אלה לא יעברו לחיבור כמו שהם:'),
+            el(
+              'ul',
+              {},
+              lost.map(text => el('li', {}, text))
+            )
+          ),
+        part?.el
+      ),
+      buttons: [
+        { label: 'המרה', cls: 'pri', click: () => resolve({ choice: part?.value() || {}, sections }) },
+        { label: 'ביטול' }
+      ],
       onClose: () => resolve(null)
     })
   )
