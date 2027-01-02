@@ -26,5 +26,4 @@
 
 | פקודות | מה צריך |
 |---|---|
-| `style_set_*` `design_default` | שינוי כל הסגנונות ב־`styles.xml` |
 | `doc_password` | הצפנה של קובץ ‎.docx |

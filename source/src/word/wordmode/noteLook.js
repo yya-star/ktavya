@@ -2,7 +2,7 @@
 // גופן וגודל שנקבעו ישירות בתוך הערה במסמך Word: העורך מציג אותם, ולכן הרשומה של ההערה זוכרת מה היה בקובץ. בהמרה לחיבור
 // רושם הם לא עוברים, כי שם המראה של הביאורים נקבע בסגנון; מה שהמשתמש קבע בעצמו נשאר
 import { noteSig } from '../wordimport.js'
-import { byRef, slimJSON } from '../../doc/lateattrs.js'
+import { byRef, isShownOnly, slimJSON } from '../../doc/lateattrs.js'
 import { contentRecord } from './contentPatch.js'
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
@@ -30,9 +30,9 @@ export function noteRecord(note, xml, sys) {
  * @param {any[] | undefined} record */
 export function dropFileLook(tr, note, at, record) {
   const look = /** @type {NoteLook | undefined} */ (record?.[4])?.look
-  if (!look) return
   note.forEach((c, from) => {
-    for (const m of c.marks) if (look.includes(keyOf(m))) tr.removeMark(at + 1 + from, at + 1 + from + c.nodeSize, m)
+    for (const m of c.marks)
+      if (isShownOnly(m) || look?.includes(keyOf(m))) tr.removeMark(at + 1 + from, at + 1 + from + c.nodeSize, m)
   })
 }
 

@@ -80,7 +80,7 @@ const blockAttrs = {
   })
 }
 
-// צבע או גופן שבא מערכת הנושא של מסמך Word: ההפניה עצמה (word/wordmode/docLook.js)
+// צבע או גופן שבא מערכת הנושא של מסמך Word: ההפניה עצמה (word/wordmode/docLook.js). מתחיל ב־= – עיצוב שכתוב בקובץ (ownLook.js)
 const REF = (/** @type {string} */ type) => late(type, { ref: { default: null } })
 // במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
 const SECT = late(['paragraph', 'heading', 'image', 'page_break'], { sect: { default: null } })
@@ -745,10 +745,16 @@ export const schema = new Schema({
       }
     },
     size: {
-      attrs: { pt: {} },
-      parseDOM: [{ tag: 'span[data-size]', getAttrs: d => ({ pt: +d.getAttribute('data-size') }) }],
+      attrs: { pt: {}, ...REF('size') },
+      parseDOM: [
+        {
+          tag: 'span[data-size]',
+          getAttrs: d => ({ pt: +d.getAttribute('data-size'), ref: d.getAttribute('data-size-ref') })
+        }
+      ],
       toDOM(m) {
-        return ['span', { 'data-size': m.attrs.pt, style: 'font-size:' + m.attrs.pt + 'pt' }, 0]
+        const { pt, ref } = m.attrs
+        return ['span', { 'data-size': pt, 'data-size-ref': ref, style: 'font-size:' + pt + 'pt' }, 0]
       }
     },
     // הקטנה/הגדלה יחסית לגודל הטקסט (למשל סוגריים ותוכנם)

@@ -430,6 +430,7 @@ const SUITE = [
   S('v456typeafternote', null, {}, { defaults: true }),
   S('v457notelook', null, {}, { defaults: true }),
   S('v458columnbreak', null, {}, { defaults: true }),
+  S('v459wordset', null, {}, { defaults: true }),
   S('v449wordkeep', null, {}, { defaults: true }),
   S('v450wordmoved', null, {}, { defaults: true }),
   S('v452wordcommands', null, {}, { defaults: true }),

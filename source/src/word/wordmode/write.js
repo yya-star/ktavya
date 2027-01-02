@@ -55,7 +55,7 @@ import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { tocAnchors } from './tocRows.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
-import { patchDocLook, refAttrs } from './docLook.js'
+import { patchDocLook, refAttrs, themeRef } from './docLook.js'
 import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
@@ -215,7 +215,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         if (w) r.rStyle = `<w:rStyle w:val="${X(w)}"/>`
       } else if (t === 'font' && look.follows(m))
         r.rFonts =
-          ['asciiTheme', 'hAnsiTheme', 'cstheme'].reduce((x, a) => `${x} w:${a}="${X(m.attrs.ref)}"`, '<w:rFonts') +
+          ['asciiTheme', 'hAnsiTheme', 'cstheme'].reduce((x, a) => `${x} w:${a}="${X(themeRef(m))}"`, '<w:rFonts') +
           '/>'
       else if (t === 'font')
         r.rFonts = `<w:rFonts w:ascii="${X(m.attrs.family)}" w:hAnsi="${X(m.attrs.family)}" w:cs="${X(m.attrs.family)}"/>`

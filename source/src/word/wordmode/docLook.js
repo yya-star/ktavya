@@ -1,17 +1,18 @@
 // @ts-check
-// המראה של מסמך Word כולו: צבעי הערכה, גופני הערכה וריווח הפסקאות. ב־Word כל אחד מהם יושב במקום אחד בקובץ (theme1.xml, או
+// המראה של מסמך Word כולו: ערכת הסגנונות, צבעי הערכה, גופני הערכה וריווח הפסקאות. ב־Word כל אחד מהם יושב במקום אחד בקובץ (theme1.xml, או
 // ברירות המחדל שב־styles.xml), ומה שמפנה אליו משתנה יחד איתו. הבחירה נשמרת ב־meta.word.look, ולכן ביטול מחזיר את הקובץ כמו שהיה.
 import { strToU8 } from 'fflate'
 import { X } from '../../io/export/xmlesc.js'
 import { lightness } from '../../io/shapes/colors.js'
 import { elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { P_ORDER, innerOf, inOrder, parts } from './styles.js'
+import { patchStyleSet } from './styleSet.js'
 
 export const THEME = 'word/theme/theme1.xml',
   STYLES = 'word/styles.xml'
 
 /** @typedef {{ colors?: { id: string, name: string, slots: Record<string, string> }, fonts?: { heading: string, body: string },
- *   spacing?: { id: string, after: number, line: number } }} DocLook spacing – רווח אחרי פסקה בנקודות, ומכפיל השורה של Word */
+ *   spacing?: { id: string, after: number, line: number }, set?: import('./styleSet.js').WordSet }} DocLook spacing – רווח אחרי פסקה בנקודות, ומכפיל השורה של Word */
 
 // ---------- הערכה ----------
 const block = name => new RegExp(`<(\\w+:)?${name}\\b[^>]*>[\\s\\S]*?</\\1?${name}>`)
@@ -116,28 +117,47 @@ export const paint = (xml, was, now) =>
 // ---------- ריווח הפסקאות ----------
 const openTag = (xml, name) =>
   xml.replace(new RegExp(`<w:${name}\\b([^>]*?)\\s*/>`), (_, attrs) => `<w:${name}${attrs}></w:${name}>`)
-/** הריווח שבברירות המחדל של המסמך. סגנון שקובע ריווח בעצמו נשאר שלו, כמו ב־Word
- * @param {string} styles @param {{ after: number, line: number }} spacing */
-export function patchSpacing(styles, { after, line }) {
+/** ברירות המחדל של המסמך: המאפיינים של פסקה או של טקסט, אחרי השינוי @param {string} styles @param {'pPr' | 'rPr'} tag
+ * @param {(props: Map<string, string>) => void} change @param {string[]} order */
+function patchDefaults(styles, tag, change, order) {
+  const place = tag + 'Default'
   let xml = openTag(styles, 'docDefaults')
   if (!/<w:docDefaults\b/.test(xml))
     xml = xml.replace(/<w:styles\b[^>]*>/, root => root + '<w:docDefaults></w:docDefaults>')
-  xml = openTag(xml, 'pPrDefault')
-  if (!/<w:pPrDefault\b/.test(xml))
-    xml = xml.replace('</w:docDefaults>', '<w:pPrDefault></w:pPrDefault></w:docDefaults>')
-  return xml.replace(/(<w:pPrDefault\b[^>]*>)([\s\S]*?)(<\/w:pPrDefault>)/, (_, open, inner, close) => {
-    const [, pPr = '<w:pPr>', own = ''] = /^\s*(<w:pPr\b[^>/]*>)([\s\S]*)<\/w:pPr>\s*$/.exec(inner) || [],
-      props = parts(own),
-      before = /\bw:before=/.test(props.get('spacing') || '') ? ' w:before="0"' : ''
-    props.set(
-      'spacing',
-      `<w:spacing${before} w:after="${Math.round(after * 20)}" w:line="${Math.round(line * 240)}" w:lineRule="auto"/>`
+  xml = openTag(xml, place)
+  // ב־Word של הטקסט בא לפני של הפסקה
+  if (!new RegExp(`<w:${place}\\b`).test(xml))
+    xml = xml.replace(
+      tag === 'rPr' ? /(<w:docDefaults\b[^>]*>)/ : /(?=<\/w:docDefaults>)/,
+      (_, root) => `${typeof root === 'string' ? root : ''}<w:${place}></w:${place}>`
     )
-    return open + pPr + inOrder(props, P_ORDER) + '</w:pPr>' + close
+  return xml.replace(new RegExp(`(<w:${place}\\b[^>]*>)([\\s\\S]*?)(</w:${place}>)`), (_, open, inner, close) => {
+    const [, start = `<w:${tag}>`, own = ''] =
+        new RegExp(`^\\s*(<w:${tag}\\b[^>/]*>)([\\s\\S]*)</w:${tag}>\\s*$`).exec(inner) || [],
+      props = parts(own)
+    change(props)
+    return open + start + inOrder(props, order) + `</w:${tag}>` + close
   })
 }
+/** הריווח שבברירות המחדל של המסמך. סגנון שקובע ריווח בעצמו נשאר שלו, כמו ב־Word
+ * @param {string} styles @param {{ after: number, line: number }} spacing */
+export const patchSpacing = (styles, { after, line }) =>
+  patchDefaults(
+    styles,
+    'pPr',
+    props => {
+      const before = /\bw:before=/.test(props.get('spacing') || '') ? ' w:before="0"' : ''
+      props.set(
+        'spacing',
+        `<w:spacing${before} w:after="${Math.round(after * 20)}" w:line="${Math.round(line * 240)}" w:lineRule="auto"/>`
+      )
+    },
+    P_ORDER
+  )
 
 // ---------- בשמירה ----------
+/** ההפניה לערכה שבסימן, גם כשהוא רק מציג את מה שכתוב בקובץ (ownLook.js) @param {any} mark @returns {string} */
+export const themeRef = mark => String(mark.attrs.ref || '').replace(/^=/, '')
 /** הערכה והסגנונות עם הבחירה. צריך להיות לפני כל כתיבה אחרת של הסגנונות
  * @param {{ files: Record<string, Uint8Array>, text: (name: string) => string | null, meta: any }} o files משתנה במקום */
 export function patchDocLook({ files, text, meta }) {
@@ -154,7 +174,8 @@ export function patchDocLook({ files, text, meta }) {
     table: look.colors ? tablePainter(styles, was, now) : (/** @type {any} */ source) => source,
     /** הסימן עוד מראה את מה שההפניה שלו נותנת. סימן שהודבק ממסמך אחר נכתב כצבע רגיל @param {any} mark */
     follows(mark) {
-      const { ref, family, color } = mark.attrs
+      const { family, color } = mark.attrs,
+        ref = themeRef(mark)
       if (!ref) return false
       return family == null ? near(colorOf(ref, now), color) : fontOf(text(THEME), ref) === family
     },
@@ -172,7 +193,8 @@ export function patchDocLook({ files, text, meta }) {
 }
 /** @param {string} styles @param {DocLook} look @param {Record<string, string>} was @param {Record<string, string>} now */
 export const lookStyles = (styles, look, was, now) => {
-  const spaced = look.spacing ? patchSpacing(styles, look.spacing) : styles
+  const dressed = look.set ? patchStyleSet(styles, look.set, patchDefaults) : styles,
+    spaced = look.spacing ? patchSpacing(dressed, look.spacing) : dressed
   return look.colors ? paint(spaced, was, now) : spaced
 }
 // Word מעגל את הצבע קצת אחרת
