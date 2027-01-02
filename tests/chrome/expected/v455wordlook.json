@@ -11,6 +11,12 @@
    "#2f5496"
   ],
   "tableHead": "#4472c4,#ffffff",
+  "lines": [
+   "#ed7d31,#ed7d31,#ed7d31,#ed7d31",
+   "#4472c4,#ed7d31,#ed7d31,#ed7d31",
+   "#ed7d31,#ed7d31,#ed7d31,#ed7d31",
+   "#ed7d31,#ed7d31,#ed7d31,#ed7d31"
+  ],
   "cells": [
    "#D9E2F3",
    "#D9E2F3"
@@ -22,6 +28,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"1C1C1C\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"262626\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -40,6 +52,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"1C1C1C\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"262626\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D4D4D4\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -54,6 +67,12 @@
     "#2f5496"
    ],
    "tableHead": "#262626,#ffffff",
+   "lines": [
+    "#595959,#595959,#595959,#595959",
+    "#262626,#595959,#ed7d31,#595959",
+    "#595959,#595959,#595959,#595959",
+    "#595959,#595959,#595959,#595959"
+   ],
    "cells": [
     "#D4D4D4",
     "#D9E2F3"
@@ -69,6 +88,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"225888\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"1F4E79\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"2E75B6\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -87,6 +112,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"225888\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"2E75B6\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D2E4F4\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -101,6 +127,12 @@
     "#2f5496"
    ],
    "tableHead": "#2e75b6,#ffffff",
+   "lines": [
+    "#1f4e79,#1f4e79,#1f4e79,#1f4e79",
+    "#2e75b6,#1f4e79,#ed7d31,#1f4e79",
+    "#1f4e79,#1f4e79,#1f4e79,#1f4e79",
+    "#1f4e79,#1f4e79,#1f4e79,#1f4e79"
+   ],
    "cells": [
     "#D2E4F4",
     "#D9E2F3"
@@ -116,6 +148,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"3F6128\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"385723\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"548235\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -134,6 +172,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"3F6128\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"548235\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DCECD1\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -148,6 +187,12 @@
     "#2f5496"
    ],
    "tableHead": "#548235,#ffffff",
+   "lines": [
+    "#385723,#385723,#385723,#385723",
+    "#548235,#385723,#ed7d31,#385723",
+    "#385723,#385723,#385723,#385723",
+    "#385723,#385723,#385723,#385723"
+   ],
    "cells": [
     "#DCECD1",
     "#D9E2F3"
@@ -163,6 +208,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"7A2B3D\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"7B2036\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"A33A52\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -181,6 +232,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"7A2B3D\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"A33A52\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F0D4DB\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -195,6 +247,12 @@
     "#2f5496"
    ],
    "tableHead": "#a33a52,#ffffff",
+   "lines": [
+    "#7b2036,#7b2036,#7b2036,#7b2036",
+    "#a33a52,#7b2036,#ed7d31,#7b2036",
+    "#7b2036,#7b2036,#7b2036,#7b2036",
+    "#7b2036,#7b2036,#7b2036,#7b2036"
+   ],
    "cells": [
     "#F0D4DB",
     "#D9E2F3"
@@ -210,6 +268,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"674C26\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"6B4A21\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"8A6533\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -228,6 +292,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"674C26\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"8A6533\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEE1D0\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -242,6 +307,12 @@
     "#2f5496"
    ],
    "tableHead": "#8a6533,#ffffff",
+   "lines": [
+    "#6b4a21,#6b4a21,#6b4a21,#6b4a21",
+    "#8a6533,#6b4a21,#ed7d31,#6b4a21",
+    "#6b4a21,#6b4a21,#6b4a21,#6b4a21",
+    "#6b4a21,#6b4a21,#6b4a21,#6b4a21"
+   ],
    "cells": [
     "#EEE1D0",
     "#D9E2F3"
@@ -257,6 +328,12 @@
   "file": {
    "word/styles.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"434343\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
+    "<w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
+    "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
+    "<w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:right w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
+    "<w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideH w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
+    "<w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"ED7D31\" w:themeColor=\"accent2\"/> → <w:insideV w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"404040\" w:themeColor=\"accent2\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"4472C4\" w:themeFill=\"accent1\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"595959\" w:themeFill=\"accent1\"/>"
    ],
    "word/theme/theme1.xml": [
@@ -275,6 +352,7 @@
    ],
    "word/document.xml": [
     "<w:color w:val=\"2F5496\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/> → <w:color w:val=\"434343\" w:themeColor=\"accent1\" w:themeShade=\"BF\"/>",
+    "<w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"4472C4\" w:themeColor=\"accent1\"/> → <w:top w:val=\"single\" w:sz=\"12\" w:space=\"0\" w:color=\"595959\" w:themeColor=\"accent1\"/>",
     "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"D9E2F3\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/> → <w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DEDEDE\" w:themeFill=\"accent1\" w:themeFillTint=\"33\"/>"
    ]
   },
@@ -289,6 +367,12 @@
     "#2f5496"
    ],
    "tableHead": "#595959,#ffffff",
+   "lines": [
+    "#404040,#404040,#404040,#404040",
+    "#595959,#404040,#ed7d31,#404040",
+    "#404040,#404040,#404040,#404040",
+    "#404040,#404040,#404040,#404040"
+   ],
    "cells": [
     "#DEDEDE",
     "#D9E2F3"
@@ -417,6 +501,12 @@
     "#2f5496"
    ],
    "tableHead": "#4472c4,#ffffff",
+   "lines": [
+    "#ed7d31,#ed7d31,#ed7d31,#ed7d31",
+    "#4472c4,#ed7d31,#ed7d31,#ed7d31",
+    "#ed7d31,#ed7d31,#ed7d31,#ed7d31",
+    "#ed7d31,#ed7d31,#ed7d31,#ed7d31"
+   ],
    "cells": [
     "#D9E2F3",
     "#D9E2F3"
@@ -458,6 +548,12 @@
    "#2f5496"
   ],
   "tableHead": "#a33a52,#ffffff",
+  "lines": [
+   "#7b2036,#7b2036,#7b2036,#7b2036",
+   "#a33a52,#7b2036,#ed7d31,#7b2036",
+   "#7b2036,#7b2036,#7b2036,#7b2036",
+   "#7b2036,#7b2036,#7b2036,#7b2036"
+  ],
   "cells": [
    "#F0D4DB",
    "#D9E2F3"
@@ -465,7 +561,7 @@
   "screen": "rgb(122, 43, 61)"
  },
  "noTheme": [
-  "ריווח הפסקאות במסמך: דחוס (Ctrl+Z מבטל)",
+  "בקובץ הזה אין ערכת נושא של Word, ולכן אין בו צבעים וגופנים שמשתנים יחד. אפשר לשנות כל סגנון בניהול הסגנונות.",
   null
  ],
  "defaults empty": [

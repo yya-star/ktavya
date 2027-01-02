@@ -12,12 +12,12 @@ import { wordContext } from '../word/wordimport.js'
 import {
   STYLES,
   THEME,
-  cellFill,
   fontOf,
   lookStyles,
   movedColor,
   patchTheme,
-  slotsOf
+  slotsOf,
+  tablePainter
 } from '../word/wordmode/docLook.js'
 import { editDocument } from './metaedit.js'
 
@@ -63,8 +63,9 @@ function carry(target, was, now) {
 }
 
 const STYLE_ID = /<w:tblStyle\b[^>]*\bw:val="([^"]*)"/
-/** @param {any} tr @param {any} pkg @param {Shown} was @param {Shown} now @param {Record<string, string>} first הצבעים שבקובץ */
-function recolor(tr, pkg, was, now, first) {
+/** @param {any} tr @param {any} pkg @param {Shown} was @param {Shown} now @param {Record<string, string>} first הצבעים שבקובץ
+ * @param {string} styles */
+function recolor(tr, pkg, was, now, first, styles) {
   let changed = false
   const formats = tableFormats(pkg?.tables)
   const { doc } = tr
@@ -77,14 +78,22 @@ function recolor(tr, pkg, was, now, first) {
         tr.setNodeAttribute(pos, 'face', face)
         changed = true
       }
+      const [old, next] = [was, now].map(shown => tablePainter(styles, first, shown.slots)(source)?.rows)
       node.forEach((row, rowAt, r) =>
         row.forEach((cell, cellAt, i) => {
-          const from = source?.rows[r],
-            old = from?.fills && cellFill(from, i, first, was.slots),
-            fill = from?.fills && cellFill(from, i, first, now.slots)
-          if (!from?.fills || old === fill || cell.attrs.background !== old) return
-          tr.setNodeAttribute(pos + 1 + rowAt + 1 + cellAt, 'background', fill)
-          changed = true
+          const at = pos + 1 + rowAt + 1 + cellAt,
+            pair = name => [old?.[r]?.[name]?.[i], next?.[r]?.[name]?.[i]]
+          const [fill, fillNow] = pair('fills')
+          if (fill !== fillNow && cell.attrs.background === fill) {
+            tr.setNodeAttribute(at, 'background', fillNow)
+            changed = true
+          }
+          const edges = cell.attrs.edges && { ...cell.attrs.edges },
+            [lines, linesNow] = pair('edges')
+          if (edges && lines && carry(edges, lines, linesNow)) {
+            tr.setNodeAttribute(at, 'edges', edges)
+            changed = true
+          }
         })
       )
     }
@@ -133,7 +142,7 @@ async function setLook(change, { done, unseen, themed }) {
     ])
       for (const st of Object.values(list || {}))
         if (st?.word && a.has(st.word)) seen = carry(st, a.get(st.word), b.get(st.word)) || seen
-    seen = recolor(tr, tab.wordPkg, was, now, slotsOf(theme)) || seen
+    seen = recolor(tr, tab.wordPkg, was, now, slotsOf(theme), styles) || seen
   })
   services.toast(!changed ? 'המסמך כבר נראה כך' : (seen ? done : unseen) + ' (Ctrl+Z מבטל)')
   docState.activeView()?.focus()

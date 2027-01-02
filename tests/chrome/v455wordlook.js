@@ -29,11 +29,11 @@ const BODY = [
   p('Head', run('כותרת ענן')),
   p('', run('שלג '), run('ברד ', INK), run('רוח ', MAJOR), run('גשם', '<w:color w:val="2F5496"/>')),
   p('Own', run('ערפל סערה')),
-  `<w:tbl><w:tblPr><w:tblStyle w:val="Grid"/><w:bidiVisual/><w:tblW w:w="0" w:type="auto"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid><w:tr>${cell('טל')}${cell('כפור')}</w:tr><w:tr>${cell('ברק', '<w:shd w:val="clear" w:color="auto" w:fill="D9E2F3" w:themeFill="accent1" w:themeFillTint="33"/>')}${cell('רעם', '<w:shd w:val="clear" w:color="auto" w:fill="D9E2F3"/>')}</w:tr></w:tbl>`,
+  `<w:tbl><w:tblPr><w:tblStyle w:val="Grid"/><w:bidiVisual/><w:tblW w:w="0" w:type="auto"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid><w:tr>${cell('טל')}${cell('כפור', '<w:tcBorders><w:top w:val="single" w:sz="12" w:space="0" w:color="4472C4" w:themeColor="accent1"/><w:bottom w:val="single" w:sz="12" w:space="0" w:color="ED7D31"/></w:tcBorders>')}</w:tr><w:tr>${cell('ברק', '<w:shd w:val="clear" w:color="auto" w:fill="D9E2F3" w:themeFill="accent1" w:themeFillTint="33"/>')}${cell('רעם', '<w:shd w:val="clear" w:color="auto" w:fill="D9E2F3"/>')}</w:tr></w:tbl>`,
   p('', run('סוף'))
 ].join('')
 const rPr = x => `<w:rPr>${x}</w:rPr>`
-const STYLES = `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault>${rPr('<w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/><w:sz w:val="22"/><w:szCs w:val="22"/>')}</w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:bidi/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Head"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="240" w:after="0"/><w:outlineLvl w:val="0"/></w:pPr>${rPr(MAJOR + INK + '<w:sz w:val="32"/><w:szCs w:val="32"/>')}</w:style><w:style w:type="paragraph" w:styleId="Own"><w:name w:val="Own"/><w:pPr><w:spacing w:after="100" w:line="240" w:lineRule="auto"/></w:pPr>${rPr('<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>')}</w:style><w:style w:type="table" w:styleId="Grid"><w:name w:val="Grid"/><w:tblStylePr w:type="firstRow">${rPr('<w:b/><w:bCs/><w:color w:val="FFFFFF" w:themeColor="background1"/>')}<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="4472C4" w:themeFill="accent1"/></w:tcPr></w:tblStylePr></w:style></w:styles>`
+const STYLES = `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault>${rPr('<w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/><w:sz w:val="22"/><w:szCs w:val="22"/>')}</w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:bidi/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Head"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="240" w:after="0"/><w:outlineLvl w:val="0"/></w:pPr>${rPr(MAJOR + INK + '<w:sz w:val="32"/><w:szCs w:val="32"/>')}</w:style><w:style w:type="paragraph" w:styleId="Own"><w:name w:val="Own"/><w:pPr><w:spacing w:after="100" w:line="240" w:lineRule="auto"/></w:pPr>${rPr('<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>')}</w:style><w:style w:type="table" w:styleId="Grid"><w:name w:val="Grid"/><w:tblPr><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(x => `<w:${x} w:val="single" w:sz="8" w:space="0" w:color="ED7D31" w:themeColor="accent2"/>`).join('')}</w:tblBorders></w:tblPr><w:tblStylePr w:type="firstRow">${rPr('<w:b/><w:bCs/><w:color w:val="FFFFFF" w:themeColor="background1"/>')}<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="4472C4" w:themeFill="accent1"/></w:tcPr></w:tblStylePr></w:style></w:styles>`
 const clr = (name, hex) => `<a:${name}><a:srgbClr val="${hex}"/></a:${name}>`,
   fonts = (kind, latin, cs) =>
     `<a:${kind}Font><a:latin typeface="${latin}" panose="020F0502020204030204"/><a:ea typeface=""/><a:cs typeface=""/><a:font script="Hebr" typeface="${cs}"/></a:${kind}Font>`
@@ -97,6 +97,13 @@ const shown = () => {
     own: [st('Own').font, st('Own').spaceAfter, st('Own').lh].join(),
     runs: text.children.map(n => n.marks.map(m => m.attrs.color || m.attrs.family).join()),
     tableHead: [table.attrs.face?.areas.firstRow.fill, table.attrs.face?.areas.firstRow.ink].join(),
+    lines: [table.child(0), table.child(1)].flatMap(r =>
+      r.children.map(c =>
+        Object.values(c.attrs.edges || {})
+          .map(x => x.split(' ')[2])
+          .join()
+      )
+    ),
     cells: table.child(1).children.map(c => c.attrs.background),
     screen: getComputedStyle(app.view.dom.querySelector('[data-color-ref]')).color
   }

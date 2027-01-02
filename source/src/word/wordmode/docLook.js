@@ -4,7 +4,7 @@
 import { strToU8 } from 'fflate'
 import { X } from '../../io/export/xmlesc.js'
 import { lightness } from '../../io/shapes/colors.js'
-import { withoutElement } from '../../io/docx/xmltext.js'
+import { elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { P_ORDER, innerOf, inOrder, parts } from './styles.js'
 
 export const THEME = 'word/theme/theme1.xml',
@@ -151,8 +151,7 @@ export function patchDocLook({ files, text, meta }) {
   const made = styles && lookStyles(styles, look, was, now)
   if (made && made !== styles) files[STYLES] = strToU8(made)
   return {
-    was,
-    now,
+    table: look.colors ? tablePainter(styles, was, now) : (/** @type {any} */ source) => source,
     /** הסימן עוד מראה את מה שההפניה שלו נותנת. סימן שהודבק ממסמך אחר נכתב כצבע רגיל @param {any} mark */
     follows(mark) {
       const { ref, family, color } = mark.attrs
@@ -192,14 +191,23 @@ export function fontOf(theme, ref) {
   )
 }
 
+/** הסגנון, ואחריו הסגנונות שהוא מבוסס עליהם @param {string} styles @param {string} id @returns {string[]} */
+function styleChain(styles, id) {
+  const out = [],
+    seen = new Set()
+  for (let at = id, xml; at && !seen.has(at); at = /<w:basedOn\b[^>]*w:val="([^"]*)"/.exec(xml)?.[1] || '') {
+    seen.add(at)
+    const name = at.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    xml = new RegExp(`<w:style\\b[^>]*\\bw:styleId="${name}"[\\s\\S]*?</w:style>`).exec(styles)?.[0] || ''
+    if (xml) out.push(xml)
+  }
+  return out
+}
+
 /** הגופן והצבע שסגנון מקבל מהערכה, בעצמו או מהסגנון שהוא מבוסס עליו; '' – לא מהערכה. סגנון שנערך ברושם ממשיך לפיהם
  * @param {string} styles @param {string | null} theme @returns {(id: string) => { font: string, color: string }} */
 export function styleLinks(styles, theme) {
-  const slots = slotsOf(theme),
-    xmlOf = id =>
-      new RegExp(
-        `<w:style\\b[^>]*\\bw:styleId="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[\\s\\S]*?</w:style>`
-      ).exec(styles)?.[0]
+  const slots = slotsOf(theme)
   return id => {
     let font, color
     const look = xml => {
@@ -210,33 +218,64 @@ export function styleLinks(styles, theme) {
       if (ref || attrIn(fonts, 'cs')) font ??= ref ? fontOf(theme, ref) : ''
       if (ink) color ??= refIn(ink) && '#' + (attrIn(ink, 'val') || colorOf(refIn(ink), slots)).toLowerCase()
     }
-    const seen = new Set()
-    for (
-      let at = id, xml;
-      !seen.has(at) && (xml = xmlOf(at));
-      at = /<w:basedOn\b[^>]*w:val="([^"]*)"/.exec(xml)?.[1] || ''
-    ) {
-      seen.add(at)
-      look(xml)
-    }
+    styleChain(styles, id).forEach(look)
     look(/<w:rPrDefault\b[^>]*>[\s\S]*?<\/w:rPrDefault>/.exec(styles)?.[0] || '')
     return { font: font || '', color: color || '' }
   }
 }
 
-/** הרקע שהתא היה מקבל מהקובץ עם הערכה של עכשיו @param {any} row השורה כמו שנקראה @param {number} i
- * @param {Record<string, string>} was @param {Record<string, string>} now */
-export function cellFill(row, i, was, now) {
-  const shade = /<w:shd\b[^>]*>/.exec((row.cells[i] || '').split('<w:tcPrChange', 1)[0])?.[0] || '',
-    moved = movedColor(refIn(shade, 'Fill'), was, now)
-  return moved && /\bw:fill="[\da-f]{6}"/i.test(shade) ? '#' + moved : row.fills?.[i]
-}
-/** הטבלה כמו שנקראה, עם הצבעים של עכשיו: תא שצבעו בא מהערכה לא נחשב לתא שנערך
- * @param {any} source @param {Record<string, string>} was @param {Record<string, string>} now */
-export const tableNow = (source, was, now) =>
-  source && {
-    ...source,
-    rows: source.rows.map(row =>
-      row.fills ? { ...row, fills: row.fills.map((_, i) => cellFill(row, i, was, now)) } : row
-    )
+// ---------- טבלאות ----------
+/** @type {Record<string, string>} */
+const SIDE_TAGS = { top: 'top', bottom: 'bottom', start: 'start|left', end: 'end|right', down: 'tl2br', up: 'tr2bl' }
+/** טבלה שנקראה מהקובץ, עם הצבעים שהערכה נותנת עכשיו. תא שצבעו בא מהערכה לא נחשב כך לתא שנערך
+ * @param {string | null} styles styles.xml של הקובץ @param {Record<string, string>} was הערכה שבקובץ
+ * @param {Record<string, string>} now @returns {(source: any) => any} */
+export function tablePainter(styles, was, now) {
+  /** צבע של קו בקובץ ← הצבע שלו עכשיו. כשאותו צבע כתוב גם במפורש, קובע המקום הקרוב לתא @param {string[]} places */
+  const linesIn = places => {
+    /** @type {Map<string, string>} */
+    const colors = new Map()
+    for (const place of places)
+      for (const [tag] of place.matchAll(/<w:\w+\b[^>]*\bw:color="[\da-f]{6}"[^>]*>/gi)) {
+        const hex = '#' + attrIn(tag, 'color').toLowerCase(),
+          moved = movedColor(refIn(tag), was, now)
+        if (!colors.has(hex)) colors.set(hex, moved ? '#' + moved.toLowerCase() : hex)
+      }
+    return colors
   }
+  const current = xml => (xml || '').split(/<w:(?:tcPr|tblPr)Change\b/, 1)[0]
+  return source => {
+    if (!source) return source
+    const pre = current(source.pre),
+      outer = linesIn([
+        elementText(pre, 'w:tblBorders'),
+        ...styleChain(styles || '', /<w:tblStyle\b[^>]*\bw:val="([^"]*)"/.exec(pre)?.[1] || '').map(xml =>
+          elementText(xml.split('<w:tblStylePr', 1)[0], 'w:tblBorders')
+        )
+      ])
+    const paintRow = row => {
+      const fills = row.fills?.map((fill, i) => {
+        const shade = /<w:shd\b[^>]*>/.exec(current(row.cells[i]))?.[0] || '',
+          moved = movedColor(refIn(shade, 'Fill'), was, now)
+        return moved && /\bw:fill="[\da-f]{6}"/i.test(shade) ? '#' + moved : fill
+      })
+      const edges = row.edges?.map((own, i) => {
+        if (!own) return own
+        const lines = elementText(current(row.cells[i]), 'w:tcBorders'),
+          side = name => new RegExp(`<w:(?:${SIDE_TAGS[name]})\\b[^>]*>`).exec(lines)?.[0]
+        return Object.fromEntries(
+          Object.entries(own).map(([name, line]) => {
+            const tag = side(name),
+              colors = tag ? linesIn([tag]) : outer
+            return [
+              name,
+              line.replace(/#[\da-f]{6}$/i, (/** @type {string} */ hex) => colors.get(hex.toLowerCase()) || hex)
+            ]
+          })
+        )
+      })
+      return { ...row, ...(fills && { fills }), ...(edges && { edges }) }
+    }
+    return { ...source, rows: source.rows.map(paintRow) }
+  }
+}

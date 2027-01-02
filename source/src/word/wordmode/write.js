@@ -52,7 +52,7 @@ import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { tocAnchors } from './tocRows.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
-import { patchDocLook, refAttrs, tableNow } from './docLook.js'
+import { patchDocLook, refAttrs } from './docLook.js'
 import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
@@ -575,7 +575,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
-    if (t === 'table') return writeTable(n, block, tableNow(formats(n), look.was, look.now), false, looks)
+    if (t === 'table') return writeTable(n, block, look.table(formats(n)), false, looks)
     if (t === 'image') return image(n)
     if (t === 'page_break' && orig[n.attrs.id]?.[0] === nodeSig(n)) {
       const was = orig[n.attrs.id]

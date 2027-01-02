@@ -38,11 +38,11 @@
   ],
   [
    "ב",
-   "color:#8a1c1c"
+   "color:#8a1c1c:"
   ],
   [
    "ג",
-   "color:#ff0000"
+   "color:#ff0000:"
   ],
   [
    "ד"
@@ -63,7 +63,7 @@
    "paragraph - שני"
   ],
   "paste_keep": [
-   "paragraph center חוץ bold color:#112233 highlight:#ffdd00 size:20",
+   "paragraph center חוץ bold color:#112233: highlight:#ffdd00 size:20",
    "paragraph - שני"
   ],
   "paste_match": [
@@ -81,7 +81,7 @@
   "✓ טקסט בלבד"
  ],
  "switched": [
-  "paragraph center חוץ bold color:#112233 highlight:#ffdd00 size:20",
+  "paragraph center חוץ bold color:#112233: highlight:#ffdd00 size:20",
   "paragraph - שני"
  ],
  "switchedBack": [
@@ -105,7 +105,7 @@
   ],
   [
    "bold",
-   "color:#112233",
+   "color:#112233:",
    "highlight:#ffdd00",
    "size:20"
   ]
