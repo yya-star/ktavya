@@ -19,14 +19,14 @@
   false
  ],
  "off": [
-  true,
-  true,
   false,
   false,
   false,
-  true
+  false,
+  false,
+  false
  ],
- "galleryOff": true,
+ "galleryOff": false,
  "rowsToWord": false,
  "toWord": "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Ktavya*\"><w:name w:val=\"מיובא\"/><w:next w:val=\"Ktavya*\"/><w:qFormat/><w:pPr><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"2\" w:color=\"00AA00\"/></w:pBdr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEFFEE\"/><w:bidi/><w:spacing w:after=\"40\" w:line=\"280\" w:lineRule=\"auto\"/><w:jc w:val=\"both\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"Frank Ruhl Libre\" w:hAnsi=\"Frank Ruhl Libre\" w:cs=\"Frank Ruhl Libre\"/><w:i/><w:iCs/><w:sz w:val=\"26\"/><w:szCs w:val=\"26\"/></w:rPr></w:style>",
  "fromWord": [

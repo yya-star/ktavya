@@ -2,7 +2,8 @@
 // לחיצה בשוליים ובתוך ביאור, והקלדה בסוף שורה. הכול במקשים אמיתיים, בפרופיל דפדפן נקי
 const puppeteer = require('puppeteer-core'),
   fs = require('fs'),
-  path = require('path')
+  path = require('path'),
+  opened = require('./opened.js')
 const html = process.argv[2]
 const wait = ms => new Promise(r => setTimeout(r, ms))
 ;(async () => {
@@ -19,7 +20,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
   await p.setViewport({ width: 1400, height: 1000 })
   await p.goto('file://' + html, { waitUntil: 'domcontentloaded' })
   await p.waitForSelector('.ProseMirror', { timeout: 60000 })
-  await wait(1500)
+  // כשמאגר הטיוטות עונה באיחור, הפתיחה נגמרת אחרי שהחיבור כבר נפתח, ומעבירה את הסמן לסופו
+  await opened(p, 1500, 0)
   const text = fs.readFileSync(path.join(__dirname, '../../examples/writing.ktav'), 'utf8')
   await p.evaluate(async t => {
     const F = await import('ky/src/io/fileops.js')

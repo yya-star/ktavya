@@ -3,7 +3,6 @@
 // פקודה שיש לה מקבילה מדויקת ב־Word אינה כאן: היא כותבת לקובץ את מה ש־Word כותב.
 import { BOOK_SPACING } from '../../doc/model.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
-import { STYLE_SETS } from '../../doc/stylesets.js'
 
 const ids = (/** @type {string} */ text) => text.trim().split(/\s+/)
 
@@ -44,10 +43,6 @@ const GROUPS = [
   [
     'זה סגנון של רושם, והסגנונות במסמך Word הם של הקובץ. בוחרים אותם בגלריית הסגנונות.',
     ids('style_body style_dibur style_seif style_source style_summary mark_dibur mark_source mark_quote mark_rashi')
-  ],
-  [
-    'הסגנונות של המסמך הם של הקובץ. סגנון אחד אפשר לשנות בניהול הסגנונות, ולכל המסמך – צבעים, גופנים וריווח.',
-    [...STYLE_SETS.map(s => 'style_set_' + s.id), ...ids('style_set_save style_set_reset design_default')]
   ],
   [
     'ב־Word הטורים הם של מקטע ולא של פסקה. אפשר לקבוע אותם בפריסה › טורים ומקטעים.',

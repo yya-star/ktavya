@@ -1,6 +1,6 @@
 // @ts-check
 // העיצוב שבסגנון פסקה או כותרת (doc/docstyles.js styleLookCSS) – ב־Word: על הריצות ובסגנונות הכותרת
-import { HEADING_LH } from '../../doc/docstyles.js'
+import { HEADING_LH } from '../../doc/spacing.js'
 import { langProps } from '../../doc/textlang.js'
 import { toWordColor } from '../../doc/colors.js'
 

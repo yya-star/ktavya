@@ -20,7 +20,7 @@ import { promptDlg } from '../ui/dom.js'
 import { DESIGN_ICONS } from '../ui/designicons.js'
 import { def } from './registry.js'
 import { editDocument } from './metaedit.js'
-import { wordFonts, wordPalette, wordSpacing } from './wordlook.js'
+import { wordFonts, wordPalette, wordReset, wordSet, wordSetFields, wordSpacing } from './wordlook.js'
 
 const MAX_SETS = 20
 const ready = () => {
@@ -45,10 +45,16 @@ function storeSets(list) {
   userPrefs.savePrefs()
   events.emit('ribbon')
 }
-/** @param {{ name: string, look: Record<string, any> }} set */
-export const useSet = ({ name, look }) =>
-  design(meta => applyStyleSet(meta, look), `ערכת הסגנון "${name}" הוחלה על כל החיבור`)
-export const nowSet = () => (docState.meta ? currentSet(docState.meta, mySets()) : '')
+/** @param {{ id: string, name: string, look: Record<string, any> }} set */
+export const useSet = ({ id, name, look }) =>
+  docState.meta?.word
+    ? void wordSet({ id, name, look })
+    : design(meta => applyStyleSet(meta, look), `ערכת הסגנון "${name}" הוחלה על כל החיבור`)
+export const nowSet = () => {
+  const { meta } = docState
+  if (!meta) return ''
+  return meta.word ? meta.word.look?.set?.id || '' : currentSet(meta, mySets())
+}
 /** @param {string} id */
 export const deleteSet = id => storeSets((userPrefs.prefs.styleSets || []).filter(s => s?.id !== id))
 
@@ -57,7 +63,7 @@ for (const set of STYLE_SETS)
     'style_set_' + set.id,
     'ערכת סגנון: ' + set.name,
     'סגנונות',
-    () => useSet({ name: set.name, look: setFields(set) }),
+    () => useSet({ id: set.id, name: set.name, look: setFields(set) }),
     {
       icon: DESIGN_ICONS.sets,
       short: set.name,
@@ -68,16 +74,21 @@ for (const set of STYLE_SETS)
 async function saveSet() {
   if (!ready()) return false
   const { meta } = docState,
-    name = (await promptDlg('שמירה כערכת סגנון חדשה', 'שם הערכה (המראה של הטקסט, ההערות והכותרות בחיבור הזה)', ''))
-      ?.trim()
-      .slice(0, 60)
+    look = meta.word ? await wordSetFields() : fieldsOf(meta)
+  if (!look) {
+    services.toast('בקובץ הזה אין סגנונות, ולכן אין ערכה לשמור')
+    return false
+  }
+  const name = (await promptDlg('שמירה כערכת סגנון חדשה', 'שם הערכה (המראה של הטקסט, ההערות והכותרות בחיבור הזה)', ''))
+    ?.trim()
+    .slice(0, 60)
   if (!name) return false
   const others = mySets().filter(s => s.name !== name)
   if (others.length >= MAX_SETS) {
     services.toast(`אפשר לשמור עד ${MAX_SETS} ערכות. מחקו ערכה ישנה ברשימת הערכות.`)
     return false
   }
-  storeSets([...others, { id: 'my-' + newId().slice(-8), name, look: fieldsOf(meta) }])
+  storeSets([...others, { id: 'my-' + newId().slice(-8), name, look }])
   services.toast(`הערכה "${name}" נשמרה, ואפשר להחיל אותה על כל חיבור`)
   return true
 }
@@ -90,10 +101,13 @@ def(
   'style_set_reset',
   'איפוס לערכת ברירת המחדל',
   'סגנונות',
-  () => useSet({ name: STYLE_SETS[0].name, look: setFields(STYLE_SETS[0]) }),
+  () =>
+    docState.meta?.word
+      ? void wordReset()
+      : useSet({ id: STYLE_SETS[0].id, name: STYLE_SETS[0].name, look: setFields(STYLE_SETS[0]) }),
   {
     icon: DESIGN_ICONS.reset,
-    desc: 'הסגנונות חוזרים למראה של חיבור חדש ברושם. עיצוב שנקבע ישירות בפסקאות נשאר'
+    desc: 'הסגנונות חוזרים למראה של חיבור חדש ברושם, ובמסמך Word פתוח – למה שהיה בקובץ. עיצוב שנקבע ישירות בפסקאות נשאר'
   }
 )
 
@@ -164,7 +178,7 @@ def(
   'קביעה כברירת מחדל…',
   'סגנונות',
   () => {
-    if (ready()) import('../ui/dialogs/newdocdesign.js').then(m => m.newDocDesignDialog())
+    if (ready()) import('../ui/dialogs/newdocdesign.js').then(m => void m.newDocDesignDialog())
   },
   {
     icon: DESIGN_ICONS.preset,
