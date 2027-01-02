@@ -1,7 +1,7 @@
 // @ts-check
 // תוכן עניינים במסמך Word: הוספה, עדכון, אפשרויות והסרה. כמו ב־Word, השורות נכתבות במסמך ומתעדכנות לפי פקודה.
 // מספרי העמודים הם של "עמודי Word" (ui/wordpages), גם כשהמסמך מוצג ברצף.
-import { Fragment, Slice } from 'prosemirror-model'
+import { EditorState } from 'prosemirror-state'
 import { docState } from '../ctx/doc.js'
 import { editorHooks } from '../ctx/editor.js'
 import { services } from '../ctx/services.js'
@@ -14,8 +14,9 @@ import { readBody, reader } from '../word/wordmode/headParts.js'
 import { replaceAround } from '../word/wordmode/around.js'
 import { SECTION_EDIT, sectionValue, sectionsOf } from '../word/wordmode/sectionList.js'
 import { withoutChange } from '../word/wordmode/sections.js'
-import { lineWidth, pageLabel, stylesOf, tocEntriesOf, tocSwitches } from '../word/wordmode/tocEntries.js'
+import { captionNames, lineWidth, pageLabel, stylesOf, tocEntriesOf, tocSwitches } from '../word/wordmode/tocEntries.js'
 import { findTocs, restOf, rowLook, takeApart, TOC_END, tocHead, tocXml, withInstr } from '../word/wordmode/tocRows.js'
+import { nodeSig } from '../word/wordimport.js'
 import { wordPackage } from '../word/wordmode/view.js'
 import { writeWordDocx } from '../word/wordmode/write.js'
 import { canWrite } from './transaction.js'
@@ -39,8 +40,8 @@ function current(pos) {
 export const hasWordToc = () => !!docState.view && !!current()
 
 /** הפעולה נמשכת רגע. אם כתבו בינתיים, היא לא חלה על מסמך אחר ממה שנקרא
- * @param {(tab: any, doc: PMNode) => Promise<boolean>} work */
-async function guarded(work) {
+ * @param {(tab: any, doc: PMNode) => Promise<boolean>} work @param {string} [failed] ההודעה כשהיא נכשלה */
+export async function guarded(work, failed = 'תוכן העניינים לא עודכן. המסמך נשאר כמו שהיה.') {
   const { tab, view } = docState
   if (!canWrite(view)) return false
   if (busy) return false
@@ -49,7 +50,7 @@ async function guarded(work) {
     return await work(tab, view.state.doc)
   } catch (e) {
     services.logError?.(e, 'wordtoc')
-    services.toast('תוכן העניינים לא עודכן. המסמך נשאר כמו שהיה.')
+    services.toast(failed)
     return false
   } finally {
     busy = false
@@ -57,14 +58,15 @@ async function guarded(work) {
 }
 let busy = false
 /** הודעה, ודבר לא השתנה @param {string} text */
-function stop(text) {
+export function stop(text) {
   services.toast(text)
   return false
 }
-const unchanged = (tab, doc) => docState.tab === tab && docState.view.state.doc === doc && canWrite(docState.view)
+export const unchanged = (tab, doc) =>
+  docState.tab === tab && docState.view.state.doc === doc && canWrite(docState.view)
 
 /** פסקאות שנכתבו כ־XML, כצמתים של המסמך ועם המקור שלהן @param {any} io @param {string} root @param {string} xml */
-async function paragraphs(io, root, xml) {
+export async function paragraphs(io, root, xml) {
   const { bytes, result } = await readBody(io, root.slice('<w:document'.length, -1), xml),
     { orig, parted, objects } = wordPackage(bytes, result.word)
   return {
@@ -92,7 +94,7 @@ function closing(nodes, section) {
     : nodes
 }
 /** @param {any} pkg @param {any} made */
-const withParts = (pkg, made) => ({
+export const withParts = (pkg, made) => ({
   ...pkg,
   orig: { ...pkg.orig, ...made.orig },
   parted: { ...pkg.parted, ...made.parted },
@@ -125,18 +127,40 @@ async function pagesOf(engine, doc, meta, pkg, ids) {
   return found.map(c => (c ? sizes[3 * c[0] + 2] : 0))
 }
 
+/** שורות תוכן העניינים: המספר של כל כותרת לפי המקום שלה @param {any} tab @param {PMNode} doc
+ * @param {{ from: number, to: number, entries: Entry[], numbered: (e: Entry) => boolean, build: (pages: string[]) => string, done: string }} job
+ * @param {{ io: any, root: string }} file */
+function placeToc(tab, doc, { entries, numbered, ...job }, file) {
+  const sections = sectionsXml(doc, tab),
+    ids = entries.map(e => e.id)
+  return place(
+    tab,
+    doc,
+    {
+      ...job,
+      pages: entries.map(e => (numbered(e) ? '1' : '')),
+      count: async (engine, next, meta, pkg) => {
+        const numbers = await pagesOf(engine, next, meta, pkg, ids)
+        return entries.map((e, i) => (numbered(e) ? pageLabel(numbers[i] || 1, sections[e.section] || '') : ''))
+      }
+    },
+    file
+  )
+}
+
 /**
  * מחליף את from–to בשורות חדשות. לפני שהמסמך משתנה נבדקים מספרי העמודים
+ * pages – המספרים שמתחילים מהם; count – המספרים במסמך שכבר יש בו השורות; finish – מה שמשתנה יחד עם השורות: הוא מקבל את
+ * העסקה, את הפסקאות החדשות ואת ההגדרות, ומחזיר את ההגדרות
  * @param {any} tab @param {PMNode} doc
- * @param {{ from: number, to: number, entries: Entry[], numbered: (e: Entry) => boolean, build: (pages: string[]) => string, done: string }} job
+ * @param {{ from: number, to: number, pages: string[], build: (pages: string[]) => string, done: string,
+ *   count: (engine: PageEngine, next: PMNode, meta: any, pkg: any) => Promise<string[]>,
+ *   shape?: (nodes: PMNode[]) => PMNode[], finish?: (tr: any, meta: any, pkg: any) => any }} job
  * @param {{ io: any, root: string }} file
  */
-async function place(tab, doc, { from, to, entries, numbered, build, done }, { io, root }) {
-  const sections = sectionsXml(doc, tab),
-    engine = new PageEngine()
-  /** @type {string[]} */
-  let pages = entries.map(e => (numbered(e) ? '1' : '')),
-    /** @type {any} */
+export async function place(tab, doc, { from, to, pages, build, count, shape, finish, done }, { io, root }) {
+  const engine = new PageEngine()
+  let /** @type {any} */
     made = null,
     /** @type {any} */
     pkg = null
@@ -147,7 +171,7 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
   })
   const put = async () => {
     made = await paragraphs(io, root, build(pages))
-    made.nodes = closing(made.nodes, ended)
+    made.nodes = shape ? shape(made.nodes) : closing(made.nodes, ended)
     pkg = withParts(tab.wordPkg, made)
     pkg.around = replaceAround(
       tab.wordPkg.around,
@@ -155,20 +179,20 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
       made.nodes.map(n => n.attrs.id)
     )
   }
+  /** המסמך עם השורות, בלי לשנות את מה שפתוח */
+  const write = () => {
+    const { tr } = EditorState.create({ doc })
+    if (from < to || made.nodes.length) tr.replaceWith(from, to, made.nodes)
+    const meta = withStyles(tab.meta, made)
+    return { tr, meta: finish ? finish(tr, meta, pkg) : meta }
+  }
   try {
     await put()
     if (pages.some(Boolean)) {
       await engine.start()
       for (let pass = 0; pass < PASSES; pass++) {
-        const next = doc.replace(from, to, new Slice(Fragment.from(made.nodes), 0, 0))
-        const numbers = await pagesOf(
-            engine,
-            next,
-            withStyles(tab.meta, made),
-            pkg,
-            entries.map(e => e.id)
-          ),
-          labels = entries.map((e, i) => (numbered(e) ? pageLabel(numbers[i] || 1, sections[e.section] || '') : ''))
+        const { tr, meta } = write(),
+          labels = await count(engine, tr.doc, meta, pkg)
         if (labels.join('|') === pages.join('|')) break
         pages = labels
         await put()
@@ -178,17 +202,20 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
     engine.stop()
   }
   if (!unchanged(tab, doc)) {
-    services.toast('המסמך השתנה בזמן העדכון, ולכן תוכן העניינים לא עודכן. אפשר לעדכן שוב.')
+    services.toast('המסמך השתנה בזמן העדכון, ולכן דבר לא נכתב. אפשר לעדכן שוב.')
     return false
   }
   const { view } = docState,
-    meta = withStyles(tab.meta, made)
+    { tr: change, meta } = write(),
+    { tr } = view.state
+  for (const step of change.steps) tr.step(step)
   Object.assign(tab.wordPkg, pkg)
   tab.meta.styles.para = meta.styles.para
   if (meta.wnum) tab.meta.wnum = meta.wnum
+  if (meta.word.sect !== tab.meta.word.sect) tab.meta.word.sect = meta.word.sect
   editorHooks.metaChanged({
     keepEditors: true,
-    tr: view.state.tr.replaceWith(from, to, made.nodes).setMeta(SETTLED, true).setMeta(SECTION_EDIT, true)
+    tr: tr.setMeta(SETTLED, true).setMeta(SECTION_EDIT, true)
   })
   view.focus()
   services.toast(done)
@@ -196,13 +223,26 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
 }
 
 /** @param {any} tab */
-async function fileOf(tab) {
+export async function fileOf(tab) {
   const io = await reader(tab.wordPkg),
     root = /<w:document\b[^>]*>/.exec(await io.text('word/document.xml'))?.[0] || '<w:document>'
   return { io, root, styles: stylesOf(await io.text('word/styles.xml')) }
 }
 const mostlyHebrew = entries => entries.filter(e => /[֐-׿]/.test(e.text)).length * 2 >= entries.length
 const markOf = e => e.mark || refBookmark(e.id)
+/** טקסט שעומד בפסקה אחת עם תחילת השדה או סופו נכתב מהקובץ. אם שינו אותו כאן, השינוי היה אובד
+ * @param {TocField} field @param {any} pkg @param {{ before: string, after: string }} beside מה שנכתב שוב מכל צד */
+export function touched({ paras }, pkg, { before, after }) {
+  const changed = ({ node }) => {
+    const was = pkg.orig[node.attrs.id]
+    return !!was && was[0] !== nodeSig(node)
+  }
+  return (
+    (!!restOf({ before, after: '' }) && changed(paras[0])) ||
+    (!!restOf({ before: '', after }) && changed(paras[paras.length - 1]))
+  )
+}
+export const TOUCHED = 'באותה פסקה שבה השדה מתחיל או נגמר יש טקסט ששיניתם. שמרו את המסמך, פתחו אותו שוב ואז נסו שוב.'
 const NOT_HERE = 'תוכן העניינים הזה בנוי בצורה שרושם אינו מעדכן. אפשר לעדכן אותו ב־Word, והוא נשמר כמו שהוא.'
 const NO_ENGINE = 'מספרי העמודים של תוכן העניינים מחושבים רק כשהמסמך פתוח בתוכנה.'
 
@@ -229,6 +269,7 @@ export const updateWordToc = (options = {}) =>
       file = await fileOf(tab),
       parts = takeApart(toc, file.root, file.styles)
     if (!parts || !switches) return stop(NOT_HERE)
+    if (touched(toc, tab.wordPkg, { before: parts.before, after: parts.end ? '' : parts.after })) return stop(TOUCHED)
     const entries = tocEntriesOf(doc, tab.meta, tab.wordPkg, file.styles, switches, findTocs(doc, tab.wordPkg))
     if (!entries.length)
       return stop(switches.c ? 'אין במסמך כיתובים לרשימה הזו.' : 'אין במסמך כותרות, ולכן תוכן העניינים לא עודכן.')
@@ -242,7 +283,7 @@ export const updateWordToc = (options = {}) =>
         figures: !!switches.c
       }),
       to = parts.end ? doc.resolve(toc.to).nodeBefore?.nodeSize || 0 : 0
-    return place(
+    return placeToc(
       tab,
       doc,
       {
@@ -257,44 +298,81 @@ export const updateWordToc = (options = {}) =>
     )
   })
 
-/** תוכן עניינים חדש לפני הפסקה שבה הסמן, כמו ב־Word @param {TocOptions} [options] */
+/** שורות חדשות לפני הפסקה שבה הסמן, כמו ב־Word
+ * @param {string} code @param {TocOptions} options @param {{ none: string, done: string, title?: (rtl: boolean, styles: Map<string, any>) => string }} set */
+const insertRows = (code, options, { none, done, title }) =>
+  guarded(async (tab, doc) => {
+    const { $from } = docState.view.state.selection,
+      instr = changed(code, options),
+      switches = /** @type {any} */ (tocSwitches(instr)),
+      file = await fileOf(tab),
+      entries = tocEntriesOf(doc, tab.meta, tab.wordPkg, file.styles, switches, findTocs(doc, tab.wordPkg))
+    if (!entries.length) return stop(none)
+    if (options.pages !== false && !source.ready()) return stop(NO_ENGINE)
+    const rtl = mostlyHebrew(entries),
+      at = $from.depth ? $from.before(1) : $from.pos,
+      sections = sectionsXml(doc, tab),
+      section = sections[entries.find(e => e.pos >= at)?.section ?? sections.length - 1] || '',
+      look = rowLook(new Map(), file.styles, {
+        width: lineWidth(section),
+        rtl,
+        leader: options.leader,
+        figures: !!switches.c
+      }),
+      parts = { head: tocHead(instr), before: '', tail: '', after: '', end: true },
+      heading = title?.(rtl, file.styles) || ''
+    return placeToc(
+      tab,
+      doc,
+      {
+        from: at,
+        to: at,
+        entries,
+        numbered: () => options.pages !== false,
+        build: pages =>
+          heading + tocXml(entries, pages, look, parts, { link: true, mark: markOf }) + `<w:p>${TOC_END}</w:p>`,
+        done
+      },
+      file
+    )
+  })
+
+/** @param {boolean} rtl @param {Map<string, any>} styles */
+function tocTitle(rtl, styles) {
+  const heading = [...styles].find(([, s]) => TITLE.test(s.name))?.[0],
+    bidi = rtl ? '<w:bidi/>' : '',
+    text = rtl ? 'תוכן העניינים' : 'Contents'
+  return heading
+    ? `<w:p><w:pPr><w:pStyle w:val="${heading}"/>${bidi}</w:pPr><w:r>${rtl ? '<w:rPr><w:rtl/></w:rPr>' : ''}<w:t>${text}</w:t></w:r></w:p>`
+    : `<w:p><w:pPr><w:keepNext/>${bidi}<w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/>${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t>${text}</w:t></w:r></w:p>`
+}
+/** תוכן עניינים חדש, או עדכון של הקיים @param {TocOptions} [options] */
 export const insertWordToc = (options = {}) =>
   hasWordToc()
     ? updateWordToc(options)
-    : guarded(async (tab, doc) => {
-        const { $from } = docState.view.state.selection,
-          instr = changed(INSTR, options),
-          switches = /** @type {any} */ (tocSwitches(instr)),
-          file = await fileOf(tab),
-          entries = tocEntriesOf(doc, tab.meta, tab.wordPkg, file.styles, switches)
-        if (!entries.length) return stop('אין במסמך כותרות. סמנו את הכותרות בסגנון "כותרת", והן יופיעו בתוכן העניינים.')
-        if (options.pages !== false && !source.ready()) return stop(NO_ENGINE)
-        const rtl = mostlyHebrew(entries),
-          at = $from.depth ? $from.before(1) : $from.pos,
-          sections = sectionsXml(doc, tab),
-          section = sections[entries.find(e => e.pos >= at)?.section ?? sections.length - 1] || '',
-          look = rowLook(new Map(), file.styles, { width: lineWidth(section), rtl, leader: options.leader }),
-          heading = [...file.styles].find(([, s]) => TITLE.test(s.name))?.[0],
-          bidi = rtl ? '<w:bidi/>' : '',
-          title = heading
-            ? `<w:p><w:pPr><w:pStyle w:val="${heading}"/>${bidi}</w:pPr><w:r>${rtl ? '<w:rPr><w:rtl/></w:rPr>' : ''}<w:t>${rtl ? 'תוכן העניינים' : 'Contents'}</w:t></w:r></w:p>`
-            : `<w:p><w:pPr><w:keepNext/>${bidi}<w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/>${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t>${rtl ? 'תוכן העניינים' : 'Contents'}</w:t></w:r></w:p>`,
-          parts = { head: tocHead(instr), before: '', tail: '', after: '', end: true }
-        return place(
-          tab,
-          doc,
-          {
-            from: at,
-            to: at,
-            entries,
-            numbered: () => options.pages !== false,
-            build: pages =>
-              title + tocXml(entries, pages, look, parts, { link: true, mark: markOf }) + `<w:p>${TOC_END}</w:p>`,
-            done: 'תוכן העניינים נוסף. אחרי שינויים במסמך מעדכנים אותו ב"עדכון".'
-          },
-          file
-        )
+    : insertRows(INSTR, options, {
+        none: 'אין במסמך כותרות. סמנו את הכותרות בסגנון "כותרת", והן יופיעו בתוכן העניינים.',
+        done: 'תוכן העניינים נוסף. אחרי שינויים במסמך מעדכנים אותו ב"עדכון".',
+        title: tocTitle
       })
+
+/** רשימה של הכיתובים בתווית אחת. כמו ב־Word, בלי כותרת מעליה @param {string} name הסדרה (SEQ) @param {TocOptions} [options] */
+export const insertWordFigures = (name, options = {}) =>
+  insertRows(` TOC \\h \\z \\c "${name}" `, options, {
+    none: 'אין במסמך כיתובים לרשימה הזו.',
+    done: 'הרשימה נוספת. אחרי שינויים במסמך מעדכנים אותה: הסמן ברשימה, ו"רשימת איורים".'
+  })
+/** רשימת האיורים שבה הסמן, או null */
+export function figuresHere() {
+  const { doc, selection } = docState.view.state
+  return (
+    findTocs(doc, docState.tab.wordPkg).find(
+      t => tocSwitches(t.instr)?.c && selection.from >= t.from && selection.from <= t.to
+    ) || null
+  )
+}
+/** הסדרות שיש להן כיתובים במסמך, לפי הסדר */
+export const figureNames = () => captionNames(docState.view.state.doc, docState.tab.wordPkg)
 
 export const removeWordToc = () =>
   guarded(async (tab, doc) => {
@@ -303,6 +381,7 @@ export const removeWordToc = () =>
     const file = await fileOf(tab),
       parts = takeApart(toc, file.root, file.styles)
     if (!parts) return stop(NOT_HERE)
+    if (touched(toc, tab.wordPkg, parts)) return stop(TOUCHED)
     const ended = endIn(doc, tab, toc.from, toc.to),
       rest = restOf(parts) || (ended ? '<w:p></w:p>' : ''),
       made = rest ? await paragraphs(file.io, file.root, rest) : null,
@@ -325,7 +404,7 @@ export const removeWordToc = () =>
 
 /** מה שנקבע עכשיו בתוכן העניינים, לחלון האפשרויות @returns {Required<TocOptions> & { exists: boolean }} */
 export function wordTocOptions() {
-  const toc = current(),
+  const toc = figuresHere() || current(),
     sw = toc && tocSwitches(toc.instr),
     leader = toc && /<w:tab\b(?=[^>]*w:val="(?:right|end)")[^>]*w:leader="(\w+)"/.exec(toc.xmls.join(''))?.[1]
   return { exists: !!toc, depth: sw?.o?.[1] || 3, pages: !sw?.n, leader: leader || 'dot' }

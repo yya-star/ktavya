@@ -90,6 +90,21 @@ index 4938b11..a9fda8b 100644
                  ListKind::Outline => {
                      let f = [NumFormat::UpperRoman, NumFormat::UpperLetter, NumFormat::Decimal, NumFormat::LowerLetter, NumFormat::LowerRoman]
                          .get(i)
+diff --git a/crates/doc/src/props/table_props.rs b/crates/doc/src/props/table_props.rs
+index 2ba5c9e..a124a9e 100644
+--- a/crates/doc/src/props/table_props.rs
++++ b/crates/doc/src/props/table_props.rs
+@@ -170,6 +170,10 @@ pub struct TableProps {
+     pub space_before: Option<f32>,
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub space_after: Option<f32>,
++    /// Space round every cell, points (`w:tblCellSpacing`): cells stand twice as far apart, and
++    /// each draws its own borders inside the table's.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub cell_spacing: Option<f32>,
+ }
+ 
+ /// Where a floating table sits; the text after it wraps around it.
 diff --git a/crates/doc/src/resolve.rs b/crates/doc/src/resolve.rs
 index cbab813..1264dac 100644
 --- a/crates/doc/src/resolve.rs
@@ -220,6 +235,184 @@ index fdf9779..68cee48 100644
      #[test]
      fn russian_letters_follow_word() {
          // Word's own labels for a russianLower list: no ё, й, ъ or ь, then doubled letters.
+diff --git a/crates/docx/Cargo.toml b/crates/docx/Cargo.toml
+index f8206c7..6c004f7 100644
+--- a/crates/docx/Cargo.toml
++++ b/crates/docx/Cargo.toml
+@@ -13,6 +13,7 @@ craft-docx = { workspace = true }
+ craft-wordmodel = { workspace = true }
+ wordcraft-doc = { workspace = true }
+ craft-xml = { workspace = true }
++craft-zip = { workspace = true }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+ log = { workspace = true }
+@@ -24,4 +25,3 @@ base64 = { workspace = true }
+ cfb = { workspace = true }
+ proptest = { workspace = true }
+ image = { workspace = true }
+-craft-zip = { workspace = true }
+diff --git a/crates/docx/src/lib.rs b/crates/docx/src/lib.rs
+index 0c59d0c..b9409d7 100644
+--- a/crates/docx/src/lib.rs
++++ b/crates/docx/src/lib.rs
+@@ -6,6 +6,7 @@
+ 
+ mod fit;
+ mod model_bridge;
++mod spacing;
+ 
+ pub use craft_docx::{
+     DEFAULT_SPIN_COUNT, DocxError, EmbeddedFont, Flavor, MAX_PASSWORD_CHARS, MAX_SOURCES, MAX_XML_FILE, PASSWORD_REQUIRED, PasswordCheck,
+@@ -69,7 +70,8 @@ pub fn read_with(bytes: &[u8], opts: &ReadOptions) -> Result<wordcraft_doc::Docu
+     let shared_opts =
+         craft_docx::ReadOptions { password: opts.password, chunks: opts.chunks.as_ref().map(|_| &bridge_importer as craft_docx::ChunkImporter) };
+ 
+-    let shared = craft_docx::read_with(bytes, &shared_opts)?;
++    let noted = spacing::note(bytes);
++    let shared = craft_docx::read_with(noted.as_deref().unwrap_or(bytes), &shared_opts)?;
+     from_shared_model(shared)
+ }
+ 
+diff --git a/crates/docx/src/model_bridge.rs b/crates/docx/src/model_bridge.rs
+index 5041019..1f970fe 100644
+--- a/crates/docx/src/model_bridge.rs
++++ b/crates/docx/src/model_bridge.rs
+@@ -165,8 +165,10 @@ fn group_children_from_shared(
+ }
+ 
+ fn table_value_from_shared(source: craft_wordmodel::table::Table, graphics: &mut GraphicCache) -> Result<wordcraft_doc::table::Table, DocxError> {
++    let mut props: wordcraft_doc::props::TableProps = convert(source.props)?;
++    crate::spacing::take(&mut props);
+     Ok(wordcraft_doc::table::Table {
+-        props: convert(source.props)?,
++        props,
+         grid: source.grid,
+         rows: source.rows.into_iter().map(|r| row_value_from_shared(r, graphics)).collect::<Result<_, _>>()?,
+         controls: convert(source.controls)?,
+diff --git a/crates/docx/src/spacing.rs b/crates/docx/src/spacing.rs
+new file mode 100644
+index 0000000..eaf0d36
+--- /dev/null
++++ b/crates/docx/src/spacing.rs
+@@ -0,0 +1,117 @@
++//! Space between table cells (`w:tblCellSpacing`), which the shared reader has no place for. Before
++//! the package is read, the spacing of each table is written into its description
++//! (`w:tblDescription`), behind a mark; when the table is converted it is taken out again.
++
++use std::borrow::Cow;
++
++use craft_zip::{Archive, Compression, Limits, Writer};
++use wordcraft_doc::props::TableProps;
++
++/// A private character, so that no description written by a person starts with it.
++const MARK: char = '\u{F4C5}';
++const MAIN: &str = "word/document.xml";
++const MAX_PART: u64 = 512 << 20;
++/// The widest spacing read, points (Word's dialog stops at 22 pt).
++const WIDEST: f32 = 72.0;
++
++/// The package with the spacing noted, or `None` when no table of the body has any.
++pub(crate) fn note(bytes: &[u8]) -> Option<Vec<u8>> {
++    let mut zip = Archive::open(bytes, Limits { max_entries: 20_000, max_total_bytes: 4 * MAX_PART }).ok()?;
++    let body = String::from_utf8(zip.read(MAIN, MAX_PART).ok()??).ok()?;
++    let styles = zip.read("word/styles.xml", MAX_PART).ok().flatten().and_then(|s| String::from_utf8(s).ok()).unwrap_or_default();
++    let body = note_body(&body, &styled(&styles))?;
++    let names: Vec<String> = zip.names().map(Cow::into_owned).collect();
++    let mut out = Writer::new();
++    for name in names {
++        if name.ends_with('/') {
++            continue;
++        }
++        let part = if name == MAIN { Cow::Borrowed(body.as_bytes()) } else { Cow::Owned(zip.read(&name, MAX_PART).ok()??) };
++        out.add(&name, &part, Compression::Stored).ok()?;
++    }
++    out.finish().ok()
++}
++
++/// Take the noted spacing out of a table's description.
++pub(crate) fn take(props: &mut TableProps) {
++    if let Some(noted) = props.description.as_deref().and_then(|d| d.strip_prefix(MARK)) {
++        let (spacing, description) = noted.split_once(MARK).unwrap_or((noted, ""));
++        props.cell_spacing = spacing.parse().ok();
++        props.description = (!description.is_empty()).then(|| description.to_owned());
++    }
++}
++
++/// The value of an attribute of the first element `name` in `xml`.
++fn attr<'a>(xml: &'a str, name: &str, attr: &str) -> Option<&'a str> {
++    let from = xml.find(&format!("<{name} "))?;
++    let tag = xml.get(from..from + xml.get(from..)?.find('>')?)?;
++    let value = tag.get(tag.find(&format!(" {attr}=\""))? + attr.len() + 3..)?;
++    value.get(..value.find('"')?)
++}
++
++/// The spacing that table properties set, points. A percentage has no meaning here.
++fn spacing(props: &str) -> Option<f32> {
++    let value: f32 = attr(props, "w:tblCellSpacing", "w:w")?.parse().ok()?;
++    match attr(props, "w:tblCellSpacing", "w:type") {
++        None | Some("dxa") => Some((value / 20.0).clamp(0.0, WIDEST)),
++        _ => Some(0.0),
++    }
++}
++
++/// The table styles that space their cells.
++fn styled(styles: &str) -> Vec<(&str, f32)> {
++    if !styles.contains("<w:tblCellSpacing ") {
++        return Vec::new();
++    }
++    styles
++        .split("</w:style>")
++        .filter_map(|style| {
++            let style = style.get(style.rfind("<w:style ")?..)?;
++            // The style's own properties stand before those of its regions.
++            let own = style.split("<w:tblStylePr ").next()?;
++            Some((attr(own, "w:style", "w:styleId")?, spacing(own)?))
++        })
++        .collect()
++}
++
++fn note_body(body: &str, styled: &[(&str, f32)]) -> Option<String> {
++    if styled.is_empty() && !body.contains("<w:tblCellSpacing ") {
++        return None;
++    }
++    let mut out = String::new();
++    let mut done = 0;
++    for (at, _) in body.match_indices("<w:tblPr>") {
++        let Some(len) = body.get(at..).and_then(|b| b.find("</w:tblPr>")) else { break };
++        let end = at + len;
++        // The properties before a tracked change are the old ones.
++        let props = body.get(at..end)?.split("<w:tblPrChange").next()?;
++        let of_style = || attr(props, "w:tblStyle", "w:val").and_then(|id| styled.iter().find(|s| s.0 == id)).map(|s| s.1);
++        let Some(space) = spacing(props).or_else(of_style).filter(|s| *s > 0.0) else { continue };
++        let description = attr(props, "w:tblDescription", "w:val").unwrap_or("");
++        out.push_str(body.get(done..at + props.len())?);
++        out.push_str(&format!("<w:tblDescription w:val=\"{MARK}{space}{MARK}{description}\"/>"));
++        done = at + props.len();
++    }
++    (done > 0).then(|| out + body.get(done..).unwrap_or(""))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn spacing_goes_through_the_description() {
++        let body = concat!(
++            r#"<w:tbl><w:tblPr><w:tblCellSpacing w:w="15" w:type="dxa"/><w:tblDescription w:val="a &lt; b"/></w:tblPr></w:tbl>"#,
++            r#"<w:tbl><w:tblPr><w:tblStyle w:val="Web"/></w:tblPr></w:tbl><w:tbl><w:tblPr/></w:tbl>"#
++        );
++        let styles = r#"<w:style w:type="table" w:styleId="Web"><w:tblPr><w:tblCellSpacing w:w="20" w:type="dxa"/></w:tblPr></w:style>"#;
++        let noted = note_body(body, &styled(styles)).unwrap_or_default();
++        let found: Vec<&str> = noted.split(MARK).skip(1).step_by(2).collect();
++        assert_eq!(found, ["0.75", "1"]);
++        assert!(note_body("<w:tbl><w:tblPr></w:tblPr></w:tbl>", &[]).is_none());
++        let mut props = TableProps { description: Some(format!("{MARK}0.75{MARK}a < b")), ..Default::default() };
++        take(&mut props);
++        assert_eq!((props.cell_spacing, props.description.as_deref()), (Some(0.75), Some("a < b")));
++    }
++}
 diff --git a/crates/fonts/src/lib.rs b/crates/fonts/src/lib.rs
 index d128309..6a8585b 100644
 --- a/crates/fonts/src/lib.rs
@@ -2316,10 +2509,25 @@ index 0000000..4e21a84
 +        && notes(a) == notes(b)
 +}
 diff --git a/crates/layout/src/table.rs b/crates/layout/src/table.rs
-index 487b526..d2d9b1f 100644
+index 487b526..c6f403e 100644
 --- a/crates/layout/src/table.rs
 +++ b/crates/layout/src/table.rs
-@@ -350,6 +350,7 @@ pub fn measure_table_columns(doc: &wordcraft_doc::Document, t: &Table) -> Vec<(f
+@@ -34,6 +34,14 @@ pub struct RowLayout {
+     pub merge: MergeEdges,
+ }
+ 
++impl RowLayout {
++    /// The cell margins and border bands above and below the row's text, which Word adds to an
++    /// at-least height.
++    pub fn insets(&self) -> f32 {
++        self.cells.iter().map(|c| c.top).fold(0.0, f32::max) + self.bottom
++    }
++}
++
+ /// Items of a row for vertical merges crossing a page break (#8872). Rows are laid out before
+ /// they meet a page, so these are placed only when the row starts or ends one.
+ #[derive(Clone, Default)]
+@@ -350,6 +358,7 @@ pub fn measure_table_columns(doc: &wordcraft_doc::Document, t: &Table) -> Vec<(f
                  hide_deleted: Default::default(),
                  table: text.as_ref(),
                  proofing: None,
@@ -2327,14 +2535,245 @@ index 487b526..d2d9b1f 100644
                  typing_word: None,
                  // Measurement uses a fixed environment (like show_hidden/proofing above).
                  numeral: crate::NumeralMode::default(),
+@@ -713,6 +722,39 @@ struct CellBox {
+     turned: Option<Turned>,
+     /// Where the content ends below the cell's top (before vertical alignment).
+     end: f32,
++    /// Space between the cell and its row above and below it (`TableProps::cell_spacing`).
++    gaps: [f32; 2],
++    /// The table's border beside a cell with such space, and where it stands.
++    outer: Vec<Placed>,
++}
++
++/// The table's border along the sides of it that a cell stands at (top, right, bottom, left), with
++/// heights as shares of the row's.
++fn outer_rules(tb: &Borders, sides: [bool; 4], (x0, x1): (f32, f32)) -> Vec<Placed> {
++    let lines = [(tb.top, x0, 0.0, x1, 0.0), (tb.right, x1, 0.0, x1, 1.0), (tb.bottom, x0, 1.0, x1, 1.0), (tb.left, x0, 0.0, x0, 1.0)];
++    sides
++        .into_iter()
++        .zip(lines)
++        .filter(|(at, line)| *at && line.0.is_some_and(|b| b.is_visible()))
++        .filter_map(|(_, (b, x0, y0, x1, y1))| b.map(|border| Placed::Rule { x0, y0, x1, y1, border }))
++        .collect()
++}
++
++/// How far a cell stands inside its row and grid columns in a table that spaces its cells: top,
++/// right, bottom, left. The table's border and another such space go round the cells.
++fn cell_gaps(spacing: f32, tb: &Borders, (top, right, bottom, left): (bool, bool, bool, bool)) -> [f32; 4] {
++    if spacing <= 0.0 {
++        return [0.0; 4];
++    }
++    let side = |outer: bool, b: Option<Border>| {
++        spacing + if outer { spacing + b.filter(Border::is_visible).map_or(0.0, |b| b.width.clamp(0.0, 12.0)) } else { 0.0 }
++    };
++    [side(top, tb.top), side(right, tb.right), side(bottom, tb.bottom), side(left, tb.left)]
++}
++
++/// The space round each cell of a table, points.
++fn cell_spacing(t: &Table) -> f32 {
++    t.props.cell_spacing.filter(|s| s.is_finite()).map_or(0.0, |s| s.clamp(0.0, 72.0))
+ }
+ 
+ struct TableFrame {
+@@ -1090,6 +1132,13 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+     let mut looks: Vec<(Region, RegionLook)> = Vec::new();
+     let TableFrame { ncols, colx, acc, total, margins_def, tborders, rtl, x } =
+         table_frame(ctx, t, avail, depth, in_cell, style.as_ref(), (story == StoryRef::Body).then_some(path));
++    let spacing = cell_spacing(t);
++    // Spaced cells share no edge: each has the inside borders on every side.
++    let cell_tb = if spacing > 0.0 {
++        Borders { top: tborders.between, bottom: tborders.between, left: tborders.inside_v, right: tborders.inside_v, ..tborders }
++    } else {
++        tborders
++    };
+     let nrows = t.rows.len();
+     let layout_count = match scope {
+         RowScope::Prefix(n) => n.min(nrows),
+@@ -1128,6 +1177,11 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+             // left in a right-to-left table, the cell's and the table's alike, though it draws the
+             // cell's `w:left` border on its right.
+             let (x0, x1) = if rtl { ((acc - x1).max(0.0), (acc - x0).max(0.0)) } else { (x0, x1) };
++            let (first, last) = (g == row.first_grid(), g + span >= ncols.saturating_sub(row.grid_after()));
++            let (slot0, slot1) = (x0, x1);
++            let (at_right, at_left) = if rtl { (first, last) } else { (last, first) };
++            let gap = cell_gaps(spacing, &tborders, (ri == 0, at_right, ri + 1 == nrows, at_left));
++            let (x0, x1) = (x0 + gap[3], (x1 - gap[1]).max(x0 + gap[3]));
+             let m = cell.props.resolved_margins(margins_def);
+             let margins = [row_top, m[1], row_bottom, m[3]];
+             let cw = (x1 - x0 - margins[1] - margins[3]).max(4.0);
+@@ -1147,7 +1201,7 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+             cpath.push(ri as u32);
+             cpath.push(ci as u32);
+             let parts = look.map(|l| l.borders.as_slice());
+-            let mut borders = resolved_cell_borders(t, ri, ci, (g, span, ncols), parts, tborders);
++            let mut borders = resolved_cell_borders(t, ri, ci, (g, span, ncols), parts, cell_tb);
+             // The logical start (left) and end (right) borders, drawn mirrored in an RTL table.
+             if rtl {
+                 std::mem::swap(&mut borders.left, &mut borders.right);
+@@ -1155,9 +1209,9 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+             // Word keeps the cell's text clear of its top border (and the last row's of its bottom
+             // border): the border's width sits on top of the cell margin.
+             let band = |b: Option<Border>| b.filter(Border::is_visible).map_or(0.0, |b| b.width.clamp(0.0, 12.0));
+-            let (band_t, band_b) = (band(borders.top), if ri + 1 == nrows { band(borders.bottom) } else { 0.0 });
++            let (band_t, band_b) = (band(borders.top), if ri + 1 == nrows || spacing > 0.0 { band(borders.bottom) } else { 0.0 });
+             // A shared edge painted by the row above still clears this cell's text and minimum.
+-            let band_t = if band_t > 0.0 || cell.props.vmerge == VMerge::Continue {
++            let band_t = if band_t > 0.0 || spacing > 0.0 || cell.props.vmerge == VMerge::Continue {
+                 band_t
+             } else {
+                 rows.last()
+@@ -1173,7 +1227,7 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+                     .map(|above| band(above.borders.bottom))
+                     .fold(0.0, f32::max)
+             };
+-            let insets = margins[0] + margins[2] + band_t + band_b;
++            let insets = margins[0] + margins[2] + band_t + band_b + gap[0] + gap[2];
+             let turn = cell.props.text_direction;
+             let mut turned = None;
+             let (items, h) = if cell.props.vmerge == VMerge::Continue {
+@@ -1251,13 +1305,13 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+                 (items, height.max(floats_bottom))
+             };
+             let h = h + insets;
+-            let end = h - margins[2] - band_b;
++            let end = h - margins[2] - band_b - gap[2];
+             if cell.props.vmerge != VMerge::Restart {
+                 rh = rh.max(h);
+             }
+             row_insets = row_insets.max(insets);
+-            row_below = row_below.max(margins[2] + band_b);
+-            if ri + 1 < nrows {
++            row_below = row_below.max(margins[2] + band_b + gap[2]);
++            if ri + 1 < nrows && spacing <= 0.0 {
+                 row_edge = row_edge.max(band(borders.bottom));
+             }
+             cells.push(CellBox {
+@@ -1276,6 +1330,8 @@ fn layout_table_rows(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], av
+                 span,
+                 turned,
+                 end,
++                gaps: [gap[0], gap[2]],
++                outer: if spacing > 0.0 { outer_rules(&tborders, [ri == 0, at_right, ri + 1 == nrows, at_left], (slot0, slot1)) } else { Vec::new() },
+             });
+             g += span;
+         }
+@@ -1477,6 +1533,8 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+         for (ci, c) in cells.into_iter().enumerate() {
+             let first = items.len();
+             // A restart cell spans several rows: its height is their sum.
++            let gaps = c.gaps[0] + c.gaps[1];
++            let (merged_ends, merged_tops) = (merge.end.len(), merge.top.len());
+             let span_h = if c.vmerge == VMerge::Restart {
+                 if cont.get(ri + 1).is_some_and(|v| v.contains(&c.g)) {
+                     row_has_merge = true;
+@@ -1485,6 +1543,7 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+             } else {
+                 rh
+             };
++            let (row_h, rh, span_h) = (rh, (rh - gaps).max(0.0), (span_h - gaps).max(0.0));
+             let rect = Rect::new(c.x, 0.0, c.w, span_h);
+             if c.vmerge != VMerge::Continue
+                 && let Some(f) = c.fill
+@@ -1513,7 +1572,7 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+                     }
+                     _ => None,
+                 })
+-                .fold(c.h, f32::max);
++                .fold(c.h - gaps, f32::max);
+             let mut dy = valign_offset(c.valign, span_h, align_h);
+             let end = (c.vmerge != VMerge::Continue && c.turned.is_none()).then_some(c.end + dy);
+             let mut cell_items = c.items;
+@@ -1521,7 +1580,7 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+             if let Some(tn) = c.turned {
+                 dy = 0.0;
+                 let m = c.margins;
+-                let insets = c.h - tn.len;
++                let insets = c.h - gaps - tn.len;
+                 // The lines run the cell's whole height (laid out again if the row grew).
+                 let len = (span_h - insets).clamp(4.0, TURNED_LIMIT);
+                 let mut across = tn.across;
+@@ -1608,7 +1667,7 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+                 }
+             }
+             if c.vmerge == VMerge::Continue {
+-                let left = cont_height(&cont, &heights, ri, c.g, rh);
++                let left = (cont_height(&cont, &heights, ri, c.g, row_h) - gaps).max(0.0);
+                 let cont_rect = Rect::new(c.x, 0.0, c.w, left);
+                 if let Some(color) = merge_fill.get(&c.g) {
+                     merge.top.push(Placed::Fill { rect: cont_rect, color: *color });
+@@ -1633,9 +1692,25 @@ fn finish_table_rows(ctx: &mut Ctx, input: TableRows<'_>) -> TableLayout {
+                 story,
+                 // A fixed table's cell too narrow for any text (its lines are laid out 4 pt wide)
+                 // clips them, as Word does, rather than letting them run past its edges.
+-                clip: (exact && c.h > span_h + 0.01) || (t.props.fixed && c.w - c.margins[1] - c.margins[3] < 4.0),
++                clip: (exact && c.h - gaps > span_h + 0.01) || (t.props.fixed && c.w - c.margins[1] - c.margins[3] < 4.0),
+             });
+-            let top = c.margins[0] + top.map_or(0.0, |b| b.width.clamp(0.0, 12.0));
++            if gaps > 0.0 {
++                let moved = items.iter_mut().skip(first).chain(merge.end.iter_mut().skip(merged_ends)).chain(merge.top.iter_mut().skip(merged_tops));
++                moved.for_each(|it| it.translate(0.0, c.gaps[0]));
++                // Borders of the table stand in the row, not in the cell: a side runs its height.
++                // The cell's area stays its last item.
++                let area = items.pop();
++                for mut it in c.outer {
++                    if let Placed::Rule { x0, y0, x1, y1, .. } = &mut it {
++                        *y1 *= row_h;
++                        *y0 *= row_h;
++                        border_bounds = (border_bounds.0.min(*x0), border_bounds.1.max(*x1));
++                    }
++                    items.push(it);
++                }
++                items.extend(area);
++            }
++            let top = c.gaps[0] + c.margins[0] + top.map_or(0.0, |b| b.width.clamp(0.0, 12.0));
+             parts.push(CellPart { top, items: first..items.len(), content, end, align });
+         }
+         if row_has_merge && !row_merges.is_empty() {
+@@ -2305,7 +2380,8 @@ fn column_content(
+                 let (lo, hi) = blocks_content(ctx, &cell.blocks, text.as_ref(), depth, cell_at.as_deref());
+                 any |= hi > 0.0;
+                 let m = cell.props.resolved_margins(margins_def);
+-                let need = (lo + m[1] + m[3], hi + m[1] + m[3]);
++                let sides = m[1] + m[3] + 2.0 * cell_spacing(t);
++                let need = (lo + sides, hi + sides);
+                 match cols.get_mut(g) {
+                     Some(col) if span == 1 => *col = (col.0.max(need.0), col.1.max(need.1)),
+                     _ => spanning.push((g, span, need)),
+diff --git a/crates/layout/src/table_flow.rs b/crates/layout/src/table_flow.rs
+index 44005be..e3ac236 100644
+--- a/crates/layout/src/table_flow.rs
++++ b/crates/layout/src/table_flow.rs
+@@ -340,7 +340,9 @@ fn row_can_start(
+     if row.props.header || !can_split_body_row(row) {
+         return false;
+     }
+-    if row.props.height_rule == HeightRule::AtLeast && row.props.height.is_some_and(|h| h > room + 0.01 && h <= page_height + 0.01) {
++    if row.props.height_rule == HeightRule::AtLeast
++        && row.props.height.is_some_and(|h| h + laid.insets() + laid.edge > room + 0.01 && h <= page_height + 0.01)
++    {
+         return false;
+     }
+     split_keeping_nested(doc, laid, room).is_some()
+@@ -556,7 +558,9 @@ pub(crate) fn place_table(ctx: &mut Ctx, pb: &mut PageBuilder, t: &wordcraft_doc
+     // than that is left on a page that already holds something, the row starts the next page
+     // whole; a row taller than a page then splits from the top of that page.
+     let short_of_min = |ri: usize, room: f32| {
+-        t.rows.get(ri).is_some_and(|r| r.props.height_rule == HeightRule::AtLeast && r.props.height.is_some_and(|h| h > room + 0.01))
++        t.rows.get(ri).zip(tl.rows.get(ri)).is_some_and(|(r, laid)| {
++            r.props.height_rule == HeightRule::AtLeast && r.props.height.is_some_and(|h| h + laid.insets() + laid.edge > room + 0.01)
++        })
+     };
+     let align_merge = |ctx: &mut Ctx, ri, room: f32| tl.align_row_in(ctx, t, &[block as u32], ri, room.max(0.0));
+     // Like Word, repeated header rows don't stay alone at the bottom of a page: when the first row
 diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
-index ef531da..04b4b1a 100644
+index ef531da..ee27c66 100644
 --- a/crates/layout/src/tests.rs
 +++ b/crates/layout/src/tests.rs
-@@ -36,6 +36,7 @@ mod picture_glue;
+@@ -36,6 +36,8 @@ mod picture_glue;
  mod picture_glue_touching;
  mod picture_underline;
  mod picture_wrapped_leading;
++mod cell_spacing;
 +mod retype;
  mod styleref;
  mod table_contact;
@@ -2387,6 +2826,73 @@ index 6f8a545..041efa0 100644
 +    assert!(a > b && b > c, "marked: {a} {b} {c}");
 +    let [a, b, c] = words_around_notes(false);
 +    assert!(a < b && b < c, "unmarked: {a} {b} {c}");
++}
+diff --git a/crates/layout/src/tests/cell_spacing.rs b/crates/layout/src/tests/cell_spacing.rs
+new file mode 100644
+index 0000000..aac96a4
+--- /dev/null
++++ b/crates/layout/src/tests/cell_spacing.rs
+@@ -0,0 +1,61 @@
++//! Space between table cells (`w:tblCellSpacing`), and how much room a row with a minimum height
++//! needs at the bottom of a page.
++use crate::*;
++use wordcraft_doc::props::{Border, Borders, HeightRule, LineSpacing, ParaProps, TableProps};
++use wordcraft_doc::{Table, para_block};
++
++fn lay(doc: &Document) -> DocLayout {
++    layout(doc, &mut LayoutCache::new(), &LayoutOptions::default())
++}
++
++fn lines(n: usize, height: f32) -> Arc<Block> {
++    let text = vec!["a"; n].join(&wordcraft_doc::para::LINE_BREAK.to_string());
++    let mut p = Paragraph::with_text(&text, Default::default());
++    p.props = ParaProps { line_spacing: Some(LineSpacing::Exactly(height)), space_before: Some(0.0), space_after: Some(0.0), ..Default::default() };
++    para_block(p)
++}
++
++fn table(rows: usize, spacing: Option<f32>) -> Table {
++    let mut t = Table::new(rows, 2, 200.0);
++    t.props = TableProps { borders: Some(Borders::all(Border::single(1.0))), cell_spacing: spacing, ..Default::default() };
++    t
++}
++
++fn cells(l: &DocLayout) -> Vec<(usize, Rect)> {
++    let of = |(i, pg): (usize, &Page)| -> Vec<(usize, Rect)> {
++        pg.items.iter().filter_map(|it| if let Placed::Cell { rect, .. } = it { Some((i, rect.clone())) } else { None }).collect()
++    };
++    l.pages.iter().enumerate().flat_map(of).collect()
++}
++
++#[test]
++fn spaced_cells_stand_apart_and_have_their_own_borders() {
++    let mut doc = Document::new();
++    let mut t = table(3, Some(3.0));
++    for row in &mut t.rows {
++        row.cells.iter_mut().for_each(|c| c.blocks = vec![lines(1, 20.0)]);
++    }
++    doc.body = vec![Arc::new(Block::Table(t)), lines(1, 20.0)];
++    let c = cells(&lay(&doc));
++    assert_eq!(c.len(), 6);
++    let (first, right, below) = (c[0].1, c[1].1, c[2].1);
++    assert!((right.x - first.right() - 6.0).abs() < 0.01, "{c:?}");
++    assert!((below.y - first.bottom() - 6.0).abs() < 0.01, "{c:?}");
++    // The line, and the cell's own border above and below it.
++    assert!((below.h - 22.0).abs() < 0.01, "{c:?}");
++}
++
++#[test]
++fn a_minimum_height_needs_room_for_its_borders_too() {
++    let mut doc = Document::new();
++    let body = doc.last_section.page_h - doc.last_section.margin_top - doc.last_section.margin_bottom;
++    // Room for the minimum and two of the three lines, but not for the border round them.
++    for (room, page) in [(41.5, 1), (42.5, 0)] {
++        let mut t = table(2, None);
++        t.rows[0].cells.iter_mut().for_each(|c| c.blocks = vec![lines(4, 15.0)]);
++        t.rows[0].props.height = Some(40.0);
++        t.rows[0].props.height_rule = HeightRule::AtLeast;
++        doc.body = vec![lines(1, body - room), Arc::new(Block::Table(t)), lines(1, 15.0)];
++        assert_eq!(cells(&lay(&doc))[0].0, page, "room {room}");
++    }
 +}
 diff --git a/crates/layout/src/tests/retype.rs b/crates/layout/src/tests/retype.rs
 new file mode 100644

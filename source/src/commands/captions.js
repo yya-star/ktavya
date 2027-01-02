@@ -128,7 +128,8 @@ def(
       services.toast('הרשימה נוספת בגוף החיבור.')
       return false
     }
-    import('../ui/dialogs/toc.js').then(m => m.figuresDialog())
+    if (docState.meta.word) import('../ui/dialogs/wordindex.js').then(m => m.wordFiguresDialog())
+    else import('../ui/dialogs/toc.js').then(m => m.figuresDialog())
     return true
   },
   {

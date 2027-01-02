@@ -84,8 +84,13 @@ const files = names.map(name => [
       const x = await open(file),
         whole = await parts((await write(x)).bytes)
       let stops = 0
+      // בזמן העצירה מתעדכן תוכן העניינים או נערכת כותרת: החלקים של קובץ המקור מוחלפים, והרשימות שלו גדלות
+      const own = x.pkg
+      x.pkg = { ...own, orig: { ...own.orig } }
       const pause = now => {
         if (!now && ++stops % 7) return null
+        Object.assign(x.pkg, { around: [{ x: '<w:p/>' }, { id: x.doc.firstChild.attrs.id }], headFiles: {}, sect: '' })
+        for (const id of Object.keys(x.pkg.orig)) x.pkg.orig[id] = ['', '<w:p/>', '']
         return write(other, { quick: true }).then(() => {})
       }
       const sliced = await parts((await write(x, { pause })).bytes)

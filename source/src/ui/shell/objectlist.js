@@ -42,8 +42,14 @@ function itemOf(node, pos) {
   }
 }
 /** תמונה, תיבת טקסט או שורת טבלה שנשמרו ממסמך Word כמו שהן @param {any} node @param {number} pos @returns {Item} */
-function wordItem({ attrs: { grid, src, lost, label } }, pos) {
-  const [kind, name] = grid ? ['table', 'טבלה'] : src || lost ? ['image', 'תמונה'] : ['shape', 'צורה']
+function wordItem({ attrs: { grid, src, lost, math, label } }, pos) {
+  const [kind, name] = math
+    ? ['shape', 'נוסחה']
+    : grid
+      ? ['table', 'טבלה']
+      : src || lost
+        ? ['image', 'תמונה']
+        : ['shape', 'צורה']
   return { pos, kind, name, more: String(label || '').slice(0, 60), src }
 }
 /** האובייקטים שבגוף החיבור, לפי הסדר @param {import('prosemirror-model').Node} doc */

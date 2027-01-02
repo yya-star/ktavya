@@ -35,7 +35,12 @@ def('index_mark', 'סימון ערך למפתח…', 'הפניות', dlg('indexE
   icon: '⌗',
   desc: 'מסמן את המקום כערך במפתח העניינים (כמו Alt+Shift+X ב־Word)'
 })
-def('index_insert', 'מפתח עניינים…', 'הפניות', dlg('indexDialog'), {
+const indexOptions = () => {
+  if (!docState.meta.word) return dlg('indexDialog')()
+  import('../ui/dialogs/wordindex.js').then(m => m.wordIndexDialog())
+  return true
+}
+def('index_insert', 'מפתח עניינים…', 'הפניות', indexOptions, {
   icon: '☰',
   desc: 'מפתח לפי א״ב מכל הערכים המסומנים – לפי עמודים או לפי סימנים'
 })

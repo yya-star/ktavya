@@ -54,6 +54,7 @@ import { textStyleReader } from './textstyles.js'
 import { wordObjectInline, drawingInline } from './drawings.js'
 import { lostPictures, pictureOf } from './lostpicture.js'
 import { readObjects } from './objects.js'
+import { formulaInline, isFormula } from './formula.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
 import { NoteKinds } from '../../word/wordmode/notesystems.js'
@@ -296,6 +297,9 @@ export async function readDocx(buffer, opts = {}) {
       const o = wordObjectInline(node, { W, images, lost, counts, warnings, textW, xmlOf, inline, line, text })
       if (o) return o
     }
+    const formula =
+      WM && isFormula(node) && formulaInline(node, W, inNote ? x => serializer.serializeToString(x) : xmlOf)
+    if (formula) return [formula]
     // mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
     if (node.localName === 'AlternateContent') {
       const alt =
@@ -328,7 +332,7 @@ export async function readDocx(buffer, opts = {}) {
       const c = parseInt(attr(node, 'char') || '', 16)
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
     }
-    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page' }]
+    if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page', el: node }]
     if (word(node, 'br') && attr(node, 'type') === 'column' && !WM) return inNote ? [line()] : [{ split: 'column' }]
     if (word(node, 'br') || word(node, 'cr')) return [line()]
     if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object'))

@@ -148,7 +148,13 @@ export function installWordObjects() {
     'keydown',
     e => {
       const sel = docState.view.state.selection
-      if (e.key === 'Enter' && sel.node?.type.name === 'word_object' && !sel.node.attrs.src && !sel.node.attrs.lost) {
+      if (
+        e.key === 'Enter' &&
+        sel.node?.type.name === 'word_object' &&
+        !sel.node.attrs.src &&
+        !sel.node.attrs.lost &&
+        !sel.node.attrs.math
+      ) {
         e.preventDefault()
         e.stopImmediatePropagation()
         edit(docState.view.nodeDOM(sel.from))

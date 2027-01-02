@@ -370,13 +370,17 @@ export const schema = new Schema({
         h: { default: 0 },
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
-        ...late('word_object', { place: { default: null } }) // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
+        ...late('word_object', {
+          math: { default: false }, // נוסחה (io/docx/formula.js)
+          place: { default: null } // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
+        })
       },
       leafText: n => n.attrs.label || 'תמונה',
       toDOM(n) {
         if (n.attrs.grid) return tableRowDOM(n)
         const a = n.attrs,
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
+        if (a.math) return ['span', { class: 'word-object wo-math', contenteditable: 'false', title: 'נוסחה' }, a.label]
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
         if (a.lost) {

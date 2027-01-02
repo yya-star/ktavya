@@ -3,7 +3,7 @@
 import { newId } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { serializeTab } from '../storage.js'
-import { slicer, stringifySlices } from './slices.js'
+import { packageNow, slicer, stringifySlices } from './slices.js'
 
 // indent – כמו בקובץ ‎.ktav, שנכתב בשורות (JSON.stringify עם רווח אחד). מעברי שורה שבטקסט עצמו כתובים כ־\\n
 const text = (node, indent, depth) => {
@@ -11,20 +11,16 @@ const text = (node, indent, depth) => {
   return indent ? json.replaceAll('\n', '\n' + ' '.repeat(depth)) : json
 }
 
-/** הגדרות החיבור משתנות במקומן, ולכן הן נלקחות מיד; הטקסט שבמצב העורך קבוע, ואפשר לעבור עליו לאט. גם לקובץ המקור של Word
- * אפשר: רק מתווספים בו אובייקטים, והרשימות שלו מועתקות כאן
+/** הגדרות החיבור משתנות במקומן, ולכן הן נלקחות מיד; הטקסט שבמצב העורך קבוע, ואפשר לעבור עליו לאט. קובץ
+ * המקור של Word מועתק כאן בלי הרשומות שבו (packageNow)
  * @param {any} tab @param {any} state @param {0 | 1} [indent] @returns {Promise<string>} */
 export function tabJSONLater(tab, state, indent = 0) {
   const mark = newId('doc-'),
     wordMark = newId('word-'),
     data = serializeTab(tab, state, mark),
     /** @type {any} */
-    word = !indent && data.wordPkg && { ...data.wordPkg }
-  if (word) {
-    for (const key in word)
-      if (word[key] && typeof word[key] === 'object' && !Array.isArray(word[key])) word[key] = { ...word[key] }
-    data.wordPkg = wordMark
-  }
+    word = !indent && data.wordPkg && packageNow(data.wordPkg)
+  if (word) data.wordPkg = wordMark
   const [before, after] = cut(JSON.stringify(data, null, indent), '"doc":', mark),
     [middle, end] = word ? cut(after, '"wordPkg":', wordMark) : [after, '']
   return slices([before, middle, end], state.doc, word, indent)

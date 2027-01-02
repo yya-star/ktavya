@@ -7,6 +7,7 @@ import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
+import { isFormula } from '../../io/docx/formula.js'
 import { ownMark } from '../../io/docx/notemark.js'
 
 const MATH = /\/math$/
@@ -187,6 +188,15 @@ function unitsOf(paragraph, items, tracked, marks) {
       // מעבר עמוד שנמחק אינו נקרא
       if (is(el, 'br') && attr(el, 'type') === 'page' && (inside(el, 'del') || inside(el, 'moveFrom'))) continue
       const name = el.localName
+      // מה שנוסף כאן ונכתב כשדה: פריט אחד. בלי זה הפסקה הייתה נכתבת מחדש, ומה שהעורך לא מציג בה היה אובד
+      if (!whole && isOwnField(el, items[at])) {
+        add(el, 1, el)
+        continue
+      }
+      if (isFormula(el) && /^word_object:/.test(items[at] || '')) {
+        add(el, 1, whole || el)
+        continue
+      }
       if (DRAWN.includes(name)) {
         if (/^(word_object|inline_image):/.test(items[at] || '')) add(el, 1, whole)
         else {
@@ -228,6 +238,12 @@ function unitsOf(paragraph, items, tracked, marks) {
   }
   return walk(paragraph, null) && at === items.length ? units : null
 }
+/** @param {Element} el @param {string} [item] */
+function isOwnField(el, item) {
+  if (/^(?:xref|seq|cite):/.test(item || '')) return is(el, 'fldSimple')
+  return /^index_entry:/.test(item || '') && is(el, 'r') && /^\s*XE\b/.test(el.textContent || '') && isWholeField(el)
+}
+const isWholeField = run => [...run.children].filter(c => is(c, 'fldChar')).length === 2
 const isBinding = node => node.localName === 'dataBinding'
 const LINK = /^\s*HYPERLINK\b/i // קישור שכתוב כשדה: בשונה משאר השדות, Word לא מחשב מחדש את מה שהוא מציג
 
@@ -265,6 +281,8 @@ const RUN_ORDER =
     ' '
   )
 const UNSEEN = ['emboss', 'imprint', 'noProof', 'webHidden', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+// מאפיין שכובה במפורש מול הסגנון (למשל w:i w:val="0"): העורך לא מציג אותו, ובלעדיו הטקסט היה חוזר לסגנון
+const TOGGLES = 'b bCs i iCs caps smallCaps strike dstrike outline shadow vanish'.split(' ')
 // מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף: מה שהעורך לא מציג, ורקע שלא השתנה (גם מרקר שחור או הצללה בדוגמה, שהוא מציג
 // בקירוב). במסמך שנפתח בגרסה שעוד לא קראה מסגרת והצללה של תווים (seenShade) הן נשארות גם כשהעורך לא מכיר אותן
 function unseenProps(old, made, seenShade, hidden) {
@@ -277,7 +295,8 @@ function unseenProps(old, made, seenShade, hidden) {
     is(c, ...UNSEEN, ...hidden) ||
     (is(c, 'highlight') && readHighlight(old) === readHighlight(made)) ||
     (is(c, 'shd') && (shade(old) === shade(made) || (!seenShade && !shade(made)))) ||
-    (is(c, 'bdr') && !seenShade && !has(made, 'bdr'))
+    (is(c, 'bdr') && !seenShade && !has(made, 'bdr')) ||
+    (is(c, ...TOGGLES) && /^(?:0|false|off)$/.test(attr(c, 'val') || '') && !has(made, c.localName))
   return [...old.children].filter(kept)
 }
 
@@ -357,13 +376,19 @@ export class ParagraphPatch {
   // מוציא נקודת הכנסה אל מחוץ לאלמנט שהיא בתוכו, ומחלק אותו לשניים כשיש תוכן משני הצדדים
   lift(point) {
     let { parent, before } = point
+    // פקד תוכן אינו נחלק לשניים: הוא נשאר על מה שלפני המקום, וההמשך עומד אחריו
     if (is(parent, 'sdtContent')) {
       const sdt = parent.parentElement,
-        content = [...parent.childNodes],
-        next = sdt.nextSibling,
         outer = sdt.parentElement
-      sdt.replaceWith(...content)
-      return { parent: outer, before: before || next }
+      if (before && before === parent.firstElementChild) return { parent: outer, before: sdt }
+      const next = before || sdt.nextSibling,
+        end = sdt.nextSibling
+      while (before) {
+        const el = before
+        before = before.nextSibling
+        outer.insertBefore(el, end)
+      }
+      return { parent: outer, before: next }
     }
     const outer = parent.parentElement
     if (!before) return { parent: outer, before: parent.nextSibling }
@@ -641,6 +666,17 @@ export function insertInContent(xml, node, root, marks, tracked) {
 
 // ---------- חלוקה וצירוף ----------
 const isText = node => !!node?.isTextblock
+/** מה שנכנס ברושם באמצע פסקה ומחלק אותה: מעבר, קו מפריד, תמונה או טבלה */
+const isInserted = (node, orig) => {
+  if (!['page_break', 'column_break', 'divider', 'image', 'table'].includes(node.type.name) || orig[node.attrs.id])
+    return false
+  let own = false
+  node.descendants(n => {
+    own ||= !!orig[n.attrs.id]
+    return !own && !n.isTextblock
+  })
+  return !own
+}
 /** האם רוב הטקסט (בלי רווחים) נשאר */
 const mostly = (items, from, to, kept) => {
   let all = 0,
@@ -681,7 +717,7 @@ export function paragraphGroups(doc, orig = {}) {
   const groups = new Map(),
     present = new Set()
   doc.descendants(n => {
-    if (n.isTextblock) present.add(n.attrs.id)
+    if (n.attrs.id) present.add(n.attrs.id)
     return !n.isTextblock
   })
   const ids = Object.keys(orig),
@@ -695,19 +731,26 @@ export function paragraphGroups(doc, orig = {}) {
       if (!own?.[4] || own[0] === nodeSig(n)) return
       const nodes = [n],
         keys = [n.attrs.id]
-      for (let j = i + 1; nodes.length < NEAR && isText(list[j]) && !record(list[j]); j++) nodes.push(list[j])
+      let near = 0 // כמה פסקאות עומדות ברצף, עד מעבר או קו שנכנס באמצע הפסקה
+      for (let j = i + 1; nodes.length < NEAR && list[j]; j++) {
+        if (isText(list[j]) && !record(list[j])) nodes.push(list[j])
+        else if (isInserted(list[j], orig)) near ||= nodes.length
+        else break
+      }
       for (let j = place.get(n.attrs.id) + 1; keys.length < NEAR && j < ids.length; j++) {
-        if (present.has(ids[j]) || !orig[ids[j]][4]) break
+        if (present.has(ids[j])) break
+        if (!orig[ids[j]][4]) continue // מעבר או תמונה שעמדו ביניהן ונמחקו
         keys.push(ids[j])
       }
       if (nodes.length + keys.length === 2) return
-      const near = related(
+      const kin = related(
         keys.map(k => orig[k]),
         nodes
       )
       const group = {
-        records: keys.slice(0, Math.max(1, near.olds)).map(k => orig[k]),
-        nodes: nodes.slice(0, Math.max(1, near.news))
+        records: keys.slice(0, Math.max(1, kin.olds)).map(k => orig[k]),
+        nodes: nodes.slice(0, Math.max(1, kin.news)),
+        near: near || nodes.length
       }
       if (group.records.length + group.nodes.length > 2) groups.set(n, group)
     })
