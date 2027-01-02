@@ -153,12 +153,16 @@ function flatten(el, attrs) {
 export function pasteObjects(html, view, packed) {
   if (!html?.includes('word_object')) return html
   const doc = new DOMParser().parseFromString(html, 'text/html'),
-    target = docState.meta?.word && view?.state.doc.type.name !== 'note' ? docState.tab?.wordPkg : null
+    pkg = docState.meta?.word ? docState.tab?.wordPkg : null,
+    inNote = view?.state.doc.type.name === 'note'
   let drawings = 0,
-    texts = 0
+    texts = 0,
+    formulas = 0
   for (const el of doc.querySelectorAll(`[${KEPT}]`)) {
     const attrs = kept(el)
     if (!attrs) continue
+    // מהאובייקטים רק נוסחה עומדת גם בהערה
+    const target = inNote && !attrs.math ? null : pkg
     const here = (/** @type {string} */ key) => target?.objects && Object.hasOwn(target.objects, key)
     if (here(attrs.key) && (!attrs.grid || here(attrs.grid.table))) continue
     const source = target && packed?.get(attrs.key)
@@ -170,13 +174,16 @@ export function pasteObjects(html, view, packed) {
     }
     flatten(el, attrs)
     if (attrs.lost) drawings++
+    else if (attrs.math) formulas++
     else if (!el.querySelector('img')) texts++
   }
   const note = drawings
     ? 'ציור או אובייקט שהיה בטקסט לא הודבק, כי אי אפשר להעביר אותו לכאן. אפשר להעתיק אותו ב־Word.'
     : texts
       ? 'תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.'
-      : ''
+      : formulas
+        ? 'נוסחה הודבקה כטקסט רגיל.'
+        : ''
   if (note) services.toast(note, [], 7000)
   return doc.body.innerHTML
 }
