@@ -42,6 +42,7 @@ impl Engine {
     /// Take a new state of the document. A paragraph that did not change keeps its layout.
     pub fn open(&mut self, docx: &[u8]) -> Result<(), JsError> {
         let mut doc = wordcraft_docx::read(docx).map_err(|e| JsError::new(&format!("{e:?}")))?;
+        unnumber_section_ends(&mut doc.body);
         keep_same(&self.doc.body, &mut doc.body);
         for (id, part) in &mut doc.parts {
             if let Some(old) = self.doc.parts.get(id).filter(|p| p.kind == part.kind) {
@@ -97,7 +98,8 @@ impl Engine {
         let Ok(p) = self.doc.para_mut(StoryRef::Body, &path) else { return false };
         let rev = p.rev;
         let (Some(a), Some(b)) = (byte_at(&p.text, off), byte_at(&p.text, off + del)) else { return false };
-        if p.text[a..b].contains('\u{fffc}') {
+        // The first letter in a paragraph that only ends its section gives it a number again
+        if p.text[a..b].contains('\u{fffc}') || ends_section_only(p) {
             return false;
         }
         let props = look_at(p, a);
@@ -264,6 +266,22 @@ fn keep_same(old: &Blocks, new: &mut Blocks) {
         if let Some(k) = same.iter().rposition(|o| **o == *b) {
             let kept = same.remove(k).clone();
             *b = kept;
+        }
+    }
+}
+
+/// A paragraph with nothing in it that is there for its section break.
+fn ends_section_only(p: &Paragraph) -> bool {
+    p.section.is_some() && p.text.chars().all(|c| c == '\u{fffc}') && p.objects.iter().all(|o| shown(o).is_empty())
+}
+
+/// Word gives such a paragraph no list number, and the heading after it is not counted past it.
+fn unnumber_section_ends(blocks: &mut Blocks) {
+    for block in blocks.iter_mut() {
+        if matches!(&**block, Block::Para(p) if ends_section_only(p))
+            && let Block::Para(p) = Arc::make_mut(block)
+        {
+            p.props.numbering = Some(wordcraft_doc::props::NumRef { num: 0, level: 0 });
         }
     }
 }

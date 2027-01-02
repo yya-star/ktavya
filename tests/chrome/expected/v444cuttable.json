@@ -1,0 +1,27 @@
+{
+ "plain": {
+  "cut": true,
+  "pages": true,
+  "repeated": false,
+  "off": 0
+ },
+ "header": {
+  "cut": true,
+  "pages": true,
+  "repeated": true,
+  "off": 0
+ },
+ "merged": {
+  "cut": true,
+  "pages": true,
+  "repeated": false,
+  "off": 0
+ },
+ "word": {
+  "cut": true,
+  "pages": true,
+  "repeated": false,
+  "off": 0
+ },
+ "errors": []
+}

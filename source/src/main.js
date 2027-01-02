@@ -385,6 +385,7 @@ class KtavYadApp {
       openText: F.openText,
       closeTab: F.closeTab,
       switchTab: F.switchTab,
+      setDocTitle: F.setDocTitle,
       exitApp: F.exitApp
     }
   }
