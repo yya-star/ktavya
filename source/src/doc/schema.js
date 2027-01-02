@@ -529,8 +529,9 @@ export const schema = new Schema({
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
         ...PICTURE_ATTRS,
         ...SECT,
-        // cap – מספור הכיתוב (doc/captions.js); place – מקום, גודל וגלישה שנקבעו לה במסמך Word (word/wordmode/drawingPlace.js)
-        ...late('image', { cap: { default: null }, place: { default: null } })
+        // cap – מספור הכיתוב (doc/captions.js); place – מקום, גודל וגלישה שנקבעו לה במסמך Word (word/wordmode/drawingPlace.js);
+        // drawn – הציור המקורי שלה בקובץ Word (word/wordmode/pictureKeep.js)
+        ...late('image', { cap: { default: null }, place: { default: null }, drawn: { default: null } })
       },
       parseDOM: [
         {

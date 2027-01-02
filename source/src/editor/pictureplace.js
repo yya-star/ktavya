@@ -5,7 +5,7 @@ import { NodeSelection, TextSelection } from 'prosemirror-state'
 import { isNumbered } from '../doc/captions.js'
 import { pictureCaptionPara } from '../doc/captionpara.js'
 import { inlinePictureAttrs, isPicture } from '../doc/inlinepicture.js'
-import { fitSize, naturalMm, PX_MM, roomFor } from '../doc/picturesize.js'
+import { fitSize, naturalMm, PT_MM, PX_MM, roomFor } from '../doc/picturesize.js'
 import { schema } from '../doc/schema.js'
 import { newId } from '../util.js'
 import { wordPicture } from '../word/wordpicture.js'
@@ -19,14 +19,24 @@ const sideOf = attrs =>
 /** תמונה שאפשר לשנות: גם תמונה בשורה שנשמרה ממסמך Word @param {any} node */
 export const isEditablePicture = node => isPicture(node) || !!wordPicture(node)
 
+// הגודל שנקבע לציור ב"עמודי Word" (place, בנקודות) נעשה הגודל של התמונה, וכך שינוי אחר שלה לא מחזיר את הגודל הקודם
+function ownSize(a, meta) {
+  if (!a.place?.w || !a.place.h) return a
+  const { w, h, ...place } = a.place,
+    size = { w: w * PT_MM, h: h * PT_MM },
+    fit = fitSize(size, a, ImageFigure.ratio(a) || w / h, roomFor(meta, a))
+  return { ...a, ...fit, place: Object.keys(place).length ? place : null }
+}
+
 /** מאפייני התמונה שבמקום הזה, כמו של תמונה רגילה. בתוך שורה wrap הוא inline, והיישור הוא של הפסקה
  * @param {any} doc @param {number} pos @param {any} meta */
 export function pictureAttrs(doc, pos, meta) {
   const node = doc.nodeAt(pos)
-  if (node.type === image) return node.attrs
-  const { w, ...own } = wordPicture(node) || node.attrs,
-    width = (w / roomFor(meta, {}).w) * 100
-  return { ...own, width, wrap: 'inline', anchor: 'para', align: sideOf(doc.resolve(pos).parent.attrs), caption: '' }
+  if (node.type === image) return ownSize(node.attrs, meta)
+  const { place, key } = node.attrs,
+    { w, ...own } = isPicture(node) ? node.attrs : { ...wordPicture(node), drawn: key, place },
+    { width, ...rest } = ownSize({ ...own, width: (w / roomFor(meta, {}).w) * 100 }, meta)
+  return { ...rest, width, wrap: 'inline', anchor: 'para', align: sideOf(doc.resolve(pos).parent.attrs), caption: '' }
 }
 /** @param {any} a מאפיינים של תמונה רגילה @param {any} meta */
 const inlineNode = (a, meta) =>
