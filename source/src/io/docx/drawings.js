@@ -101,7 +101,9 @@ export function drawingInline(node, marks, inNote, c) {
   if (drawn && !inNote) {
     counts.images = (counts.images || 0) + 1
     if (drawn.w) return [schema.nodes.inline_image.create(inlinePictureAttrs({ ...drawn.attrs, w: drawn.w }))]
-    return [{ split: 'image', node: schema.nodes.image.create({ id: newId(), ...drawn.attrs }), ahead: drawn.ahead }]
+    return [
+      { split: 'image', node: schema.nodes.image.create({ id: newId(), ...drawn.attrs }), ahead: drawn.ahead, el: node }
+    ]
   }
   const blip = pictureOf(node)
   const rid =
@@ -171,7 +173,7 @@ export function drawingInline(node, marks, inNote, c) {
         )
       ]
     }
-    return [{ split: 'image', node: schema.nodes.image.create(a) }]
+    return [{ split: 'image', node: schema.nodes.image.create(a), el: node }]
   }
   // תיבת טקסט – הטקסט שלה נכנס במקומה (קודם: ציון "[תמונה או אובייקט]", ולעתים פעמיים)
   const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]
