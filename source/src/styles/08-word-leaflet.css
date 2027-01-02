@@ -367,6 +367,9 @@ span.pl-free {
   unicode-bidi: isolate;
   direction: ltr;
 }
+.wo-ruby {
+  direction: inherit;
+}
 .wo-math math {
   font-family: 'Cambria Math', 'STIX Two Math', math;
 }

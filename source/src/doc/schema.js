@@ -379,7 +379,8 @@ export const schema = new Schema({
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
         ...late('word_object', {
-          math: { default: false }, // נוסחה: מה שמוצג ממנה (doc/formula.js)
+          math: { default: false }, // נוסחה: מה שמוצג ממנה (doc/formula.js); true – מדריך פונטי, שעומד בשורה כמוה
+          ruby: { default: null }, // [המילים, הטקסט הקטן שמעליהן] (io/docx/ruby.js)
           place: { default: null } // מקום, גודל וגלישה שנקבעו לציור (word/wordmode/drawingPlace.js)
         })
       },
@@ -388,6 +389,12 @@ export const schema = new Schema({
         if (n.attrs.grid) return tableRowDOM(n)
         const a = n.attrs,
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
+        if (a.ruby)
+          return [
+            'span',
+            { class: 'word-object wo-math wo-ruby', contenteditable: 'false', title: 'מדריך פונטי' },
+            ['ruby', String(a.ruby[0]), ['rt', String(a.ruby[1])]] // מהלוח יכול להגיע גם מה שאינו טקסט
+          ]
         if (a.math) return formulaDOM(a.math, a.label)
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const placed = placeLook(a.place),

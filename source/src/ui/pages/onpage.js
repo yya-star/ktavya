@@ -125,6 +125,8 @@ export class OnPage {
     /** הסמן בסוף שורה, כשאותו מקום במסמך הוא גם תחילת השורה הבאה @type {number | null} */
     this.lineEnd = null
     this.follow = false
+    /** העורך שהסמן שלו צויר לאחרונה @type {any} */
+    this.seen = null
     /** ביאור חדש שנכתב בחלונית עד העימוד @type {any} */
     this.waiting = null
     /** ביאור שעובר עכשיו לחלונית @type {PMNode | null} */
@@ -135,8 +137,9 @@ export class OnPage {
     window.addEventListener('mouseup', () => (this.drag = null))
     document.addEventListener('keydown', e => this.key(e))
     pane.addEventListener('scroll', () => this.drawSoon(), { passive: true })
-    events.on('selection', () => {
-      this.follow = true
+    events.on('selection', from => {
+      // חזרה לחלון ממקדת שוב את אותו עורך, והסמן לא זז: גלילה אליו הייתה מזיזה את הדף מתחת ללחיצה
+      if (from !== 'focus' || this.seen !== writingView()) this.follow = true
       this.drawSoon()
     })
     events.on('layout', r => {
@@ -171,7 +174,7 @@ export class OnPage {
     if (this.layer.parentNode !== this.wrap) this.wrap.append(this.layer)
   }
   clear() {
-    this.result = this.shown = this.goal = this.lineEnd = null
+    this.result = this.shown = this.goal = this.lineEnd = this.seen = null
     this.since = []
     this.wipe()
   }
@@ -527,7 +530,10 @@ export class OnPage {
     if (!sel.empty) this.drawSelection(this.toPage(sel.from), this.toPage(sel.to))
     const follow = this.follow
     this.follow = false
+    // הסמן זז כשהמיקוד בחיפוש או בחלונית: הגלילה אליו מחכה לחזרה לעורך
+    if (follow && !view.hasFocus()) this.seen = null
     if (!head || !view.hasFocus()) return
+    this.seen = view
     const atEnd = sel.head === this.lineEnd
     let c = follow ? this.caretAt(head, atEnd) : this.text.caret(head.id, head.node, head.index, atEnd)
     if (!c) return

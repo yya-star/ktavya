@@ -9,7 +9,14 @@ import { newId } from '../../util.js'
 // שני מרחבי השמות: הרגיל, ושל קובץ שנשמר במבנה המחמיר (Strict)
 const MATH = /\/math$/
 // מה שהעורך מציג בעצמו גם בתוך נוסחה, ולא יהיה מוצג אם היא אובייקט אחד
-const SHOWN = ['footnoteReference', 'endnoteReference', 'commentRangeStart', 'commentRangeEnd', 'drawing', 'pict']
+export const SHOWN = [
+  'footnoteReference',
+  'endnoteReference',
+  'commentRangeStart',
+  'commentRangeEnd',
+  'drawing',
+  'pict'
+]
 
 /** @param {Element} node */
 export const isFormula = node => /^oMath(?:Para)?$/.test(node.localName) && MATH.test(node.namespaceURI || '')

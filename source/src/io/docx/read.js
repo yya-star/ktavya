@@ -55,6 +55,7 @@ import { wordObjectInline, drawingInline } from './drawings.js'
 import { lostPictures, pictureOf } from './lostpicture.js'
 import { readObjects } from './objects.js'
 import { formulaInline, isFormula } from './formula.js'
+import { isRuby, rubyInline } from './ruby.js'
 import { readDrawings } from './shapes.js'
 import { sectionRoom } from './columns.js'
 import { NoteKinds } from '../../word/wordmode/notesystems.js'
@@ -297,9 +298,9 @@ export async function readDocx(buffer, opts = {}) {
       const o = wordObjectInline(node, { W, images, lost, counts, warnings, textW, xmlOf, inline, line, text })
       if (o) return o
     }
-    const formula =
-      WM && isFormula(node) && formulaInline(node, W, inNote ? x => serializer.serializeToString(x) : xmlOf)
-    if (formula) return [formula]
+    const asOne = WM && (isFormula(node) ? formulaInline : isRuby(node) ? rubyInline : null)
+    const one = asOne && asOne(node, W, inNote ? x => serializer.serializeToString(x) : xmlOf)
+    if (one) return [one]
     // mc:AlternateContent מכיל את אותו אובייקט פעמיים (Choice ו־Fallback) – לוקחים רק אחד
     if (node.localName === 'AlternateContent') {
       const alt =

@@ -161,7 +161,8 @@ export function pasteObjects(html, view, packed) {
   if (caps) foldCaps(doc)
   let drawings = 0,
     texts = 0,
-    formulas = 0
+    formulas = 0,
+    guides = 0
   for (const el of doc.querySelectorAll(`[${KEPT}]`)) {
     const attrs = kept(el)
     if (!attrs) continue
@@ -178,6 +179,7 @@ export function pasteObjects(html, view, packed) {
     }
     flatten(el, attrs)
     if (attrs.lost) drawings++
+    else if (attrs.ruby) guides++
     else if (attrs.math) formulas++
     else if (!el.querySelector('img')) texts++
   }
@@ -187,7 +189,9 @@ export function pasteObjects(html, view, packed) {
       ? 'תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.'
       : formulas
         ? 'נוסחה הודבקה כטקסט רגיל.'
-        : ''
+        : guides
+          ? 'מדריך פונטי הודבק כטקסט רגיל, ומה שמעל המילים בא אחריהן בסוגריים.'
+          : ''
   if (note) services.toast(note, [], 7000)
   return doc.body.innerHTML
 }
