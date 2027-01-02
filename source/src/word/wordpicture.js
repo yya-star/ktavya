@@ -33,3 +33,15 @@ export function wordPicture(node, { floating = false, objects = docState.tab?.wo
     look = pictureLook(drawing, a, EMU_PER_MM * 100)
   return inlinePictureAttrs({ ...a, ...look, w: w + (look.line ? look.lineW * PT_MM : 0) })
 }
+
+/** המאפיינים שהיו לתמונה כזו לפני השינוי הראשון, לפי מה ששמור בקובץ (wordmode/pictureKeep.js)
+ * @param {string} raw @param {{ natW?: number | null, natH?: number | null }} size המידות הטבעיות של הצומת שנערך */
+export function pictureInFile(raw, { natW = null, natH = null }) {
+  const root = parse(raw),
+    drawing = root?.getElementsByTagNameNS('*', 'drawing')[0]
+  if (!drawing) return {}
+  const a = { natW, natH, ...readCrop(drawing) },
+    look = pictureLook(drawing, a, EMU_PER_MM * 100),
+    width = Number(drawing.getElementsByTagNameNS('*', 'extent')[0]?.getAttribute('cx')) / EMU_PER_MM
+  return inlinePictureAttrs({ ...a, ...look, w: width + (look.line ? look.lineW * PT_MM : 0) })
+}

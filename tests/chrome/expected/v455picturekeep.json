@@ -1,0 +1,279 @@
+{
+ "untouched": true,
+ "inText": {
+  "tone_sepia": [
+   "- <a:lum bright=\"10000\"/>",
+   "+ <a:duotone>",
+   "+ <a:prstClr val=\"black\"/>",
+   "+ <a:srgbClr val=\"D9C3A5\">",
+   "+ <a:tint val=\"50000\"/>",
+   "+ <a:satMod val=\"180000\"/>",
+   "הכול חזר"
+  ],
+  "look_thin": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"1133475\" cy=\"755650\"/>",
+   "+ <wp:effectExtent l=\"4763\" t=\"4763\" r=\"4763\" b=\"4763\"/>",
+   "+ <a:ext cx=\"1133475\" cy=\"755650\"/>",
+   "+ <a:ln w=\"9525\">",
+   "+ <a:solidFill>",
+   "+ <a:srgbClr val=\"000000\"/>",
+   "+ <a:miter lim=\"800000\"/>",
+   "הכול חזר"
+  ],
+  "look_shadow": [
+   "- <a:glow rad=\"63500\">",
+   "- <a:srgbClr val=\"FF0000\"/>",
+   "+ <a:outerShdw blurRad=\"50800\" dist=\"53882\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">",
+   "+ <a:prstClr val=\"black\">",
+   "+ <a:alpha val=\"40000\"/>",
+   "הכול חזר"
+  ],
+  "rotate_right": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/>",
+   "- <a:xfrm>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"1142964\" cy=\"761976\"/>",
+   "+ <wp:effectExtent l=\"0\" t=\"190494\" r=\"0\" b=\"190494\"/>",
+   "+ <a:xfrm rot=\"5400000\">",
+   "+ <a:ext cx=\"1142964\" cy=\"761976\"/>",
+   "הכול חזר"
+  ],
+  "flip_h": [
+   "- <a:xfrm>",
+   "+ <a:xfrm flipH=\"1\">",
+   "הכול חזר"
+  ],
+  "align_left": [
+   "+ <w:jc w:val=\"right\"/>",
+   "הכול חזר"
+  ],
+  "crop_1_1": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"762012\" cy=\"761974\"/>",
+   "+ <a:srcRect l=\"16670\" t=\"0\" r=\"16660\" b=\"0\"/>",
+   "+ <a:ext cx=\"762012\" cy=\"761974\"/>",
+   "הכול חזר"
+  ],
+  "crop_ellipse": [
+   "- <a:prstGeom prst=\"rect\">",
+   "+ <a:prstGeom prst=\"ellipse\">",
+   "הכול חזר"
+  ],
+  "alt": [
+   "- <wp:docPr id=\"\" name=\"ציור 1\" title=\"שם\" descr=\"תיאור\">",
+   "+ <wp:docPr id=\"\" name=\"ציור 1\" title=\"שם\" descr=\"תיאור חדש\">",
+   "הכול חזר"
+  ],
+  "wrapped": [
+   "- <wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
+   "- <a:lum bright=\"10000\"/>",
+   "+ <wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
+   "+ <wp:positionH relativeFrom=\"column\">",
+   "+ 4079240",
+   "+ 0",
+   "+ <wp:wrapNone/>",
+   "+ <a:duotone>",
+   "+ <a:prstClr val=\"black\"/>",
+   "+ <a:srgbClr val=\"D9C3A5\">",
+   "+ <a:tint val=\"50000\"/>",
+   "+ <a:satMod val=\"180000\"/>",
+   "+ <wp:simplePos x=\"0\" y=\"0\"/>",
+   "+ <wp:posOffset>",
+   "+ <wp:positionV relativeFrom=\"paragraph\">",
+   "+ <wp:posOffset>",
+   "הכול חזר"
+  ],
+  "eitherOrder": true,
+  "dragged": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"571500\" cy=\"762000\"/>",
+   "+ <a:ext cx=\"571500\" cy=\"762000\"/>",
+   "הכול חזר"
+  ],
+  "draggedAndEdited": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:xfrm>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"571500\" cy=\"762000\"/>",
+   "+ <a:xfrm flipH=\"1\">",
+   "+ <a:ext cx=\"571500\" cy=\"762000\"/>",
+   "הכול חזר"
+  ],
+  "editedAndDragged": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:xfrm>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"571500\" cy=\"762000\"/>",
+   "+ <a:xfrm flipH=\"1\">",
+   "+ <a:ext cx=\"571500\" cy=\"762000\"/>",
+   "הכול חזר"
+  ]
+ },
+ "alone": {
+  "tone_sepia": [
+   "- <a:lum bright=\"10000\"/>",
+   "+ <a:duotone>",
+   "+ <a:prstClr val=\"black\"/>",
+   "+ <a:srgbClr val=\"D9C3A5\">",
+   "+ <a:tint val=\"50000\"/>",
+   "+ <a:satMod val=\"180000\"/>",
+   "הכול חזר"
+  ],
+  "look_thin": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"1133454\" cy=\"755636\"/>",
+   "+ <wp:effectExtent l=\"4763\" t=\"4763\" r=\"4763\" b=\"4763\"/>",
+   "+ <a:ext cx=\"1133454\" cy=\"755636\"/>",
+   "+ <a:ln w=\"9525\">",
+   "+ <a:solidFill>",
+   "+ <a:srgbClr val=\"000000\"/>",
+   "+ <a:miter lim=\"800000\"/>",
+   "הכול חזר"
+  ],
+  "look_shadow": [
+   "- <a:glow rad=\"63500\">",
+   "- <a:srgbClr val=\"FF0000\"/>",
+   "+ <a:outerShdw blurRad=\"50800\" dist=\"53882\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">",
+   "+ <a:prstClr val=\"black\">",
+   "+ <a:alpha val=\"40000\"/>",
+   "הכול חזר"
+  ],
+  "rotate_right": [
+   "- <wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/>",
+   "- <a:xfrm>",
+   "+ <wp:effectExtent l=\"0\" t=\"190085\" r=\"0\" b=\"190085\"/>",
+   "+ <a:xfrm rot=\"5400000\">",
+   "הכול חזר"
+  ],
+  "flip_h": [
+   "- <a:xfrm>",
+   "+ <a:xfrm flipH=\"1\">",
+   "הכול חזר"
+  ],
+  "align_left": [
+   "+ <w:jc w:val=\"start\"/>",
+   "הכול חזר"
+  ],
+  "crop_1_1": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"762000\" cy=\"761962\"/>",
+   "+ <a:srcRect l=\"16670\" t=\"0\" r=\"16660\" b=\"0\"/>",
+   "+ <a:ext cx=\"762000\" cy=\"761962\"/>",
+   "הכול חזר"
+  ],
+  "crop_ellipse": [
+   "- <a:prstGeom prst=\"rect\">",
+   "+ <a:prstGeom prst=\"ellipse\">",
+   "הכול חזר"
+  ],
+  "alt": [
+   "- <wp:docPr id=\"\" name=\"ציור 2\" title=\"שם\" descr=\"תיאור\">",
+   "+ <wp:docPr id=\"\" name=\"ציור 2\" title=\"שם\" descr=\"תיאור חדש\">",
+   "הכול חזר"
+  ],
+  "wrapped": [
+   "- <wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
+   "- <a:lum bright=\"10000\"/>",
+   "+ <wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
+   "+ <wp:positionH relativeFrom=\"column\">",
+   "+ 2289175",
+   "+ 0",
+   "+ <wp:wrapNone/>",
+   "+ <a:duotone>",
+   "+ <a:prstClr val=\"black\"/>",
+   "+ <a:srgbClr val=\"D9C3A5\">",
+   "+ <a:tint val=\"50000\"/>",
+   "+ <a:satMod val=\"180000\"/>",
+   "+ <wp:simplePos x=\"0\" y=\"0\"/>",
+   "+ <wp:posOffset>",
+   "+ <wp:positionV relativeFrom=\"paragraph\">",
+   "+ <wp:posOffset>",
+   "הכול חזר"
+  ],
+  "eitherOrder": true,
+  "dragged": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"571500\" cy=\"762000\"/>",
+   "+ <a:ext cx=\"571500\" cy=\"762000\"/>",
+   "הכול חזר"
+  ],
+  "draggedAndEdited": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:xfrm>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"572763\" cy=\"763685\"/>",
+   "+ <a:xfrm flipH=\"1\">",
+   "+ <a:ext cx=\"572763\" cy=\"763685\"/>",
+   "הכול חזר"
+  ],
+  "editedAndDragged": [
+   "- <wp:extent cx=\"1143000\" cy=\"762000\"/>",
+   "- <a:xfrm>",
+   "- <a:ext cx=\"1143000\" cy=\"762000\"/>",
+   "+ <wp:extent cx=\"571500\" cy=\"762000\"/>",
+   "+ <a:xfrm flipH=\"1\">",
+   "+ <a:ext cx=\"571500\" cy=\"762000\"/>",
+   "הכול חזר"
+  ]
+ },
+ "floating": {
+  "tone_sepia": [
+   "הכול חזר"
+  ],
+  "look_thin": [
+   "הכול חזר"
+  ],
+  "look_shadow": [
+   "הכול חזר"
+  ],
+  "rotate_right": [
+   "הכול חזר"
+  ],
+  "flip_h": [
+   "הכול חזר"
+  ],
+  "align_left": [
+   "הכול חזר"
+  ],
+  "crop_1_1": [
+   "הכול חזר"
+  ],
+  "crop_ellipse": [
+   "הכול חזר"
+  ],
+  "alt": [
+   "הכול חזר"
+  ],
+  "wrapped": [
+   "- <wp:anchor distT=\"0\" distB=\"0\" distL=\"50800\" distR=\"50800\" simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
+   "- <wp:wrapTight wrapText=\"bothSides\">",
+   "- <wp:wrapPolygon>",
+   "- <wp:start x=\"0\" y=\"0\"/>",
+   "+ <wp:anchor distT=\"0\" distB=\"0\" distL=\"50800\" distR=\"50800\" simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
+   "+ <wp:wrapNone/>",
+   "הכול חזר"
+  ],
+  "eitherOrder": true
+ },
+ "caption": [
+  "+ <w:pStyle w:val=\"Caption\"/>",
+  "+ <w:jc w:val=\"center\"/>",
+  "+ כיתוב חדש",
+  "+ <w:p>",
+  "+ <w:pPr>",
+  "+ <w:bidi/>",
+  "+ <w:r>",
+  "+ <w:t xml:space=\"preserve\">",
+  "הכול חזר"
+ ]
+}
