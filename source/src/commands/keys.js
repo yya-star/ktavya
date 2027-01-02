@@ -1,4 +1,5 @@
 // קיצורי מקלדת והרצת פקודות (runCommand, handleKey, editingKeys)
+import { capBackspace } from '../word/dropcap.js'
 import { wordLevel, wordListKey } from '../word/wordlists.js'
 import { splitListItem, liftListItem, sinkListItem } from 'prosemirror-schema-list'
 import { keydownHandler } from 'prosemirror-keymap'
@@ -219,6 +220,7 @@ export function editingKeys() {
     },
     Backspace: (state, dispatch, view) =>
       tableBackspace(state) ||
+      capBackspace(state, dispatch) ||
       emptyHeadingBackspace(state, dispatch) ||
       wordListKey('Backspace', state, dispatch) ||
       flatBackspace(state, dispatch) ||

@@ -11,7 +11,7 @@ import { navBack } from '../editor/navhistory.js'
 import { RULE_STYLES, ruleStyle, setRuleStyle, isSideHead, SIDE_PLACES, sideConf } from '../doc/notelook.js'
 import { sideHeadsDialog, currentSideNote, placeSideHeads } from '../ui/notes/sideheads.js'
 import { commands, def } from './registry.js'
-import { curBlock, setParaAttrs } from './format.js'
+import { curBlock, dropcapHere, setDropcap, setParaAttrs } from './format.js'
 import { printLayoutOn, setPrintLayout } from '../ui/pages/printlayout.js'
 import { previewUsesWritingPages } from '../ui/pages/printmode.js'
 import { setParaCols, curParaCols } from './paracols.js'
@@ -386,12 +386,9 @@ def(
   }
 )
 for (const n of [2, 3, 4])
-  def('dropcap_' + n, 'אות פתיחה בגובה ' + n + ' שורות', 'פסקה', () => setParaAttrs({ dropcap: n === 3 ? true : n }), {
+  def('dropcap_' + n, 'אות פתיחה בגובה ' + n + ' שורות', 'פסקה', () => setDropcap(n), {
     icon: 'א' + n,
-    active: () => {
-      const b = curBlock()
-      return !!(b && b.attrs.dropcap && (b.attrs.dropcap === true ? 3 : b.attrs.dropcap) === n)
-    }
+    active: () => dropcapHere() === n
   })
 def(
   'dropcap_look',

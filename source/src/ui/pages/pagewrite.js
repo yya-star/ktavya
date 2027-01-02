@@ -30,6 +30,7 @@ import { headPages, zonesHeight } from '../../layout/hfzones.js'
 import { currentCols, colsCss, colRows, makeEffY, refreshCols } from './pagewrite/cols.js'
 import { measureTables } from './pagewrite/coltables.js'
 import { exactCols, exactOver, settlePage, startCap } from './pagewrite/exactfit.js'
+import { fillBlank } from './pagewrite/fillblank.js'
 import { forgetLines } from './pagewrite/linenums.js'
 import { forgetSizes, pageSizes, setSize } from './pagewrite/pagesizes.js'
 import { redrawSheets } from './pagewrite/sheets.js'
@@ -718,7 +719,7 @@ export class PageWrite {
             stuck = was && was.cap !== ctx.cap ? { end: mapped.get(was.uid), pads: was.pads } : null
           ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey, stuck))
           from = page.brk?.pos ?? from
-        }
+        } else if (!fills && !docState.meta.word) ({ page, next } = fillBlank(this, ctx, state, { page, next }))
         fresh.push(page)
         if (!page.brk) break
         if (!full && page.brk.pos > dirtyTo) {

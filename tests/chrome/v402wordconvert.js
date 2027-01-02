@@ -1,5 +1,6 @@
 // המרה של מסמך Word לחיבור רושם: התוצאה כולה, כדי שהוצאת ההמרה לפונקציה משותפת (word/wordlayout/convert.js) לא תשנה אותה.
 // המזהים אקראיים, ולכן מוחלפים במספר לפי סדר ההופעה
+const { slimJSON } = await import('ky/src/doc/lateattrs.js')
 const { app } = await import('ky/src/ctx.js')
 const F = await import('ky/src/io/fileops.js')
 const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -27,7 +28,7 @@ for (const name of ['wordstyles.docx', 'notes4.docx', 'vision-sections.docx', 'c
     word: !!app.meta.word,
     dirty: app.tab.dirty,
     types,
-    doc: await hash(tidy(JSON.stringify(app.view.state.doc.toJSON()))),
+    doc: await hash(tidy(JSON.stringify(slimJSON(app.view.state.doc.toJSON())))),
     meta: await hash(tidy(JSON.stringify(meta)))
   }
 }

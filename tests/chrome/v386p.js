@@ -174,7 +174,7 @@ const cases = {
   afterComment: () => put('מילים מוערות', ' מאוד'),
   removeCommented: () => cut('מילים מוערות'),
   tracked: () => (put('נוסף', ' עתה'), put('בסוף', ' הדבר')),
-  formula: () => swap('a+b', 'a+c'),
+  formula: () => swap('והנוסחה', 'והמשוואה'),
   fieldNear: () => (put('ועוד', ' הרבה'), put('ושדה סימנייה', ' כאן')),
   removeField: () => edit(tr => tr.delete(at('ושדה סימנייה') + 5, at('ושדה סימנייה') + 12)),
   start: () => edit(tr => tr.insertText('פתיחה: ', at('סימנייה ושדה'))),

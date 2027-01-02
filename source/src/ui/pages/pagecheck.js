@@ -26,7 +26,13 @@ export async function checkPageObjects() {
     const excess = Math.max(rect.height / ratio - g.contentH, rect.width / ratio - g.cw)
     if (excess <= 1) continue
     const index = ends.findIndex(y => y > rect.top)
-    const name = node.matches('table, .wo-table') ? 'טבלה' : node.matches('.wo-box') ? 'תיבת טקסט' : 'תמונה'
+    const name = node.matches('table, .wo-table')
+      ? 'טבלה'
+      : node.matches('.wo-box')
+        ? 'תיבת טקסט'
+        : node.matches('.wo-math')
+          ? 'נוסחה'
+          : 'תמונה'
     issues.push({
       node,
       text: name + ' · עמוד ' + (index < 0 ? ends.length : index + 1) + ' · חריגה של ' + Math.ceil(excess / MM) + ' מ״מ'

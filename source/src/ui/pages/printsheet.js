@@ -95,7 +95,10 @@ function fragmentOnSheet(source, copy, top) {
   }
   if (cut) bare('bottom')
   // השורה האחרונה בגיליון של פסקה שממשיכה אינה השורה האחרונה של הפסקה – מיושרת לשני הצדדים כמו בדף הכתיבה
-  if (cut && getComputedStyle(source).textAlign === 'justify') copy.style.textAlignLast = 'justify'
+  if (cut && getComputedStyle(source).textAlign === 'justify') {
+    copy.style.textAlignLast = 'justify'
+    hangSpace(copy)
+  }
   if (continuation && source.matches('ol,ul,blockquote')) continueItem(source, copy, after)
   // הזחת שורה שנייה בהמשך פסקה: אם הגבול נפל אחרי השורה הראשונה, השורה הראשונה בגיליון היא השורה השנייה
   // של הפסקה – ההזחה חלה עליה (‎--ky-s=0.5lh). אחרת אין בגיליון הזה שורה מוזחת.
@@ -116,6 +119,14 @@ function fragmentOnSheet(source, copy, top) {
     return q.getBoundingClientRect()
   }
   return { source: glyph(first), copy: () => glyph(dest) }
+}
+
+// הרווח שבו נחתכה הפסקה עומד בדף הכתיבה מחוץ לשורה. בגיליון הוא סוף הטקסט, והיה מקצר את השורה ברוחב שלו
+function hangSpace(copy) {
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
+  let last = null
+  while (walker.nextNode()) last = walker.currentNode
+  if (last) last.data = last.data.replace(/ +$/, '')
 }
 
 // תיבה של כותרת מעוטרת רחבה כמו הטקסט שלה. הרוחב נמדד בזום של המסך, ובגודל ההדפסה הוא עלול להיות צר בשבריר פיקסל –

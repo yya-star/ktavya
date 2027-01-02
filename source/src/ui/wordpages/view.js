@@ -506,6 +506,10 @@ export class WordPages {
       const $p = doc.resolve(pos)
       if (!$p.parent.isTextblock) return
       const [a, z] = clicks === 2 ? wordAround($p.parent, $p.parentOffset) : [0, $p.parent.content.size]
+      // נוסחה היא אובייקט אחד בתוך השורה, ולחיצה כפולה בוחרת אותה
+      const formula = a === z && [$p.nodeAfter, $p.nodeBefore].findIndex(n => n?.attrs.math)
+      if (formula === 0) return this.select(pos, pos + 1)
+      if (formula === 1) return this.select(pos - 1, pos)
       return this.select($p.start() + a, $p.start() + z)
     }
     const anchor = extend ? docState.view.state.selection.anchor : pos
