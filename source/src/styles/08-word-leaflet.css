@@ -335,6 +335,9 @@
   unicode-bidi: isolate;
   direction: ltr;
 }
+.wo-ruby {
+  direction: inherit;
+}
 .pr-card.on {
   border-color: var(--accent, #a0782c);
   background: #fbf6ea;

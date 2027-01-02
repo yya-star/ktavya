@@ -26,6 +26,7 @@ const PAGE = '<w:r><w:br w:type="page"/></w:r>',
   SIZE = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>'
 const row = (title, before = '', after = '') =>
   para(before + link('אגם', text(title + ' ') + field('PAGEREF אגם', '7')) + after, '<w:bidi/>')
+const ruby = `<w:r><w:rPr><w:rtl/></w:rPr><w:ruby><w:rubyPr><w:hps w:val="10"/></w:rubyPr><w:rt>${text('מעל')}</w:rt><w:rubyBase>${text('מילים')}</w:rubyBase></w:ruby></w:r>`
 const BODY =
   para(
     text('ענן גשם ') +
@@ -44,7 +45,8 @@ const BODY =
   row('דקל', char('begin') + '<w:r><w:instrText> TOC </w:instrText></w:r>' + char('separate')) +
   row('ברוש') +
   row('אלון', '', char('end')) +
-  para(text('סוף'), '<w:bidi/>')
+  para(text('סוף'), '<w:bidi/>') +
+  para(text('שלג ') + ruby + text(' חול'), '<w:bidi/>')
 const FILE = zipSync({
   '[Content_Types].xml': strToU8(
     `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${TYPE}document.main+xml"/><Override PartName="/word/comments.xml" ContentType="${TYPE}comments+xml"/></Types>`
@@ -87,6 +89,7 @@ const show = node => {
   if (name === 'i') return value('val') === '0' ? '/' : ''
   if (name === 'kinsoku') return 'K '
   if (name === 'sectPr') return '§ '
+  if (name === 'ruby') return [...node.children].slice(1).map(show).join('/')
   return inner()
 }
 const saved = async (pkg = app.tab.wordPkg) => {
@@ -155,5 +158,17 @@ return {
   lastOut: await after(command('move_down', at('אלון'))),
   titleIn: await after(command('move_down', at('תוכן'))),
   firstGone: await after(change(tr => tr.delete(blockAt('דקל'), blockAt('ברוש')))),
-  lastGone: await after(change(tr => tr.delete(blockAt('אלון'), blockAt('סוף'))))
+  lastGone: await after(change(tr => tr.delete(blockAt('אלון'), blockAt('סוף')))),
+  // מדריך פונטי: אובייקט אחד, ואות בכל מקום בפסקה, חלוקה והעברה משאירים אותו שלם
+  rubyShown: view.dom.querySelector('.wo-ruby')?.innerHTML,
+  rubyText: first.lastChild.textContent,
+  rubyLetters: await (async () => {
+    const all = []
+    for (let pos = at('שלג'); pos <= end('חול'); pos++)
+      all.push(...(await after(change(tr => tr.insertText('ת', pos)))))
+    return all
+  })(),
+  rubySplit: await after(change(tr => tr.split(at(' חול')))),
+  rubyMoved: await after(cutTo(at('שלג') + 2, at(' חול'), 'אורן')),
+  rubyGone: await after(change(tr => tr.delete(at(' חול') - 1, at(' חול'))))
 }

@@ -139,7 +139,7 @@ function kept(el) {
 /** מה שבמקום האובייקט: טקסט של תיבה או של טבלה. של ציור – כלום @param {Element} el @param {any} attrs */
 function flatten(el, attrs) {
   el.removeAttribute(KEPT)
-  if (!attrs.lost && !attrs.grid) return // תיבה או תמונה: מה שכבר כתוב באלמנט
+  if (!attrs.lost && !attrs.grid && !attrs.ruby) return // תיבה או תמונה: מה שכבר כתוב באלמנט
   const lines = attrs.lost ? [] : String(attrs.label || '').split('\n')
   const shown = lines.filter(line => line.trim())
   // האלמנט נשאר, כי הראשון בלוח נושא את פרטי ההעתקה
@@ -157,7 +157,8 @@ export function pasteObjects(html, view, packed) {
     inNote = view?.state.doc.type.name === 'note'
   let drawings = 0,
     texts = 0,
-    formulas = 0
+    formulas = 0,
+    guides = 0
   for (const el of doc.querySelectorAll(`[${KEPT}]`)) {
     const attrs = kept(el)
     if (!attrs) continue
@@ -174,6 +175,7 @@ export function pasteObjects(html, view, packed) {
     }
     flatten(el, attrs)
     if (attrs.lost) drawings++
+    else if (attrs.ruby) guides++
     else if (attrs.math) formulas++
     else if (!el.querySelector('img')) texts++
   }
@@ -183,7 +185,9 @@ export function pasteObjects(html, view, packed) {
       ? 'תיבת טקסט או טבלה מורכבת הודבקו כטקסט רגיל.'
       : formulas
         ? 'נוסחה הודבקה כטקסט רגיל.'
-        : ''
+        : guides
+          ? 'מדריך פונטי הודבק כטקסט רגיל, ומה שמעל המילים בא אחריהן בסוגריים.'
+          : ''
   if (note) services.toast(note, [], 7000)
   return doc.body.innerHTML
 }

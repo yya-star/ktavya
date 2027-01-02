@@ -31,7 +31,9 @@ export async function checkPageObjects() {
       : node.matches('.wo-box')
         ? 'תיבת טקסט'
         : node.matches('.wo-math')
-          ? 'נוסחה'
+          ? node.matches('.wo-ruby')
+            ? 'מדריך פונטי'
+            : 'נוסחה'
           : 'תמונה'
     issues.push({
       node,

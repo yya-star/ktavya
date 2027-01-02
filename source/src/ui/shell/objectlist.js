@@ -42,9 +42,9 @@ function itemOf(node, pos) {
   }
 }
 /** תמונה, תיבת טקסט או שורת טבלה שנשמרו ממסמך Word כמו שהן @param {any} node @param {number} pos @returns {Item} */
-function wordItem({ attrs: { grid, src, lost, math, label } }, pos) {
+function wordItem({ attrs: { grid, src, lost, math, ruby, label } }, pos) {
   const [kind, name] = math
-    ? ['shape', 'נוסחה']
+    ? ['shape', ruby ? 'מדריך פונטי' : 'נוסחה']
     : grid
       ? ['table', 'טבלה']
       : src || lost

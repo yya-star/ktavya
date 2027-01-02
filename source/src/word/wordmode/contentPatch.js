@@ -8,6 +8,7 @@ import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
 import { isFormula } from '../../io/docx/formula.js'
+import { isRuby } from '../../io/docx/ruby.js'
 import { ownMark } from '../../io/docx/notemark.js'
 
 const MATH = /\/math$/
@@ -198,6 +199,10 @@ function unitsOf(paragraph, items, tracked, marks) {
       }
       if (isFormula(el) && /^word_object:/.test(items[at] || '')) {
         add(el, 1, whole || el)
+        continue
+      }
+      if (isRuby(el) && /^word_object:/.test(items[at] || '')) {
+        add(el, 1, whole)
         continue
       }
       if (DRAWN.includes(name)) {

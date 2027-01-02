@@ -371,7 +371,8 @@ export const schema = new Schema({
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
         ...late('word_object', {
-          math: { default: false }, // נוסחה (io/docx/formula.js)
+          math: { default: false }, // נוסחה, או מדריך פונטי: עומדת בשורה כמו מילה (io/docx/formula.js)
+          ruby: { default: null }, // [המילים, הטקסט הקטן שמעליהן] (io/docx/ruby.js)
           place: { default: null } // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
         })
       },
@@ -380,6 +381,12 @@ export const schema = new Schema({
         if (n.attrs.grid) return tableRowDOM(n)
         const a = n.attrs,
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
+        if (a.ruby)
+          return [
+            'span',
+            { class: 'word-object wo-math wo-ruby', contenteditable: 'false', title: 'מדריך פונטי' },
+            ['ruby', a.ruby[0], ['rt', a.ruby[1]]]
+          ]
         if (a.math) return ['span', { class: 'word-object wo-math', contenteditable: 'false', title: 'נוסחה' }, a.label]
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
