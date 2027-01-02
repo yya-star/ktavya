@@ -26,6 +26,15 @@ function decorations(doc, from = 0, to = doc.content.size) {
           if (rows[r][i]) decos.push(Decoration.node(from, from + cell.nodeSize, { style: rows[r][i] }))
         })
       )
+    // תצוגת הדפים מוסיפה לתא ממוזג שורות (pagewrite/spanrows.js). כשהתוספת יורדת העורך מוחק את המאפיין מהתא, אלא אם
+    // הערך שלו עצמו מסומן כאן
+    node.forEach((row, rowOffset) =>
+      row.forEach((cell, offset) => {
+        const from = pos + 2 + rowOffset + offset,
+          { rowspan } = cell.attrs
+        if (rowspan > 1) decos.push(Decoration.node(from, from + cell.nodeSize, { rowspan: String(rowspan) }))
+      })
+    )
     return false
   })
   return decos
