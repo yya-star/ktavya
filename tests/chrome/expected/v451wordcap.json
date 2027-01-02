@@ -36,5 +36,19 @@
  "count": 6,
  "tracked": "- ש2 - - - -",
  "copied": "- ש3 - ש3m - - - ש3 -",
- "pasted": "<p data-dropcap=\"2\" data-pm-slice=\"0 0 []\">שלג</p>"
+ "pasted": "<p data-dropcap=\"2\" data-pm-slice=\"0 0 []\">שלג</p>",
+ "converted": [
+  "עָנן:2:null:page",
+  "שלג :true:null:null",
+  "שוח :true:null:null",
+  "סוף:null:null:null"
+ ],
+ "letterMarks": [],
+ "convertedRemoved": "עָנן:false:null:page",
+ "readConverted": [
+  "עָנן:null:null",
+  "שלג :true:null",
+  "שוח :true:null",
+  "סוף:null:null"
+ ]
 }
