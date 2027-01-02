@@ -505,6 +505,7 @@ const SUITE = [
   S('v443notesettings', null, {}, { defaults: true }),
   S('v444noteconvert', null, {}, { defaults: true }),
   S('v445carrydecos', null, {}, { defaults: true }),
+  S('v447spanpages', null, {}, { defaults: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),
@@ -564,6 +565,7 @@ const SUITE = [
   S('v409panespeed', null, {}, { defaults: true }),
   S('v410findscope', null, {}, { defaults: true }),
   S('v406wordprint', 'v406wordprint.js', {}, { node: true, defaults: true }),
+  S('v446wordtableprint', 'v446wordtableprint.js', {}, { node: true, defaults: true }),
   // מסמך Word בטורים, כמו ב־Word, והפס הצהוב לפי סוג הקובץ
   S('v414wordcols', null, {}, { defaults: true, fixw: true, fallback: true }),
   S('v423tallnotes', null, {}, { defaults: true, fixw: true, fallback: true }),

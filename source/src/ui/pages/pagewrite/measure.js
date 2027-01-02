@@ -518,9 +518,12 @@ export class PWMeasure {
         notesAcc.restore(all.snap)
         ;({ i, endY } = all)
       }
-      // שורות שתא ממוזג מחבר ביניהן עוברות יחד, אלא אם הן פותחות את העמוד
-      let group = i
+      // שורות שתא ממוזג מחבר ביניהן עוברות יחד, אלא אם הן פותחות את העמוד או שאין להן מקום גם בעמוד ריק
+      let group = i,
+        groupEnd = i
       while (group > 0 && leaves[group].joined) group--
+      while (group < i && leaves[groupEnd + 1]?.joined) groupEnd++
+      if (this.rect(ctx, leaves[groupEnd]).bottom - this.rect(ctx, leaves[group]).top > capacity) group = i
       const at = group < i ? hist.findIndex(h => h.i === group) : -1
       if (at > 0) {
         i = group
