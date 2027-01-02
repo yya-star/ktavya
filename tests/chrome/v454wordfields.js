@@ -28,7 +28,7 @@ const BODY =
   `<w:p><w:pPr><w:bidi/><w:sectPr>${ref('header', 1, 'rId1')}${ref('footer', 1, 'rId2')}<w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:pPr>${run('גשם')}</w:p>` +
   p(run('רוח ערפל'))
 const LAST = `<w:sectPr>${ref('footer', 2, 'rId3')}<w:pgSz w:w="11906" w:h="16838"/></w:sectPr>`
-const file = (author, heads = true) =>
+const file = (author, heads = true, more = {}) =>
   zipSync({
     '[Content_Types].xml': strToU8(
       `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>${
@@ -64,7 +64,8 @@ const file = (author, heads = true) =>
           ),
           ...Object.fromEntries(Object.entries(PARTS).map(([n, xml]) => [`word/${n}.xml`, strToU8(xml)]))
         }
-      : {})
+      : {}),
+    ...more
   })
 const open = async (author = 'אלמוני', heads = true) => {
   await F.openFile(new File([file(author, heads)], 'שדות.docx'))
@@ -136,6 +137,41 @@ for (const [index, where] of [
       Object.keys(changed(await saved())).length
     ]
   }
+// כותרת ממוספרת לפי הסגנון שלה: בלי מספר, ושוב עם מספר
+const title = `<w:p><w:pPr><w:pStyle w:val="1"/><w:bidi/></w:pPr>${run('ענן')}</w:p>`
+await F.openFile(
+  new File(
+    [
+      file('', false, {
+        '[Content_Types].xml': strToU8(
+          `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${['document.main', 'styles', 'numbering'].map(n => `<Override PartName="/word/${n.split('.')[0]}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${n}+xml"/>`).join('')}</Types>`
+        ),
+        'word/_rels/document.xml.rels': strToU8(
+          `<Relationships xmlns="${PACKAGE}relationships">${['styles', 'numbering'].map((n, i) => `<Relationship Id="rId${i + 1}" Type="${OFFICE}/${n}" Target="${n}.xml"/>`).join('')}</Relationships>`
+        ),
+        'word/styles.xml': strToU8(
+          `<w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:default="1" w:styleId="a"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="1"><w:name w:val="heading 1"/><w:basedOn w:val="a"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr><w:outlineLvl w:val="0"/></w:pPr></w:style></w:styles>`
+        ),
+        'word/numbering.xml': strToU8(
+          `<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:pStyle w:val="1"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`
+        ),
+        'word/document.xml': strToU8(
+          `<w:document xmlns:w="${W}"><w:body>${title}${title}<w:sectPr/></w:body></w:document>`
+        )
+      })
+    ],
+    'מספור.docx'
+  )
+)
+await wait(300)
+at(0)
+const body = async () => (await saved()).document.replace(/^[\s\S]*<w:body>|<w:sectPr[\s\S]*$/g, '')
+out.heading = [(await body()) === title + title]
+runCommand('heading_nonum')
+out.heading.push(await body())
+runCommand('heading_nonum')
+out.heading.push((await body()) === title + title)
+
 // הסיבה לחסימה, ולא הודעה כללית
 out.why = ['tpl_mb', 'cols_2', 'field_title', 'export_docx'].map(id => wordCommandLimit(id, app))
 // מספר שנוסף מחליף את הקודם שעומד לבדו, ומסמך בלי כותרות מקבל כותרת חדשה

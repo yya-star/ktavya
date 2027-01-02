@@ -28,7 +28,7 @@ const DATE_ICON = icon(box + '<path d="M9 9h6v6H9zM9 11.5h6"/>')
 /** ב־Word השדה מציג את המחבר שרשום בקובץ. כשאין, השם שמוצג כאן היה נעלם שם @param {string} to */
 function known(to) {
   if (to !== '@author' || !docState.meta.word || propsOf(docState.meta).author) return true
-  services.toast('בקובץ הזה לא רשום מחבר. אפשר לרשום אותו בקובץ › מידע, ואז להוסיף את השדה.')
+  services.toast('בקובץ הזה לא רשום מחבר. אפשר לרשום אותו בקובץ › מידע והגנה, ואז להוסיף את השדה.')
   return false
 }
 

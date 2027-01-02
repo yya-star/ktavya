@@ -91,17 +91,30 @@
   ],
   "last pagenum_bottom": [
    {
-    "footer2": "<w:ftr><w:p><w:pPr><w:pStyle w:val=\"a\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">עמוד </w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE \\* MERGEFORMAT</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
+    "footer2": "<w:ftr><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
    },
    true,
    0
   ],
   "last pagenum_remove": [
-   {},
+   {
+    "footer2": "<w:ftr><w:p/></w:ftr>"
+   },
    true,
    0
   ]
  },
+ "heading": [
+  true,
+  "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:pPr><w:pStyle w:val=\"1\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"0\"/></w:numPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"1\"/><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן</w:t></w:r></w:p>",
+  true
+ ],
+ "why": [
+  "לא זמין במסמך Word. זה חלק מהעימוד התורני, שאין לו מקום בקובץ Word. אחרי \"המרה לחיבור רושם\" הכול זמין.",
+  "לא זמין במסמך Word. ב־Word הטורים הם של מקטע ולא של פסקה. אפשר לקבוע אותם בפריסה › טורים ומקטעים.",
+  "לא זמין במסמך Word. הכותרת הרשומה בתוך קובץ Word אינה שם הקובץ, והשדה היה מציג ב־Word דבר אחר.",
+  "לא זמין במסמך Word. המסמך הזה כבר בפורמט של Word. לעותק שלו בוחרים \"שמירה בשם\"."
+ ],
  "fresh": [
   {
    "footerRoshem-default": "<w:ftr><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"

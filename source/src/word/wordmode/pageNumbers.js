@@ -77,7 +77,10 @@ function onlyNumber(p) {
     if (inside) r.remove()
     if (kind === 'end') inside = false
   }
-  const rest = all(copy, 't').map(t => t.textContent).join('').replace(/(^|[^\p{L}])(?:עמוד|דף|עמ['׳]|page)(?=[^\p{L}]|$)/giu, '$1')
+  const rest = all(copy, 't')
+    .map(t => t.textContent)
+    .join('')
+    .replace(/(^|[^\p{L}])(?:עמוד|דף|עמ['׳]|page)(?=[^\p{L}]|$)/giu, '$1')
   return !/[\p{L}\p{N}]/u.test(rest)
 }
 /** @param {Element} root */
