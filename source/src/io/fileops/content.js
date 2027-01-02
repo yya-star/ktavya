@@ -1,4 +1,6 @@
 // @ts-check
+import { readText } from './slices.js'
+
 /** @param {ArrayBuffer|Uint8Array} bytes @returns {Promise<string|null>} */
 export async function sha256(bytes) {
   if (!globalThis.crypto?.subtle) return null
@@ -18,7 +20,7 @@ export async function inspectFile(target, word) {
   const file = await target.getFile()
   const { size, lastModified } = file
   const hash = word || target.disk ? await sha256(await file.arrayBuffer()) : null
-  const text = word ? undefined : await file.text()
+  const text = word ? undefined : await readText(file)
   return { hash, text, size, lastModified }
 }
 
@@ -32,5 +34,7 @@ export function unchanged(a, b, word) {
 /** @param {Uint8Array} a @param {Uint8Array|ArrayBuffer} b */
 export function sameBytes(a, b) {
   const other = b instanceof Uint8Array ? b : new Uint8Array(b)
-  return a.length === other.length && a.every((v, i) => v === other[i])
+  if (a.length !== other.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== other[i]) return false
+  return true
 }

@@ -16,6 +16,12 @@ const erased = xml =>
 let last = 0
 /** תחילת קובץ חדש: אותו חיבור נכתב תמיד עם אותם מזהים */
 export const startChanges = () => (last = 0)
+/** החלפת המקום בספירה, לכתיבה שנעצרת באמצע (pausable.js) @param {number} at @returns {number} מה שהיה */
+export function swapChanges(at) {
+  const was = last
+  last = at
+  return was
+}
 const attrs = ({ author, date }) =>
   `w:id="${++last + 700000}" w:author="${X(author || NO_NAME)}"` + (date ? ` w:date="${X(date)}"` : '')
 

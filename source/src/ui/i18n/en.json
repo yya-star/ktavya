@@ -6409,5 +6409,19 @@
   "התיקייה של העותקים לא מחוברת. אם יש בה עותקים קודמים של החיבור, הם נשארו בלי סיסמה. כשהיא תחובר אפשר למחוק אותם בהיסטוריית החיבור.": "The copies folder is not connected. If it has earlier copies of this work, they still have no password. Once it is connected you can delete them in Document history.",
   "מחיקת עותקים בלי סיסמה…": "Delete copies without a password…",
   "עותק אחד עוד לא ירד מהענן, ולא ידוע אם הוא מוגן. הוא יישאר בתיקייה.": "One copy has not been downloaded from the cloud yet, so it is not known whether it has a password. It will stay in the folder.",
-  "{x} עותקים עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים. הם יישארו בתיקייה.": "{x} copies have not been downloaded from the cloud yet, so it is not known whether they have a password. They will stay in the folder."
+  "{x} עותקים עוד לא ירדו מהענן, ולא ידוע אם הם מוגנים. הם יישארו בתיקייה.": "{x} copies have not been downloaded from the cloud yet, so it is not known whether they have a password. They will stay in the folder.",
+  "המסמך המקורי לא ישתנה. אלה לא יעברו לחיבור כמו שהם:": "The original document will not change. These will not carry over as they are:",
+  "מעברי המקטע, הכותרות ומספרי העמודים.": "Section breaks, headers and footers, and page numbers.",
+  "מעברי המקטע.": "Section breaks.",
+  "טורים ברוחב לא שווה. בחיבור הטורים יהיו שווים.": "Columns of unequal width. In the new document the columns will be equal.",
+  "יותר משישה טורים. בחיבור יהיו שישה.": "More than six columns. The new document will have six.",
+  "מקטע שמתחיל בטור הבא. בחיבור הוא ימשיך ברצף.": "A section that starts in the next column. In the new document it will be continuous.",
+  "מסגרת עמוד ששונה ממקטע למקטע. בחיבור היא אחת לכל העמודים.": "Page borders that differ between sections. The new document has one border for all pages.",
+  "מספור שורות ששונה ממקטע למקטע. בחיבור הוא אחד לכולם.": "Line numbering that differs between sections. The new document has one setting for all.",
+  "יישור לגובה העמוד ששונה ממקטע למקטע. בחיבור הוא אחד לכולם.": "Vertical alignment that differs between sections. The new document has one setting for all.",
+  "טקסט אנכי.": "Vertical text.",
+  "כותרות, שוליים או מספור עמודים שמשתנים במקטע רציף. בחיבור הם משתנים רק במקטע שמתחיל בעמוד חדש.": "Headers, margins or page numbering that change in a continuous section. In the new document they change only in a section that starts on a new page.",
+  "המרה לחיבור רושם": "Convert to a Roshem document",
+  "בכותרת העמוד יותר משלוש שורות, או כמה תמונות באותו מקום. הנוספות לא יעברו.": "A header or footer has more than three lines, or several pictures in the same place. The extra ones will not carry over.",
+  "תמונה בכותרת העמוד, מסוג שרושם לא מציג.": "A picture in a header or footer, of a kind Roshem cannot show."
 }

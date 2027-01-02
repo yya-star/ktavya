@@ -92,7 +92,7 @@ async function copyTab(tab) {
     { docId, meta } = tab
   // אף פעם לא נכתב עותק גלוי של קובץ מוגן
   if (tab.locked && !tab.lock) return void folderCopy.locked.set(docId, meta.title)
-  const { blob } = await payloadFor(tab, !!meta.word, true)
+  const { blob } = await payloadFor(tab, !!meta.word)
   await write(docId, meta.title, meta.word ? '.docx' : ownExt(meta), blob)
   copied.set(tab, revision)
   everCopied.add(docId)

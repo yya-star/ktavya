@@ -34,11 +34,13 @@ function draftRecord(tab, json = JSON.stringify(serializeTab(tab, stateOf(tab)))
 }
 // החתימה של הטקסט שנשמר לקובץ – פעם אחת לכל שמירה, ולא בכל טיוטה (בחיבור גדול – מאות אלפי תווים)
 const sigs = new WeakMap()
+/** @param {any} tab @param {string} text @param {string} sig */
+export const knowStamp = (tab, text, sig) => sigs.set(tab, { text, sig })
 function writtenSig(tab) {
   const was = sigs.get(tab)
   if (was && was.text === tab.lastWritten) return was.sig
   const sig = textStamp(tab.lastWritten)
-  sigs.set(tab, { text: tab.lastWritten, sig })
+  knowStamp(tab, tab.lastWritten, sig)
   return sig
 }
 const journalKey = id => 'ktav-studio-last-edit-' + id
@@ -154,7 +156,7 @@ export async function saveDraft(tab = docState.tab, gentle = false) {
       reportFailure(tab, 'draft', error)
       return false
     }
-    return writeDraft(tab, record, revision)
+    return writeDraft(tab, record, revision, !!ready)
   })
   pendingDrafts.set(record.docId, job)
   try {
@@ -177,9 +179,9 @@ function clearJournal(record) {
   }
 }
 
-async function writeDraft(tab, record, revision) {
+async function writeDraft(tab, record, revision, gentle) {
   try {
-    await store.putDraft(record)
+    await store.putDraft(record, gentle)
   } catch (error) {
     reportFailure(tab, 'draft', error)
     return false

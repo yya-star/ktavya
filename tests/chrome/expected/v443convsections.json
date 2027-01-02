@@ -1,0 +1,205 @@
+{
+ "many": {
+  "word": false,
+  "page": [
+   210,
+   297
+  ],
+  "columns": [
+   1,
+   false
+  ],
+  "numbers": [
+   "num",
+   3
+  ],
+  "heads": [
+   "ענן||",
+   "|{עמוד}|"
+  ],
+  "blocks": [
+   "אחת",
+   {
+    "start": "page",
+    "cols": 1,
+    "inner": 12.7,
+    "outer": 12.7,
+    "w": 297,
+    "h": 210,
+    "pnFmt": "heb",
+    "pnStart": 1,
+    "heads": [
+     "קשת||",
+     "|{עמוד}|"
+    ]
+   },
+   "שתיים",
+   {
+    "start": "page",
+    "cols": 1
+   },
+   "שלוש",
+   {
+    "start": "continuous",
+    "cols": 2,
+    "colGap": 7.1,
+    "colRule": true
+   },
+   "ארבע",
+   {
+    "start": "odd",
+    "cols": 1
+   },
+   "חמש"
+  ]
+ },
+ "firstCols": {
+  "word": false,
+  "page": [
+   210,
+   297
+  ],
+  "columns": [
+   2,
+   true
+  ],
+  "numbers": [
+   "heb",
+   1
+  ],
+  "heads": "none",
+  "blocks": [
+   "אחת",
+   {
+    "start": "continuous",
+    "cols": 1
+   },
+   "שתיים",
+   {
+    "start": "continuous",
+    "cols": 3,
+    "colGap": 7.1,
+    "colRule": false
+   },
+   "שלוש"
+  ]
+ },
+ "added": {
+  "word": false,
+  "page": [
+   210,
+   297
+  ],
+  "columns": [
+   1,
+   false
+  ],
+  "numbers": [
+   "heb",
+   1
+  ],
+  "heads": "none",
+  "blocks": [
+   "אחת ",
+   {
+    "start": "page",
+    "cols": 3,
+    "colGap": 12.7
+   },
+   "שתיים",
+   "שלוש"
+  ]
+ },
+ "plain": {
+  "word": false,
+  "page": [
+   210,
+   297
+  ],
+  "columns": [
+   1,
+   false
+  ],
+  "numbers": [
+   "heb",
+   1
+  ],
+  "heads": "none",
+  "blocks": [
+   "אחת",
+   "שתיים"
+  ]
+ },
+ "turned": {
+  "word": false,
+  "page": [
+   297,
+   210
+  ],
+  "columns": [
+   1,
+   false
+  ],
+  "numbers": [
+   "heb",
+   1
+  ],
+  "heads": "none",
+  "blocks": [
+   {
+    "start": "page",
+    "cols": 1,
+    "w": 210,
+    "h": 297
+   },
+   "אחת",
+   {
+    "start": "page",
+    "cols": 1
+   },
+   "שתיים"
+  ]
+ },
+ "lost": {
+  "word": false,
+  "told": [
+   "טורים ברוחב לא שווה. בחיבור הטורים יהיו שווים.",
+   "מקטע שמתחיל בטור הבא. בחיבור הוא ימשיך ברצף.",
+   "מסגרת עמוד ששונה ממקטע למקטע. בחיבור היא אחת לכל העמודים.",
+   "כותרות, שוליים או מספור עמודים שמשתנים במקטע רציף. בחיבור הם משתנים רק במקטע שמתחיל בעמוד חדש."
+  ],
+  "page": [
+   210,
+   297
+  ],
+  "columns": [
+   2,
+   false
+  ],
+  "numbers": [
+   "heb",
+   1
+  ],
+  "heads": "none",
+  "blocks": [
+   "אחת",
+   {
+    "start": "continuous",
+    "cols": 1,
+    "inner": 15.9,
+    "outer": 15.9
+   },
+   "שתיים",
+   {
+    "start": "page",
+    "cols": 1
+   },
+   "שלוש"
+  ]
+ },
+ "cancelled": [
+  true,
+  2
+ ],
+ "errors": []
+}
