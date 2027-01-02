@@ -4,6 +4,7 @@
 import { paragraphSnapshot } from '../../word/wordmode/paragraphPatch.js'
 import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { partRecords } from '../../word/wordmode/partedPatch.js'
+import { refOf } from '../../word/wordmode/docLook.js'
 import { readFrame } from './frame.js'
 import { readCap } from './dropcap.js'
 import { schema } from '../../doc/schema.js'
@@ -24,7 +25,10 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const ps = curPara?.r || WM.dR
     const rs = attr(child(props, 'rStyle'), 'val')
     let eff = ps
-    const out = marks.filter(m => !['bold', 'italic'].includes(m.type.name))
+    const ink = refOf(name => attr(child(props, 'color'), name))
+    const out = marks
+      .filter(m => !['bold', 'italic'].includes(m.type.name))
+      .map(m => (ink && m.type.name === 'color' ? m.type.create({ ...m.attrs, ref: ink }) : m))
     if (rs && !inNote && WM.styleMap.has(rs) && rs !== WM.byName('character', /^Default Paragraph Font$/i)) {
       const key = styleKey(rs),
         c = WM.charStyle(rs)
@@ -43,7 +47,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     // בהערה סגנון התו אינו מוצג. מה שנקבע ישירות מולו מוצג תמיד, כדי ששינוי עיצוב אחר לא יחזיר את הטקסט לסגנון
     const under = inNote && rs && WM.styleMap.has(rs) ? WM.charStyle(rs) : {}
     if (font && (font !== effFont || (under.font && under.font !== font)))
-      out.push(schema.marks.font.create({ family: font }))
+      out.push(schema.marks.font.create({ family: font, ref: (cs || !d.fontA ? d.fontRef : d.fontARef) || null }))
     if (size && (size !== effSize || (under.size && under.size !== size)) && size >= 4 && size <= 1638)
       out.push(schema.marks.size.create({ pt: size }))
     return out

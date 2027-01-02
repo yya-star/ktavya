@@ -4,7 +4,6 @@
 import { BOOK_SPACING } from '../../doc/model.js'
 import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
 import { STYLE_SETS } from '../../doc/stylesets.js'
-import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
 
 const ids = (/** @type {string} */ text) => text.trim().split(/\s+/)
 
@@ -47,13 +46,8 @@ const GROUPS = [
     ids('style_body style_dibur style_seif style_source style_summary mark_dibur mark_source mark_quote mark_rashi')
   ],
   [
-    'הסגנונות, הצבעים והגופנים של המסמך כולו הם של הקובץ. סגנון אחד אפשר לשנות בניהול הסגנונות.',
-    [
-      ...STYLE_SETS.map(s => 'style_set_' + s.id),
-      ...PALETTES.map(p => 'theme_color_' + p.id),
-      ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
-      ...ids('style_set_save style_set_reset theme_fonts doc_spacing_reset design_default')
-    ]
+    'הסגנונות של המסמך הם של הקובץ. סגנון אחד אפשר לשנות בניהול הסגנונות, ולכל המסמך – צבעים, גופנים וריווח.',
+    [...STYLE_SETS.map(s => 'style_set_' + s.id), ...ids('style_set_save style_set_reset design_default')]
   ],
   [
     'ב־Word הטורים הם של מקטע ולא של פסקה. אפשר לקבוע אותם בפריסה › טורים ומקטעים.',

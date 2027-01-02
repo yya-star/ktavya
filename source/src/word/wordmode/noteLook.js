@@ -2,6 +2,7 @@
 // גופן וגודל שנקבעו ישירות בתוך הערה במסמך Word: העורך מציג אותם, ולכן הרשומה של ההערה זוכרת מה היה בקובץ. בהמרה לחיבור
 // רושם הם לא עוברים, כי שם המראה של הביאורים נקבע בסגנון; מה שהמשתמש קבע בעצמו נשאר
 import { noteSig } from '../wordimport.js'
+import { byRef, slimJSON } from '../../doc/lateattrs.js'
 import { contentRecord } from './contentPatch.js'
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
@@ -10,7 +11,8 @@ import { contentRecord } from './contentPatch.js'
  * @typedef {{ look: string[], plain: any[] }} NoteLook */
 
 const isLook = (/** @type {Mark} */ m) => m.type.name === 'font' || m.type.name === 'size'
-const keyOf = (/** @type {Mark} */ m) => JSON.stringify([m.type.name, m.attrs])
+// גופן של הערכה מזוהה לפי ההפניה, גם אחרי שגופני הערכה הוחלפו
+const keyOf = (/** @type {Mark} */ m) => JSON.stringify(byRef(slimJSON(m.toJSON())))
 
 /** הרשומה של הערה בפתיחה @param {PMNode} note @param {string} xml ריצת הציון @param {string} sys */
 export function noteRecord(note, xml, sys) {

@@ -2,6 +2,7 @@
 // במצב Word, אחרי כתיבת גוף המסמך: מספור ההערות לפי הסדר, חלקי ההערות, קשרים, תמונות, רשימות וסגנונות
 import { strToU8 } from 'fflate'
 import { numberingAdditions, patchNumbering } from '../wordlists.js'
+import { THEME, styleLinks } from './docLook.js'
 import { patchWordStyles } from './styles.js'
 import { putTableStyles } from '../../io/export/docxtablestyle.js'
 
@@ -115,7 +116,7 @@ export function finishParts({ files, text, body, noteParts, rels, media, meta, s
   // סגנונות שנוצרו ברושם (סגנון חדש מהפסקה) או שעודכנו לפי פסקה – נכתבים ל־styles.xml
   const stx = text('word/styles.xml')
   if (stx) {
-    const nx = putTableStyles(patchWordStyles(stx, styles.para), looks)
+    const nx = putTableStyles(patchWordStyles(stx, styles.para, styleLinks(stx, text(THEME))), looks)
     if (nx !== stx) files['word/styles.xml'] = strToU8(nx)
   }
 }

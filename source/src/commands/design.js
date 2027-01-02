@@ -20,6 +20,7 @@ import { promptDlg } from '../ui/dom.js'
 import { DESIGN_ICONS } from '../ui/designicons.js'
 import { def } from './registry.js'
 import { editDocument } from './metaedit.js'
+import { wordFonts, wordPalette, wordSpacing } from './wordlook.js'
 
 const MAX_SETS = 20
 const ready = () => {
@@ -102,7 +103,10 @@ for (const palette of PALETTES)
     'theme_color_' + palette.id,
     'צבעי ערכה: ' + palette.name,
     'סגנונות',
-    () => design((meta, tr) => setPalette(meta, palette, tr), `הכותרות וסגנונות הטבלה בצבע ${palette.name}`),
+    () =>
+      docState.meta?.word
+        ? void wordPalette(palette)
+        : design((meta, tr) => setPalette(meta, palette, tr), `הכותרות וסגנונות הטבלה בצבע ${palette.name}`),
     {
       icon: DESIGN_ICONS.colors,
       short: palette.name,
@@ -112,7 +116,9 @@ for (const palette of PALETTES)
 
 /** @param {string} heading @param {string} body */
 export const useFonts = (heading, body) =>
-  design(meta => setThemeFonts(meta, heading, body), `הגופנים בכל החיבור: כותרות ${heading}, טקסט ${body}`)
+  docState.meta?.word
+    ? void wordFonts(heading, body)
+    : design(meta => setThemeFonts(meta, heading, body), `הגופנים בכל החיבור: כותרות ${heading}, טקסט ${body}`)
 def(
   'theme_fonts',
   'גופני ערכה מותאמים…',
@@ -132,7 +138,10 @@ for (const [id, name, after, line] of PARA_SPACINGS)
     'doc_spacing_' + id,
     'ריווח פסקאות במסמך: ' + name,
     'סגנונות',
-    () => design(meta => setParaSpacing(meta, id), `ריווח הפסקאות בכל החיבור: ${name}`),
+    () =>
+      docState.meta?.word
+        ? void wordSpacing(id)
+        : design(meta => setParaSpacing(meta, id), `ריווח הפסקאות בכל החיבור: ${name}`),
     {
       icon: DESIGN_ICONS.spacing,
       short: name,
@@ -145,7 +154,7 @@ def(
   'doc_spacing_reset',
   'ריווח הפסקאות הרגיל של רושם',
   'סגנונות',
-  () => design(resetSpacing, 'ריווח הפסקאות חזר לריווח של חיבור חדש'),
+  () => (docState.meta?.word ? void wordSpacing('') : design(resetSpacing, 'ריווח הפסקאות חזר לריווח של חיבור חדש')),
   { icon: DESIGN_ICONS.reset, short: 'הריווח הרגיל' }
 )
 
