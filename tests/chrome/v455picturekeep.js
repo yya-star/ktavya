@@ -118,7 +118,7 @@ for (const [n, name] of [
   [2, 'floating']
 ]) {
   out[name] = {}
-  for (const command of 'tone_sepia look_thin look_shadow rotate_right flip_h align_left crop_1_1 crop_ellipse'.split(
+  for (const command of 'tone_sepia look_thin look_shadow rotate_right flip_h align_center crop_1_1 crop_ellipse'.split(
     ' '
   ))
     out[name][command] = await after(n, 'image_' + command)
