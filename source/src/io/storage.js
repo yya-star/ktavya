@@ -279,7 +279,8 @@ const req = r =>
 
 export const store = {
   available: true,
-  async putDraft(rec) {
+  /** @param {any} rec @param {boolean} [gentle] רק במפעיל (disk.js) */
+  async putDraft(rec, gentle) {
     return tx('docs', 'readwrite', s => req(s.put(rec)))
   },
   async getDraft(id) {
@@ -824,37 +825,7 @@ export function canFS() {
   }
 }
 
-// הדפדפן כותב לקובץ זמני עד הסגירה. גם המפעיל בודק את הקובץ שוב רגע לפני ההחלפה.
-export async function writeVerified(handle, blob, expected, check, verify) {
-  const w = handle.disk ? await handle.createWritable(expected) : await handle.createWritable()
-  try {
-    await check()
-    await w.write(blob)
-    // DiskHandle performs its compare-and-replace in the host. Browser
-    // streams (also across realms) stage writes until close, so recheck first.
-    if (!handle.disk && typeof w.abort === 'function') await check()
-    await w.close()
-  } catch (e) {
-    try {
-      await w.abort?.()
-    } catch {}
-    throw e
-  }
-  const file = await handle.getFile()
-  if (!(await verify(file))) throw new Error('האימות נכשל: התוכן שנקרא מהקובץ שונה מהתוכן שנכתב')
-  return file
-}
-
-export async function writeHandle(handle, text, expected = null, check = async () => {}) {
-  await writeVerified(
-    handle,
-    new Blob([text], { type: 'application/json' }),
-    expected,
-    check,
-    async file => (await file.text()) === text
-  )
-  return true
-}
+export { writeHandle, writeVerified } from './filewrite.js'
 
 export function downloadText(name, text, mime = 'application/json') {
   const blob = new Blob([text], { type: mime + ';charset=utf-8' })

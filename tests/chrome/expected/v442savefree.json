@@ -1,0 +1,87 @@
+{
+ "word": {
+  "track": [],
+  "comments": [],
+  "heads": [],
+  "tables": [],
+  "parted": [],
+  "notes4": [],
+  "columns-notes": [],
+  "wordstyles": [],
+  "toc": [],
+  "draw": [],
+  "columns": [],
+  "vision-sections": []
+ },
+ "drafts": {
+  "track": true,
+  "comments": true,
+  "heads": true,
+  "tables": true,
+  "parted": true,
+  "notes4": true,
+  "columns-notes": true,
+  "wordstyles": true,
+  "toc": true,
+  "draw": true,
+  "columns": true,
+  "vision-sections": true
+ },
+ "worker": true,
+ "slices": true,
+ "stamp": true,
+ "text": true,
+ "draft": [
+  true,
+  true
+ ],
+ "manual": {
+  "result": "file",
+  "typedBeforeFile": true,
+  "typedKept": true,
+  "inFile": false,
+  "earlier": false,
+  "dirty": true,
+  "valid": 900
+ },
+ "auto": {
+  "result": "file",
+  "typedBeforeFile": true,
+  "typedKept": true,
+  "inFile": false,
+  "earlier": true,
+  "dirty": true,
+  "valid": 900
+ },
+ "next": [
+  "file",
+  false,
+  true
+ ],
+ "signature": true,
+ "switched": {
+  "early": true,
+  "closed": false,
+  "result": "file",
+  "before": true,
+  "after": false,
+  "title": true,
+  "whole": true,
+  "dirty": true,
+  "kept": true,
+  "away": true
+ },
+ "switchedWord": {
+  "early": true,
+  "closed": false,
+  "result": "file",
+  "before": true,
+  "after": false,
+  "title": true,
+  "whole": true,
+  "dirty": true,
+  "kept": true,
+  "away": true
+ },
+ "errors": []
+}

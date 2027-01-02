@@ -4,14 +4,15 @@ import { docState } from '../../ctx/doc.js'
 import { editorHooks } from '../../ctx/editor.js'
 import { services } from '../../ctx/services.js'
 import { events } from '../../ctx/events.js'
-import { serializeTab, parseFile, store, canFS, writeHandle, writeVerified, downloadBlob } from '../storage.js'
+import { parseFile, store, canFS, writeHandle, writeVerified, downloadBlob } from '../storage.js'
 import { askChoice } from './choice.js'
 import { textStamp } from '../../util.js'
 import { toast } from '../../ui/dom.js'
 import { writeWordDocx } from '../../word/wordmode.js'
 import { FSA, ownExt, safeName } from './picker.js'
-import { saveDraft } from './drafts.js'
+import { knowStamp, saveDraft } from './drafts.js'
 import { tabJSONLater } from './draftjson.js'
+import { slicer, textFile } from './slices.js'
 import { noteRecent } from './recent.js'
 import { NEW_TITLE } from '../../doc/model.js'
 
@@ -111,19 +112,19 @@ function askOverwrite(target, reason) {
   )
 }
 
-/** @param {any} tab @param {boolean} word @param {boolean} [gentle] הכתיבה בחלקים, בלי לעצור את ההקלדה */
-export async function payloadFor(tab, word, gentle = false) {
+/** הכתיבה היא בחלקים, בלי לעצור את ההקלדה @param {any} tab @param {boolean} word */
+export async function payloadFor(tab, word) {
   if (!word) {
-    const plain = gentle ? await tabJSONLater(tab, tab.state, 1) : JSON.stringify(serializeTab(tab), null, 1)
+    const plain = await tabJSONLater(tab, tab.state, 1)
     const text = tab.locked ? await lockText(plain, tab.lock) : plain // קובץ מוגן בסיסמה (filepassword.js)
-    return { text, blob: new Blob([text], { type: 'application/json' }), detail: '', hash: null, bytes: null }
+    return { text, ...(await textFile(text, 'application/json', slicer())), detail: '', hash: null, bytes: null }
   }
-  const { bytes, report } = await writeWordDocx(tab.state.doc, tab.meta, tab.wordPkg)
+  const { bytes, report } = await writeWordDocx(tab.state.doc, tab.meta, tab.wordPkg, { pause: slicer() })
   const detail = report.rewritten
     ? ` (${report.kept} פסקאות נשמרו כמו במקור, ${report.rewritten} שנערכו נכתבו מחדש)`
     : ' (כל הפסקאות כמו במקור)'
   const blob = new Blob([bytes], { type: DOCX_TYPE })
-  return { text: null, blob, detail, hash: await sha256(bytes), bytes }
+  return { text: null, stamp: null, blob, detail, hash: await sha256(bytes), bytes }
 }
 
 // הורדה אינה כתיבה מאומתת: היעד המקורי והסימון "לא נשמר" נשארים.
@@ -198,8 +199,7 @@ async function saveDocument(tab, opts) {
     return null
   }
   try {
-    // שמירה אוטומטית רצה בזמן ההקלדה
-    payload = await payloadFor(tab, word, opts.quiet)
+    payload = await payloadFor(tab, word)
     if (!current()) return null
     // חיבור שנפתח כשהקובץ היה בשימוש מוצע לשמירה בשם אחר
     let copy = !!opts.copy || (!!tab.away && !source)
@@ -269,7 +269,7 @@ async function saveDocument(tab, opts) {
         const title = target.name.replace(/\.(ktav|alon)$/i, '').trim()
         if (title && title !== NEW_TITLE) {
           tab.meta.title = naming.title = title
-          payload = await payloadFor(tab, word, opts.quiet)
+          payload = await payloadFor(tab, word)
         }
       }
       let stamp = null
@@ -278,7 +278,7 @@ async function saveDocument(tab, opts) {
           sameBytes(new Uint8Array(await file.arrayBuffer()), payload.bytes)
         )
         stamp = { lastModified: file.lastModified, size: file.size }
-      } else await writeHandle(target, payload.text, before.hash, check)
+      } else await writeHandle(target, payload.text, before.hash, check, payload.blob)
       naming.written = true
       if (!current()) return null
       tab.handle = target
@@ -290,7 +290,8 @@ async function saveDocument(tab, opts) {
         tab.wordHash = payload.hash
       } else {
         tab.lastWritten = payload.text
-        tab.textSig = textStamp(payload.text)
+        tab.textSig = payload.stamp
+        knowStamp(tab, payload.text, payload.stamp)
       }
       tab.downloaded = false
       tab.dirty = (tab.revision || 0) !== revision
@@ -306,7 +307,7 @@ async function saveDocument(tab, opts) {
         toast(status, [], 7000)
       }
       if (naming.title && tab === docState.tab) showTitle(tab)
-      await saveDraft(tab, opts.quiet)
+      await saveDraft(tab, true)
       events.emit('tabs')
       events.emit('saved')
       return 'file'

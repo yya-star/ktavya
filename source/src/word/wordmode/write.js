@@ -34,6 +34,8 @@ import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/
 import { zipSync, strToU8 } from 'fflate'
 import { Fragment } from 'prosemirror-model'
 import { zipParts } from '../../io/docx.js'
+import { offThread } from '../../io/offthread.js'
+import { pausable } from '../../io/export/pausable.js'
 import { freeIds } from './ids.js'
 import { measurePt } from '../../io/export/textwidth.js'
 import { dividerWriter } from '../../io/export/docxdivider.js'
@@ -50,7 +52,7 @@ import { addSettings, finishParts, renumberNotes } from './parts.js'
 // ---------- שמירה ל־‎.docx ----------
 export const X = escX // עותק אחד שמסנן גם תווי בקרה (io/export/xmlesc.js)
 import { wordColor, writeHighlight } from '../../io/highlight.js'
-const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+import { b64ToBytes } from '../../io/disk.js'
 
 // האלמנט pPr בתחילת פסקה שמורה (עם קינון נכון: pPrChange מכיל pPr פנימי)
 function leadingPPr(pxml) {
@@ -75,17 +77,31 @@ const carriedPPr = ppr =>
     ''
   )
 
-/** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
-export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
+/** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה. pause – שמירה בזמן ההקלדה (fileops/slices.js): היא נעצרת
+ * בין חלק לחלק, וההגדרות הן של רגע ההתחלה
+ * @param {any} doc @param {any} meta @param {any} P
+ * @param {{ quick?: boolean, pause?: (now?: boolean) => Promise<unknown> | null }} [options] */
+export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {}) {
+  const rest = pausable(pause)
+  if (pause) meta = structuredClone(meta)
   await prepareImages(doc)
-  const src = b64u8(P.b64)
+  await rest(true)
+  const src = b64ToBytes(P.b64)
+  await rest(true)
   const read = zipParts(src.buffer)
   /** @type {Record<string, Uint8Array>} */
   const files = {}
   for (const name of read.names())
     if (!name.endsWith('/')) files[name] = /** @type {Uint8Array} */ (await read(name, true))
   const dec = new TextDecoder()
-  const text = name => (files[name] ? dec.decode(files[name]) : null)
+  /** המסמך עצמו נקרא כמה פעמים, והפענוח שלו ארוך @type {WeakMap<Uint8Array, string>} */
+  const decoded = new WeakMap()
+  const text = name => {
+    const bytes = files[name]
+    if (!bytes) return null
+    if (!decoded.has(bytes)) decoded.set(bytes, dec.decode(bytes))
+    return decoded.get(bytes)
+  }
   const docXml = text('word/document.xml')
   const documentElement = /<w:document\b[^>]*>/.exec(docXml)?.[0]
   const bodyOpen = /<w:body\b[^>]*>/.exec(docXml)
@@ -99,12 +115,15 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const tail = docXml.slice(bodyEnd)
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
+  await rest(true)
   const { freeRel, freeDrawing, freeDrawings } = freeIds(files, text)
+  await rest(true)
   const lastBookmark = [...docXml.matchAll(/<w:bookmarkStart\b[^>]*\bw:id="(\d+)"/g)].reduce(
       (n, m) => Math.max(n, +m[1]),
       0
     ),
     refs = wordRefs(doc, meta, { firstId: lastBookmark + 1, native: true, named: tocAnchors(doc, P) })
+  await rest(true)
 
   // במסמך שנפתח בגרסה שלא קראה את השינויים במעקב הם נשארים כמו שהם בקובץ
   const track = meta.word.tracked ? new TrackPatch(documentElement, docXml) : null
@@ -138,6 +157,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   }
 
   const mover = new NoteMover({ files, text, pkg: P, noteParts })
+  await rest(true)
+
   const notesRoot = x => /<w:(?:foot|end)notes\b[^>]*>/.exec(x || '')?.[0]
   const base = styles.para[meta.settings.defaultStyle] || styles.para.body,
     rules = dividerWriter({
@@ -334,6 +355,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     r.push(outlineXml(a))
     return `<w:pPr>${r.join('')}</w:pPr>`
   }
+  // החתימה של כל פסקה נשמרת אצלה, ולכן מה שבהמשך מוצא אותה מוכנה
+  if (pause)
+    for (const n of doc.children) {
+      if (n.isTextblock) nodeSig(n)
+      const wait = rest()
+      if (wait) await wait
+    }
   // פסקאות שנכתבות יחד עם הראשונה בקבוצה; apart – כשאי אפשר היה, וכל אחת נכתבת לבדה
   const groups = paragraphGroups(doc, P.orig),
     inGroup = new Set([...groups.values()].flatMap(g => g.nodes.slice(1))),
@@ -501,7 +529,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     })
     return s
   }
-  const blocks = doc.children.map(block)
+  const blocks = []
+  for (const n of doc.children) {
+    blocks.push(block(n))
+    const wait = rest()
+    if (wait) await wait
+  }
+  await rest(true)
   // Enter בסוף פסקה שמסיימת מקטע: הפסקאות החדשות שייכות עוד למקטע הזה, וסופו עובר לאחרונה שבהן
   const fromFile = new Set(Object.values(P.parted || {}).flatMap(part => part.ids))
   const isNew = (/** @type {number} */ i) => {
@@ -534,11 +568,19 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     const o = P.orig?.[n.attrs.id]
     return o?.[0] === nodeSig(n) && (o[5] || '') === changeSig(n)
   }
-  const body = renumberNotes(closeFields(writeAround(blocks, doc.children, P.around, untouched).join('')), noteParts)
+  const wrapped = writeAround(blocks, doc.children, P.around, untouched).join('')
+  await rest(true)
+  const closed = closeFields(wrapped)
+  await rest(true)
+  const body = renumberNotes(closed, noteParts)
+  await rest(true)
   const written = keepHeads(body + writePageSize(sect, meta), { doc, pkg: P, meta, docXml })
+  await rest(true)
   files['word/document.xml'] = strToU8(head + written + tail)
+  await rest(true)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
   mover.finish()
+  await rest(true)
   comments.finish()
   patchKindStyles({ files, text, meta, pkg: P })
   // לפני סימן המים, שנכתב בתוך הכותרות
@@ -551,6 +593,5 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   if (track && tracking) addSettings({ files, text })
   const settings = text('word/settings.xml')
   if (track && settings) files['word/settings.xml'] = strToU8(patchTrackSetting(settings, tracking))
-  const out = zipSync(files, { level: quick ? 0 : 6 })
-  return { bytes: out, report }
+  return { bytes: pause ? await offThread('zip', files, 6) : zipSync(files, { level: quick ? 0 : 6 }), report }
 }

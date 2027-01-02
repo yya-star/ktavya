@@ -7,6 +7,7 @@
 //     כך שכל קוד השמירה הקיים כותב ישר לקובץ המקורי (בשרת: קובץ זמני ואז החלפה).
 // כשהתוכנה נפתחת מקובץ HTML מקומי (המצב הישן, או כשהשרת לא עלה) – הכול כמו קודם (localStorage + IndexedDB).
 import { versionSummary } from './versionHistory.js'
+import { offThread } from './offthread.js'
 import { surplusVersions } from './versionKeep.js'
 import { hashString } from '../util.js'
 
@@ -141,8 +142,11 @@ const J = s => {
   }
 }
 export const driveStore = {
-  async putDraft(rec) {
-    await api('/api/kv/put', { key: 'd/' + rec.docId, value: JSON.stringify(rec) })
+  /** gentle – בלי לעצור את הכתיבה. בסגירת החלון השליחה היא מהדף עצמו, כי ה־Worker נסגר יחד איתו
+   * @param {any} rec @param {boolean} [gentle] */
+  async putDraft(rec, gentle = false) {
+    if (gentle) await offThread('put', disk.token || '', 'd/' + rec.docId, rec)
+    else await api('/api/kv/put', { key: 'd/' + rec.docId, value: JSON.stringify(rec) })
   },
   async getDraft(id) {
     const r = await api('/api/kv/get', { keys: ['d/' + id] })
@@ -180,23 +184,8 @@ export const driveStore = {
   },
   async addVersion(docId, label, json, kind = 'manual') {
     const vid = Date.now() * 1000 + Math.floor(Math.random() * 1000)
-    const rec = {
-      vid,
-      docId,
-      label,
-      kind,
-      time: new Date().toISOString(),
-      json,
-      size: json.length,
-      hash: hashString(json)
-    }
     // האינדקס שומר את הסוג והזמן, כך שהניקוי לא טוען את התוכן של כל הגרסאות
-    await api('/api/kv/put', {
-      items: {
-        ['v/' + vid]: JSON.stringify(rec),
-        ['vi/' + docId + '/' + vid]: JSON.stringify(versionSummary(rec))
-      }
-    })
+    await offThread('putVersion', disk.token || '', { vid, docId, label, kind, time: new Date().toISOString(), json })
     if (kind === 'auto') await this.pruneAuto(docId)
     return vid
   },
@@ -306,8 +295,8 @@ export class DiskHandle {
     this.disk = true
   }
   async getFile() {
-    const r = await api('/api/file/read', { path: this.path })
-    return new File([b64ToBytes(r.b64)], this.name, { lastModified: r.mtime })
+    const { bytes, mtime } = await offThread('read', disk.token || '', this.path)
+    return new File([bytes], this.name, { lastModified: mtime })
   }
   async createWritable(expected = null) {
     const parts = [],
@@ -325,7 +314,7 @@ export class DiskHandle {
         )
       },
       async close() {
-        await api('/api/file/write', { path: self.path, expected, b64: await blobToB64(new Blob(parts)) })
+        await offThread('write', disk.token || '', self.path, expected, new Blob(parts))
       },
       async abort() {
         parts.length = 0

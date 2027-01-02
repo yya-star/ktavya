@@ -474,6 +474,7 @@ const SUITE = [
   S('v392pagehead', null, {}, { defaults: true }),
   S('v392pagedocx', null, {}, { defaults: true }),
   S('v441headsconv', null, {}, { defaults: true }),
+  S('v442savefree', null, {}, { node: true }),
   S('v392track', null, {}, { defaults: true }),
   S('v392trackdocx', null, {}, { defaults: true }),
   S('v392trackview', null, {}, { defaults: true }),

@@ -25,15 +25,16 @@ export function listTargets(doc, meta) {
   doc.descendants((n, pos) => {
     const id = n.attrs?.id
     if (id && tocLevel(n)) {
-      const num = (N.heads.get(id) || N.paras.get(id) || '').trim()
+      const num = (N.heads.get(id) || N.paras.get(id) || '').trim(),
+        text = short(plainText(n))
       out.push({
         id,
         pos,
         kind: 'heading',
         level: tocLevel(n),
         num,
-        text: short(plainText(n)),
-        label: (num ? num + ' ' : '') + short(plainText(n))
+        text,
+        label: (num ? num + ' ' : '') + text
       })
     } else if (n.type.name === 'paragraph' && id && N.paras.has(id)) {
       const num = N.paras.get(id).trim()
@@ -41,14 +42,15 @@ export function listTargets(doc, meta) {
     }
     if (n.type.name === 'note' && id) {
       const l = N.labels.get(id),
-        sys = meta.systems.find(s => s.id === n.attrs.sys)
+        sys = meta.systems.find(s => s.id === n.attrs.sys),
+        text = short(plainText(n), 40)
       out.push({
         id,
         pos,
         kind: 'note',
         num: l?.label || '',
-        text: short(plainText(n), 40),
-        label: (sys?.name || 'ביאור') + ' ' + (l?.label || '') + ' – ' + short(plainText(n), 40)
+        text,
+        label: (sys?.name || 'ביאור') + ' ' + (l?.label || '') + ' – ' + text
       })
     }
     return true
