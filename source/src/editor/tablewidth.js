@@ -6,13 +6,16 @@ import { allWidths } from '../doc/tablewidths.js'
 import { tableStyles } from '../doc/tablesize.js'
 import { TableGrid } from '../doc/tablegrid.js'
 import { el } from '../util.js'
+import { carryDecos, quickChildren } from './carrydecos.js'
 
 const EDGE = 4
 const MIN = 24
 
-function decorations(doc) {
+/** @param {import('prosemirror-model').Node} doc @param {number} [from] @param {number} [to] */
+function decorations(doc, from = 0, to = doc.content.size) {
+  /** @type {Decoration[]} */
   const decos = []
-  doc.descendants((node, pos) => {
+  doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.spec.tableRole !== 'table') return true
     const { table, rows } = tableStyles(node)
     if (table) decos.push(Decoration.node(pos, pos + node.nodeSize, { style: table }))
@@ -25,7 +28,7 @@ function decorations(doc) {
       )
     return false
   })
-  return DecorationSet.create(doc, decos)
+  return decos
 }
 
 /** האם העמודה הראשונה בטבלה היא הימנית @param {Element} cell */
@@ -128,12 +131,13 @@ export function setWidths(view, tablePos, widths) {
 
 export const tableWidthPlugin = new Plugin({
   state: {
-    init: (_, state) => decorations(state.doc),
-    apply: (tr, old) => (tr.docChanged ? decorations(tr.doc) : old)
+    init: (_, state) => DecorationSet.create(state.doc, decorations(state.doc)),
+    apply: (tr, old) =>
+      tr.docChanged ? carryDecos(old, tr.before, tr.doc, (from, to) => decorations(tr.doc, from, to)) : old
   },
   props: {
     decorations(state) {
-      return this.getState(state)
+      return quickChildren(this.getState(state))
     },
     handleDOMEvents: {
       mousemove(view, e) {

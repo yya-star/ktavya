@@ -1,4 +1,5 @@
 // @ts-check
+import { quickChildren } from '../../../editor/carrydecos.js'
 import { isShownOut } from '../../../editor/track/display.js'
 import { tableHeaderCount } from '../../../doc/tableheaders.js'
 // חלקים משותפים לתצוגת הדפים לכתיבה (תוסף ProseMirror, קבועים ועזרים). הועבר כמות שהוא מ־pagewrite.js
@@ -12,18 +13,6 @@ import { noteColsOf } from '../../../doc/model.js'
 import { noteGaps, PRINT_NOTE_GAP } from '../../../doc/notecolgap.js'
 import { colsFor } from '../../../doc/sections.js'
 import { printLayoutOn } from '../printlayout.js'
-
-// בכל ציור העורך שואל על כל פסקה אילו סימונים נכנסים אליה, ועובר בשביל זה על כל גבולות העמודים: פסקאות כפול עמודים.
-// גבול שבין פסקאות וסימון של פסקה שלמה לא נכנסים לפסקה, ולכן השאלה עוברת לקבוצה שאין בה הגבולות האלה
-const quick = new WeakSet()
-/** @param {any} set @returns {any} */
-function quickChildren(set) {
-  if (quick.has(set) || !set.local?.length || set.local.some(d => d.inline)) return set
-  quick.add(set)
-  const inside = new set.constructor([], set.children)
-  set.forChild = (offset, node) => inside.forChild(offset, node)
-  return set
-}
 
 export const pwKey = new PluginKey('pagewrite')
 export const pageWritePlugin = new Plugin({

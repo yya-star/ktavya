@@ -1,0 +1,56 @@
+{
+ "cancelled": {
+  "title": "חיבור חדש",
+  "tab": "חיבור חדש",
+  "window": "חיבור חדש – רושם",
+  "dirty": true,
+  "file": null
+ },
+ "failed": {
+  "title": "חיבור חדש",
+  "tab": "חיבור חדש",
+  "window": "חיבור חדש – רושם",
+  "dirty": true,
+  "file": null
+ },
+ "first": {
+  "title": "נחל סלע",
+  "tab": "נחל סלע",
+  "window": "נחל סלע – רושם",
+  "dirty": false,
+  "file": "נחל סלע"
+ },
+ "head": [
+  "נחל סלע"
+ ],
+ "again": {
+  "title": "נחל סלע",
+  "tab": "נחל סלע",
+  "window": "נחל סלע – רושם",
+  "dirty": false,
+  "file": "נחל סלע"
+ },
+ "own": {
+  "title": "שם משלי",
+  "tab": "שם משלי",
+  "window": "חיבור חדש – רושם",
+  "dirty": false,
+  "file": "שם משלי"
+ },
+ "same": {
+  "title": "חיבור חדש",
+  "tab": "חיבור חדש",
+  "window": "חיבור חדש – רושם",
+  "dirty": false,
+  "file": "חיבור חדש"
+ },
+ "opened": "חיבור חדש",
+ "existing": {
+  "title": "חיבור חדש",
+  "tab": "חיבור חדש",
+  "window": "חיבור חדש – רושם",
+  "dirty": false,
+  "file": "חיבור חדש"
+ },
+ "errors": []
+}

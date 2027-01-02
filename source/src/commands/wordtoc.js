@@ -11,6 +11,7 @@ import { shownDoc } from '../editor/track/display.js'
 import { PageEngine, source } from '../ui/wordpages/engine.js'
 import { Places } from '../ui/wordpages/places.js'
 import { readBody, reader } from '../word/wordmode/headParts.js'
+import { replaceAround } from '../word/wordmode/around.js'
 import { SECTION_EDIT, sectionValue, sectionsOf } from '../word/wordmode/sectionList.js'
 import { withoutChange } from '../word/wordmode/sections.js'
 import { lineWidth, pageLabel, stylesOf, tocEntriesOf, tocSwitches } from '../word/wordmode/tocEntries.js'
@@ -139,11 +140,20 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
     made = null,
     /** @type {any} */
     pkg = null
-  const ended = endIn(doc, tab, from, to)
+  const ended = endIn(doc, tab, from, to),
+    old = new Set()
+  doc.nodesBetween(from, to, node => {
+    if (node.attrs.id) old.add(node.attrs.id)
+  })
   const put = async () => {
     made = await paragraphs(io, root, build(pages))
     made.nodes = closing(made.nodes, ended)
     pkg = withParts(tab.wordPkg, made)
+    pkg.around = replaceAround(
+      tab.wordPkg.around,
+      old,
+      made.nodes.map(n => n.attrs.id)
+    )
   }
   try {
     await put()

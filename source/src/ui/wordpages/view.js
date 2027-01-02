@@ -13,9 +13,9 @@ import { shownDoc } from '../../editor/track/display.js'
 import { goInNote } from '../pages/innote.js'
 import { PageEngine } from './engine.js'
 import { fontsIn } from './fontnames.js'
-import { Places, THING, spotsOf } from './places.js'
+import { Places, spotsOf } from './places.js'
 import { PageObjects } from './objects.js'
-import { plainEdit } from './quickedit.js'
+import { plainEdit, toEngine } from './quickedit.js'
 
 const KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
 const PX = 96 / 72,
@@ -26,6 +26,9 @@ const PX = 96 / 72,
 const SETTLE = 1500,
   SETTLE_TIMES = 12,
   NOTE_REST = 250
+// מסמך שיש בו יותר מ־LONG פסקאות: קודם מוצגים העמודים של FIRST הראשונות
+const LONG = 600,
+  FIRST = 60
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
 /** @typedef {{ path: number[], off: number }} Spot */
@@ -48,7 +51,7 @@ export class WordPages {
     this.places = null
     /** השינויים מאז המסמך שהעמודים מציגים @type {import('prosemirror-transform').StepMap[]} */
     this.since = []
-    /** @type {{ tr: import('prosemirror-state').Transaction, edit: { from: number, to: number, text: string } }[]} */
+    /** @type {{ tr: import('prosemirror-state').Transaction, edit: import('./quickedit.js').Edit }[]} */
     this.edits = []
     this.whole = true
     this.wrote = 0
@@ -170,18 +173,25 @@ export class WordPages {
     this.wrote = performance.now() - began
     if (this.closed) return
     await this.engine.addFonts(await fontsIn(bytes))
-    let [, sizes, paras, missing] = await this.engine.run([
-      ['open', bytes],
-      ['layout'],
-      ['paragraphs'],
-      ['missing'],
-      ['changed']
-    ])
+    await this.engine.run([['open', bytes]])
+    if (!this.pages.length && doc.childCount > LONG) await this.showFirst()
+    if (this.closed) return
+    let [sizes, paras, missing] = await this.engine.run([['layout'], ['paragraphs'], ['missing'], ['changed']])
     if (await this.engine.addFonts(missing)) [sizes] = await this.engine.run([['layout']])
     if (this.closed) return
     this.places = new Places(doc, paras)
     this.since = this.since.slice(count)
     this.show(sizes)
+  }
+
+  /** פתיחה של ספר: העמודים הראשונים מצוירים מיד, לפני העימוד של כולו. הגופנים שחסרים בו נמצאים כבר כאן, כדי שלא לעמד
+   * אותו פעמיים */
+  async showFirst() {
+    let [sizes, missing] = await this.engine.run([['begin', FIRST], ['missing']])
+    if (await this.engine.addFonts(missing)) [sizes] = await this.engine.run([['begin', FIRST]])
+    if (this.closed) return
+    this.show(sizes)
+    await this.paint()
   }
 
   async takeEdits() {
@@ -192,16 +202,9 @@ export class WordPages {
     this.since = this.since.slice(todo.reduce((n, { tr }) => n + tr.mapping.maps.length, 0))
     const calls = []
     for (const { tr, edit } of todo) {
-      const spot = places.toPages(edit.from),
-        k = places.paraAt(edit.from),
-        page = spot && places.pages[places.toPage?.[k] ?? -1]
-      // בתוך שדה או מיד אחריו המקום במנוע אינו מקום של אות
-      const inField = page && spot && spot.off > 0 && page.text[spot.off - 1] === THING
-      if (!spot || !page || page.path !== spot.path || inField) return void (this.whole = true)
-      const del = edit.to - edit.from
-      calls.push(['edit', spot.path, spot.off, del, edit.text])
-      Places.edit(page, spot.off, del, edit.text)
-      places.take(tr.doc)
+      const call = toEngine(places, edit, tr.doc)
+      if (!call) return void (this.whole = true)
+      calls.push(call)
     }
     // העמוד שכותבים בו מצויר באותה בקשה, כדי שהאות לא תחכה לעוד הלוך ושוב
     const near = this.near,

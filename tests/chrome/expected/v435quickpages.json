@@ -1,0 +1,46 @@
+{
+ "drawn": true,
+ "words": {
+  "calls": [
+   "edit 10"
+  ],
+  "places": true,
+  "same": true
+ },
+ "newParagraph": {
+  "calls": [
+   "split 1",
+   "edit 12"
+  ],
+  "places": true,
+  "same": true
+ },
+ "middle": {
+  "calls": [
+   "split 1"
+  ],
+  "places": true,
+  "same": true
+ },
+ "joined": {
+  "calls": [
+   "join 1"
+  ],
+  "places": true,
+  "same": true
+ },
+ "otherLetters": {
+  "calls": [
+   "open 1",
+   "edit 2"
+  ],
+  "places": true,
+  "same": true
+ },
+ "innerTable": [
+  "0,0,0,0,0,0,0",
+  "0,0,0,1",
+  "1"
+ ],
+ "errors": []
+}
