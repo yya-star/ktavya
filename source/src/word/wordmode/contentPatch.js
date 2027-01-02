@@ -8,6 +8,7 @@ import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
 import { isFormula } from '../../io/docx/formula.js'
+import { isRuby } from '../../io/docx/ruby.js'
 import { ownMark } from '../../io/docx/notemark.js'
 
 const MATH = /\/math$/
@@ -29,7 +30,7 @@ export function contentRecord(node) {
   return node.children.map(c => (c.isText ? [c.text, marksKey(c.marks)] : ['', atomKey(c)]))
 }
 
-function oldItems(records) {
+export function oldItems(records) {
   const items = [],
     marks = []
   for (const [text, key] of records.flat()) {
@@ -75,7 +76,7 @@ const isChar = item => item.length === 1
 const isLetter = item => isChar(item) && /[\p{L}\p{M}\p{N}]/u.test(item)
 // תווים שנכתבים ב־Word כאלמנט משלהם ולא כחלק מהטקסט
 const isOwnElement = item => item === '\u00ad' || item === '\u2011'
-const isSpace = item => isChar(item) && /\s/.test(item)
+export const isSpace = item => isChar(item) && /\s/.test(item)
 
 // מילים ולא אותיות: השוואה לפי אותיות מוצאת התאמות מקריות בתוך מילים שונות
 function words(items) {
@@ -91,7 +92,7 @@ function words(items) {
 }
 
 /** לכל פריט ישן – המקום שלו בתוכן החדש, או ‎-1 */
-function match(before, after) {
+export function match(before, after) {
   const map = new Int32Array(before.length).fill(-1)
   const a = words(before),
     b = words(after)
@@ -150,6 +151,9 @@ function hunks(map, size) {
 const isWord = node => !!node.namespaceURI && /wordprocessingml/.test(node.namespaceURI)
 export const is = (node, ...names) => !!node && isWord(node) && names.includes(node.localName)
 const attr = (node, name) => node.getAttributeNS(node.namespaceURI, name)
+export const attrOf = attr
+export const parseIn = (/** @type {string} */ root, /** @type {string} */ xml) =>
+  new DOMParser().parseFromString(root + xml + '</w:document>', 'application/xml')
 const up = (node, test) => {
   let at = node
   while (at && !test(at)) at = at.parentElement
@@ -195,6 +199,10 @@ function unitsOf(paragraph, items, tracked, marks) {
       }
       if (isFormula(el) && /^word_object:/.test(items[at] || '')) {
         add(el, 1, whole || el)
+        continue
+      }
+      if (isRuby(el) && /^word_object:/.test(items[at] || '')) {
+        add(el, 1, whole)
         continue
       }
       if (DRAWN.includes(name)) {
@@ -538,17 +546,56 @@ export class ParagraphPatch {
   }
 }
 
+/** התוכן של היחידה נשאר רצוף */
+function isKept(map, { at, size }) {
+  for (let i = 1; i < size; i++) if (map[at] < 0 || map[at + i] !== map[at] + i) return false
+  return true
+}
+/** w:fldSimple ← אותו שדה עם סימוני התחלה, הפרדה וסוף. התוכן שלו נשאר */
+function openField(field) {
+  const make = name => field.ownerDocument.createElementNS(field.namespaceURI, 'w:' + name),
+    char = type => {
+      const run = make('r'),
+        el = make('fldChar')
+      el.setAttributeNS(field.namespaceURI, 'w:fldCharType', type)
+      if (type === 'begin')
+        for (const name of ['fldLock', 'dirty'])
+          if (attr(field, name)) el.setAttributeNS(field.namespaceURI, 'w:' + name, attr(field, name))
+      run.append(el)
+      return run
+    }
+  const code = make('instrText'),
+    instr = make('r'),
+    begin = char('begin')
+  code.textContent = attr(field, 'instr') || ''
+  code.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve')
+  instr.append(code)
+  const data = [...field.children].find(c => is(c, 'fldData'))
+  if (data) begin.firstChild.append(data)
+  field.replaceWith(begin, instr, char('separate'), ...field.childNodes, char('end'))
+}
+
 /**
  * @param {any[]} records הפסקאות המקוריות (W.orig), לפי הסדר; יותר מאחת כשפסקאות צורפו
  * @param {any[]} nodes הפסקאות כפי שהן עכשיו; יותר מאחת כשפסקה נחלקה
  * @param {string} root תג הפתיחה של document.xml, עם הגדרות הקידומות
- * @param {(node: any) => string} render כתיבת תוכן חדש
+ * @param {{ runs: (node: any) => string, moved?: (node: any) => string | null }} write כתיבת תוכן חדש; moved – כשהוא הגיע ממקום אחר בקובץ
  * @param {boolean} [seenShade] המסמך נפתח בגרסה שמציגה הצללת תווים (w:shd) כצבע רקע
  * @param {string[]} [hidden] מאפייני ריצה נוספים שהעורך לא מציג כאן, ולכן נשארים גם כשהעיצוב מוחלף
  * @param {boolean} [tracked] כמו ב־readUnits
+ * @param {boolean[] | null} [only] רק מה שמסומן כאן בתוכן הישן נחשב להמשך של אותו טקסט
  * @returns {string[] | null} התוכן של כל פסקה, בלי מאפייני הפסקה; null כשהמבנה לא מוכר
  */
-export function patchContent(records, nodes, root, render, seenShade = false, hidden = [], tracked = false) {
+export function patchContent(
+  records,
+  nodes,
+  root,
+  write,
+  seenShade = false,
+  hidden = [],
+  tracked = false,
+  only = null
+) {
   if (!root || records.some(r => !r?.[4])) return null
   const xml = new DOMParser().parseFromString(
     root + records.map(r => r[1]).join('') + '</w:document>',
@@ -559,22 +606,24 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
   for (const other of joined) p.append(...[...other.childNodes].filter(n => !is(/** @type {Element} */ (n), 'pPr')))
   const before = oldItems(records.map(r => r[4])),
     after = newItems(nodes)
-  const units = readUnits(p, before.items, tracked)
+  let units = readUnits(p, before.items, tracked)
   if (!units) return null
-  const map = match(before.items, after.items)
+  const map = match(only ? before.items.map((x, i) => (only[i] ? x : 'kept:' + i)) : before.items, after.items)
+  // עריכה בתוך שדה פשוט: הוא נכתב כשדה רגיל, שאפשר לשנות בו את הטקסט המוצג
+  const simple = units.filter(u => is(u.whole, 'fldSimple') && !isKept(map, u))
+  if (simple.length) {
+    for (const u of simple) openField(u.whole)
+    units = readUnits(p, before.items, tracked)
+    if (!units) return null
+  }
   // קישור שנוסף ברושם נכתב כתוכן חדש
   map.forEach((to, i) => {
     if (to >= 0 && after.links[to]) map[i] = -1
   })
-  for (const u of units.filter(u => u.whole))
-    for (let i = 1; i < u.size; i++)
-      if (map[u.at] < 0 || map[u.at + i] !== map[u.at] + i) {
-        map.fill(-1, u.at, u.at + u.size)
-        break
-      }
+  for (const u of units.filter(u => u.whole)) if (!isKept(map, u)) map.fill(-1, u.at, u.at + u.size)
   const slice = (from, to) => {
     const node = nodes[after.where[from].n]
-    return render(node.copy(node.content.cut(after.where[from].from, after.where[to - 1].to)))
+    return node.copy(node.content.cut(after.where[from].from, after.where[to - 1].to))
   }
   const parse = text => {
     const made = new DOMParser().parseFromString(root + text + '</w:document>', 'application/xml')
@@ -589,7 +638,7 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
     const from = before.marks[i],
       to = after.marks[map[i]]
     while (i > 0 && map[i - 1] === map[i] - 1 && before.marks[i - 1] === from && after.marks[map[i - 1]] === to) i--
-    patch.restyle(i, end, slice(map[i], map[i] + end - i))
+    patch.restyle(i, end, write.runs(slice(map[i], map[i] + end - i)))
   }
   const changes = hunks(map, after.items.length)
   for (const h of [...changes].reverse()) {
@@ -601,7 +650,8 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
         .slice(h.c, h.d)
         .every((item, i) => isChar(item) && item >= ' ' && !isOwnElement(item) && after.marks[h.c + i] === near) &&
       !after.links.slice(h.c, h.d).some(Boolean)
-    if (plain && patch.replaceInside(h, text)) continue
+    const moved = plain && text.trim().length > 1 ? write.moved?.(slice(h.c, h.d)) : null
+    if (plain && !moved && patch.replaceInside(h, text)) continue
     const parts = ['']
     for (let i = h.c; i < h.d;) {
       if (!after.where[i]) {
@@ -611,7 +661,8 @@ export function patchContent(records, nodes, root, render, seenShade = false, hi
       }
       let j = i
       while (j < h.d && after.where[j]) j++
-      parts[parts.length - 1] = slice(i, j)
+      const node = slice(i, j)
+      parts[parts.length - 1] = moved ?? write.moved?.(node) ?? write.runs(node)
       i = j
     }
     patch.replace(h, parts)

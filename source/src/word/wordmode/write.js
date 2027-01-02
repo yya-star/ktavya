@@ -3,6 +3,8 @@
 import { elementAt, elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { lastSection } from './sections.js'
 import { keepUnseen, patchParagraph } from './paragraphPatch.js'
+import { keepSpans } from './fieldSpans.js'
+import { MovedText } from './moved.js'
 import { joinParts, partedParagraphs, partedTargets, withParts } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
@@ -408,6 +410,16 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     apart = new Set(),
     /** @type {Map<import('prosemirror-model').Node, string>} */
     later = new Map()
+  const moved = new MovedText({
+    doc,
+    orig,
+    groups,
+    root: documentElement,
+    same: (n, o) => o[0] === nodeSig(n),
+    patch: (o, n, only) =>
+      patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, [], !!track, only)?.[0] ?? null
+  })
+  const writing = { runs: k => runs(k), moved: k => moved.text(k) }
   // שורות טבלה ששמורות כאובייקטים: רצף שורות הוא טבלה אחת, וטקסט שנכתב ביניהן נכנס לפסקה משלו
   const isRow = c => c.type.name === 'word_object' && !!c.attrs.grid
   function aroundTables(n) {
@@ -475,7 +487,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       return wrote(n, ownSection(asTarget(o[1], n), n, meta))
     }
     const group = groups.get(n) || { records: [o], nodes: [n], near: 1 }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
+    const found = o ? null : moved.text(n)
+    const parts = o
+      ? patchContent(group.records, group.nodes, documentElement, writing, P.runShade, [], !!track)
+      : found && [found]
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
       const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))
@@ -615,6 +630,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       blocks[last] = sectionLast([blocks[last]], section)[0]
   }
   joinParts(blocks, doc.children, P, parted, documentElement)
+  keepSpans(blocks, doc.children, orig, documentElement)
   /** הבלוק נשאר כמו שנקרא @param {any} n @returns {boolean} */
   const untouched = n => {
     if (parted.has(n)) return true
@@ -624,7 +640,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
   }
   const wrapped = writeAround(blocks, doc.children, P.around, untouched).join('')
   await rest(true)
-  const closed = closeFields(wrapped)
+  const closed = moved.finish(closeFields(wrapped))
   await rest(true)
   const body = renumberNotes(closed, noteParts)
   await rest(true)

@@ -160,4 +160,25 @@ const kept = app.meta.word
 app.meta.word = null
 out.pasted = pasteObjects(html, app.view, null)
 app.meta.word = kept
+
+// המרה לחיבור רושם: האות חוזרת לפסקה שלה, ואפשר להסיר אותה שם
+await open()
+at(0, 5)
+runCommand('dropcap_2')
+await F.convertWord()
+await wait(300)
+const book = () =>
+  app.view.state.doc.children
+    .filter(n => n.type.name === 'paragraph')
+    .map(n => `${n.textContent.slice(0, 4)}:${n.attrs.dropcap}:${n.attrs.cap}:${n.attrs.breakBefore}`)
+out.converted = book()
+out.letterMarks = app.view.state.doc.firstChild.firstChild.marks.map(m => m.type.name)
+at(0, 5)
+runCommand('dropcap')
+out.convertedRemoved = book()[0]
+// קריאה בלי מצב Word (פתיחה עם המרה)
+const { readDocx } = await import('ky/src/io/docx.js')
+out.readConverted = (await readDocx(file.slice().buffer)).doc.children
+  .filter(n => n.type.name === 'paragraph')
+  .map(n => `${n.textContent.slice(0, 4)}:${n.attrs.dropcap}:${n.attrs.cap}`)
 return out

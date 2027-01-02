@@ -73,8 +73,8 @@ const bigMarks = m => [
   ...(m.low ? [schema.marks.raise.create({ pt: m.low })] : [])
 ]
 
-/** האות חוזרת לתחילת הפסקה שלה @param {State} state @param {NonNullable<ReturnType<typeof capHere>>} here */
-function joinCap({ tr }, { node, pos, cap }) {
+/** האות חוזרת לתחילת הפסקה שלה @param {import('prosemirror-state').Transaction} tr @param {{ node: Node, pos: number, cap: Node }} here */
+function joinCap(tr, { node, pos, cap }) {
   const size = node.firstChild?.marks.filter(m => m.type.name === 'size') || []
   tr.insert(pos + 1, restyled(cap.content, size))
   if (cap.attrs.breakBefore) tr.setNodeAttribute(pos, 'breakBefore', cap.attrs.breakBefore)
@@ -95,7 +95,7 @@ export function setWordCap(value) {
   if (!here || (!here.cap && !lines)) return false
   if (recording()) return say('אות פותחת נוספת ומוסרת כשמעקב השינויים כבוי.')
   const { node, pos, cap } = here
-  if (!lines) view.dispatch(joinCap(state, here))
+  if (!lines) view.dispatch(joinCap(state.tr, { ...here, cap: here.cap }))
   else if (cap) {
     if (cap.attrs.cap.lines === lines) return false
     const m = measure(node, pos, cap.textContent, lines),
@@ -128,8 +128,29 @@ export function capBackspace(state, dispatch) {
   const here = capHere(state)
   if (!here?.cap) return false
   if (recording()) return true
-  dispatch?.(joinCap(state, here).scrollIntoView())
+  dispatch?.(joinCap(state.tr, { ...here, cap: here.cap }).scrollIntoView())
   return true
+}
+
+/** המספר של שורות האות במאפיין dropcap של רושם @param {number} lines */
+const bookLines = lines => (lines === DEFAULT_LINES ? true : Math.max(2, Math.min(4, lines || DEFAULT_LINES)))
+
+/** בהמרה לחיבור רושם האות חוזרת לתחילת הפסקה שלה, כאות הפתיחה של רושם. מהסוף להתחלה, כדי שהמקומות לא יזוזו
+ * @param {import('prosemirror-state').Transaction} tr */
+export function foldCapNodes(tr) {
+  /** @type {{ cap: Node, at: number, node: Node | null }[]} */
+  const found = []
+  tr.doc.forEach((cap, at, i) => {
+    if (cap.attrs.cap) found.push({ cap, at, node: tr.doc.maybeChild(i + 1) })
+  })
+  for (const { cap, at, node } of found.reverse()) {
+    if (!node?.isTextblock || node.attrs.cap) {
+      tr.setNodeAttribute(at, 'cap', null)
+      continue
+    }
+    joinCap(tr, { node, pos: at + cap.nodeSize, cap })
+    if (node.type.name === 'paragraph') tr.setNodeAttribute(at, 'dropcap', bookLines(cap.attrs.cap.lines))
+  }
 }
 
 /** פסקאות עם אות פותחת שהודבקו מחוץ למסמך Word: האות חוזרת לתחילת הפסקה, כאות הפתיחה של רושם @param {Document} doc */
@@ -143,8 +164,8 @@ export function foldCaps(doc) {
       continue
     }
     next.prepend(cap.textContent)
-    const lines = Math.max(2, Math.min(4, parseInt(cap.getAttribute('data-wcap')) || DEFAULT_LINES))
-    next.setAttribute('data-dropcap', lines === DEFAULT_LINES ? '1' : String(lines))
+    const lines = bookLines(parseInt(cap.getAttribute('data-wcap')))
+    next.setAttribute('data-dropcap', lines === true ? '1' : String(lines))
     const mark = cap.getAttribute('data-pm-slice')
     if (mark) next.setAttribute('data-pm-slice', mark)
     cap.remove()

@@ -6451,6 +6451,8 @@
   "בכותרת העמוד יותר משלוש שורות, או כמה תמונות באותו מקום. הנוספות לא יעברו.": "A header or footer has more than three lines, or several pictures in the same place. The extra ones will not carry over.",
   "תמונה בכותרת העמוד, מסוג שרושם לא מציג.": "A picture in a header or footer, of a kind Roshem cannot show.",
   "נוסחה הודבקה כטקסט רגיל.": "An equation was pasted as plain text.",
+  "מדריך פונטי": "Phonetic guide",
+  "מדריך פונטי הודבק כטקסט רגיל, ומה שמעל המילים בא אחריהן בסוגריים.": "A phonetic guide was pasted as plain text, with the text above the words after them in parentheses.",
   "אות פותחת נוספת ומוסרת כשמעקב השינויים כבוי.": "Drop caps are added and removed when change tracking is off.",
   "אות פותחת נוספת בפסקה רגילה, ולא בטבלה או באובייקט.": "A drop cap goes in an ordinary paragraph, not in a table or an object.",
   "לפסקה ממוספרת אי אפשר להוסיף אות פותחת.": "A numbered paragraph can't have a drop cap.",
