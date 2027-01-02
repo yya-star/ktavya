@@ -11,7 +11,11 @@ const W_NS = [
   'http://purl.oclc.org/ooxml/wordprocessingml/main'
 ]
 const isW = (n, name) => n?.localName === name && W_NS.includes(n.namespaceURI)
-const kid = (n, name) => Array.from(n?.children || []).find(c => isW(c, name))
+/** @param {any} n @param {string} name */
+function kid(n, name) {
+  for (let c = n?.firstElementChild; c; c = c.nextElementSibling) if (isW(c, name)) return c
+  return undefined
+}
 const at = (n, name) => n?.getAttributeNS(n.namespaceURI, name) ?? null
 const on = n => !!n && !['0', 'false', 'off', 'none'].includes(at(n, 'val'))
 
@@ -369,11 +373,11 @@ const h = s => hashString(s) + ':' + s.length
 export const nodeSig = n =>
   h(
     JSON.stringify(slimJSON(n.toJSON()), (k, v) =>
-      k === 'wl' || k === 'tc' || (k === 'grid' && v === null) ? undefined : v
+      k === 'wl' || k === 'tc' || k === 'sect' || (k === 'grid' && v === null) ? undefined : v
     )
   )
 export const attrSig = n =>
-  h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, { ...n.attrs, tc: null }), id: 0, wl: 0 }))
+  h(JSON.stringify({ t: n.type.name, ...slimAttrs(n.type.name, { ...n.attrs, tc: null, sect: null }), id: 0, wl: 0 }))
 /** שינוי במעקב על סוף הפסקה או על הבלוק כולו. הוא אינו חלק מ־nodeSig */
 export const changeSig = n => (n.attrs.tc ? JSON.stringify(n.attrs.tc) : '')
 /** ציון הערה: שינוי במעקב על הציון עצמו אינו שינוי בהערה */

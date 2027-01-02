@@ -133,7 +133,7 @@ export const WORD_OFF = new Set([
   ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
   'doc_spacing_reset',
   'design_default',
-  // בכותרות של מסמך Word עורכים את מה שבקובץ (ui/dialogs/wordheads.js); מקטעים נשמרים כמו שהם
+  // בכותרות של מסמך Word עורכים את מה שבקובץ (ui/dialogs/wordheads.js)
   'header_remove',
   'footer_remove',
   'pagenum_top',
@@ -142,21 +142,13 @@ export const WORD_OFF = new Set([
   'pagenum_bottom_outer',
   'pagenum_bottom_inner',
   'pagenum_remove',
-  'pagenum_format',
   'page_field',
   'page_of_field',
   'field_title',
   'field_author',
   'field_file',
   'field_date',
-  'field_hdate',
-  'section_next',
-  'section_cont',
-  'section_even',
-  'section_odd',
-  'doc_cols_1',
-  'doc_cols_2',
-  'doc_cols_3'
+  'field_hdate'
 ])
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 
@@ -251,7 +243,8 @@ export function wordNumPlugin() {
       }
       if (!ch.length) return null
       const tr = state.tr
-      for (const [pos, node, wl] of ch) tr.setNodeMarkup(pos, null, { ...node.attrs, wl })
+      // רק המאפיין, ולא החלפה של הפסקה: החלפה הייתה מוציאה מהביטול שינויים של מאפיינים אחרים שלה
+      for (const [pos, , wl] of ch) tr.setNodeAttribute(pos, 'wl', wl)
       return tr.setMeta('addToHistory', false)
     }
   })

@@ -954,6 +954,11 @@ body.show-marks .ProseMirror li > p::after {
   padding-inline-start: 0.15em;
   pointer-events: none;
 }
+/* סוף מקטע במסמך Word (editor/wordsections.js) */
+body.show-marks .ProseMirror > .section-end::after {
+  content: '¶ ┈┈ ' attr(data-section) ' ┈┈';
+  white-space: nowrap;
+}
 body.show-marks .standard-sheet :is(p, h1, h2, h3, h4)::after {
   content: none;
 }

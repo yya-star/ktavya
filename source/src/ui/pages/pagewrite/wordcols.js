@@ -1,9 +1,10 @@
 // @ts-check
 // הטורים של מסמך Word, כמו שהם בקובץ: כל מקטע (w:sectPr) במספר הטורים שלו. בתוך רושם אין במסמך Word מעברי מקטע, והמאפיינים
-// יושבים ב־XML השמור של הפסקה האחרונה בכל מקטע. הכול לתצוגה בלבד – הקובץ נשמר כמו שהיה.
+// יושבים בפסקה האחרונה של כל מקטע (word/wordmode/sectionList.js). הכול לתצוגה בלבד.
+import { docState } from '../../../ctx/doc.js'
 import { services } from '../../../ctx/services.js'
-import { zipParts } from '../../../io/docx/parts.js'
-import { eachSection, lastSection } from '../../../word/wordmode/sections.js'
+import { loadLast, sectionsOf } from '../../../word/wordmode/sectionList.js'
+import { eachSection } from '../../../word/wordmode/sections.js'
 
 /** @typedef {{ w: number, h: number, top: number, bottom: number, inner: number, outer: number}} PageSize */
 /** @typedef {{ n: number, gap: number, rule: boolean, type: string, notes: number, page: PageSize | null }} Section */
@@ -43,47 +44,49 @@ export function readSection(xml) {
   }
 }
 
-/** @type {WeakMap<object, { ends: Map<string, Section>, last: Section | null, breaks: Map<string, boolean[]> }>} */
+/** @type {Map<string, Section>} לפי ה־XML של המקטע */
+const read = new Map()
+const sectionFrom = xml => {
+  let found = read.get(xml)
+  if (!found) {
+    if (read.size > 500) read.clear()
+    eachSection(xml, own => {
+      found ||= readSection(own)
+      return own
+    })
+    found ||= { ...readSection(''), type: 'nextPage' }
+    read.set(xml, found)
+  }
+  return found
+}
+
+/** @type {WeakMap<object, Map<string, boolean[]>>} */
 const files = new WeakMap()
-function fileSections(pkg) {
+/** מעברי השורה בפסקאות שיש בהן מעבר טור @param {any} pkg */
+function fileBreaks(pkg) {
   const known = files.get(pkg)
   if (known) return known
-  const ends = new Map(),
-    breaks = new Map()
+  const breaks = new Map()
   for (const [id, rec] of Object.entries(pkg.orig || {})) {
     const xml = rec?.[1] || ''
-    if (xml.includes('<w:sectPr'))
-      eachSection(xml, s => {
-        ends.set(id, readSection(s))
-        return s
-      })
     if (/<w:br\b[^>]*w:type="column"/.test(xml))
       breaks.set(
         id,
         [...xml.matchAll(/<w:(?:br|cr)\b[^>]*>/g)].map(m => val(m[0], 'type') === 'column')
       )
   }
-  let last = null
-  if (pkg.sect == null) readLast(pkg)
-  eachSection(pkg.sect || '', s => {
-    last = readSection(s)
-    return s
-  })
-  const found = { ends, last, breaks }
-  files.set(pkg, found)
-  return found
+  files.set(pkg, breaks)
+  return breaks
 }
 
-// טיוטה ישנה, שהמקטע האחרון לא נשמר בה לבדו: נקרא מהקובץ המקורי שבתוכה, והעמודים מחושבים שוב
+const loading = new WeakSet()
+// טיוטה ישנה, שהמקטע האחרון לא נשמר בה לבדו: העמודים מחושבים שוב אחרי שהוא נקרא
 async function readLast(pkg) {
-  pkg.sect = ''
+  if (loading.has(pkg)) return
+  loading.add(pkg)
   try {
-    const bytes = Uint8Array.from(atob(pkg.b64), c => c.charCodeAt(0)),
-      xml = new TextDecoder().decode(await zipParts(bytes.buffer)('word/document.xml', true)),
-      at = lastSection(xml)
-    if (at < 0) return
-    pkg.sect = xml.slice(at, xml.indexOf('</w:body>', at))
-    files.delete(pkg)
+    await loadLast(pkg)
+    if (!pkg.sect) return
     services.pageWrite?.invalidate()
     services.pageWrite?.schedule(0)
   } catch (e) {
@@ -94,23 +97,16 @@ async function readLast(pkg) {
 /**
  * המקטעים לפי המסמך שבעורך. next – איך מתחיל המקטע שאחריו: 'continuous' (Word מאזן את הטורים שלפניו), 'column',
  * 'page' / 'odd' / 'even', או '' בסוף המסמך
- * @param {import('prosemirror-model').Node} doc @param {any} pkg
+ * @param {import('prosemirror-model').Node} doc @param {any} pkg @param {any} [meta] של המסמך
  * @returns {{ from: number, to: number, next: string, sect: Section }[]}
  */
-export function wordRuns(doc, pkg) {
+export function wordRuns(doc, pkg, meta = docState.meta) {
   if (!pkg) return []
-  const { ends, last } = fileSections(pkg)
+  if (pkg.sect == null) readLast(pkg)
   /** @type {any[]} */
-  const runs = []
-  let from = 0
-  doc.forEach((node, pos) => {
-    const sect = ends.get(node.attrs.id)
-    if (!sect) return
-    runs.push({ from, to: pos + node.nodeSize, sect, next: '' })
-    from = pos + node.nodeSize
-  })
-  if (from < doc.content.size)
-    runs.push({ from, to: doc.content.size, next: '', sect: last || { ...readSection(''), type: 'nextPage' } })
+  const runs = sectionsOf(doc, pkg, meta)
+    .filter(s => s.from < s.to)
+    .map(s => ({ from: s.from, to: s.to, sect: sectionFrom(s.xml), next: '' }))
   const START = { continuous: 'continuous', nextColumn: 'column', oddPage: 'odd', evenPage: 'even' }
   runs.forEach((r, i) => {
     const after = runs[i + 1]
@@ -126,7 +122,7 @@ export function wordRuns(doc, pkg) {
 
 /** המקומות שאחרי "מעבר טור" של Word בפסקה @param {import('prosemirror-model').Node} node @param {number} pos @param {any} pkg */
 export function columnBreaks(node, pos, pkg) {
-  const list = pkg && fileSections(pkg).breaks.get(node.attrs.id)
+  const list = pkg && fileBreaks(pkg).get(node.attrs.id)
   if (!list) return []
   /** @type {number[]} */
   const at = []
@@ -140,11 +136,11 @@ const infos = new WeakMap()
  * @param {import('prosemirror-model').Node} doc @param {any} pkg */
 export function wordColumns(doc, pkg) {
   if (!pkg) return null
-  const file = fileSections(pkg),
+  const list = sectionsOf(doc, pkg, docState.meta),
     known = infos.get(doc)
-  if (known?.file === file) return known.info
+  if (known?.list === list) return known.info
   const info = make(doc, wordRuns(doc, pkg))
-  infos.set(doc, { file, info })
+  infos.set(doc, { list, info })
   return info
 }
 function make(doc, runs) {

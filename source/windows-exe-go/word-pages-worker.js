@@ -18,10 +18,12 @@ const does = {
   hasFont: name => wasm_bindgen.hasFont(name),
   missing: () => engine.missingFonts(),
   open: docx => engine.open(docx),
-  edit(path, off, del, text) {
-    return engine.edit(Uint32Array.from(path), off, del, text)
-  },
+  edit: (path, off, del, text, like, likeOff) =>
+    engine.edit(Uint32Array.from(path), off, del, text, Uint32Array.from(like), likeOff),
+  split: (path, off) => engine.split(Uint32Array.from(path), off),
+  join: path => engine.join(Uint32Array.from(path)),
   layout: () => engine.layout(),
+  begin: blocks => engine.begin(blocks),
   changed: () => engine.changed() ?? null,
   paragraphs: () => json(engine.paragraphs()),
   hit: (page, x, y) => json(engine.hit(page, x, y)),

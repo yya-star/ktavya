@@ -61,5 +61,12 @@
   "found": true,
   "valid": true
  },
+ "section": [
+  "TOC \\o \"1-1\" \\h \\z \\u",
+  "הקדמה\tב",
+  "1\tפרק ראשון\t1",
+  "2\tפרק שני\tv",
+  ""
+ ],
  "errors": []
 }
