@@ -17,6 +17,7 @@ import { REF_NODES } from './refnodes.js'
 import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { INLINE_PICTURE } from './inlinepicture.js'
+import { formulaDOM } from './formula.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
@@ -72,7 +73,10 @@ const blockAttrs = {
   mirror: { default: null }, // הזחות מראה: בעמוד זוגי ההזחה מההתחלה והזחה מהסוף מתחלפות (בפריסת העמודים)
   outline: { default: null }, // רמת חלוקה 1–4 לפסקה רגילה: מופיעה בחלונית המבנה ובתוכן העניינים
   cols: { default: null }, // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
-  ...late(['paragraph', 'heading'], { noLineNum: { default: null } }) // true – בלי מספור שורות (doc/pagedecor.js)
+  ...late(['paragraph', 'heading'], {
+    noLineNum: { default: null }, // true – בלי מספור שורות (doc/pagedecor.js)
+    cap: { default: null } // במסמך Word: הפסקה היא האות הפותחת של זו שאחריה – { lines, margin? } (word/dropcap.js)
+  })
 }
 
 // במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
@@ -111,6 +115,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.outline) attrs['data-outline'] = String(a.outline)
   if (a.cols) attrs['data-cols'] = String(a.cols)
   if (a.noLineNum) attrs['data-noln'] = '1'
+  if (a.cap) attrs['data-wcap'] = a.cap.lines + (a.cap.margin ? ' margin' : '')
   if (a.dir) attrs.dir = a.dir
   s.push(...spacingCss(a))
   s.push(...frameCss(a))
@@ -181,6 +186,8 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-wnum')) out.wnum = dom.getAttribute('data-wnum')
   if (+dom.getAttribute('data-cols')) out.cols = +dom.getAttribute('data-cols')
   if (dom.getAttribute('data-noln')) out.noLineNum = true
+  const cap = dom.getAttribute('data-wcap')?.match(/^(\d\d?)( margin)?$/)
+  if (cap) out.cap = cap[2] ? { lines: +cap[1], margin: true } : { lines: +cap[1] }
   Object.assign(out, parseFrame(dom))
   if (dom.dataset.li) out.li = parseItem(dom.dataset.li)
   return out
@@ -371,7 +378,7 @@ export const schema = new Schema({
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
         ...late('word_object', {
-          math: { default: false }, // נוסחה (io/docx/formula.js)
+          math: { default: false }, // נוסחה: מה שמוצג ממנה (doc/formula.js)
           place: { default: null } // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
         })
       },
@@ -380,7 +387,7 @@ export const schema = new Schema({
         if (n.attrs.grid) return tableRowDOM(n)
         const a = n.attrs,
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
-        if (a.math) return ['span', { class: 'word-object wo-math', contenteditable: 'false', title: 'נוסחה' }, a.label]
+        if (a.math) return formulaDOM(a.math, a.label)
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
         if (a.lost) {

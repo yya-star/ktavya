@@ -235,21 +235,26 @@ export function paraDialog() {
           ),
           { on: '1', off: '0', isOn: x => (x === '' ? !!byStyle('lastCenter') : x === '1') }
         ),
-        ...row(
-          'אות פתיחה מוגדלת',
-          chk(!!a.dropcap, x => {
-            f.dropcap = x || null
-          })
-        ),
-        ...row(
-          'מסגרת לאות',
-          lookField(
-            () => capLooks({ color: capInk(docState.meta) }),
-            a.capLook || '',
-            x => (f.capLook = x || null),
-            'מסגרת לאות'
-          )
-        )
+        // במסמך Word האות היא פסקה משלה, והיא נוספת בכפתור שלה ולא כמאפיין של הפסקה
+        ...(docState.meta.word
+          ? []
+          : [
+              ...row(
+                'אות פתיחה מוגדלת',
+                chk(!!a.dropcap, x => {
+                  f.dropcap = x || null
+                })
+              ),
+              ...row(
+                'מסגרת לאות',
+                lookField(
+                  () => capLooks({ color: capInk(docState.meta) }),
+                  a.capLook || '',
+                  x => (f.capLook = x || null),
+                  'מסגרת לאות'
+                )
+              )
+            ])
       ]
       const units = gapUnits()
       const gap = (label, key) => {

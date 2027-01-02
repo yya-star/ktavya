@@ -1,0 +1,40 @@
+{
+ "read": "- ש3 - ש3m - - -",
+ "untouched": true,
+ "besideOwn": 2,
+ "besideMargin": 0,
+ "added": "עָ3 - ש3 - ש3m - - -",
+ "besideNew": 3,
+ "active": [
+  false,
+  true
+ ],
+ "newFrame": "<w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/>",
+ "newLetter": "עָ",
+ "exact": true,
+ "pageBreak": "true,false,false,false,false,false,false,false",
+ "others": true,
+ "reopened": true,
+ "four": "עָ4",
+ "removedSame": true,
+ "undo": "עָ4",
+ "backspace": [
+  "-",
+  true
+ ],
+ "changed": "<w:framePr w:dropCap=\"drop\" w:lines=\"2\" w:hSpace=\"144\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/>",
+ "changedKept": true,
+ "margin": "<w:framePr w:dropCap=\"margin\" w:lines=\"2\" w:hSpace=\"144\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"page\"/>",
+ "joined": [
+  "- ש2 - - - -",
+  "שוח "
+ ],
+ "table": [
+  false,
+  "- ש2 - - - -"
+ ],
+ "count": 6,
+ "tracked": "- ש2 - - - -",
+ "copied": "- ש3 - ש3m - - - ש3 -",
+ "pasted": "<p data-dropcap=\"2\" data-pm-slice=\"0 0 []\">שלג</p>"
+}
