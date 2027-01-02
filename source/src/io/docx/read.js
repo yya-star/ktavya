@@ -345,7 +345,8 @@ export async function readDocx(buffer, opts = {}) {
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
     }
     if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page', el: node }]
-    if (word(node, 'br') && attr(node, 'type') === 'column' && !WM) return inNote ? [line()] : [{ split: 'column' }]
+    if (word(node, 'br') && attr(node, 'type') === 'column' && !inNote)
+      return WM ? [schema.nodes.hard_break.create({ col: true })] : [{ split: 'column' }]
     if (word(node, 'br') || word(node, 'cr')) return [line()]
     if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object'))
       return drawingInline(node, marks, inNote, {

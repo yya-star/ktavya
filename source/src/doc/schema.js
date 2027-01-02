@@ -593,10 +593,10 @@ export const schema = new Schema({
       inline: true,
       group: 'inline',
       selectable: false,
-      parseDOM: [{ tag: 'br' }],
-      toDOM() {
-        return ['br']
-      }
+      // col – "מעבר טור" בתוך פסקה של מסמך Word: מה שאחריו עומד בראש הטור הבא (ui/pages/pagewrite/wordcols.js)
+      attrs: late('hard_break', { col: { default: null } }),
+      parseDOM: [{ tag: 'br', getAttrs: d => ({ col: d.hasAttribute('data-col') || null }) }],
+      toDOM: n => ['br', n.attrs.col ? { 'data-col': '' } : {}]
     },
     // ביאור / הערה: צומת מוטבע שתוכנו נשמר בתוכו, עם מזהה ומערכת
     note: {
