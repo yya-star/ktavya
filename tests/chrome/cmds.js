@@ -59,6 +59,8 @@ const reset = () => {
   v.dispatch(tr)
   v.focus()
 }
+/** שמות החלונות הפתוחים */
+const opened = () => [...document.querySelectorAll('.dlg')].map(d => d.getAttribute('aria-label')).join('|')
 const out = {}
 const ids = [...commands.keys()].sort()
 for (const id of ids) {
@@ -88,24 +90,14 @@ for (const id of ids) {
     r = 'THROW ' + e.message
   }
   await wait(/^pl_|fill_page|press|layout/.test(id) ? 3500 : 120) // פקודות ליטוש מחכות לעימוד ומשנות את המסמך אחר כך
-  // Loading the library may finish after the next command starts.
-  if (
-    [
-      'library',
-      'link',
-      'style_manager',
-      'whats_new',
-      'goto_page',
-      'print_preview',
-      'print_booklet',
-      'read_aloud',
-      'transfer'
-    ].includes(id)
-  ) {
-    const limit = performance.now() + 2000
-    while (!document.querySelector('.dlg') && performance.now() < limit) await wait(25)
-  }
-  const dlg = [...document.querySelectorAll('.dlg')].map(d => d.getAttribute('aria-label')).join('|')
+  // חלון שנטען רק בפתיחה הראשונה נפתח מאוחר במחשב עמוס, והיה נרשם על הפקודה הבאה.
+  // פקודה שצפוי לה חלון מחכה לו; פקודה שעוד לא רשומה בתוצאות מחכה עד שהדף פנוי
+  const want = window.EXPECTED[id]?.match(/dlg:([^;]*?)(?: ;|$)/)?.[1]
+  if (want != null) {
+    const limit = performance.now() + 10000
+    while (opened() !== want && performance.now() < limit) await wait(25)
+  } else if (!(id in window.EXPECTED)) await settle(0)
+  const dlg = opened()
   const res = []
   if (typeof r === 'string' && r.startsWith('THROW')) res.push(r)
   if (errs.length > e0) res.push('ERR ' + errs.slice(e0).join(' / ').slice(0, 200))

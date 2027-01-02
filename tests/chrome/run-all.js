@@ -68,7 +68,7 @@ const SUITE = [
   S('openkinds', null, {}, { node: true }),
   // יסודות
   S('smoke'),
-  S('cmds'),
+  S('cmds', null, {}, { known: true }),
   S('ribbon'),
   S('notes'),
   S('desk'),
@@ -847,6 +847,16 @@ async function runScenario(browser, t) {
       },
       JSON.parse(fs.readFileSync(path.join(fixdir, 'compat.json'), 'utf8'))
     )
+  // התוצאות הצפויות של התרחיש עצמו, כדי לדעת למה לחכות
+  if (t.known) {
+    const file = path.join(expdir, t.name + '.json')
+    await p.evaluateOnNewDocument(
+      e => {
+        window.EXPECTED = e
+      },
+      fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).out || {} : {}
+    )
+  }
   // settle(ms) – המתנה בתוך תרחיש: הזמן שביקשו, ואחריו עד שהדף פנוי. במחשב עמוס חלון או עימוד שהתחילו להיבנות
   // עדיין לא גמורים אחרי זמן קבוע. דף פנוי = ארבעה שעונים קצרים ברצף שלא איחרו; אחרי עשר שניות ממשיכים בכל מקרה
   await p.evaluateOnNewDocument(() => {
