@@ -1,8 +1,11 @@
 // @ts-check
 // לחיצה ימנית על תמונה: הסדר כמו ב־Word. בצורה, תיבת טקסט ותרשים – בלי מה ששייך רק לצילום.
+import { docState } from '../../ctx/doc.js'
 import { splitCommands } from '../shell/ribbon/catalog.js'
 
-const ARRANGE = ['image_inline', 'image_block', 'image_wrap', '-']
+/** הגלישות של מסמך Word פתוח (commands/objectwrap.js) */
+export const WRAP_MENU = ['inline', 'square', 'topbottom', 'behind', 'front'].map(id => 'object_wrap_' + id)
+const ARRANGE = ['-']
   .concat(['right', 'center', 'left'].map(side => 'image_align_' + side))
   .concat('-', 'image_anchor_para', 'image_anchor_top', 'image_anchor_bottom')
 
@@ -20,7 +23,11 @@ export function pictureMenu(shaped, items) {
     ...items('image_alt'),
     '-',
     sub('סיבוב והיפוך', 'image_rotate_right', 'image_rotate_left', 'image_flip_h', 'image_flip_v'),
-    sub('סידור התמונה', ...ARRANGE),
+    sub(
+      'סידור התמונה',
+      ...(docState.meta?.word ? WRAP_MENU : ['image_inline', 'image_block', 'image_wrap']),
+      ...ARRANGE
+    ),
     ...(shaped
       ? []
       : [sub('חיתוך', 'image_crop', '-', ...splitCommands.image_crop), ...items('image_frame', 'image_adjust')]),

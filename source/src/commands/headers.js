@@ -34,6 +34,11 @@ const wordHeads = part => {
   import('../ui/dialogs/wordheads.js').then(m => m.wordHeadsDialog(part))
   return true
 }
+/** במסמך Word: הכותרות של המקטע שבו הסמן @param {(m: typeof import('./wordheadtools.js')) => void} act */
+const inWord = act => {
+  import('./wordheadtools.js').then(act)
+  return true
+}
 const dialogAt = focus => () => {
   if (!ready()) return false
   if (docState.meta.word) return wordHeads(focus.part === 'bottom' ? 'footer' : 'header')
@@ -43,14 +48,16 @@ const dialogAt = focus => () => {
 
 def('header_edit', 'עריכת הכותרת העליונה…', HEADERS, dialogAt({ part: 'top' }), { icon: PAGE_ICONS.header })
 def('footer_edit', 'עריכת הכותרת התחתונה…', HEADERS, dialogAt({ part: 'bottom' }), { icon: PAGE_ICONS.footer })
-def('header_remove', 'הסרת הכותרת העליונה', HEADERS, () => changePage(P => removePart(P, 'top')), {
-  icon: PAGE_ICONS.headerOff
-})
-def('footer_remove', 'הסרת הכותרת התחתונה', HEADERS, () => changePage(P => removePart(P, 'bottom')), {
-  icon: PAGE_ICONS.headerOff
-})
+const removeHead = (side, part) => () =>
+  docState.meta?.word ? inWord(m => m.removeWordHead(part)) : changePage(P => removePart(P, side))
+def('header_remove', 'הסרת הכותרת העליונה', HEADERS, removeHead('top', 'header'), { icon: PAGE_ICONS.headerOff })
+def('footer_remove', 'הסרת הכותרת התחתונה', HEADERS, removeHead('bottom', 'footer'), { icon: PAGE_ICONS.headerOff })
 
 // ---------- מספר עמוד ----------
+const putNumber = place =>
+  docState.meta?.word
+    ? inWord(m => m.addWordNumber(place.startsWith('top') ? 'header' : 'footer'))
+    : changePage(P => placeNumber(P, place))
 for (const [id, place, name, icon] of [
   ['pagenum_top', 'top-center', 'למעלה, במרכז', PAGE_ICONS.numberTop],
   ['pagenum_top_outer', 'top-outer', 'למעלה, בצד החיצוני', PAGE_ICONS.numberTopOuter],
@@ -58,13 +65,13 @@ for (const [id, place, name, icon] of [
   ['pagenum_bottom_outer', 'bottom-outer', 'למטה, בצד החיצוני', PAGE_ICONS.numberBottomOuter],
   ['pagenum_bottom_inner', 'bottom-inner', 'למטה, בצד הפנימי', PAGE_ICONS.numberBottomInner]
 ])
-  def(id, 'מספר עמוד: ' + name, NUMBERS, () => changePage(P => placeNumber(P, place)), {
+  def(id, 'מספר עמוד: ' + name, NUMBERS, () => putNumber(place), {
     icon,
     active: () => !!docState.meta && numberPlace(docState.meta.layout.page) === place
   })
-def('pagenum_remove', 'הסרת מספרי העמודים', NUMBERS, () => changePage(P => placeNumber(P, '')), {
-  icon: PAGE_ICONS.numberOff
-})
+const removeNumbers = () =>
+  docState.meta?.word ? inWord(m => m.removeWordNumbers()) : changePage(P => placeNumber(P, ''))
+def('pagenum_remove', 'הסרת מספרי העמודים', NUMBERS, removeNumbers, { icon: PAGE_ICONS.numberOff })
 def(
   'pagenum_format',
   'עיצוב מספרי עמודים…',

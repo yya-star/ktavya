@@ -18,6 +18,11 @@ const ICONS = {
   align_center: icon(`<path d="${lines}"/>` + blue('M7.5 8h9v8h-9z')),
   align_left: icon(`<path d="${lines}"/>` + blue('M3 8h9v8H3z')),
   inline: icon('<path d="M3 4h18M3 20h18M16 13.5h5M3 13.5h3"/>' + blue('M8.5 7.5h5.5v6H8.5z')),
+  wrap_inline: icon('<path d="M3 4h18M3 20h18M16 13.5h5M3 13.5h3"/>' + blue('M8.5 7.5h5.5v6H8.5z')),
+  wrap_square: icon('<path d="M3 4h18M3 20h18M3 8h4M17 8h4M3 12h4M17 12h4M3 16h4M17 16h4"/>' + blue('M9 7.5h6v9H9z')),
+  wrap_topBottom: icon(`<path d="${lines}"/>` + blue('M8 8h8v8H8z')),
+  wrap_behind: icon(blue('M7 6.5h10v11H7z') + `<path d="${lines}M3 9.5h18M3 14.5h18"/>`),
+  wrap_front: icon('<path d="M3 4h18M3 20h18M3 9.5h3M18 9.5h3M3 14.5h3M18 14.5h3"/>' + blue('M7 6.5h10v11H7z')),
   ellipse: icon(
     '<rect x="3" y="5" width="18" height="14" stroke-dasharray="2 2.5"/>' +
       blue('M21 12a9 7 0 1 1-18 0 9 7 0 0 1 18 0z')

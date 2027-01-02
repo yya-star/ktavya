@@ -14,6 +14,7 @@ import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
+import { unseenLang } from './runLang.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
@@ -252,7 +253,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
               : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += own(c, images.inline(c))
+        s += own(c, placeDrawing(images.inline(c), c.attrs.place))
       } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
@@ -288,6 +289,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
+        hidden: unseenLang(P),
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
         restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
@@ -417,7 +419,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     root: documentElement,
     same: (n, o) => o[0] === nodeSig(n),
     patch: (o, n, only) =>
-      patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, [], !!track, only)?.[0] ?? null
+      patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, unseenLang(P), !!track, only)?.[0] ??
+      null
   })
   const writing = { runs: k => runs(k), moved: k => moved.text(k) }
   // שורות טבלה ששמורות כאובייקטים: רצף שורות הוא טבלה אחת, וטקסט שנכתב ביניהן נכנס לפסקה משלו
@@ -489,7 +492,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const group = groups.get(n) || { records: [o], nodes: [n], near: 1 }
     const found = o ? null : moved.text(n)
     const parts = o
-      ? patchContent(group.records, group.nodes, documentElement, writing, P.runShade, [], !!track)
+      ? patchContent(group.records, group.nodes, documentElement, writing, P.runShade, unseenLang(P), !!track)
       : found && [found]
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {

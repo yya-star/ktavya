@@ -1,0 +1,37 @@
+{
+ "untouched": true,
+ "open": [
+  "",
+  "",
+  "",
+  "",
+  ""
+ ],
+ "read": [
+  "bold",
+  "langen",
+  "langnone",
+  "langyi",
+  ""
+ ],
+ "english": "<w:p><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:r><w:rPr><w:rtl/><w:lang w:val=\"en-US\" w:bidi=\"en-US\"/></w:rPr><w:t xml:space=\"preserve\">שלג</w:t></w:r><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\"> </w:t></w:r><w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:lang w:val=\"en-GB\" w:bidi=\"ar-SA\"/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p>",
+ "others": true,
+ "active": true,
+ "undo": true,
+ "yiddishKeeps": "<w:p><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן שלג </w:t></w:r><w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:lang w:val=\"en-GB\" w:bidi=\"yi-Hebr\"/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p>",
+ "none": "<w:p><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן שלג </w:t></w:r><w:r><w:rPr><w:b/><w:bCs/><w:noProof/><w:rtl/><w:lang w:val=\"en-GB\" w:bidi=\"ar-SA\"/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p>",
+ "cleared": "<w:p><w:r><w:rPr><w:lang w:val=\"en-GB\" w:eastAsia=\"ja-JP\"/></w:rPr><w:t xml:space=\"preserve\">snow rain</w:t></w:r></w:p>",
+ "hebrew": "<w:p><w:r><w:rPr><w:lang w:val=\"en-GB\" w:eastAsia=\"ja-JP\" w:bidi=\"he-IL\"/></w:rPr><w:t xml:space=\"preserve\">snow rain</w:t></w:r></w:p>",
+ "proofAgain": "<w:p><w:r><w:rPr><w:webHidden/><w:rtl/><w:lang w:val=\"fr-FR\" w:bidi=\"he-IL\"/></w:rPr><w:t xml:space=\"preserve\">רוח גשם</w:t></w:r></w:p>",
+ "bold": [
+  "<w:p><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן שלג </w:t></w:r><w:r><w:rPr><w:b/><w:bCs/><w:i/><w:iCs/><w:rtl/><w:lang w:val=\"en-GB\" w:bidi=\"ar-SA\"/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p>",
+  "<w:p><w:r><w:rPr><w:b/><w:bCs/><w:lang w:val=\"en-GB\" w:eastAsia=\"ja-JP\" w:bidi=\"en-US\"/></w:rPr><w:t xml:space=\"preserve\">snow rain</w:t></w:r></w:p>",
+  "<w:p><w:r><w:rPr><w:b/><w:bCs/><w:noProof/><w:webHidden/><w:rtl/><w:lang w:val=\"fr-FR\" w:bidi=\"he-IL\"/></w:rPr><w:t xml:space=\"preserve\">רוח גשם</w:t></w:r></w:p>",
+  "<w:p><w:r><w:rPr><w:b/><w:bCs/><w:noProof w:val=\"0\"/><w:rtl/><w:lang w:bidi=\"yi-Hebr\"/></w:rPr><w:t xml:space=\"preserve\">ערפל</w:t></w:r></w:p>"
+ ],
+ "note": [
+  "<w:lang w:val=\"fr-FR\"/>",
+  "<w:lang w:val=\"fr-FR\"/>",
+  "<w:lang w:val=\"fr-FR\" w:bidi=\"yi-Hebr\"/>"
+ ]
+}

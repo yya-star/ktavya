@@ -1,5 +1,5 @@
 {
- "n": 725,
+ "n": 730,
  "errors": [],
  "out": {
   "align_center": "doc",
@@ -397,6 +397,11 @@
   "notes_to_foot": "-",
   "nun_inverted": "doc",
   "object_edit": "-",
+  "object_wrap_behind": "-",
+  "object_wrap_front": "-",
+  "object_wrap_inline": "-",
+  "object_wrap_square": "-",
+  "object_wrap_topbottom": "-",
   "open": "-",
   "orient_landscape": "-",
   "orient_portrait": "-",

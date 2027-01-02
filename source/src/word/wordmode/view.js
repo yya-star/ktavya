@@ -6,13 +6,10 @@ import { services } from '../../ctx/services.js'
 import { cssFont } from '../../doc/schema.js'
 import { isOpen, lineCss } from '../../doc/spacing.js'
 import { fontLine } from '../../doc/fontline.js'
-import { BOOK_SPACING, newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
+import { newDocMeta, templateLayout, defaultStyles } from '../../doc/model.js'
 import { applyNoteProps } from '../../io/export/docxnoteprops.js'
 import { startNoteSettings } from './noteSettings.js'
-import { RULE_STYLES, SIDE_PLACES } from '../../doc/notelook.js'
 import { decorMarks, keepDecor } from '../../doc/pagedecor.js'
-import { STYLE_SETS } from '../../doc/stylesets.js'
-import { PALETTES, PARA_SPACINGS } from '../../doc/theme.js'
 import { takeProps } from '../../doc/docprops.js'
 import { addKinds } from './notesystems.js'
 import { computeLabels, numLevels } from '../wordnumbers.js'
@@ -21,129 +18,7 @@ import { computeLabels, numLevels } from '../wordnumbers.js'
 // מסמך Word נפתח במראה שלו (סגנונות, מספור, מידות עמוד), נערך בתצוגת דפים, ונשמר חזרה ל־‎.docx.
 // בשמירה החבילה המקורית נשמרת כמו שהיא (סגנונות, כותרות, ערכת נושא, הגדרות), ופסקה שלא נערכה נכתבת בדיוק כמו במקור.
 
-// ---------- פקודות שאינן זמינות במסמך Word (אין להן מקבילה ב־Word) ----------
-export const WORD_OFF = new Set([
-  'view_onpage',
-  'note_nested',
-  'view_pages',
-  'view_split',
-  'view_notes',
-  'pages_panel',
-  'zoom_many',
-  'write_flow',
-  'layout_settings',
-  'layout_trial',
-  ...['regular', 'mb', 'sa', 'gemara', 'parallel'].map(id => 'tpl_' + id),
-  ...Object.keys(BOOK_SPACING).map(id => 'book_spacing_' + id),
-  ...RULE_STYLES.map(([id]) => 'pw_sep_' + id),
-  ...SIDE_PLACES.map(([id]) => 'side_place_' + id),
-  'side_style',
-  'rule_style',
-  'query',
-  'systems_settings',
-  'notes_form',
-  'chapter_tpl',
-  'print_book_pages',
-  'print_press',
-  'proof_review',
-  'fill_page',
-  'title_gallery',
-  'title_page',
-  'title_page_plain',
-  'title_page_frame',
-  'title_page_gate',
-  'title_page_full',
-  'cover_remove',
-  'bib_insert',
-  'side_heading',
-  'style_to_side',
-  'pw_titles',
-  'heading_gallery',
-  'heading_nonum',
-  'pl_lock',
-  'pl_unlock',
-  'pl_nudge',
-  'pl_unnudge',
-  'pl_tighter',
-  'pl_looser',
-  'pl_track0',
-  'pl_fit_less',
-  'pl_fit_more',
-  'pl_clear',
-  'pl_clear_all',
-  'indent2',
-  'last_center',
-  'lead_more',
-  'lead_less',
-  'lead_until',
-  'lead_first',
-  'lead_off',
-  'auto_dibur',
-  'cols_1',
-  'cols_2',
-  'cols_3',
-  'cols_inherit',
-  'dir_auto',
-  'letter_big',
-  'letter_small',
-  'letter_hang',
-  'dropcap_look',
-  'ending_goblet',
-  'seif_numbering',
-  'seif_skip',
-  'just_ladder',
-  'loose_map',
-  'title_page_dedication',
-  'title_page_memorial',
-  'title_page_section',
-  'title_page_blank',
-  'brackets',
-  'style_by_word',
-  'style_body',
-  'style_dibur',
-  'style_seif',
-  'style_source',
-  'style_summary',
-  'mark_dibur',
-  'mark_source',
-  'mark_quote',
-  'mark_spaced',
-  'mark_rashi',
-  'mark_inline_note',
-  'export_docx',
-  'doc_password',
-  'lang_he',
-  'lang_yi',
-  'lang_en',
-  'lang_none',
-  'lang_clear',
-  'image_wrap',
-  // הסגנונות והכותרות במסמך Word הם של הקובץ
-  ...STYLE_SETS.map(s => 'style_set_' + s.id),
-  'style_set_save',
-  'style_set_reset',
-  ...PALETTES.map(p => 'theme_color_' + p.id),
-  'theme_fonts',
-  ...PARA_SPACINGS.map(([id]) => 'doc_spacing_' + id),
-  'doc_spacing_reset',
-  'design_default',
-  // בכותרות של מסמך Word עורכים את מה שבקובץ (ui/dialogs/wordheads.js)
-  'header_remove',
-  'footer_remove',
-  'pagenum_top',
-  'pagenum_top_outer',
-  'pagenum_bottom',
-  'pagenum_bottom_outer',
-  'pagenum_bottom_inner',
-  'pagenum_remove',
-  'page_field',
-  'page_of_field',
-  'field_title',
-  'field_author',
-  'field_file',
-  'field_date',
-  'field_hdate'
-])
+export { WORD_OFF } from './off.js'
 export const isWordTab = (tab = docState.tab) => !!tab?.meta?.word
 
 // ---------- מטא של מסמך Word ----------
@@ -209,7 +84,8 @@ export function wordPackage(bytes, W) {
     footRef: W.footRef,
     endText: W.endText,
     endRef: W.endRef,
-    runShade: true // הצללת תווים נקראה כצבע רקע (io/highlight.js)
+    runShade: true, // הצללת תווים נקראה כצבע רקע (io/highlight.js)
+    runLang: true // שפת ההגהה נקראה כסימון (runLang.js)
   }
 }
 

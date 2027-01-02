@@ -92,6 +92,18 @@ export function wordUnlist() {
   return commitNumbering(tr)
 }
 
+/** כותרת בלי המספר של הסגנון שלה, ולחיצה נוספת מחזירה אותו */
+export function wordHeadNumber() {
+  const { state } = view(),
+    { tr } = state,
+    heads = selectedBlocks(state).filter(([n]) => n.type.name === 'heading'),
+    numbered = heads.filter(([n]) => effNum(n))
+  for (const [n, pos] of numbered) tr.setNodeMarkup(pos, null, withoutNumber(n))
+  if (!numbered.length)
+    for (const [n, pos] of heads) if (n.attrs.wnum === '0') tr.setNodeAttribute(pos, 'wnum', null)
+  return tr.docChanged && commitNumbering(tr)
+}
+
 /** הפסקה הממוספרת שהסמן בה: הרמה, התבנית והמספר @returns {any} */
 export function wordCurrent() {
   const block = selectedBlocks(view().state)[0],

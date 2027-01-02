@@ -238,7 +238,7 @@
  "wordOff": [
   true,
   true,
-  true
+  false
  ],
  "capsOff": "hELLO ",
  "caps": [

@@ -8,7 +8,7 @@ import { gotoNote, closeNote } from '../editor/notes.js'
 import { newId } from '../util.js'
 import { moveMarkerBy, markerAtCursor } from '../editor/markermove.js'
 import { shiftPicked } from './headingtree.js'
-import { V, def } from './registry.js'
+import { V, commands, def } from './registry.js'
 import { insertBlock, insertBreak } from './breaks.js'
 import { currentSection } from './sectionscope.js'
 import { stillSelected } from './transaction.js'
@@ -191,17 +191,30 @@ def(
   withImage((m, s) => m.ImageView.caption(docState.view, s.pos)),
   { icon: '🖼א' }
 )
+const wrapPicture = withImage((m, s) =>
+  m.ImageView.setAttrs(docState.view, s.pos, {
+    wrap: s.attrs.wrap === 'around' ? 'none' : 'around',
+    align: s.attrs.align === 'center' ? 'right' : s.attrs.align
+  })
+)
 def(
   'image_wrap',
   'עטיפת טקסט סביב התמונה',
   'הוספה',
-  withImage((m, s) =>
-    m.ImageView.setAttrs(docState.view, s.pos, {
-      wrap: s.attrs.wrap === 'around' ? 'none' : 'around',
-      align: s.attrs.align === 'center' ? 'right' : s.attrs.align
-    })
-  ),
-  { icon: '▤', active: state => state.selection.node?.attrs.wrap === 'around' }
+  () => {
+    const around = commands.get('object_wrap_square')
+    // במסמך Word הגלישה נכתבת לציור שבקובץ (commands/objectwrap.js). לחיצה נוספת מחזירה אותו לשורה
+    if (docState.meta.word)
+      return commands.get(around.active(docState.view.state) ? 'object_wrap_inline' : around.id).run()
+    return wrapPicture()
+  },
+  {
+    icon: '▤',
+    active: state =>
+      docState.meta?.word
+        ? commands.get('object_wrap_square').active(state)
+        : state.selection.node?.attrs.wrap === 'around'
+  }
 )
 for (const [k, n] of [
   ['para', 'עם הפסקה'],

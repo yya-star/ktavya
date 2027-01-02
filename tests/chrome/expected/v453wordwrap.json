@@ -1,0 +1,228 @@
+{
+ "allowed": [
+  "",
+  "",
+  "",
+  "",
+  ""
+ ],
+ "untouched": true,
+ "names": [
+  "בשורה עם הטקסט",
+  "טקסט מסביב",
+  "טקסט מעל ומתחת",
+  "מאחורי הטקסט",
+  "לפני הטקסט"
+ ],
+ "inText": {
+  "was": [
+   "word_object",
+   "inline"
+  ],
+  "inline": [
+   "inline",
+   "none static inline-block auto",
+   "כמו במקור",
+   true,
+   true
+  ],
+  "square": [
+   "square",
+   "right static block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>6 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"1\" name=\"ציור 1\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "topbottom": [
+   "topbottom",
+   "none static block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>6 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/><wp:docPr id=\"1\" name=\"ציור 1\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "behind": [
+   "behind",
+   "none absolute block -1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>6 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"ציור 1\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "front": [
+   "front",
+   "none absolute block 1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>6 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"ציור 1\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ]
+ },
+ "alone": {
+  "was": [
+   "image",
+   "inline"
+  ],
+  "inline": [
+   "inline",
+   "none relative block auto",
+   "כמו במקור",
+   true,
+   true
+  ],
+  "square": [
+   "square",
+   "right relative block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "topbottom": [
+   "topbottom",
+   "none relative block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "behind": [
+   "behind",
+   "none relative block -1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "front": [
+   "front",
+   "none relative block 1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ]
+ },
+ "floating": {
+  "was": [
+   "word_object",
+   ""
+  ],
+  "inline": [
+   "inline",
+   "none static inline-block auto",
+   [
+    true,
+    "<wp:inline><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:docPr id=\"3\" name=\"ציור 3\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:inline>"
+   ],
+   true,
+   true
+  ],
+  "square": [
+   "square",
+   "right static block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"3\" name=\"ציור 3\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "topbottom": [
+   "topbottom",
+   "none static block auto",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/><wp:docPr id=\"3\" name=\"ציור 3\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "behind": [
+   "behind",
+   "none absolute block -1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"3\" name=\"ציור 3\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ],
+  "front": [
+   "front",
+   "none absolute block 1",
+   [
+    true,
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"7\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"3\" name=\"ציור 3\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+   ],
+   true,
+   true
+  ]
+ },
+ "button": [
+  "square",
+  true,
+  "inline",
+  true
+ ],
+ "old": [
+  "",
+  true
+ ],
+ "added": [
+  "behind",
+  "none absolute block -1",
+  true,
+  true,
+  false
+ ],
+ "converted": [
+  [
+   "inline_image",
+   null,
+   null,
+   null
+  ],
+  [
+   "image",
+   "around",
+   "right",
+   null
+  ],
+  [
+   "inline_image",
+   null,
+   null,
+   null
+  ],
+  [
+   "inline_image",
+   null,
+   null,
+   null
+  ],
+  [
+   "inline_image",
+   null,
+   null,
+   null
+  ]
+ ]
+}

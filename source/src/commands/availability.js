@@ -1,5 +1,5 @@
 // מה אי אפשר לעשות במסמך Word פתוח, וההסבר שמוצג למשתמש
-import { WORD_OFF } from '../word/wordmode.js'
+import { WORD_OFF_WHY } from '../word/wordmode/off.js'
 import { usable } from '../doc/notetypes.js'
 import { wordPagesOffered, wordPagesRefused } from '../ui/wordpages/index.js'
 import { pageSizeLimit } from '../word/wordmode/pageSize.js'
@@ -27,7 +27,9 @@ export function wordCommandLimit(id, ctx) {
   if (PAPER.has(id)) return pageSizeLimit(ctx.meta.word)
   // התצוגה המקדימה במסמך Word היא העמודים של המנוע
   const noPreview = id === 'print_preview' && (!wordPagesOffered() || wordPagesRefused())
-  if (noPreview || (id.startsWith('note:') ? !usable(ctx.meta, id.slice(5)) : WORD_OFF.has(id)))
+  const why = WORD_OFF_WHY.get(id)
+  if (why) return 'לא זמין במסמך Word. ' + why
+  if (noPreview || (id.startsWith('note:') && !usable(ctx.meta, id.slice(5))))
     return 'האפשרות הזו אינה זמינה במסמך Word. להפעלת כל היכולות אפשר להמיר את המסמך לחיבור רושם.'
   if (!structure.has(id)) return ''
   const from = ctx.activeView()?.state.selection.$from
