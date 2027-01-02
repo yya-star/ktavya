@@ -70,6 +70,23 @@ const view = app.view,
 pw.paginate(true)
 await settle(400)
 const out = { opened: state() }
+// הקווים של התא הממוזג נסגרים בסוף כל עמוד: לכל גבול שהמיזוג עובר יש כיסוי ברוחב התא ובגובה השוליים
+const closed = () =>
+  tables().map(t => {
+    const cell = [...t.querySelectorAll('td')].find(c => c.rowSpan > 1).getBoundingClientRect(),
+      cuts = [...t.rows].filter(r => {
+        const b = r.getBoundingClientRect()
+        return r.matches('.pw-row') && b.top > cell.top && b.bottom < cell.bottom
+      })
+    return cuts.every(r => {
+      const end = r.querySelector('.pw-spanend')?.getBoundingClientRect(),
+        box = r.querySelector('.pw-rowbox').getBoundingClientRect()
+      return (
+        end && Math.abs(end.left - cell.left) < 3 && Math.abs(end.width - cell.width) < 5 && end.height >= box.height
+      )
+    })
+  })
+out.closed = closed()
 const breaks = () => pw.pages.map(p => p.brk?.pos).join()
 const first = breaks()
 pw.paginate(true)
@@ -92,6 +109,19 @@ out.rowAdded = [rowsOf(tables()[0]).length, places()]
 runCommand('undo')
 await settle(900)
 out.undone = [rowsOf(tables()[0]).length, places()]
+
+// תא שהטקסט שלו עצמו ממשיך דרך הגבול נשאר פתוח, והטקסט לא מכוסה
+const long =
+  view.posAtDOM(
+    [...tables()[0].querySelectorAll('td')].find(c => c.rowSpan > 1),
+    0
+  ) + 1
+view.dispatch(view.state.tr.insertText('ענן גשם שלג '.repeat(200), long))
+await settle(900)
+out.longText = [closed()[0], places()]
+runCommand('undo')
+await settle(900)
+out.longUndone = closed()
 
 // בלי עמודים התא סופר רק את השורות שלו, וחזרה לעמודים
 const { meta } = app

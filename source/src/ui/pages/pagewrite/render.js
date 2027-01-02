@@ -16,7 +16,7 @@ import { fillPlRefs } from './refs.js'
 import { mirrorIndents } from './mirror.js'
 import { drawSheets } from './sheets.js'
 import { headCopy } from './headrep.js'
-import { spanBreaks } from './spanrows.js'
+import { closeSpans, spanBreaks } from './spanrows.js'
 import { alignHeights } from './valign.js'
 import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
@@ -380,7 +380,7 @@ export class PWRender {
           })
         )
       }
-    spanBreaks(decos, view.state.doc, pages)
+    const crossed = spanBreaks(decos, view.state.doc, pages)
     const last = pages[pages.length - 1]
     decos.push(
       Decoration.widget(view.state.doc.content.size, () => this.wrap(last.uid, 'end'), {
@@ -433,6 +433,7 @@ export class PWRender {
     if (colInfo || this.noteColsOn) this.colFix(pages, g, ratio, near ? ends : undefined)
     alignHeights(this, pages, g) // הטקסט באמצע העמוד או בתחתיתו
     mirrorIndents(this) // הזחות מראה לפסקה
+    closeSpans(this, crossed, ratio)
     drawSheets(this, pages, g, ratio) // שוליים מראה, רקע העמוד ומספרי שורות
     // תוכן עניינים, מפתח והפניות לעמוד לפי דפי הכתיבה (פריסת הדפסה); שינוי בגובה – עימוד חוזר (עד פעמיים)
     if (fillPlRefs(this, numbers)) {
