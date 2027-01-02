@@ -30,6 +30,7 @@ import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
 import { objectPlacer } from './objectPlace.js'
 import { fxRunProps, RPR_KEYS } from '../../doc/runfx.js'
+import { capXml } from '../../io/docx/dropcap.js'
 import { widowXml, lineMinAttr, afterIndXml, outlineXml } from '../../io/export/docxpara.js'
 import { zipSync, strToU8 } from 'fflate'
 import { Fragment } from 'prosemirror-model'
@@ -351,6 +352,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     if (a.keepNext) r.push('<w:keepNext/>')
     if (a.keepTogether) r.push('<w:keepLines/>')
     if (a.breakBefore === 'page') r.push('<w:pageBreakBefore/>')
+    r.push(capXml(a.cap))
     r.push(widowXml(a))
     if (a.wnum) {
       const [id, l] = a.wnum === '0' ? ['0', '0'] : a.wnum.split(':')
@@ -430,6 +432,11 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     }
     return refs.wrapPara(xml, n.attrs.id, headEnd(xml))
   }
+  /** הפסקה שאחרי כל אות פותחת */
+  const capOwners = new Map()
+  doc.children.forEach(
+    (/** @type {any} */ n, /** @type {number} */ i) => n.attrs.cap && capOwners.set(n, doc.children[i + 1])
+  )
   /** הפסקה האחרונה שנכתבה, כי פסקה חדשה ממשיכה אותה @type {{ node: import('prosemirror-model').Node, xml: string } | null} */
   let before = null
   const wrote = (/** @type {import('prosemirror-model').Node} */ node, /** @type {string} */ xml) => {
@@ -440,6 +447,9 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
    * הפסקה). כשהעיצוב שונה נכתב מה שבעורך, ופסקה בלי עברית אינה נעשית מימין לשמאל ליד פסקאות שאינן כאלה
    * @param {import('prosemirror-model').Node} n */
   function newPPr(n) {
+    // אות פותחת היא חלק מהפסקה שאחריה, ומקבלת את הכיוון שלה
+    const own = n.attrs.cap && P.orig?.[capOwners.get(n)?.attrs.id]
+    if (own) return pPr(n, rtlInWord(n, own[3]))
     const last = before && leadingPPr(before.xml)
     if (!before || last == null) return pPr(n)
     if (attrSig(before.node) === attrSig(n)) return carriedPPr(last)

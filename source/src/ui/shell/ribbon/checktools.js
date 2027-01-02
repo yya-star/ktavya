@@ -2,7 +2,7 @@
 // הסימון מחיל את מה שנבחר אחרון; הבחירה נזכרת עד סגירת התוכנה.
 import { el } from '../../../util.js'
 import { docState } from '../../../ctx/doc.js'
-import { commands, runCommand, setParaAttrs, effective, curBlock } from '../../../commands.js'
+import { commands, runCommand, setParaAttrs, setDropcap, dropcapHere, effective, curBlock } from '../../../commands.js'
 import { hangOf } from '../../../doc/hangindent.js'
 import { cmdIcon } from '../../icons.js'
 import { splitButton } from './splitbutton.js'
@@ -59,8 +59,8 @@ const TOOLS = {
     label: 'אות פתיחה גדולה',
     choices: [2, 3, 4].map(n => ({ value: String(n), label: 'בגובה ' + n + ' שורות' })),
     start: '3',
-    read: b => (b.attrs.dropcap ? String(b.attrs.dropcap === true ? 3 : b.attrs.dropcap) : ''),
-    apply: v => setParaAttrs({ dropcap: v === '3' ? true : +v || false }),
+    read: () => String(dropcapHere() || ''),
+    apply: v => setDropcap(+v || false),
     more: ['dropcap_look']
   },
   indent: {

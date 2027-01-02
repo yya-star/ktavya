@@ -73,7 +73,10 @@ const blockAttrs = {
   mirror: { default: null }, // הזחות מראה: בעמוד זוגי ההזחה מההתחלה והזחה מהסוף מתחלפות (בפריסת העמודים)
   outline: { default: null }, // רמת חלוקה 1–4 לפסקה רגילה: מופיעה בחלונית המבנה ובתוכן העניינים
   cols: { default: null }, // טורים לפסקה (1–6) – גובר על הסגנון ועל החיבור; null = כמו הסגנון/החיבור
-  ...late(['paragraph', 'heading'], { noLineNum: { default: null } }) // true – בלי מספור שורות (doc/pagedecor.js)
+  ...late(['paragraph', 'heading'], {
+    noLineNum: { default: null }, // true – בלי מספור שורות (doc/pagedecor.js)
+    cap: { default: null } // במסמך Word: הפסקה היא האות הפותחת של זו שאחריה – { lines, margin? } (word/dropcap.js)
+  })
 }
 
 // במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
@@ -112,6 +115,7 @@ function blockDomAttrs(node, extra = {}) {
   if (a.outline) attrs['data-outline'] = String(a.outline)
   if (a.cols) attrs['data-cols'] = String(a.cols)
   if (a.noLineNum) attrs['data-noln'] = '1'
+  if (a.cap) attrs['data-wcap'] = a.cap.lines + (a.cap.margin ? ' margin' : '')
   if (a.dir) attrs.dir = a.dir
   s.push(...spacingCss(a))
   s.push(...frameCss(a))
@@ -182,6 +186,8 @@ function parseBlockAttrs(dom) {
   if (dom.getAttribute('data-wnum')) out.wnum = dom.getAttribute('data-wnum')
   if (+dom.getAttribute('data-cols')) out.cols = +dom.getAttribute('data-cols')
   if (dom.getAttribute('data-noln')) out.noLineNum = true
+  const cap = dom.getAttribute('data-wcap')?.match(/^(\d\d?)( margin)?$/)
+  if (cap) out.cap = cap[2] ? { lines: +cap[1], margin: true } : { lines: +cap[1] }
   Object.assign(out, parseFrame(dom))
   if (dom.dataset.li) out.li = parseItem(dom.dataset.li)
   return out

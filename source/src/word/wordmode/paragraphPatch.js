@@ -103,7 +103,7 @@ function changedAttrs(node, original) {
   else if (node.type.name !== original.type) return null
   if (now.breakBefore && now.breakBefore !== 'page') return null
   if (changed.has('dir') && now.align) changed.add('align')
-  return [...changed].every(key => key in TAGS || key in SIZES) ? changed : null
+  return [...changed].every(key => key in TAGS || key in SIZES || key === 'cap') ? changed : null
 }
 
 export function patchParagraph(node, record, root, generated, renderRuns) {
@@ -126,6 +126,12 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
   const desired = child(source, 'pPr')
   for (const tag of new Set([...changed].map(key => TAGS[key]).filter(Boolean)))
     setProperty(props, tag, child(desired, tag))
+  // מהמסגרת של אות פותחת משתנה רק הגובה. המרחק מהטקסט והמקום שלה נשארים
+  if (changed.has('cap')) {
+    const frame = child(props, 'framePr')
+    if (frame && node.attrs.cap) frame.setAttributeNS(ns, 'w:lines', String(node.attrs.cap.lines))
+    else setProperty(props, 'framePr', child(desired, 'framePr'))
+  }
   // Replace only the edited dimension, leaving the others as they were.
   for (const attr of changed) {
     if (!SIZES[attr]) continue

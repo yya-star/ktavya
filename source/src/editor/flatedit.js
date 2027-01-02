@@ -79,7 +79,7 @@ export function flatEnter(state, dispatch) {
     tr.setSelection(TextSelection.create(tr.doc, at + 2))
   } else {
     const whole = $from.parentOffset === par.content.size,
-      attrs = whole ? carriedAttrs(par) : { ...par.attrs, id: newId(), dropcap: null, breakBefore: null }
+      attrs = whole ? carriedAttrs(par) : { ...par.attrs, id: newId(), dropcap: null, cap: null, breakBefore: null }
     tr.split($from.pos, 1, [{ type: par.type, attrs: { ...attrs, li } }])
   }
   if (dispatch) dispatch(labelled(tr).scrollIntoView())

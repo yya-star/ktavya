@@ -4,6 +4,7 @@
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { zipParts } from '../io/docx/parts.js'
+import { foldCaps } from './dropcap.js'
 import { collectParts, parseObject, references } from './objectparts.js'
 
 const KEPT = 'data-ky'
@@ -152,10 +153,12 @@ function flatten(el, attrs) {
  * @param {Map<string, Packed> | null} packed המקור של האובייקטים שהועתקו לאחרונה
  */
 export function pasteObjects(html, view, packed) {
-  if (!html?.includes('word_object')) return html
+  const caps = !docState.meta?.word && html?.includes('data-wcap')
+  if (!caps && !html?.includes('word_object')) return html
   const doc = new DOMParser().parseFromString(html, 'text/html'),
     pkg = docState.meta?.word ? docState.tab?.wordPkg : null,
     inNote = view?.state.doc.type.name === 'note'
+  if (caps) foldCaps(doc)
   let drawings = 0,
     texts = 0,
     formulas = 0

@@ -4,6 +4,7 @@
 import { paragraphSnapshot } from '../../word/wordmode/paragraphPatch.js'
 import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { readFrame } from './frame.js'
+import { readCap } from './dropcap.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
 import { alignOf, styleKey, nodeSig, attrSig, changeSig } from '../../word/wordimport.js'
@@ -107,6 +108,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       widow: d.widow != null ? d.widow : null,
       mirror: d.mirror ? true : null,
       noLineNum: d.noLineNum ? true : null,
+      cap: readCap(props),
       outline,
       keepNext: d.keepNext ? true : null,
       keepTogether: d.keepLines ? true : null,

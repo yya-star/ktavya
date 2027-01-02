@@ -25,6 +25,7 @@ import { fixedFormatOn, toggleFixedFormat } from '../editor/fixedformat.js'
 import { remember } from './repeat.js'
 import { editDocument } from './metaedit.js'
 import { duplicateStyle } from '../doc/stylebook.js'
+import { capLines, setWordCap } from '../word/dropcap.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -390,15 +391,26 @@ def(
   },
   { icon: leadIcon(11, '<circle cx="2" cy="4.2" r="1.3"/>'), active: () => !!curBlock()?.attrs.leadEnd }
 )
+/** גובה אות הפתיחה של הפסקה בשורות, או 0 */
+export function dropcapHere() {
+  if (docState.meta?.word) return capLines()
+  const now = curBlock()?.attrs.dropcap
+  return now === true ? 3 : +now || 0
+}
+/** true – בגובה שלוש שורות @param {boolean | number} value */
+export function setDropcap(value) {
+  if (!docState.meta?.word) return setParaAttrs({ dropcap: value === 3 || value })
+  remember(() => setDropcap(value))
+  return setWordCap(value)
+}
 def(
   'dropcap',
   'אות פתיחה מוגדלת (הפעלה / ביטול)',
   'פסקה',
   () => {
-    const b = curBlock()
-    return setParaAttrs({ dropcap: !(b && b.attrs.dropcap) })
+    return setDropcap(!dropcapHere())
   },
-  { icon: 'א̲' }
+  { icon: 'א̲', active: () => !!dropcapHere() }
 )
 def(
   'indent_more',
