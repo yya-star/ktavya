@@ -159,7 +159,7 @@ export function readTableLook(table, grid, columns, { styles, plain }) {
   const wholeFill = plain ? null : list.reduce((fill, s) => readFill(child(s, 'tcPr')) || fill, null)
 
   const jc = attr(child(props, 'jc'), 'val'),
-    left = jc === 'end' || jc === (ltr ? 'left' : 'right') || (ltr && (!jc || jc === 'start'))
+    left = ltr ? !jc || jc === 'start' || jc === 'left' : jc === 'end' || jc === 'right'
   const pad = [...list.map(s => child(s, 'tblPr')), props].reduce((now, node) => {
     const own = readPad(child(node, 'tblCellMar'))
     return own ? own.map((v, i) => v ?? now?.[i] ?? null) : now
