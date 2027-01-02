@@ -190,6 +190,7 @@ const SUITE = [
   S('v433tocpages', null, {}, { node: true, timeout: 180 }),
   S('v446wordindex', null, {}, { node: true, timeout: 180 }),
   S('v435quickpages', null, {}, { node: true, timeout: 120 }),
+  S('v455fasttype', null, {}, { node: true, timeout: 120 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),
