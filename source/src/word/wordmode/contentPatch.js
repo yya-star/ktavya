@@ -4,7 +4,7 @@
 import { nodeSig } from '../wordimport.js'
 import { readHighlight } from '../../io/highlight.js'
 import { hashString } from '../../util.js'
-import { slimJSON } from '../../doc/lateattrs.js'
+import { byRef, slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
 import { keepLang, RUN_ORDER } from './runLang.js'
@@ -22,7 +22,7 @@ const NEAR = 8 // כמה פסקאות סמוכות נבדקות בחלוקה ו�
 const BESIDE = ['comment', 'ins', 'del']
 const marksKey = all => {
   const marks = all.filter(m => !BESIDE.includes(m.type.name))
-  return marks.length ? hashString(JSON.stringify(marks.map(m => slimJSON(m.toJSON())))) : ''
+  return marks.length ? hashString(JSON.stringify(marks.map(m => byRef(slimJSON(m.toJSON()))))) : ''
 }
 const atomKey = node => node.type.name + ':' + nodeSig(node.mark([]))
 

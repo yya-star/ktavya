@@ -4,6 +4,7 @@
 import { paragraphSnapshot } from '../../word/wordmode/paragraphPatch.js'
 import { contentRecord } from '../../word/wordmode/contentPatch.js'
 import { partRecords } from '../../word/wordmode/partedPatch.js'
+import { refOf } from '../../word/wordmode/docLook.js'
 import { readFrame } from './frame.js'
 import { readCap } from './dropcap.js'
 import { schema } from '../../doc/schema.js'
@@ -24,7 +25,10 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const ps = curPara?.r || WM.dR
     const rs = attr(child(props, 'rStyle'), 'val')
     let eff = ps
-    const out = marks.filter(m => !['bold', 'italic'].includes(m.type.name))
+    const ink = refOf(name => attr(child(props, 'color'), name))
+    const out = marks
+      .filter(m => !['bold', 'italic'].includes(m.type.name))
+      .map(m => (ink && m.type.name === 'color' ? m.type.create({ ...m.attrs, ref: ink }) : m))
     if (rs && !inNote && WM.styleMap.has(rs) && rs !== WM.byName('character', /^Default Paragraph Font$/i)) {
       const key = styleKey(rs),
         c = WM.charStyle(rs)
@@ -41,7 +45,8 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       size = cs ? d.size : d.sizeA
     const effFont = cs ? eff.font : eff.fontA || eff.font,
       effSize = cs ? eff.size : eff.sizeA || eff.size
-    if (font && font !== effFont) out.push(schema.marks.font.create({ family: font }))
+    if (font && font !== effFont)
+      out.push(schema.marks.font.create({ family: font, ref: (cs || !d.fontA ? d.fontRef : d.fontARef) || null }))
     if (size && size !== effSize && size >= 4 && size <= 96) out.push(schema.marks.size.create({ pt: size }))
     return out
   }

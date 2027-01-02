@@ -20,8 +20,9 @@ export const FONT_PAIRS = [
   ['כותרות נוטו, טקסט דוד', 'Noto Serif Hebrew', 'David Libre'],
   ['כותרות בכתב רש״י, טקסט פרנק', 'Noto Rashi Hebrew', 'Frank Ruhl Libre']
 ]
-/** הגופנים עכשיו; heading ריק – לכותרות גופנים שונים @param {any} meta */
+/** הגופנים עכשיו; heading ריק – לכותרות גופנים שונים. במסמך Word פתוח – מה שנבחר בו (word/wordmode/docLook.js) @param {any} meta */
 export function themeFonts(meta) {
+  if (meta.word) return meta.word.look?.fonts || { heading: '', body: '' }
   const fonts = new Set(LEVELS.map(l => meta.styles.heading[l]?.font))
   return { heading: fonts.size === 1 ? [...fonts][0] : '', body: normalStyle(meta).font }
 }
@@ -91,10 +92,28 @@ export const PALETTES = [
     soft: 'gray'
   }
 ]
+// הערכה במסמך Word פתוח: טקסט 2, רקע 2 ושישה צבעי הדגשה. הכותרות והטבלאות של Word הולכות לפי הצבע הראשון. השחור, הלבן
+// וצבעי הקישורים נשארים של הקובץ
+const ACCENTS = ['dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6']
+/** @type {Record<string, string>} */
+const WORD_COLORS = {
+  black: '262626 EDEDED 262626 595959 7F7F7F 404040 A5A5A5 737373',
+  blue: '1F4E79 DEEBF7 2E75B6 1F4E79 5B9BD5 2F5597 8FAADC 44546A',
+  green: '385723 E2F0D9 548235 385723 70AD47 7F8F3A A9D18E 4B6B5A',
+  wine: '7B2036 F6E6EA A33A52 7B2036 C0677B 8C4A3C D49AA7 6E4B5E',
+  brown: '6B4A21 F5ECDF 8A6533 6B4A21 B58B52 7A5C3E D0B084 8C7A4F',
+  gray: '404040 EDEDED 595959 404040 7F7F7F A5A5A5 737373 BFBFBF'
+}
+/** @param {string} id @returns {Record<string, string>} */
+export const wordColors = id =>
+  Object.fromEntries((WORD_COLORS[id] || '').split(' ').map((hex, i) => [ACCENTS[i], hex]))
+
 const WHITE = '#ffffff'
 /** @param {any} meta */
 export const themePalette = meta =>
-  PALETTES.find(p => LEVELS.every((l, i) => inkOf(meta.styles.heading[l]) === (p.heads[i] || '')))?.id || ''
+  meta.word
+    ? meta.word.look?.colors?.id || ''
+    : PALETTES.find(p => LEVELS.every((l, i) => inkOf(meta.styles.heading[l]) === (p.heads[i] || '')))?.id || ''
 // כותרת באותיות לבנות על רקע מלא: הצבע שלה הוא הרקע
 const inkOf = h => ((isWhite(h) ? h.shade : h?.color) || '').toLowerCase().replace('#000000', '')
 const isWhite = h => h?.color?.toLowerCase() === WHITE && !!h.shade
@@ -156,6 +175,7 @@ export function setParaSpacing(meta, id) {
 }
 /** @param {any} meta */
 export const paraSpacingOf = meta => {
+  if (meta.word?.look?.spacing) return meta.word.look.spacing.id
   const st = normalStyle(meta)
   return (
     PARA_SPACINGS.find(s => {

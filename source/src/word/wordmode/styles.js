@@ -8,7 +8,7 @@ import { isOpen } from '../../doc/spacing.js'
 import { edgesOf, edgesXml, formatEdges } from '../../doc/paraborders.js'
 
 // הסדר שבו Word דורש את התגיות (CT_PPr, CT_RPr)
-const P_ORDER =
+export const P_ORDER =
   'keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl pPrChange'.split(
     ' '
   )
@@ -18,7 +18,7 @@ const R_ORDER =
   )
 
 /** התגיות הישירות שבתוך pPr או rPr, לפי השם @param {string} inner @returns {Map<string, string>} */
-function parts(inner) {
+export function parts(inner) {
   const out = new Map()
   let depth = 0,
     start = 0,
@@ -34,13 +34,13 @@ function parts(inner) {
   }
   return out
 }
-const inOrder = (map, order) =>
+export const inOrder = (map, order) =>
   [...map]
     .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
     .map(([, xml]) => xml)
     .join('')
 /** תכולת pPr או rPr של הסגנון עצמו @param {string} style @param {string} tag */
-const innerOf = (style, tag) => elementText(style, 'w:' + tag).replace(/^<[^>]*>|<[^<]*>$/g, '')
+export const innerOf = (style, tag) => elementText(style, 'w:' + tag).replace(/^<[^>]*>|<[^<]*>$/g, '')
 const val = (xml, name = 'val') => new RegExp(`w:${name}="([^"]*)"`).exec(xml || '')?.[1]
 const isOn = xml => !!xml && !['0', 'false', 'off', 'none'].includes(val(xml) || '')
 
@@ -80,9 +80,10 @@ function paragraphProps(st, p, isNew) {
   if (st.tabs) put('tabs', frameXml({ tabs: st.tabs }, null))
 }
 
-/** מה שכבר כתוב כך בקובץ נשאר בלשונו @param {any} st @param {Map<string, string>} r */
-function runProps(st, r) {
-  if (st.font && val(r.get('rFonts'), 'cs') !== X(st.font))
+/** מה שכבר כתוב כך בקובץ נשאר בלשונו, וגם מה שבא מהערכה @param {any} st @param {Map<string, string>} r
+ * @param {{ font: string, color: string }} [link] */
+function runProps(st, r, link) {
+  if (st.font && st.font !== link?.font && val(r.get('rFonts'), 'cs') !== X(st.font))
     r.set('rFonts', `<w:rFonts w:ascii="${X(st.font)}" w:hAnsi="${X(st.font)}" w:cs="${X(st.font)}"/>`)
   const half = Math.round(st.size * 2)
   if (st.size && val(r.get('szCs')) !== String(half))
@@ -96,19 +97,25 @@ function runProps(st, r) {
     r.set(tag, `<w:${tag}${off}/>`).set(tag + 'Cs', `<w:${tag}Cs${off}/>`)
   }
   if (st.underline && !isOn(r.get('u'))) r.set('u', '<w:u w:val="single"/>')
-  if (/^#[0-9a-f]{6}$/i.test(st.color || '') && val(r.get('color'))?.toLowerCase() !== st.color.slice(1).toLowerCase())
+  const linked = !!st.color && st.color === link?.color
+  if (
+    !linked &&
+    /^#[0-9a-f]{6}$/i.test(st.color || '') &&
+    val(r.get('color'))?.toLowerCase() !== st.color.slice(1).toLowerCase()
+  )
     r.set('color', `<w:color w:val="${st.color.slice(1).toUpperCase()}"/>`)
 }
 
-/** @param {any} st @param {string} [old] הסגנון כמו שהוא בקובץ */
-function stylePropsXml(st, old = '') {
+/** @param {any} st @param {string} [old] הסגנון כמו שהוא בקובץ @param {{ font: string, color: string }} [link] מה שבא מהערכה */
+function stylePropsXml(st, old = '', link) {
   const p = parts(innerOf(old, 'pPr')),
     r = parts(innerOf(withoutElement(old, 'w:pPr'), 'rPr'))
   paragraphProps(st, p, !old)
-  runProps(st, r)
+  runProps(st, r, link)
   return `<w:pPr>${inOrder(p, P_ORDER)}</w:pPr>` + (r.size ? `<w:rPr>${inOrder(r, R_ORDER)}</w:rPr>` : '')
 }
-export function patchWordStyles(xml, para) {
+/** @param {string} xml @param {any} para @param {((id: string) => { font: string, color: string }) | null} [links] (docLook.js styleLinks) */
+export function patchWordStyles(xml, para, links = null) {
   let out = xml
   const add = []
   for (const st of Object.values(para || {})) {
@@ -120,7 +127,7 @@ export function patchWordStyles(xml, para) {
     if (m) {
       if (!st.wordDirty) continue
       let blk = withoutElement(withoutElement(m[0], 'w:pPr'), 'w:rPr')
-      blk = blk.replace('</w:style>', stylePropsXml(st, m[0]) + '</w:style>')
+      blk = blk.replace('</w:style>', stylePropsXml(st, m[0], links?.(st.word)) + '</w:style>')
       // לסגנון שנוצר ברושם וכבר נשמר בקובץ אפשר לשנות את השם
       if (st.wordNew) blk = blk.replace(/<w:name w:val="[^"]*"\/>/, () => `<w:name w:val="${X(st.name || st.word)}"/>`)
       out = out.slice(0, m.index) + blk + out.slice(m.index + m[0].length)

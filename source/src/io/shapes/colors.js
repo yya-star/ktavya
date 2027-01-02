@@ -35,6 +35,12 @@ function light([r = 0, g = 0, b = 0], mod, off) {
   return [r, g, b].map(v => (hi === lo ? next : base + (chroma * (v / 255 - lo)) / (hi - lo)) * 255)
 }
 
+/** שינוי הבהירות של צבע אחד, כמו ב־Word @param {string} hex בלי # @param {number} mod @param {number} off */
+export const lightness = (hex, mod, off) =>
+  toHex(light(toRgb(hex), mod, off))
+    .slice(1)
+    .toUpperCase()
+
 function changed(node, hex) {
   let rgb = toRgb(hex)
   const part = name => {

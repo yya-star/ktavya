@@ -81,6 +81,8 @@ const blockAttrs = {
 }
 
 // במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
+// צבע או גופן שבא מערכת הנושא של מסמך Word: ההפניה עצמה (word/wordmode/docLook.js)
+const REF = (/** @type {string} */ type) => late(type, { ref: { default: null } })
 const SECT = late(['paragraph', 'heading', 'image', 'page_break'], { sect: { default: null } })
 
 function blockDomAttrs(node, extra = {}) {
@@ -704,10 +706,13 @@ export const schema = new Schema({
     letterspace: FX_MARKS.letterspace,
     caps: FX_MARKS.caps,
     color: {
-      attrs: { color: {} },
-      parseDOM: [{ style: 'color', getAttrs: v => (hexColor(v) ? { color: hexColor(v) } : false) }],
+      attrs: { color: {}, ...REF('color') },
+      parseDOM: [
+        { tag: 'span[data-color-ref]', getAttrs: d => ({ color: hexColor(d.style.color), ref: d.dataset.colorRef }) },
+        { style: 'color', getAttrs: v => (hexColor(v) ? { color: hexColor(v) } : false) }
+      ],
       toDOM(m) {
-        return ['span', { style: 'color:' + m.attrs.color }, 0]
+        return ['span', { style: 'color:' + m.attrs.color, 'data-color-ref': m.attrs.ref }, 0]
       }
     },
     highlight: {
@@ -726,10 +731,16 @@ export const schema = new Schema({
       }
     },
     font: {
-      attrs: { family: {} },
-      parseDOM: [{ tag: 'span[data-font]', getAttrs: d => ({ family: d.getAttribute('data-font') }) }],
+      attrs: { family: {}, ...REF('font') },
+      parseDOM: [
+        {
+          tag: 'span[data-font]',
+          getAttrs: d => ({ family: d.getAttribute('data-font'), ref: d.getAttribute('data-font-ref') })
+        }
+      ],
       toDOM(m) {
-        return ['span', { 'data-font': m.attrs.family, style: 'font-family:' + cssFont(m.attrs.family) }, 0]
+        const { family, ref } = m.attrs
+        return ['span', { 'data-font': family, 'data-font-ref': ref, style: 'font-family:' + cssFont(family) }, 0]
       }
     },
     size: {

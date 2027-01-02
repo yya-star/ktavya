@@ -2,7 +2,7 @@
 // must not throw away bookmarks, field instructions, section breaks or tabs.
 import { hashString } from '../../util.js'
 import { serialize } from './contentPatch.js'
-import { slimAttrs, slimJSON } from '../../doc/lateattrs.js'
+import { byRef, slimAttrs, slimJSON } from '../../doc/lateattrs.js'
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const fields = ['indent', 'indentEnd', 'spaceBefore', 'spaceAfter', 'shade', 'wnum', 'edges', 'noLineNum']
 const order =
@@ -66,7 +66,7 @@ export function paragraphSnapshot(node, rtl) {
   return {
     direct,
     other: digest([node.type.name, other]),
-    content: digest(slimJSON(node.content.toJSON())),
+    content: digest(byRef(slimJSON(node.content.toJSON()))),
     ...(rtl == null ? {} : { rtl, type: node.type.name, attrs: ownAttrs(node) })
   }
 }
@@ -168,6 +168,6 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
     if (!part.attributes.length && !part.hasChildNodes()) part.remove()
   }
   const serializer = new XMLSerializer()
-  if (original.content === digest(slimJSON(node.content.toJSON()))) return serializer.serializeToString(p)
+  if (original.content === digest(byRef(slimJSON(node.content.toJSON())))) return serializer.serializeToString(p)
   return '<w:p>' + serializer.serializeToString(props) + renderRuns(node) + '</w:p>'
 }
