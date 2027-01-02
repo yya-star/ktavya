@@ -54,8 +54,6 @@ export const WORD_OFF = new Set([
   'title_page_gate',
   'title_page_full',
   'cover_remove',
-  'figures_toc',
-  'index_insert',
   'bib_insert',
   'side_heading',
   'style_to_side',

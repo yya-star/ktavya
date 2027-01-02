@@ -187,6 +187,11 @@ function unitsOf(paragraph, items, tracked, marks) {
       // מעבר עמוד שנמחק אינו נקרא
       if (is(el, 'br') && attr(el, 'type') === 'page' && (inside(el, 'del') || inside(el, 'moveFrom'))) continue
       const name = el.localName
+      // מה שנוסף כאן ונכתב כשדה: פריט אחד. בלי זה הפסקה הייתה נכתבת מחדש, ומה שהעורך לא מציג בה היה אובד
+      if (!whole && isOwnField(el, items[at])) {
+        add(el, 1, el)
+        continue
+      }
       if (DRAWN.includes(name)) {
         if (/^(word_object|inline_image):/.test(items[at] || '')) add(el, 1, whole)
         else {
@@ -228,6 +233,12 @@ function unitsOf(paragraph, items, tracked, marks) {
   }
   return walk(paragraph, null) && at === items.length ? units : null
 }
+/** @param {Element} el @param {string} [item] */
+function isOwnField(el, item) {
+  if (/^(?:xref|seq|cite):/.test(item || '')) return is(el, 'fldSimple')
+  return /^index_entry:/.test(item || '') && is(el, 'r') && /^\s*XE\b/.test(el.textContent || '') && isWholeField(el)
+}
+const isWholeField = run => [...run.children].filter(c => is(c, 'fldChar')).length === 2
 const isBinding = node => node.localName === 'dataBinding'
 const LINK = /^\s*HYPERLINK\b/i // קישור שכתוב כשדה: בשונה משאר השדות, Word לא מחשב מחדש את מה שהוא מציג
 
