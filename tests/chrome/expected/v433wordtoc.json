@@ -1,0 +1,215 @@
+{
+ "old": [
+  "שם ישן\t9",
+  "פרק שנמחק\t12",
+  ""
+ ],
+ "labels": [
+  "1",
+  "1.1",
+  "1.1.1",
+  "2"
+ ],
+ "options": {
+  "exists": true,
+  "depth": 2,
+  "pages": true,
+  "leader": "dot"
+ },
+ "noEngine": [
+  false,
+  "מספרי העמודים של תוכן העניינים מחושבים רק כשהמסמך פתוח בתוכנה."
+ ],
+ "done": true,
+ "rows": [
+  "הקדמה",
+  "1\tפרק ראשון",
+  "1.1\tסימן ראשון",
+  "1.1.1\tסעיף קטן",
+  "2\tפרק שני",
+  ""
+ ],
+ "field": " TOC \\o \"1-3\" \\h \\z \\u \\n ",
+ "row": "<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:pos=\"1210\"/><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"9016\"/></w:tabs><w:bidi/><w:ind w:left=\"440\"/></w:pPr><w:hyperlink w:anchor=\"_Ref#\" w:history=\"1\"><w:r><w:rPr><w:rStyle w:val=\"Hyperlink\"/><w:noProof/><w:lang w:bidi=\"he-IL\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">1.1.1</w:t></w:r><w:r><w:rPr><w:noProof/><w:lang w:bidi=\"he-IL\"/><w:rtl/></w:rPr><w:tab/></w:r><w:r><w:rPr><w:rStyle w:val=\"Hyperlink\"/><w:noProof/><w:lang w:bidi=\"he-IL\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">סעיף קטן</w:t></w:r></w:hyperlink></w:p>",
+ "rest": true,
+ "undone": true,
+ "removed": [
+  true,
+  0,
+  [
+   "שם הספר",
+   "הקדמה",
+   "דברי הקדמה.",
+   "",
+   "פרק ראשון",
+   "תוכן הפרק.",
+   "סימן ראשון",
+   "תוכן הסימן.",
+   "סעיף קטן",
+   "פרק שני",
+   "סוף."
+  ]
+ ],
+ "none": [
+  false,
+  "אין במסמך תוכן עניינים."
+ ],
+ "switches": [
+  {
+   "o": [
+    2,
+    4
+   ],
+   "u": false,
+   "c": "",
+   "h": true,
+   "n": null
+  },
+  {
+   "o": [
+    1,
+    9
+   ],
+   "u": false,
+   "c": "",
+   "h": false,
+   "n": [
+    2,
+    3
+   ]
+  },
+  {
+   "o": null,
+   "u": false,
+   "c": "איור",
+   "h": true,
+   "n": null
+  },
+  null
+ ],
+ "sections": {
+  "was": [
+   [
+    [
+     "",
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   2,
+   [
+    0,
+    1,
+    1,
+    1,
+    1
+   ]
+  ],
+  "added": [
+   [
+    [
+     "",
+     false
+    ],
+    [
+     "",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   3,
+   [
+    1,
+    2,
+    2,
+    2,
+    2
+   ]
+  ],
+  "updated": [
+   [
+    [
+     "2\tפרק שני",
+     false
+    ],
+    [
+     "",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   3,
+   [
+    1,
+    2,
+    2,
+    2,
+    2
+   ]
+  ],
+  "undone": [
+   [
+    [
+     "",
+     false
+    ],
+    [
+     "",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   3,
+   [
+    1,
+    2,
+    2,
+    2,
+    2
+   ]
+  ],
+  "removed": [
+   [
+    [
+     "",
+     false
+    ],
+    [
+     "",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   3,
+   [
+    1,
+    2,
+    2,
+    2,
+    2
+   ]
+  ]
+ },
+ "numbers": [
+  "4",
+  "iv",
+  "ד",
+  "4"
+ ],
+ "errors": []
+}

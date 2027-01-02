@@ -25,18 +25,21 @@ const decode = bytes => new TextDecoder().decode(bytes)
 /** path – הקובץ של הכותרת; חסר – אין עדיין כותרת כזו. section – המקטע הראשון שהיא שלו, מ־0
  * @typedef {{ part: Part, type: PageType, section: number, path: string, isNew: boolean }} Slot */
 
-/** @param {any} pkg */
-async function reader(pkg) {
+/** הקבצים שבחבילה @param {any} pkg */
+export async function reader(pkg) {
   const read = zipParts(fromBase64(pkg.b64).buffer)
+  // תמונות שנוספו לכותרות עוד לא בקובץ
+  const added = pkg.headFiles || {}
   return {
-    names: read.names(),
+    names: [...read.names(), ...Object.keys(added)],
     /** @param {string} name */
     text: async name => {
       const raw = await read(name, true)
       return raw ? decode(/** @type {Uint8Array} */ (raw)) : ''
     },
     /** @param {string} name */
-    bytes: async name => /** @type {Uint8Array | null} */ (await read(name, true))
+    bytes: async name =>
+      Object.hasOwn(added, name) ? fromBase64(added[name]) : /** @type {Uint8Array | null} */ (await read(name, true))
   }
 }
 
@@ -111,24 +114,18 @@ function rewrap(xml, written) {
   return new XMLSerializer().serializeToString(made)
 }
 
-/** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
-export async function openHead({ meta, wordPkg }, slot) {
-  const io = await reader(wordPkg),
-    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
-    [open, tag, names] = ROOT.exec(xml) || []
-  if (!open) throw Error('מבנה הכותרת אינו מוכר.')
-  const end = xml.lastIndexOf(`</w:${tag}>`)
-  if (end < 0) throw Error('מבנה הכותרת אינו מוכר.')
+/** פסקאות כמסמך Word קטן, עם הסגנונות והמספור של המסמך שהן שלו
+ * @param {Awaited<ReturnType<typeof reader>>} io @param {string} names המאפיינים של האלמנט הראשי @param {string} body
+ * @param {string} [rels] הקשרים של הפסקאות */
+export async function readBody(io, names, body, rels = '') {
   /** @type {Record<string, Uint8Array>} */
   const files = {
-    [DOC]: strToU8(
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${xml.slice(xml.indexOf(open) + open.length, end)}</w:body></w:document>`
-    )
-  }
-  const rels = meta.word.headRels?.[slot.path] || (slot.isNew ? '' : await io.text(relsOf(slot.path))),
+      [DOC]: strToU8(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document${names}><w:body>${body}</w:body></w:document>`
+      ),
+      [DOC_RELS]: strToU8(rels || relsXml(''))
+    },
     wanted = new Set(targetsOf(rels).values())
-  for (const [name, b64] of Object.entries(wordPkg.headFiles || {})) if (wanted.has(name)) files[name] = fromBase64(b64)
-  files[DOC_RELS] = strToU8(rels || relsXml(''))
   for (const name of io.names)
     if (
       wanted.has(name) ||
@@ -137,8 +134,20 @@ export async function openHead({ meta, wordPkg }, slot) {
       const bytes = await io.bytes(name)
       if (bytes) files[name] = bytes
     }
-  const bytes = zipSync(files, { level: 0 }),
-    result = await readDocx(bytes.slice().buffer, { word: true }),
+  const bytes = zipSync(files, { level: 0 })
+  return { bytes, names: new Set(Object.keys(files)), result: await readDocx(bytes.slice().buffer, { word: true }) }
+}
+
+/** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
+export async function openHead({ meta, wordPkg }, slot) {
+  const io = await reader(wordPkg),
+    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
+    [open, tag, names] = ROOT.exec(xml) || []
+  if (!open) throw Error('מבנה הכותרת אינו מוכר.')
+  const end = xml.lastIndexOf(`</w:${tag}>`)
+  if (end < 0) throw Error('מבנה הכותרת אינו מוכר.')
+  const rels = meta.word.headRels?.[slot.path] || (slot.isNew ? '' : await io.text(relsOf(slot.path))),
+    { bytes, names: had, result } = await readBody(io, names, xml.slice(xml.indexOf(open) + open.length, end), rels),
     headMeta = wordMeta('', result)
   let doc = result.doc,
     spare = ''
@@ -147,8 +156,7 @@ export async function openHead({ meta, wordPkg }, slot) {
     spare = newId()
     doc = doc.copy(doc.content.addToEnd(doc.type.schema.nodes.paragraph.create({ id: spare })))
   }
-  const names0 = new Set(Object.keys(files))
-  return { xml, rels, spare, doc, meta: headMeta, pkg: wordPackage(bytes, result.word), names: names0, root: open, tag }
+  return { xml, rels, spare, doc, meta: headMeta, pkg: wordPackage(bytes, result.word), names: had, root: open, tag }
 }
 
 /** @param {Awaited<ReturnType<typeof openHead>>} head @param {import('prosemirror-model').Node} doc

@@ -1,5 +1,6 @@
 // @ts-check
 // קישורים, הפניות צולבות, מפתח עניינים ותוכן עניינים (החלונות – ui/dialogs/refs.js, בטעינה עצלה)
+import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
 import { def } from './registry.js'
 
@@ -38,7 +39,12 @@ def('index_insert', 'מפתח עניינים…', 'הפניות', dlg('indexDial
   icon: '☰',
   desc: 'מפתח לפי א״ב מכל הערכים המסומנים – לפי עמודים או לפי סימנים'
 })
-def('toc_options', 'אפשרויות תוכן העניינים…', 'הפניות', dlg('tocDialog'), {
+const tocOptions = () => {
+  if (!docState.meta.word) return dlg('tocDialog')()
+  import('../ui/dialogs/wordtoc.js').then(m => m.wordTocDialog())
+  return true
+}
+def('toc_options', 'אפשרויות תוכן העניינים…', 'הפניות', tocOptions, {
   icon: '☷',
   desc: 'רמות, מספרי עמודים, נקודות מוליכות וכותרת'
 })
