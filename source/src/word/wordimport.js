@@ -11,7 +11,11 @@ const W_NS = [
   'http://purl.oclc.org/ooxml/wordprocessingml/main'
 ]
 const isW = (n, name) => n?.localName === name && W_NS.includes(n.namespaceURI)
-const kid = (n, name) => Array.from(n?.children || []).find(c => isW(c, name))
+/** @param {any} n @param {string} name */
+function kid(n, name) {
+  for (let c = n?.firstElementChild; c; c = c.nextElementSibling) if (isW(c, name)) return c
+  return undefined
+}
 const at = (n, name) => n?.getAttributeNS(n.namespaceURI, name) ?? null
 const on = n => !!n && !['0', 'false', 'off', 'none'].includes(at(n, 'val'))
 

@@ -64,6 +64,16 @@ impl Engine {
         self.laid.pages.iter().flat_map(|p| [p.w, p.h, p.number as f32]).collect()
     }
 
+    /// The first pages of a long document, before the whole is laid out: of its first `blocks`
+    /// only. [`Engine::layout`] then uses what was measured here.
+    pub fn begin(&mut self, blocks: usize) -> Vec<f32> {
+        let mut doc = self.doc.clone();
+        doc.body.truncate(blocks);
+        self.laid = layout(&doc, &mut self.cache, &LayoutOptions::default());
+        self.fresh = false;
+        self.laid.pages.iter().flat_map(|p| [p.w, p.h, p.number as f32]).collect()
+    }
+
     /// The pages that are not as they were at the last call, or nothing when all may have changed.
     pub fn changed(&mut self) -> Option<Vec<u32>> {
         self.changed.replace(Vec::new())
@@ -91,9 +101,12 @@ impl Engine {
         serde_json::Value::from(out).to_string()
     }
 
-    /// Put `text` in place of the `del` units at `off`, in the look of the text beside it.
-    /// False when it cannot be done here: an object stands in what is deleted.
-    pub fn edit(&mut self, path: &[u32], off: usize, del: usize, text: &str) -> bool {
+    /// Put `text` in place of the `del` units at `off`, in the look of the letter that ends at
+    /// `like_off` of the paragraph `like`. False when it cannot be done here: an object stands in
+    /// what is deleted.
+    pub fn edit(&mut self, path: &[u32], off: usize, del: usize, text: &str, like: &[u32], like_off: usize) -> bool {
+        let Some(pos) = self.pos(like, like_off) else { return false };
+        let Some(props) = self.doc.para(pos.story, &pos.path).map(|p| look_at(p, pos.off)) else { return false };
         let path = Path(path.to_vec());
         let Ok(p) = self.doc.para_mut(StoryRef::Body, &path) else { return false };
         let rev = p.rev;
@@ -102,7 +115,6 @@ impl Engine {
         if p.text[a..b].contains('\u{fffc}') || ends_section_only(p) {
             return false;
         }
-        let props = look_at(p, a);
         let done = (a == b || p.delete(a, b).is_ok()) && (text.is_empty() || p.insert_text(a, text, &props).is_ok());
         // A letter that leaves the lines as they are changes its own paragraph only
         let pages = if self.fresh { retype(&self.doc, &mut self.cache, &LayoutOptions::default(), &mut self.laid, &path, rev) } else { None };
@@ -111,6 +123,32 @@ impl Engine {
             all.extend(pages.into_iter().map(|p| p as u32));
         }
         done
+    }
+
+    /// Enter: the paragraph ends at `off`, and the rest of it is a new one after it. False when it
+    /// cannot be done here.
+    pub fn split(&mut self, path: &[u32], off: usize) -> bool {
+        let Some(pos) = self.pos(path, off) else { return false };
+        if self.doc.para(pos.story, &pos.path).is_none_or(|p| p.section.is_some()) {
+            return false;
+        }
+        self.fresh = false;
+        self.doc.split_paragraph(&pos).is_ok()
+    }
+
+    /// The paragraph after this one continues it, in the look of this one. False when it cannot be
+    /// done here.
+    pub fn join(&mut self, path: &[u32]) -> bool {
+        let (path, story) = (Path(path.to_vec()), StoryRef::Body);
+        let next = path.with_last(path.last() + 1);
+        let Some(p) = self.doc.para(story, &path) else { return false };
+        let Some(n) = self.doc.para(story, &next) else { return false };
+        if p.section.is_some() || n.section.is_some() {
+            return false;
+        }
+        let rest = n.clone();
+        self.fresh = false;
+        self.doc.remove_block(story, &next).is_ok() && self.doc.para_mut(story, &path).map(|p| p.append(rest)).is_ok()
     }
 
     /// The place in the text nearest to a point of a page: `{path, off, note}`. `note` is the place
