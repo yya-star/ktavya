@@ -161,7 +161,13 @@ export class LayoutCopy {
 
   /** @param {Node} block @param {any} meta @param {any} pkg @param {(note: Node) => string} sysOf */
   #convert(block, meta, pkg, sysOf) {
-    const doc = convertContent(schema.nodes.doc.create(null, [block]), pkg?.objects, (id, i) => id + PART + i, true)
+    const doc = convertContent(
+      schema.nodes.doc.create(null, [block]),
+      pkg?.objects,
+      (id, i) => id + PART + i,
+      true,
+      pkg?.notes
+    )
     /** @param {Node} n @returns {Node} */
     const walk = n => {
       if (n.isLeaf && n.type.name !== 'note') return n
