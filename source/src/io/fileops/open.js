@@ -140,7 +140,7 @@ export async function convertWord(tab = docState.tab, choice = null, read = null
   await loadPictures(tab.state.doc)
   const foreign = choice ? foreignOf(tab.state.doc, meta) : []
   const doc = placeForeign(
-    plainKinds(convertContent(withBreaks(sections), tab.wordPkg?.objects), meta),
+    plainKinds(convertContent(withBreaks(sections), tab.wordPkg?.objects, undefined, false, tab.wordPkg?.notes), meta),
     meta,
     foreign,
     choice || {}
