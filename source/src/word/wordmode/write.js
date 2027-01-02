@@ -30,6 +30,7 @@ import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { placeDrawing } from './drawingPlace.js'
 import { documentPictures } from './pictures.js'
+import { patchPicture, patchPictureParagraph, pictureSource } from './pictureKeep.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
 import { objectPlacer } from './objectPlace.js'
@@ -287,7 +288,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
               : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += own(c, placeDrawing(images.inline(c), c.attrs.place))
+        s += own(c, placeDrawing(patchedPicture(c, n => images.inline(n))?.run || images.inline(c), c.attrs.place))
       } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
@@ -592,6 +593,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
   const formats = tableFormats(P.tables),
     looks = text('word/styles.xml') ? new Set() : null // סגנונות הטבלה שצריכים הגדרה בקובץ
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
+  /** @param {any} n @param {(node: any) => string} write */
+  const patchedPicture = (n, write) => patchPicture(n, pictureSource(n, P), write, documentElement, freeDrawing)
   function image(n) {
     const original = orig[n.attrs.id]
     const { place } = n.attrs,
@@ -602,8 +605,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       return track && (original[5] || '') !== changeSig(n) ? track.block(xml, n) : xml
     }
     report.images++
-    // תמונה שנערכה אחר כך בחלון שלה: הגודל הוא זה שנקבע שם
-    return signedBlock(n, placeDrawing(images.image(n), place && { ...place, w: undefined, h: undefined }))
+    const patched = patchedPicture(n, k => images.image(k)),
+      made = images.image(n),
+      xml = patched && patchPictureParagraph(original?.[1] || made, patched, documentElement)
+    return signedBlock(n, placeDrawing(xml || made, place))
   }
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)

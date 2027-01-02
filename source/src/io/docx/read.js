@@ -83,7 +83,18 @@ export async function readDocx(buffer, opts = {}) {
   // רמזי עיצוב של רושם לפסקאות שאין להן מקבילה ב־Word (לא במצב Word – שם הפסקה נשמרת כמו במקור)
   const hintOf = WM ? new Map() : hintsByParagraph(main, await readKtavyaHints(read), word)
   const W = WM
-    ? { styles: {}, chars: {}, orig: {}, notes: {}, objects: {}, boxTexts: {}, tables: {}, styleNum: {}, ends: [] }
+    ? {
+        styles: {},
+        chars: {},
+        orig: {},
+        notes: {},
+        objects: {},
+        pictures: {},
+        boxTexts: {},
+        tables: {},
+        styleNum: {},
+        ends: []
+      }
     : null
   const serializer = WM ? new XMLSerializer() : null
   // קישורים, סימניות, הפניות, מפתח ותוכן עניינים (במצב Word – נשמרים כמו שהם ב־XML המקורי)

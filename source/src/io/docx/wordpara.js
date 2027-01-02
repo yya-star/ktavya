@@ -60,7 +60,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       const raw = prev?.type.name === 'image' && W.orig[prev.attrs.id]
       if (raw && !prev.attrs.caption && plainCaptions.has(node) && node.textContent) {
         const image = prev.type.create({ ...prev.attrs, caption: node.textContent })
-        const caption = W.orig[node.attrs.id]
+        const caption = W.orig[node.attrs.id],
+          kept = W.pictures[image.attrs.drawn]
+        if (kept) kept.was.caption = node.textContent
         W.orig[image.attrs.id] = [nodeSig(image), raw[1] + caption[1], attrSig(image), null, null, changeSig(image)]
         result[result.length - 1] = image
       } else result.push(node)

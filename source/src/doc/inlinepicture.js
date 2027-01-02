@@ -12,7 +12,7 @@ export const isInlinePicture = node => node?.type.name === 'inline_image'
 /** תמונה, בשורה משלה או בתוך הטקסט @param {any} node */
 export const isPicture = node => node?.type.name === 'image' || isInlinePicture(node)
 
-const LATE = { cropT: 0, cropR: 0, cropB: 0, cropL: 0, ...PICTURE_DEFAULTS, place: null }
+const LATE = { cropT: 0, cropR: 0, cropB: 0, cropL: 0, ...PICTURE_DEFAULTS, place: null, drawn: null }
 const NAMES = ['src', 'w', 'natW', 'natH', ...Object.keys(LATE)]
 /** רק המאפיינים של תמונה בתוך השורה @param {any} a */
 export const inlinePictureAttrs = a =>

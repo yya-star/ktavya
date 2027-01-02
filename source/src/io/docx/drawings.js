@@ -8,6 +8,7 @@ import { closest } from '../../word/tableobject.js'
 import { EMU_PER_MM } from '../ooxml.js'
 import { INLINE_NAME } from '../export/docximages.js'
 import { inlinePictureAttrs } from '../../doc/inlinepicture.js'
+import { keptPicture } from '../../word/wordmode/pictureKeep.js'
 import { PT_MM } from '../../doc/picturesize.js'
 import { attr, child, imageSizes, word } from './parts.js'
 import { alignOf } from '../../word/wordimport.js'
@@ -95,7 +96,24 @@ export function lineAlign(node) {
 
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
-  const { images, counts, warnings, lost, textW, roomAt, objects, shapes, caps, own, inline, line, text } = c
+  const {
+    WM,
+    W,
+    xmlOf,
+    images,
+    counts,
+    warnings,
+    lost,
+    textW,
+    roomAt,
+    objects,
+    shapes,
+    caps,
+    own,
+    inline,
+    line,
+    text
+  } = c
 
   const drawn = shapes?.get(node)
   if (drawn && !inNote) {
@@ -165,15 +183,26 @@ export function drawingInline(node, marks, inNote, c) {
         if (a.alt === describe({ shape: object.shape })) delete a.alt
       }
     }
+    /** @param {any} made */
+    const keep = made => {
+      const run = node.parentElement
+      if (!WM || !word(node, 'drawing') || !word(run, 'r')) return made
+      const key = newId('pic'),
+        props = child(run, 'rPr')
+      W.pictures[key] = keptPicture(made, '<w:r>' + (props ? xmlOf(props) : '') + xmlOf(node) + '</w:r>')
+      return made.type.create({ ...made.attrs, drawn: key })
+    }
     if (inside) {
       const line = a.line ? a.lineW * PT_MM : 0
       return [
-        schema.nodes.inline_image.create(
-          inlinePictureAttrs({ ...a, w: cx ? Math.round((cx / EMU_PER_MM + line) * 1000) / 1000 : 40 })
+        keep(
+          schema.nodes.inline_image.create(
+            inlinePictureAttrs({ ...a, w: cx ? Math.round((cx / EMU_PER_MM + line) * 1000) / 1000 : 40 })
+          )
         )
       ]
     }
-    return [{ split: 'image', node: schema.nodes.image.create(a), el: node }]
+    return [{ split: 'image', node: keep(schema.nodes.image.create(a)), el: node }]
   }
   // תיבת טקסט – הטקסט שלה נכנס במקומה (קודם: ציון "[תמונה או אובייקט]", ולעתים פעמיים)
   const box = node.getElementsByTagNameNS('*', 'txbxContent')[0]

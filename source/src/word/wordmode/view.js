@@ -76,6 +76,7 @@ export function wordPackage(bytes, W) {
     around: W.around, // פקדי תוכן וסימונים שסביב הפסקאות (around.js)
     comments: W.comments || {}, // הערות המגיה שבקובץ (commentPatch.js)
     objects: W.objects || {},
+    pictures: W.pictures || {}, // התמונות שאפשר לערוך, כמו שהן בקובץ (pictureKeep.js)
     boxTexts: W.boxTexts || {},
     sect: W.sect || '', // מאפייני המקטע האחרון, לטורים שבתצוגה (ui/pages/pagewrite/wordcols.js)
     notes: W.notes,

@@ -80,9 +80,9 @@ const blockAttrs = {
   })
 }
 
-// במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
 // צבע או גופן שבא מערכת הנושא של מסמך Word: ההפניה עצמה (word/wordmode/docLook.js)
 const REF = (/** @type {string} */ type) => late(type, { ref: { default: null } })
+// במסמך Word: סוף המקטע שבפסקה, כשהוא אינו כמו בקובץ (word/wordmode/sectionList.js). אינו עיצוב של הפסקה, ולא עובר בהעתקה
 const SECT = late(['paragraph', 'heading', 'image', 'page_break'], { sect: { default: null } })
 
 function blockDomAttrs(node, extra = {}) {
@@ -531,8 +531,9 @@ export const schema = new Schema({
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
         ...PICTURE_ATTRS,
         ...SECT,
-        // cap – מספור הכיתוב (doc/captions.js); place – מקום, גודל וגלישה שנקבעו לה במסמך Word (word/wordmode/drawingPlace.js)
-        ...late('image', { cap: { default: null }, place: { default: null } })
+        // cap – מספור הכיתוב (doc/captions.js); place – מקום, גודל וגלישה שנקבעו לה במסמך Word (word/wordmode/drawingPlace.js);
+        // drawn – הציור המקורי שלה בקובץ Word (word/wordmode/pictureKeep.js)
+        ...late('image', { cap: { default: null }, place: { default: null }, drawn: { default: null } })
       },
       parseDOM: [
         {
