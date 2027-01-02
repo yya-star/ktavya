@@ -2,8 +2,10 @@
 // ולכן עמוד נראה מלא כשחסרות בו עוד שורה או שתיים. כאן הטורים מאוזנים בחישוב, בלי למדוד בדפדפן, והעמוד מחושב שוב עם
 // המקום שהתפנה
 import { NotesAcc } from './notesacc.js'
+import { printLayoutOn } from '../printlayout.js'
 
 const BLANK = 1.5 // שורות: עד כאן העמוד נשאר כמו שהוא
+const HOLE = 2 // שורות: רווח גדול מזה מצדיק שכמה הערות ימשיכו בעמוד הבא (manynotes.js)
 const LEAST = 2 // פיקסלים: מרווח קטן מזה לא יכול להוסיף שורה
 const TRIES = 3
 const SAME = 0.6 // פיקסלים: הפרש של עיגול
@@ -72,30 +74,44 @@ export function fillBlank(pw, ctx, state, got) {
   const { page } = got,
     { brk } = page,
     { heights } = ctx
-  if (!brk || brk.forced || brk.blank || brk.kind === 'endpage' || !page.notes.length || pw.sized?.length) return got
-  if (!heights.lh || !heights.cols?.size) return got
-  const free = p => {
-    const notes = notesRoom(p, heights)
-    return notes == null ? null : ctx.g.contentH - (p.headH || 0) - (p.endY - p.y0) - (p.endH || 0) - notes
+  if (brk?.forced || brk?.blank || brk?.kind === 'endpage' || pw.sized?.length || !heights.lh || !heights.cols?.size)
+    return got
+  // עמוד שגלש אחרי הציור (render.js colFix) חושב עם פחות מקום, ולא ממלאים אותו שוב
+  if (pw.capCut?.get(ctx.k)) return got
+  const roomOf = p => (p.notes.length ? notesRoom(p, heights) : 0),
+    free = p => {
+      const notes = roomOf(p)
+      return notes == null ? null : ctx.g.contentH - (p.headH || 0) - (p.endY - p.y0) - (p.endH || 0) - notes
+    }
+  // extra – המקום שהתפנה, blank – הרווח שהעמוד החדש צריך להקטין
+  const refill = (got, blank, extra, least) => {
+    // ההערות שנוספות מוערכות גם הן, ולכן העמוד יכול לצאת ארוך מדי: שוב, עם פחות מקום
+    for (let t = 0, room = extra; t < TRIES && room >= least; t++) {
+      ctx.cap = -room
+      const more = pw.onePage(ctx, state),
+        left = free(more.page)
+      ctx.cap = undefined
+      if (left == null) break
+      if (left >= 0) return left < blank - 1 ? more : got
+      room += left - 0.5
+    }
+    return got
+  }
+  const several = (got, blank, extra) => {
+    if (!printLayoutOn()) return got
+    ctx.many = true
+    const more = refill(got, blank, extra, 0)
+    ctx.many = false
+    return more
   }
   const blank = free(page)
+  if (blank == null) return got
+  // שורה אחת שההערות שלה ארוכות מעמוד שלם
+  if (blank < -1) return several(got, Infinity, 0)
   ctx.bodyLine ||= pw.bodyLh(ctx.view.dom) / ctx.ratio
-  if (blank == null || blank <= ctx.bodyLine * BLANK) return got
-  // ההערות שנוספות מוערכות גם הן, ולכן העמוד יכול לצאת ארוך מדי: שוב, עם פחות מקום
-  let extra = page.est - notesRoom(page, heights),
-    best = got
-  for (let t = 0; t < TRIES && extra >= LEAST; t++) {
-    ctx.cap = -extra
-    const more = pw.onePage(ctx, state),
-      left = free(more.page)
-    ctx.cap = undefined
-    if (left == null) break
-    if (left < 0) {
-      extra += left - 0.5
-      continue
-    }
-    if (left < blank - 1) best = more
-    break
-  }
-  return best
+  if (!brk || blank <= ctx.bodyLine * BLANK) return got
+  const extra = Math.max(0, page.est - roomOf(page)),
+    best = refill(got, blank, extra, LEAST),
+    still = free(best.page) ?? 0
+  return still > ctx.bodyLine * HOLE ? several(best, still, extra) : best
 }

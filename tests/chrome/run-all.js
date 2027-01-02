@@ -525,6 +525,7 @@ const SUITE = [
   S('v447spanpages', null, {}, { defaults: true }),
   S('v448printblank', null, {}, { defaults: true }),
   S('v452sametyped', null, {}, { defaults: true }),
+  S('v453manynotes', null, {}, { defaults: true }),
   S('v392tablelook', null, {}, { defaults: true }),
   S('v392tablelook2', null, {}, { defaults: true }),
   S('v392tablelook3', null, {}, { defaults: true, fixw: true }),

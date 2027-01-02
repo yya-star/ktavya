@@ -382,8 +382,12 @@ export class PageWrite {
     const state = this.stateAt(ctx, prev.brk.kind, mapped.get(prev.uid)),
       co = prev.carryOut
     if (!state || !co) return state
-    const [n, ...more] = [co.n, ...(co.more || [])].map(x => this.noteById.get(x.id))
-    return n && more.every(Boolean) ? { ...state, carry: { n, from: co.from, ...(more.length && { more }) } } : null
+    const now = x => this.noteById.get(x.id),
+      n = now(co.n),
+      more = co.more?.map(now),
+      also = co.also?.map(part => ({ n: now(part.n), from: part.from }))
+    if (!n || more?.includes(undefined) || also?.some(part => !part.n)) return null
+    return { ...state, carry: { n, from: co.from, ...(more && { more }), ...(also && { also }) } }
   }
   paginate(force = false) {
     clearTimeout(this.timer)

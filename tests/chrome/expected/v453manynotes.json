@@ -1,0 +1,25 @@
+{
+ "several": true,
+ "first": {
+  "part": 0,
+  "away": 0,
+  "twice": 0,
+  "long": 0
+ },
+ "here": true,
+ "inside": true,
+ "edited": true,
+ "same": true,
+ "after": {
+  "part": 0,
+  "away": 0,
+  "twice": 0,
+  "long": 0
+ },
+ "last": {
+  "part": 0,
+  "away": 0,
+  "twice": 0,
+  "long": 0
+ }
+}
