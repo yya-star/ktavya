@@ -152,7 +152,7 @@ class Card {
           docState.activeInner = this
           this.dom.classList.add('cur')
           desk.showBody(this.id)
-          events.emit('selection')
+          events.emit('selection', 'focus')
           return false
         },
         blur: () => {

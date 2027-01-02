@@ -1,0 +1,17 @@
+{
+ "word": {
+  "scrolled": true,
+  "left": true,
+  "back": true,
+  "stayed": true,
+  "typingFollows": true
+ },
+ "onPage": {
+  "scrolled": true,
+  "left": true,
+  "back": true,
+  "stayed": true,
+  "typingFollows": true
+ },
+ "errors": []
+}
