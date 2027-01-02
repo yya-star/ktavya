@@ -303,6 +303,15 @@ await open(
   undo(app.view.state, app.view.dispatch)
   out.numberedUndone = [await same(was), labels()]
 }
+// קובץ שלא Word כתב, עם רווחים בין התגים: מאפייני הפסקה שבסוף המקטע לא נכתבים פעמיים
+await open(MANY.replaceAll('<w:p><w:pPr>', '<w:p>\n  <w:pPr><w:keepNext/>'))
+at('שלג ברד רוח', 4)
+runCommand('section_cont')
+{
+  const { bytes } = await writeWordDocx(app.view.state.doc, app.meta, app.tab.wordPkg),
+    xml = new TextDecoder().decode(await zipParts(bytes.slice().buffer)('word/document.xml', true))
+  out.spaced = [/<\/w:pPr>\s*<w:pPr/.test(xml), (xml.match(/<w:keepNext\/>/g) || []).length]
+}
 await open(ONE)
 at('ענן גשם', 3)
 runCommand('section_odd')

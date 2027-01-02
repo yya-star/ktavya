@@ -92,6 +92,17 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/toc.docx
       steps.push(inside(await save()))
       out.control.push(steps.map(x => x.join(' ')))
     }
+    // אחרי סוף השדה, באותה פסקה, עומדים טקסט ושדה נוסף. הם נשארים
+    {
+      const code = t => `<w:r><w:instrText xml:space="preserve">${t}</w:instrText></w:r>`,
+        char = t => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`,
+        more = `<w:r><w:t>אחרי השדה</w:t></w:r>${char('begin')}${code(' XE "ענן" ')}${char('end')}`,
+        document = strToU8(main.replace(toc[2], () => toc[2].replace(/<\/w:p>$/, () => more + '</w:p>')))
+      await F.openWord(new File([zipSync({ ...parts, 'word/document.xml': document })], 'אחרי.docx'))
+      const done = await updateWordToc({ pages: false }),
+        xml = await save()
+      out.after = [done, rows().length, xml.includes('אחרי השדה'), xml.includes('XE "ענן"')]
+    }
     // מתגים: סגנונות שנבחרו, טווח רמות, ומה שאין לו כאן תשובה
     out.switches = [
       ' TOC \\o "2-4" \\h \\t "סגנון א;2,ב;3" ',

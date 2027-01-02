@@ -12,7 +12,7 @@ export function sectionLast(xml, section) {
   const plain = xml.map(x => withoutElement(x, SECTION))
   plain.push(
     /** @type {string} */ (plain.pop())
-      .replace(/^(<w:p\b[^>]*>)(?:<w:pPr\/>|(?!<w:pPr\b))/, '$1<w:pPr></w:pPr>')
+      .replace(/^(<w:p\b[^>]*>)(?:\s*<w:pPr\/>|(?!\s*<w:pPr\b))/, '$1<w:pPr></w:pPr>')
       .replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)
   )
   return plain

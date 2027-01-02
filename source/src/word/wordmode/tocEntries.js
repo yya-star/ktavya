@@ -1,7 +1,7 @@
 // @ts-check
 // מה מופיע בתוכן עניינים של מסמך Word: הפסקאות שהשדה TOC אוסף, לפי המתגים שלו, והמספר שכתוב על כל עמוד.
 import { NUMBER_FMTS } from '../../doc/listformat.js'
-import { X } from '../../io/export/xmlesc.js'
+import { seqName } from '../../io/export/docxfields.js'
 import { sectionAtPos, sectionsOf } from './sectionList.js'
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
@@ -71,6 +71,7 @@ function textOf(node) {
     if (c.isText) text += c.text
     else if (c.type.name === 'hard_break') text += ' '
     else if (c.type.name === 'xref') text += c.attrs.cache || ''
+    else if (c.type.name === 'seq') text += c.attrs.n || ''
   })
   return text.replace(/\s+/g, ' ').trim()
 }
@@ -83,11 +84,43 @@ function sources(pkg) {
   return id => pkg.orig[id]?.[1] || parted.get(id) || ''
 }
 
+const SEQ = /\bSEQ\s+(?:"([^"]+)"|([^\s"\\]+))/gi
+/** הסדרות שהפסקה היא כיתוב שלהן: בקובץ שדה SEQ, ובכיתוב שנוסף כאן צומת @param {PMNode} node @param {string} xml */
+function captionsIn(node, xml) {
+  // Word מחלק לפעמים את הקוד של השדה בין כמה קטעים
+  const code = /SEQ/i.test(xml)
+      ? [...xml.matchAll(/<w:instrText\b[^>]*>([^<]*)<|w:instr="([^"]*)"|(<w:fldChar\b)/g)]
+          .map(m => m[1] ?? m[2] ?? '\n')
+          .join('')
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+      : '',
+    names = [...code.matchAll(SEQ)].map(m => m[1] || m[2])
+  node.forEach(c => {
+    if (c.type.name === 'seq') names.push(seqName(c.attrs.label))
+  })
+  return names
+}
+/** הסדרות שבכיתובים של המסמך. סדרה של דבר אחר, כמו מספרי נוסחאות, אין השם שלה כתוב בפסקה
+ * @param {PMNode} doc @param {any} pkg @returns {string[]} */
+export function captionNames(doc, pkg) {
+  const source = sources(pkg),
+    names = new Set()
+  doc.descendants(node => {
+    if (!node.isTextblock) return !node.isLeaf
+    const text = textOf(node)
+    for (const name of captionsIn(node, source(node.attrs.id)))
+      if (text.includes(name.replace(/_/g, ' ')) || node.children.some(c => c.type.name === 'seq')) names.add(name)
+    return false
+  })
+  return [...names]
+}
+
 /** @param {PMNode} doc @param {any} meta @param {any} pkg @param {Map<string, Style>} styles @param {Switches} sw
  * @param {{ from: number, to: number }[]} skip תוכני העניינים עצמם @returns {Entry[]} */
 export function tocEntriesOf(doc, meta, pkg, styles, sw, skip = []) {
   const source = sources(pkg),
-    label = sw.c && new RegExp(`\\bSEQ\\s+"?${X(sw.c).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?(?=\\s|<|"|\\\\)`, 'i'),
+    label = sw.c.toLowerCase(),
     sections = sectionsOf(doc, pkg, meta),
     /** @type {Entry[]} */
     out = []
@@ -95,7 +128,7 @@ export function tocEntriesOf(doc, meta, pkg, styles, sw, skip = []) {
     const id = meta.styles.para[node.attrs.style || meta.settings.defaultStyle]?.word || '',
       name = styles.get(id)?.name || '',
       within = (n, [from, to]) => (n >= from && n <= to ? n : 0)
-    if (sw.c) return label.test(xml) ? 1 : 0
+    if (label) return captionsIn(node, xml).some(name => name.toLowerCase() === label) ? 1 : 0
     const heading = +(/^heading (\d)$/.exec(name)?.[1] || 0)
     return (
       (sw.o && heading && within(heading, sw.o)) ||

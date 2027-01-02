@@ -7,9 +7,11 @@ import { parseObject } from '../objectparts.js'
 /** @typedef {import('prosemirror-model').Node} PMNode */
 /** @typedef {import('./tocEntries.js').Entry} Entry */
 /** @typedef {import('./tocEntries.js').Style} Style */
-/** @typedef {{ from: number, to: number, instr: string, xmls: string[] }} TocField */
+/** paras – הפסקאות של השדה לפי הסדר; whole – אין ביניהן פסקה שנקראה לכמה חלקים
+ * @typedef {{ from: number, to: number, instr: string, xmls: string[], paras: { pos: number, node: PMNode }[], whole: boolean }} TocField */
 /** @typedef {{ ppr: string, text: string, page: string }} Look */
-/** @typedef {{ head: string, before: string, tail: string, after: string, looks: Map<number, Look>, end: boolean }} TocParts */
+/** @typedef {{ head: string, before: string, tail: string, after: string, looks: Map<number, Look>, start: boolean, end: boolean }} TocParts */
+// start, end – תחילת השדה וסופו בפסקה משלהם, שאין בה שורה
 
 const is = (el, name) => el?.localName === name,
   kids = (el, name) => [...el.children].filter(c => is(c, name)),
@@ -17,8 +19,11 @@ const is = (el, name) => el?.localName === name,
   attr = (el, name) => el?.getAttributeNS(el.namespaceURI, name) ?? '',
   out = el => new XMLSerializer().serializeToString(el).replace(/ xmlns(:\w+)?="[^"]*"/g, '')
 
-/** תוכני העניינים שבמסמך, וגם רשימות האיורים @param {PMNode} doc @param {any} pkg @returns {TocField[]} */
-export function findTocs(doc, pkg) {
+export const TOC = /^\s*TOC\b/i
+
+/** תוכני העניינים שבמסמך, וגם רשימות האיורים; או שדה אחר של שורות, לפי הקוד שלו
+ * @param {PMNode} doc @param {any} pkg @param {RegExp} [code] @returns {TocField[]} */
+export function findTocs(doc, pkg, code = TOC) {
   /** @type {TocField[]} */
   const found = []
   /** @type {{ toc: TocField | null, parent: any, code: string, done: boolean }[]} */
@@ -31,26 +36,37 @@ export function findTocs(doc, pkg) {
     if (parted?.ids.includes(node.attrs.id)) parted.toc.to = pos + node.nodeSize
     if (!node.isTextblock && !whole) return !node.isLeaf
     const xml = pkg.orig[node.attrs.id]?.[1] || whole?.xml || ''
-    for (const s of stack) s.toc?.xmls.push(xml)
+    for (const s of stack) {
+      s.toc?.xmls.push(xml)
+      s.toc?.paras.push({ pos, node })
+      if (s.toc && whole) s.toc.whole = false
+    }
     if (!/fldChar/.test(xml)) return false
-    for (const [part, kind, code] of xml.matchAll(
-      /<w:fldChar\b[^>]*w:fldCharType="(\w+)"|<w:instrText\b[^>]*>([^<]*)</g
+    for (const [part, kind, text] of xml.matchAll(
+      /<w:fldChar\b[^>]*w:fldCharType="(\w+)"|<w:instrText\b[^>]*>([^<]*)<|<w:tab\/>/g
     )) {
       const top = stack.at(-1)
       if (kind === 'begin') stack.push({ toc: null, parent, code: '', done: false })
       else if (!top) continue
       else if (kind === 'separate') {
         top.done = true
-        if (/^\s*TOC\b/i.test(top.code) && !stack.some(s => s.toc))
-          top.toc = { from: pos, to: 0, instr: unescape(top.code), xmls: [xml] }
+        if (code.test(top.code) && !stack.some(s => s.toc))
+          top.toc = {
+            from: pos,
+            to: 0,
+            instr: unescape(top.code),
+            xmls: [xml],
+            paras: [{ pos, node }],
+            whole: !whole
+          }
       } else if (kind === 'end') {
         stack.pop()
         if (top.toc && top.parent === parent) {
-          const toc = { ...top.toc, xmls: [...top.toc.xmls], to: pos + node.nodeSize }
+          const toc = { ...top.toc, xmls: [...top.toc.xmls], paras: [...top.toc.paras], to: pos + node.nodeSize }
           found.push(toc)
           if (whole) parted = { ids: whole.ids, toc }
         }
-      } else if (part.startsWith('<w:instrText') && !top.done) top.code += code
+      } else if (!top.done) top.code += part === '<w:tab/>' ? '\t' : text || ''
     }
     return false
   })
@@ -78,9 +94,13 @@ function lookOf(p) {
   return { ppr: pPr ? out(pPr) : '', text: rpr(runs[0]), page: rpr(runs.at(-1)) }
 }
 
+/** הרמה של שורה לפי שם הסגנון שלה @param {string} name */
+const tocLevel = name => +(/^toc (\d)$/.exec(name)?.[1] || (name === 'table of figures' ? 1 : -1))
+
 /** מפרק תוכן עניינים קיים. null – מבנה שאי אפשר להחליף בלי לאבד משהו
- * @param {TocField} toc @param {string} root @param {Map<string, Style>} styles @returns {TocParts | null} */
-export function takeApart(toc, root, styles) {
+ * @param {TocField} toc @param {string} root @param {Map<string, Style>} styles
+ * @param {{ code: RegExp, level: (name: string) => number }} [kind] שדה אחר של שורות @returns {TocParts | null} */
+export function takeApart(toc, root, styles, { code, level: levelOf } = { code: TOC, level: tocLevel }) {
   const parsed = parseObject(toc.xmls.join(''), root)
   const paras = parsed && [...parsed.children]
   if (!paras?.length || paras.some(p => !is(p, 'p'))) return null
@@ -91,11 +111,17 @@ export function takeApart(toc, root, styles) {
     before = /** @type {Element[]} */ ([])
   let depth = 0,
     started = false,
-    closed = false
+    closed = false,
+    start = false,
+    /** @type {Element | undefined} */
+    begin
   for (const el of [...first.children].filter(c => !is(c, 'pPr'))) {
     const chars = is(el, 'r') ? kids(el, 'fldChar').map(c => attr(c, 'fldCharType')) : []
     if (!is(el, 'r') && all(el, 'fldChar').length) return null
-    if (!started && chars.includes('begin')) started = !!/^\s*TOC\b/i.test(codeAfter(first, el))
+    if (!started && chars.includes('begin') && code.test(codeAfter(first, el))) {
+      started = true
+      begin = kids(el, 'fldChar').find(c => attr(c, 'fldCharType') === 'begin')
+    }
     ;(started ? open : before).push(el)
     if (!started) continue
     for (const c of chars) {
@@ -106,20 +132,28 @@ export function takeApart(toc, root, styles) {
     }
     if (!closed) continue
     // מה שאחרי "separate" באותה ריצה הוא כבר תוכן
-    const sep = kids(el, 'fldChar').find(c => attr(c, 'fldCharType') === 'separate')
+    const sep = kids(el, 'fldChar').find(c => attr(c, 'fldCharType') === 'separate'),
+      inside = [...el.children],
+      rest = [...first.children]
+    start =
+      first !== last &&
+      !hasContent([
+        ...inside.slice(inside.indexOf(/** @type {Element} */ (sep)) + 1),
+        ...rest.slice(rest.indexOf(el) + 1)
+      ])
     while (sep?.nextSibling) sep.nextSibling.remove()
     break
   }
   if (!closed) return null
   // השורה האחרונה: הסוף של השדה ומה שאחריו
-  const endRun = all(last, 'fldChar')
-    .filter(c => attr(c, 'fldCharType') === 'end' && is(c.parentElement?.parentElement, 'p'))
-    .at(-1)?.parentElement
-  if (!endRun) return null
+  const endRun = closes()?.parentElement
+  if (endRun?.parentElement !== last) return null
   const siblings = [...last.children],
     at = siblings.indexOf(endRun),
     after = siblings.slice(at + 1)
-  if (after.some(el => all(el, 'fldChar').length || kids(el, 'fldChar').length)) return null
+  // שדה שלם שעומד אחרי תוכן העניינים נשאר. שדה שנמשך לפסקה הבאה אי אפשר להפריד
+  const count = type => after.flatMap(el => all(el, 'fldChar')).filter(c => attr(c, 'fldCharType') === type).length
+  if (count('begin') !== count('end')) return null
   const end = last !== first && !hasContent(siblings.slice(0, at).filter(c => !is(c, 'pPr')))
   for (const el of [...endRun.children])
     if (!is(el, 'rPr') && !(is(el, 'fldChar') && attr(el, 'fldCharType') === 'end')) el.remove()
@@ -128,9 +162,18 @@ export function takeApart(toc, root, styles) {
   const looks = new Map()
   for (const p of end ? paras.slice(0, -1) : paras) {
     const name = styles.get(attr(kids(kids(p, 'pPr')[0] || p, 'pStyle')[0], 'val'))?.name || '',
-      level = /^toc (\d)$/.exec(name)?.[1] || (name === 'table of figures' ? 1 : 0),
-      look = level && !looks.has(+level) ? lookOf(p) : null
-    if (look) looks.set(+level, look)
+      level = levelOf(name),
+      look = level >= 0 && name && !looks.has(level) ? lookOf(p) : null
+    if (look) looks.set(level, look)
+  }
+  /** הסוף של השדה עצמו, ולא של שדה שבתוכו או אחריו */
+  function closes() {
+    const chars = paras.flatMap(p => all(p, 'fldChar'))
+    let open = 0
+    for (const c of chars.slice(chars.indexOf(/** @type {Element} */ (begin)))) {
+      if (attr(c, 'fldCharType') === 'begin') open++
+      else if (attr(c, 'fldCharType') === 'end' && !--open) return c
+    }
   }
   const text = list => list.map(out).join('')
   return {
@@ -139,6 +182,7 @@ export function takeApart(toc, root, styles) {
     tail: text([endRun]),
     after: text(after),
     looks,
+    start,
     end
   }
 }
@@ -150,7 +194,7 @@ function codeAfter(p, run) {
       if (is(c, 'instrText')) code += c.textContent
       if (is(c, 'fldChar') && attr(c, 'fldCharType') === 'separate') return code
     }
-    if (code.trim().length > 3) return code
+    if (code.trim().length > 6) return code
   }
   return code
 }
@@ -177,7 +221,7 @@ export const TOC_END = field('end')
 /** מחליף את הקוד של השדה, והעיצוב שלו נשאר @param {string} head @param {string} instr */
 export function withInstr(head, instr) {
   let done = false
-  return head.replace(/(<w:instrText\b[^>]*>)[^<]*(?=<)/g, (_, open) => {
+  return head.replace(/<w:tab\/>/g, '').replace(/(<w:instrText\b[^>]*>)[^<]*(?=<)/g, (_, open) => {
     const own = done ? '' : X(instr)
     done = true
     return open.replace(/ xml:space="[^"]*"/, '').replace('>', ' xml:space="preserve">') + own
@@ -259,9 +303,9 @@ export function tocXml(entries, pages, look, { head, before, tail, after, end },
 }
 
 /** מה שנשאר במסמך אחרי שמסירים את תוכן העניינים: מה שעמד באותן פסקאות לפניו ואחריו
- * @param {TocParts} parts */
+ * @param {Pick<TocParts, 'before' | 'after'>} parts */
 export function restOf({ before, after }) {
   const text = before + after
-  if (!/<w:(?:t|tab|br|drawing|pict|object|footnoteReference)\b/.test(text)) return ''
+  if (!/<w:(?:t|tab|br|drawing|pict|object|footnoteReference|fldChar)\b/.test(text)) return ''
   return `<w:p>${text}</w:p>`
 }

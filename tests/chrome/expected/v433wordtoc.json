@@ -68,6 +68,12 @@
    "1 2 true"
   ]
  ],
+ "after": [
+  true,
+  5,
+  true,
+  true
+ ],
  "switches": [
   {
    "o": [
