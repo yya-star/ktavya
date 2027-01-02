@@ -276,6 +276,8 @@ const RUN_ORDER =
     ' '
   )
 const UNSEEN = ['emboss', 'imprint', 'noProof', 'webHidden', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+// מאפיין שכובה במפורש מול הסגנון (למשל w:i w:val="0"): העורך לא מציג אותו, ובלעדיו הטקסט היה חוזר לסגנון
+const TOGGLES = 'b bCs i iCs caps smallCaps strike dstrike outline shadow vanish'.split(' ')
 // מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף: מה שהעורך לא מציג, ורקע שלא השתנה (גם מרקר שחור או הצללה בדוגמה, שהוא מציג
 // בקירוב). במסמך שנפתח בגרסה שעוד לא קראה מסגרת והצללה של תווים (seenShade) הן נשארות גם כשהעורך לא מכיר אותן
 function unseenProps(old, made, seenShade, hidden) {
@@ -288,7 +290,8 @@ function unseenProps(old, made, seenShade, hidden) {
     is(c, ...UNSEEN, ...hidden) ||
     (is(c, 'highlight') && readHighlight(old) === readHighlight(made)) ||
     (is(c, 'shd') && (shade(old) === shade(made) || (!seenShade && !shade(made)))) ||
-    (is(c, 'bdr') && !seenShade && !has(made, 'bdr'))
+    (is(c, 'bdr') && !seenShade && !has(made, 'bdr')) ||
+    (is(c, ...TOGGLES) && /^(?:0|false|off)$/.test(attr(c, 'val') || '') && !has(made, c.localName))
   return [...old.children].filter(kept)
 }
 

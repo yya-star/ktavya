@@ -169,25 +169,27 @@ export function partRecords(paragraph, splits, blocks, record) {
 export function withParts(pkg, whole) {
   const orig = pkg.orig || {},
     kept = new Set([...whole.keys()].map(n => n.attrs.id)),
-    edited = /** @type {any[]} */ (Object.values(pkg.parted || {})).filter(p => p.records && !kept.has(p.ids[0]))
-  if (!edited.length) return orig
+    /** @type {any[]} */
+    parted = Object.values(pkg.parted || {}),
+    edited = new Set(parted.filter(p => p.records && !kept.has(p.ids[0])))
+  if (!edited.size) return orig
   /** @type {Record<string, any[]>} */
   const out = {},
-    left = new Map(edited.map(p => [p.after, p])),
-    add = (/** @type {string} */ id) => {
-      const part = left.get(id)
-      if (!part) return
-      left.delete(id)
-      part.ids.forEach((/** @type {string} */ own, /** @type {number} */ i) => (out[own] = part.records[i]))
+    /** @type {Map<string, any[]>} */
+    behind = new Map()
+  for (const part of parted) behind.set(part.after, [...(behind.get(part.after) || []), part])
+  const add = (/** @type {string} */ id) => {
+    for (const part of behind.get(id) || []) {
+      if (edited.has(part))
+        part.ids.forEach((/** @type {string} */ own, /** @type {number} */ i) => (out[own] = part.records[i]))
       add(part.ids.at(-1))
     }
+  }
   add('')
   for (const id in orig) {
     out[id] = orig[id]
     add(id)
   }
-  // הפסקה שלפניה היא בעצמה פסקה מחולקת שלא נערכה
-  for (const id of [...left.keys()]) add(id)
   return out
 }
 
