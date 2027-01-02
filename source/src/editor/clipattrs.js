@@ -7,8 +7,8 @@ import { schema } from '../doc/schema.js'
 import { clipboardText } from '../word/objectpaste.js'
 
 const ATTR = 'data-ky'
-// מחושב מחדש בחיבור היעד
-const SKIP = new Set(['id', 'wl'])
+// מחושב מחדש בחיבור היעד, או שייך למקום במסמך (סוף מקטע)
+const SKIP = new Set(['id', 'wl', 'sect'])
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /** המאפיינים ששונים מברירת המחדל @param {import('prosemirror-model').Node} node */

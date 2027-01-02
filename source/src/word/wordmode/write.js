@@ -9,6 +9,7 @@ import { patchNote, paraMark } from './notePatch.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
+import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
 import { patchNoteSettings } from './noteSettings.js'
@@ -74,17 +75,6 @@ const carriedPPr = ppr =>
     ''
   )
 
-/** סוף מקטע יושב במאפייני הפסקה האחרונה שלו: אחרי חלוקה או צירוף הוא עובר לאחרונה @param {string[]} xml @param {string} section */
-function sectionLast(xml, section) {
-  const plain = xml.map(x => withoutElement(x, SECTION))
-  plain.push(
-    /** @type {string} */ (plain.pop())
-      .replace(/^(<w:p\b[^>]*>)(?:<w:pPr\/>|(?!<w:pPr\b))/, '$1<w:pPr></w:pPr>')
-      .replace(/<w:pPrChange\b|<\/w:pPr>/, m => section + m)
-  )
-  return plain
-}
-
 /** quick – קובץ שלא נשמר ורק נקרא מיד (ui/wordpages): בלי דחיסה */
 export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   await prepareImages(doc)
@@ -105,6 +95,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   const sIdx = lastSection(docXml, bodyEnd),
     sEnd = sIdx < 0 ? 0 : elementAt(docXml, SECTION, sIdx)?.end
   if (sEnd && /^\s*$/.test(docXml.slice(sEnd, bodyEnd))) sect = docXml.slice(sIdx, sEnd)
+  sect = lastOwn(sect, meta)
   const tail = docXml.slice(bodyEnd)
   const styles = meta.styles
   const report = { kept: 0, rewritten: 0, newNotes: 0, images: 0 }
@@ -395,12 +386,15 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return pPr(n, n.attrs.dir !== 'ltr' && (/<w:bidi\b/.test(last) || /[\u0590-\u05ff]/.test(n.textContent)))
   }
   function para(n) {
-    if (n.children.some(isRow)) return aroundTables(n)
+    if (n.children.some(isRow)) {
+      const bare = n.attrs.sect == null ? n : n.type.create({ ...n.attrs, sect: null }, n.content, n.marks)
+      return ownSection(aroundTables(bare), n, meta)
+    }
     if (inGroup.has(n) && !apart.has(n)) return ''
     const o = P.orig?.[n.attrs.id]
     if (o && o[0] === nodeSig(n) && (o[5] || '') === changeSig(n)) {
       report.kept++
-      return wrote(n, asTarget(o[1], n))
+      return wrote(n, ownSection(asTarget(o[1], n), n, meta))
     }
     const group = groups.get(n) || { records: [o], nodes: [n] }
     const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
@@ -409,6 +403,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
       const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))
       return wrote(node, asTarget(comments.place(made, node, headEnd(made)), node))
     })
+    const nodes = parts ? group.nodes : [n]
+    if (nodes.some(node => node.attrs.sect != null)) return groupSections(xml, nodes, P, meta).join('')
     return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
   }
   /** הפסקה עם השינויים במעקב שבמסמך. תוכן שנכתב כולו מחדש נכתב כבר איתם */
@@ -460,11 +456,17 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)
   const parted = partedParagraphs(doc, P.parted)
-  function block(n) {
+  // סוף מקטע שנקבע באמצע פסקה כזו: כל חלק נכתב לבדו
+  for (const [n, paragraph] of parted)
+    if (paragraph?.nodes.slice(0, -1).some(part => part.attrs.sect != null))
+      paragraph.nodes.forEach(x => parted.delete(x))
+  const block = n => (n.isTextblock || parted.has(n) ? blockXml(n) : ownSection(blockXml(n), n, meta))
+  function blockXml(n) {
     if (parted.has(n)) {
       report.kept++
       const paragraph = parted.get(n)
-      return paragraph ? partedTargets(paragraph, headEnd(paragraph.xml), refs.around) : ''
+      if (!paragraph) return ''
+      return ownSection(partedTargets(paragraph, headEnd(paragraph.xml), refs.around), paragraph.nodes.at(-1), meta)
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
@@ -509,16 +511,19 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return !P.orig?.[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
   }
   for (let i = 0; i < blocks.length - 1; i++) {
-    const section = isNew(i + 1) && !isNew(i) && elementText(leadingPPr(blocks[i]), SECTION)
+    const plain = doc.children[i].attrs.sect == null && doc.children[i + 1].attrs.sect == null,
+      moves = plain && isNew(i + 1) && !isNew(i),
+      section = moves && elementText(leadingPPr(blocks[i]), SECTION)
     if (!section) continue
     let last = i + 1
-    while (isNew(last + 1)) last++
+    while (isNew(last + 1) && doc.children[last + 1].attrs.sect == null) last++
     blocks.splice(i, last - i + 1, ...sectionLast(blocks.slice(i, last + 1), section))
   }
   // פסקה שחולקה לחלקים ונערכה: סוף המקטע שהיה בה עובר לחלק האחרון שנשאר
   for (const part of Object.values(P.parted || {})) {
     const section = elementText(leadingPPr(part.xml), SECTION),
       last = section ? doc.children.findLastIndex(n => part.ids.includes(n.attrs.id)) : -1
+    if (last >= 0 && doc.children.some(n => n.attrs.sect != null && part.ids.includes(n.attrs.id))) continue
     if (last >= 0 && !parted.has(doc.children[last]) && !elementText(leadingPPr(blocks[last]), SECTION))
       blocks[last] = sectionLast([blocks[last]], section)[0]
   }
@@ -530,7 +535,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     return o?.[0] === nodeSig(n) && (o[5] || '') === changeSig(n)
   }
   const body = renumberNotes(closeFields(writeAround(blocks, doc.children, P.around, untouched).join('')), noteParts)
-  files['word/document.xml'] = strToU8(head + body + writePageSize(sect, meta) + tail)
+  const written = keepHeads(body + writePageSize(sect, meta), { doc, pkg: P, meta, docXml })
+  files['word/document.xml'] = strToU8(head + written + tail)
   finishParts({ files, text, body, noteParts, rels, media, meta, styles, looks })
   mover.finish()
   comments.finish()

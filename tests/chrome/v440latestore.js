@@ -18,11 +18,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     // הקריאות מהמאגר לא נגמרות עד שהבדיקה משחררת אותן
     const real = IDBDatabase.prototype.transaction,
       held = []
-    window.answer = () => held.splice(0).forEach(f => f())
+    let open = false
+    // גם קריאה שנגמרת אחרי השחרור מקבלת תשובה, ולא נשארת תלויה
+    window.answer = () => {
+      open = true
+      held.splice(0).forEach(f => f())
+    }
     IDBDatabase.prototype.transaction = function (...a) {
       const t = real.apply(this, a)
       if (a[1] === 'readonly')
-        Object.defineProperty(t, 'oncomplete', { set: f => t.addEventListener('complete', () => held.push(f)) })
+        Object.defineProperty(t, 'oncomplete', {
+          set: f => t.addEventListener('complete', () => (open ? f() : held.push(f)))
+        })
       return t
     }
   })

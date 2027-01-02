@@ -6,17 +6,15 @@ import { PAGE_ICONS } from '../ui/pageicons.js'
 import { insertBreak } from './breaks.js'
 import { def } from './registry.js'
 import { newSection } from './sectionscope.js'
+import { insertWordSection } from './wordsections.js'
 
 const insert = start => () => {
   const { meta } = docState
-  if (meta.word || meta.leaflet) {
-    services.toast(
-      meta.word
-        ? 'במסמך Word במצב תאימות המקטעים נשמרים כמו שהם. להוספת מקטע – המרה לחיבור רושם'
-        : 'בעלון אין מקטעים. כל עמוד בעלון נבנה ממסגרות.'
-    )
+  if (meta.leaflet) {
+    services.toast('בעלון אין מקטעים. כל עמוד בעלון נבנה ממסגרות.')
     return false
   }
+  if (meta.word) return insertWordSection(start)
   return insertBreak('section_break', newSection(start))
 }
 for (const [id, name, start, icon, desc] of [
