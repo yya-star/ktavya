@@ -2,8 +2,8 @@
 // שמירה נאמנה ל־docx (writeWordDocx)
 import { elementAt, elementText, withoutElement } from '../../io/docx/xmltext.js'
 import { lastSection } from './sections.js'
-import { patchParagraph } from './paragraphPatch.js'
-import { partedParagraphs, partedTargets } from './partedPatch.js'
+import { keepUnseen, patchParagraph } from './paragraphPatch.js'
+import { joinParts, partedParagraphs, partedTargets, withParts } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
 import { patchNote, paraMark } from './notePatch.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
@@ -366,10 +366,18 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       const wait = rest()
       if (wait) await wait
     }
+  const parted = partedParagraphs(doc, P.parted)
+  // סוף מקטע שנקבע באמצע פסקה כזו: כל חלק נכתב לבדו
+  for (const [n, paragraph] of parted)
+    if (paragraph?.nodes.slice(0, -1).some(part => part.attrs.sect != null))
+      paragraph.nodes.forEach(x => parted.delete(x))
+  const orig = withParts(P, parted)
   // פסקאות שנכתבות יחד עם הראשונה בקבוצה; apart – כשאי אפשר היה, וכל אחת נכתבת לבדה
-  const groups = paragraphGroups(doc, P.orig),
+  const groups = paragraphGroups(doc, orig),
     inGroup = new Set([...groups.values()].flatMap(g => g.nodes.slice(1))),
-    apart = new Set()
+    apart = new Set(),
+    /** @type {Map<import('prosemirror-model').Node, string>} */
+    later = new Map()
   // שורות טבלה ששמורות כאובייקטים: רצף שורות הוא טבלה אחת, וטקסט שנכתב ביניהן נכנס לפסקה משלו
   const isRow = c => c.type.name === 'word_object' && !!c.attrs.grid
   function aroundTables(n) {
@@ -422,13 +430,13 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       const bare = n.attrs.sect == null ? n : n.type.create({ ...n.attrs, sect: null }, n.content, n.marks)
       return ownSection(aroundTables(bare), n, meta)
     }
-    if (inGroup.has(n) && !apart.has(n)) return ''
-    const o = P.orig?.[n.attrs.id]
+    if (inGroup.has(n) && !apart.has(n)) return later.get(n) || ''
+    const o = orig[n.attrs.id]
     if (o && o[0] === nodeSig(n) && (o[5] || '') === changeSig(n)) {
       report.kept++
       return wrote(n, ownSection(asTarget(o[1], n), n, meta))
     }
-    const group = groups.get(n) || { records: [o], nodes: [n] }
+    const group = groups.get(n) || { records: [o], nodes: [n], near: 1 }
     const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
@@ -436,8 +444,15 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       return wrote(node, asTarget(comments.place(made, node, headEnd(made)), node))
     })
     const nodes = parts ? group.nodes : [n]
-    if (nodes.some(node => node.attrs.sect != null)) return groupSections(xml, nodes, P, meta).join('')
-    return xml.length > 1 || group.records.length > 1 ? keepSection(xml, group.records) : xml[0]
+    const whole = nodes.some(node => node.attrs.sect != null)
+      ? groupSections(xml, nodes, { orig }, meta)
+      : xml.length > 1 || group.records.length > 1
+        ? keepSection(xml, group.records)
+        : xml
+    // מה שאחרי מעבר עמוד שנכנס באמצע הפסקה נכתב במקומו, אחרי המעבר
+    const size = parts ? group.near : 1
+    nodes.slice(size).forEach((node, i) => later.set(node, whole[size + i]))
+    return whole.slice(0, size).join('')
   }
   /** הפסקה עם השינויים במעקב שבמסמך. תוכן שנכתב כולו מחדש נכתב כבר איתם */
   function signedPara(n, content, make) {
@@ -456,7 +471,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       const updated = patchParagraph(n, o, documentElement, ppr, node => content ?? runs(node))
       if (updated) return updated
     }
-    return `<w:p>${ppr}${content ?? runs(n)}</w:p>`
+    const own = like || !o ? ppr : keepUnseen(ppr, leadingPPr(o[1]), documentElement)
+    return `<w:p>${own}${content ?? runs(n)}</w:p>`
   }
   /** @param {string[]} xml @param {any[]} records */
   function keepSection(xml, records) {
@@ -464,7 +480,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       .map(r => elementText(leadingPPr(r[1]), SECTION))
       .filter(Boolean)
       .at(-1)
-    return (section ? sectionLast(xml, section) : xml).join('')
+    return section ? sectionLast(xml, section) : xml
   }
   const rels = []
   const media = []
@@ -473,7 +489,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     looks = text('word/styles.xml') ? new Set() : null // סגנונות הטבלה שצריכים הגדרה בקובץ
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
   function image(n) {
-    const original = P.orig?.[n.attrs.id]
+    const original = orig[n.attrs.id]
     const { place } = n.attrs,
       plain = place ? n.type.create({ ...n.attrs, place: null }) : n
     if (original && original[0] === nodeSig(plain)) {
@@ -487,11 +503,6 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
   }
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)
-  const parted = partedParagraphs(doc, P.parted)
-  // סוף מקטע שנקבע באמצע פסקה כזו: כל חלק נכתב לבדו
-  for (const [n, paragraph] of parted)
-    if (paragraph?.nodes.slice(0, -1).some(part => part.attrs.sect != null))
-      paragraph.nodes.forEach(x => parted.delete(x))
   const block = n => (n.isTextblock || parted.has(n) ? blockXml(n) : ownSection(blockXml(n), n, meta))
   function blockXml(n) {
     if (parted.has(n)) {
@@ -504,8 +515,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     if (t === 'paragraph' || t === 'heading') return para(n)
     if (t === 'table') return writeTable(n, block, formats(n), false, looks)
     if (t === 'image') return image(n)
-    if (t === 'page_break' && P.orig?.[n.attrs.id]?.[0] === nodeSig(n)) {
-      const was = P.orig[n.attrs.id]
+    if (t === 'page_break' && orig[n.attrs.id]?.[0] === nodeSig(n)) {
+      const was = orig[n.attrs.id]
       report.kept++
       return track && (was[5] || '') !== changeSig(n) ? track.block(was[1], n) : was[1]
     }
@@ -546,7 +557,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const n = doc.children[i]
     // שורות של טבלה ששמורה כאובייקט באות מהקובץ
     if (!n?.isTextblock || n.children.some(isRow)) return false
-    return !P.orig?.[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
+    return !orig[n.attrs.id] && !fromFile.has(n.attrs.id) && !inGroup.has(n)
   }
   for (let i = 0; i < blocks.length - 1; i++) {
     const plain = doc.children[i].attrs.sect == null && doc.children[i + 1].attrs.sect == null,
@@ -565,11 +576,12 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     if (last >= 0 && !parted.has(doc.children[last]) && !elementText(leadingPPr(blocks[last]), SECTION))
       blocks[last] = sectionLast([blocks[last]], section)[0]
   }
+  joinParts(blocks, doc.children, P, parted, documentElement)
   /** הבלוק נשאר כמו שנקרא @param {any} n @returns {boolean} */
   const untouched = n => {
     if (parted.has(n)) return true
     if (!n.isTextblock && !n.isLeaf) return n.children.every(untouched)
-    const o = P.orig?.[n.attrs.id]
+    const o = orig[n.attrs.id]
     return o?.[0] === nodeSig(n) && (o[5] || '') === changeSig(n)
   }
   const wrapped = writeAround(blocks, doc.children, P.around, untouched).join('')

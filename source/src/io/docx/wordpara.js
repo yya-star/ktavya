@@ -3,6 +3,7 @@
 // ו־XML מקורי לכל פסקה שלא תיערך (W.orig), הערות על מה שלא מוצג, וסגנונות המסמך בסוף.
 import { paragraphSnapshot } from '../../word/wordmode/paragraphPatch.js'
 import { contentRecord } from '../../word/wordmode/contentPatch.js'
+import { partRecords } from '../../word/wordmode/partedPatch.js'
 import { readFrame } from './frame.js'
 import { schema } from '../../doc/schema.js'
 import { newId } from '../../util.js'
@@ -13,7 +14,8 @@ import { attr, child } from './parts.js'
 
 // inline – קריאת התוכן של פסקה (מ־read.js); curPara – הסגנון של הפסקה שבקריאה (לעיצוב הריצות)
 export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
-  let curPara = null
+  let curPara = null,
+    lastId = '' // הפסקה הקודמת שנרשמה
   function wordRunMarks(run, props, marks, inNote) {
     const txt = run.textContent
     const cs = !!child(props, 'rtl') || !!child(props, 'cs') || /[\u0590-\u05FF]/.test(txt) || !/[A-Za-z0-9]/.test(txt)
@@ -122,16 +124,22 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       level
         ? schema.nodes.heading.create({ ...attrs, tc, id: newId(), level, numbered: false }, content)
         : schema.nodes.paragraph.create({ ...attrs, tc, id: newId() }, content)
-    const out = []
+    const out = [],
+      /** @type {{ el: Element, text: boolean }[]} */
+      splits = [] // מה שחילק את הפסקה, והאם יש אחריו טקסט
     let run = []
     const flush = force => {
-      if (run.length || force) out.push(make(run))
+      if (run.length || force) {
+        out.push(make(run))
+        if (splits.length) splits[splits.length - 1].text = true
+      }
       run = []
     }
     for (const x of parts) {
       if (x && x.split) {
         flush(false)
         out.push(x.split === 'page' ? schema.nodes.page_break.create({ id: newId() }) : x.node)
+        splits.push({ el: x.el, text: false })
         if (x.split === 'page') counts.pageBreaks = (counts.pageBreaks || 0) + 1
       } else run.push(x)
     }
@@ -157,9 +165,12 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
         ids: out.map(n => n.attrs.id),
         sigs: out.map(nodeSig),
         tcs: out.map(changeSig),
-        xml: xmlOf(node)
+        xml: xmlOf(node),
+        after: lastId,
+        records: partRecords(node, splits, out, (n, part) => recordOf(n, xmlOf(part), bidi))
       }
     }
+    lastId = out[out.length - 1].attrs.id
     return out
   }
   /** בתא יש רק פסקאות: כותרת נעשית פסקה, ומעבר עמוד לא מוצג. הרשומה של הפסקה המקורית מתאימה למה שנשאר
