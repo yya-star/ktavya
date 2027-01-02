@@ -514,12 +514,14 @@ export class PageWrite {
     const ratio = this.ratio(),
       // השברים של פיקסל תלויים בגודל התצוגה, ולכן גם גבול של עמוד יכול לזוז איתו
       scale = ratio + '/' + window.devicePixelRatio
-    const draw = (pages, made) => {
+    // scroll – הגלילה שלפני המדידה. נכתבת רק אחרי הציור: כתיבה לפניו היתה מסדרת את כל הדפים הישנים פעם נוספת
+    const draw = (pages, made, scroll = null) => {
       this.needFull = false
       this.doc0 = doc
       this.scale = scale
-      this.recordMarks(all, ratio, full)
+      if (scroll == null) this.recordMarks(all, ratio, full)
       this.render(pages, g, sides, settings, new Set(made))
+      if (scroll != null) this.ws.editorPane.scrollTop = scroll
       this.restoreAnchor(anchor)
       this.lastMs = performance.now() - t0
       this.lastInfo = { full, from: startPage, fresh: made.length, reused: pages.length - made.length }
@@ -700,7 +702,8 @@ export class PageWrite {
           // לפני בדיקת החלון: עמוד שמתמלא קורא גם שורות שאחרי הגבול שלו
           if (!side && !ctx.exact && !docState.meta.word) ({ page, next } = fillBlank(this, ctx, state, { page, next }))
           if (win.all || ctx.maxEnd <= this.windowEndPos(win, old, mapped) || tries > 40) break
-          this.extendWindow(win, old, win.to + 4, ctx)
+          // כל הרחבה מסדרת את הדף שוב, ולכן כששינוי מזיז עמודים רבים החלון גדל פי שניים
+          this.extendWindow(win, old, win.to + Math.max(4, win.to - win.from), ctx)
         }
         // הערכה מדויקת בטורים: העמוד נבדק בבלוק טורים משלו; חורג – אותו עמוד שוב עם פחות מקום (exactfit.js)
         if (ctx.exact) {
@@ -737,19 +740,21 @@ export class PageWrite {
         }
         state = next
       }
+      // רוחב הציונים נמדד לפני שגבולות העמודים הישנים חוזרים, מאותה סיבה
+      if (!colInfo) this.recordMarks(all, ratio, full)
     } finally {
       ctx.flow?.close()
       this.mnotes.replaceChildren()
       this.paper.classList.remove('pw-measure')
       for (const p of this.pageEls.values()) p.el.parentElement?.classList.remove('pw-m')
-      pane.scrollTop = st
+      if (colInfo || !fresh?.length) pane.scrollTop = st
     }
     tail.forEach(carried)
     old.slice(0, startPage).forEach(carried)
     reused.forEach(carried)
     const pages = [...old.slice(0, startPage), ...fresh, ...tail]
     const made = fresh.filter(p => !reused.has(p))
-    draw(pages, made)
+    draw(pages, made, colInfo ? null : st)
   }
 }
 

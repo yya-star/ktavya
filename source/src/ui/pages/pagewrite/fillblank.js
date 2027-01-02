@@ -8,6 +8,7 @@ const BLANK = 1.5 // שורות: עד כאן העמוד נשאר כמו שהוא
 const HOLE = 2 // שורות: רווח גדול מזה מצדיק שכמה הערות ימשיכו בעמוד הבא (manynotes.js)
 const LEAST = 2 // פיקסלים: מרווח קטן מזה לא יכול להוסיף שורה
 const TRIES = 3
+const OVER = 0.5 // פיקסלים: גלישה קטנה מזו לא נראית (render.js colFix)
 const SAME = 0.6 // פיקסלים: הפרש של עיגול
 
 /** הגובה של הערות שלמות בטורים מאוזנים, שורה אחר שורה כמו בדפדפן; הריפוד של הערה נחלק בין ראשה לסופה
@@ -106,8 +107,12 @@ export function fillBlank(pw, ctx, state, got) {
   }
   const blank = free(page)
   if (blank == null) return got
-  // שורה אחת שההערות שלה ארוכות מעמוד שלם
-  if (blank < -1) return several(got, Infinity, 0)
+  // ההערכה נמוכה מהאמת בפיקסל או שניים: עם פחות מקום כבר עכשיו, כדי שהעמוד לא יגלוש בציור ויגרור עימוד חוזר של הכול
+  if (blank < -OVER) {
+    const less = refill(got, Infinity, blank - 1, -Infinity)
+    // שורה אחת שההערות שלה ארוכות מעמוד שלם
+    return less === got ? several(got, Infinity, 0) : less
+  }
   ctx.bodyLine ||= pw.bodyLh(ctx.view.dom) / ctx.ratio
   if (!brk || blank <= ctx.bodyLine * BLANK) return got
   const extra = Math.max(0, page.est - roomOf(page)),
