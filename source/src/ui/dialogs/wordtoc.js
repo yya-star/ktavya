@@ -13,20 +13,25 @@ const LEADERS = [
   ['none', 'בלי']
 ]
 
+/** מספרי העמודים והמילוי שלפניהם @param {{ pages: boolean, leader: string }} st */
+export function lookRows(st) {
+  const leader = sel(LEADERS, LEADERS.some(([id]) => id === st.leader) ? st.leader : 'dot', v => (st.leader = v)),
+    pages = chk(
+      st.pages,
+      v => {
+        st.pages = v
+        leader.disabled = !v
+      },
+      ''
+    )
+  leader.disabled = !st.pages
+  return [...row('מספרי עמודים', pages), ...row('מילוי לפני המספר', leader)]
+}
+
 export function wordTocDialog() {
   const view = docState.view,
     { exists, ...was } = wordTocOptions(),
     st = { ...was }
-  const leader = sel(LEADERS, LEADERS.some(([id]) => id === st.leader) ? st.leader : 'dot', v => (st.leader = v))
-  const pages = chk(
-    st.pages,
-    v => {
-      st.pages = v
-      leader.disabled = !v
-    },
-    ''
-  )
-  leader.disabled = !st.pages
   const ok = () => {
     if (docState.view !== view) return
     // רק מה ששונה נכתב בשדה
@@ -48,8 +53,7 @@ export function wordTocDialog() {
           v => (st.depth = +v)
         )
       ),
-      ...row('מספרי עמודים', pages),
-      ...row('מילוי לפני המספר', leader)
+      ...lookRows(st)
     ),
     buttons: [{ label: exists ? 'עדכון' : 'הוספה', cls: 'pri', click: ok }, { label: 'ביטול' }]
   })

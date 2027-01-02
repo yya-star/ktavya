@@ -208,7 +208,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
           c,
           citeField(c.attrs, t => textRuns(t, c.marks))
         )
-      else if (c.type.name === 'index_entry') s += own(c, xeField(c.attrs))
+      else if (c.type.name === 'index_entry') s += own(c, inOneRun(xeField(c.attrs)))
       else if (c.type.name === 'word_object') {
         const raw = P.objects?.[c.attrs.key]
         if (!raw) throw new Error('חסר האובייקט המקורי של Word. השמירה נעצרה כדי לשמור על תוכן הקובץ הקיים.')
@@ -224,6 +224,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false } = {}) {
     })
     return caption.end(s)
   }
+  /** השדה כולו בריצה אחת, כדי שאפשר יהיה לזהות אותו אחר כך בפסקה כפריט אחד @param {string} field */
+  const inOneRun = field => field.replaceAll('</w:r><w:r>', '')
   function noteRun(n) {
     const o = P.notes?.[n.attrs.id]
     if (o && o[0] === noteSig(n)) return o[1]
