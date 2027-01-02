@@ -85,6 +85,28 @@
   margin-top: 0.06em;
   font-weight: 700;
 }
+/* אות פותחת במסמך Word: פסקה משלה, שהבאה אחריה זורמת לצידה. הגובה המדויק של השורה הוא מספר השורות */
+.ProseMirror > [data-wcap] {
+  float: inline-start;
+  /* פחות משורה: שבר של פיקסל, או גובה מעוגל בקובץ, לא יצרו גם את השורה הבאה */
+  margin-bottom: -0.5em !important;
+  margin-inline-end: 0.04em;
+  text-indent: 0;
+}
+.ProseMirror > [data-wcap$='margin'] {
+  display: flex;
+  justify-content: flex-end;
+  width: 0;
+  margin-inline-end: 0;
+}
+/* בלי שורה של הגופן הרגיל סביב האות, שהייתה מגביהה את התיבה מעבר למספר השורות */
+.ProseMirror > [data-wcap] span:only-child {
+  display: block;
+}
+/* ההנמכה היא לפי קו הבסיס של Word. כאן האות עומדת באמצע הגובה, וקו הבסיס כבר במקומו */
+.ProseMirror > [data-wcap] [data-raise] {
+  vertical-align: baseline !important;
+}
 .ky-doc ol.lst,
 .ky-doc ul.lst {
   padding-inline-start: 1.8em;

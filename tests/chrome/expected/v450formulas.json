@@ -1,0 +1,54 @@
+{
+ "labels": [
+  "(a+b)/(2c)=5",
+  "a/bn¦k",
+  "√(x+1)+√(3&y)",
+  "x^2+a_(ij)",
+  "b_1^n(_6^14)C",
+  "∑_(i=1)^n i+∫_0^1 f(x)dx",
+  "[x/y;z]{x=1; y=22",
+  "sin⁡θlim_(n→∞)⁡v",
+  "(1, 0; 0, 1)",
+  "v⃗(AB)¯a+b_⏟E",
+  "(חצי ענן)/(גשם)if x",
+  "a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z=1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18",
+  "∑_(i=1)^n i",
+  "(a+b)/(2c)=5"
+ ],
+ "shapes": [
+  "math(mfrac(mrow(a + b) mrow(2 c)) = 5)",
+  "math(a / b mfrac(n k))",
+  "math(msqrt(x + 1) + mroot(y 3))",
+  "math(msup(x 2) + msub(a mrow(i j)))",
+  "math(msubsup(b 1 n) mmultiscripts(C mprescripts 6 14))",
+  "math(munderover(∑ mrow(i = 1) n) i + msubsup(∫ 0 1) f ( x ) d x)",
+  "math(mrow([ mfrac(x y) ; z ]) mrow({ mtable(mtr(mtd(x = 1)) mtr(mtd(y = 22)))))",
+  "math(mrow(s i n) ⁡ θ munder(mrow(l i m) mrow(n → ∞)) ⁡ v)",
+  "math(mrow(( mtable(mtr(mtd(1) mtd(0)) mtr(mtd(0) mtd(1))) )))",
+  "math(mover(v ⃗) mover(mrow(A B) ¯) munder(mrow(a + b) ⏟) mrow(E))",
+  "math(mfrac(חצי ענן גשם) if  x)",
+  "math(munderover(∑ mrow(i = 1) n) i)",
+  "math(mfrac(mrow(a + b) mrow(2 c)) = 5)"
+ ],
+ "long": [
+  true,
+  true
+ ],
+ "fraction": true,
+ "own": [
+  "wo-math-center",
+  "wo-math-left"
+ ],
+ "drawn": true,
+ "places": [
+  138,
+  0,
+  "שבר # סוף|לוכסן # סוף|שורש # סוף|חזקה # סוף|שתיהן # סוף|סכום # סוף|סוגר # סוף|גבול # סוף|לוח # סוף|סימן # סוף|מילים # סוף|ארוכה # סוף|#|#"
+ ],
+ "chosen": [
+  0,
+  1
+ ],
+ "erased": "שבר  סוף",
+ "errors": []
+}
