@@ -152,7 +152,7 @@ export function patchNote({ node, kind, id, record, source: given, items, roots,
     [[null, `<w:p>${content}</w:p>`, null, null, record[2]]],
     [node],
     root,
-    render,
+    { runs: render },
     seenShade,
     HIDDEN_IN_NOTE,
     !!track
