@@ -814,7 +814,7 @@ async function runScenario(browser, t) {
       (standard, agile) => {
         window.SEALED = { standard, agile }
       },
-      ...['sealed-standard.docx', 'sealed-agile.docx'].map(f =>
+      ...['sealed/standard.docx', 'sealed/agile.docx'].map(f =>
         fs.readFileSync(path.join(fixdir, f)).toString('base64')
       )
     )
