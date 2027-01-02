@@ -248,7 +248,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
       if (c.isText) s += linkWrap(c, own(c, textRuns(c.text, c.marks)))
-      else if (c.type.name === 'hard_break') s += own(c, '<w:r><w:br/></w:r>')
+      else if (c.type.name === 'hard_break') s += own(c, `<w:r><w:br${c.attrs.col ? ' w:type="column"' : ''}/></w:r>`)
       else if (c.type.name === 'xref')
         s += own(
           c,

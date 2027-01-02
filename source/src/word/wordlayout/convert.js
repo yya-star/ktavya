@@ -56,6 +56,7 @@ export function convertContent(doc, objects, partId = () => newId(), blank = fal
     // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
     if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
     if (n.type.name === 'note') dropFileLook(tr, n, tr.mapping.map(pos), notes[n.attrs.id])
+    if (n.attrs.col) tr.setNodeAttribute(tr.mapping.map(pos), 'col', null)
     if (n.attrs.drawn) tr.setNodeAttribute(tr.mapping.map(pos), 'drawn', null)
     if (n.attrs.sect != null) tr.setNodeAttribute(tr.mapping.map(pos), 'sect', null)
     // הריווח והצבעים של סגנון טבלה שבא עם הקובץ הם תצוגה של מסמך Word
