@@ -335,6 +335,37 @@
   unicode-bidi: isolate;
   direction: ltr;
 }
+.wo-math math {
+  font-family: 'Cambria Math', 'STIX Two Math', math;
+}
+.wo-math mtext {
+  font-family: inherit;
+}
+.wo-math-b {
+  font-weight: bold;
+}
+.wo-math-box {
+  border: 1px solid;
+  padding: 0.2em;
+}
+.wo-math-lines mtd {
+  text-align: left;
+}
+/* נוסחה בשורה משלה */
+.wo-math-center,
+.wo-math-left,
+.wo-math-right {
+  display: inline-block;
+  width: 100%;
+  text-align: center;
+  text-align-last: auto;
+}
+.wo-math-left {
+  text-align: left;
+}
+.wo-math-right {
+  text-align: right;
+}
 .pr-card.on {
   border-color: var(--accent, #a0782c);
   background: #fbf6ea;

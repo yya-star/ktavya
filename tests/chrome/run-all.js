@@ -177,6 +177,7 @@ const SUITE = [
   S('v436booktab', null, {}, { node: true, timeout: 120 }),
   S('v430wordtrack', null, {}, { node: true, timeout: 120 }),
   S('v430trackpages', null, {}, { node: true, timeout: 180 }),
+  S('v450formulas', null, {}, { node: true, timeout: 180 }),
   S('v441sectionpages', null, {}, { node: true, timeout: 180 }),
   S('v431wordheads', null, {}, { node: true, timeout: 120 }),
   S('v431headpages', null, {}, { node: true, timeout: 120 }),

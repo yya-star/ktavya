@@ -17,6 +17,7 @@ import { REF_NODES } from './refnodes.js'
 import { LANG_MARK } from './textlang.js'
 import { tableRowDOM } from '../word/tableobject.js'
 import { INLINE_PICTURE } from './inlinepicture.js'
+import { formulaDOM } from './formula.js'
 import { late, slimAttrs } from './lateattrs.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
@@ -371,7 +372,7 @@ export const schema = new Schema({
         lost: { default: false }, // תמונה שאי אפשר להציג. label הוא הציון שבמקומה
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
         ...late('word_object', {
-          math: { default: false }, // נוסחה (io/docx/formula.js)
+          math: { default: false }, // נוסחה: מה שמוצג ממנה (doc/formula.js)
           place: { default: null } // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
         })
       },
@@ -380,7 +381,7 @@ export const schema = new Schema({
         if (n.attrs.grid) return tableRowDOM(n)
         const a = n.attrs,
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
-        if (a.math) return ['span', { class: 'word-object wo-math', contenteditable: 'false', title: 'נוסחה' }, a.label]
+        if (a.math) return formulaDOM(a.math, a.label)
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
         const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
         if (a.lost) {

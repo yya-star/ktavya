@@ -139,6 +139,7 @@ function kept(el) {
 /** מה שבמקום האובייקט: טקסט של תיבה או של טבלה. של ציור – כלום @param {Element} el @param {any} attrs */
 function flatten(el, attrs) {
   el.removeAttribute(KEPT)
+  if (attrs.math) return void (el.textContent = attrs.label || '')
   if (!attrs.lost && !attrs.grid) return // תיבה או תמונה: מה שכבר כתוב באלמנט
   const lines = attrs.lost ? [] : String(attrs.label || '').split('\n')
   const shown = lines.filter(line => line.trim())
