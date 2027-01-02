@@ -9,6 +9,7 @@ import { newDocMeta, renameSystem } from '../../doc/model.js'
 import { readDocx } from '../../io/docx.js'
 import { makeTab, addTab } from '../../io/fileops.js'
 import { decodeText } from '../../io/fileops/foreign.js'
+import { unlockWord } from '../../io/fileops/filepassword.js'
 import { pickFiles, fileOrder, joinDocs } from '../../io/mergedocx.js'
 import { scanCodes, suggestActions } from '../../io/codes/scan.js'
 import { convertCodes } from '../../io/codes/convert.js'
@@ -38,8 +39,11 @@ const sampleOf = ({ code, sample }) =>
 const kindOf = act => act.split(':')[0]
 const valueOf = act => act.slice(kindOf(act).length + 1)
 
-/** @param {File} file */
+/** @param {File} file ‎null – קובץ מוצפן, והמשתמש ויתר */
 async function readPart(file) {
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return null
+  file = unlocked.file
   const data = await file.arrayBuffer()
   if (/\.docx$/i.test(file.name)) return readDocx(data)
   const lines = decodeText(data)
@@ -159,7 +163,9 @@ export async function importCodesDialog(files) {
   const read = new Map()
   for (const f of files) {
     try {
-      read.set(f, await readPart(f))
+      const part = await readPart(f)
+      if (!part) return
+      read.set(f, part)
     } catch (e) {
       toast('לא ניתן לקרוא את "' + f.name + '": ' + (e.message || e))
       return

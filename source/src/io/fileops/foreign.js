@@ -9,7 +9,7 @@ import { dialog, toast } from '../../ui/dom.js'
 import { readDocx, zipParts } from '../docx.js'
 import { parseFile } from '../storage.js'
 import { readRtf } from '../rtf/read.js'
-import { unlockFile } from './filepassword.js'
+import { unlockFile, unlockWord } from './filepassword.js'
 import { docxOf } from './olddoc.js'
 
 /** הסוגים שאפשר לקרוא, לחלונות הבחירה */
@@ -20,13 +20,13 @@ export const OPENABLE = READABLE + ',.odt'
 const PLAIN = ['txt', 'md', 'html', 'htm']
 export const extOf = name => (/\.(\w+)$/.exec(name)?.[1] || '').toLowerCase()
 
-/** @param {File} file @returns {Promise<'ktav' | 'docx' | 'rtf' | 'plain' | 'doc' | 'locked' | 'odt' | 'pdf' | 'macro'>} */
+/** @param {File} file @returns {Promise<'ktav' | 'docx' | 'rtf' | 'plain' | 'doc' | 'odt' | 'pdf' | 'macro'>} */
 export async function kindOf(file) {
   const ext = extOf(file.name)
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer())
   const starts = (...bytes) => bytes.every((b, i) => head[i] === b)
-  // הפורמט הישן של Word; ‎.docx במבנה הזה הוא קובץ שהוצפן בסיסמה
-  if (starts(0xd0, 0xcf, 0x11, 0xe0)) return ext === 'docx' ? 'locked' : 'doc'
+  // הפורמט הישן של Word. קובץ ‎.docx שמוצפן בסיסמה בנוי גם הוא כך, והוא נפתח קודם ב־unlockWord
+  if (starts(0xd0, 0xcf, 0x11, 0xe0)) return 'doc'
   if (starts(0x25, 0x50, 0x44, 0x46) || ext === 'pdf') return 'pdf'
   if (starts(0x7b, 0x5c, 0x72, 0x74, 0x66)) return 'rtf' // ‎{\rtf – גם כשהסיומת היא ‎.doc
   if (ext === 'odt') return 'odt'
@@ -120,6 +120,9 @@ export async function fromTemplate(file) {
 /** התוכן של קובץ, עם מה שצריך כדי להכניס אותו לחיבור אחר. ‎null – המשתמש ויתר, או שהוצג הסבר
  * @param {File} file @returns {Promise<{ doc: any, title: string, systems: any[] | null, textStyles: any, sources?: any[] } | null>} */
 export async function readContent(file) {
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return null
+  file = unlocked.file
   let kind = await kindOf(file)
   if (foreignAdvice(kind, file.name)) return null
   if (kind === 'doc') {

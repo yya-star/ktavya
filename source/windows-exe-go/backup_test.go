@@ -241,13 +241,14 @@ func TestBackupLocked(t *testing.T) {
 		t.Fatal(err)
 	}
 	open, locked := b.write("d1", "א", `{"format":"ktav-yad","text":"גלוי"}`), b.write("d1", "א", `{"format":"ktav-yad-locked","data":"x"}`)
+	word := b.write("d1", "א", "\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 docx")
 	_, out := b.post("list", map[string]any{"doc": "d1"})
 	got := map[string]bool{}
 	for _, f := range out["files"].([]any) {
 		f := f.(map[string]any)
 		got[f["file"].(string)] = f["locked"] == true
 	}
-	if len(got) != 2 || got[open] || !got[locked] {
+	if len(got) != 3 || got[open] || !got[locked] || !got[word] {
 		t.Fatalf("locked: %v", got)
 	}
 	// קובץ שעוד לא ירד מהענן לא נקרא: לפי הרישום, ובלי רישום – לא ידוע

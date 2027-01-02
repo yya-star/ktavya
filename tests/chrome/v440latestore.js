@@ -38,6 +38,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
     timeout: 60000,
     polling: 50
   })
+  // העמוד עוד זז כשהתצוגה נפתחת, ולחיצה על המקום הקודם של הפסקה לא נופלת בה
+  await p.waitForFunction(
+    () => {
+      const { x, y, width, height } = document.querySelector('.ProseMirror p').getBoundingClientRect(),
+        place = [x, y, width, height].join()
+      if (place !== window.place) Object.assign(window, { place, since: performance.now() })
+      return performance.now() - window.since > 400
+    },
+    { timeout: 60000, polling: 50 }
+  )
   await p.click('.ProseMirror p')
   const state = () =>
     p.evaluate(() => {

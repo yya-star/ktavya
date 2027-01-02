@@ -343,9 +343,12 @@ type backupEntry struct {
 	Unknown bool `json:"unknown,omitempty"`
 }
 
+// sealedHead: התחלה של קובץ ‎.docx מוצפן. בלי סיסמה ‎.docx הוא קובץ ZIP (io/sealed)
+var sealedHead = []byte{0xd0, 0xcf, 0x11, 0xe0}
+
 // lockedText: קובץ מוגן בסיסמה, לפי הסימן שבתחילתו (io/filelock.js)
 func lockedText(data []byte) bool {
-	return bytes.Contains(data[:min(len(data), 200)], []byte("ktav-yad-locked"))
+	return bytes.HasPrefix(data, sealedHead) || bytes.Contains(data[:min(len(data), 200)], []byte("ktav-yad-locked"))
 }
 
 // copyLock: known – ידוע אם העותק מוגן

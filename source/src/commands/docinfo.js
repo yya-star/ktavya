@@ -41,7 +41,7 @@ def(
   {
     icon: REVIEW_ICONS.password,
     active: () => !!docState.tab?.locked,
-    desc: 'הצפנת קובץ רושם: הוא ייפתח רק עם הסיסמה'
+    desc: 'הצפנת הקובץ: הוא ייפתח רק עם הסיסמה'
   }
 )
 def(
