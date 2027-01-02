@@ -99,6 +99,8 @@ export function changePicture(state, pos, attrs, meta) {
     inside = node.type !== image,
     $pos = state.doc.resolve(pos)
   if (['top', 'bottom'].includes(attrs.anchor) && next.wrap === 'inline') next.wrap = 'none'
+  // עטיפה, עיגון או שורה משלה שנקבעו לתמונה עצמה באים במקום הגלישה שנקבעה לציור במסמך Word
+  if (next.place?.wrap && ['wrap', 'anchor'].some(k => k in attrs && attrs[k] !== was[k])) next.place = null
   if (next.cap && !isNumbered(next)) next.cap = null // המספר נמחק מהכיתוב, והוא טקסט חופשי
   const { tr } = state
   let at = pos

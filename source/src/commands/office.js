@@ -3,6 +3,7 @@
 // מיון, תמונות, צורות ותאריך
 export * from './sort.js'
 export * from './pictures.js'
+export * from './objectwrap.js'
 export * from './objects.js'
 export * from './dateTime.js'
 

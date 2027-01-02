@@ -19,6 +19,7 @@ import { tableRowDOM } from '../word/tableobject.js'
 import { INLINE_PICTURE } from './inlinepicture.js'
 import { formulaDOM } from './formula.js'
 import { late, slimAttrs } from './lateattrs.js'
+import { placeLook } from './placelook.js'
 import { FITS, parseRow, rowDOM } from './tablesize.js'
 import { TRACK_MARKS, withTrack } from '../editor/track/marks.js'
 import { cleanArt } from '../shared/ornaments/titleart.js'
@@ -379,7 +380,7 @@ export const schema = new Schema({
         grid: { default: null }, // שורה בטבלה שנשמרת כמו במקור (word/tableobject.js)
         ...late('word_object', {
           math: { default: false }, // נוסחה: מה שמוצג ממנה (doc/formula.js)
-          place: { default: null } // מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
+          place: { default: null } // מקום, גודל וגלישה שנקבעו לציור (word/wordmode/drawingPlace.js)
         })
       },
       leafText: n => n.attrs.label || 'תמונה',
@@ -389,13 +390,14 @@ export const schema = new Schema({
           width = Math.max(0, Math.min(650, Number(a.w) || 0))
         if (a.math) return formulaDOM(a.math, a.label)
         const img = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(a.src)
-        const style = width ? 'width:' + width + 'mm;max-width:100%' : ''
+        const placed = placeLook(a.place),
+          style = (width ? 'width:' + width + 'mm;max-width:100%' : '') + placed.style
         if (a.lost) {
           const height = Math.min(200, Number(a.h) || 0)
           return [
             'span',
             {
-              class: 'word-object wo-lost',
+              class: 'word-object wo-lost' + placed.cls,
               contenteditable: 'false',
               title: 'הפריט נשאר בקובץ, ומוצג ומודפס ב״עמודי Word״. בעימוד אחר המקום שלו ריק.',
               style: style + (height ? ';min-height:' + height + 'mm' : '')
@@ -406,13 +408,18 @@ export const schema = new Schema({
         return img
           ? [
               'span',
-              { class: 'word-object wo-image', contenteditable: 'false', title: a.label || 'תמונה מתוך Word', style },
+              {
+                class: 'word-object wo-image' + placed.cls,
+                contenteditable: 'false',
+                title: a.label || 'תמונה מתוך Word',
+                style
+              },
               ['img', { src: a.src, alt: a.label || 'תמונה' }]
             ]
           : [
               'span',
               {
-                class: 'word-object wo-box',
+                class: 'word-object wo-box' + placed.cls,
                 'data-word-object': a.key,
                 contenteditable: 'false',
                 title: 'לחיצה כפולה לעריכת תיבת טקסט פשוטה',
@@ -515,7 +522,7 @@ export const schema = new Schema({
         ...Object.fromEntries(Object.entries(IMAGE_DEFAULTS).map(([k, v]) => [k, { default: v }])),
         ...PICTURE_ATTRS,
         ...SECT,
-        // cap – מספור הכיתוב (doc/captions.js); place – מקום וגודל שנקבעו ב"עמודי Word" (word/wordmode/drawingPlace.js)
+        // cap – מספור הכיתוב (doc/captions.js); place – מקום, גודל וגלישה שנקבעו לה במסמך Word (word/wordmode/drawingPlace.js)
         ...late('image', { cap: { default: null }, place: { default: null } })
       },
       parseDOM: [

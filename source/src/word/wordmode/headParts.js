@@ -17,6 +17,8 @@ import { writeWordDocx } from './write.js'
 const DOC = 'word/document.xml',
   DOC_RELS = 'word/_rels/document.xml.rels'
 const NEW = { header: 'word/headerRoshem', footer: 'word/footerRoshem' }
+/** הקובץ של כותרת שעוד אין במסמך @param {Part} part @param {PageType} type */
+export const newHeadPath = (part, type) => `${NEW[part]}-${type}.xml`
 const isOn = tag => !!tag && !/w:val="(?:0|false|off)"/.test(tag)
 const decode = bytes => new TextDecoder().decode(bytes)
 
@@ -70,19 +72,19 @@ export async function headSlots({ meta, wordPkg }) {
           path = tag && targets.get(/\br:id="([^"]*)"/.exec(tag)?.[1] || '')
         if (path && io.names.includes(path)) {
           if (!slots.some(s => s.path === path)) slots.push({ part, type, section: i, path, isNew: false })
-        } else if (!i) slots.push({ part, type, section: 0, path: NEW[part] + '-' + type + '.xml', isNew: true })
+        } else if (!i) slots.push({ part, type, section: 0, path: newHeadPath(part, type), isNew: true })
       }
     return section
   })
   // מסמך בלי מאפייני מקטע כלל
   if (!sections)
     for (const part of /** @type {Part[]} */ (['header', 'footer']))
-      slots.push({ part, type: 'default', section: 0, path: NEW[part] + '-default.xml', isNew: true })
+      slots.push({ part, type: 'default', section: 0, path: newHeadPath(part, 'default'), isNew: true })
   return { slots, sections: Math.max(1, sections), first }
 }
 
 /** @param {Part} part */
-const blank = part => {
+export const blankHead = part => {
   const xml = emptyHeader().replace('<w:p/>', '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr></w:p>')
   return part === 'header' ? xml : xml.replace('<w:hdr ', '<w:ftr ').replace('</w:hdr>', '</w:ftr>')
 }
@@ -141,7 +143,7 @@ export async function readBody(io, names, body, rels = '') {
 /** הכותרת כמסמך שאפשר לערוך @param {{ meta: any, wordPkg: any }} tab @param {Slot} slot */
 export async function openHead({ meta, wordPkg }, slot) {
   const io = await reader(wordPkg),
-    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blank(slot.part),
+    xml = meta.word.heads?.[slot.path] || (await io.text(slot.path)) || blankHead(slot.part),
     [open, tag, names] = ROOT.exec(xml) || []
   if (!open) throw Error('מבנה הכותרת אינו מוכר.')
   const end = xml.lastIndexOf(`</w:${tag}>`)

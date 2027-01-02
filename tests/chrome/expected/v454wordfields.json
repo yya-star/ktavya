@@ -1,0 +1,111 @@
+{
+ "allowed": "",
+ "untouched": [
+  0,
+  true
+ ],
+ "fields": {
+  "page_field": [
+   "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:fldSimple w:instr=\" PAGE \\* MERGEFORMAT \" w:dirty=\"true\"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">1</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שלג ברד</w:t></w:r></w:p>",
+   true,
+   true
+  ],
+  "page_of_field": [
+   "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">עמוד </w:t></w:r><w:fldSimple w:instr=\" PAGE \\* MERGEFORMAT \" w:dirty=\"true\"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">1</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\"> מתוך </w:t></w:r><w:fldSimple w:instr=\" NUMPAGES \\* MERGEFORMAT \" w:dirty=\"true\"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">1</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שלג ברד</w:t></w:r></w:p>",
+   true,
+   true
+  ],
+  "field_author": [
+   "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:fldSimple w:instr=\" AUTHOR \\* MERGEFORMAT \"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">אלמוני</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שלג ברד</w:t></w:r></w:p>",
+   true,
+   true
+  ],
+  "field_file": [
+   "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:fldSimple w:instr=\" FILENAME \\* MERGEFORMAT \"><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שדות.docx</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שלג ברד</w:t></w:r></w:p>",
+   true,
+   true
+  ],
+  "field_date": [
+   "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן </w:t></w:r><w:fldSimple w:instr=\" DATE \\@ &quot;d בMMMM yyyy&quot; \"><w:r><w:rPr><w:rtl/></w:rPr><w:t>תאריך</w:t></w:r></w:fldSimple><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">שלג ברד</w:t></w:r></w:p>",
+   true,
+   true
+  ]
+ },
+ "noAuthor": false,
+ "heads": {
+  "first header_remove": [
+   {
+    "header1": "<w:hdr><w:p><w:pPr><w:bidi/></w:pPr></w:p></w:hdr>"
+   },
+   true,
+   0
+  ],
+  "first footer_remove": [
+   {
+    "footer1": "<w:ftr><w:p><w:pPr><w:bidi/></w:pPr></w:p></w:ftr>"
+   },
+   true,
+   0
+  ],
+  "first pagenum_top": [
+   {
+    "header1": "<w:hdr><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן שלג</w:t></w:r></w:p></w:hdr>"
+   },
+   true,
+   0
+  ],
+  "first pagenum_bottom": [
+   {
+    "footer1": "<w:ftr><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
+   },
+   true,
+   0
+  ],
+  "first pagenum_remove": [
+   {
+    "footer1": "<w:ftr><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ברד</w:t></w:r></w:p></w:ftr>"
+   },
+   true,
+   0
+  ],
+  "last header_remove": [
+   {
+    "header1": "<w:hdr><w:p><w:pPr><w:bidi/></w:pPr></w:p></w:hdr>"
+   },
+   true,
+   0
+  ],
+  "last footer_remove": [
+   {
+    "footer2": "<w:ftr><w:p><w:pPr><w:pStyle w:val=\"a\"/><w:jc w:val=\"center\"/></w:pPr></w:p></w:ftr>"
+   },
+   true,
+   0
+  ],
+  "last pagenum_top": [
+   {
+    "header1": "<w:hdr><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">ענן שלג</w:t></w:r></w:p></w:hdr>"
+   },
+   true,
+   0
+  ],
+  "last pagenum_bottom": [
+   {
+    "footer2": "<w:ftr><w:p><w:pPr><w:pStyle w:val=\"a\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">עמוד </w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE \\* MERGEFORMAT</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
+   },
+   true,
+   0
+  ],
+  "last pagenum_remove": [
+   {},
+   true,
+   0
+  ]
+ },
+ "fresh": [
+  {
+   "footerRoshem-default": "<w:ftr><w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
+  },
+  true
+ ]
+}

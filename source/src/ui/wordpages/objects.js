@@ -5,26 +5,15 @@ import { NodeSelection } from 'prosemirror-state'
 import { docState } from '../../ctx/doc.js'
 import { el } from '../../util.js'
 import { isReadOnly } from '../../editor/finaldoc.js'
-import { drawingWrap } from '../../word/wordmode/drawingPlace.js'
+import { isObject, objectWrap, setObjectWrap, WRAPS } from '../../word/wordmode/objectWrap.js'
 
 /** @typedef {import('../../word/wordmode/drawingPlace.js').Place} Place */
 /** @typedef {{ path: number[], off: number, page: number, inside: boolean, floating: boolean, box: boolean,
  *   rect: [number, number, number, number], origin: [number, number] }} Hit */
 
-const WRAPS = [
-  ['inline', 'בשורה עם הטקסט'],
-  ['square', 'טקסט מסביב'],
-  ['topBottom', 'טקסט מעל ומתחת'],
-  ['behind', 'מאחורי הטקסט'],
-  ['front', 'לפני הטקסט']
-]
 const HANDLES = ['nw', 'ne', 'sw', 'se', 'e', 'w', 'n', 's'],
   MOVED = 3,
   SMALLEST = 8
-
-/** @param {any} node */
-export const isObject = node =>
-  !!node && /^(word_object|image|inline_image)$/.test(node.type.name) && !node.attrs.grid && !node.attrs.math
 
 export class PageObjects {
   /** @param {import('./view.js').WordPages} pages */
@@ -53,19 +42,6 @@ export class PageObjects {
     this.shown = null
   }
 
-  /** ה־XML המקורי של האובייקט, או null כשהוא נכתב מחדש @param {any} node */
-  raw(node) {
-    const { wordPkg } = docState.tab
-    return node.type.name === 'word_object' ? wordPkg?.objects?.[node.attrs.key] : wordPkg?.orig?.[node.attrs.id]?.[1]
-  }
-  /** הגלישה של עכשיו. '' – אובייקט שאי אפשר להזיז ולשנות כאן @param {any} node @param {Hit} hit */
-  wrapOf(node, hit) {
-    if (node.type.name === 'inline_image') return ''
-    if (node.attrs.place?.wrap) return node.attrs.place.wrap
-    const raw = this.raw(node)
-    return raw ? drawingWrap(raw) || '' : hit.floating ? 'square' : 'inline'
-  }
-
   /** לחיצה. אמת – היא של אובייקט @param {[number, number, number]} at @param {number} clicks @param {MouseEvent} e */
   async press(at, clicks, e) {
     const [hit] = await this.pages.engine.run([['object', ...at]])
@@ -76,11 +52,11 @@ export class PageObjects {
     if (pos == null || !isObject(node)) return false
     // רקע שמאחורי הטקסט: רק לחיצה כפולה בוחרת אותו, כדי שלחיצה במקום ריק לא תזיז אותו
     const chosen = this.shown?.pos === pos
-    if (!chosen && clicks < 2 && this.wrapOf(node, hit) === 'behind') return false
+    if (!chosen && clicks < 2 && objectWrap(node) === 'behind') return false
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
     view.focus({ preventScroll: true })
     this.show(pos, hit)
-    if (clicks === 2 && (chosen || this.wrapOf(node, hit) !== 'behind')) this.open(pos)
+    if (clicks === 2 && (chosen || objectWrap(node) !== 'behind')) this.open(pos)
     // הכפתור עוד לחוץ: גרירה
     else if (this.pages.pressed && !isReadOnly()) this.start(e, '')
     return true
@@ -114,7 +90,7 @@ export class PageObjects {
     const node = docState.view.state.doc.nodeAt(pos)
     if (!node || !this.pages.pages[hit.page]) return this.hide()
     this.shown = { pos, hit }
-    const wrap = this.wrapOf(node, hit),
+    const wrap = objectWrap(node),
       able = !!wrap && !isReadOnly()
     this.frame.classList.toggle('wp-fixed', !able)
     this.put(hit.rect)
@@ -146,7 +122,7 @@ export class PageObjects {
     if (!this.shown) return
     const { pos, hit } = this.shown,
       node = docState.view.state.doc.nodeAt(pos),
-      wrap = node && this.wrapOf(node, hit)
+      wrap = node && objectWrap(node)
     if (!node || !wrap || (!handle && wrap === 'inline')) return
     const page = this.pages.pages[hit.page],
       [x, y, w, h] = hit.rect
@@ -178,6 +154,7 @@ export class PageObjects {
       if (wrap !== 'inline' && (nx !== x || ny !== y)) {
         place.x = round(nx - hit.origin[0])
         place.y = round(ny - hit.origin[1])
+        if (node.attrs.place?.wrap) place.side = this.side(rect, hit.page)
       }
       this.save(pos, place)
     }
@@ -193,21 +170,22 @@ export class PageObjects {
     window.addEventListener('keydown', cancel, true)
   }
 
+  /** איפה האובייקט המסומן עומד: מתחילת הטור ומהפסקה, ובאיזה צד של העמוד @param {number} pos */
+  spot(pos) {
+    if (this.shown?.pos !== pos) return {}
+    const { rect, origin, page } = this.shown.hit
+    return { x: round(rect[0] - origin[0]), y: round(rect[1] - origin[1]), side: this.side(rect, page) }
+  }
+  /** @param {[number, number, number, number]} rect @param {number} page @returns {'right' | 'left'} */
+  side([x, , w], page) {
+    return x + w / 2 < this.pages.pages[page].w / 2 ? 'left' : 'right'
+  }
   setWrap() {
     if (!this.shown) return
-    const { pos, hit } = this.shown,
-      wrap = /** @type {import('../../word/wordmode/drawingPlace.js').Wrap} */ (this.wrap.value),
-      node = docState.view.state.doc.nodeAt(pos)
-    if (!node) return
-    const floats = this.wrapOf(node, hit) !== 'inline'
-    // ציור שיוצא מהשורה נשאר במקום שבו הוא עומד
-    this.save(pos, {
-      wrap,
-      ...(floats || wrap === 'inline'
-        ? {}
-        : { x: round(hit.rect[0] - hit.origin[0]), y: round(hit.rect[1] - hit.origin[1]) })
-    })
-    docState.view.focus({ preventScroll: true })
+    const { view } = docState,
+      { pos } = this.shown
+    setObjectWrap(view, pos, /** @type {any} */ (this.wrap.value), () => this.spot(pos))
+    view.focus({ preventScroll: true })
   }
 
   /** @param {number} pos @param {Place} change */
@@ -218,6 +196,13 @@ export class PageObjects {
     const place = { ...node.attrs.place, ...change }
     /** @type {Record<string, any>} */
     const attrs = { ...node.attrs, place }
+    // תמונה בתוך השורה: הגודל הוא שלה, והיא שומרת על היחס בין הרוחב לגובה
+    if (node.type.name === 'inline_image' && change.w) {
+      attrs.w = mm(change.w)
+      delete place.w
+      delete place.h
+      if (!Object.keys(place).length) attrs.place = null
+    }
     // גם בשאר התצוגות האובייקט בגודל החדש
     if (node.type.name === 'word_object' && change.w && change.h && node.attrs.w)
       Object.assign(attrs, { w: mm(change.w), h: mm(change.h) })

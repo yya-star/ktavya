@@ -26,7 +26,7 @@ import { editorAt } from './editorat.js'
 import { miniBarOver } from './minibar/bar.js'
 import { colsActive, colsSettable } from '../doc/sections.js'
 import { colsMenuItems } from '../editor/colstag.js'
-import { pictureMenu } from './pictures/menu.js'
+import { pictureMenu, WRAP_MENU } from './pictures/menu.js'
 import { refMenu } from './refmenu.js'
 import { followLink } from '../editor/xref.js'
 import { canTrack } from '../editor/track/dispatch.js'
@@ -131,6 +131,9 @@ function editorItems({ view, target, image, initial, hit, selection, inside, pre
           box.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
         }
       },
+      ...(docState.meta.word && !box.classList.contains('wo-table')
+        ? [{ label: 'גלישת טקסט', sub: items(...WRAP_MENU) }]
+        : []),
       ...items('copy', 'undo')
     ]
   const auto = refMenu(view, target)

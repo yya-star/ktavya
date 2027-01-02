@@ -251,7 +251,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
               : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += own(c, images.inline(c))
+        s += own(c, placeDrawing(images.inline(c), c.attrs.place))
       } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
