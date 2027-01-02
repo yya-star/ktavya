@@ -464,6 +464,8 @@ export class PWMeasure {
         continue
       }
       let split = cuttable ? this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, true) : null
+      if (cuttable && !slot && !docState.meta.word && leaf.node.attrs.widow !== true)
+        split = this.loosen(ctx, leaf, li, y0, notesAcc, capacity, notesIn, split, endY)
       if (!split && !placedAny && leaf.text) {
         split = this.trySplit(ctx, leaf, li, y0, notesAcc, capacity, notesIn, false)
         if (slot && carry && (!split?.res || split.res.keep != null)) split = null
@@ -626,15 +628,25 @@ export class PWMeasure {
     return null
   }
 
+  // רווח של יותר משתי שורות בסוף העמוד גרוע משורה בודדת של פסקה, כמו בתבניות (layout/lines/flow.js, loose)
+  loosen(ctx, leaf, li, y0, acc, cap, notesIn, split, endY) {
+    const left = cut =>
+      cut ? cap - (cut.endY - y0) - (cut.res?.split ? Infinity : acc.with(cut.notes)) : cap - (endY - y0) - acc.h
+    const blank = left(split)
+    if (blank <= this.lineH(ctx, leaf) * 2) return split
+    const other = this.trySplit(ctx, leaf, li, y0, acc, cap, notesIn, true, false, true)
+    return other && left(other) < blank ? other : split
+  }
+
   // החיתוך הגדול ביותר בתוך פסקה שנכנס עם הביאורים שלו. strict: כללי אלמנה ויתומה וביאורים.
   // חיתוך שבו ביאור נחתך לעמוד הבא – רק אם אין חיתוך נמוך יותר שבו כל הביאורים נשלמים בלי להשאיר רווח ריק;
   // whole: רק חיתוך כזה
-  trySplit(ctx, leaf, li, y0, acc, cap, notesIn, strict, whole = false) {
+  trySplit(ctx, leaf, li, y0, acc, cap, notesIn, strict, whole = false, single = false) {
     const lines = this.linesOf(ctx, leaf)
     const lineCount = lines.length
     if (lineCount - li < 2) return null
     let splitCut = null
-    const pairs = strict && leaf.node.attrs.widow !== false // בפסקה שמותר בה, שורה בודדת נשארת לבדה
+    const pairs = strict && !single && leaf.node.attrs.widow !== false // בפסקה שמותר בה, שורה בודדת נשארת לבדה
     leaf.lineStarts = leaf.lineStarts || []
     const from = li ? (leaf.lineStarts[li] ?? leaf.pos) : leaf.pos
     for (let k = lineCount - 2; k >= li; k--) {
@@ -667,8 +679,8 @@ export class PWMeasure {
         // כל הביאורים נשלמים; מתקבל אם הרווח הריק שנשאר קטן משורה וחצי של גוף
         const gap = room - acc.with(notesHere),
           lineH = lines[k + 1].t - lines[k].t
-        if (!whole) return cutHere
-        return gap < lineH * 1.5 ? cutHere : null
+        if (gap < lineH * 1.5) return cutHere
+        return whole ? null : (!docState.meta.word && splitCut) || cutHere
       }
       if (!splitCut && !whole) return cutHere
     }
