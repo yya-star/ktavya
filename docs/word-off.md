@@ -27,6 +27,4 @@
 | פקודות | מה צריך |
 |---|---|
 | `style_set_*` `design_default` | שינוי כל הסגנונות ב־`styles.xml` |
-| `theme_color_*` `theme_fonts` | החלפת הצבעים והגופנים ב־`theme1.xml`, וחישוב מחדש של מה שמוצג לפיהם |
-| `doc_spacing_*` | ברירת המחדל של הפסקאות ב־`styles.xml` |
 | `doc_password` | הצפנה של קובץ ‎.docx |

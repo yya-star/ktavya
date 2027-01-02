@@ -1,0 +1,40 @@
+{
+ "drawn": true,
+ "pages": true,
+ "line": {
+  "calls": [
+   "edit 3"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "cell": {
+  "calls": [
+   "edit 3"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "note": {
+  "calls": [
+   "editNote 4"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "noteDeleted": {
+  "calls": [
+   "editNote 1"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "noteMixed": {
+  "calls": [
+   "open 1"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "errors": []
+}

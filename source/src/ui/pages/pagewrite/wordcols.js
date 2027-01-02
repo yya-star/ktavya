@@ -122,11 +122,20 @@ export function wordRuns(doc, pkg, meta = docState.meta) {
 
 /** המקומות שאחרי "מעבר טור" של Word בפסקה @param {import('prosemirror-model').Node} node @param {number} pos @param {any} pkg */
 export function columnBreaks(node, pos, pkg) {
-  const list = pkg && fileBreaks(pkg).get(node.attrs.id)
-  if (!list) return []
+  if (!pkg) return []
   /** @type {number[]} */
-  const at = []
-  node.forEach((c, off) => c.type.name === 'hard_break' && at.push(pos + 1 + off + c.nodeSize))
+  const at = [],
+    /** @type {number[]} */
+    own = []
+  node.forEach((c, off) => {
+    if (c.type.name !== 'hard_break') return
+    at.push(pos + 1 + off + c.nodeSize)
+    if (c.attrs.col) own.push(pos + 1 + off + c.nodeSize)
+  })
+  if (pkg.colBreaks) return own
+  // טיוטה של גרסה קודמת, שהמעבר לא סומן בה: המקום נקרא מהקובץ
+  const list = fileBreaks(pkg).get(node.attrs.id)
+  if (!list) return own
   // אחרי עריכה של מעברי השורה אי אפשר לדעת מי מהם היה מעבר טור
   return at.length === list.length ? at.filter((_, i) => list[i]) : []
 }

@@ -3,10 +3,9 @@
 // סגנון כל פסקה בהערה, הציון שבראשה, והמאפיינים שבתוך הטקסט.
 import { markXml, ownMark, takeMark } from '../../io/docx/notemark.js'
 import { patchContent } from './contentPatch.js'
+import { IN_NOTE } from './noteLook.js'
 
 const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-// בהערה העורך לא מציג סגנון תו, גופן וגודל, ולכן גם שינוי עיצוב משאיר אותם
-const HIDDEN_IN_NOTE = ['rStyle', 'rFonts', 'sz', 'szCs']
 /** גבול בין פסקאות ההערה, בזמן שהיא מטופלת כפסקה אחת. n – מספר הפסקה המקורית שמתחילה כאן */
 export const paraMark = n => `<w:r><w:br w:type="ktPara"${n == null ? '' : ` w:id="${n}"`}/></w:r>`
 const MARKS = /<w:r><w:br w:type="ktPara"(?: w:id="(\d+)")?\/><\/w:r>/
@@ -172,7 +171,7 @@ export function patchNote({
     root,
     { runs: render },
     seenShade,
-    [...HIDDEN_IN_NOTE, ...hidden],
+    hidden,
     !!track
   )
   if (!patched) return made
@@ -205,7 +204,7 @@ export function noteAsParagraph(item, content, roots) {
   takeHead(p)
   // מה שהעורך לא הראה בהערה אינו עובר איתה: הטקסט מוצג בגוף לפי הפסקה שהוא נכנס אליה
   for (const props of [...p.getElementsByTagNameNS(NS, 'rPr')])
-    for (const el of kids(props, ...HIDDEN_IN_NOTE)) el.remove()
+    for (const el of kids(props, 'rStyle', ...IN_NOTE)) el.remove()
   const inner = [...p.children].filter(el => !is(el, 'pPr')).map(out)
   return [null, `<w:p>${inner.join('')}</w:p>`, null, null, content]
 }

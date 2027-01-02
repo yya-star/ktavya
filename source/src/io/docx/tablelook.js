@@ -86,6 +86,19 @@ function readGaps(list) {
  * @param {Element[]} list @param {Set<string>} parts @param {(name: string) => number} band @param {boolean} plainRuns
  * @returns {import('../../doc/wordface.js').WordFace | null} */
 function readFace(list, parts, band, plainRuns) {
+  const { whole, areas } = areasOf(list, plainRuns)
+  if (!seen(whole) && !Object.keys(areas).length) return null
+  return {
+    parts: [...parts],
+    rowBand: band('tblStyleRowBandSize'),
+    colBand: band('tblStyleColBandSize'),
+    whole,
+    areas
+  }
+}
+const seen = face => face.fill || face.ink || face.bold || Object.keys(face.borders || {}).length
+/** @param {Element[]} list @param {boolean} plainRuns */
+function areasOf(list, plainRuns) {
   /** @type {Record<string, any>} */
   const areas = {}
   for (const style of list)
@@ -102,17 +115,11 @@ function readFace(list, parts, band, plainRuns) {
     fill: list.reduce((fill, s) => readFill(child(s, 'tcPr')) || fill, null),
     ink: list.reduce((ink, s) => fromWordColor(attr(child(child(s, 'rPr'), 'color'), 'val')) || ink, null)
   }
-  const seen = face => face.fill || face.ink || face.bold || Object.keys(face.borders || {}).length
   for (const [type, face] of Object.entries(areas)) if (!seen(face)) delete areas[type]
-  if (!seen(whole) && !Object.keys(areas).length) return null
-  return {
-    parts: [...parts],
-    rowBand: band('tblStyleRowBandSize'),
-    colBand: band('tblStyleColBandSize'),
-    whole,
-    areas
-  }
+  return { whole, areas }
 }
+/** המראה שסגנון טבלה נותן לכל אזור, להשוואה אחרי החלפת הערכה @param {Map<string, Element>} styles @param {string} id */
+export const styleColors = (styles, id) => areasOf(chain(styles, id), false)
 /** יש בטבלה אותיות שנכתב בהן במפורש "בלי הדגשה". העורך לא מציג את זה, ולכן שם ההדגשה של הסגנון לא מוצגת @param {Element[][]} grid */
 const areaRuns = grid =>
   grid.flat().some(cell =>

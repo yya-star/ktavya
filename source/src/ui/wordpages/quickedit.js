@@ -2,11 +2,11 @@
 // "עמודי Word": הקלדה, מחיקה, Enter וחיבור פסקאות נכתבים ישר למסמך שבמנוע, והעמוד מתעדכן מיד גם בספר גדול.
 // כל שינוי אחר (עיצוב, הערה, טבלה) עובר דרך כתיבת הקובץ מחדש.
 import { ReplaceStep } from 'prosemirror-transform'
-import { THING, holdsRows } from './places.js'
+import { THING, holdsRows, spotsOf } from './places.js'
 
 /**
  * @typedef {import('prosemirror-model').Node} PMNode
- * @typedef {{ does: 'text' | 'split' | 'join', from: number, to: number, text: string, like: number }} Edit
+ * @typedef {{ does: 'text' | 'split' | 'join' | 'note', from: number, to: number, text: string, like: number }} Edit
  *   במקומות של המסמך שלפני השינוי. like: סוף האות שהעיצוב של הטקסט נלקח ממנה
  * @typedef {import('./places.js').Places} Places
  */
@@ -69,6 +69,27 @@ function likeWhich($at, added) {
   return -1
 }
 
+/** אותיות בהערה. העיצוב שלהן נלקח מאות בהערה עצמה
+ * @param {import('prosemirror-state').Transaction} tr @param {ReplaceStep} step @returns {Edit | null} */
+function noteEdit({ before }, { from, to, slice }) {
+  const $from = before.resolve(from),
+    { parent } = $from,
+    added = slice.content.firstChild
+  if (slice.openStart || slice.openEnd || slice.content.childCount > 1 || to > $from.end()) return null
+  if (added && (!added.isText || /[\0-\x1f]/.test(added.text || ''))) return null
+  if (
+    spotsOf(parent)
+      .text.slice($from.parentOffset, to - $from.start())
+      .includes(THING)
+  )
+    return null
+  const kinds = new Set([...(added?.text || '')].map(kind).filter(k => k !== 'any')),
+    like = added ? nearest(parent, $from.parentOffset, [...kinds][0] || 'any', added.marks) : $from.parentOffset
+  return kinds.size < 2 && like >= 0
+    ? { does: 'note', from, to, text: added?.text || '', like: $from.start() + like }
+    : null
+}
+
 /** @param {import('prosemirror-state').Transaction} tr @returns {Edit | null} */
 export function plainEdit(tr) {
   const step = tr.steps.length === 1 && tr.steps[0]
@@ -77,6 +98,7 @@ export function plainEdit(tr) {
     { content, openStart, openEnd } = slice,
     $from = tr.before.resolve(from),
     { parent } = $from
+  if (parent.type.name === 'note') return noteEdit(tr, step)
   if (!parent.isTextblock || holdsRows(parent)) return null
   for (let d = $from.depth - 1; d > 0; d--) if ($from.node(d).isTextblock) return null // בתוך הערה
 
@@ -105,8 +127,16 @@ export function plainEdit(tr) {
 }
 
 /** השינוי כבקשה למנוע, והרישום שלו במקומות שבעמודים. null כשהמקום אינו מקום של אות במנוע
- * @param {Places} places @param {Edit} edit @param {PMNode} doc המסמך שאחרי השינוי @returns {any[] | null} */
-export function toEngine(places, { does, from, to, text, like }, doc) {
+ * @param {Places} places @param {Edit} edit @param {import('prosemirror-state').Transaction} tr @returns {any[] | null} */
+export function toEngine(places, { does, from, to, text, like }, { before, doc }) {
+  if (does === 'note') {
+    const $from = before.resolve(from),
+      start = $from.start()
+    let nth = 0
+    before.nodesBetween(0, start - 1, n => void (n.type.name === 'note' && nth++))
+    places.take(doc)
+    return ['editNote', nth, spotsOf($from.parent).text, from - start, to - from, text, like - start]
+  }
   const spot = places.toPages(from),
     at = spot && places.byPath.get(spot.path.join()),
     look = like === from ? spot : places.toPages(like)

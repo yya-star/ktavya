@@ -9,8 +9,8 @@ import { dropStyleLang } from '../../doc/textlang.js'
 import { ownLine, wordParaExtras } from './paraextras.js'
 import { newId } from '../../util.js'
 import { defaultSystems } from '../../doc/model.js'
-import { alignOf, wordContext, changeSig, nodeSig, noteSig } from '../../word/wordimport.js'
-import { contentRecord } from '../../word/wordmode/contentPatch.js'
+import { alignOf, wordContext, changeSig, nodeSig } from '../../word/wordimport.js'
+import { noteRecord } from '../../word/wordmode/noteLook.js'
 import { textWidth } from '../../doc/picturesize.js'
 import { closest } from '../../word/tableobject.js'
 import { marksIntoParagraphs } from './rangemarks.js'
@@ -345,7 +345,8 @@ export async function readDocx(buffer, opts = {}) {
       return c && !(c >= 0xf000 && c <= 0xf0ff) ? [schema.text(String.fromCodePoint(c), marks)] : []
     }
     if (word(node, 'br') && attr(node, 'type') === 'page') return inNote ? [line()] : [{ split: 'page', el: node }]
-    if (word(node, 'br') && attr(node, 'type') === 'column' && !WM) return inNote ? [line()] : [{ split: 'column' }]
+    if (word(node, 'br') && attr(node, 'type') === 'column' && !inNote)
+      return WM ? [schema.nodes.hard_break.create({ col: true })] : [{ split: 'column' }]
     if (word(node, 'br') || word(node, 'cr')) return [line()]
     if (word(node, 'drawing') || word(node, 'pict') || word(node, 'object'))
       return drawingInline(node, marks, inNote, {
@@ -423,7 +424,12 @@ export async function readDocx(buffer, opts = {}) {
       const paras = Array.from(source.getElementsByTagNameNS(source.namespaceURI, 'p'))
       const content = paras.flatMap((p, i) => {
         const marks = i ? lineMarks(paras[i - 1]) : []
-        return [...(i ? [line().mark(marks)] : []), ...noteItem(p, !i, marks), ...inline(p, [], true)]
+        const inner = () => inline(p, [], true)
+        return [
+          ...(i ? [line().mark(marks)] : []),
+          ...noteItem(p, !i, marks),
+          ...(WR ? WR.inNoteParagraph(p, inner) : inner())
+        ]
       })
       const mark = takeOwnMark(node, content)
       // רווח אחרי ציון ההערה בתחילת הטקסט
@@ -441,8 +447,7 @@ export async function readDocx(buffer, opts = {}) {
       const nn = schema.nodes.note.create({ id: newId(), sys, mark }, content)
       if (sys === 's4') foreign?.see(nn.attrs.id, pStyle, rStyle)
       if (RR && word(node.parentNode, 'r')) RR.noteRefBookmarks(node.parentNode, nn.attrs.id)
-      if (W && word(node.parentNode, 'r'))
-        W.notes[nn.attrs.id] = [noteSig(nn), xmlOf(node.parentNode), contentRecord(nn), sys]
+      if (W && word(node.parentNode, 'r')) W.notes[nn.attrs.id] = noteRecord(nn, xmlOf(node.parentNode), sys)
       return [nn]
     }
     return Array.from(node.children).flatMap(c => inline(c, marks, inNote))

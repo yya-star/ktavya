@@ -1,7 +1,7 @@
 // @ts-check
 import { hashString } from '../util.js'
 import { OPEN_GAPS } from '../doc/spacing.js'
-import { slimAttrs, slimJSON } from '../doc/lateattrs.js'
+import { byRef, slimAttrs, slimJSON } from '../doc/lateattrs.js'
 import { bulletChar } from './bulletchars.js'
 export { bulletChar }
 // מצב תאימות Word – פענוח הסגנונות, גופני ערכת הנושא והמספור של מסמך Word, כדי שהמסמך ייפתח במראה שלו.
@@ -81,10 +81,14 @@ export async function wordContext(read, styles, numbering) {
     if (!rPr) return into
     const f = kid(rPr, 'rFonts')
     if (f) {
-      const cs = at(f, 'cs') || themeFont(at(f, 'cstheme'))
-      const ascii = at(f, 'ascii') || themeFont(at(f, 'asciiTheme'))
-      if (cs) into.font = cs
-      if (ascii) into.fontA = ascii
+      // גופן של הערכה גובר על גופן שרשום לידו. הפניה נשמרת (fontRef), כדי שהחלפת הערכה תחליף גם אותו
+      for (const [key, ref, own] of [
+        ['font', at(f, 'cstheme'), at(f, 'cs')],
+        ['fontA', at(f, 'asciiTheme'), at(f, 'ascii')]
+      ]) {
+        const themed = themeFont(ref)
+        if (themed || own) Object.assign(into, { [key]: themed || own, [key + 'Ref']: themed ? ref : null })
+      }
     }
     const szCs = at(kid(rPr, 'szCs'), 'val'),
       sz = at(kid(rPr, 'sz'), 'val')
@@ -372,7 +376,7 @@ const h = s => hashString(s) + ':' + s.length
 // grid ריק לא נכנס לחתימה, כדי שטיוטות שנשמרו לפני שהיה קיים יישארו זהות למקור
 const signature = n =>
   h(
-    JSON.stringify(slimJSON(n.toJSON()), (k, v) =>
+    JSON.stringify(byRef(slimJSON(n.toJSON())), (k, v) =>
       k === 'wl' || k === 'tc' || k === 'sect' || (k === 'grid' && v === null) ? undefined : v
     )
   )

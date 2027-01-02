@@ -15,6 +15,7 @@ import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
+import { unseenInNote } from './noteLook.js'
 import { unseenLang } from './runLang.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
@@ -54,6 +55,7 @@ import { runsOf } from '../../io/export/runtext.js'
 import { wordRefs } from '../../io/export/docxrefs.js'
 import { tocAnchors } from './tocRows.js'
 import { citeField, seqField, xeField } from '../../io/export/docxfields.js'
+import { patchDocLook, refAttrs } from './docLook.js'
 import { addSettings, finishParts, renumberNotes } from './parts.js'
 
 // ---------- שמירה ל־‎.docx ----------
@@ -112,7 +114,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     if (!decoded.has(bytes)) decoded.set(bytes, dec.decode(bytes))
     return decoded.get(bytes)
   }
-  const docXml = text('word/document.xml')
+  const look = patchDocLook({ files, text, meta }),
+    docXml = text('word/document.xml')
   const documentElement = /<w:document\b[^>]*>/.exec(docXml)?.[0]
   const bodyOpen = /<w:body\b[^>]*>/.exec(docXml)
   const head = docXml.slice(0, bodyOpen.index + bodyOpen[0].length)
@@ -210,13 +213,17 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       if (t === 'wchar') {
         const w = styles.wchars?.[m.attrs.id]?.word
         if (w) r.rStyle = `<w:rStyle w:val="${X(w)}"/>`
-      } else if (t === 'font')
+      } else if (t === 'font' && look.follows(m))
+        r.rFonts =
+          ['asciiTheme', 'hAnsiTheme', 'cstheme'].reduce((x, a) => `${x} w:${a}="${X(m.attrs.ref)}"`, '<w:rFonts') +
+          '/>'
+      else if (t === 'font')
         r.rFonts = `<w:rFonts w:ascii="${X(m.attrs.family)}" w:hAnsi="${X(m.attrs.family)}" w:cs="${X(m.attrs.family)}"/>`
       else if (t === 'bold' || t === 'dibur') r.b = '<w:b/><w:bCs/>'
       else if (t === 'italic') r.i = '<w:i/><w:iCs/>'
       else if (t === 'color') {
         const color = wordColor(m.attrs.color)
-        if (color) r.color = `<w:color w:val="${color}"/>`
+        if (color) r.color = `<w:color w:val="${color}"${look.follows(m) ? refAttrs(m.attrs.ref) : ''}/>`
       } else if (t === 'size')
         r.sz = `<w:sz w:val="${Math.round(m.attrs.pt * 2)}"/><w:szCs w:val="${Math.round(m.attrs.pt * 2)}"/>`
       else if (t === 'highlight') writeHighlight(r, m.attrs.color)
@@ -247,7 +254,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const caption = refs.captionParts(node.attrs.id)
     node.forEach(c => {
       if (c.isText) s += linkWrap(c, own(c, textRuns(c.text, c.marks)))
-      else if (c.type.name === 'hard_break') s += own(c, '<w:r><w:br/></w:r>')
+      else if (c.type.name === 'hard_break') s += own(c, `<w:r><w:br${c.attrs.col ? ' w:type="column"' : ''}/></w:r>`)
       else if (c.type.name === 'xref')
         s += own(
           c,
@@ -318,7 +325,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
-        hidden: unseenLang(P),
+        hidden: [...unseenInNote(P), ...unseenLang(P)],
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
         restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
@@ -450,7 +457,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       const [, kind, at] = (!here.has(id) && /<w:(footnote|endnote)Reference\b[^>]*\bw:id="(-?\d+)"/.exec(o[1])) || []
       if (!kind) return []
       const part = noteParts[kind],
-        record = noteAsParagraph(part.items.get(at), o[2], [documentElement, notesRoot(part.headX)])
+        record = noteAsParagraph(part.items.get(at), o[4]?.plain || o[2], [documentElement, notesRoot(part.headX)])
       return record ? [record] : []
     })
   }
@@ -616,7 +623,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     }
     const t = n.type.name
     if (t === 'paragraph' || t === 'heading') return para(n)
-    if (t === 'table') return writeTable(n, block, formats(n), false, looks)
+    if (t === 'table') return writeTable(n, block, look.table(formats(n)), false, looks)
     if (t === 'image') return image(n)
     if (t === 'page_break' && orig[n.attrs.id]?.[0] === nodeSig(n)) {
       const was = orig[n.attrs.id]
@@ -709,6 +716,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
   patchNoteSettings({ files, text, meta })
   patchProps({ files, text, meta })
   patchLayoutRecord({ files, text, meta })
+  look.finish()
   const tracking = meta.settings.track === true
   if (track && tracking) addSettings({ files, text })
   const settings = text('word/settings.xml')
