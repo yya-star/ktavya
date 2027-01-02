@@ -40,15 +40,26 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     if ((cs ? d.bold : d.boldA) === true) out.push(schema.marks.bold.create())
     if ((cs ? d.italic : d.italicA) === true) out.push(schema.marks.italic.create())
-    if (inNote) return out
     const font = cs ? d.font : d.fontA || d.font,
       size = cs ? d.size : d.sizeA
     const effFont = cs ? eff.font : eff.fontA || eff.font,
       effSize = cs ? eff.size : eff.sizeA || eff.size
-    if (font && font !== effFont)
+    // בהערה סגנון התו אינו מוצג. מה שנקבע ישירות מולו מוצג תמיד, כדי ששינוי עיצוב אחר לא יחזיר את הטקסט לסגנון
+    const under = inNote && rs && WM.styleMap.has(rs) ? WM.charStyle(rs) : {}
+    if (font && (font !== effFont || (under.font && under.font !== font)))
       out.push(schema.marks.font.create({ family: font, ref: (cs || !d.fontA ? d.fontRef : d.fontARef) || null }))
-    if (size && size !== effSize && size >= 4 && size <= 1638) out.push(schema.marks.size.create({ pt: size }))
+    if (size && (size !== effSize || (under.size && under.size !== size)) && size >= 4 && size <= 1638)
+      out.push(schema.marks.size.create({ pt: size }))
     return out
+  }
+  /** תוכן של פסקה בהערה: העיצוב שלה נמדד מול הסגנון שלה, ולא מול הפסקה שהציון עומד בה
+   * @param {Element} p @param {() => any[]} read */
+  function inNoteParagraph(p, read) {
+    const outer = curPara
+    curPara = WM.resolve(attr(child(child(p, 'pPr'), 'pStyle'), 'val') || WM.defaultParaId)
+    const made = read()
+    curPara = outer
+    return made
   }
   // Only fold a plain Caption run. A field, bookmark or manually formatted
   // caption must remain an independent paragraph with its original XML.
@@ -291,5 +302,5 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       warnings.add('הערות שוליים שבתוך טבלה כזו אינן מוצגות, אבל נשמרות בקובץ.')
     return schema.nodes.paragraph.create({ id: newId(), spaceBefore: 0, spaceAfter: 0, firstIndent: 0 }, rows)
   }
-  return { inCell, tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
+  return { inNoteParagraph, inCell, tableObject, joinImageCaptions, wordRunMarks, wordParagraph, warnAbout, finish }
 }

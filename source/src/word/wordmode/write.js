@@ -15,6 +15,7 @@ import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
+import { unseenInNote } from './noteLook.js'
 import { unseenLang } from './runLang.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
@@ -324,7 +325,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
-        hidden: unseenLang(P),
+        hidden: [...unseenInNote(P), ...unseenLang(P)],
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
         restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
@@ -456,7 +457,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       const [, kind, at] = (!here.has(id) && /<w:(footnote|endnote)Reference\b[^>]*\bw:id="(-?\d+)"/.exec(o[1])) || []
       if (!kind) return []
       const part = noteParts[kind],
-        record = noteAsParagraph(part.items.get(at), o[2], [documentElement, notesRoot(part.headX)])
+        record = noteAsParagraph(part.items.get(at), o[4]?.plain || o[2], [documentElement, notesRoot(part.headX)])
       return record ? [record] : []
     })
   }

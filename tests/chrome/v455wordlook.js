@@ -11,6 +11,7 @@ const { useFonts } = await import('ky/src/commands/design.js')
 const { wordCommandLimit } = await import('ky/src/commands/availability.js')
 const { PALETTES, PARA_SPACINGS } = await import('ky/src/doc/theme.js')
 const { colorOf } = await import('ky/src/word/wordmode/docLook.js')
+const { convertContent } = await import('ky/src/word/wordlayout/convert.js')
 const { app } = await import('ky/src/ctx.js')
 const F = await import('ky/src/io/fileops.js')
 const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -41,20 +42,21 @@ const THEME = `<a:theme xmlns:a="${A}" name="Office Theme"><a:themeElements><a:c
 const HEADER = `<w:hdr xmlns:w="${W}">${p('', run('קרח', INK))}</w:hdr>`
 const TYPE = 'application/vnd.openxmlformats-officedocument.'
 const part = (name, type) => `<Override PartName="/word/${name}.xml" ContentType="${TYPE}${type}+xml"/>`
-const build = ({ styles = STYLES, theme = THEME, body = BODY } = {}) =>
+const build = ({ styles = STYLES, theme = THEME, body = BODY, notes = '' } = {}) =>
   zipSync({
     '[Content_Types].xml': strToU8(
-      `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${part('document', 'wordprocessingml.document.main')}${part('styles', 'wordprocessingml.styles')}${part('header1', 'wordprocessingml.header')}${part('theme/theme1', 'theme')}</Types>`
+      `<Types xmlns="${PACKAGE}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${part('document', 'wordprocessingml.document.main')}${part('styles', 'wordprocessingml.styles')}${part('header1', 'wordprocessingml.header')}${part('theme/theme1', 'theme')}${notes && part('footnotes', 'wordprocessingml.footnotes')}</Types>`
     ),
     '_rels/.rels': strToU8(
       `<Relationships xmlns="${PACKAGE}relationships"><Relationship Id="rId1" Type="${OFFICE}/officeDocument" Target="word/document.xml"/></Relationships>`
     ),
     'word/_rels/document.xml.rels': strToU8(
-      `<Relationships xmlns="${PACKAGE}relationships"><Relationship Id="rId1" Type="${OFFICE}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${OFFICE}/theme" Target="theme/theme1.xml"/><Relationship Id="rId3" Type="${OFFICE}/header" Target="header1.xml"/></Relationships>`
+      `<Relationships xmlns="${PACKAGE}relationships"><Relationship Id="rId1" Type="${OFFICE}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${OFFICE}/theme" Target="theme/theme1.xml"/><Relationship Id="rId3" Type="${OFFICE}/header" Target="header1.xml"/>${notes && `<Relationship Id="rId4" Type="${OFFICE}/footnotes" Target="footnotes.xml"/>`}</Relationships>`
     ),
     'word/styles.xml': strToU8(styles),
     ...(theme ? { 'word/theme/theme1.xml': strToU8(theme) } : {}),
     'word/header1.xml': strToU8(HEADER),
+    ...(notes ? { 'word/footnotes.xml': strToU8(`<w:footnotes xmlns:w="${W}">${notes}</w:footnotes>`) } : {}),
     'word/document.xml': strToU8(
       `<w:document xmlns:w="${W}" xmlns:r="${OFFICE}"><w:body>${body}<w:sectPr><w:headerReference w:type="default" r:id="rId3"/></w:sectPr></w:body></w:document>`
     )
@@ -195,6 +197,29 @@ FromDOM.fromSchema(schema)
 await open(saved)
 out.reopened = JSON.stringify(shown()) === together
 out.reopenedShown = shown()
+
+// הערה שיש בה גופן של הערכה: ההחלפה אינה עריכה שלה, והגופן שבא מהקובץ לא עובר לחיבור רושם
+const noted = build({
+  body: `<w:p><w:pPr><w:bidi/></w:pPr>${run('נחל')}<w:r><w:footnoteReference w:id="1"/></w:r></w:p>`,
+  notes: `<w:footnote w:id="1">${p('', '<w:r><w:footnoteRef/></w:r>', run(' אבן ', MAJOR), run('חול', '<w:rFonts w:ascii="David" w:hAnsi="David" w:cs="David"/>'))}</w:footnote>`
+})
+await open(noted)
+first = await partsOf(noted)
+const fontsOfNote = doc => {
+  const list = []
+  doc.descendants(n => {
+    if (n.type.name === 'note')
+      n.forEach(c => list.push([c.text, ...c.marks.map(m => m.attrs.family || m.type.name)].join()))
+  })
+  return list
+}
+await use(() => useFonts('David Libre', 'Frank Ruhl Libre'))
+const pkg = app.tab.wordPkg
+out.note = {
+  shown: fontsOfNote(app.view.state.doc),
+  file: Object.keys(await diff()),
+  converted: fontsOfNote(convertContent(app.view.state.doc, pkg.objects, undefined, false, pkg.notes))
+}
 
 // קובץ בלי ערכה, וקובץ שאין בו ברירות מחדל לפסקאות
 await open(build({ theme: '' }))
