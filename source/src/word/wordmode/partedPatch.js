@@ -215,16 +215,17 @@ export function joinParts(blocks, nodes, pkg, whole, root) {
       if (last && last.i + 1 === i && (!last.text || !isText || last.look === look) && !sectionOf(last.p)) {
         const content = [...last.p.childNodes].filter(c => /** @type {Element} */ (c).localName !== 'pPr'),
           first = last
-        // המאפיינים הם של הטקסט; מעבר עמוד לבדו אינו מחזיק אותם
-        if (!isText && !props) {
+        // המאפיינים הם של הטקסט, גם כשעיצבו אותו ולמעבר העמוד שאחריו נשארו המאפיינים שהיו בקובץ
+        if (!isText) {
           const had = child(first.p, 'pPr')
+          if (had || first.text) props?.remove()
           if (had) p.prepend(p.ownerDocument.importNode(had, true))
         }
         const at = child(p, 'pPr')?.nextSibling ?? (child(p, 'pPr') ? null : p.firstChild)
         for (const c of content) p.insertBefore(p.ownerDocument.importNode(c, true), at)
         blocks[i] = serialize(p, root)
         blocks[first.i] = ''
-        last = { i, p, look: isText ? look : first.look, text: isText || first.text }
+        last = { i, p, look: isText || !first.text ? look : first.look, text: isText || first.text }
       } else last = { i, p, look, text: isText }
     }
   }

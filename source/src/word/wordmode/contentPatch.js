@@ -480,16 +480,29 @@ export class ParagraphPatch {
     if (isEmptyRun(run)) run.remove()
   }
 
-  // אותו טקסט בעיצוב אחר: מתחלפים רק מאפייני הריצה
-  restyle(a, b, xml) {
+  // אותו טקסט בעיצוב אחר: מתחלפים רק מאפייני הריצה. bare – העיצוב לא השתנה, ויורדים רק הגופן והגודל שהעורך אינו מציג
+  restyle(a, b, xml, bare = false) {
     this.cutAt(b)
     this.cutAt(a)
     const made = this.parse(xml).find(el => is(el, 'r'))
     const style = made && [...made.children].find(c => is(c, 'rPr'))
-    const runs = new Set(this.units.filter(u => u.at >= a && u.at < b && !u.whole).map(u => inside(u.el, 'r')))
+    const runs = new Set(
+      this.units.flatMap(u => {
+        if (u.at < a || u.at >= b) return []
+        if (!u.whole) return [inside(u.el, 'r')]
+        // פקד שקשור לנתונים: הטקסט שלו לא משתנה, והעיצוב כן
+        return is(u.whole, 'sdt') && u.at + u.size <= b ? [...u.whole.getElementsByTagName('w:r')] : []
+      })
+    )
     for (const run of runs) {
       if (!run) continue
       const old = [...run.children].find(c => is(c, 'rPr'))
+      if (bare) {
+        for (const el of old ? [...old.children] : [])
+          if (is(el, 'rFonts', 'sz', 'szCs') && ![...(style?.children || [])].some(c => is(c, el.localName)))
+            el.remove()
+        continue
+      }
       const props = style?.cloneNode(true) || run.ownerDocument.createElementNS(run.namespaceURI, 'w:rPr')
       for (const kept of old ? unseenProps(old, props, this.seenShade, this.hidden) : []) {
         const order = RUN_ORDER.indexOf(kept.localName)
@@ -608,9 +621,17 @@ export function patchContent(
     after = newItems(nodes)
   let units = readUnits(p, before.items, tracked)
   if (!units) return null
+  // סגנון פסקה אחר: גודל וגופן שנכתבו בריצות והיו כמו בסגנון הקודם אינם סימונים בעורך, והטקסט מוצג שם לפי הסגנון החדש
+  const styles = records.flatMap(r => Array(oldItems([r[4]]).items.length).fill(styleOf(r)))
+  const newLook = i =>
+    map[i] >= 0 && styles[i] !== undefined && styles[i] !== (nodes[after.where[map[i]].n].attrs.style ?? null)
   const map = match(only ? before.items.map((x, i) => (only[i] ? x : 'kept:' + i)) : before.items, after.items)
-  // עריכה בתוך שדה פשוט: הוא נכתב כשדה רגיל, שאפשר לשנות בו את הטקסט המוצג
-  const simple = units.filter(u => is(u.whole, 'fldSimple') && !isKept(map, u))
+  // עריכה או עיצוב בתוך שדה פשוט: הוא נכתב כשדה רגיל, שאפשר לשנות בו את הטקסט המוצג
+  const restyled = u => {
+    for (let i = u.at; i < u.at + u.size; i++) if (before.marks[i] !== after.marks[map[i]] || newLook(i)) return true
+    return false
+  }
+  const simple = units.filter(u => is(u.whole, 'fldSimple') && (!isKept(map, u) || restyled(u)))
   if (simple.length) {
     for (const u of simple) openField(u.whole)
     units = readUnits(p, before.items, tracked)
@@ -634,11 +655,19 @@ export function patchContent(
   // קודם העיצוב ואחר כך הטקסט, ומהסוף להתחלה: המקומות בתוכן הישן נשארים נכונים
   for (let i = map.length; i > 0;) {
     const end = i--
-    if (map[i] < 0 || before.marks[i] === after.marks[map[i]] || !isChar(before.items[i])) continue
+    const look = isChar(before.items[i]) && newLook(i)
+    if (map[i] < 0 || (before.marks[i] === after.marks[map[i]] && !look) || !isChar(before.items[i])) continue
     const from = before.marks[i],
       to = after.marks[map[i]]
-    while (i > 0 && map[i - 1] === map[i] - 1 && before.marks[i - 1] === from && after.marks[map[i - 1]] === to) i--
-    patch.restyle(i, end, write.runs(slice(map[i], map[i] + end - i)))
+    while (
+      i > 0 &&
+      map[i - 1] === map[i] - 1 &&
+      before.marks[i - 1] === from &&
+      after.marks[map[i - 1]] === to &&
+      newLook(i - 1) === look
+    )
+      i--
+    patch.restyle(i, end, write.runs(slice(map[i], map[i] + end - i)), from === to)
   }
   const changes = hunks(map, after.items.length)
   for (const h of [...changes].reverse()) {
@@ -674,6 +703,9 @@ export function patchContent(
   )
   return patch.split().map(content => content.map(el => serialize(el, root)).join(''))
 }
+
+/** הסגנון שהיה לפסקה בפתיחה, או undefined כשהוא לא נרשם (הערה, טיוטה מגרסה קודמת) @param {any} record */
+const styleOf = record => (record[3]?.attrs ? (record[3].attrs.style ?? null) : undefined)
 
 /** בלי ההגדרות של הקידומות, שכבר כתובות בתג הפתיחה @param {Node} el @param {string} root */
 export function serialize(el, root) {

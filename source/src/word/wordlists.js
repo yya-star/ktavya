@@ -4,7 +4,6 @@
 // הכול נשמר כמספור Word אמיתי (numPr בפסקה, abstractNum/num חדשים ב־numbering.xml).
 import { docState } from '../ctx/doc.js'
 import { services } from '../ctx/services.js'
-import { editorHooks } from '../ctx/editor.js'
 import { X } from '../io/export/xmlesc.js' // עותק אחד שמסנן גם תווי בקרה
 import { abstractXml } from '../io/export/docxnumbering.js'
 import { LEVELS, STEP, bulletLevel, firstRef, kindLevel, toWord } from '../doc/listformat.js'
@@ -215,8 +214,7 @@ export function wordRestart() {
     if (pe && pe.numId === e.numId) tr.setNodeMarkup(pos, null, { ...n.attrs, wnum: target + ':' + pe.ilvl })
     return false
   })
-  editorHooks.metaChanged()
-  v.dispatch(tr.setMeta('metaChanged', true))
+  commitNumbering(tr)
   services.toast(restarted ? 'הרשימה ממשיכה את המספור הקודם' : 'המספור מתחיל מחדש מכאן')
   return true
 }

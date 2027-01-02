@@ -56,6 +56,13 @@ function takeHead(p) {
   return head.map(out).join('')
 }
 
+/** תג פתיחה עם ההגדרות של הקידומות מכל החלקים @param {(string | undefined)[]} roots */
+function rootOf(roots) {
+  const names = new Map()
+  for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
+  return `<w:document${[...names.values()].join('')}>`
+}
+
 /** סגנון של פסקה או של ריצה: התגית הראשונה במאפיינים @param {Element} el @param {string} id */
 function setStyle(el, id) {
   const para = is(el, 'p'),
@@ -99,9 +106,7 @@ function changeStyles(run, paragraphs, kind, to) {
  *   null כשאין מקור; note הוא null כשהמבנה לא מוכר ויש לכתוב את תוכן ההערה מחדש
  */
 export function patchNote({ node, kind, id, record, source: given, items, roots, render, seenShade, restyle, track }) {
-  const names = new Map()
-  for (const root of roots) for (const m of (root || '').matchAll(/\s(xmlns(?::\w+)?)="[^"]*"/g)) names.set(m[1], m[0])
-  const root = `<w:document${[...names.values()].join('')}>`
+  const root = rootOf(roots)
   const parse = xml => {
     const made = new DOMParser().parseFromString(root + xml + '</w:document>', 'application/xml')
     return made.getElementsByTagName('parsererror').length ? null : made.documentElement
@@ -172,4 +177,22 @@ export function patchNote({ node, kind, id, record, source: given, items, roots,
   const tag = /^<[^>]*>/.exec(old)[0].replace(/\bw:id="-?\d+"/, `w:id="${id}"`)
   made.note = `${tag}${body}</w:${kind}>`
   return made
+}
+
+/** הרשומה של הערה שטקסט שלה עבר לגוף, כמו של פסקה: כך השדות שבה עוברים איתו (moved.js). קישור ותמונה שייכים לחלק של
+ * ההערות ולא לגוף, והערה שיש בה כמה פסקאות, טבלה או פקד אינה מטופלת כאן
+ * @param {string | undefined} item ההערה בקובץ @param {any} content התוכן שלה בפתיחה @param {string[]} roots
+ * @returns {any[] | null} */
+export function noteAsParagraph(item, content, roots) {
+  if (!item || !content || /\sr:\w+="/.test(item)) return null
+  const made = new DOMParser().parseFromString(rootOf(roots) + item + '</w:document>', 'application/xml'),
+    source = made.documentElement.firstElementChild,
+    [p, ...more] = source ? [...source.children] : []
+  if (!p || more.length || !is(p, 'p') || made.getElementsByTagName('parsererror').length) return null
+  takeHead(p)
+  // מה שהעורך לא הראה בהערה אינו עובר איתה: הטקסט מוצג בגוף לפי הפסקה שהוא נכנס אליה
+  for (const props of [...p.getElementsByTagNameNS(NS, 'rPr')])
+    for (const el of kids(props, ...HIDDEN_IN_NOTE)) el.remove()
+  const inner = [...p.children].filter(el => !is(el, 'pPr')).map(out)
+  return [null, `<w:p>${inner.join('')}</w:p>`, null, null, content]
 }

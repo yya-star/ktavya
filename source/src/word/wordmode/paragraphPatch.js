@@ -168,6 +168,8 @@ export function patchParagraph(node, record, root, generated, renderRuns) {
     if (!part.attributes.length && !part.hasChildNodes()) part.remove()
   }
   const serializer = new XMLSerializer()
-  if (original.content === digest(slimJSON(node.content.toJSON()))) return serializer.serializeToString(p)
+  // בסגנון אחר גם הריצות משתנות (contentPatch.js)
+  if (!changed.has('style') && original.content === digest(slimJSON(node.content.toJSON())))
+    return serializer.serializeToString(p)
   return '<w:p>' + serializer.serializeToString(props) + renderRuns(node) + '</w:p>'
 }
