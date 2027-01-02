@@ -8,6 +8,11 @@
   ],
   "full": true
  },
+ "closed": [
+  true,
+  true,
+  true
+ ],
  "stable": true,
  "typed": [
   [
@@ -32,6 +37,19 @@
    0,
    0
   ]
+ ],
+ "longText": [
+  false,
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "longUndone": [
+  true,
+  true,
+  true
  ],
  "noPages": [
   [

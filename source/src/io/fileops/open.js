@@ -49,6 +49,7 @@ import { plainKinds } from '../../word/wordmode/notesystems.js'
 import { foreignOf, placeForeign } from '../../word/foreignnotes.js'
 import { foreignSection } from '../../ui/notes/foreignnotes.js'
 import { convertContent, loadPictures } from '../../word/wordlayout/convert.js'
+import { readSections, withBreaks } from '../../word/wordlayout/convertSections.js'
 import { FSA, ownExt, safeName } from './picker.js'
 import { familiarUi } from '../../ui/shell/visual-flags.js'
 import { templateNames } from '../../doc/notetypes.js'
@@ -118,19 +119,25 @@ export async function openWord(file, handle = null, buffer = null, { quiet = fal
 }
 
 // המרה לחיבור רושם: עותק חדש עם כל היכולות (המסמך המקורי נשאר פתוח)
-/** choice – הסוג של כל סגנון הערות זר; בלעדיה הוא מצטרף להערות השוליים (word/foreignnotes.js) */
-export async function convertWord(tab = docState.tab, choice = null) {
+/** choice – הסוג של כל סגנון הערות זר; בלעדיה הוא מצטרף להערות השוליים (word/foreignnotes.js)
+ * @param {any} [tab] @param {any} [choice]
+ * @param {import('../../word/wordlayout/convertSections.js').Converted | null} [read] המקטעים, אם כבר נקראו */
+export async function convertWord(tab = docState.tab, choice = null, read = null) {
   if (!tab?.meta.word) return
   if (tab === docState.tab) tab.state = docState.view.state
+  const sections = read?.doc === tab.state.doc ? read : await readSections(tab.state.doc, tab.meta, tab.wordPkg)
   const meta = JSON.parse(JSON.stringify(tab.meta))
   meta.systems = meta.systems.map(s => bookNumbers(meta, s))
   delete meta.word
   for (const st of Object.values(meta.styles.para)) delete st.open
   meta.settings.pwTitles = true
+  if (sections.columns) Object.assign(meta.layout.body, sections.columns)
+  if (sections.heads) keepHeads(meta, sections.heads)
+  if (VALIGN[sections.vAlign]) meta.layout.body.vAlign = VALIGN[sections.vAlign]
   await loadPictures(tab.state.doc)
   const foreign = choice ? foreignOf(tab.state.doc, meta) : []
   const doc = placeForeign(
-    plainKinds(convertContent(tab.state.doc, tab.wordPkg?.objects), meta),
+    plainKinds(convertContent(withBreaks(sections), tab.wordPkg?.objects), meta),
     meta,
     foreign,
     choice || {}
