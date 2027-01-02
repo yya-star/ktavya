@@ -13,6 +13,7 @@ import { newId } from '../util.js'
 const NOT_CARRIED = new Set([
   'id',
   'dropcap',
+  'cap',
   'capLook',
   'ending',
   'numbered',
