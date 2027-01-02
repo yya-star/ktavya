@@ -241,7 +241,12 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
           c.attrs.key,
           placeDrawing(writeObject(raw, c, P.boxTexts?.[c.attrs.key], documentElement), c.attrs.place)
         )
-        s += track && isRow(c) ? track.row(xml, c) : signed && /^<w:r[ >]/.test(xml) ? trackObjectRun(c, xml) : xml
+        s +=
+          track && isRow(c)
+            ? track.row(xml, c)
+            : signed && /^<(?:w:r|m:oMath(?:Para)?)[ >]/.test(xml)
+              ? trackObjectRun(c, xml)
+              : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
         s += own(c, images.inline(c))
@@ -299,19 +304,40 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const paras = [[]]
     n.forEach(k => (k.type.name === 'hard_break' ? paras.push([]) : paras.at(-1).push(k)))
     const body = paras
-      .map((ks, i) => `<w:p>${pp}${i === 0 ? head : ''}${ks.map(k => (k.isText ? signedText(k) : '')).join('')}</w:p>`)
+      .map((ks, i) => `<w:p>${pp}${i === 0 ? head : ''}${ks.map(signedPart).join('')}</w:p>`)
       .map((p, i) => (track ? track.noteLine(p, n, i, documentElement) : p))
       .join('')
     part.added.push(`<w:${kind} w:id="${id}">${body}</w:${kind}>`)
     return kept?.ref || `<w:r>${refPr}${referenceXml(kind, id, mark)}</w:r>`
   }
-  const signedText = k => (track ? trackRuns(k, textRuns(k.text, k.marks)) : textRuns(k.text, k.marks))
+  /** מה שבהערה אינו טקסט: הפניה, ערך למפתח, נוסחה. תמונה וקישור צריכים קשר בחלק של ההערות @param {any} c */
+  function noteAtom(c) {
+    const shown = t => textRuns(t, c.marks)
+    switch (c.type.name) {
+      case 'xref':
+        return refs.xref(c, shown)
+      case 'seq':
+        return seqField(c.attrs, shown)
+      case 'cite':
+        return citeField(c.attrs, shown)
+      case 'index_entry':
+        return inOneRun(xeField(c.attrs))
+      case 'word_object':
+        return (c.attrs.math && P.objects?.[c.attrs.key]) || ''
+      default:
+        return ''
+    }
+  }
+  const signedPart = k => {
+    const xml = k.isText ? textRuns(k.text, k.marks) : noteAtom(k)
+    return track && xml ? (k.type.name === 'word_object' ? trackObjectRun : trackRuns)(k, xml) : xml
+  }
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
   function noteRuns(node, br) {
     let s = ''
     node.forEach(c => {
       if (c.isText) s += textRuns(c.text, c.marks)
-      else if (c.type.name === 'hard_break') s += br
+      else s += c.type.name === 'hard_break' ? br : noteAtom(c)
     })
     return s
   }

@@ -7,6 +7,7 @@ import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
+import { isFormula } from '../../io/docx/formula.js'
 import { ownMark } from '../../io/docx/notemark.js'
 
 const MATH = /\/math$/
@@ -190,6 +191,10 @@ function unitsOf(paragraph, items, tracked, marks) {
       // מה שנוסף כאן ונכתב כשדה: פריט אחד. בלי זה הפסקה הייתה נכתבת מחדש, ומה שהעורך לא מציג בה היה אובד
       if (!whole && isOwnField(el, items[at])) {
         add(el, 1, el)
+        continue
+      }
+      if (isFormula(el) && /^word_object:/.test(items[at] || '')) {
+        add(el, 1, whole || el)
         continue
       }
       if (DRAWN.includes(name)) {

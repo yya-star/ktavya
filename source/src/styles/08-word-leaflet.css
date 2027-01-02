@@ -327,6 +327,14 @@
   line-height: 1.35;
   max-width: 100%;
 }
+.wo-math {
+  display: inline;
+  vertical-align: baseline;
+  line-height: inherit;
+  text-indent: 0;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
 .pr-card.on {
   border-color: var(--accent, #a0782c);
   background: #fbf6ea;

@@ -23,7 +23,8 @@ const HANDLES = ['nw', 'ne', 'sw', 'se', 'e', 'w', 'n', 's'],
   SMALLEST = 8
 
 /** @param {any} node */
-export const isObject = node => !!node && /^(word_object|image|inline_image)$/.test(node.type.name) && !node.attrs.grid
+export const isObject = node =>
+  !!node && /^(word_object|image|inline_image)$/.test(node.type.name) && !node.attrs.grid && !node.attrs.math
 
 export class PageObjects {
   /** @param {import('./view.js').WordPages} pages */
