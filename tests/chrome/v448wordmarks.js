@@ -14,9 +14,7 @@ const run = inner => `<w:r>${inner}</w:r>`,
   text = t => run(`<w:t xml:space="preserve">${t}</w:t>`),
   char = type => run(`<w:fldChar w:fldCharType="${type}"/>`),
   mark = (...codes) =>
-    char('begin') +
-    codes.map(c => run(`<w:instrText xml:space="preserve">${c}</w:instrText>`)).join('') +
-    char('end')
+    char('begin') + codes.map(c => run(`<w:instrText xml:space="preserve">${c}</w:instrText>`)).join('') + char('end')
 const BODY =
   `<w:p>${text('ענן ')}${mark(' XE "ענן" ')}${text('גשם ')}${mark(' XE "', 'גשם', '" \\b ')}${text('שלג')}</w:p>` +
   `<w:p>${text('נחל ')}${mark(' XE "נחל" ')}${text('ים')}</w:p>`
