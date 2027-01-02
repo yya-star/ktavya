@@ -1,0 +1,23 @@
+{
+ "word": {
+  "scrolled": true,
+  "left": true,
+  "back": true,
+  "stayed": true,
+  "typingFollows": true
+ },
+ "onPage": {
+  "scrolled": true,
+  "left": true,
+  "back": true,
+  "stayed": true,
+  "typingFollows": true
+ },
+ "search": {
+  "found": "תפוזים",
+  "outside": true,
+  "back": true,
+  "follows": true
+ },
+ "errors": []
+}

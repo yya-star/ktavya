@@ -394,7 +394,7 @@ export class NoteView {
       handleDOMEvents: {
         focus: () => {
           docState.activeInner = nv
-          events.emit('selection')
+          events.emit('selection', 'focus')
           return false
         },
         mousedown: () => {

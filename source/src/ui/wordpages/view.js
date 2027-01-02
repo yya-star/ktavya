@@ -64,6 +64,8 @@ export class WordPages {
     this.objects = new PageObjects(this)
     this.near = 0
     this.follow = true
+    /** העורך שהסמן שלו צויר לאחרונה @type {any} */
+    this.seen = null
     /** לחיצות ומקשי תנועה ממתינים לתשובת המנוע, זה אחר זה */
     this.turns = Promise.resolve()
     this.pending = 0
@@ -83,8 +85,9 @@ export class WordPages {
     this.off.push(
       events.on('doc', tr => docState.tab === tab && this.changed(tr)),
       events.on('meta', () => this.redo()),
-      events.on('selection', () => {
-        this.follow = true
+      events.on('selection', from => {
+        // חזרה לחלון ממקדת שוב את אותו עורך, והסמן לא זז: העמודים נשארים במקום שגללו אליו
+        if (from !== 'focus' || this.seen !== docState.activeView()) this.follow = true
         this.drawSoon()
       })
     )
@@ -411,6 +414,7 @@ export class WordPages {
     this.caret.classList.toggle('blink2', this.blinkAlt)
     if (!this.follow) return
     this.follow = false
+    if (view.hasFocus()) this.seen = view
     const seen = this.pane.scrollTop,
       room = this.pane.clientHeight
     if (top < seen + 20 || top + height > seen + room - 20) this.pane.scrollTop = top - room / 2
