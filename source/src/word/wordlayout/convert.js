@@ -8,6 +8,7 @@ import { ImageFigure } from '../../editor/figure.js'
 import { blankMark, OBJECTS } from '../../doc/objectmark.js'
 import { newId } from '../../util.js'
 import { wordPicture } from '../wordpicture.js'
+import { foldCapNodes } from '../dropcap.js'
 
 /** המידות הטבעיות של התמונות, שבלעדיהן אי אפשר לחשב את המתיחה שלהן @param {import('prosemirror-model').Node} doc */
 export async function loadPictures(doc) {
@@ -72,5 +73,6 @@ export function convertContent(doc, objects, partId = () => newId(), blank = fal
     }
   })
   splitTableObjects(tr, partId)
+  foldCapNodes(tr)
   return tr.doc
 }
