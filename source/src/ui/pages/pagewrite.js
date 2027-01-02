@@ -693,6 +693,8 @@ export class PageWrite {
           ctx.maxEnd = 0
           ctx.k = startPage + fresh.length
           ;({ page, next } = fills ? this.fillPage(ctx, state) : this.onePage(ctx, state))
+          // לפני בדיקת החלון: עמוד שמתמלא קורא גם שורות שאחרי הגבול שלו
+          if (!side && !ctx.exact && !docState.meta.word) ({ page, next } = fillBlank(this, ctx, state, { page, next }))
           if (win.all || ctx.maxEnd <= this.windowEndPos(win, old, mapped) || tries > 40) break
           this.extendWindow(win, old, win.to + 4, ctx)
         }
@@ -719,7 +721,7 @@ export class PageWrite {
             stuck = was && was.cap !== ctx.cap ? { end: mapped.get(was.uid), pads: was.pads } : null
           ;({ page, next } = settlePage(this, ctx, state, { page, next }, from, capKey, stuck))
           from = page.brk?.pos ?? from
-        } else if (!fills && !docState.meta.word) ({ page, next } = fillBlank(this, ctx, state, { page, next }))
+        }
         fresh.push(page)
         if (!page.brk) break
         if (!full && page.brk.pos > dirtyTo) {
