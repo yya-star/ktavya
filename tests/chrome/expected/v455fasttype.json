@@ -8,6 +8,22 @@
   "same": true,
   "drawn": true
  },
+ "enter": {
+  "calls": [
+   "split 1",
+   "edit 1"
+  ],
+  "same": true,
+  "drawn": true
+ },
+ "joined": {
+  "calls": [
+   "edit 4",
+   "join 1"
+  ],
+  "same": true,
+  "drawn": true
+ },
  "cell": {
   "calls": [
    "edit 3"
