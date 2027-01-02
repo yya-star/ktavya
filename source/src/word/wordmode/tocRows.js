@@ -9,7 +9,7 @@ import { parseObject } from '../objectparts.js'
 /** @typedef {import('./tocEntries.js').Style} Style */
 /** @typedef {{ from: number, to: number, instr: string, xmls: string[] }} TocField */
 /** @typedef {{ ppr: string, text: string, page: string }} Look */
-/** @typedef {{ head: string, before: string, tail: string, after: string, sect: string, looks: Map<number, Look>, end: boolean }} TocParts */
+/** @typedef {{ head: string, before: string, tail: string, after: string, looks: Map<number, Look>, end: boolean }} TocParts */
 
 const is = (el, name) => el?.localName === name,
   kids = (el, name) => [...el.children].filter(c => is(c, name)),
@@ -124,9 +124,8 @@ export function takeApart(toc, root, styles) {
   for (const el of [...endRun.children])
     if (!is(el, 'rPr') && !(is(el, 'fldChar') && attr(el, 'fldCharType') === 'end')) el.remove()
   if ([...before, ...after].some(el => /r:(?:id|embed|link)="/.test(out(el)))) return null
-  const sect = kids(last, 'pPr').flatMap(p => kids(p, 'sectPr'))[0],
-    /** @type {Map<number, Look>} */
-    looks = new Map()
+  /** @type {Map<number, Look>} */
+  const looks = new Map()
   for (const p of end ? paras.slice(0, -1) : paras) {
     const name = styles.get(attr(kids(kids(p, 'pPr')[0] || p, 'pStyle')[0], 'val'))?.name || '',
       level = /^toc (\d)$/.exec(name)?.[1] || (name === 'table of figures' ? 1 : 0),
@@ -139,7 +138,6 @@ export function takeApart(toc, root, styles) {
     before: text(before),
     tail: text([endRun]),
     after: text(after),
-    sect: sect ? out(sect) : '',
     looks,
     end
   }
@@ -238,9 +236,9 @@ export function rowLook(looks, styles, { width, rtl, leader, figures = false }) 
 
 /** שורות תוכן העניינים
  * @param {Entry[]} entries @param {string[]} pages המספר של כל שורה; ריק – בלי מספר @param {(e: Entry) => Look} look
- * @param {{ head: string, before: string, tail: string, after: string, sect: string, end: boolean }} parts
+ * @param {{ head: string, before: string, tail: string, after: string, end: boolean }} parts
  * @param {{ link: boolean, mark: (e: Entry) => string }} set */
-export function tocXml(entries, pages, look, { head, before, tail, after, sect, end }, { link, mark }) {
+export function tocXml(entries, pages, look, { head, before, tail, after, end }, { link, mark }) {
   const rows = entries.map((e, i) => {
     const { ppr, text, page } = look(e),
       to = X(mark(e)),
@@ -254,17 +252,16 @@ export function tocXml(entries, pages, look, { head, before, tail, after, sect, 
   })
   return rows
     .map(({ ppr, body }, i) => {
-      const last = i === rows.length - 1 && !end,
-        props = last && sect ? (ppr || '<w:pPr></w:pPr>').replace(/<\/w:pPr>$/, sect + '</w:pPr>') : ppr
-      return `<w:p>${props}${i ? '' : before + head}${body}${last ? tail + after : ''}</w:p>`
+      const last = i === rows.length - 1 && !end
+      return `<w:p>${ppr}${i ? '' : before + head}${body}${last ? tail + after : ''}</w:p>`
     })
     .join('')
 }
 
 /** מה שנשאר במסמך אחרי שמסירים את תוכן העניינים: מה שעמד באותן פסקאות לפניו ואחריו
  * @param {TocParts} parts */
-export function restOf({ before, after, sect }) {
+export function restOf({ before, after }) {
   const text = before + after
-  if (!sect && !/<w:(?:t|tab|br|drawing|pict|object|footnoteReference)\b/.test(text)) return ''
-  return `<w:p>${sect ? `<w:pPr>${sect}</w:pPr>` : ''}${text}</w:p>`
+  if (!/<w:(?:t|tab|br|drawing|pict|object|footnoteReference)\b/.test(text)) return ''
+  return `<w:p>${text}</w:p>`
 }

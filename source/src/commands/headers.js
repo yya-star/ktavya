@@ -70,6 +70,10 @@ def(
   'עיצוב מספרי עמודים…',
   NUMBERS,
   () => {
+    if (docState.meta.word) {
+      import('../ui/dialogs/wordsection.js').then(m => m.wordNumbersDialog())
+      return true
+    }
     if (!ready()) return false
     import('../ui/dialogs/pagenumber.js').then(m => m.pageNumberDialog())
     return true

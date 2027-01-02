@@ -101,6 +101,40 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/toc.docx
     ]
       .map(tocSwitches)
       .map(s => s && { ...s, t: [...s.t] })
+    // מעבר מקטע שנוסף כאן בסוף תוכן העניינים נשאר בו אחרי עדכון והסרה, ומספר העמוד לפי המקטעים שעכשיו
+    {
+      const { TextSelection } = await import('prosemirror-state'),
+        { tocEntriesOf, stylesOf } = await import('ky/src/word/wordmode/tocEntries.js'),
+        { sectionsOf } = await import('ky/src/word/wordmode/sectionList.js')
+      await F.openWord(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'מקטעים.docx'))
+      const v = app.view,
+        list = () => sectionsOf(v.state.doc, app.tab.wordPkg, app.meta),
+        styles = stylesOf(
+          await zipParts(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer)('word/styles.xml', true).then(x =>
+            new TextDecoder().decode(x)
+          )
+        ),
+        state = async () => [
+          list().map(s => [s.node?.textContent.slice(0, 12), s.xml.includes('continuous')]),
+          ((await save()).match(/<w:sectPr\b/g) || []).length,
+          tocEntriesOf(v.state.doc, app.meta, app.tab.wordPkg, styles, tocSwitches(' TOC \\o "1-3" ')).map(
+            e => e.section
+          )
+        ],
+        toc = findTocs(v.state.doc, app.tab.wordPkg)[0]
+      await save()
+      out.sections = { was: await state() }
+      v.dispatch(v.state.tr.setSelection(TextSelection.near(v.state.doc.resolve(toc.to - 1), -1)))
+      runCommand('section_cont')
+      out.sections.added = await state()
+      await new Promise(r => setTimeout(r, 700)) // צעד ביטול נפרד
+      await updateWordToc({ pages: false, depth: 2 })
+      out.sections.updated = await state()
+      runCommand('undo')
+      out.sections.undone = await state()
+      await removeWordToc()
+      out.sections.removed = await state()
+    }
     out.numbers = ['', 'w:fmt="lowerRoman"', 'w:fmt="hebrew1"', 'w:start="3"'].map(a =>
       pageLabel(4, `<w:pgNumType ${a}/>`)
     )

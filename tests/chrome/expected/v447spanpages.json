@@ -1,0 +1,56 @@
+{
+ "opened": {
+  "pages": 8,
+  "wrong": [
+   0,
+   0,
+   0
+  ],
+  "full": true
+ },
+ "stable": true,
+ "typed": [
+  [
+   0,
+   0,
+   0
+  ],
+  true
+ ],
+ "rowAdded": [
+  111,
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "undone": [
+  110,
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "noPages": [
+  [
+   96
+  ],
+  [
+   77
+  ],
+  [
+   8
+  ]
+ ],
+ "again": {
+  "pages": 8,
+  "wrong": [
+   0,
+   0,
+   0
+  ],
+  "full": true
+ }
+}

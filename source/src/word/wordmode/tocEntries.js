@@ -1,8 +1,8 @@
 // @ts-check
 // מה מופיע בתוכן עניינים של מסמך Word: הפסקאות שהשדה TOC אוסף, לפי המתגים שלו, והמספר שכתוב על כל עמוד.
-import { elementText } from '../../io/docx/xmltext.js'
 import { NUMBER_FMTS } from '../../doc/listformat.js'
 import { X } from '../../io/export/xmlesc.js'
+import { sectionAtPos, sectionsOf } from './sectionList.js'
 
 /** @typedef {import('prosemirror-model').Node} PMNode */
 /** @typedef {{ id: string, pos: number, level: number, number: string, text: string, mark: string, section: number }} Entry */
@@ -88,9 +88,9 @@ function sources(pkg) {
 export function tocEntriesOf(doc, meta, pkg, styles, sw, skip = []) {
   const source = sources(pkg),
     label = sw.c && new RegExp(`\\bSEQ\\s+"?${X(sw.c).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?(?=\\s|<|"|\\\\)`, 'i'),
+    sections = sectionsOf(doc, pkg, meta),
     /** @type {Entry[]} */
     out = []
-  let section = 0
   const levelOf = (node, xml) => {
     const id = meta.styles.para[node.attrs.style || meta.settings.defaultStyle]?.word || '',
       name = styles.get(id)?.name || '',
@@ -119,10 +119,9 @@ export function tocEntriesOf(doc, meta, pkg, styles, sw, skip = []) {
         number: /[\p{L}\d]/u.test(number) ? number : '',
         text,
         mark: /<w:bookmarkStart\b[^>]*w:name="(_(?:Toc|Ref)[^"]*)"/.exec(xml)?.[1] || '',
-        section
+        section: sectionAtPos(sections, pos)
       })
     }
-    if (/<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr\b/.test(xml)) section++
     return false
   })
   return out
@@ -130,21 +129,6 @@ export function tocEntriesOf(doc, meta, pkg, styles, sw, skip = []) {
 /** רושם מחזיק עד רמה 4, והרמות הבאות רק בקובץ @param {PMNode} node @param {string} xml */
 const ownOutline = (node, xml) =>
   node.attrs.outline === 4 ? +(/<w:outlineLvl\b[^>]*w:val="(\d)"/.exec(xml)?.[1] ?? 3) + 1 : node.attrs.outline || 0
-
-/** מאפייני המקטעים לפי הסדר @param {PMNode} doc @param {any} pkg @returns {string[]} */
-export function sectionsOf(doc, pkg) {
-  const source = sources(pkg),
-    /** @type {string[]} */
-    out = []
-  doc.descendants(node => {
-    if (!node.isTextblock) return !node.isLeaf
-    // בלי הגרסה הקודמת של המקטע, כי המספור נקרא מהתגית הראשונה
-    const own = elementText(source(node.attrs.id), 'w:sectPr').split('<w:sectPrChange', 1)[0]
-    if (own) out.push(own)
-    return false
-  })
-  return [...out, pkg.sect || '']
-}
 
 /** המספר כמו שהוא כתוב על העמוד @param {number} n @param {string} section */
 export function pageLabel(n, section) {

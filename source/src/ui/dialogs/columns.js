@@ -15,6 +15,7 @@ import { num, chk, row } from './controls.js'
 import { COLS_KEPT, setParaCols, curParaCols } from '../../commands/paracols.js'
 import { noteColsPanel } from './notecols.js'
 import { gapSyncRow } from './gapsync.js'
+import { wordColumnsDialog } from './wordsection.js'
 import { runCommand } from '../../commands.js'
 
 // הטורים שבתוקף לפני בלוק עליון: מעבר המקטע הרציף האחרון שלפניו (או של החיבור). null = כמו בחיבור
@@ -216,6 +217,7 @@ export function columnDraft(report = toast) {
 
 // initialScope: 'para' | 'doc' | 'notes' | אחד מתחומי הסגנון ('body', 'h:1'…)
 export function columnsDialog(initialScope = null) {
+  if (docState.meta.word) return wordColumnsDialog()
   let closeMe = null
   const ux = userPrefs.prefs.uxPrint !== false
   const draft = columnDraft()

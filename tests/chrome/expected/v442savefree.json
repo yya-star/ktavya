@@ -9,7 +9,9 @@
   "columns-notes": [],
   "wordstyles": [],
   "toc": [],
-  "draw": []
+  "draw": [],
+  "columns": [],
+  "vision-sections": []
  },
  "drafts": {
   "track": true,
@@ -21,7 +23,9 @@
   "columns-notes": true,
   "wordstyles": true,
   "toc": true,
-  "draw": true
+  "draw": true,
+  "columns": true,
+  "vision-sections": true
  },
  "worker": true,
  "slices": true,

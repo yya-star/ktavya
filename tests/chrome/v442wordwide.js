@@ -2,6 +2,8 @@
 // שאר העמודים כמו קודם, גם כשהמקטע לרוחב הוא הראשון או האחרון. הקובץ נשמר כמו שהיה, וחיבור ‎.ktav לא משתנה
 const { app } = await import('ky/src/ctx.js')
 const { undo } = await import('prosemirror-history')
+const { TextSelection } = await import('prosemirror-state')
+const { runCommand } = await import('ky/src/commands.js')
 const F = await import('ky/src/io/fileops.js')
 const { writeWordDocx } = await import('ky/src/word/wordmode.js')
 const { standardPrint } = await import('ky/src/ui/pages/standardprint.js')
@@ -158,6 +160,26 @@ const pane = pw.ws.editorPane,
 await open(middle, sect(TALL))
 o.reach = [reach('left'), reach('right')]
 app.ui.zoomTo(1)
+// מעבר מקטע שנוסף ונמחק בתוך המקטע לרוחב, וטורים שנוספו למקטע האחרון: הגדלים מתעדכנים מיד
+{
+  await open(middle, sect(TALL))
+  const at = start =>
+      app.view.dispatch(app.view.state.tr.setSelection(TextSelection.create(app.view.state.doc, find(start) + 1))),
+    did = async act => {
+      act()
+      await settled()
+      return now()
+    }
+  at('מוזח')
+  o.added = await did(() => runCommand('section_next'))
+  o.deleted = await did(() => {
+    const back = new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace', keyCode: 8, bubbles: true })
+    app.view.someProp('handleKeyDown', f => f(app.view, back))
+  })
+  at('אחרון')
+  o.cols = await did(() => runCommand('doc_cols_2'))
+  o.colsUndone = await did(() => undo(app.view.state, app.view.dispatch))
+}
 // מסמך שכל הדפים שלו באותו גודל
 await open(para('ראשון', sect(TALL)) + para('אחרון'), sect(TALL))
 o.plain = { pages: pw.pages.length, sheets: document.querySelectorAll('.pw-sheet').length, sized: pw.sized }

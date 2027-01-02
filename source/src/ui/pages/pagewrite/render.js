@@ -16,6 +16,7 @@ import { fillPlRefs } from './refs.js'
 import { mirrorIndents } from './mirror.js'
 import { drawSheets } from './sheets.js'
 import { headCopy } from './headrep.js'
+import { spanBreaks } from './spanrows.js'
 import { alignHeights } from './valign.js'
 import { hfEdges } from '../../../doc/hfedges.js'
 import { hfFontStyle } from '../../../doc/headers.js'
@@ -379,6 +380,7 @@ export class PWRender {
           })
         )
       }
+    spanBreaks(decos, view.state.doc, pages)
     const last = pages[pages.length - 1]
     decos.push(
       Decoration.widget(view.state.doc.content.size, () => this.wrap(last.uid, 'end'), {

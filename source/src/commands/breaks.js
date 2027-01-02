@@ -29,7 +29,7 @@ function done(view, tr) {
 
 /** ההמשך של פסקה שנחלקה: אותו עיצוב, בלי מה ששייך לתחילת הפסקה */
 function restAttrs(node) {
-  const attrs = { ...node.attrs, id: newId(), dropcap: null, capLook: null, breakBefore: null, wl: null }
+  const attrs = { ...node.attrs, id: newId(), dropcap: null, capLook: null, breakBefore: null, wl: null, sect: null }
   const none = { firstIndent: 0, lead: 0, indent2: false }
   for (const key of Object.keys(none)) if (effective(node, key)) attrs[key] = none[key]
   attrs.leadEnd = null
@@ -37,7 +37,7 @@ function restAttrs(node) {
   attrs.numbered = false
   return attrs
 }
-const splitAt = (tr, $at) => tr.split($at.pos, 1, [{ type: $at.parent.type, attrs: restAttrs($at.parent) }])
+export const splitAt = (tr, $at) => tr.split($at.pos, 1, [{ type: $at.parent.type, attrs: restAttrs($at.parent) }])
 /** מעבר בתוך פסקה של הגוף, לפניה או באמצעה; מחזיר איפה הוא נכנס @param {any} tr @param {any} $at @param {any} node */
 export function breakInside(tr, $at, node) {
   const starts = !$at.parentOffset,

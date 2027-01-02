@@ -12,7 +12,9 @@ import { PageEngine, source } from '../ui/wordpages/engine.js'
 import { Places } from '../ui/wordpages/places.js'
 import { readBody, reader } from '../word/wordmode/headParts.js'
 import { replaceAround } from '../word/wordmode/around.js'
-import { lineWidth, pageLabel, sectionsOf, stylesOf, tocEntriesOf, tocSwitches } from '../word/wordmode/tocEntries.js'
+import { SECTION_EDIT, sectionValue, sectionsOf } from '../word/wordmode/sectionList.js'
+import { withoutChange } from '../word/wordmode/sections.js'
+import { lineWidth, pageLabel, stylesOf, tocEntriesOf, tocSwitches } from '../word/wordmode/tocEntries.js'
 import { findTocs, restOf, rowLook, takeApart, TOC_END, tocHead, tocXml, withInstr } from '../word/wordmode/tocRows.js'
 import { wordPackage } from '../word/wordmode/view.js'
 import { writeWordDocx } from '../word/wordmode/write.js'
@@ -74,6 +76,21 @@ async function paragraphs(io, root, xml) {
     styleNum: result.word.styleNum
   }
 }
+/** מאפייני המקטעים לפי הסדר @param {PMNode} doc @param {any} tab */
+const sectionsXml = (doc, { wordPkg, meta }) => sectionsOf(doc, wordPkg, meta).map(s => withoutChange(s.xml))
+/** סוף המקטע שבפסקאות שמוחלפות, כמו שהוא במסמך עכשיו @param {PMNode} doc @param {any} tab @param {number} from @param {number} to */
+const endIn = (doc, { wordPkg, meta }, from, to) =>
+  sectionsOf(doc, wordPkg, meta)
+    .filter(s => s.node && s.pos >= from && s.pos < to)
+    .at(-1)
+/** הפסקה האחרונה סוגרת את המקטע. הוא נשאר אותו מקטע, ולכן הכותרות שלו ושל הבאים אחריו לא משתנות
+ * @param {PMNode[]} nodes @param {ReturnType<typeof endIn>} section */
+function closing(nodes, section) {
+  const last = section && nodes.at(-1)
+  return last
+    ? [...nodes.slice(0, -1), last.type.create({ ...last.attrs, sect: sectionValue(section) }, last.content)]
+    : nodes
+}
 /** @param {any} pkg @param {any} made */
 const withParts = (pkg, made) => ({
   ...pkg,
@@ -115,7 +132,7 @@ async function pagesOf(engine, doc, meta, pkg, ids) {
  * @param {{ io: any, root: string }} file
  */
 async function place(tab, doc, { from, to, entries, numbered, build, done }, { io, root }) {
-  const sections = sectionsOf(doc, tab.wordPkg),
+  const sections = sectionsXml(doc, tab),
     engine = new PageEngine()
   /** @type {string[]} */
   let pages = entries.map(e => (numbered(e) ? '1' : '')),
@@ -123,12 +140,14 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
     made = null,
     /** @type {any} */
     pkg = null
-  const old = new Set()
+  const ended = endIn(doc, tab, from, to),
+    old = new Set()
   doc.nodesBetween(from, to, node => {
     if (node.attrs.id) old.add(node.attrs.id)
   })
   const put = async () => {
     made = await paragraphs(io, root, build(pages))
+    made.nodes = closing(made.nodes, ended)
     pkg = withParts(tab.wordPkg, made)
     pkg.around = replaceAround(
       tab.wordPkg.around,
@@ -169,7 +188,7 @@ async function place(tab, doc, { from, to, entries, numbered, build, done }, { i
   if (meta.wnum) tab.meta.wnum = meta.wnum
   editorHooks.metaChanged({
     keepEditors: true,
-    tr: view.state.tr.replaceWith(from, to, made.nodes).setMeta(SETTLED, true)
+    tr: view.state.tr.replaceWith(from, to, made.nodes).setMeta(SETTLED, true).setMeta(SECTION_EDIT, true)
   })
   view.focus()
   services.toast(done)
@@ -217,7 +236,7 @@ export const updateWordToc = (options = {}) =>
     if (entries.some(numbered) && !source.ready()) return stop(NO_ENGINE)
     const own = { ...parts, head: instr === toc.instr ? parts.head : withInstr(parts.head, instr) },
       look = rowLook(parts.looks, file.styles, {
-        width: lineWidth(sectionsOf(doc, tab.wordPkg)[entries[0].section] || ''),
+        width: lineWidth(sectionsXml(doc, tab)[entries[0].section] || ''),
         rtl: mostlyHebrew(entries),
         leader: options.leader,
         figures: !!switches.c
@@ -252,7 +271,7 @@ export const insertWordToc = (options = {}) =>
         if (options.pages !== false && !source.ready()) return stop(NO_ENGINE)
         const rtl = mostlyHebrew(entries),
           at = $from.depth ? $from.before(1) : $from.pos,
-          sections = sectionsOf(doc, tab.wordPkg),
+          sections = sectionsXml(doc, tab),
           section = sections[entries.find(e => e.pos >= at)?.section ?? sections.length - 1] || '',
           look = rowLook(new Map(), file.styles, { width: lineWidth(section), rtl, leader: options.leader }),
           heading = [...file.styles].find(([, s]) => TITLE.test(s.name))?.[0],
@@ -260,7 +279,7 @@ export const insertWordToc = (options = {}) =>
           title = heading
             ? `<w:p><w:pPr><w:pStyle w:val="${heading}"/>${bidi}</w:pPr><w:r>${rtl ? '<w:rPr><w:rtl/></w:rPr>' : ''}<w:t>${rtl ? 'תוכן העניינים' : 'Contents'}</w:t></w:r></w:p>`
             : `<w:p><w:pPr><w:keepNext/>${bidi}<w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/>${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t>${rtl ? 'תוכן העניינים' : 'Contents'}</w:t></w:r></w:p>`,
-          parts = { head: tocHead(instr), before: '', tail: '', after: '', sect: '', end: true }
+          parts = { head: tocHead(instr), before: '', tail: '', after: '', end: true }
         return place(
           tab,
           doc,
@@ -284,7 +303,8 @@ export const removeWordToc = () =>
     const file = await fileOf(tab),
       parts = takeApart(toc, file.root, file.styles)
     if (!parts) return stop(NOT_HERE)
-    const rest = restOf(parts),
+    const ended = endIn(doc, tab, toc.from, toc.to),
+      rest = restOf(parts) || (ended ? '<w:p></w:p>' : ''),
       made = rest ? await paragraphs(file.io, file.root, rest) : null,
       title = doc.resolve(toc.from).nodeBefore,
       name = title?.isTextblock ? file.styles.get(tab.meta.styles.para[title.attrs.style]?.word)?.name || '' : '',
@@ -294,11 +314,11 @@ export const removeWordToc = () =>
       { tr } = view.state
     if (made) {
       Object.assign(tab.wordPkg, withParts(tab.wordPkg, made))
-      tr.replaceWith(from, toc.to, made.nodes)
+      tr.replaceWith(from, toc.to, closing(made.nodes, ended))
     } else if (from === 0 && toc.to === doc.content.size)
       tr.replaceWith(from, toc.to, doc.type.schema.nodes.paragraph.create())
     else tr.delete(from, toc.to)
-    view.dispatch(tr.setMeta(SETTLED, true).scrollIntoView())
+    view.dispatch(tr.setMeta(SETTLED, true).setMeta(SECTION_EDIT, true).scrollIntoView())
     view.focus()
     return true
   })
