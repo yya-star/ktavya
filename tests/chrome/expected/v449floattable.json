@@ -3,35 +3,35 @@
  "places": {
   "beside": [
    0,
-   60
+   "top"
   ],
   "first": [
    0,
-   73
+   "top"
   ],
   "last": [
    1,
-   217
+   "middle"
   ],
   "above": [
    2,
-   60
+   "top"
   ],
   "low": [
    2,
-   736
+   "bottom"
   ],
   "start": [
    3,
-   623
+   "bottom"
   ],
   "end": [
    4,
-   109
+   "top"
   ],
   "after": [
    3,
-   60
+   "top"
   ]
  },
  "errors": []

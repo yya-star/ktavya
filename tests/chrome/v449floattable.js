@@ -73,6 +73,7 @@ const start = args =>
   await w(1500)
   await p.click('[data-write=word]')
   out.drawn = await until(() => !!document.querySelector('.wp-sheet canvas'))
+  // הדף והאזור בדף, ולא המקום המדויק, שתלוי בגופני המחשב
   out.places = await p.evaluate(async () => {
     const pages = (await import('ky/src/ctx.js')).app.wordPages.view
     await pages.settled()
@@ -83,7 +84,10 @@ const start = args =>
         0
       ])
     )
-    const [beside, first, last, above, low, start, end, after] = places.map(c => [c[0], Math.round(c[2])])
+    const [beside, first, last, above, low, start, end, after] = places.map(c => [
+      c[0],
+      c[2] < 150 ? 'top' : c[2] > 600 ? 'bottom' : 'middle'
+    ])
     return { beside, first, last, above, low, start, end, after }
   })
   out.errors = errs
