@@ -179,6 +179,8 @@ const SUITE = [
   S('v431headpages', null, {}, { node: true, timeout: 120 }),
   S('v432worddraw', null, {}, { node: true, timeout: 120 }),
   S('v432drawpages', null, {}, { node: true, timeout: 120 }),
+  S('v433wordtoc', null, {}, { node: true, timeout: 120 }),
+  S('v433tocpages', null, {}, { node: true, timeout: 180 }),
   S('v415inuse', null, {}, { node: true, timeout: 300 }),
   S('v422notebooks', null, {}, { node: true, timeout: 300, defaults: true }),
   S('v423notebookmoves', null, {}, { node: true, timeout: 300, defaults: true }),

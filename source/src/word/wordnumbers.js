@@ -23,7 +23,7 @@ export function computeLabels(doc, meta, see) {
     if (!node.isTextblock) return true
     const eff = node.attrs.wnum || wn.styleNum?.[node.attrs.style || meta.settings.defaultStyle] || null
     let wl = null
-    if (eff && eff !== '0') {
+    if (eff && eff !== '0' && (node.content.size || !wn.ends?.includes(node.attrs.id))) {
       const [numId, l] = eff.split(':'),
         ilvl = +l || 0,
         num = wn.nums[numId],

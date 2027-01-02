@@ -21,8 +21,9 @@ export const OWN_WORDS = { word: '_ktword', rel: '_ktrel' }
 const partBookmark = (id, show) => refBookmark(id).replace('_Ref', '_Ref' + (PART[show] ? PART[show] + '_' : ''))
 
 /** @param {import('prosemirror-model').Node} doc @param {any} meta
- * @param {{ firstId?: number, native?: boolean }} [opts] firstId – המספר הראשון לסימנייה; native – קובץ Word פתוח */
-export function wordRefs(doc, meta, { firstId = 700000, native = false } = {}) {
+ * @param {{ firstId?: number, native?: boolean, named?: Set<string> }} [opts] firstId – המספר הראשון לסימנייה; native – קובץ Word פתוח;
+ * named – סימניות ששורות של תוכן העניינים כבר מפנות אליהן */
+export function wordRefs(doc, meta, { firstId = 700000, native = false, named = new Set() } = {}) {
   const targets = listTargets(doc, meta),
     byId = new Map()
   for (const t of targets) if (!byId.has(t.id) || t.kind === 'caption') byId.set(t.id, t)
@@ -31,6 +32,7 @@ export function wordRefs(doc, meta, { firstId = 700000, native = false } = {}) {
   const floating = new Set()
   let fields = false
   doc.descendants(n => {
+    if (named.size && n.isTextblock && named.has(refBookmark(n.attrs.id))) wanted.add(n.attrs.id)
     if (n.type.name === 'image' && n.attrs.wrap === 'around') floating.add(n.attrs.id)
     if (n.type.name === 'xref' && n.attrs.to && !isField(n.attrs.to) && !isDocField(n.attrs.to)) wanted.add(n.attrs.to)
     if (['xref', 'index_entry', 'index_block', 'toc'].includes(n.type.name)) fields = true

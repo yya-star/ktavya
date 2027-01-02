@@ -147,6 +147,8 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     ) {
       plainCaptions.add(out[0])
     }
+    // פסקה ריקה שכל תפקידה סוף מקטע: Word לא מונה אותה (word/wordnumbers.js)
+    if (out.length === 1 && !out[0].content.size && child(props, 'sectPr')) W.ends.push(out[0].attrs.id)
     if (out.length === 1) W.orig[out[0].attrs.id] = recordOf(out[0], xmlOf(node), bidi)
     else {
       // תמונה או מעבר עמוד חילקו את הפסקה: כל החלקים יחד הם הפסקה המקורית (word/wordmode/partedPatch.js)
