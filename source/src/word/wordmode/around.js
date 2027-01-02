@@ -61,6 +61,18 @@ export function readAround(body, made, xmlOf) {
   return list.some(piece => piece.id == null) ? list : undefined
 }
 
+/** פסקאות שנכתבו במקום פסקאות אחרות: המקום שלהן הוא המקום של הראשונה שהוחלפה, ולכן הן נשארות בתוך המעטפת שלה. הפסקאות
+ * הקודמות נשארות ברשימה, כי ביטול מחזיר אותן
+ * @param {Piece[] | undefined} list @param {Set<string>} old @param {string[]} ids @returns {Piece[] | undefined} */
+export function replaceAround(list, old, ids) {
+  const at = list ? list.findIndex(piece => piece.id && old.has(piece.id)) : -1
+  if (!list || at < 0) return list
+  const moved = list.map(piece =>
+    piece.end != null && piece.end > at ? { ...piece, end: piece.end + ids.length } : piece
+  )
+  return [...moved.slice(0, at), ...ids.map(id => ({ id })), ...moved.slice(at)]
+}
+
 // פקד שאינו טקסט חופשי: תאריך, בחירה מרשימה, שורת טקסט. הוא מחזיק רק את מה שהיה בו
 const NARROW = /<w:(?:text|date|dropDownList|comboBox|picture)\b|<w14:checkbox\b/
 

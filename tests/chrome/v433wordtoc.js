@@ -62,6 +62,36 @@ const file = fs.readFileSync(path.join(__dirname, '../fixtures/wordmode/toc.docx
     out.undone = app.view.state.doc.eq(before)
     out.removed = [await removeWordToc(), rows().length, app.view.state.doc.children.map(n => n.textContent)]
     out.none = [await updateWordToc(), toast()]
+    // בתוך פקד תוכן, עם סוף השדה בפסקה משלו ובשורה האחרונה: השורות החדשות נשארות בפקד, גם בעדכון חוזר ואחרי ביטול
+    const { zipSync, strToU8 } = await import('fflate'),
+      read = zipParts(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer),
+      parts = {}
+    for (const name of read.names()) parts[name] = await read(name, true)
+    const main = new TextDecoder().decode(parts['word/document.xml']),
+      toc = main.match(/<w:p>.*?<\/w:p>/gs).slice(1, 4),
+      end = /<w:r><w:fldChar.*<\/w:r>/.exec(toc[2])[0]
+    const inside = xml => {
+      const root = new DOMParser().parseFromString(xml, 'application/xml'),
+        box = root.getElementsByTagName('w:sdt'),
+        content = box[0]?.getElementsByTagName('w:sdtContent')[0],
+        kinds = el => [...el.getElementsByTagName('w:fldChar')].map(c => c.getAttribute('w:fldCharType')[0]).join('')
+      return [box.length, content.children.length, kinds(content) === kinds(root)]
+    }
+    out.control = []
+    for (const rows of [toc, [toc[0], toc[1].replace(/<\/w:p>$/, () => end + '</w:p>')]]) {
+      const box = `<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/></w:docPartObj></w:sdtPr><w:sdtContent>${rows.join('')}</w:sdtContent></w:sdt>`,
+        document = strToU8(main.replace(toc.join(''), () => box))
+      await F.openWord(new File([zipSync({ ...parts, 'word/document.xml': document })], 'פקד.docx'))
+      const steps = [inside(await save())]
+      for (const depth of [3, 1]) {
+        await updateWordToc({ pages: false, depth })
+        steps.push(inside(await save()))
+      }
+      await runCommand('undo')
+      await runCommand('undo')
+      steps.push(inside(await save()))
+      out.control.push(steps.map(x => x.join(' ')))
+    }
     // מתגים: סגנונות שנבחרו, טווח רמות, ומה שאין לו כאן תשובה
     out.switches = [
       ' TOC \\o "2-4" \\h \\t "סגנון א;2,ב;3" ',

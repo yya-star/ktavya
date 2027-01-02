@@ -1016,6 +1016,11 @@ body.wordpages .editor-pane {
   pointer-events: none;
   z-index: 70;
 }
+/* העורך שמאחורי העמודים המצוירים: הדפדפן מסדר רק את הפסקה שכותבים בה, ולא ספר שלם שאיש אינו רואה */
+body.wordpages .editor-pane .ProseMirror > * {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 3em;
+}
 /* סיור היכרות, איחוד מסמכים, מה חדש */
 .tour {
   position: fixed;
