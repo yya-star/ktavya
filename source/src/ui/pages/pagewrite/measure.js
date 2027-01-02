@@ -14,6 +14,7 @@ import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
 
 // בטורים בלוק נחתך לכמה מלבנים (אחד בכל טור) – הראשון והאחרון; x באמצע המלבן (לזיהוי הטור, pagewrite/cols.js)
+const OFF = 3 // פיקסלים: סטייה של גבול שורה במדידה
 const cx = r => (r.left + r.right) / 2
 function edgeRects(dom) {
   const rs = dom.getClientRects()
@@ -93,7 +94,7 @@ export class PWMeasure {
       if (s === pos) {
         leaf.lineStarts = leaf.lineStarts || []
         leaf.lineStarts[li] = s
-        return { i, li, y0: (lines[li - 1].b + lines[li].t) / 2 }
+        return { i, li, y0: this.lineEdge(ctx, leaf, lines, li - 1) }
       }
       if (s != null && s > pos) break
     }
@@ -211,8 +212,11 @@ export class PWMeasure {
       })
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         range.selectNodeContents(node)
-        for (const r of range.getClientRects())
-          if (r.height > 0) rects.push({ t: ctx.Y(r.top, cx(r)), b: ctx.Y(r.bottom, cx(r)) })
+        const mark = !!node.parentElement.closest('.nref')
+        for (const r of range.getClientRects()) {
+          const t = ctx.Y(r.top, cx(r))
+          if (r.height > 0) rects.push({ t, b: ctx.Y(r.bottom, cx(r)), text: mark ? NaN : t })
+        }
       }
       rects.sort((a, b) => a.t - b.t)
       for (const r of rects) {
@@ -220,6 +224,7 @@ export class PWMeasure {
         if (last && r.t < last.b - 2) {
           last.b = Math.max(last.b, r.b)
           last.t = Math.min(last.t, r.t)
+          if (!(last.text <= r.text)) last.text = Number.isNaN(r.text) ? last.text : r.text
         } else lines.push({ ...r })
       }
     }
@@ -628,6 +633,15 @@ export class PWMeasure {
     return null
   }
 
+  // הגבול בין השורה k לשורה שאחריה: באמצע בין המלבנים שלהן (המלבן של הטקסט קטן מגובה השורה). ציון גבוה או נמוך מהטקסט
+  // מזיז את האמצע בפיקסל או שניים, ולכן קודם לפי הטקסט של השורה הבאה: הוא עומד מראש השורה כמו בשורה הראשונה של הפסקה
+  lineEdge(ctx, leaf, lines, k) {
+    const mid = (lines[k].b + lines[k + 1].t) / 2
+    if (ctx.slot || ctx.colInfo || docState.meta.word) return mid
+    const byText = lines[k + 1].text - (lines[0].text - this.rect(ctx, leaf).top)
+    return Math.abs(byText - mid) < OFF ? byText : mid
+  }
+
   // רווח של יותר משתי שורות בסוף העמוד גרוע משורה בודדת של פסקה, כמו בתבניות (layout/lines/flow.js, loose)
   loosen(ctx, leaf, li, y0, acc, cap, notesIn, split, endY) {
     const left = cut =>
@@ -654,8 +668,7 @@ export class PWMeasure {
         rest = lineCount - 1 - k
       if (pairs && li === 0 && onPage < ORPHANS && lineCount > ORPHANS) continue
       if (pairs && rest < WIDOWS && lineCount > WIDOWS) continue
-      // גבול תיבת השורה: באמצע בין המלבנים של שתי השורות (המלבן של הטקסט קטן מגובה השורה)
-      const mid = (lines[k].b + lines[k + 1].t) / 2
+      const mid = this.lineEdge(ctx, leaf, lines, k)
       if (mid - y0 + acc.minH() > cap + 0.5 || mid - y0 > (ctx.slot?.body ?? Infinity) + 0.5) continue
       let pos = leaf.lineStarts[k + 1]
       if (pos == null) {
@@ -677,9 +690,8 @@ export class PWMeasure {
       if (!res) continue
       if (!res.split) {
         // כל הביאורים נשלמים; מתקבל אם הרווח הריק שנשאר קטן משורה וחצי של גוף
-        const gap = room - acc.with(notesHere),
-          lineH = lines[k + 1].t - lines[k].t
-        if (gap < lineH * 1.5) return cutHere
+        const gap = room - acc.with(notesHere)
+        if (gap < (lines[k + 1].t - lines[k].t) * 1.5) return cutHere
         return whole ? null : (!docState.meta.word && splitCut) || cutHere
       }
       if (!splitCut && !whole) return cutHere
