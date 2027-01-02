@@ -12,6 +12,7 @@ import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
+import { unseenLang } from './runLang.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
@@ -286,6 +287,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
+        hidden: unseenLang(P),
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
         restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
@@ -475,7 +477,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       return wrote(n, ownSection(asTarget(o[1], n), n, meta))
     }
     const group = groups.get(n) || { records: [o], nodes: [n], near: 1 }
-    const parts = o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, [], !!track)
+    const parts =
+      o && patchContent(group.records, group.nodes, documentElement, k => runs(k), P.runShade, unseenLang(P), !!track)
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
       const made = signedPara(node, parts?.[i], content => editedPara(node, i ? null : o, group.records, content))

@@ -381,7 +381,7 @@ export async function readDocx(buffer, opts = {}) {
       ]
         .filter(([on]) => on)
         .map(([, kind]) => schema.marks[/** @type {string} */ (kind)].create())
-      marks.push(...fxFromRPr(props, child, attr, schema, !WM)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
+      marks.push(...fxFromRPr(props, child, attr, schema)) // קו תחתון לפי סוג וצבע, קו חוצה כפול, מוסתר, הגבהה, ריווח, אותיות
       const named = TS?.markOf(props)
       if (named) marks.push(named)
       // צבע, הדגשת רקע, גופן וגודל שאינם הנפוצים במסמך

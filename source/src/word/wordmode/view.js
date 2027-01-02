@@ -112,11 +112,6 @@ export const WORD_OFF = new Set([
   'mark_inline_note',
   'export_docx',
   'doc_password',
-  'lang_he',
-  'lang_yi',
-  'lang_en',
-  'lang_none',
-  'lang_clear',
   'image_wrap',
   // הסגנונות והכותרות במסמך Word הם של הקובץ
   ...STYLE_SETS.map(s => 'style_set_' + s.id),
@@ -209,7 +204,8 @@ export function wordPackage(bytes, W) {
     footRef: W.footRef,
     endText: W.endText,
     endRef: W.endRef,
-    runShade: true // הצללת תווים נקראה כצבע רקע (io/highlight.js)
+    runShade: true, // הצללת תווים נקראה כצבע רקע (io/highlight.js)
+    runLang: true // שפת ההגהה נקראה כסימון (runLang.js)
   }
 }
 

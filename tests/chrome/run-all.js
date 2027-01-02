@@ -418,6 +418,7 @@ const SUITE = [
   S('v448wordmarks', null, {}, { defaults: true }),
   S('v449wordmath', null, {}, { defaults: true }),
   S('v451wordcap', null, {}, { defaults: true }),
+  S('v452wordlang', null, {}, { defaults: true }),
   S('v449wordkeep', null, {}, { defaults: true }),
   S('v441wordsections', null, {}, { defaults: true }),
   S('v423designform', null, {}, { defaults: true, fallback: true }),
