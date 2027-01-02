@@ -19,6 +19,7 @@ import { NEW_TITLE } from '../../doc/model.js'
 import { sameTarget, reserveTarget } from './target.js'
 import { inspectFile, sha256, sameBytes, unchanged } from './content.js'
 import { lockText, lockedFile } from '../filelock.js'
+import { sealDocx } from '../sealed/write.js'
 import { lockedMessage } from './inuse.js'
 import { plainOf, restoreLock } from './filepassword.js'
 
@@ -119,7 +120,8 @@ export async function payloadFor(tab, word) {
     const text = tab.locked ? await lockText(plain, tab.lock) : plain // קובץ מוגן בסיסמה (filepassword.js)
     return { text, ...(await textFile(text, 'application/json', slicer())), detail: '', hash: null, bytes: null }
   }
-  const { bytes, report } = await writeWordDocx(tab.state.doc, tab.meta, tab.wordPkg, { pause: slicer() })
+  const { bytes: plain, report } = await writeWordDocx(tab.state.doc, tab.meta, tab.wordPkg, { pause: slicer() }),
+    bytes = tab.locked ? await sealDocx(plain, tab.lock) : plain
   const detail = report.rewritten
     ? ` (${report.kept} פסקאות נשמרו כמו במקור, ${report.rewritten} שנערכו נכתבו מחדש)`
     : ' (כל הפסקאות כמו במקור)'

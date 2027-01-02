@@ -430,6 +430,7 @@ const SUITE = [
   S('v456typeafternote', null, {}, { defaults: true }),
   S('v457notelook', null, {}, { defaults: true }),
   S('v458columnbreak', null, {}, { defaults: true }),
+  S('v459wordpassword', null, {}, { defaults: true, sealed: true }),
   S('v449wordkeep', null, {}, { defaults: true }),
   S('v450wordmoved', null, {}, { defaults: true }),
   S('v452wordcommands', null, {}, { defaults: true }),
@@ -806,6 +807,16 @@ async function runScenario(browser, t) {
         window.OLDDRAWINGS = drawings
       },
       ...['old-word.doc', 'old-drawings.doc'].map(f => fs.readFileSync(path.join(fixdir, f)).toString('base64'))
+    )
+  // אותו מסמך בסיסמה ‎אבגד1, מוצפן בשני כלים אחרים: LibreOffice (Standard) ו־msoffcrypto-tool‏ (Agile)
+  if (t.sealed)
+    await p.evaluateOnNewDocument(
+      (standard, agile) => {
+        window.SEALED = { standard, agile }
+      },
+      ...['sealed-standard.docx', 'sealed-agile.docx'].map(f =>
+        fs.readFileSync(path.join(fixdir, f)).toString('base64')
+      )
     )
   // המפרטים ומסמכי הבדיקה המשותפים לשלוש התוכנות
   if (t.shared) {

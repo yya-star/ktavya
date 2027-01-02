@@ -12,7 +12,7 @@ import { readDocx } from '../docx.js'
 import { readRtf } from '../rtf/read.js'
 import { parseFile, store } from '../storage.js'
 import { selectedVersion } from '../versionHistory.js'
-import { unlockFile } from './filepassword.js'
+import { unlockFile, unlockWord } from './filepassword.js'
 import { decodeText, extOf, foreignAdvice, fromOldWord, kindOf, plainDoc } from './foreign.js'
 import { metaFromDocx } from './open.js'
 
@@ -40,6 +40,9 @@ async function fromWord(doc, meta, pkg) {
 
 /** @param {File} file @returns {Promise<Document | null>} null – המשתמש ויתר, או שהוצג הסבר */
 export async function readDocument(file) {
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return null
+  file = unlocked.file
   const kind = await kindOf(file),
     name = file.name.replace(/\.\w+$/, '')
   if (foreignAdvice(kind, file.name)) return null

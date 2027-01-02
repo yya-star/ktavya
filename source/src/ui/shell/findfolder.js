@@ -7,6 +7,7 @@ import { services } from '../../ctx/services.js'
 import { disk, diskApi, DiskHandle } from '../../io/disk.js'
 import { parseFile, FileError } from '../../io/storage.js'
 import { readDocx } from '../../io/docx.js'
+import { sealedFile } from '../../io/sealed/read.js'
 import { openFile, switchTab } from '../../io/fileops.js'
 import { wordMeta, labelDoc } from '../../word/wordmode.js'
 
@@ -59,6 +60,7 @@ function keep(key, parsed, size) {
 export async function parseBytes(name, bytes) {
   try {
     if (/\.docx$/i.test(name)) {
+      if (sealedFile(bytes)) return { doc: null, meta: null, problem: 'הקובץ מוגן בסיסמה' }
       // כמו בפתיחה במצב Word, כדי שמקום התוצאה יהיה אותו מקום אחרי הפתיחה
       const result = await readDocx(bytes.buffer, { word: true }),
         meta = wordMeta(result.title || name.replace(/\.docx$/i, ''), result)

@@ -10,6 +10,7 @@ import { cssFont } from '../../doc/schema.js'
 import { editDocument } from '../../commands/metaedit.js'
 import { parseFile, pickFileInput } from '../../io/storage.js'
 import { readDocx } from '../../io/docx.js'
+import { unlockWord } from '../../io/fileops/filepassword.js'
 import { wordMeta } from '../../word/wordmode.js'
 import { el } from '../../util.js'
 import { dialog } from '../dom.js'
@@ -20,10 +21,12 @@ import { stop } from './actionForm.js'
 /** @typedef {{ kind: 'para' | 'heading' | 'text', key: string, name: string, desc: string, st: any, same: string | null }} Row
  *   same – המזהה של סגנון באותו שם בחיבור הזה */
 
-/** ההגדרות של קובץ, בלי לפתוח אותו @param {File} file */
+/** ההגדרות של קובץ, בלי לפתוח אותו. ‎null – קובץ מוצפן, והמשתמש ויתר @param {File} file */
 export async function metaOfFile(file) {
   if (!/\.docx$/i.test(file.name)) return parseFile(await file.text()).meta
-  const buffer = await file.arrayBuffer(),
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return null
+  const buffer = await unlocked.file.arrayBuffer(),
     own = await readDocx(buffer.slice(0))
   if (own.ktMeta?.styles?.para) return { settings: {}, ...own.ktMeta }
   return wordMeta(file.name, await readDocx(buffer, { word: true }))
@@ -160,7 +163,9 @@ export function organizerDialog() {
         const picked = await pickFileInput('.ktav,.docx')
         if (!picked) return
         try {
-          sources.push({ name: picked.name, meta: await metaOfFile(picked) })
+          const meta = await metaOfFile(picked)
+          if (!meta) return
+          sources.push({ name: picked.name, meta })
         } catch (error) {
           services.toast('לא ניתן לקרוא את הסגנונות מהקובץ: ' + error.message)
           return

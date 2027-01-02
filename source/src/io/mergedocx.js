@@ -9,6 +9,7 @@ import { adoptTextStyles, textStyleOf } from '../doc/textstyles.js'
 import { carryOver } from '../editor/pastecarry.js'
 import { readDocx } from './docx.js'
 import { makeTab, addTab, metaFromDocx } from './fileops.js'
+import { unlockWord } from './fileops/filepassword.js'
 
 const VAL = {
   א: 1,
@@ -186,7 +187,9 @@ export async function mergeFiles(files, opts = {}) {
   const parts = []
   for (const f of files) {
     try {
-      parts.push({ name: f.name, r: await readDocx(await f.arrayBuffer()) })
+      const unlocked = await unlockWord(f)
+      if (!unlocked) return null
+      parts.push({ name: f.name, r: await readDocx(await unlocked.file.arrayBuffer()) })
     } catch (e) {
       services.toast('לא ניתן לקרוא את "' + f.name + '": ' + (e.message || e))
       return null

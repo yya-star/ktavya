@@ -88,7 +88,7 @@ o.advice = []
 const tabs = docState.tabs.length
 for (const [bytes, name] of [
   [OLE, 'ישן.doc'],
-  [OLE, 'מוצפן.docx'],
+  [OLE, 'קטוע.docx'],
   [new Uint8Array([80, 75, 3, 4]), 'א.odt'],
   ['%PDF-1.7', 'א.pdf'],
   [new Uint8Array([80, 75, 3, 4]), 'א.docm']

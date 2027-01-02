@@ -37,7 +37,7 @@ import { SETTLED } from '../../editor/track/record.js'
 import { readDocx } from '../docx.js'
 import { mergeDecor } from '../docx/decor.js'
 import { setZones } from '../../doc/headers.js'
-import { unlockFile } from './filepassword.js'
+import { unlockFile, unlockWord } from './filepassword.js'
 import { OPENABLE, decodeText, extOf, foreignAdvice, fromOldWord, fromTemplate, kindOf, plainDoc } from './foreign.js'
 import { readRtf } from '../rtf/read.js'
 import { keepDecor } from '../../doc/pagedecor.js'
@@ -78,12 +78,17 @@ function replaceable(match) {
 }
 
 /** @param {any} file @param {any} [handle] @param {any} [buffer]
- * @param {{ quiet?: boolean }} [opts] quiet – בלי הודעה על הפתיחה */
-export async function openWord(file, handle = null, buffer = null, { quiet = false } = {}) {
-  buffer = buffer || (await file.arrayBuffer())
+ * @param {{ quiet?: boolean, lock?: any }} [opts] quiet – בלי הודעה על הפתיחה; lock – המפתח של קובץ מוצפן, ואז buffer הוא התוכן הגלוי */
+export async function openWord(file, handle = null, buffer = null, { quiet = false, lock = null } = {}) {
+  if (!buffer) {
+    const opened = await unlockWord(file)
+    if (!opened) return null
+    lock = opened.lock
+    buffer = await opened.file.arrayBuffer()
+  }
   const bytes = new Uint8Array(buffer.slice(0))
   const result = await readDocx(buffer, { word: true })
-  const wordHash = handle ? await sha256(bytes) : null
+  const wordHash = handle ? await sha256(lock ? await file.arrayBuffer() : bytes) : null
   const match = await findSource(handle)
   const prev = replaceable(match) ? match.tab : null
   if (match && !prev && docState.tabs.includes(match.tab)) {
@@ -104,7 +109,8 @@ export async function openWord(file, handle = null, buffer = null, { quiet = fal
     wordPkg: wordPackage(bytes, result.word),
     docId: prev?.docId,
     wordHash: handle ? wordHash : null,
-    wordFile: file.name
+    wordFile: file.name,
+    lock
   })
   if (away) await setAway(tab, away)
   if (handle) tab.fileStamp = { lastModified: file.lastModified, size: file.size }
@@ -117,6 +123,8 @@ export async function openWord(file, handle = null, buffer = null, { quiet = fal
   if (!away && !quiet) toast('נפתח כמסמך Word (מצב תאימות): ' + file.name, [], 5000)
   return tab
 }
+
+const OPEN_COPY = ' העותק אינו מוגן בסיסמה.'
 
 // המרה לחיבור רושם: עותק חדש עם כל היכולות (המסמך המקורי נשאר פתוח)
 /** choice – הסוג של כל סגנון הערות זר; בלעדיה הוא מצטרף להערות השוליים (word/foreignnotes.js)
@@ -165,6 +173,7 @@ export async function convertWord(tab = docState.tab, choice = null, read = null
   const fresh = navigator.userActivation ? navigator.userActivation.isActive : true
   toast(
     'המסמך הומר לחיבור רושם עם כל היכולות (קובץ ה־Word לא השתנה). ' +
+      (tab.locked ? OPEN_COPY.trim() + ' ' : '') +
       (fresh ? 'בחרו איפה לשמור את קובץ ה־‎.ktav.' : 'שמרו אותו כקובץ ‎.ktav:'),
     fresh ? [] : [{ label: 'שמירה כקובץ רושם', run: saveNow }],
     fresh ? 9000 : 20000
@@ -220,6 +229,11 @@ function afterImportFonts() {
 }
 
 export async function openFile(file, handle = null) {
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return
+  const { lock } = unlocked
+  let onDisk = file // החתימה של הקובץ היא של מה שכתוב בו, גם כשהוא מוצפן
+  file = unlocked.file
   const kind = await kindOf(file)
   if (foreignAdvice(kind, file.name)) return
   if (kind === 'rtf') return openRtf(file)
@@ -229,11 +243,11 @@ export async function openFile(file, handle = null) {
   if (kind === 'doc') {
     old = await fromOldWord(file)
     if (!old) return
-    file = old.file
+    onDisk = file = old.file
     handle = null
   } else if (kind !== 'docx') return openText(await file.text(), file.name, handle)
   if (extOf(file.name) === 'dotx') {
-    file = await fromTemplate(file)
+    onDisk = file = await fromTemplate(file)
     handle = null
   }
   try {
@@ -243,9 +257,9 @@ export async function openFile(file, handle = null) {
     if (old) result.warnings = [...old.lost, ...result.warnings]
     // מסמך Word רגיל נפתח במצב תאימות; מסמך שיוצא מרושם (עם הגדרות רושם שמורות) – כמו קודם
     if (result.ktMeta || userPrefs.prefs.docxOpen === 'convert')
-      previewDocx(file.name, result, () => openWord(file, handle, buffer))
+      previewDocx(file.name, { ...result, sealed: !!lock }, () => openWord(onDisk, handle, buffer, { lock }))
     else {
-      const tab = await openWord(file, handle, buffer, { quiet: !!old })
+      const tab = await openWord(onDisk, handle, buffer, { quiet: !!old, lock })
       if (old && tab) {
         tab.meta.word.warnings = [...old.lost, ...tab.meta.word.warnings]
         events.emit('tabs')
@@ -332,7 +346,9 @@ export function metaFromDocx(
 
 // מסמך שנשלח מהתוסף ל־Word – נפתח ישר בעימוד. שליחה חוזרת של אותו מסמך מחליפה את העותק הקודם אם לא נערך ברושם
 export async function openFromWord(file, source = file) {
-  const result = await readDocx(await file.arrayBuffer())
+  const unlocked = await unlockWord(file)
+  if (!unlocked) return
+  const result = await readDocx(await unlocked.file.arrayBuffer())
   const name = result.title || file.name.replace(/\.docx$/i, '')
   const meta = metaFromDocx(name, result, !result.ktMeta)
   const match = await findSource(source, true)
@@ -348,6 +364,7 @@ export async function openFromWord(file, source = file) {
 function previewDocx(
   fileName,
   {
+    sealed,
     doc,
     counts,
     bySys,
@@ -473,7 +490,7 @@ function previewDocx(
           mapped = styleMap ? applyStyleMap(placed, wordStyles, styleMap.value()) : placed
         addTab(makeTab(mapped, meta, { dirty: true }))
         finish()
-        toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ רושם באמצעות Ctrl+S.')
+        toast('נוצר עותק לעריכה. אפשר לשמור אותו כקובץ רושם באמצעות Ctrl+S.' + (sealed ? OPEN_COPY : ''))
       }
     },
     'המרה לעותק רושם'
