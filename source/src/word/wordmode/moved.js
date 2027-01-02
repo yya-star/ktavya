@@ -24,14 +24,15 @@ const wordsOf = items =>
 export class MovedText {
   /** @param {{ doc: PMNode, orig: Record<string, any[]>, groups: Map<any, { records: any[][], nodes: any[] }>,
    *   same: (node: PMNode, record: any[]) => boolean, patch: (record: any[], node: PMNode, only: boolean[]) => string | null,
-   *   root: string }} o patch – כתיבת התוכן מתוך הפסקה המקורית */
-  constructor({ doc, orig, groups, same, patch, root }) {
+   *   root: string, notes?: () => any[][] }} o notes – הרשומות של הערות שאינן במסמך עוד; patch – כתיבת התוכן מתוך הפסקה המקורית */
+  constructor({ doc, orig, groups, same, patch, root, notes = () => [] }) {
     this.doc = doc
     this.orig = orig
     this.groups = groups
     this.same = same
     this.patch = patch
     this.root = root
+    this.notes = notes
     /** @type {Source[] | null} */
     this.sources = null
     /** @type {Map<string, Source[]>} */
@@ -53,6 +54,11 @@ export class MovedText {
     for (const group of groups.values()) for (const record of group.records) grouped.set(record, group)
     /** @type {Source[]} */
     const sources = []
+    const add = (/** @type {Source} */ source) => {
+      sources.push(source)
+      for (const word of wordsOf(source.items.map((x, i) => (source.lost[i] ? x : ' '))))
+        this.byWord.set(word, [...(this.byWord.get(word) || []), source])
+    }
     for (const id in orig) {
       const record = orig[id],
         node = present.get(id)
@@ -73,10 +79,12 @@ export class MovedText {
         lost = items.map((x, i) => map[from + i] < 0)
       }
       if (!lost.some((x, i) => x && !isSpace(items[i]))) continue
-      const source = { record, items, lost }
-      sources.push(source)
-      for (const word of wordsOf(items.map((x, i) => (lost[i] ? x : ' '))))
-        this.byWord.set(word, [...(this.byWord.get(word) || []), source])
+      add({ record, items, lost })
+    }
+    for (const record of this.notes()) {
+      if (!HIDDEN.test(record[1])) continue
+      const { items } = oldItems([record[4]])
+      add({ record, items, lost: items.map(() => true) })
     }
     this.sources = sources
   }

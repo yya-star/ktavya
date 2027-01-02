@@ -8,7 +8,9 @@ import { measureIndent } from '../../../layout/typography.js'
 import { ruleStyle } from '../../../doc/notelook.js'
 import { ORPHANS, WIDOWS, lowerBound, headRows, noteCols, noteGapsPx, lineOf } from './shared.js'
 import { NotesAcc } from './notesacc.js'
+import { ManyNotes } from './manynotes.js'
 import { colsAt } from './cols.js'
+import { printLayoutOn } from '../printlayout.js'
 import { sizeAt } from './pagesizes.js'
 import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
@@ -336,14 +338,15 @@ export class PWMeasure {
     // כותרת שצריכה עמוד אי־זוגי/זוגי והעמוד הזה הפוך – עמוד ריק לפניה (כמו בספרים). ctx.k – מספר העמוד מ־0
     const blank = slot ? null : this.blankBefore(ctx, state)
     if (blank) return blank
-    const notesAcc = new NotesAcc(heights)
-    // המשך ביאור מהעמוד הקודם: עד 60% מהעמוד, והשאר ממשיך הלאה
+    const notesAcc = ctx.many || carry?.also ? new ManyNotes(heights, !!ctx.many) : new NotesAcc(heights)
+    // המשך ביאור מהעמוד הקודם: עד 60% מהעמוד, והשאר ממשיך הלאה. אחרי סוף הטקסט כל העמוד פנוי
     if (carry && heights.lh) {
-      const max = Math.max(
-        2,
-        Math.floor((capacity * 0.6 - heights.pad - (heights.head.get(carry.n.sys) || 0) - heights.rowPad) / heights.lh)
-      )
-      notesAcc.resume(carry, max, capacity * 0.6)
+      const room = capacity * (endOnly ? 1 : 0.6),
+        forRows = room - heights.pad - (heights.head.get(carry.n.sys) || 0),
+        most = endOnly
+          ? notesAcc.linesIn(carry.n, forRows, Infinity)
+          : Math.floor((forRows - heights.rowPad) / heights.lh)
+      notesAcc.resume(carry, Math.max(2, most), room)
     }
     let endY = y0,
       pageBreak = null,
@@ -542,6 +545,9 @@ export class PWMeasure {
       break
     }
     if (!pageBreak && ei < endNotes.length && !flushEnd(Infinity)) endPage(ctx.doc.content.size, Infinity)
+    // הערה בסוף החיבור שארוכה מהעמוד ממשיכה בעמוד של הערות בלבד
+    if (!pageBreak && !slot && !docState.meta.word && printLayoutOn() && notesAcc.carryOut())
+      endPage(ctx.doc.content.size, Infinity)
     if (!pageBreak && !slot) notesAcc.unsplit() // בטור של Word ההמשך עובר לטור הבא
     endY = Math.max(endY, floatEnd)
     const carryOut = pageBreak || slot ? notesAcc.carryOut() : null

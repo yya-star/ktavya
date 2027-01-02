@@ -84,6 +84,7 @@ export function wordPackage(bytes, W) {
     footRef: W.footRef,
     endText: W.endText,
     endRef: W.endRef,
+    spare: W.spare,
     runShade: true, // הצללת תווים נקראה כצבע רקע (io/highlight.js)
     runLang: true // שפת ההגהה נקראה כסימון (runLang.js)
   }

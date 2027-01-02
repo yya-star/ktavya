@@ -7,7 +7,8 @@ import { keepSpans } from './fieldSpans.js'
 import { MovedText } from './moved.js'
 import { joinParts, partedParagraphs, partedTargets, withParts } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
-import { patchNote, paraMark } from './notePatch.js'
+import { noteAsParagraph, patchNote, paraMark } from './notePatch.js'
+import { styleSize } from './styles.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
@@ -176,9 +177,35 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       textRun: wordRuns(meta, f => f).textRun
     })
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
+  // הגודל של הטקסט שנכתב עכשיו, לפי הסגנון של הפסקה או של ההערה: הקטנה והגדלה באחוזים נכתבות ב־Word כגודל
+  let plainSize = base.size || 12
+  const stylesXml = text('word/styles.xml')
+  /** @param {import('prosemirror-model').Node} n */
+  function plainSizeOf(n) {
+    if (n.type.name !== 'note') return (styles.para[n.attrs.style] || base).size || 12
+    const own = sysKind(n.attrs.sys) === 'endnote' ? P.endText : kindStyles(meta, n.attrs.sys, P).text
+    return styleSize(stylesXml, own) || 10
+  }
+  /** @template T @param {import('prosemirror-model').Node} n @param {() => T} write @returns {T} */
+  function sized(n, write) {
+    const outer = plainSize
+    plainSize = plainSizeOf(n)
+    const made = write()
+    plainSize = outer
+    return made
+  }
   function rPr(marks, txt) {
     /** @type {Record<string, string>} */
     const r = {}
+    const scale = marks.find(m => m.type.name === 'scale')
+    if (scale) {
+      const own = marks.find(m => m.type.name === 'size')?.attrs.pt,
+        named = styles.wchars?.[marks.find(m => m.type.name === 'wchar')?.attrs.id]?.size
+      marks = [
+        ...marks.filter(m => m.type.name !== 'size'),
+        scale.type.schema.marks.size.create({ pt: ((own || named || plainSize) * scale.attrs.pct) / 100 })
+      ]
+    }
     for (const m of marks) {
       const t = m.type.name
       if (t === 'wchar') {
@@ -218,7 +245,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     return `<w:hyperlink xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rid}" w:history="1">${xml}</w:hyperlink>`
   }
   /** signed – עם השינויים במעקב; בלעדיהם הם נכתבים אחר כך (trackPatch.js) */
-  function runs(node, signed = false) {
+  const runs = (/** @type {any} */ node, signed = false) => sized(node, () => runsOfNode(node, signed))
+  function runsOfNode(node, signed) {
     let s = ''
     const own = (c, xml) => (signed ? trackRuns(c, xml) : xml)
     const caption = refs.captionParts(node.attrs.id)
@@ -344,7 +372,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     return track && xml ? (k.type.name === 'word_object' ? trackObjectRun : trackRuns)(k, xml) : xml
   }
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
-  function noteRuns(node, br) {
+  const noteRuns = (/** @type {any} */ node, /** @type {string} */ br) => sized(node, () => runsOfNote(node, br))
+  function runsOfNote(node, br) {
     let s = ''
     node.forEach(c => {
       if (c.isText) s += textRuns(c.text, c.marks)
@@ -418,11 +447,24 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     apart = new Set(),
     /** @type {Map<import('prosemirror-model').Node, string>} */
     later = new Map()
+  /** ההערות שהיו בקובץ ואינן במסמך: הטקסט שלהן יכול להיות עכשיו בגוף, בסוגריים */
+  function goneNotes() {
+    const here = new Set()
+    doc.descendants(n => void (n.type.name === 'note' && here.add(n.attrs.id)))
+    return Object.entries(P.notes || {}).flatMap(([id, o]) => {
+      const [, kind, at] = (!here.has(id) && /<w:(footnote|endnote)Reference\b[^>]*\bw:id="(-?\d+)"/.exec(o[1])) || []
+      if (!kind) return []
+      const part = noteParts[kind],
+        record = noteAsParagraph(part.items.get(at), o[2], [documentElement, notesRoot(part.headX)])
+      return record ? [record] : []
+    })
+  }
   const moved = new MovedText({
     doc,
     orig,
     groups,
     root: documentElement,
+    notes: goneNotes,
     same: (n, o) => o[0] === nodeSig(n),
     patch: (o, n, only) =>
       patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, unseenLang(P), !!track, only)?.[0] ??

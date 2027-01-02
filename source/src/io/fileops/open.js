@@ -130,6 +130,9 @@ export async function convertWord(tab = docState.tab, choice = null, read = null
   meta.systems = meta.systems.map(s => bookNumbers(meta, s))
   delete meta.word
   for (const st of Object.values(meta.styles.para)) delete st.open
+  const used = new Set()
+  tab.state.doc.descendants(n => void used.add(n.attrs.style))
+  for (const key of tab.wordPkg?.spare || []) if (!used.has(key)) delete meta.styles.para[key]
   meta.settings.pwTitles = true
   if (sections.columns) Object.assign(meta.layout.body, sections.columns)
   if (sections.heads) keepHeads(meta, sections.heads)
