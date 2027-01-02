@@ -94,6 +94,16 @@ export function lineAlign(node) {
   return align === 'left' || align === 'right' ? { align } : {}
 }
 
+/** הפסקה של תמונה במסמך Word, עם מה שנקבע בסגנון ובברירות המחדל: הכיוון, והצד שהתמונה עומדת בו. בלי יישור, וגם ביישור
+ * לשני הצדדים, תמונה לבדה עומדת בתחילת השורה @param {Element} node @param {any} WM */
+function wordLine(node, WM) {
+  const props = child(closest(node, 'p'), 'pPr'),
+    { p } = WM.resolve(attr(child(props, 'pStyle'), 'val') || WM.defaultParaId),
+    { jc, bidi } = WM.pProps(props, { ...p }),
+    align = alignOf(jc, bidi === true)
+  return { rtl: bidi === true, align: align === 'justify' ? alignOf('start', bidi === true) : align }
+}
+
 // תמונה (עם חיתוך, עטיפה, עיגון וכיתוב), תיבת טקסט (הטקסט שלה במקומה) או אובייקט אחר (ציון בטקסט)
 export function drawingInline(node, marks, inNote, c) {
   const {
@@ -138,8 +148,9 @@ export function drawingInline(node, marks, inNote, c) {
     // בתא אין מקום לתמונה בשורה משלה, ובתוך משפט היא נשארת במקומה
     const inside =
       !!closest(node, 'tc') || (!anchor && (aroundText(node) || drawingName(node).startsWith(INLINE_NAME + ' ')))
+    const ownLine = WM && closest(node, 'p') ? wordLine(node, WM) : null
     /** @type {Record<string, any>} */
-    const a = { id: newId(), src, width, ...(anchor ? {} : lineAlign(node)) }
+    const a = { id: newId(), src, width, ...(anchor ? {} : ownLine ? { align: ownLine.align } : lineAlign(node)) }
     Object.assign(a, readCrop(node))
     if (anchor) {
       const vAl = anchor
@@ -189,7 +200,7 @@ export function drawingInline(node, marks, inNote, c) {
       if (!WM || !word(node, 'drawing') || !word(run, 'r')) return made
       const key = newId('pic'),
         props = child(run, 'rPr')
-      W.pictures[key] = keptPicture(made, '<w:r>' + (props ? xmlOf(props) : '') + xmlOf(node) + '</w:r>')
+      W.pictures[key] = keptPicture(made, '<w:r>' + (props ? xmlOf(props) : '') + xmlOf(node) + '</w:r>', ownLine?.rtl)
       return made.type.create({ ...made.attrs, drawn: key })
     }
     if (inside) {

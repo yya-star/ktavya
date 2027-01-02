@@ -6,17 +6,18 @@ import { slimAttrs } from '../../doc/lateattrs.js'
 import { pictureInFile } from '../wordpicture.js'
 import { parseIn, serialize, is } from './contentPatch.js'
 
-/** xml – הריצה של הציור; was – המאפיינים של הצומת בפתיחה, בלי התמונה עצמה; src – חתימה של התמונה, כשהיא ידועה
- * @typedef {{ xml: string, was: Record<string, any>, src?: string }} Kept */
+/** xml – הריצה של הציור; was – המאפיינים של הצומת בפתיחה, בלי התמונה עצמה; src – חתימה של התמונה, כשהיא ידועה;
+ * rtl – הפסקה מימין לשמאל, גם כשזה נקבע בסגנון שלה
+ * @typedef {{ xml: string, was: Record<string, any>, src?: string, rtl?: boolean }} Kept */
 
 const APART = ['id', 'src', 'drawn', 'place', 'tc']
 const srcKey = (/** @type {string} */ src) => hashString(src) + ':' + src.length
 
-/** @param {any} node @param {string} xml @returns {Kept} */
-export function keptPicture(node, xml) {
+/** @param {any} node @param {string} xml @param {boolean} [rtl] @returns {Kept} */
+export function keptPicture(node, xml, rtl) {
   const was = { ...slimAttrs(node.type.name, node.attrs) }
   for (const name of APART) delete was[name]
-  return { xml, was, src: srcKey(node.attrs.src) }
+  return { xml, was, src: srcKey(node.attrs.src), ...(rtl && { rtl }) }
 }
 
 /** המקור של תמונה שנערכה. תמונה בתוך שורה נשמרה כאובייקט עד השינוי הראשון @param {any} node @param {any} P @returns {Kept | undefined} */
@@ -91,7 +92,7 @@ function sizesIn(frame) {
   return [childOf(frame, 'extent'), childOf(childOf(childOf(pic, 'spPr'), 'xfrm'), 'ext')]
 }
 
-/** before, after – מה שנכתב בלי המקור, אז ועכשיו @typedef {{ run: string, before: Element, after: Element }} Patched */
+/** before, after – מה שנכתב בלי המקור, אז ועכשיו @typedef {{ run: string, before: Element, after: Element, rtl?: boolean }} Patched */
 /**
  * הציור המקורי עם מה שהשתנה בו, או null כשאין לו מקור
  * @param {any} node @param {Kept | undefined} kept @param {(node: any) => string} write הכתיבה הרגילה של התמונה
@@ -137,7 +138,7 @@ export function patchPicture(node, kept, write, root, freeId) {
   // גודל באחוזים מהעמוד היה גובר על הגודל החדש
   if (sizeOf(now) !== size) for (const c of [...now.children]) if (/^sizeRel[HV]$/.test(c.localName)) c.remove()
   childOf(now, 'docPr')?.setAttribute('id', String(freeId()))
-  return { run: serialize(source.children[0], root), before, after }
+  return { run: serialize(source.children[0], root), before, after, rtl: kept.rtl }
 }
 
 /**
@@ -164,7 +165,7 @@ export function patchPictureParagraph(xml, patched, root) {
       const align = place.ownerDocument.createElementNS(place.namespaceURI, 'wp:align')
       align.textContent = { start: 'right', end: 'left' }[side] || 'center'
       place.replaceChildren(align)
-    } else setAlign(p, side)
+    } else setAlign(p, side, patched.rtl)
   }
   run?.getElementsByTagName('w:drawing')[0].replaceWith(doc.importNode(made, true))
   const captions = (/** @type {Element} */ el) =>
@@ -184,13 +185,14 @@ export function patchPictureParagraph(xml, patched, root) {
   return [...doc.documentElement.children].map(el => serialize(el, root)).join('')
 }
 
-/** @param {Element} p @param {string} value start, end או center, כמו בפסקה מימין לשמאל */
-function setAlign(p, value) {
+/** @param {Element} p @param {string} value start, end או center, כמו בפסקה מימין לשמאל
+ * @param {boolean} [styled] הכיוון מימין לשמאל נקבע בסגנון */
+function setAlign(p, value, styled) {
   const doc = p.ownerDocument,
     W = p.namespaceURI,
     props = childOf(p, 'pPr') || p.insertBefore(doc.createElementNS(W, 'w:pPr'), p.firstChild),
     bidi = childOf(props, 'bidi'),
-    rtl = bidi && !/^(0|false|off)$/.test(bidi.getAttribute('w:val') || ''),
+    rtl = bidi ? !/^(0|false|off)$/.test(bidi.getAttribute('w:val') || '') : styled,
     flip = /** @type {Record<string, string>} */ ({ start: 'end', end: 'start' })
   let jc = childOf(props, 'jc')
   if (!jc) {

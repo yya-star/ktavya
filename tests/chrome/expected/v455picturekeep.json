@@ -47,8 +47,8 @@
    "+ <a:xfrm flipH=\"1\">",
    "הכול חזר"
   ],
-  "align_left": [
-   "+ <w:jc w:val=\"right\"/>",
+  "align_center": [
+   "+ <w:jc w:val=\"center\"/>",
    "הכול חזר"
   ],
   "crop_1_1": [
@@ -158,8 +158,8 @@
    "+ <a:xfrm flipH=\"1\">",
    "הכול חזר"
   ],
-  "align_left": [
-   "+ <w:jc w:val=\"start\"/>",
+  "align_center": [
+   "+ <w:jc w:val=\"center\"/>",
    "הכול חזר"
   ],
   "crop_1_1": [
@@ -185,7 +185,7 @@
    "- <a:lum bright=\"10000\"/>",
    "+ <wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
    "+ <wp:positionH relativeFrom=\"column\">",
-   "+ 2289175",
+   "+ 0",
    "+ 0",
    "+ <wp:wrapNone/>",
    "+ <a:duotone>",
@@ -242,7 +242,7 @@
   "flip_h": [
    "הכול חזר"
   ],
-  "align_left": [
+  "align_center": [
    "הכול חזר"
   ],
   "crop_1_1": [

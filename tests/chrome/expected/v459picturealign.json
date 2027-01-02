@@ -1,0 +1,50 @@
+{
+ "plain": {
+  "untouched": true,
+  "hebrew": "right",
+  "english": "left",
+  "both": "right",
+  "written": "left",
+  "centerStyle": "center",
+  "backFromStyle": "left",
+  "hebrewStyle": "right",
+  "basedOn": "right",
+  "hebrewStyleWritten": "left"
+ },
+ "centered": {
+  "untouched": true,
+  "hebrew": "center",
+  "english": "center",
+  "both": "right",
+  "written": "left",
+  "centerStyle": "center",
+  "backFromStyle": "left",
+  "hebrewStyle": "center",
+  "basedOn": "center",
+  "hebrewStyleWritten": "left"
+ },
+ "hebrew": {
+  "untouched": true,
+  "hebrew": "right",
+  "english": "right",
+  "both": "right",
+  "written": "left",
+  "centerStyle": "center",
+  "backFromStyle": "right",
+  "hebrewStyle": "right",
+  "basedOn": "right",
+  "hebrewStyleWritten": "left"
+ },
+ "chosen": {
+  "hebrew": "<w:jc w:val=\"center\"/>",
+  "english": "",
+  "both": "<w:jc w:val=\"both\"/>",
+  "written": "<w:jc w:val=\"end\"/>",
+  "centerStyle": "<w:jc w:val=\"end\"/>",
+  "backFromStyle": "<w:jc w:val=\"left\"/>",
+  "hebrewStyle": "<w:jc w:val=\"end\"/>",
+  "basedOn": "",
+  "hebrewStyleWritten": "<w:jc w:val=\"right\"/>"
+ },
+ "sameAgain": true
+}

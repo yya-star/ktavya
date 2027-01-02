@@ -229,6 +229,7 @@ export class Workspace {
       }
       if (Number(this.paper.style.zoom) !== zoom) this.paper.style.zoom = zoom
       if (!['pages', 'onpage'].includes(this.status.view)) this.status.syncWritingZoom(zoom)
+      services.pageWrite?.rescaled()
     })
   }
 
