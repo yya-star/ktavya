@@ -42,7 +42,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     const effFont = cs ? eff.font : eff.fontA || eff.font,
       effSize = cs ? eff.size : eff.sizeA || eff.size
     if (font && font !== effFont) out.push(schema.marks.font.create({ family: font }))
-    if (size && size !== effSize && size >= 4 && size <= 96) out.push(schema.marks.size.create({ pt: size }))
+    if (size && size !== effSize && size >= 4 && size <= 1638) out.push(schema.marks.size.create({ pt: size }))
     return out
   }
   // Only fold a plain Caption run. A field, bookmark or manually formatted
@@ -55,7 +55,9 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       const raw = prev?.type.name === 'image' && W.orig[prev.attrs.id]
       if (raw && !prev.attrs.caption && plainCaptions.has(node) && node.textContent) {
         const image = prev.type.create({ ...prev.attrs, caption: node.textContent })
-        const caption = W.orig[node.attrs.id]
+        const caption = W.orig[node.attrs.id],
+          kept = W.pictures[image.attrs.drawn]
+        if (kept) kept.was.caption = node.textContent
         W.orig[image.attrs.id] = [nodeSig(image), raw[1] + caption[1], attrSig(image), null, null, changeSig(image)]
         result[result.length - 1] = image
       } else result.push(node)
@@ -237,12 +239,14 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     }
     const ft = W.footText && WM.resolve(W.footText)
     if (ft) W.noteStyle = WM.toKtavya(W.footText, ft.p, ft.r)
-    // סגנונות מהירים של המסמך (גם אם לא בשימוש) – כדי שאפשר יהיה להחיל אותם
+    // סגנונות מהירים של המסמך (גם אם לא בשימוש) – כדי שאפשר יהיה להחיל אותם. סגנונות הכותרות באים תמיד, גם כשהקובץ מסתיר
+    // אותם עד לשימוש: בלעדיהם פקודת הכותרת הייתה מוסיפה לקובץ סגנון שני באותו שם
+    W.spare = [] // סגנונות כותרת שהקובץ הסתיר: בהמרה לחיבור עוברים רק אלה שנעשה בהם שימוש
+    const isHeading = (/** @type {Element} */ s) => /^heading [1-4]$/i.test(attr(child(s, 'name'), 'val') || '')
     for (const [id, s] of WM.styleMap) {
       if (
         attr(s, 'type') !== 'paragraph' ||
-        !child(s, 'qFormat') ||
-        child(s, 'semiHidden') ||
+        (!(child(s, 'qFormat') && !child(s, 'semiHidden')) && !isHeading(s)) ||
         Object.keys(W.styles).length > 60
       )
         continue
@@ -250,6 +254,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       if (W.styles[key]) continue
       const R = WM.resolve(id)
       W.styles[key] = WM.toKtavya(id, R.p, R.r)
+      if (!child(s, 'qFormat') || child(s, 'semiHidden')) W.spare.push(key)
       if (R.p.num?.numId) W.styleNum[key] = R.p.num.numId + ':' + (R.p.num.ilvl || 0)
     }
   }

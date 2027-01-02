@@ -133,3 +133,18 @@ export function patchWordStyles(xml, para) {
   if (add.length) out = out.replace('</w:styles>', add.join('') + '</w:styles>')
   return out
 }
+
+/** הגודל שסגנון קובע לטקסט, גם דרך הסגנונות שהוא מבוסס עליהם @param {string | null} xml styles.xml @param {string} id
+ * @returns {number} בנקודות, או 0 כשאינו כתוב */
+export function styleSize(xml, id) {
+  const seen = new Set()
+  while (xml && id && !seen.has(id)) {
+    seen.add(id)
+    const at = xml.indexOf(`w:styleId="${id}"`),
+      style = at < 0 ? '' : xml.slice(at, xml.indexOf('</w:style>', at)),
+      size = /<w:szCs\b[^>]*\bw:val="(\d+)"/.exec(style) || /<w:sz\b[^>]*\bw:val="(\d+)"/.exec(style)
+    if (size) return +size[1] / 2
+    id = /<w:basedOn\b[^>]*\bw:val="([^"]*)"/.exec(style)?.[1] || ''
+  }
+  return 0
+}

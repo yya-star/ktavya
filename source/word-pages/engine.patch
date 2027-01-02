@@ -292,10 +292,10 @@ index 5041019..1f970fe 100644
          controls: convert(source.controls)?,
 diff --git a/crates/docx/src/spacing.rs b/crates/docx/src/spacing.rs
 new file mode 100644
-index 0000000..eaf0d36
+index 0000000..09dbcb0
 --- /dev/null
 +++ b/crates/docx/src/spacing.rs
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,143 @@
 +//! Space between table cells (`w:tblCellSpacing`), which the shared reader has no place for. Before
 +//! the package is read, the spacing of each table is written into its description
 +//! (`w:tblDescription`), behind a mark; when the table is converted it is taken out again.
@@ -312,12 +312,14 @@ index 0000000..eaf0d36
 +/// The widest spacing read, points (Word's dialog stops at 22 pt).
 +const WIDEST: f32 = 72.0;
 +
-+/// The package with the spacing noted, or `None` when no table of the body has any.
++/// The package with the spacing noted and the anchors written out, or `None` when no table of the
++/// body needs it.
 +pub(crate) fn note(bytes: &[u8]) -> Option<Vec<u8>> {
 +    let mut zip = Archive::open(bytes, Limits { max_entries: 20_000, max_total_bytes: 4 * MAX_PART }).ok()?;
 +    let body = String::from_utf8(zip.read(MAIN, MAX_PART).ok()??).ok()?;
 +    let styles = zip.read("word/styles.xml", MAX_PART).ok().flatten().and_then(|s| String::from_utf8(s).ok()).unwrap_or_default();
-+    let body = note_body(&body, &styled(&styles))?;
++    let placed = anchored(&body);
++    let body = note_body(placed.as_deref().unwrap_or(&body), &styled(&styles)).or(placed)?;
 +    let names: Vec<String> = zip.names().map(Cow::into_owned).collect();
 +    let mut out = Writer::new();
 +    for name in names {
@@ -328,6 +330,22 @@ index 0000000..eaf0d36
 +        out.add(&name, &part, Compression::Stored).ok()?;
 +    }
 +    out.finish().ok()
++}
++
++/// The body with the anchor of each floating table that names none written out: Word measures its
++/// height from the margin then, and leaves the attribute out when it writes such a table.
++fn anchored(body: &str) -> Option<String> {
++    let mut out = String::new();
++    let mut done = 0;
++    for (at, name) in body.match_indices("<w:tblpPr ") {
++        let tag = body.get(at..).and_then(|b| b.get(..b.find('>')?))?;
++        if !tag.contains(" w:vertAnchor=") {
++            out.push_str(body.get(done..at)?);
++            out.push_str("<w:tblpPr w:vertAnchor=\"margin\" ");
++            done = at + name.len();
++        }
++    }
++    (done > 0).then(|| out + body.get(done..).unwrap_or(""))
 +}
 +
 +/// Take the noted spacing out of a table's description.
@@ -398,6 +416,14 @@ index 0000000..eaf0d36
 +    use super::*;
 +
 +    #[test]
++    fn floating_tables_without_an_anchor_stand_from_the_margin() {
++        let body = r#"<w:tblpPr w:tblpY="9"/><w:tblpPr w:vertAnchor="text"/><w:tblpPr w:tblpX="1"/>"#;
++        let want = r#"<w:tblpPr w:vertAnchor="margin" w:tblpY="9"/><w:tblpPr w:vertAnchor="text"/><w:tblpPr w:vertAnchor="margin" w:tblpX="1"/>"#;
++        assert_eq!(anchored(body).as_deref(), Some(want));
++        assert!(anchored(r#"<w:tblpPr w:vertAnchor="page"/>"#).is_none());
++    }
++
++    #[test]
 +    fn spacing_goes_through_the_description() {
 +        let body = concat!(
 +            r#"<w:tbl><w:tblPr><w:tblCellSpacing w:w="15" w:type="dxa"/><w:tblDescription w:val="a &lt; b"/></w:tblPr></w:tbl>"#,
@@ -414,10 +440,10 @@ index 0000000..eaf0d36
 +    }
 +}
 diff --git a/crates/fonts/src/lib.rs b/crates/fonts/src/lib.rs
-index d128309..6a8585b 100644
+index d128309..f8acfcf 100644
 --- a/crates/fonts/src/lib.rs
 +++ b/crates/fonts/src/lib.rs
-@@ -161,6 +161,35 @@ pub fn shape_in(face: &FontFace, text: &str, features: &[Feature], map: impl Fn(
+@@ -161,6 +161,54 @@ pub fn shape_in(face: &FontFace, text: &str, features: &[Feature], map: impl Fn(
      out
  }
  
@@ -450,10 +476,29 @@ index d128309..6a8585b 100644
 +    out
 +}
 +
++/// [`shape`] in visual order for text in an equation: each stretch of right-to-left letters reads
++/// right to left, and everything else, digits too, stands to the right of what comes before it.
++pub fn shape_math(face: &FontFace, text: &str, features: &[Feature]) -> Vec<ShapedGlyph> {
++    if !text.chars().any(is_rtl) {
++        return shape(face, text, features, |c| c);
++    }
++    let mut out: Vec<ShapedGlyph> = Vec::with_capacity(text.len());
++    let mut from = 0;
++    while let Some(rest) = text.get(from..).filter(|t| !t.is_empty()) {
++        let rtl = rest.starts_with(is_rtl);
++        let mark = |c: char| matches!(unicode_bidi::bidi_class(c), unicode_bidi::BidiClass::NSM);
++        let len = rest.char_indices().find(|&(i, c)| i > 0 && !mark(c) && is_rtl(c) != rtl).map_or(rest.len(), |(i, _)| i);
++        let stretch = rest.get(..len).unwrap_or(rest);
++        out.extend(shape_visual(face, stretch, features, |c| c).into_iter().map(|g| ShapedGlyph { cluster: g.cluster + from, ..g }));
++        from += len;
++    }
++    out
++}
++
  /// Shape `text` as one run in a known direction (the caller ran the bidi algorithm: `rtl` is an
  /// odd embedding level). Right-to-left runs get Arabic joining, mirrored brackets and right-to-left
  /// mark positioning. Glyphs come back in logical order like [`shape`]: clusters in text order,
-@@ -183,6 +212,13 @@ pub fn shape_run_in(
+@@ -183,6 +231,13 @@ pub fn shape_run_in(
          return g;
      }
      // Visual (clusters descending) → logical, cluster by cluster.
@@ -467,7 +512,7 @@ index d128309..6a8585b 100644
      let mut groups: Vec<Vec<ShapedGlyph>> = Vec::new();
      for x in g {
          match groups.last_mut() {
-@@ -190,8 +226,7 @@ pub fn shape_run_in(
+@@ -190,8 +245,7 @@ pub fn shape_run_in(
              _ => groups.push(vec![x]),
          }
      }
@@ -477,7 +522,7 @@ index d128309..6a8585b 100644
  }
  
  fn shape_dir(
-@@ -439,6 +474,21 @@ mod tests {
+@@ -439,6 +493,21 @@ mod tests {
          assert_eq!(off.len(), 6);
      }
  
@@ -748,6 +793,19 @@ index f6669de..d91d822 100644
              numbers: Default::default(),
              eq_count: 0,
              boxes: Default::default(),
+diff --git a/crates/layout/src/display/lines.rs b/crates/layout/src/display/lines.rs
+index 6d4b2dd..4cbf602 100644
+--- a/crates/layout/src/display/lines.rs
++++ b/crates/layout/src/display/lines.rs
+@@ -867,7 +867,7 @@ fn inline_objects(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
+                 out.push(Draw::Figure { alt: alt.clone(), kind: Some(graphic.kind), draws })
+             }
+             Some(InlineObject::Equation { .. }) => {
+-                if let Some((_, ml)) = pl.maths.iter().find(|(k, _)| *k == oi) {
++                if let Some(ml) = pl.math_at(k) {
+                     equation(&ml.items, cx, base, alpha, opts.placeholders, out);
+                 }
+             }
 diff --git a/crates/layout/src/fields.rs b/crates/layout/src/fields.rs
 index d60b19f..91284f0 100644
 --- a/crates/layout/src/fields.rs
@@ -965,7 +1023,7 @@ index 3a7fe02..b72bb4d 100644
                  numeral: ctx.opts.numeral,
                  exclusions: &[],
 diff --git a/crates/layout/src/hit.rs b/crates/layout/src/hit.rs
-index b187c21..cb64727 100644
+index b187c21..090607b 100644
 --- a/crates/layout/src/hit.rs
 +++ b/crates/layout/src/hit.rs
 @@ -263,6 +263,59 @@ impl<'a> PartPages<'a> {
@@ -1108,6 +1166,33 @@ index b187c21..cb64727 100644
                  }
              }
          }
+@@ -1159,11 +1185,13 @@ impl DocLayout {
+             let l = para.lines.get(li)?;
+             for k in l.c0..l.c1 {
+                 let Some(c) = para.clusters.get(k) else { continue };
+-                let crate::para::ClKind::Object(oi) = c.kind else { continue };
+-                if c.start != pos.off {
++                if c.start != pos.off || !matches!(c.kind, crate::para::ClKind::Object(_)) {
+                     continue;
+                 }
+-                let math = para.maths.iter().find(|(o, _)| *o == oi)?.1.clone();
++                let mut math = para.math_at(k)?.clone();
++                for next in (k + 1..l.c1).take_while(|n| para.clusters.get(*n).is_some_and(|n| n.kind == c.kind)).filter_map(|n| para.math_at(n)) {
++                    std::sync::Arc::make_mut(&mut math).append(next);
++                }
+                 let cx = l.cl_left(k)?;
+                 let top = y + (l.top - first.top);
+                 let base = top + (l.baseline - l.top);
+@@ -1184,8 +1212,7 @@ impl DocLayout {
+             let base = l.top + (line.baseline - line.top);
+             for k in line.c0..line.c1 {
+                 let Some(c) = l.para.clusters.get(k) else { continue };
+-                let crate::para::ClKind::Object(oi) = c.kind else { continue };
+-                let Some((_, ml)) = l.para.maths.iter().find(|(o, _)| *o == oi) else { continue };
++                let Some(ml) = l.para.math_at(k) else { continue };
+                 let x0 = l.x + line.cl_left(k).unwrap_or(0.0);
+                 let pad = 2.0;
+                 if x < x0 - pad || x > x0 + ml.width + pad || y < base - ml.ascent - pad || y > base + ml.descent + pad {
 diff --git a/crates/layout/src/kinsoku.rs b/crates/layout/src/kinsoku.rs
 index 58c7647..5307ecc 100644
 --- a/crates/layout/src/kinsoku.rs
@@ -1126,18 +1211,19 @@ index 58c7647..5307ecc 100644
      is_east_asian(c) && c.is_alphanumeric() && !is_hangul(c)
  }
 diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
-index 297f053..e8f885c 100644
+index 297f053..e205fbd 100644
 --- a/crates/layout/src/lib.rs
 +++ b/crates/layout/src/lib.rs
-@@ -65,6 +65,7 @@ mod notes;
+@@ -65,6 +65,8 @@ mod notes;
  mod page;
  mod pass;
  mod placed;
 +mod retype;
++mod split_float;
  mod strict;
  mod substituted;
  mod table_flow;
-@@ -98,6 +99,7 @@ use pass::layout_pass;
+@@ -98,6 +100,7 @@ use pass::layout_pass;
  pub use pass::now_ms;
  pub use pass::share_base_on;
  pub use placed::{HfSlot, Placed, turn_point, turn_rect, unturn_point};
@@ -1145,6 +1231,485 @@ index 297f053..e8f885c 100644
  pub use strict::{MAX_PDF_PICTURE_SIDE, MAX_PNG_PICTURE_SIDE, StrictOutput, media_check, undecodable_pictures};
  pub use substituted::MAX_SUBSTITUTED;
  
+diff --git a/crates/layout/src/math.rs b/crates/layout/src/math.rs
+index 77d0864..3c48275 100644
+--- a/crates/layout/src/math.rs
++++ b/crates/layout/src/math.rs
+@@ -115,6 +115,18 @@ pub struct MathLayout {
+ }
+ 
+ impl MathLayout {
++    /// Put the next piece of the same equation after this one.
++    pub(crate) fn append(&mut self, next: &MathLayout) {
++        let by = self.width;
++        self.items.extend(next.items.iter().cloned().map(|mut it| {
++            it.shift(by, 0.0);
++            it
++        }));
++        self.slots.extend(next.slots.iter().cloned().map(|s| Slot { x: s.x + by, ..s }));
++        self.width += next.width;
++        self.ascent = self.ascent.max(next.ascent);
++        self.descent = self.descent.max(next.descent);
++    }
+     /// Where the caret at (`path`, `off`) is drawn.
+     pub fn slot(&self, path: &[(usize, usize)], off: usize) -> Option<&Slot> {
+         self.slots
+@@ -242,40 +254,59 @@ pub fn layout_equation(
+ ) -> MathLayout {
+     #[cfg(test)]
+     crate::test_fonts();
+-    let parsed;
+-    let nodes: &Arg = if math.nodes.is_empty() && !math.linear {
+-        parsed = parse_linear(linear);
+-        &parsed
+-    } else {
+-        &math.nodes
++    let nodes = &*tree(math, linear);
++    let mut cx = context(nodes, rc);
++    let st = St { level: 0, display, cramped: false, upright: false };
++    let avail = if avail.is_finite() { avail.clamp(0.0, 1e5) } else { 0.0 };
++    let b = match nodes.as_slice() {
++        [] => cx.hint(st),
++        [MNode::EqArr { rows }] if display && rows.iter().any(|r| split_number(r).is_some()) => cx.numbered(rows, st, avail, counter),
++        _ if display => cx.wrapped(nodes, st, avail, props),
++        _ => cx.arg(nodes, st, 0),
+     };
++    laid(b, cx.base)
++}
++
++/// An equation in a line of text ([`layout_equation`] without `display`), in the pieces the line
++/// may end between: Word goes on with it on the next line from an operator.
++pub fn layout_in_text(math: &wordcraft_doc::math::Math, linear: &str, rc: &ResolvedChar, props: &MathProps) -> Vec<MathLayout> {
++    let whole = || vec![layout_equation(math, linear, rc, false, 0.0, props, &mut 0)];
++    let nodes = &*tree(math, linear);
++    if nodes.len() < 2 && !matches!(nodes.as_slice(), [MNode::Run(_)]) {
++        return whole();
++    }
++    #[cfg(test)]
++    crate::test_fonts();
++    let mut cx = context(nodes, rc);
++    let pieces = cx.pieces(nodes, St { level: 0, display: false, cramped: false, upright: false }, props);
++    if pieces.len() < 2 { whole() } else { pieces.into_iter().map(|b| laid(b, cx.base)).collect() }
++}
++
++fn tree<'a>(math: &'a wordcraft_doc::math::Math, linear: &str) -> std::borrow::Cow<'a, Arg> {
++    if math.nodes.is_empty() && !math.linear { std::borrow::Cow::Owned(parse_linear(linear)) } else { std::borrow::Cow::Borrowed(&math.nodes) }
++}
++
++fn context(nodes: &Arg, rc: &ResolvedChar) -> Ctx {
+     let (face, table) = wordcraft_fonts::math::resolve_math("Cambria Math");
+     let color = match rc.color {
+         TextColor::Rgb(c) => c,
+         TextColor::Auto => Rgb::BLACK,
+     };
+-    let base = shared_size(nodes).unwrap_or(rc.draw_size()).clamp(1.0, 1638.0);
+-    let mut cx = Ctx {
++    Ctx {
+         face,
+         t: table,
+         upem: face.upem.max(1.0) as f32,
+-        base,
++        base: shared_size(nodes).unwrap_or(rc.draw_size()).clamp(1.0, 1638.0),
+         color,
+         text_font: rc.font.clone(),
+         nodes: 0,
+         path: Vec::new(),
+         node_stack: Vec::new(),
+-    };
+-    let st = St { level: 0, display, cramped: false, upright: false };
+-    let avail = if avail.is_finite() { avail.clamp(0.0, 1e5) } else { 0.0 };
+-    let b = match nodes.as_slice() {
+-        [] => cx.hint(st),
+-        [MNode::EqArr { rows }] if display && rows.iter().any(|r| split_number(r).is_some()) => cx.numbered(rows, st, avail, counter),
+-        _ if display => cx.wrapped(nodes, st, avail, props),
+-        _ => cx.arg(nodes, st, 0),
+-    };
++    }
++}
++
++fn laid(b: bx::Bx, em: f32) -> MathLayout {
+     let mut slots = b.slots;
+-    let em = base;
+     for s in &mut slots {
+         if s.a <= 0.0 && s.d <= 0.0 {
+             s.a = em * 0.75;
+diff --git a/crates/layout/src/math/glyphs.rs b/crates/layout/src/math/glyphs.rs
+index 6c6f45c..eb9b208 100644
+--- a/crates/layout/src/math/glyphs.rs
++++ b/crates/layout/src/math/glyphs.rs
+@@ -1,6 +1,7 @@
+ use super::bx::{Bx, St};
+ use super::state::fallback;
+ use super::{C, Construction, Ctx, FaceRef, FontDb, MItem, MathTable, Rgb, glyph_bounds};
++use wordcraft_fonts::ShapedGlyph;
+ 
+ pub(super) struct TextAtom<'a> {
+     pub(super) face: FaceRef,
+@@ -9,10 +10,57 @@ pub(super) struct TextAtom<'a> {
+     pub(super) level: u8,
+     pub(super) color: Rgb,
+     pub(super) synth: (bool, bool),
++    /// Normal text, whose direction follows the rules outside equations.
++    pub(super) normal: bool,
+     pub(super) path: &'a [(usize, usize)],
+     pub(super) k0: usize,
+ }
+ 
++/// Character boundaries: where the first glyph of each character starts. The glyph for a boundary
++/// is never before the previous boundary's, so one walk of the glyphs finds all.
++fn logical_cuts(text: &str, shaped: &[ShapedGlyph], k: f32) -> Vec<f32> {
++    let mut cuts = Vec::with_capacity(text.len() + 1);
++    let (mut j, mut gx) = (0usize, 0.0f32);
++    let end = shaped.iter().map(|g| g.x_advance as f32 * k).sum();
++    for (cb, _) in text.char_indices() {
++        while let Some(g) = shaped.get(j)
++            && g.cluster < cb
++        {
++            crate::work::steps(1);
++            gx += g.x_advance as f32 * k;
++            j += 1;
++        }
++        cuts.push(if j < shaped.len() { gx } else { end });
++    }
++    cuts.push(end);
++    cuts
++}
++
++/// The same for text with right-to-left letters, whose boundary before a letter is on its right.
++fn visual_cuts(text: &str, shaped: &[ShapedGlyph], k: f32) -> Vec<f32> {
++    let mut spans: std::collections::HashMap<usize, (f32, f32)> = std::collections::HashMap::new();
++    let mut x = 0.0f32;
++    for g in shaped {
++        let to = x + g.x_advance as f32 * k;
++        spans.entry(g.cluster).and_modify(|s| *s = (s.0.min(x), s.1.max(to))).or_insert((x, to));
++        x = to;
++    }
++    let mut cuts = Vec::with_capacity(text.len() + 1);
++    let mut after = 0.0;
++    for (cb, c) in text.char_indices() {
++        // A mark drawn with its letter has no place of its own.
++        let (from, to) = match spans.get(&cb) {
++            Some(&(l, r)) if wordcraft_fonts::is_rtl(c) => (r, l),
++            Some(&(l, r)) => (l, r),
++            None => (after, after),
++        };
++        cuts.push(from);
++        after = to;
++    }
++    cuts.push(after);
++    cuts
++}
++
+ impl Ctx {
+     pub(super) fn scale(&self, level: u8) -> f32 {
+         let (s1, s2) = match &self.t {
+@@ -50,9 +98,13 @@ impl Ctx {
+     }
+ 
+     /// Glyph run for `text` in `face` at `size`: a box with ink extents.
+-    pub(super) fn glyphs(&self, face: FaceRef, text: &str, size: f32, level: u8, color: Rgb, synth: (bool, bool)) -> Bx {
++    pub(super) fn glyphs(&self, face: FaceRef, (text, normal): (&str, bool), size: f32, level: u8, color: Rgb, synth: (bool, bool)) -> Bx {
+         let feats = if level > 0 { vec![wordcraft_fonts::feature_value(b"ssty", level as u32)] } else { Vec::new() };
+-        let shaped = wordcraft_fonts::shape(&face, text, &feats, |c| c);
++        let shaped = if normal && text.chars().any(wordcraft_fonts::is_rtl) {
++            wordcraft_fonts::shape_visual(&face, text, &feats, |c| c)
++        } else {
++            wordcraft_fonts::shape_math(&face, text, &feats)
++        };
+         let k = size / face.upem.max(1.0) as f32;
+         let mut x = 0.0f32;
+         let mut b = Bx::default();
+@@ -71,22 +123,7 @@ impl Ctx {
+             last_gid = Some(g.gid);
+         }
+         b.w = x;
+-        // Character boundaries: where the first glyph of each character starts. The glyph for a
+-        // boundary is never before the previous boundary's, so one walk of the glyphs finds all.
+-        let mut cuts = Vec::with_capacity(text.len() + 1);
+-        let (mut j, mut gx) = (0usize, 0.0f32);
+-        for (cb, _) in text.char_indices() {
+-            while let Some(g) = shaped.get(j)
+-                && g.cluster < cb
+-            {
+-                crate::work::steps(1);
+-                gx += g.x_advance as f32 * k;
+-                j += 1;
+-            }
+-            cuts.push(if j < shaped.len() { gx } else { x });
+-        }
+-        cuts.push(x);
+-        b.cuts = cuts;
++        b.cuts = if text.chars().any(wordcraft_fonts::is_rtl) { visual_cuts(text, &shaped, k) } else { logical_cuts(text, &shaped, k) };
+         if let (Some(t), Some(g)) = (&self.t, last_gid)
+             && face.id() == self.face.id()
+         {
+@@ -126,7 +163,7 @@ impl Ctx {
+         } else {
+             FontDb::global().fallback_for(c, self.face.id()).map(|f| FaceRef::of(&f)).unwrap_or(self.face)
+         };
+-        self.glyphs(face, &c.to_string(), size, level, self.color, (false, false))
++        self.glyphs(face, (&c.to_string(), false), size, level, self.color, (false, false))
+     }
+ 
+     /// A single glyph by id (size variants, assembly parts).
+@@ -157,8 +194,8 @@ impl Ctx {
+     /// A text atom with caret slots at its character boundaries (`k0`: the unit offset of its
+     /// first character).
+     pub(super) fn text_atom(&self, atom: TextAtom<'_>) -> Bx {
+-        let TextAtom { face, text, size, level, color, synth, path, k0 } = atom;
+-        let mut b = self.glyphs(face, text, size, level, color, synth);
++        let TextAtom { face, text, size, level, color, synth, normal, path, k0 } = atom;
++        let mut b = self.glyphs(face, (text, normal), size, level, color, synth);
+         let cuts = std::mem::take(&mut b.cuts);
+         for (j, x) in cuts.iter().enumerate() {
+             b.slot(path, k0 + j, *x);
+@@ -288,7 +325,7 @@ impl Ctx {
+             return None;
+         };
+         let face = if face.covers(c) { *face } else { self.face };
+-        let mut b = self.glyphs(face, &c.to_string(), *size, st.level, *color, (*synth_bold, *synth_italic));
++        let mut b = self.glyphs(face, (&c.to_string(), false), *size, st.level, *color, (*synth_bold, *synth_italic));
+         b.cuts.clear();
+         Some(b.cls(like.first))
+     }
+diff --git a/crates/layout/src/math/nodes.rs b/crates/layout/src/math/nodes.rs
+index 096af15..3d94236 100644
+--- a/crates/layout/src/math/nodes.rs
++++ b/crates/layout/src/math/nodes.rs
+@@ -16,6 +16,26 @@ struct FenceExpansion {
+     right: Bx,
+ }
+ 
++/// A run with right-to-left letters and the runs after it that differ from it only in their text:
++/// Word cuts text into runs also where nothing changes, and a Hebrew word reads as one there too.
++/// Returned with how many runs after it were joined.
++fn joined_run<'a>(r: &'a MRun, rest: &[MNode]) -> (std::borrow::Cow<'a, MRun>, usize) {
++    if !r.text.chars().any(wordcraft_fonts::is_rtl) {
++        return (std::borrow::Cow::Borrowed(r), 0);
++    }
++    let mut whole = r.clone();
++    let mut n = 0;
++    for next in rest {
++        let MNode::Run(next) = next else { break };
++        if next.brk.is_some() || (MRun { text: String::new(), brk: r.brk, ..next.clone() }) != (MRun { text: String::new(), ..r.clone() }) {
++            break;
++        }
++        whole.text.push_str(&next.text);
++        n += 1;
++    }
++    (std::borrow::Cow::Owned(whole), n)
++}
++
+ /// Merge expansions collected in descending atom order, consuming each original atom once.
+ fn rebuild_fence_atoms(atoms: impl ExactSizeIterator<Item = Bx>, mut expansions: Vec<FenceExpansion>) -> Vec<Bx> {
+     let added = expansions.iter().map(|f| f.inner.len() + 1).sum::<usize>();
+@@ -74,7 +94,7 @@ impl Ctx {
+     pub(super) fn hint(&mut self, st: St) -> Bx {
+         let size = self.size(st);
+         let rs = wordcraft_fonts::word::resolve(&self.text_font, false, false);
+-        let mut g = self.glyphs(rs.face, "Type an equation", size, 0, Rgb(0x80, 0x80, 0x80), (rs.synth_bold, rs.synth_italic));
++        let mut g = self.glyphs(rs.face, ("Type an equation", false), size, 0, Rgb(0x80, 0x80, 0x80), (rs.synth_bold, rs.synth_italic));
+         g.items = std::mem::take(&mut g.items).into_iter().map(|i| MItem::ScreenOnly(Box::new(i))).collect();
+         g.glyph = None;
+         g.cuts.clear();
+@@ -104,7 +124,11 @@ impl Ctx {
+         }
+         let mut seg = 0usize;
+         let mut u = u0;
++        let mut joined = 0;
+         for (i, n) in a.iter().enumerate() {
++            if i < joined {
++                continue;
++            }
+             self.nodes += 1;
+             if self.nodes > MAX_NODES {
+                 break;
+@@ -113,6 +137,9 @@ impl Ctx {
+             match n {
+                 MNode::Run(r) => {
+                     let first = out.len();
++                    let whole = joined_run(r, a.get(i + 1..).unwrap_or_default());
++                    let r = &*whole.0;
++                    joined = i + 1 + whole.1;
+                     for part in self.run_atoms(r, st, u, &path) {
+                         match part {
+                             RunPart::Atom(b) => out.push((b, seg)),
+@@ -230,6 +257,7 @@ impl Ctx {
+                 level: 0,
+                 color,
+                 synth: (rs.synth_bold, rs.synth_italic),
++                normal: true,
+                 path,
+                 k0: u0,
+             });
+@@ -245,8 +273,17 @@ impl Ctx {
+         let flush = |cur: &mut String, k0: usize, face: Option<FaceRef>, synth_italic: bool, out: &mut Vec<RunPart>| {
+             if !cur.is_empty() {
+                 let f = face.unwrap_or(self.face);
+-                let b =
+-                    self.text_atom(TextAtom { face: f, text: cur, size, level: st.level, color, synth: (false, synth_italic), path, k0: u0 + k0 });
++                let b = self.text_atom(TextAtom {
++                    face: f,
++                    text: cur,
++                    size,
++                    level: st.level,
++                    color,
++                    synth: (false, synth_italic),
++                    normal: false,
++                    path,
++                    k0: u0 + k0,
++                });
+                 out.push(RunPart::Atom(b.cls(Cls::Ord)));
+                 cur.clear();
+             }
+@@ -305,7 +342,17 @@ impl Ctx {
+             if cls != Cls::Ord {
+                 let f = face.unwrap_or(self.face);
+                 let text = ch.to_string();
+-                let b = self.text_atom(TextAtom { face: f, text: &text, size, level: st.level, color, synth: (false, slant), path, k0: u0 + k });
++                let b = self.text_atom(TextAtom {
++                    face: f,
++                    text: &text,
++                    size,
++                    level: st.level,
++                    color,
++                    synth: (false, slant),
++                    normal: false,
++                    path,
++                    k0: u0 + k,
++                });
+                 out.push(RunPart::Atom(b.cls(cls)));
+                 continue;
+             }
+diff --git a/crates/layout/src/math/rows.rs b/crates/layout/src/math/rows.rs
+index 6c0c5b5..86cd895 100644
+--- a/crates/layout/src/math/rows.rs
++++ b/crates/layout/src/math/rows.rs
+@@ -359,4 +359,32 @@ impl Ctx {
+         out.w = out.w.max(right);
+         out
+     }
++
++    /// The pieces of an equation in a line of text, which may end between them: before or after
++    /// (`m:brkBin`) each binary or relational operator that is in no bracket, fraction or script.
++    /// The space round an operator stays with the piece before it.
++    pub(super) fn pieces(&mut self, a: &[MNode], st: St, mp: &MathProps) -> Vec<Bx> {
++        let em = self.em(st);
++        let atoms: Vec<Bx> = self.row(a, st, 0, 0).into_iter().map(|(b, _)| b).collect();
++        let gaps = gaps_between(&atoms, st, em);
++        let cls = classes(&atoms);
++        let mut out: Vec<Bx> = Vec::new();
++        let mut piece = Bx::default();
++        let mut starts = false;
++        for (i, ((b, gap), c)) in atoms.into_iter().zip(gaps).zip(cls).enumerate() {
++            let op = b.glyph.is_some() && !b.transparent && matches!(c.0, Cls::Bin | Cls::Rel) && c.0 == c.1;
++            piece.w += gap;
++            if i > 0 && (starts || (op && mp.brk_bin == BrkBin::Before)) {
++                out.push(std::mem::take(&mut piece));
++            }
++            starts = op && mp.brk_bin != BrkBin::Before;
++            let (x, w) = (piece.w, b.w);
++            piece.put(b, x, 0.0);
++            piece.w = x + w;
++        }
++        out.push(piece);
++        let path = self.path.clone();
++        out.iter_mut().for_each(|b| finalize(b, &path, em));
++        out
++    }
+ }
+diff --git a/crates/layout/src/math/structs.rs b/crates/layout/src/math/structs.rs
+index 0de31ae..d45aed1 100644
+--- a/crates/layout/src/math/structs.rs
++++ b/crates/layout/src/math/structs.rs
+@@ -107,14 +107,14 @@ impl Ctx {
+             FracKind::Linear => {
+                 let n = self.sub(0, num, st, d);
+                 let dn = self.sub(1, den, st, d);
+-                let slash = self.glyphs(self.face, "/", self.size(st), st.level, self.color, (false, false)).cls(Cls::Ord);
++                let slash = self.glyphs(self.face, ("/", false), self.size(st), st.level, self.color, (false, false)).cls(Cls::Ord);
+                 hcat(vec![n, slash, dn])
+             }
+             FracKind::Skewed => {
+                 let n = self.sub(0, num, st.script(), d);
+                 let dn = self.sub(1, den, st.script().cramp(), d);
+                 let size = self.size(st);
+-                let slash = self.glyphs(self.face, "\u{2044}", size, 0, self.color, (false, false));
++                let slash = self.glyphs(self.face, ("\u{2044}", false), size, 0, self.color, (false, false));
+                 let gap = self.k(C::SkewedFractionHorizontalGap, st) / 2.0;
+                 let (nw, sw) = (n.w, slash.w);
+                 let mut out = Bx { w: n.w + gap + slash.w + gap + dn.w, ..Default::default() };
+@@ -187,7 +187,7 @@ impl Ctx {
+         let target = b.a + b.d + gap + t;
+         let gid = self.face.glyph_for('√');
+         let g = self.stretch_v(gid, target, size).unwrap_or_else(|| {
+-            let mut g = self.glyphs(self.face, "√", size, 0, self.color, (false, false));
++            let mut g = self.glyphs(self.face, ("√", false), size, 0, self.color, (false, false));
+             g.glyph = None;
+             g
+         });
+diff --git a/crates/layout/src/math/tests.rs b/crates/layout/src/math/tests.rs
+index a6902b0..4c200e6 100644
+--- a/crates/layout/src/math/tests.rs
++++ b/crates/layout/src/math/tests.rs
+@@ -481,3 +481,57 @@ fn an_equation_with_a_size_of_its_own_is_all_that_size() {
+     });
+     assert!(lay(&mixed, 9.0).width < own.width);
+ }
++
++/// Each glyph run's text with where it starts, and the letters of `text` from left to right.
++fn drawn(m: &MathLayout) -> String {
++    let mut all: Vec<(f32, String)> = Vec::new();
++    for it in &m.items {
++        if let MItem::Glyphs { glyphs, text, ranges, .. } = it {
++            all.extend(glyphs.iter().zip(ranges).map(|(g, r)| (g.1, text.get(r.clone()).unwrap_or("").to_string())));
++        }
++    }
++    all.sort_by(|a, b| a.0.total_cmp(&b.0));
++    all.into_iter().map(|g| g.1).collect()
++}
++
++#[test]
++fn hebrew_words_read_right_to_left_and_stand_left_to_right() {
++    use wordcraft_doc::math::*;
++    crate::test_fonts();
++    let of = |runs: &[(&str, bool)]| {
++        let nodes = runs.iter().map(|(t, nor)| MNode::Run(MRun { nor: *nor, ..MRun::new(*t) })).collect();
++        drawn(&lay_in(&Math { nodes, ..Default::default() }, "", false, 400.0, &MathProps::default()))
++    };
++    // In math text a space, an operator or a digit stands to the right of what comes before it.
++    assert_eq!(of(&[("אב גד=5", false)]).replace(' ', ""), "באדג=5");
++    assert_eq!(of(&[("אב12", false)]), "בא12");
++    // A word cut into runs that are otherwise the same is still one word.
++    assert_eq!(of(&[("אב", false), ("גד", false)]), "דגבא");
++    // Normal text reads as it does outside an equation.
++    assert_eq!(of(&[("אב גד", true)]), "דג בא");
++    assert_eq!(of(&[("אב ", true), ("גד", true)]), "דג בא");
++}
++
++#[test]
++fn the_boundary_before_a_hebrew_letter_is_on_its_right() {
++    let m = lay("אב", false);
++    let xs: Vec<f32> = (0..3).filter_map(|i| m.slot(&[], i)).map(|s| s.x).collect();
++    assert!(xs.len() == 3 && xs[0] > xs[1] && xs[1] > xs[2], "{xs:?}");
++}
++
++#[test]
++fn an_equation_in_text_comes_in_pieces_that_start_with_an_operator() {
++    let of = |lin: &str, brk_bin: BrkBin| -> Vec<String> {
++        let mp = MathProps { brk_bin, ..Default::default() };
++        layout_in_text(&Math::default(), lin, &rc(), &mp).iter().map(drawn).collect()
++    };
++    assert_eq!(of("1+2=3", BrkBin::Before), ["1", "+2", "=3"]);
++    assert_eq!(of("1+2=3", BrkBin::After), ["1+", "2=", "3"]);
++    // Not inside brackets, nor at a sign that is no operator.
++    assert_eq!(of("(1+2)", BrkBin::Before).len(), 1);
++    assert_eq!(of("-1", BrkBin::Before).len(), 1);
++    // Together they are as wide as the whole.
++    let whole = lay("1+2=3", false).width;
++    let sum: f32 = layout_in_text(&Math::default(), "1+2=3", &rc(), &MathProps::default()).iter().map(|m| m.width).sum();
++    assert!((whole - sum).abs() < 0.01, "{whole} {sum}");
++}
 diff --git a/crates/layout/src/notes.rs b/crates/layout/src/notes.rs
 index b2ed5d0..1c988cf 100644
 --- a/crates/layout/src/notes.rs
@@ -1308,7 +1873,7 @@ index b2ed5d0..1c988cf 100644
 +    pb.bottom -= pb.notes_room() - before;
  }
 diff --git a/crates/layout/src/page.rs b/crates/layout/src/page.rs
-index 18a1edc..c701288 100644
+index 18a1edc..d5bd175 100644
 --- a/crates/layout/src/page.rs
 +++ b/crates/layout/src/page.rs
 @@ -1,9 +1,9 @@
@@ -1323,7 +1888,16 @@ index 18a1edc..c701288 100644
  
  /// Where the body paragraph being placed goes across when its text frame keeps it in the flow:
  /// its left edge on an odd and on an even page, and its width (`None`: the column's).
-@@ -123,6 +123,15 @@ pub(crate) struct PageBuilder<'a> {
+@@ -62,6 +62,8 @@ pub(crate) struct PageBuilder<'a> {
+     pub(crate) excl: Vec<WrapArea>,
+     /// Wrap areas of the floating tables on this page, which others may not overlap.
+     pub(crate) float_tables: Vec<Rect>,
++    /// The parts of a floating table that go on the pages after this one.
++    pub(crate) table_parts: std::collections::VecDeque<super::split_float::TablePart>,
+     /// Line numbering counter.
+     pub(crate) line_no: u32,
+     /// Index of the first body item of the current page (vertical alignment shifts from here).
+@@ -123,6 +125,15 @@ pub(crate) struct PageBuilder<'a> {
      pub(crate) column_lines: Option<ColumnLines>,
      /// Set while a framed paragraph is placed in the flow: it takes the column's place across.
      pub(crate) frame_column: Option<FrameColumn>,
@@ -1339,7 +1913,7 @@ index 18a1edc..c701288 100644
  }
  
  /// Where the lines between a section's columns go on a page: the page, the top of the section's
-@@ -138,6 +147,16 @@ pub(crate) struct ColumnLines {
+@@ -138,6 +149,16 @@ pub(crate) struct ColumnLines {
      first_block: usize,
  }
  
@@ -1356,7 +1930,7 @@ index 18a1edc..c701288 100644
  /// Page borders, measured from the page edge (Word's default), so they surround the header,
  /// footer and line numbers. The first items of every printed page.
  pub(crate) fn page_border_rules(s: &SectionProps) -> Vec<Placed> {
-@@ -155,13 +174,58 @@ impl PageBuilder<'_> {
+@@ -155,13 +176,58 @@ impl PageBuilder<'_> {
      pub(crate) fn notes_h(&self) -> f32 {
          self.stack_h(&self.notes)
      }
@@ -1416,7 +1990,7 @@ index 18a1edc..c701288 100644
      /// The lowest bottom of the body text and tables on the current page.
      pub(crate) fn body_floor(&self) -> f32 {
          let Some(pg) = self.pages.last() else { return self.top };
-@@ -176,10 +240,18 @@ impl PageBuilder<'_> {
+@@ -176,10 +242,18 @@ impl PageBuilder<'_> {
      /// below the body (`bottom`), the note that doesn't is split at a line and its rest, with
      /// the notes after it, continues on the next page.
      pub(crate) fn flush_notes(&mut self) {
@@ -1435,7 +2009,7 @@ index 18a1edc..c701288 100644
          let total = self.notes_h();
          let x = self.sect.margin_left + self.sect.gutter;
          // The note area starts below the text (a page of continued notes alone: at its top). An
-@@ -254,11 +326,7 @@ impl PageBuilder<'_> {
+@@ -254,11 +328,7 @@ impl PageBuilder<'_> {
                      it.translate(x, top);
                      it
                  })),
@@ -1448,7 +2022,7 @@ index 18a1edc..c701288 100644
              }
              for (n, ny) in placed {
                  for mut it in n.items {
-@@ -274,6 +342,106 @@ impl PageBuilder<'_> {
+@@ -274,6 +344,106 @@ impl PageBuilder<'_> {
              }
          }
      }
@@ -1555,7 +2129,7 @@ index 18a1edc..c701288 100644
      /// A top-level block starts here (see `block_marks`).
      pub(crate) fn mark_block(&mut self) {
          if let Some(pg) = self.pages.last() {
-@@ -444,6 +612,7 @@ impl PageBuilder<'_> {
+@@ -444,9 +614,11 @@ impl PageBuilder<'_> {
              self.notes = std::mem::take(&mut self.carry);
          }
          self.max_y = self.top;
@@ -1563,7 +2137,11 @@ index 18a1edc..c701288 100644
          self.content_bottom = self.top;
          self.cap_columns();
          self.open_column_lines(first_block);
-@@ -525,12 +694,12 @@ impl PageBuilder<'_> {
++        self.next_table_part();
+     }
+     /// Start the lines between the current section's columns at `top` on this page, when it has
+     /// them (Line between, `w:sep`).
+@@ -525,12 +697,12 @@ impl PageBuilder<'_> {
          } else if self.web {
              f32::MAX / 8.0 - body_top
          } else {
@@ -1578,7 +2156,7 @@ index 18a1edc..c701288 100644
      }
      /// Below the text on this page: the tallest column's bottom.
      pub(crate) fn text_bottom(&self) -> f32 {
-@@ -584,6 +753,7 @@ impl PageBuilder<'_> {
+@@ -584,6 +756,7 @@ impl PageBuilder<'_> {
      pub(crate) fn advance(&mut self, block: usize, body_top: f32) {
          if self.col + 1 < self.cols.len() {
              self.max_y = self.max_y.max(self.y);
@@ -1586,7 +2164,7 @@ index 18a1edc..c701288 100644
              self.col += 1;
              self.y = self.top;
          } else {
-@@ -746,3 +916,15 @@ pub(crate) fn margin_y(f: &PageFrame) -> (f32, f32) {
+@@ -746,3 +919,15 @@ pub(crate) fn margin_y(f: &PageFrame) -> (f32, f32) {
  pub(crate) fn page_frame<'a>(pb: &PageBuilder<'a>, mirror: bool) -> PageFrame<'a> {
      PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror }
  }
@@ -1603,7 +2181,7 @@ index 18a1edc..c701288 100644
 +    Placed::Rule { x0, y0: sy, x1: x0 + len, y1: sy, border: Border::single(0.5) }
 +}
 diff --git a/crates/layout/src/para.rs b/crates/layout/src/para.rs
-index 2398e47..34a2ea0 100644
+index 2398e47..ef37d4d 100644
 --- a/crates/layout/src/para.rs
 +++ b/crates/layout/src/para.rs
 @@ -49,6 +49,7 @@ pub(crate) use paragraph::glue_objects;
@@ -1614,7 +2192,21 @@ index 2398e47..34a2ea0 100644
  #[cfg(test)]
  pub(crate) use paragraph::word_widths;
  pub use proof::{ProofRun, is_list_item, paragraph_issues, proof_runs, proof_text};
-@@ -381,6 +382,7 @@ mod label_spacing_tests {
+@@ -127,6 +128,13 @@ pub struct ParaLayout {
+ }
+ 
+ impl ParaLayout {
++    /// The part of an equation that cluster `ci` draws: an equation in a line of text has one for
++    /// each piece the line may end after.
++    pub(crate) fn math_at(&self, ci: usize) -> Option<&Arc<crate::math::MathLayout>> {
++        let kind @ ClKind::Object(object) = self.clusters.get(ci)?.kind else { return None };
++        let piece = self.clusters.get(..ci)?.iter().rev().take_while(|c| c.kind == kind).count();
++        self.maths.iter().filter(|(o, _)| *o == object).nth(piece).map(|(_, m)| m)
++    }
+     /// Whether its first line is the one it shares with the paragraph before, whose mark is
+     /// hidden (#3986), rather than a line of its own below it (its first word didn't fit there).
+     pub(crate) fn shares_line(&self) -> bool {
+@@ -381,6 +389,7 @@ mod label_spacing_tests {
              hide_deleted: Default::default(),
              table: None,
              proofing: None,
@@ -1622,7 +2214,7 @@ index 2398e47..34a2ea0 100644
              typing_word: None,
              field_codes: false,
              grid: Grid::default(),
-@@ -599,6 +601,7 @@ mod tests {
+@@ -599,6 +608,7 @@ mod tests {
              hide_deleted: Default::default(),
              table: None,
              proofing: None,
@@ -1697,7 +2289,7 @@ index 7c6d4b9..791f830 100644
      /// until the caret leaves it ([`crate::LayoutOptions::typing_word`]).
      pub typing_word: Option<(usize, usize)>,
 diff --git a/crates/layout/src/para/paragraph.rs b/crates/layout/src/para/paragraph.rs
-index 21dcbbb..6c94339 100644
+index 21dcbbb..a313f72 100644
 --- a/crates/layout/src/para/paragraph.rs
 +++ b/crates/layout/src/para/paragraph.rs
 @@ -1,4 +1,4 @@
@@ -1715,7 +2307,7 @@ index 21dcbbb..6c94339 100644
          let Some(text) = cx.p.text.get(range.clone()) else { return };
          if left_out(cx.env.doc, &rc, self.b.env.show_hidden, self.b.env.hide_deleted) {
              self.left_out_run(cx, &rc, &range, text);
-@@ -490,19 +490,8 @@ impl<'a> Shaped<'a> {
+@@ -490,32 +490,31 @@ impl<'a> Shaped<'a> {
  
      /// A footnote or endnote reference: its mark, raised.
      fn note_ref(&mut self, cx: &Cx, (kind, id, custom): (NoteKind, u32, &str), slot: Slot, rc: &Arc<ResolvedChar>) {
@@ -1737,7 +2329,33 @@ index 21dcbbb..6c94339 100644
          self.notes.push((self.b.clusters.len().saturating_sub(1), id));
      }
  
-@@ -556,6 +545,22 @@ impl<'a> BreakText<'a> {
+     fn equation(&mut self, cx: &Cx, k: usize, slot: Slot, rc: &Arc<ResolvedChar>, (linear, display, math): (&str, bool, &wordcraft_doc::math::Math)) {
+         let avail = (cx.env.width - cx.rp.indent_left.max(0.0) - cx.rp.indent_right.max(0.0)).max(12.0);
+-        let ml = crate::math::layout_equation(math, linear, rc, display, avail, &cx.math_props, &mut self.eq_counter);
++        let pieces = if display {
++            vec![crate::math::layout_equation(math, linear, rc, display, avail, &cx.math_props, &mut self.eq_counter)]
++        } else {
++            crate::math::layout_in_text(math, linear, rc, &cx.math_props)
++        };
++        // The pieces of an equation stand from left to right in a right-to-left line too.
++        if pieces.len() > 1 {
++            self.b.levels.get_mut(slot.start..slot.end).into_iter().flatten().for_each(|l| *l += *l % 2);
++        }
+         // The line is at least as tall as the text around it.
+         let (a, d) = self.b.styles.get(slot.style as usize).map(|s| (s.ascent, s.descent)).unwrap_or((0.0, 0.0));
+-        self.b.clusters.push(slot.cluster(ClKind::Object(k), ml.width, (ml.ascent.max(a).max(0.01), ml.descent.max(d))));
++        for ml in pieces {
++            self.b.clusters.push(slot.cluster(ClKind::Object(k), ml.width, (ml.ascent.max(a).max(0.01), ml.descent.max(d))));
++            self.maths.push((k, Arc::new(ml)));
++        }
+         if display {
+             self.displays.push((self.b.clusters.len() - 1, math.jc));
+         }
+-        self.maths.push((k, Arc::new(ml)));
+     }
+ 
+     fn ruby(&mut self, cx: &Cx, o: &InlineObject, slot: Slot, (rc, props): (&Arc<ResolvedChar>, &CharProps)) {
+@@ -556,6 +555,22 @@ impl<'a> BreakText<'a> {
      }
  }
  
@@ -1760,7 +2378,16 @@ index 21dcbbb..6c94339 100644
  /// Mark the clusters a line may break after.
  fn mark_break_opportunities(clusters: &mut [Cluster], bt: &BreakText, rp: &ResolvedPara, source: &str, styles: &[StyleRun]) {
      // The slashes in a complex-script run (`w:cs`, or `w:rtl`), by their offset in the paragraph:
-@@ -735,6 +740,131 @@ fn installed_east_asian_fonts(cx: &Cx, db: &wordcraft_fonts::FontDb, wanted: boo
+@@ -593,6 +608,8 @@ pub(crate) fn glue_objects(clusters: &mut [Cluster]) {
+                 }
+                 glue = None;
+             }
++            // The next piece of an equation: the line may end before it.
++            (kind @ ClKind::Object(_), true) if i.checked_sub(1).and_then(|p| clusters.get(p)).is_some_and(|p| p.kind == kind) => glue = Some(i),
+             (ClKind::Object(_), true) => glue = glue.or(Some(i)),
+             _ => glue = None,
+         }
+@@ -735,6 +752,131 @@ fn installed_east_asian_fonts(cx: &Cx, db: &wordcraft_fonts::FontDb, wanted: boo
          .collect()
  }
  
@@ -1892,7 +2519,7 @@ index 21dcbbb..6c94339 100644
  /// Lay out one paragraph.
  pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
      #[cfg(test)]
-@@ -742,12 +872,37 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
+@@ -742,12 +884,43 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
      layout_para_in(p, env, wordcraft_fonts::FontDb::global())
  }
  
@@ -1912,7 +2539,13 @@ index 21dcbbb..6c94339 100644
 +    let notes = if ltr.is_empty() {
 +        Vec::new()
 +    } else {
-+        p.text.char_indices().filter(|(_, c)| *c == wordcraft_doc::para::OBJ).zip(&p.objects).filter(|(_, o)| is_note(o)).map(|((i, _), _)| i).collect()
++        p.text
++            .char_indices()
++            .filter(|(_, c)| *c == wordcraft_doc::para::OBJ)
++            .zip(&p.objects)
++            .filter(|(_, o)| is_note(o))
++            .map(|((i, _), _)| i)
++            .collect()
 +    };
 +    (ltr, notes)
 +}
@@ -1931,7 +2564,7 @@ index 21dcbbb..6c94339 100644
      let b = Builder {
          env,
          db,
-@@ -787,7 +942,8 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
+@@ -787,7 +960,8 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
      };
      let mut skip = sh.left.clone();
      skip.extend(sh.bare.iter().cloned());
@@ -1941,7 +2574,7 @@ index 21dcbbb..6c94339 100644
      mark_break_opportunities(&mut sh.b.clusters, &bt, &rp, &p.text, &sh.b.styles);
      let label = list_label(&cx, &mut sh.b, mark_style);
      let joined_cluster_starts = joined_cluster_starts(p, &sh.b.clusters);
-@@ -823,7 +979,11 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
+@@ -823,7 +997,11 @@ pub(crate) fn layout_para_in(p: &Paragraph, env: &ParaEnv, db: &wordcraft_fonts:
          joined_cluster_starts,
          has_page_fields,
          notes,
@@ -2119,7 +2752,7 @@ index 0b97941..0cff1f7 100644
  /// starts and ends both rise, so [`overlaps`] finds an issue's by binary search instead of
  /// looking at every run for every issue.
 diff --git a/crates/layout/src/pass.rs b/crates/layout/src/pass.rs
-index 13f59e6..1271244 100644
+index 13f59e6..9d207b6 100644
 --- a/crates/layout/src/pass.rs
 +++ b/crates/layout/src/pass.rs
 @@ -1,6 +1,7 @@
@@ -2170,7 +2803,15 @@ index 13f59e6..1271244 100644
          numbers: HashMap::new(),
          eq_count: 0,
          boxes: wordcraft_doc::BoxBudget::default(),
-@@ -268,6 +266,9 @@ fn new_page_builder<'p>(
+@@ -245,6 +243,7 @@ fn new_page_builder<'p>(
+         restart_at: None,
+         excl: Vec::new(),
+         float_tables: Vec::new(),
++        table_parts: VecDeque::new(),
+         line_no: 0,
+         page_items_start: 0,
+         block_marks: Vec::new(),
+@@ -268,6 +267,9 @@ fn new_page_builder<'p>(
          settle,
          column_lines: None,
          frame_column: None,
@@ -2180,7 +2821,7 @@ index 13f59e6..1271244 100644
      }
  }
  
-@@ -344,7 +345,7 @@ fn begin_section_state<'p>(
+@@ -344,7 +346,7 @@ fn begin_section_state<'p>(
      pb.sect_idx = si;
      pb.sect_beneath = doc.note_options(sect, false).pos == wordcraft_doc::section::NotePos::BeneathText;
      if !web && !doc.footnote_separators.is_empty() {
@@ -2189,7 +2830,7 @@ index 13f59e6..1271244 100644
      }
      ctx.fields.section = u32::try_from(si).unwrap_or(u32::MAX).saturating_add(1);
      ctx.fields.section_pages = totals.section(si);
-@@ -382,7 +383,7 @@ fn end_previous_section<'p>(ctx: &mut Ctx, pb: &mut PageBuilder<'p>, hf: &HfLink
+@@ -382,7 +384,7 @@ fn end_previous_section<'p>(ctx: &mut Ctx, pb: &mut PageBuilder<'p>, hf: &HfLink
          let saved = (ctx.fields.section, ctx.fields.section_pages);
          ctx.fields.section = u32::try_from(si - 1).unwrap_or(u32::MAX).saturating_add(1);
          ctx.fields.section_pages = totals.section(si - 1);
@@ -2198,7 +2839,7 @@ index 13f59e6..1271244 100644
          ctx.fields.section = saved.0;
          ctx.fields.section_pages = saved.1;
          Some(std::mem::replace(&mut pb.seps, built))
-@@ -438,6 +439,7 @@ fn continue_page(pb: &mut PageBuilder, sect: &SectionProps, (block, noted): (usi
+@@ -438,6 +440,7 @@ fn continue_page(pb: &mut PageBuilder, sect: &SectionProps, (block, noted): (usi
      pb.top = pb.text_bottom();
      pb.y = pb.top;
      pb.max_y = pb.top;
@@ -2206,7 +2847,7 @@ index 13f59e6..1271244 100644
      pb.open_column_lines(block);
  }
  
-@@ -480,8 +482,68 @@ fn after_block(ctx: &mut Ctx, block: usize) {
+@@ -480,8 +483,68 @@ fn after_block(ctx: &mut Ctx, block: usize) {
      }
  }
  
@@ -2275,7 +2916,7 @@ index 13f59e6..1271244 100644
  fn place_section_blocks<'p>(
      ctx: &mut Ctx,
      pb: &mut PageBuilder<'p>,
-@@ -489,20 +551,71 @@ fn place_section_blocks<'p>(
+@@ -489,20 +552,71 @@ fn place_section_blocks<'p>(
      (mut block, last): (usize, usize),
      (balance, body_top): (bool, f32),
  ) -> (usize, usize) {
@@ -2351,7 +2992,18 @@ index 13f59e6..1271244 100644
  }
  
  /// Endnotes at the end of the section: those referenced so far. Whether there were any.
-@@ -616,6 +729,10 @@ fn evict_unused(cache: &mut LayoutCache) {
+@@ -533,8 +647,9 @@ fn finish_pages(pb: PageBuilder, doc: &Document, sections: &[(usize, &SectionPro
+     // Each page is aligned once, before its notes go on it: `finish_page` leaves the page
+     // top-aligned after, so a page of continued notes isn't moved down again past the bottom
+     // margin when the next one starts.
+-    pb.finish_page();
+     let last_block = doc.body.len().saturating_sub(1);
++    pb.finish_table_parts(last_block);
++    pb.finish_page();
+     for _ in 0..MAX_NOTE_PAGES {
+         if pb.carry.is_empty() {
+             break;
+@@ -616,6 +731,10 @@ fn evict_unused(cache: &mut LayoutCache) {
          let used = std::mem::take(&mut cache.used);
          cache.paras.retain(|k, _| used.contains(k));
          cache.measures.retain(|k, _| used.contains(k));
@@ -2362,7 +3014,15 @@ index 13f59e6..1271244 100644
          if cache.paras.capacity() > cache.paras.len().max(512) * 4 {
              cache.paras.shrink_to(cache.paras.len() * 2);
          }
-@@ -812,8 +929,10 @@ impl<'a> Snap<'a> {
+@@ -698,6 +817,7 @@ pub(crate) fn layout_pass(
+             // The page the section before ends on is finished with its own margins and footnote
+             // separators, before this section's replace them: the footnotes pending on it
+             // belong to the section whose page it is (#5289).
++            pb.finish_table_parts(block);
+             pb.finish_page();
+         }
+         // This section's fields and separators, without the previous section's grid, before its
+@@ -812,8 +932,10 @@ impl<'a> Snap<'a> {
          if let Some(b) = behind.last_mut() {
              *b = self.behind;
          }
@@ -2507,6 +3167,115 @@ index 0000000..4e21a84
 +                == (y.top, y.height, y.baseline, y.text_asc, y.text_desc, y.leading, y.end, y.beside)
 +        })
 +        && notes(a) == notes(b)
++}
+diff --git a/crates/layout/src/split_float.rs b/crates/layout/src/split_float.rs
+new file mode 100644
+index 0000000..3d0a187
+--- /dev/null
++++ b/crates/layout/src/split_float.rs
+@@ -0,0 +1,103 @@
++//! Floating tables that run over several pages with text beside them. Each page holds a part of
++//! the table at its own place, and the text starts beside the first part, as in Word.
++
++use std::collections::VecDeque;
++use std::sync::LazyLock;
++
++use super::ctx::Ctx;
++use super::floats::{AreaKind, EarlyFloats};
++use super::page::{PageBuilder, page_border_rules};
++use super::placed::Placed;
++use super::{Page, Path, Rect, TableFloat, WrapText, table};
++use wordcraft_doc::section::PageVAlign;
++
++/// Word puts no text beside an object with less room than this, points (an inch).
++const TEXT_BESIDE: f32 = 72.0;
++
++static NO_FLOATS: LazyLock<EarlyFloats> = LazyLock::new(EarlyFloats::new);
++
++/// The part of a floating table on one page.
++#[derive(Clone, Debug)]
++pub(crate) struct TablePart {
++    block: usize,
++    items: Vec<Placed>,
++    /// What text and other floating tables keep clear of.
++    area: Rect,
++}
++
++/// Whether the column has room for text on either side of something spanning `x0..x1`.
++pub(crate) fn text_fits_beside(pb: &PageBuilder, (x0, x1): (f32, f32), f: &TableFloat) -> bool {
++    let [dl, _, dr, _] = f.dist_from_text();
++    (x0 - dl) - pb.col_x() >= TEXT_BESIDE || pb.col_x() + pb.col_w() - (x1 + dr) >= TEXT_BESIDE
++}
++
++/// Place table `tl` in parts from `y` down, which `flow` lays out as a table in the text. False,
++/// with nothing placed, where only a table in the text will do: footnotes take their room on the
++/// pages of the rows that refer to them, and columns send the next part beside this one.
++pub(crate) fn place_in_parts(
++    ctx: &mut Ctx,
++    pb: &mut PageBuilder,
++    (tl, f): (&table::TableLayout, &TableFloat),
++    (block, y): (usize, f32),
++    flow: impl FnOnce(&mut Ctx, &mut PageBuilder),
++) -> bool {
++    let noted = tl.rows.iter().flat_map(|r| &r.items).any(|it| matches!(it, Placed::Lines { para, .. } if !para.notes.is_empty()));
++    if noted || pb.web || pb.cols.len() != 1 || pb.sect.valign != PageVAlign::Top || !pb.table_parts.is_empty() {
++        return false;
++    }
++    let mut on = blank_copy(pb);
++    on.y = y;
++    let repeats = ctx.header_repeats;
++    flow(ctx, &mut on);
++    let decor = page_border_rules(pb.sect).len();
++    let [dl, dt, dr, db] = f.dist_from_text();
++    let mut parts: VecDeque<TablePart> = VecDeque::new();
++    for (i, page) in on.pages.into_iter().enumerate() {
++        let items: Vec<Placed> = page.items.into_iter().skip(if i == 0 { 0 } else { decor }).collect();
++        let cells = items.iter().filter_map(|it| if let Placed::Cell { rect, .. } = it { Some(*rect) } else { None });
++        let Some(bounds) = cells.reduce(|a, b| a.union(&b)) else {
++            // The table doesn't start on this page.
++            ctx.header_repeats = repeats;
++            return false;
++        };
++        parts.push_back(TablePart { block, items, area: bounds.inset(-dl, -dt, -dr, -db) });
++    }
++    pb.table_parts = parts;
++    pb.next_table_part();
++    true
++}
++
++/// The builder with an empty page in place of its pages, whose notes only take their room.
++fn blank_copy<'a>(pb: &mut PageBuilder<'a>) -> PageBuilder<'a> {
++    let (pages, behind, front) = (std::mem::take(&mut pb.pages), std::mem::take(&mut pb.behind), std::mem::take(&mut pb.front));
++    let mut copy = pb.clone();
++    (pb.pages, pb.behind, pb.front) = (pages, behind, front);
++    copy.pages.push(Page::default());
++    copy.behind.push(0);
++    copy.front.push(Vec::new());
++    copy.notes.clear();
++    copy.carry.clear();
++    copy.note_reserve.clear();
++    copy.column_lines = None;
++    copy.early = &NO_FLOATS;
++    copy
++}
++
++impl PageBuilder<'_> {
++    /// Place the next part of the floating table running over the pages on this one.
++    pub(crate) fn next_table_part(&mut self) {
++        let Some(part) = self.table_parts.pop_front() else { return };
++        if let Some(page) = self.page() {
++            page.items.extend(part.items);
++            page.float_tables.push(Path::top(part.block));
++        }
++        self.excl.push((part.area, false, None, WrapText::BothSides, AreaKind::Table));
++        self.float_tables.push(part.area);
++    }
++    /// Start the pages that the rest of a floating table needs after the text beside it ended.
++    pub(crate) fn finish_table_parts(&mut self, block: usize) {
++        while !self.table_parts.is_empty() {
++            self.new_page(block, self.page_top);
++        }
++    }
 +}
 diff --git a/crates/layout/src/table.rs b/crates/layout/src/table.rs
 index 487b526..c6f403e 100644
@@ -2740,10 +3509,18 @@ index 487b526..c6f403e 100644
                      Some(col) if span == 1 => *col = (col.0.max(need.0), col.1.max(need.1)),
                      _ => spanning.push((g, span, need)),
 diff --git a/crates/layout/src/table_flow.rs b/crates/layout/src/table_flow.rs
-index 44005be..e3ac236 100644
+index 44005be..a6f5a3c 100644
 --- a/crates/layout/src/table_flow.rs
 +++ b/crates/layout/src/table_flow.rs
-@@ -340,7 +340,9 @@ fn row_can_start(
+@@ -7,6 +7,7 @@ use super::notes::table_notes;
+ use super::page::{PageBuilder, PageFrame, page_frame};
+ use super::para::block_spans;
+ use super::placed::Placed;
++use super::split_float::{place_in_parts, text_fits_beside};
+ use super::{Anchor, Arc, HeightRule, Path, Rect, StoryRef, TableFloat, ViewMode, WrapText, table};
+ 
+ /// Body cell paragraph path → where each new page starts in its text (byte offset, displayed page).
+@@ -340,7 +341,9 @@ fn row_can_start(
      if row.props.header || !can_split_body_row(row) {
          return false;
      }
@@ -2754,7 +3531,43 @@ index 44005be..e3ac236 100644
          return false;
      }
      split_keeping_nested(doc, laid, room).is_some()
-@@ -556,7 +558,9 @@ pub(crate) fn place_table(ctx: &mut Ctx, pb: &mut PageBuilder, t: &wordcraft_doc
+@@ -364,13 +367,34 @@ pub(crate) fn place_table(ctx: &mut Ctx, pb: &mut PageBuilder, t: &wordcraft_doc
+         let legacy = table::float_offset_shift(ctx, t);
+         let h: f32 = tl.rows.iter().map(|r| r.height).sum();
+         if h <= pb.uncapped_bottom() - pb.top + 0.01 {
+-            place_floating_table(ctx, pb, &tl, &f, legacy, block, body_top);
++            let Some(y) = place_floating_table(ctx, pb, &tl, (&f, legacy), block, body_top) else { return };
++            tl.x = float_table_x(pb, tl.width, &f, legacy, ctx.mirror) - pb.col_x();
++            if !place_in_parts(ctx, pb, (&tl, &f), (block, y), |ctx, on| flow_table(ctx, on, t, &tl, block, body_top)) {
++                paint_floating_table(pb, &tl, &f, Rect::new(pb.col_x() + tl.x, y, tl.width, h), block);
++            }
+             return;
+         }
+         // Too tall for a page: Word lets it run across pages like a table in the text, from its
+         // own left edge.
+         tl.x = float_table_x(pb, tl.width, &f, legacy, ctx.mirror) - pb.col_x();
++        let y = match f.v_rel {
++            Anchor::Page | Anchor::Margin => pb.y,
++            _ if f.y.is_finite() => (pb.y + f.y).clamp(0.0, pb.bottom),
++            _ => pb.y,
++        };
++        let x = pb.col_x() + tl.x;
++        if text_fits_beside(pb, (x, x + tl.width), &f)
++            && place_in_parts(ctx, pb, (&tl, &f), (block, y), |ctx, on| flow_table(ctx, on, t, &tl, block, body_top))
++        {
++            return;
++        }
++        pb.y = y;
+     }
++    flow_table(ctx, pb, t, &tl, block, body_top);
++}
++
++/// Place laid-out table `tl` from the current position down, over as many pages as it needs.
++fn flow_table(ctx: &mut Ctx, pb: &mut PageBuilder, t: &wordcraft_doc::Table, tl: &table::TableLayout, block: usize, body_top: f32) {
+     // Its own space above (ODT), not at the top of a page.
+     if !pb.at_top() {
+         pb.y += table_space(t.props.space_before);
+@@ -556,7 +580,9 @@ pub(crate) fn place_table(ctx: &mut Ctx, pb: &mut PageBuilder, t: &wordcraft_doc
      // than that is left on a page that already holds something, the row starts the next page
      // whole; a row taller than a page then splits from the top of that page.
      let short_of_min = |ri: usize, room: f32| {
@@ -2765,15 +3578,104 @@ index 44005be..e3ac236 100644
      };
      let align_merge = |ctx: &mut Ctx, ri, room: f32| tl.align_row_in(ctx, t, &[block as u32], ri, room.max(0.0));
      // Like Word, repeated header rows don't stay alone at the bottom of a page: when the first row
+@@ -735,11 +761,19 @@ fn table_space(space: Option<f32>) -> f32 {
+ }
+ 
+ /// Place floating table `tl` (`w:tblpPr`): at its own position, which takes no room in the text
+-/// flow; the text after it wraps around it.
+-fn place_floating_table(ctx: &mut Ctx, pb: &mut PageBuilder, tl: &table::TableLayout, f: &TableFloat, legacy: f32, block: usize, body_top: f32) {
++/// flow; the text after it wraps around it. Where it should run over the pages instead, nothing
++/// is placed and its top is returned.
++fn place_floating_table(
++    ctx: &mut Ctx,
++    pb: &mut PageBuilder,
++    tl: &table::TableLayout,
++    (f, legacy): (&TableFloat, f32),
++    block: usize,
++    body_top: f32,
++) -> Option<f32> {
+     let h: f32 = tl.rows.iter().map(|r| r.height).sum::<f32>().clamp(0.0, 100_000.0);
+     let w = tl.width.clamp(1.0, 100_000.0);
+-    let [dl, dt, dr, db] = f.dist_from_text();
++    let modern = ctx.doc.settings.effective_compat_mode() >= wordcraft_doc::COMPAT_MODE_CURRENT;
+     for attempt in 0..2 {
+         let s = pb.sect;
+         let h_area = float_table_h_area(pb, f, ctx.mirror);
+@@ -753,13 +787,7 @@ fn place_floating_table(ctx: &mut Ctx, pb: &mut PageBuilder, tl: &table::TableLa
+         let mut obstacles = if f.overlap { Vec::new() } else { header_table_areas(ctx, pb) };
+         obstacles.extend_from_slice(&pb.float_tables);
+         // Moved below another, it keeps its distance from the text's edge, half its border in.
+-        let r = clear_of_float_tables(
+-            Rect::new(x, align_in(v_area, f.y, h, f.v_align), w, h),
+-            f,
+-            ctx.doc.settings.effective_compat_mode() >= 15,
+-            h_area.0 - legacy,
+-            &obstacles,
+-        );
++        let r = clear_of_float_tables(Rect::new(x, align_in(v_area, f.y, h, f.v_align), w, h), f, modern, h_area.0 - legacy, &obstacles);
+         // Like Word, a table that doesn't fit below the text before it moves to the next page with
+         // its anchor: one placed relative to the paragraph when it would run off the page, one
+         // placed on the page or margin when it would also cover the text already on the page.
+@@ -773,23 +801,34 @@ fn place_floating_table(ctx: &mut Ctx, pb: &mut PageBuilder, tl: &table::TableLa
+             pb.advance(block, body_top);
+             continue;
+         }
+-        if let Some(pg) = pb.page() {
+-            let mut y = r.y;
+-            for row in &tl.rows {
+-                for it in &row.items {
+-                    let mut it = it.clone();
+-                    it.translate(r.x, y);
+-                    pg.items.push(it);
+-                }
+-                y += row.height;
++        // From Word 2013 layout on, one placed on the page that starts in the text's area goes on
++        // to the next page rather than into the bottom margin.
++        if modern && f.v_rel != Anchor::Paragraph && r.y < pb.bottom && r.bottom() > pb.bottom + 0.01 {
++            return Some(r.y);
++        }
++        paint_floating_table(pb, tl, f, r, block);
++        return None;
++    }
++    None
++}
++
++fn paint_floating_table(pb: &mut PageBuilder, tl: &table::TableLayout, f: &TableFloat, r: Rect, block: usize) {
++    if let Some(pg) = pb.page() {
++        let mut y = r.y;
++        for row in &tl.rows {
++            for it in &row.items {
++                let mut it = it.clone();
++                it.translate(r.x, y);
++                pg.items.push(it);
+             }
+-            pg.float_tables.push(Path::top(block));
++            y += row.height;
+         }
+-        let area = r.inset(-dl, -dt, -dr, -db);
+-        pb.excl.push((area, false, None, WrapText::BothSides, AreaKind::Table));
+-        pb.float_tables.push(area);
+-        return;
++        pg.float_tables.push(Path::top(block));
+     }
++    let [dl, dt, dr, db] = f.dist_from_text();
++    let area = r.inset(-dl, -dt, -dr, -db);
++    pb.excl.push((area, false, None, WrapText::BothSides, AreaKind::Table));
++    pb.float_tables.push(area);
+ }
+ 
+ fn placed_intersects(item: &Placed, rect: &Rect) -> bool {
 diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
-index ef531da..ee27c66 100644
+index ef531da..9c7d663 100644
 --- a/crates/layout/src/tests.rs
 +++ b/crates/layout/src/tests.rs
-@@ -36,6 +36,8 @@ mod picture_glue;
+@@ -36,6 +36,10 @@ mod picture_glue;
  mod picture_glue_touching;
  mod picture_underline;
  mod picture_wrapped_leading;
 +mod cell_spacing;
++mod math_in_line;
++mod split_float_table;
 +mod retype;
  mod styleref;
  mod table_contact;
@@ -2894,6 +3796,46 @@ index 0000000..aac96a4
 +        assert_eq!(cells(&lay(&doc))[0].0, page, "room {room}");
 +    }
 +}
+diff --git a/crates/layout/src/tests/math_in_line.rs b/crates/layout/src/tests/math_in_line.rs
+new file mode 100644
+index 0000000..cc45b96
+--- /dev/null
++++ b/crates/layout/src/tests/math_in_line.rs
+@@ -0,0 +1,34 @@
++//! Equations in a line of text: they go on with the next line.
++use crate::*;
++use wordcraft_doc::para::InlineObject;
++use wordcraft_doc::{math::Math, para_block};
++
++fn lay(terms: usize, rtl: bool) -> Arc<ParaLayout> {
++    let mut doc = Document::new();
++    let mut p = Paragraph::with_text("ab ", Default::default());
++    p.props.bidi = Some(rtl);
++    let linear = vec!["x"; terms].join("+");
++    p.insert_object(3, InlineObject::Equation { linear, display: false, math: Math::default() }, &Default::default()).unwrap();
++    doc.body = vec![para_block(p)];
++    let l = layout(&doc, &mut LayoutCache::new(), &LayoutOptions::default());
++    l.pages[0].items.iter().find_map(|it| if let Placed::Lines { para, .. } = it { Some(para.clone()) } else { None }).unwrap()
++}
++
++#[test]
++fn a_long_equation_goes_on_with_the_next_line() {
++    for rtl in [false, true] {
++        let para = lay(60, rtl);
++        assert!(para.lines.len() > 1, "{rtl}");
++        for line in &para.lines {
++            assert!(line.right - line.left <= 470.0, "{rtl} {} {}", line.left, line.right);
++            // Its pieces stand from left to right.
++            let xs: Vec<f32> = (line.c0..line.c1)
++                .filter(|k| matches!(para.clusters[*k].kind, para::ClKind::Object(_)))
++                .filter_map(|k| line.cl_left(k))
++                .collect();
++            assert!(!xs.is_empty() && xs.is_sorted(), "{rtl} {xs:?}");
++        }
++        // The text and the start of the equation share the first line.
++        assert!(para.lines[0].c1 > 5, "{rtl}");
++    }
++}
 diff --git a/crates/layout/src/tests/retype.rs b/crates/layout/src/tests/retype.rs
 new file mode 100644
 index 0000000..083efb8
@@ -2975,6 +3917,134 @@ index 0000000..083efb8
 +    let mut c = LayoutCache::new();
 +    let mut l = layout(&d, &mut c, &LayoutOptions::default());
 +    assert_eq!(typed(&mut d, &mut c, &mut l, 30, "ש"), None);
++}
+diff --git a/crates/layout/src/tests/split_float_table.rs b/crates/layout/src/tests/split_float_table.rs
+new file mode 100644
+index 0000000..f04d0cc
+--- /dev/null
++++ b/crates/layout/src/tests/split_float_table.rs
+@@ -0,0 +1,122 @@
++//! Floating tables that go on to the next page: the text beside them, and the bottom margin.
++use crate::*;
++use wordcraft_doc::para::Anchor;
++use wordcraft_doc::props::{LineSpacing, ParaProps, TableFloat};
++use wordcraft_doc::{Table, para_block};
++
++fn lines(n: usize, text: &str) -> Arc<Block> {
++    let text = vec![text; n].join(&wordcraft_doc::para::LINE_BREAK.to_string());
++    let mut p = Paragraph::with_text(&text, Default::default());
++    p.props = ParaProps { line_spacing: Some(LineSpacing::Exactly(20.0)), space_before: Some(0.0), space_after: Some(0.0), ..Default::default() };
++    para_block(p)
++}
++
++/// A page with room for nine rows, and a table of `rows` lines `width` wide.
++fn document(rows: usize, width: f32, float: TableFloat, after: Vec<Arc<Block>>, compat: u32) -> Document {
++    let mut doc = Document::new();
++    let s = &mut doc.last_section;
++    (s.page_w, s.page_h) = (400.0, 300.0);
++    (s.margin_left, s.margin_right, s.margin_top, s.margin_bottom) = (50.0, 50.0, 50.0, 50.0);
++    doc.settings.compat_mode = Some(compat);
++    let mut t = Table::new(rows, 1, width);
++    t.rows.iter_mut().for_each(|r| r.cells.iter_mut().for_each(|c| c.blocks = vec![lines(1, "t")]));
++    t.props.float = Some(float);
++    doc.body = vec![Arc::new(Block::Table(t))];
++    doc.body.extend(after);
++    doc
++}
++
++fn lay(rows: usize, width: f32, float: TableFloat, after: Vec<Arc<Block>>, compat: u32) -> DocLayout {
++    layout(&document(rows, width, float, after, compat), &mut LayoutCache::new(), &LayoutOptions::default())
++}
++
++/// The rows of the table on each page.
++fn rows(l: &DocLayout) -> Vec<usize> {
++    l.pages.iter().map(|pg| pg.items.iter().filter(|it| matches!(it, Placed::Cell { .. })).count()).collect()
++}
++
++/// Where the lines of body block `block` start: page, x and y.
++fn starts(l: &DocLayout, block: u32) -> Vec<(usize, f32, f32)> {
++    let of = |(i, pg): (usize, &Page)| -> Vec<(usize, f32, f32)> {
++        let line = |it: &Placed| match it {
++            Placed::Lines { path, para, l0, x, y, .. } if path.0 == [block] => para.lines.get(*l0).map(|line| (i, x + line.left, y + line.top)),
++            _ => None,
++        };
++        pg.items.iter().filter_map(line).collect()
++    };
++    l.pages.iter().enumerate().flat_map(of).collect()
++}
++
++#[test]
++fn text_stands_beside_a_table_taller_than_the_page() {
++    let float = TableFloat { v_rel: Anchor::Paragraph, ..Default::default() };
++    let l = lay(15, 100.0, float, vec![lines(1, "beside")], 15);
++    assert_eq!(rows(&l), [9, 6]);
++    let (page, x, y) = starts(&l, 1)[0];
++    assert_eq!(page, 0);
++    assert!(x > 140.0 && y < 70.0, "{x} {y}");
++    // Without room beside it the text goes below its last row.
++    let l = lay(15, 290.0, float, vec![lines(1, "below")], 15);
++    assert_eq!(rows(&l), [9, 6]);
++    let (page, _, y) = starts(&l, 1)[0];
++    assert!(page == 1 && y > 140.0, "{page} {y}");
++}
++
++#[test]
++fn text_beside_goes_on_with_the_table() {
++    let float = TableFloat { v_rel: Anchor::Paragraph, ..Default::default() };
++    let l = lay(15, 100.0, float, vec![lines(17, "beside")], 15);
++    assert_eq!(l.pages.len(), 2);
++    let pages: Vec<usize> = starts(&l, 1).iter().map(|s| s.0).collect();
++    assert!(pages.contains(&0) && pages.contains(&1), "{pages:?}");
++}
++
++#[test]
++fn a_table_on_the_page_goes_on_to_the_next_rather_than_into_the_margin() {
++    let float = TableFloat { v_rel: Anchor::Page, y: 170.0, ..Default::default() };
++    assert_eq!(rows(&lay(6, 100.0, float, vec![lines(1, "a")], 15)), [3, 3]);
++    // Before Word 2013 layout it runs into the margin, and so does one that starts in it.
++    assert_eq!(rows(&lay(6, 100.0, float, vec![lines(1, "a")], 14)), [6]);
++    let low = TableFloat { y: 255.0, ..float };
++    assert_eq!(rows(&lay(2, 100.0, low, vec![lines(1, "a")], 15)), [2]);
++}
++
++/// Typing beside the second and the third part of a table gives the pages that a new layout of
++/// the whole document gives, also where paragraphs are kept with the next.
++#[test]
++fn typing_beside_the_later_parts_gives_the_pages_of_a_whole_layout() {
++    let float = TableFloat { v_rel: Anchor::Paragraph, ..Default::default() };
++    for keep in [false, true] {
++        let after = (0..27).map(|i| {
++            let mut block = lines(1, &format!("word {i}"));
++            if let Block::Para(p) = Arc::make_mut(&mut block) {
++                p.props.keep_next = Some(keep && i % 4 < 2);
++            }
++            block
++        });
++        let mut doc = document(25, 100.0, float, after.collect(), 15);
++        let (mut cache, opts) = (LayoutCache::new(), LayoutOptions::default());
++        let mut l = layout(&doc, &mut cache, &opts);
++        assert_eq!(rows(&l)[..3], [9, 9, 7]);
++        let first_on = |l: &DocLayout, page: usize| (1..28).find(|b| starts(l, *b).first().is_some_and(|s| s.0 == page)).unwrap();
++        for page in [1, 2] {
++            let block = first_on(&l, page) + 1;
++            assert!(starts(&l, block)[0].1 > 140.0, "beside the table");
++            for text in ["a", "b", "one more line of text that does not fit in the room beside the table ", "c"] {
++                let path = Path::top(block as usize);
++                let p = doc.para_mut(StoryRef::Body, &path).unwrap();
++                let rev = p.rev;
++                p.insert_text(0, text, &CharProps::default()).unwrap();
++                if retype(&doc, &mut cache, &opts, &mut l, &path, rev).is_none() {
++                    l = layout(&doc, &mut cache, &opts);
++                }
++                let whole = layout(&doc, &mut LayoutCache::new(), &opts);
++                assert_eq!(format!("{:?}", l.pages), format!("{:?}", whole.pages), "page {page}, keep {keep}, {text:?}");
++                assert_eq!(l.index, whole.index);
++                assert!(starts(&l, block)[0].0 >= 1);
++            }
++            let high = |it: &Placed| matches!(it, Placed::Lines { path, para, .. } if path.0 == [block] && para.lines.len() > 1);
++            assert!(l.pages[page].items.iter().any(high), "a line was added");
++        }
++    }
 +}
 diff --git a/crates/layout/src/tests/times_twin_fallback.rs b/crates/layout/src/tests/times_twin_fallback.rs
 index 14b604f..a441463 100644

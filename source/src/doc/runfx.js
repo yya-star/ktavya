@@ -128,8 +128,7 @@ export const RPR_KEYS = [
 
 // ---- Word: קריאה ----
 // props = ‎w:rPr; child/attr – הפונקציות של הקורא. מחזיר סימנים לפי המאפיינים (במקום underline/strike הפשוטים)
-// langs – גם שפת ההגהה (במצב Word היא נשארת בקובץ כמו שהיא, ואינה מוצגת)
-export function fxFromRPr(props, child, attr, schema, langs = false) {
+export function fxFromRPr(props, child, attr, schema) {
   const out = []
   if (!props) return out
   const on = name => {
@@ -153,7 +152,7 @@ export function fxFromRPr(props, child, attr, schema, langs = false) {
   if (on('caps')) out.push(schema.marks.caps.create({ kind: 'all' }))
   else if (on('smallCaps')) out.push(schema.marks.caps.create({ kind: 'small' }))
   out.push(...textFxFrom(props, child, attr, schema, on))
-  const lang = langs && langFrom(name => child(props, name), attr, on)
+  const lang = langFrom(name => child(props, name), attr, on)
   if (lang) out.push(schema.marks.lang.create({ code: lang }))
   return out
 }

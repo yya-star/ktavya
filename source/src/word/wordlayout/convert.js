@@ -3,6 +3,7 @@
 // תצוגת העימוד (copy.js), כדי שבשניהם אותו מסמך ייראה אותו דבר
 import { EditorState } from 'prosemirror-state'
 import { schema } from '../../doc/schema.js'
+import { placedAttrs } from '../../doc/placelook.js'
 import { wordToLh } from '../../doc/spacing.js'
 import { ImageFigure } from '../../editor/figure.js'
 import { blankMark, OBJECTS } from '../../doc/objectmark.js'
@@ -52,9 +53,14 @@ export function convertContent(doc, objects, partId = () => newId(), blank = fal
   doc.descendants((n, pos) => {
     // ריווח השורות של הפסקה עובר מהמכפיל של Word למכפיל של רושם (doc/spacing.js)
     if (n.attrs.lineHeight) tr.setNodeAttribute(tr.mapping.map(pos), 'lineHeight', wordToLh(n.attrs.lineHeight))
+    if (n.attrs.drawn) tr.setNodeAttribute(tr.mapping.map(pos), 'drawn', null)
     if (n.attrs.sect != null) tr.setNodeAttribute(tr.mapping.map(pos), 'sect', null)
     // הריווח והצבעים של סגנון טבלה שבא עם הקובץ הם תצוגה של מסמך Word
     if (n.attrs.face) tr.setNodeAttribute(tr.mapping.map(pos), 'face', null)
+    // הגלישה שנקבעה לתמונה במסמך Word נעשית העטיפה שלה
+    if (n.type.name === 'image' && n.attrs.place)
+      tr.setNodeMarkup(tr.mapping.map(pos), null, { ...placedAttrs(n.attrs), place: null })
+    if (n.type.name === 'inline_image' && n.attrs.place) tr.setNodeAttribute(tr.mapping.map(pos), 'place', null)
     if (n.attrs.gaps) tr.setNodeAttribute(tr.mapping.map(pos), 'gaps', null)
     if (blank && n.isText)
       for (const m of (n.text || '').matchAll(OBJECTS)) {

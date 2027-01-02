@@ -10,6 +10,7 @@ import { bookColsFor, applySection } from '../../doc/sections.js'
 import { ruleStyle, decorateRule, styleSide, markSettings } from '../../doc/notelook.js'
 import { spacingCss, stripPoints } from '../../doc/spacing.js'
 import { groupsOf } from '../../doc/notegroups.js'
+import { isBeside } from '../../doc/placelook.js'
 import { tabPlan } from '../../doc/tabplan.js'
 import { leaves, rowsOf, splitIndex } from './blocks.js'
 import { hasSides, OBJECTS } from './support.js'
@@ -271,7 +272,7 @@ export async function collect(ctx, kept, pause) {
     if (block.attrs.breakBefore) breakPage()
     const start = headingStart(meta, block)
     if (start && items.length) breakPage(start === 'page' ? null : start)
-    if (type === 'image' && block.attrs.wrap === 'around' && block.attrs.anchor === 'para') {
+    if (type === 'image' && isBeside(block.attrs)) {
       const next = doc.maybeChild(i + 1)
       if (next?.isTextblock && !next.attrs.breakBefore) return (figure = block)
     }

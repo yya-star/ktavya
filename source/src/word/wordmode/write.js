@@ -7,13 +7,15 @@ import { keepSpans } from './fieldSpans.js'
 import { MovedText } from './moved.js'
 import { joinParts, partedParagraphs, partedTargets, withParts } from './partedPatch.js'
 import { patchContent, paragraphGroups, closeFields } from './contentPatch.js'
-import { patchNote, paraMark } from './notePatch.js'
+import { noteAsParagraph, patchNote, paraMark } from './notePatch.js'
+import { styleSize } from './styles.js'
 import { kindStyles, patchKindStyles } from './notekinds.js'
 import { frameXml } from '../../io/export/docxframe.js'
 import { writePageSize } from './pageSize.js'
 import { groupSections, keepHeads, lastOwn, ownSection, sectionLast } from './sectionPatch.js'
 import { patchDecor } from './decorPatch.js'
 import { NoteMover } from './noteMove.js'
+import { unseenLang } from './runLang.js'
 import { patchNoteSettings } from './noteSettings.js'
 import { markXml, referenceXml } from '../../io/docx/notemark.js'
 import { patchHeads } from './headPatch.js'
@@ -28,6 +30,7 @@ import { writeTable } from '../../io/export/docxtable.js'
 import { tableFormats } from './tableFormat.js'
 import { placeDrawing } from './drawingPlace.js'
 import { documentPictures } from './pictures.js'
+import { patchPicture, patchPictureParagraph, pictureSource } from './pictureKeep.js'
 import { prepareImages } from '../../io/export/pictureraster.js'
 import { writeObject } from '../wordobjects.js'
 import { objectPlacer } from './objectPlace.js'
@@ -173,9 +176,35 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       textRun: wordRuns(meta, f => f).textRun
     })
   const sysKind = sid => (meta.systems.find(s => s.id === sid)?.role === 'end' ? 'endnote' : 'footnote')
+  // הגודל של הטקסט שנכתב עכשיו, לפי הסגנון של הפסקה או של ההערה: הקטנה והגדלה באחוזים נכתבות ב־Word כגודל
+  let plainSize = base.size || 12
+  const stylesXml = text('word/styles.xml')
+  /** @param {import('prosemirror-model').Node} n */
+  function plainSizeOf(n) {
+    if (n.type.name !== 'note') return (styles.para[n.attrs.style] || base).size || 12
+    const own = sysKind(n.attrs.sys) === 'endnote' ? P.endText : kindStyles(meta, n.attrs.sys, P).text
+    return styleSize(stylesXml, own) || 10
+  }
+  /** @template T @param {import('prosemirror-model').Node} n @param {() => T} write @returns {T} */
+  function sized(n, write) {
+    const outer = plainSize
+    plainSize = plainSizeOf(n)
+    const made = write()
+    plainSize = outer
+    return made
+  }
   function rPr(marks, txt) {
     /** @type {Record<string, string>} */
     const r = {}
+    const scale = marks.find(m => m.type.name === 'scale')
+    if (scale) {
+      const own = marks.find(m => m.type.name === 'size')?.attrs.pt,
+        named = styles.wchars?.[marks.find(m => m.type.name === 'wchar')?.attrs.id]?.size
+      marks = [
+        ...marks.filter(m => m.type.name !== 'size'),
+        scale.type.schema.marks.size.create({ pt: ((own || named || plainSize) * scale.attrs.pct) / 100 })
+      ]
+    }
     for (const m of marks) {
       const t = m.type.name
       if (t === 'wchar') {
@@ -211,7 +240,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     return `<w:hyperlink xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rid}" w:history="1">${xml}</w:hyperlink>`
   }
   /** signed – עם השינויים במעקב; בלעדיהם הם נכתבים אחר כך (trackPatch.js) */
-  function runs(node, signed = false) {
+  const runs = (/** @type {any} */ node, signed = false) => sized(node, () => runsOfNode(node, signed))
+  function runsOfNode(node, signed) {
     let s = ''
     const own = (c, xml) => (signed ? trackRuns(c, xml) : xml)
     const caption = refs.captionParts(node.attrs.id)
@@ -252,7 +282,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
               : xml
       } else if (c.type.name === 'inline_image') {
         report.images++
-        s += own(c, images.inline(c))
+        s += own(c, placeDrawing(patchedPicture(c, n => images.inline(n))?.run || images.inline(c), c.attrs.place))
       } else if (c.type.name === 'note') s += own(c, noteRun(c))
     })
     return caption.end(s)
@@ -288,6 +318,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
         roots: [documentElement, moved ? moved.root : notesRoot(part.headX)],
         render: k => noteRuns(k, paraMark()),
         seenShade: P.runShade,
+        hidden: unseenLang(P),
         // הערה שעברה לסוג אחר מקבלת את הסגנונות שלו
         track,
         restyle: !moved && o[3] && o[3] !== n.attrs.sys ? own : null
@@ -336,7 +367,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     return track && xml ? (k.type.name === 'word_object' ? trackObjectRun : trackRuns)(k, xml) : xml
   }
   // תוכן שנכתב מחדש בתוך הערה; br – מה שנכתב במקום מעבר שורה
-  function noteRuns(node, br) {
+  const noteRuns = (/** @type {any} */ node, /** @type {string} */ br) => sized(node, () => runsOfNote(node, br))
+  function runsOfNote(node, br) {
     let s = ''
     node.forEach(c => {
       if (c.isText) s += textRuns(c.text, c.marks)
@@ -410,14 +442,28 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     apart = new Set(),
     /** @type {Map<import('prosemirror-model').Node, string>} */
     later = new Map()
+  /** ההערות שהיו בקובץ ואינן במסמך: הטקסט שלהן יכול להיות עכשיו בגוף, בסוגריים */
+  function goneNotes() {
+    const here = new Set()
+    doc.descendants(n => void (n.type.name === 'note' && here.add(n.attrs.id)))
+    return Object.entries(P.notes || {}).flatMap(([id, o]) => {
+      const [, kind, at] = (!here.has(id) && /<w:(footnote|endnote)Reference\b[^>]*\bw:id="(-?\d+)"/.exec(o[1])) || []
+      if (!kind) return []
+      const part = noteParts[kind],
+        record = noteAsParagraph(part.items.get(at), o[2], [documentElement, notesRoot(part.headX)])
+      return record ? [record] : []
+    })
+  }
   const moved = new MovedText({
     doc,
     orig,
     groups,
     root: documentElement,
+    notes: goneNotes,
     same: (n, o) => o[0] === nodeSig(n),
     patch: (o, n, only) =>
-      patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, [], !!track, only)?.[0] ?? null
+      patchContent([o], [n], documentElement, { runs: k => runs(k) }, P.runShade, unseenLang(P), !!track, only)?.[0] ??
+      null
   })
   const writing = { runs: k => runs(k), moved: k => moved.text(k) }
   // שורות טבלה ששמורות כאובייקטים: רצף שורות הוא טבלה אחת, וטקסט שנכתב ביניהן נכנס לפסקה משלו
@@ -489,7 +535,7 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
     const group = groups.get(n) || { records: [o], nodes: [n], near: 1 }
     const found = o ? null : moved.text(n)
     const parts = o
-      ? patchContent(group.records, group.nodes, documentElement, writing, P.runShade, [], !!track)
+      ? patchContent(group.records, group.nodes, documentElement, writing, P.runShade, unseenLang(P), !!track)
       : found && [found]
     if (!parts) for (const other of group.nodes) if (other !== n) apart.add(other)
     const xml = (parts ? group.nodes : [n]).map((node, i) => {
@@ -541,6 +587,8 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
   const formats = tableFormats(P.tables),
     looks = text('word/styles.xml') ? new Set() : null // סגנונות הטבלה שצריכים הגדרה בקובץ
   const images = documentPictures(pageW, { files, text, freeRel, freeDrawing, media, rels })
+  /** @param {any} n @param {(node: any) => string} write */
+  const patchedPicture = (n, write) => patchPicture(n, pictureSource(n, P), write, documentElement, freeDrawing)
   function image(n) {
     const original = orig[n.attrs.id]
     const { place } = n.attrs,
@@ -551,8 +599,10 @@ export async function writeWordDocx(doc, meta, P, { quick = false, pause } = {})
       return track && (original[5] || '') !== changeSig(n) ? track.block(xml, n) : xml
     }
     report.images++
-    // תמונה שנערכה אחר כך בחלון שלה: הגודל הוא זה שנקבע שם
-    return signedBlock(n, placeDrawing(images.image(n), place && { ...place, w: undefined, h: undefined }))
+    const patched = patchedPicture(n, k => images.image(k)),
+      made = images.image(n),
+      xml = patched && patchPictureParagraph(original?.[1] || made, patched, documentElement)
+    return signedBlock(n, placeDrawing(xml || made, place))
   }
   /** תמונה, מעבר או קו שנוספו או נמחקו */
   const signedBlock = (n, xml) => (track && n.attrs.tc ? track.block(xml, n) : xml)

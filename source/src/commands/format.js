@@ -26,6 +26,7 @@ import { remember } from './repeat.js'
 import { editDocument } from './metaedit.js'
 import { duplicateStyle } from '../doc/stylebook.js'
 import { capLines, setWordCap } from '../word/dropcap.js'
+import { wordHeadNumber } from '../word/wordlistedit.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -688,9 +689,14 @@ export function setStyle(styleId) {
 }
 /** פסקה אחת מקבלת סגנון פסקה או כותרת. מחזיר false במקום שאין בו כותרות (תא, פריט ברשימה, דף שער) */
 export function styleBlock(tr, node, pos, styleId) {
-  const { type, attrs } = styledBlock(node, styleId)
+  let { type, attrs } = styledBlock(node, styleId)
   const $pos = tr.doc.resolve(pos)
-  if (!$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) return false
+  if (!$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) {
+    // בתא של מסמך Word הסגנון של הכותרת חל על פסקה
+    if (!attrs.style || type === node.type) return false
+    type = schema.nodes.paragraph
+    attrs = pickAttrs(attrs, type)
+  }
   tr.setNodeMarkup(pos, type, attrs)
   return true
 }
@@ -705,6 +711,12 @@ export function styledBlock(node, styleId) {
   // כמו ב־Word – החלת סגנון פסקה מבטלת את העיצוב הידני של הפסקה (יישור, הזחות, ריווח), כדי שהסגנון ייראה
   const attrs = { ...pickAttrs(node.attrs, schema.nodes.paragraph), style: styleId === 'body' ? null : styleId }
   if (!docState.meta?.word) for (const k of DIRECT_PARA_KEYS) if (k in attrs) attrs[k] = null
+  // סגנון עם רמה בקובץ Word הוא כותרת, כמו אחרי פתיחה מחדש: היא מופיעה מיד בחלונית המבנה ובתוכן העניינים
+  const outline = docState.meta?.word ? docState.meta.styles.para[styleId]?.outline : null
+  if (outline != null && outline < 9) {
+    const heading = pickAttrs({ ...node.attrs, ...attrs }, schema.nodes.heading)
+    return { type: schema.nodes.heading, attrs: { ...heading, level: Math.min(4, outline + 1), numbered: false } }
+  }
   return { type: schema.nodes.paragraph, attrs }
 }
 function pickAttrs(attrs, type) {
@@ -766,6 +778,7 @@ def(
   'כותרת ללא מספור (החלפה)',
   'כותרות',
   () => {
+    if (docState.meta.word) return wordHeadNumber()
     const v = docState.view
     const tr = v.state.tr
     eachTextblock(v.state, (node, pos) => {

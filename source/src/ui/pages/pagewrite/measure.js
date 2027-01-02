@@ -14,6 +14,7 @@ import { printLayoutOn } from '../printlayout.js'
 import { sizeAt } from './pagesizes.js'
 import { columnBreaks, noteColumns, wordRuns } from './wordcols.js'
 import { headingStart, headingKeepLines, pageIsOdd } from '../../../doc/pagerules.js'
+import { placedAttrs } from '../../../doc/placelook.js'
 
 // בטורים בלוק נחתך לכמה מלבנים (אחד בכל טור) – הראשון והאחרון; x באמצע המלבן (לזיהוי הטור, pagewrite/cols.js)
 const OFF = 3 // פיקסלים: סטייה של גבול שורה במדידה
@@ -451,7 +452,7 @@ export class PWMeasure {
         hist.push({ i, endY, snap: notesAcc.snap() })
         notesAcc.add(notesHere, fitW)
         endY = whole
-        if (leaf.node.attrs.wrap === 'around') floatEnd = Math.max(floatEnd, whole)
+        if (placedAttrs(leaf.node.attrs).wrap === 'around') floatEnd = Math.max(floatEnd, whole)
         placedAny = true
         i++
         li = 0

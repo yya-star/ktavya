@@ -9,6 +9,7 @@ import { sideConf, noteSide, styleSide, decorateRule, ruleStyle } from '../../do
 import { ctxSpaceMap } from '../../doc/ctxspace.js'
 import { applyJoin } from '../../doc/borderjoin.js'
 import { headingStart } from '../../doc/pagerules.js'
+import { isBeside } from '../../doc/placelook.js'
 import { spacingCss } from '../../doc/spacing.js'
 import { frozenTable, tableSlice } from '../../doc/tablesize.js'
 
@@ -252,7 +253,7 @@ export class FlowRecords {
       const hs = headingStart(this.meta, block)
       if (hs) brk(hs === 'page' ? null : hs)
       // תמונה בעטיפת טקסט נצמדת לפסקה שאחריה
-      if (type === 'image' && block.attrs.wrap === 'around' && block.attrs.anchor === 'para') {
+      if (type === 'image' && isBeside(block.attrs)) {
         const nextBlock = kids[j + 1]
         if (nextBlock && nextBlock[2] < range[1] && nextBlock[0].isTextblock && !nextBlock[0].attrs.breakBefore) {
           float = block
