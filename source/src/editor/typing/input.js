@@ -14,8 +14,15 @@ const LOOK_BACK = MAX_KEY + 80
 // סימונים שהחלפה של חלק מהם הייתה מוחקת או מקצרת: מתקנים רק כשהם על כל הקטע
 const TIED = ['anchor', 'comment', 'link']
 
-const textBefore = $from =>
-  $from.parent.textBetween(Math.max(0, $from.parentOffset - LOOK_BACK), $from.parentOffset, '\ufffc', '\ufffc')
+// הטקסט שלפני הסמן. ביאור נספר כסימן אחד: התוכן שלו אינו המשך של הפסקה, ותיקון שחוצה את הגבול שלו היה נכנס לתוכו
+function textBefore($from) {
+  let text = ''
+  $from.parent.forEach((child, at) => {
+    const left = $from.parentOffset - at
+    if (left > 0) text += child.isText ? child.text.slice(0, left) : '\ufffc'
+  })
+  return text.slice(-LOOK_BACK)
+}
 
 // היסטוריית הביטול היא של החיבור, גם כשמקלידים בביאור
 const closeStep = () => docState.view.dispatch(docState.view.state.tr.setMeta('closeHistory$', true))
