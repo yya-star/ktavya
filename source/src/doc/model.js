@@ -559,7 +559,9 @@ export function defaultSettings() {
 /** @returns {any} */
 const newSettings = () => ({ ...defaultSettings(), tabStop: TAB_GAP, noteGapSync: true })
 
-export function newDocMeta(title = 'חיבור חדש') {
+/** השם של חיבור שעוד לא נתנו לו שם; בשמירה הראשונה הוא נלקח משם הקובץ (io/fileops/save.js) */
+export const NEW_TITLE = 'חיבור חדש'
+export function newDocMeta(title = NEW_TITLE) {
   const systems = defaultSystems()
   const layout = templateLayout('mb', systems)
   layout.page.footerEdge = FOOT_NEW // רק בחיבור חדש; בחיבור קיים בלי הערך המספר נשאר במקומו

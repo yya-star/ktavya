@@ -47,6 +47,12 @@ function spotsIn({ nodes, starts, start }) {
   }
 }
 
+/** שורות של טבלה שבתוך תא עומדות בעורך בפסקה אחת, אבל בקובץ אין שם פסקה @param {PMNode} node */
+export function holdsRows(node) {
+  for (let i = 0; i < node.childCount; i++) if (node.child(i).attrs.grid) return true
+  return false
+}
+
 /** הפסקאות של הגוף, בלי אלה שבתוך הערות @param {PMNode} doc */
 export function docParas(doc) {
   /** @type {DocPara[]} */
@@ -134,12 +140,15 @@ function anchors(a, b) {
   return out.reverse()
 }
 
+/** הפסקה שאחריה @param {number[]} path */
+const nextTo = path => [...path.slice(0, -1), path[path.length - 1] + 1]
+
 export class Places {
   /** @param {PMNode} doc @param {[number[], string, string[]][]} pages */
   constructor(doc, pages) {
     /** @type {PagePara[]} */
     this.pages = pages.map(([path, text, objects]) => ({ path, text, objects }))
-    this.byPath = new Map(this.pages.map((p, i) => [p.path.join(), i]))
+    this.index()
     this.take(doc)
     this.pair()
   }
@@ -150,10 +159,58 @@ export class Places {
     this.paras = docParas(doc)
   }
 
-  /** טקסט שהוקלד או נמחק בפסקה @param {PagePara} page @param {number} off @param {number} del @param {string} text */
-  static edit(page, off, del, text) {
+  /** טקסט שהוקלד או נמחק בפסקה @param {number} j @param {number} off @param {number} del @param {string} text */
+  type(j, off, del, text) {
+    const page = this.pages[j]
     page.text = page.text.slice(0, off) + text + page.text.slice(off + del)
     page.spots = undefined
+  }
+
+  /** Enter: סוף הפסקה הופך לפסקה חדשה אחריה. false כשהפסקה שבעמוד אינה פסקה אחת במסמך @param {number} j @param {number} off */
+  split(j, off) {
+    const { path, text, objects } = this.pages[j],
+      k = this.toDoc[j]
+    if (!(k >= 0) || this.paras[k].nodes.length > 1) return false
+    const before = text.slice(0, off).split(THING).length - 1
+    this.shift(path, 1)
+    this.pages.splice(
+      j,
+      1,
+      { path, text: text.slice(0, off), objects: objects.slice(0, before) },
+      { path: nextTo(path), text: text.slice(off), objects: objects.slice(before) }
+    )
+    this.toPage = this.toPage.map(x => (x > j ? x + 1 : x))
+    this.toPage.splice(k + 1, 0, j + 1)
+    this.toDoc = this.toDoc.map(x => (x > k ? x + 1 : x))
+    this.toDoc.splice(j + 1, 0, k + 1)
+    this.index()
+    return true
+  }
+  /** הפסקה הבאה מתחברת לזו. false כשאינה הבאה גם בעמוד וגם במסמך @param {number} j */
+  join(j) {
+    const a = this.pages[j],
+      b = this.pages[j + 1],
+      k = this.toDoc[j]
+    if (!(k >= 0) || this.toDoc[j + 1] !== k + 1 || b?.path.join() !== nextTo(a.path).join()) return false
+    if (this.paras[k].nodes.length > 1 || this.paras[k + 1].nodes.length > 1) return false
+    this.pages.splice(j, 2, { path: a.path, text: a.text + b.text, objects: [...a.objects, ...b.objects] })
+    this.shift(b.path, -1)
+    this.toPage.splice(k + 1, 1)
+    this.toPage = this.toPage.map(x => (x > j ? x - 1 : x))
+    this.toDoc.splice(j + 1, 1)
+    this.toDoc = this.toDoc.map(x => (x > k ? x - 1 : x))
+    this.index()
+    return true
+  }
+  /** המקומות של מה שעומד אחרי הפסקה באותו גוף או תא, גם בתוך טבלה שעומדת שם @param {number[]} path @param {number} by */
+  shift(path, by) {
+    const d = path.length - 1
+    for (const p of this.pages)
+      if (p.path[d] > path[d] && path.every((x, i) => i === d || p.path[i] === x))
+        p.path = p.path.map((x, i) => (i === d ? x + by : x))
+  }
+  index() {
+    this.byPath = new Map(this.pages.map((p, i) => [p.path.join(), i]))
   }
 
   pair() {
@@ -176,6 +233,11 @@ export class Places {
    * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */
   pairPart(a, b, i, ii, j, jj) {
     while (i < ii && j < jj) {
+      // השורות של טבלה שבתוך תא הן בעורך פסקה אחת. היא עומדת מול הפסקה הראשונה של הטבלה, והשאר בלי מקום במסמך
+      if (!a[i] && this.pages[j].path.length > 1 && !holdsRows(this.paras[i].nodes[0]) && this.inner(i, j)) {
+        j++
+        continue
+      }
       if (a[i] !== b[j]) {
         const step = this.nextSame(a, b, i, ii, j, jj)
         // אין המשך זהה בקרוב: אותה פסקה, והטקסט שלה נכתב בקובץ קצת אחרת
@@ -190,6 +252,14 @@ export class Places {
       i++
       j++
     }
+  }
+  /** הפסקה שבמנוע נמצאת בטבלה פנימית יותר מזו שבמסמך. בנתיב: מקום בגוף, ואז שורה, תא ומקום בתא לכל טבלה
+   * @param {number} i @param {number} j */
+  inner(i, j) {
+    const $p = /** @type {PMNode} */ (this.doc).resolve(this.paras[i].start)
+    let tables = 0
+    for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.spec.tableRole === 'table') tables++
+    return (this.pages[j].path.length - 1) / 3 > tables
   }
   /** הצעד הקצר ביותר לשתי פסקאות זהות. פסקה ריקה אינה סימן
    * @param {string[]} a @param {string[]} b @param {number} i @param {number} ii @param {number} j @param {number} jj */
