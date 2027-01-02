@@ -239,6 +239,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
     if (ft) W.noteStyle = WM.toKtavya(W.footText, ft.p, ft.r)
     // סגנונות מהירים של המסמך (גם אם לא בשימוש) – כדי שאפשר יהיה להחיל אותם. סגנונות הכותרות באים תמיד, גם כשהקובץ מסתיר
     // אותם עד לשימוש: בלעדיהם פקודת הכותרת הייתה מוסיפה לקובץ סגנון שני באותו שם
+    W.spare = [] // סגנונות כותרת שהקובץ הסתיר: בהמרה לחיבור עוברים רק אלה שנעשה בהם שימוש
     const isHeading = (/** @type {Element} */ s) => /^heading [1-4]$/i.test(attr(child(s, 'name'), 'val') || '')
     for (const [id, s] of WM.styleMap) {
       if (
@@ -251,6 +252,7 @@ export function wordModeReader({ WM, W, warnings, counts, xmlOf, inline }) {
       if (W.styles[key]) continue
       const R = WM.resolve(id)
       W.styles[key] = WM.toKtavya(id, R.p, R.r)
+      if (!child(s, 'qFormat') || child(s, 'semiHidden')) W.spare.push(key)
       if (R.p.num?.numId) W.styleNum[key] = R.p.num.numId + ':' + (R.p.num.ilvl || 0)
     }
   }

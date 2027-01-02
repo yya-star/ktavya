@@ -2,6 +2,7 @@
 // תמונה בחיבור: צורת התצוגה המשותפת לעורך, לעמודים ולייצוא HTML,
 // וקריאת קובץ תמונה (הקטנה של תמונה גדולה מאוד, ומידות טבעיות לחיתוך).
 import { cleanCap } from '../doc/captions.js'
+import { placedAttrs, placeLook } from '../doc/placelook.js'
 import { cleanPicture, describe, hasLook, pictureBox, usedLook } from './picturefx.js'
 
 export const IMAGE_DEFAULTS = {
@@ -49,17 +50,24 @@ export class ImageFigure {
   }
 
   // DOMOutputSpec של ProseMirror
-  static spec(a) {
+  static spec(own) {
+    const a = placedAttrs(own),
+      look = usedLook(a),
+      placed = placeLook(a.place, true)
     const cls = ['img', 'al-' + (a.align || 'center')]
     if (a.wrap === 'around') cls.push('wrap')
     if (a.anchor === 'top' || a.anchor === 'bottom') cls.push('anc-' + a.anchor)
     const w = Math.max(5, Math.min(100, +a.width || 60))
-    const attrs = { 'data-bid': a.id || undefined, class: cls.join(' '), style: 'width:' + w + '%' }
+    const attrs = {
+      'data-bid': a.id || undefined,
+      class: cls.join(' ') + placed.cls,
+      style: 'width:' + w + '%' + placed.style
+    }
     Object.assign(attrs, ImageFigure.sizeData(a))
-    if (a.wrap && a.wrap !== 'none') attrs['data-wrap'] = a.wrap
-    if (a.anchor && a.anchor !== 'para') attrs['data-anchor'] = a.anchor
-    const look = usedLook(a),
-      alt = a.alt || describe(a)
+    // הגלישה שבמאפיינים, ולא זו שנקבעה ב־Word: לפיהם התמונה נקראת בחזרה מהדף
+    if (own.wrap && own.wrap !== 'none') attrs['data-wrap'] = own.wrap
+    if (own.anchor && own.anchor !== 'para') attrs['data-anchor'] = own.anchor
+    const alt = a.alt || describe(a)
     if (look) attrs['data-pic'] = JSON.stringify(look)
     if (look?.gap != null && a.wrap === 'around')
       attrs.style += `;margin:.15em ${a.align === 'left' ? look.gap : 0}mm ${look.gap}mm ${a.align === 'left' ? 0 : look.gap}mm`

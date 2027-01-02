@@ -26,6 +26,7 @@ import { remember } from './repeat.js'
 import { editDocument } from './metaedit.js'
 import { duplicateStyle } from '../doc/stylebook.js'
 import { capLines, setWordCap } from '../word/dropcap.js'
+import { wordHeadNumber } from '../word/wordlistedit.js'
 
 // ----- עיצוב תווים -----
 const M = schema.marks
@@ -777,6 +778,7 @@ def(
   'כותרת ללא מספור (החלפה)',
   'כותרות',
   () => {
+    if (docState.meta.word) return wordHeadNumber()
     const v = docState.view
     const tr = v.state.tr
     eachTextblock(v.state, (node, pos) => {

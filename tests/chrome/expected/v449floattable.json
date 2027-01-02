@@ -1,0 +1,38 @@
+{
+ "drawn": true,
+ "places": {
+  "beside": [
+   0,
+   "top"
+  ],
+  "first": [
+   0,
+   "top"
+  ],
+  "last": [
+   1,
+   "middle"
+  ],
+  "above": [
+   2,
+   "top"
+  ],
+  "low": [
+   2,
+   "bottom"
+  ],
+  "start": [
+   3,
+   "bottom"
+  ],
+  "end": [
+   4,
+   "top"
+  ],
+  "after": [
+   3,
+   "top"
+  ]
+ },
+ "errors": []
+}

@@ -7,6 +7,7 @@ import { hashString } from '../../util.js'
 import { slimJSON } from '../../doc/lateattrs.js'
 import { shadeColor } from '../../doc/textfx.js'
 import { OBJECT_TEXTS } from '../../doc/objectmark.js'
+import { keepLang, RUN_ORDER } from './runLang.js'
 import { isFormula } from '../../io/docx/formula.js'
 import { isRuby } from '../../io/docx/ruby.js'
 import { ownMark } from '../../io/docx/notemark.js'
@@ -283,12 +284,8 @@ const CONTAINERS = [
 const HEBREW = /[\u0590-\u05ff]/
 const isHollow = el => ![...el.getElementsByTagName('*')].some(c => is(c, 'r') || MATH.test(c.namespaceURI))
 
-// מאפייני ריצה שהעורך לא מציג, לפי הסדר ש־Word דורש
-const RUN_ORDER =
-  'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'.split(
-    ' '
-  )
-const UNSEEN = ['emboss', 'imprint', 'noProof', 'webHidden', 'effect', 'em', 'lang', 'fitText', 'rPrChange']
+// מאפייני ריצה שהעורך לא מציג
+const UNSEEN = ['emboss', 'imprint', 'webHidden', 'effect', 'em', 'fitText', 'rPrChange']
 // מאפיין שכובה במפורש מול הסגנון (למשל w:i w:val="0"): העורך לא מציג אותו, ובלעדיו הטקסט היה חוזר לסגנון
 const TOGGLES = 'b bCs i iCs caps smallCaps strike dstrike outline shadow vanish'.split(' ')
 // מה נשאר מהמאפיינים הישנים כשהעיצוב מוחלף: מה שהעורך לא מציג, ורקע שלא השתנה (גם מרקר שחור או הצללה בדוגמה, שהוא מציג
@@ -513,6 +510,7 @@ export class ParagraphPatch {
         }
         props.insertBefore(kept, [...props.children].find(c => RUN_ORDER.indexOf(c.localName) > order) || null)
       }
+      if (old && !this.hidden.includes('lang')) keepLang(old, props)
       old?.remove()
       if (props.children.length) run.prepend(props)
     }

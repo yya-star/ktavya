@@ -9,6 +9,7 @@ import { tocButton } from './tocgallery.js'
 import { splitCommands } from './catalog.js'
 import { commandMenuItem } from '../../commandmenu.js'
 import { userPrefs } from '../../../ctx/prefs.js'
+import { WRAP_MENU } from '../../pictures/menu.js'
 
 function lineChoices(main, underline) {
   const mark = underline ? schema.marks.underline : schema.marks.strike
@@ -58,7 +59,8 @@ const PICTURE_CHOICES = {
   image_wrap: {
     title: 'המקום של התמונה ביחס לטקסט',
     ids: ['image_inline', 'image_block', 'image_wrap'],
-    names: { image_wrap: 'הטקסט עוטף את התמונה' }
+    names: { image_wrap: 'הטקסט עוטף את התמונה' },
+    word: WRAP_MENU
   },
   image_crop: {
     title: 'חיתוך ליחס קבוע או לצורה',
@@ -90,7 +92,9 @@ export function officeButton(node, item, group) {
   const more = PICTURE_CHOICES[node.dataset.cmd]
   if (more)
     return splitButton(node, more.title, () =>
-      more.ids.map(id => (id === '-' ? id : commandMenuItem(id, { label: more.names[id] || commands.get(id)?.short })))
+      ((docState.meta?.word && more.word) || more.ids).map(id =>
+        id === '-' ? id : commandMenuItem(id, { label: more.names[id] || commands.get(id)?.short })
+      )
     )
   if (group !== 'h_font') return node
   if (item === 'mark_underline' || item === 'mark_strike') {

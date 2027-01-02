@@ -5,7 +5,8 @@ const EMU = 12700
 const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'
 
 /** @typedef {'inline' | 'square' | 'topBottom' | 'behind' | 'front' | 'tight'} Wrap */
-/** @typedef {{ wrap?: Wrap, x?: number, y?: number, w?: number, h?: number }} Place */
+/** @typedef {{ wrap?: Wrap, x?: number, y?: number, w?: number, h?: number, side?: 'right' | 'left' }} Place
+ * side – הצד שבו הציור נראה בדפי הכתיבה. הוא לא נכתב לקובץ */
 
 /** @param {Element | null | undefined} el @param {string} name */
 const child = (el, name) => el && [...el.children].find(c => c.localName === name)

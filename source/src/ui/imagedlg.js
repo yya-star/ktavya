@@ -136,18 +136,21 @@ export class ImageDialog {
           ['left', 'שמאל']
         ])
       ),
-      ...row(
-        'עטיפת טקסט',
-        pick('wrap', [
-          ['inline', 'בשורה עם הטקסט'],
-          ...(onlyInline(this.view.state.doc.resolve(this.pos))
-            ? []
-            : [
-                ['none', 'בלי (התמונה בשורה משלה)'],
-                ['around', 'הטקסט שאחריה זורם לצידה']
-              ])
-        ])
-      ),
+      // הגלישה שנקבעה לציור במסמך Word נמצאת ברשימה שלה (commands/objectwrap.js)
+      ...(this.a.place?.wrap
+        ? []
+        : row(
+            'עטיפת טקסט',
+            pick('wrap', [
+              ['inline', 'בשורה עם הטקסט'],
+              ...(onlyInline(this.view.state.doc.resolve(this.pos))
+                ? []
+                : [
+                    ['none', 'בלי (התמונה בשורה משלה)'],
+                    ['around', 'הטקסט שאחריה זורם לצידה']
+                  ])
+            ])
+          )),
       ...row('המרחק מהטקסט', el('span', { class: 'pic-line' }, own.line, usual)),
       ...row(
         'עיגון',

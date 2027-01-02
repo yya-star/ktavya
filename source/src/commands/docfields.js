@@ -1,6 +1,8 @@
 // @ts-check
 // שדות של פרטי המסמך במקום הסמן: שם החיבור, המחבר, שם הקובץ והתאריך של היום (doc/docfields.js)
 import { dateField, docFieldNode, DOC_FIELDS, HEBREW_DATE, LONG_DATE } from '../doc/docfields.js'
+import { docState } from '../ctx/doc.js'
+import { propsOf } from '../doc/docprops.js'
 import { icon } from '../ui/svgicon.js'
 import { V, def } from './registry.js'
 import { canWrite, commit } from './transaction.js'
@@ -23,8 +25,15 @@ const box = '<path d="M8 4H5v16h3M16 4h3v16h-3"/>'
 const FIELD_ICON = icon(box + '<path d="M9 9h6M12 9v7"/>')
 const DATE_ICON = icon(box + '<path d="M9 9h6v6H9zM9 11.5h6"/>')
 
+/** ב־Word השדה מציג את המחבר שרשום בקובץ. כשאין, השם שמוצג כאן היה נעלם שם @param {string} to */
+function known(to) {
+  if (to !== '@author' || !docState.meta.word || propsOf(docState.meta).author) return true
+  services.toast('בקובץ הזה לא רשום מחבר. אפשר לרשום אותו בקובץ › מידע והגנה, ואז להוסיף את השדה.')
+  return false
+}
+
 for (const [to, name] of DOC_FIELDS)
-  def('field_' + to.slice(1), name, 'הוספה', () => canWrite(V()) && insertInline(V(), docFieldNode(to)), {
+  def('field_' + to.slice(1), name, 'הוספה', () => canWrite(V()) && known(to) && insertInline(V(), docFieldNode(to)), {
     icon: FIELD_ICON,
     desc: 'שדה בתוך הטקסט, שמתעדכן לבד כשהפרט משתנה'
   })
