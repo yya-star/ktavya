@@ -84,7 +84,7 @@
    "right relative block auto",
    [
     true,
-    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>7 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
    ],
    true,
    true
@@ -94,7 +94,7 @@
    "none relative block auto",
    [
     true,
-    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>7 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
    ],
    true,
    true
@@ -104,7 +104,7 @@
    "none relative block -1",
    [
     true,
-    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>7 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
    ],
    true,
    true
@@ -114,7 +114,7 @@
    "none relative block 1",
    [
     true,
-    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>3 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
+    "<wp:anchor simplePos=\"0\" relativeHeight=\"ID\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>7 ס״מ בערך</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0 ס״מ בערך</wp:posOffset></wp:positionV><wp:extent cx=\"1143000\" cy=\"762000\"/><wp:effectExtent l=\"19050\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"2\" name=\"ציור 2\" descr=\"תיאור\"/><wp:cNvGraphicFramePr/></wp:anchor>"
    ],
    true,
    true
